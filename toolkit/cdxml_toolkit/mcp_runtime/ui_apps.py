@@ -44,6 +44,111 @@ DRAWING_STUDIO_CSP_META: dict[str, Any] = {
     }
 }
 
+MCP_APPS_PROTOCOL_VERSION = "2026-01-26"
+
+# The one MCP Apps host bridge both views embed. A host shows a view only after the full
+# handshake: ui/initialize (appInfo, appCapabilities, protocolVersion), its response, then the
+# ui/notifications/initialized notification. Outside an iframe every call is a no-op.
+_MCP_APP_BRIDGE_JS = r"""
+const mcpHost = (() => {
+  const embedded = Boolean(window.parent && window.parent !== window);
+  const pending = new Map();
+  const handlers = { "tool-result": [], "tool-input": [], "host-context": [] };
+  let nextId = 1;
+  let context = {};
+  function post(msg) {
+    if (!embedded) return;
+    try { window.parent.postMessage(msg, "*"); } catch (_e) {}
+  }
+  function notify(method, params) { post({ jsonrpc: "2.0", method, params: params || {} }); }
+  function request(method, params) {
+    if (!embedded) return Promise.reject(new Error("not embedded in an MCP Apps host"));
+    const id = nextId++;
+    post({ jsonrpc: "2.0", id, method, params: params || {} });
+    return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
+  }
+  function emit(kind, value) {
+    for (const fn of handlers[kind]) {
+      try { fn(value); } catch (err) { console.error(err); }
+    }
+  }
+  function mergeContext(ctx) {
+    if (!ctx || typeof ctx !== "object") return;
+    context = { ...context, ...ctx };
+    emit("host-context", context);
+  }
+  function resultPayload(params) {
+    if (!params || typeof params !== "object") return null;
+    if (params.structuredContent && typeof params.structuredContent === "object") return params.structuredContent;
+    for (const item of Array.isArray(params.content) ? params.content : []) {
+      if (item && item.type === "text" && typeof item.text === "string") {
+        try { return JSON.parse(item.text); } catch (_e) {}
+      }
+    }
+    return null;
+  }
+  window.addEventListener("message", (ev) => {
+    if (ev.source !== window.parent) return;
+    const m = ev.data;
+    if (!m || typeof m !== "object" || m.jsonrpc !== "2.0") return;
+    if (m.id !== undefined && m.method === undefined) {
+      const waiter = pending.get(m.id);
+      if (!waiter) return;
+      pending.delete(m.id);
+      if (m.error) waiter.reject(m.error); else waiter.resolve(m.result);
+      return;
+    }
+    switch (m.method) {
+      case "ui/notifications/tool-result": emit("tool-result", resultPayload(m.params)); break;
+      case "ui/notifications/tool-input": emit("tool-input", (m.params && m.params.arguments) || {}); break;
+      case "ui/notifications/host-context-changed": mergeContext(m.params); break;
+      default:
+        if (m.id !== undefined) {
+          const known = m.method === "ui/resource-teardown" || m.method === "ping";
+          post(known ? { jsonrpc: "2.0", id: m.id, result: {} }
+                     : { jsonrpc: "2.0", id: m.id, error: { code: -32601, message: "Method not found" } });
+        }
+    }
+  });
+  let lastHeight = 0;
+  function reportSize() {
+    const height = Math.ceil(document.documentElement.getBoundingClientRect().height);
+    if (!height || height === lastHeight) return;
+    lastHeight = height;
+    notify("ui/notifications/size-changed", { height });
+  }
+  function start(appInfo) {
+    if (!embedded) return;
+    request("ui/initialize", { appInfo, appCapabilities: {}, protocolVersion: "__PROTOCOL__" })
+      .then((result) => {
+        mergeContext(result && result.hostContext);
+        notify("ui/notifications/initialized", {});
+        reportSize();
+      })
+      .catch((err) => console.warn("MCP Apps handshake failed", err));
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(reportSize).observe(document.documentElement);
+  }
+  // Preferred view height: the host's fixed container height, else the default capped by its maxHeight.
+  function fitHeight(preferred) {
+    const dims = context.containerDimensions || {};
+    if (typeof dims.height === "number" && dims.height > 0) return dims.height;
+    if (typeof dims.maxHeight === "number" && dims.maxHeight > 0) return Math.min(preferred, dims.maxHeight);
+    return preferred;
+  }
+  return {
+    embedded,
+    start,
+    fitHeight,
+    reportSize,
+    get context() { return context; },
+    on(kind, fn) { handlers[kind].push(fn); },
+    sendMessage(text) {
+      return request("ui/message", { role: "user", content: [{ type: "text", text }] });
+    },
+  };
+})();
+""".replace("__PROTOCOL__", MCP_APPS_PROTOCOL_VERSION)
+
 _BUILTIN_SMILES: dict[str, tuple[str, str]] = {
     "aspirin": ("Aspirin", "CC(=O)Oc1ccccc1C(=O)O"),
     "acetylsalicylic acid": ("Aspirin", "CC(=O)Oc1ccccc1C(=O)O"),
@@ -348,7 +453,7 @@ def render_molstar_app_html(initial_payload: dict[str, Any] | None = None) -> st
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ChemDraw Toolkit · Mol* 3D Viewer</title>
+<title>ChemDraw Toolkit Mol* 3D Viewer</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/molstar@{MOLSTAR_VERSION}/build/viewer/molstar.css" integrity="{MOLSTAR_CSS_SRI}" crossorigin="anonymous">
 <style>
   :root {{
@@ -371,7 +476,7 @@ def render_molstar_app_html(initial_payload: dict[str, Any] | None = None) -> st
   * {{ box-sizing: border-box; }}
   html, body {{ margin: 0; padding: 0; background: var(--bg); color: var(--text);
     font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }}
-  .shell {{ display: flex; flex-direction: column; height: 460px; max-height: 100vh; overflow: hidden; }}
+  .shell {{ display: flex; flex-direction: column; height: var(--view-h, 480px); overflow: hidden; }}
   .topbar {{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 10px;
     background: var(--panel); border-bottom: 1px solid var(--line); }}
   .brand {{ font-weight: 700; display: flex; align-items: center; gap: 6px; }}
@@ -436,7 +541,7 @@ def render_molstar_app_html(initial_payload: dict[str, Any] | None = None) -> st
     <div class="stage">
       <div id="molstar-container"></div>
       <canvas id="fallback-canvas"></canvas>
-      <div class="hud" id="hud">Drag to rotate &middot; Scroll to zoom &middot; Double-click to reset</div>
+      <div class="hud" id="hud">Drag to rotate, scroll to zoom, double-click to reset</div>
     </div>
     <aside class="sidebar">
       <div class="card">
@@ -617,6 +722,16 @@ def render_molstar_app_html(initial_payload: dict[str, Any] | None = None) -> st
     }}
   }}
 
+  function waitForArea(el) {{
+    if (el.clientWidth > 0 && el.clientHeight > 0) return Promise.resolve();
+    return new Promise((resolve) => {{
+      const ro = new ResizeObserver(() => {{
+        if (el.clientWidth > 0 && el.clientHeight > 0) {{ ro.disconnect(); resolve(); }}
+      }});
+      ro.observe(el);
+    }});
+  }}
+
   async function tryEnableMolstar() {{
     const probe = document.createElement("canvas");
     const hasGl = Boolean(probe.getContext("webgl2") || probe.getContext("webgl") || probe.getContext("experimental-webgl"));
@@ -636,6 +751,7 @@ def render_molstar_app_html(initial_payload: dict[str, Any] | None = None) -> st
       badge.textContent = "Mol* WebGL Active";
       engineBtn.textContent = "Use Built-in 3D";
       if (!state.molstarViewer) {{
+        await waitForArea(molstarEl);
         state.molstarViewer = await window.molstar.Viewer.create("molstar-container", {{
           layoutIsExpanded: false,
           layoutShowControls: false,
@@ -753,53 +869,24 @@ def render_molstar_app_html(initial_payload: dict[str, Any] | None = None) -> st
     tryEnableMolstar();
   }});
 
-  let rpcId = 1;
-  function postHost(msg) {{ try {{ window.parent.postMessage(msg, "*"); }} catch (_err) {{}} }}
-  function extractResultPayload(params) {{
-    if (!params) return null;
-    if (params.structuredContent && typeof params.structuredContent === "object") return params.structuredContent;
-    if (Array.isArray(params.content)) {{
-      for (const item of params.content) {{
-        if (item && item.type === "text" && typeof item.text === "string") {{
-          try {{ return JSON.parse(item.text); }} catch (_e) {{}}
-        }}
-      }}
-    }}
-    return params;
+  {_MCP_APP_BRIDGE_JS}
+  function applyTheme(ctx) {{
+    if (ctx && (ctx.theme === "light" || ctx.theme === "dark")) document.body.dataset.theme = ctx.theme;
+    document.documentElement.style.setProperty("--view-h", mcpHost.fitHeight(480) + "px");
   }}
-  window.addEventListener("message", (event) => {{
-    const msg = event.data;
-    if (!msg || typeof msg !== "object") return;
-    if (msg.id === 1 && msg.result) {{
-      postHost({{ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {{}} }});
-      if (msg.result.hostContext && msg.result.hostContext.theme) document.body.dataset.theme = msg.result.hostContext.theme;
-      return;
-    }}
-    if (msg.method === "ui/notifications/host-context-changed" && msg.params && msg.params.theme) {{
-      document.body.dataset.theme = msg.params.theme;
-    }}
-    if (msg.method === "ui/notifications/tool-result") {{
-      const extracted = extractResultPayload(msg.params);
-      if (extracted) applyPayload(extracted);
-    }}
-  }});
+  mcpHost.on("host-context", applyTheme);
+  mcpHost.on("tool-result", (payload) => {{ if (payload) applyPayload(payload); }});
   document.getElementById("btn-ask-agent").addEventListener("click", () => {{
     const smi = state.payload.smiles || "";
+    const prompt = "Open this structure in 2D ChemDraw Studio: " + (smi || state.payload.title || "3D structure");
     const hostGlobal = window["open" + "ai"];
     if (hostGlobal && typeof hostGlobal.sendFollowUpMessage === "function") {{
-      hostGlobal.sendFollowUpMessage({{ prompt: "Open this structure in 2D ChemDraw Studio: " + (smi || state.payload.title), title: "Edit in 2D Studio" }});
+      hostGlobal.sendFollowUpMessage({{ prompt, title: "Edit in 2D Studio" }});
+    }} else {{
+      mcpHost.sendMessage(prompt).catch(() => {{}});
     }}
-    postHost({{ jsonrpc: "2.0", id: ++rpcId, method: "tools/call", params: {{ name: "open_drawing_studio", arguments: {{ smiles: smi, name: state.payload.title || "molecule" }} }} }});
-    postHost({{ jsonrpc: "2.0", id: ++rpcId, method: "ui/message", params: {{ role: "user", content: [{{ type: "text", text: "Open this structure in 2D ChemDraw Studio: " + (smi || state.payload.title || "3D structure") }}] }} }});
   }});
-
-  if (window.parent && window.parent !== window) {{
-    postHost({{
-      jsonrpc: "2.0", id: 1, method: "ui/initialize",
-      params: {{ appInfo: {{ name: "cdxml-molstar-viewer", version: "1.1.0" }}, appCapabilities: {{}}, protocolVersion: "2026-01-26" }}
-    }});
-    postHost({{ jsonrpc: "2.0", method: "ui/notifications/size-changed", params: {{ width: 880, height: 460 }} }});
-  }}
+  mcpHost.start({{ name: "cdxml-molstar-viewer", version: "1.2.0" }});
 
   applyPayload(state.payload);
   window.addEventListener("load", () => {{ if (window.molstar && window.molstar.Viewer) tryEnableMolstar(); }});
@@ -1171,8 +1258,12 @@ def render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None
     position: relative;
   }}
   #cdx-studio-root *, #cdx-studio-root *::before, #cdx-studio-root *::after {{ box-sizing: border-box; }}
+  #cdx-studio-root[data-theme="dark"] {{
+    --cdx-frame: #161b22; --cdx-bar: #0d1117; --cdx-btn-hover: #21262d; --cdx-fg: #e6edf3;
+    --cdx-muted: #8b949e; --cdx-border: rgba(240,246,252,0.16); --cdx-active: #0284c7; --cdx-active-fg: #ffffff;
+  }}
   @media (prefers-color-scheme: dark) {{
-    #cdx-studio-root[data-standalone="1"] {{
+    #cdx-studio-root[data-standalone="1"]:not([data-theme="light"]) {{
       --cdx-frame: #161b22;
       --cdx-bar: #0d1117;
       --cdx-btn-hover: #21262d;
@@ -1439,7 +1530,7 @@ def render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None
     <!-- Central Interactive Chemical Canvas -->
     <div class="cdx-stage" id="cdx-stage-wrap">
       <svg id="cdx-svg" viewBox="0 0 680 356" xmlns="http://www.w3.org/2000/svg"></svg>
-      <div class="cdx-toast" id="cdx-toast">Single Bond · Drag from atom (30° snap) or choose Ring below to place/fuse</div>
+      <div class="cdx-toast" id="cdx-toast">Single Bond: drag from an atom (30° snap) or choose a ring below to place or fuse</div>
       <div class="cdx-zoom-hud">
         <button type="button" id="cdx-z-out" title="Zoom Out (-)">−</button>
         <button type="button" id="cdx-z-fit" title="Fit to Screen (0)">100%</button>
@@ -1634,7 +1725,7 @@ def render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None
       {{id:"qb-2a", label:"Double or Aromatic"}},
       {{id:"qb-arom", label:"Aromatic Bond"}},
       {{id:"qb-coord", label:"Coordination (→)"}},
-      {{id:"qb-hbond", label:"H-Bond (···)"}}
+      {{id:"qb-hbond", label:"H-Bond (dotted)"}}
     ],
     charge: [
       {{id:"chg-plus", label:"Charge +1"}},
@@ -2604,7 +2695,7 @@ def render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None
     if (g.atoms.length === 0 && g.arrows.length === 0 && g.texts.length === 0 && !state.drag) {{
       h += `<g opacity="0.46" pointer-events="none">
         <text x="340" y="168" text-anchor="middle" font-size="13" font-weight="600" fill="#475569">Reaxys / SciFinder Universal 2D Structure &amp; Query Canvas</text>
-        <text x="340" y="189" text-anchor="middle" font-size="11.5" fill="#64748b">Click or drag to draw bonds · Hover bond with Ring tool to fuse · Double-click atom for formula/R-group</text>
+        <text x="340" y="189" text-anchor="middle" font-size="11.5" fill="#64748b">Click or drag to draw bonds; hover a bond with the Ring tool to fuse; double-click an atom for formula or R-group</text>
       </g>`;
     }}
 
@@ -2908,7 +2999,7 @@ def render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None
       state.ringTool = rk;
       document.querySelectorAll(".cdx-left [data-slot]").forEach((b) => b.classList.remove("is-active"));
       document.querySelectorAll("#cdx-rings-bar .cdx-rbtn").forEach((b) => b.classList.toggle("is-active", b === btn));
-      setToast(`Ring: ${{rk}} · Hover bond to fuse, atom for spiro, or canvas to place`);
+      setToast(`Ring: ${{rk}}. Hover a bond to fuse, an atom for spiro, or the canvas to place`);
       render();
     }});
   }});
@@ -3655,14 +3746,15 @@ def render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None
     }}
   }});
 
-  // Universal Host Bridge (Inline Agent Reply / MCP Apps / Live Sync Server / Clipboard)
-  let rpcId = 1;
-  function postHost(msg) {{
-    try {{ if (window.parent && window.parent !== window) window.parent.postMessage(msg, "*"); }} catch (_e) {{}}
-  }}
-  function notifyResize() {{
-    const rect = root.getBoundingClientRect();
-    postHost({{jsonrpc:"2.0", method:"ui/notifications/size-changed", params:{{width:Math.ceil(rect.width||760), height:Math.ceil(rect.height||470)}}}});
+  // Host bridges: MCP Apps (mcpHost), Apps SDK style globals (hostBridge), live sync server, clipboard
+  {_MCP_APP_BRIDGE_JS}
+  function notifyResize() {{ mcpHost.reportSize(); }}
+  function sendToAgent(prompt, title) {{
+    if (hostBridge && typeof hostBridge.sendFollowUpMessage === "function") {{
+      syncHostState();
+      return Promise.resolve(hostBridge.sendFollowUpMessage({{prompt, title}}));
+    }}
+    return mcpHost.sendMessage(prompt);
   }}
   function syncHostState() {{
     const qMode = document.getElementById("cdx-query-mode").value;
@@ -3677,13 +3769,11 @@ def render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None
     }}
   }}
 
-  window.addEventListener("message", (ev) => {{
-    const d = ev.data;
-    if (!d || typeof d !== "object") return;
-    const res = d.params?.structuredContent || d.params?.result || d.result;
-    if (res && res.graph) {{
-      state.graph = normalizeGraph(res.graph); fitZoom(); render();
-    }}
+  mcpHost.on("tool-result", (res) => {{
+    if (res && res.graph) {{ state.graph = normalizeGraph(res.graph); fitZoom(); render(); }}
+  }});
+  mcpHost.on("host-context", (ctx) => {{
+    if (ctx.theme === "light" || ctx.theme === "dark") root.dataset.theme = ctx.theme;
   }});
   ["open" + "ai:set_globals", "z" + "code:set_globals"].forEach((evName) => {{
     window.addEventListener(evName, (ev) => {{
@@ -3695,10 +3785,9 @@ def render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None
   document.getElementById("cdx-btn-3d").addEventListener("click", () => {{
     const smi = graphToSmiles(state.graph, false);
     if (!smi) {{ setToast("Draw a molecule first"); return; }}
-    postHost({{jsonrpc:"2.0", id:++rpcId, method:"tools/call", params:{{name:"view_molecule_3d", arguments:{{smiles:smi, query:smi}}}}}});
-    if (hostBridge && typeof hostBridge.sendFollowUpMessage === "function") {{
-      hostBridge.sendFollowUpMessage({{prompt:`Show 3D conformer in Mol* for SMILES: ${{smi}}`, title:"Open in 3D Mol*"}});
-    }} else setToast("Requested 3D Mol* for " + smi);
+    sendToAgent(`Show 3D conformer in Mol* for SMILES: ${{smi}}`, "Open in 3D Mol*")
+      .then(() => setToast("Requested 3D Mol* for " + smi))
+      .catch(() => setToast("No agent host connected; SMILES: " + smi));
   }});
 
   document.getElementById("cdx-btn-send").addEventListener("click", async () => {{
@@ -3717,20 +3806,16 @@ def render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None
         }});
       }} catch (_e) {{}}
     }}
-    if (hostBridge && typeof hostBridge.sendFollowUpMessage === "function") {{
-      syncHostState();
-      await hostBridge.sendFollowUpMessage({{prompt, title: "Transfer Structure to Agent"}});
-      return;
+    try {{
+      await sendToAgent(prompt, "Transfer Structure to Agent");
+      setToast("Transferred structure to the agent");
+    }} catch (_e) {{
+      if (navigator.clipboard) navigator.clipboard.writeText(prompt).catch(() => {{}});
+      setToast("No agent host connected; prompt copied to clipboard");
     }}
-    postHost({{jsonrpc:"2.0", id:++rpcId, method:"ui/message", params:{{role:"user", content:[{{type:"text", text:prompt}}]}}}});
-    if (navigator.clipboard) navigator.clipboard.writeText(prompt).catch(() => {{}});
-    setToast("Transferred structure & copied prompt to clipboard");
   }});
 
-  if (typeof ResizeObserver !== "undefined") {{
-    new ResizeObserver(() => notifyResize()).observe(root);
-  }}
-  postHost({{jsonrpc:"2.0", id:++rpcId, method:"ui/initialize", params:{{appInfo:{{name:"chemdraw-2d-studio", version:"2.0.0"}}}}}});
+  mcpHost.start({{name: "chemdraw-2d-studio", version: "2.1.0"}});
   fitZoom();
   render();
 }})();
@@ -3757,7 +3842,7 @@ def render_drawing_studio_app_html(
         "<head>\n"
         '<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
-        "<title>ChemDraw Toolkit · Interactive 2D Studio</title>\n"
+        "<title>ChemDraw Toolkit Interactive 2D Studio</title>\n"
         "<style>html,body{margin:0;padding:0;background:transparent;}</style>\n"
         "</head>\n"
         "<body>\n"
