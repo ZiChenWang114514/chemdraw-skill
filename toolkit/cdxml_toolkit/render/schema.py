@@ -77,6 +77,22 @@ class SectionDescriptor:
     layout: str = "linear"               # each section's internal layout
 
 
+@dataclass(frozen=True)
+class LayoutRules:
+    """How a reaction layout draws arrows, fresh structures and yields."""
+    min_arrow_bonds: float = 5.0     # shortest reaction arrow, in bond lengths
+    # Bond lengths of arrow beyond its widest text at each end, the text measured by
+    # its characters. None: 5 pt at each end of a width guessed from the character count.
+    arrow_end_bonds: Optional[float] = None
+    straighten: bool = False         # fresh coordinates use ring templates and are straightened
+    yield_under_product: bool = False  # under the first product (and its number), not the arrow
+
+
+# ACS Document 1996 reaction schemes.
+ACS_LAYOUT_RULES = LayoutRules(min_arrow_bonds=2.5, arrow_end_bonds=1.0, straighten=True,
+                               yield_under_product=True)
+
+
 @dataclass
 class SchemeDescriptor:
     """Complete scheme description."""
@@ -89,6 +105,7 @@ class SchemeDescriptor:
     max_row_width: Optional[float] = None  # pt; picks steps_per_row so each row fits
     gap_scale: float = 1.0           # multiplies the gaps between structures and arrows
     substrate_layout: str = "inline"  # "inline" (A + B) or "stacked_plus" (A over B, "+" between)
+    rules: LayoutRules = field(default_factory=LayoutRules)
     title: Optional[str] = None
     run_arrows: list[StepRunArrows] = field(default_factory=list)
     condition_key: Optional[dict[str, str]] = None  # letter conditions: {"a": "..."}

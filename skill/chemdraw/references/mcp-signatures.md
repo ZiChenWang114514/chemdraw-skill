@@ -226,8 +226,13 @@ above the figure at its left edge; kind defaults to "scheme". style names a buil
 from ChemDraw's stock style sheets (default "acs1996"; others include "wiley", "rsc",
 "nature"; chemdraw://style-guide/{preset} lists its settings): the scheme is laid out at
 ACS geometry and then rescaled to the preset's bond length, and max_width is the width
-of the styled figure. style may instead name a house style (`cdx.py styles` lists them):
-its drawing conventions (bold compound numbers, yield placement, stacked substrates,
+of the styled figure. A plain "acs1996" scheme also follows the ACS layout: each arrow is
+centred on its conditions with one bond length to spare at each end (2.5 bond lengths
+at least), structures are straightened before their shared scaffolds are aligned, and
+the yield goes under the step's first product, below its number (in a catalytic cycle
+it stays by the arrow); other presets and house styles keep their own layout. style may
+instead name a house style (`cdx.py styles` lists them): its drawing conventions
+(bold compound numbers, yield placement, stacked substrates,
 abbreviated groups, substrate and new-bond colours, bold arrows) are applied to the
 scheme and then its base preset; the report's style lists what was applied and skipped.
 Scope panels take the base preset, the compound-number face and colour, the card's
@@ -251,7 +256,7 @@ correct. A condition line may be text, a run {text, color?, bold?, italic?} or a
 runs that make one line, so a catalyst can be coloured or a reagent set in italics; the
 title and a species' caption (a line under its compound number) take the same forms. A
 species' box (true, or {color, fill, style solid|dashed, rounded}) frames the structure
-and its number, with an optional fill drawn behind it.
+and the text under it, with an optional fill drawn behind it.
 Only the conditions in the brief are drawn; a
 step without any is reported, never filled in. Structures given as SMILES are used
 as they are; names go through the curated reagent table and, when the network is

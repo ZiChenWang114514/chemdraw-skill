@@ -43,7 +43,7 @@ def format_yield(text: str, template: str | None) -> str:
 
 
 def step_yield(step: Mapping, house: HouseStyle | None) -> str | None:
-    """The yield text drawn under the arrow, or None when the house style moves it."""
+    """The yield text the layout places, or None when the house style places it."""
     raw = step.get("yield")
     if raw in (None, ""):
         return None
@@ -186,6 +186,19 @@ def _label_of(page: ET.Element, frag_el: ET.Element, label: str | None) -> ET.El
     candidates = [t for t in page.iter("t") if id(t) not in atom_labels and _text_of(t) == label
                   and x1 - 8 <= _point(t)[0] <= x2 + 8 and _point(t)[1] > y1]
     return min(candidates, key=lambda t: abs(_point(t)[1] - y2), default=None)
+
+
+def _lines_under(page: ET.Element, frag_el: ET.Element) -> list[ET.Element]:
+    """The text stacked under a fragment, top first: its number, yield and caption."""
+    x1, _, x2, bottom = _frag_box(frag_el)
+    lines: list[ET.Element] = []
+    for t in sorted(page.findall("t"), key=lambda t: _point(t)[1]):
+        x, y = _point(t)
+        # Closer than the gap between rows, so the next row's conditions are not taken.
+        if x1 - 8 <= x <= x2 + 8 and bottom < y <= bottom + 20.0:
+            lines.append(t)
+            bottom = y
+    return lines
 
 
 def _paint(el: ET.Element, index: str) -> None:
@@ -819,7 +832,6 @@ def apply_species_boxes(cdxml: Any, brief: Mapping, grounded: list[dict]) -> tup
     page = root.find("page")
     colors = _Colors(root)
     ids = _new_ids(root)
-    labels = {g["id"]: (str(g["label"]) if g.get("label") else None) for g in grounded}
     count = 0
     done: set[str] = set()
     for sp_id, frag_el, _ in _species_fragments(root, str(cdxml), grounded):
@@ -833,10 +845,10 @@ def apply_species_boxes(cdxml: Any, brief: Mapping, grounded: list[dict]) -> tup
             if t.get("BoundingBox"):
                 bx1, by1, bx2, by2 = (float(v) for v in t.get("BoundingBox").split()[:4])
                 x1, y1, x2, y2 = min(x1, bx1 - 3), min(y1, by1 - 3), max(x2, bx2 + 3), max(y2, by2 + 3)
-        label_t = _label_of(page, frag_el, labels.get(sp_id))
-        if label_t is not None and label_t.get("BoundingBox"):
-            bx1, by1, bx2, by2 = (float(v) for v in label_t.get("BoundingBox").split()[:4])
-            x1, x2, y2 = min(x1, bx1 - 4), max(x2, bx2 + 4), max(y2, by2 + 4)
+        for t in _lines_under(page, frag_el):
+            if t.get("BoundingBox"):
+                bx1, by1, bx2, by2 = (float(v) for v in t.get("BoundingBox").split()[:4])
+                x1, x2, y2 = min(x1, bx1 - 4), max(x2, bx2 + 4), max(y2, by2 + 4)
         bbox = f"{x1:.2f} {y1:.2f} {x2:.2f} {y2:.2f}"
         if box.get("fill"):
             fill = ET.Element("graphic", {"id": str(ids.next()), "GraphicType": "Rectangle", "BoundingBox": bbox,

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import xml.etree.ElementTree as ET
 
 import pytest
@@ -557,3 +558,223 @@ def test_an_unknown_key_names_the_kind_and_the_accepted_keys(tmp_path):
     message = " ".join(report["errors"])
     assert "Unknown brief keys for kind 'scheme': ['row_align']" in message
     assert "accepted keys:" in message and "'species'" in message
+
+
+# --- the ACS Document 1996 layout (issue 97) ----------------------------------
+
+ACS_BOND = 14.4
+
+
+def _acs_case(above=(), below=(), **changes):
+    brief = _brief(ASPIRIN, **changes)
+    brief["steps"][0].update(above=list(above), below=list(below))
+    return brief
+
+
+def _page_text(root):
+    """Text of the page (not atom labels) -> (x, baseline), one entry per <t>."""
+    out = {}
+    for t in root.find("page").findall("t"):
+        text = "".join(s.text or "" for s in t.iter("s"))
+        out[text] = tuple(float(v) for v in t.get("p").split()[:2])
+    return out
+
+
+def _arrow_ends(root):
+    return [tuple(float(a.get(end).split()[0]) for end in ("Tail3D", "Head3D")) for a in root.iter("arrow")]
+
+
+def _ring_tilts(root):
+    """For each fragment with a benzene ring: degrees its ring bonds are off a multiple of 60 + 30."""
+    tilts = []
+    for fragment in root.find("page").findall("fragment"):
+        nodes = {n.get("id"): tuple(float(v) for v in n.get("p").split()) for n in fragment.findall("n")}
+        bonds = [(b.get("B"), b.get("E")) for b in fragment.findall("b")]
+        neighbours = {}
+        for a, b in bonds:
+            neighbours.setdefault(a, set()).add(b)
+            neighbours.setdefault(b, set()).add(a)
+        for a, b in bonds:
+            # A ring bond: its ends stay connected without it.
+            seen, todo = {a}, [a]
+            while todo:
+                here = todo.pop()
+                for there in neighbours[here] - seen:
+                    if {here, there} != {a, b}:
+                        seen.add(there)
+                        todo.append(there)
+            if b not in seen:
+                continue
+            (x1, y1), (x2, y2) = nodes[a], nodes[b]
+            angle = math.degrees(math.atan2(y2 - y1, x2 - x1)) % 60.0
+            tilts.append(abs(angle - 30.0))
+    return tilts
+
+
+@pytest.mark.parametrize("above", [[], ["rt"]])
+def test_acs_arrow_with_little_text_is_two_and_a_half_bonds(tmp_path, above):
+    root = _cdxml(draw_figure(_acs_case(above), str(tmp_path / "f.cdxml")))
+    ((tail, head),) = _arrow_ends(root)
+    assert head - tail == pytest.approx(2.5 * ACS_BOND, abs=0.05)
+
+
+def test_acs_arrow_leaves_a_bond_length_at_each_end_of_its_centred_widest_line(tmp_path):
+    from cdxml_toolkit.cdxml_utils import text_line_widths
+
+    root = _cdxml(draw_figure(_acs_case(["H2SO4 (cat.)"], ["rt, 2 h"]), str(tmp_path / "f.cdxml")))
+    ((tail, head),) = _arrow_ends(root)
+    conditions = [t for t in root.find("page").findall("t")
+                  if "".join(s.text or "" for s in t.iter("s")) in ("H2SO4 (cat.)", "rt, 2 h")]
+    assert len(conditions) == 2
+    widest = max(w for t in conditions for w in text_line_widths(t))
+    assert head - tail == pytest.approx(widest + 2 * ACS_BOND, abs=0.05)
+    assert head - tail > 5.0 * ACS_BOND  # longer than the fixed arrow it replaces
+    for t in conditions:
+        assert float(t.get("p").split()[0]) == pytest.approx((tail + head) / 2, abs=0.05)
+
+
+def test_acs_arrow_allows_for_wide_capitals(tmp_path):
+    """Both lines have 11 characters, but capitals are wider than the old per-character average."""
+    lengths = []
+    for name, line in (("wide", "MeOH, HMDSO"), ("narrow", "tiglic film")):
+        root = _cdxml(draw_figure(_acs_case([line]), str(tmp_path / f"{name}.cdxml")))
+        ((tail, head),) = _arrow_ends(root)
+        lengths.append(head - tail)
+    assert lengths[0] > lengths[1] + ACS_BOND
+
+
+def test_acs_structures_are_straight_on_both_sides(tmp_path):
+    root = _cdxml(draw_figure(_acs_case(["rt"]), str(tmp_path / "f.cdxml")))
+    tilts = _ring_tilts(root)
+    assert len(tilts) == 12  # salicylic acid and aspirin
+    assert max(tilts) < 1.0
+
+
+@pytest.mark.parametrize("label", ["2", None])
+def test_acs_yield_is_under_the_product_and_reads_back(tmp_path, label):
+    from cdxml_toolkit.perception.scheme_reader import read_scheme
+
+    brief = _acs_case(["H2SO4 (cat.)"], ["rt, 2 h"])
+    brief["species"][2]["label"] = label
+    report = draw_figure(brief, str(tmp_path / "f.cdxml"))
+    root = _cdxml(report)
+    text = _page_text(root)
+    product = root.find("page").findall("fragment")[-1]
+    xs, ys = zip(*(tuple(float(v) for v in n.get("p").split()) for n in product.findall("n")))
+    x, y = text["85%"]
+    assert min(xs) < x < max(xs) and y > max(ys)
+    if label:
+        assert text[label][0] == pytest.approx(x)
+        assert 10 < y - text[label][1] < 14
+    assert "rt, 2 h" in text  # the yield is no longer a line of the conditions
+    assert not report["lint"]["issues"]
+    (step,) = read_scheme(report["output_path"], use_network=False).steps
+    assert step.yield_text == "85%"
+    assert step.condition_text_raw == ["rt, 2 h"]
+
+
+@pytest.mark.parametrize("source, width, arrows", [(ROUTE, 300, 4), (CONVERGENT, 504, 3), (DIVERGENT, 504, 2)])
+def test_acs_yields_in_every_route_layout(tmp_path, source, width, arrows):
+    from cdxml_toolkit.perception.scheme_reader import read_scheme
+
+    brief = _brief(source, max_width=width)
+    for number, step in enumerate(brief["steps"], 1):
+        step["yield"] = f"{80 + number}%"
+    report = draw_figure(brief, str(tmp_path / "f.cdxml"))
+    assert report["lint"]["issues"] == [] and report["lint"]["relayout"] is None
+    assert report["readback"]["status"] == "matched"
+    text = _page_text(_cdxml(report))
+    labels = {sp["id"]: sp["label"] for sp in brief["species"]}
+    for step in brief["steps"]:
+        assert step["yield"] in text
+    steps = read_scheme(report["output_path"], use_network=False).steps
+    assert len(steps) == arrows
+    assert sorted(s.yield_text for s in steps) == sorted(s["yield"] for s in brief["steps"])
+    assert set(labels.values()) <= set(text)
+
+
+def test_a_wide_acs_yield_keeps_clear_of_the_next_arrow(tmp_path):
+    brief = {
+        "species": [{"id": "A", "smiles": "CCO"}, {"id": "B", "smiles": "CC=O"}, {"id": "C", "smiles": "CC(=O)O"}],
+        "steps": [
+            {"substrates": ["A"], "products": ["B"], "above": ["PCC"], "below": ["CH2Cl2, rt", "then filter"],
+             "yield": "92% (two steps, gram scale)"},
+            {"substrates": ["B"], "products": ["C"], "above": ["NaClO2"], "below": ["tBuOH/H2O", "0 °C to rt"]},
+        ],
+    }
+    report = draw_figure(brief, str(tmp_path / "f.cdxml"))
+    assert report["lint"]["issues"] == [] and report["lint"]["relayout"] is None
+
+
+def test_a_species_frame_holds_the_yield_and_caption(tmp_path):
+    brief = _acs_case(["rt"])
+    brief["species"][2].update(box=True, caption="white solid")
+    root = _cdxml(draw_figure(brief, str(tmp_path / "f.cdxml")))
+    (frame,) = [g for g in root.iter("graphic") if g.get("GraphicType") == "Rectangle"]
+    x1, y1, x2, y2 = (float(v) for v in frame.get("BoundingBox").split())
+    under = [t for t in root.find("page").findall("t")
+             if "".join(s.text or "" for s in t.iter("s")) in ("2", "85%", "white solid")]
+    assert len(under) == 3
+    for t in under:
+        a1, b1, a2, b2 = (float(v) for v in t.get("BoundingBox").split())
+        assert x1 < a1 and y1 < b1 and a2 < x2 and b2 < y2
+
+
+@pytest.mark.parametrize("style", ["acs1996", "wiley"])
+def test_wedges_and_hashes_survive_the_layout(tmp_path, style):
+    """Opposite enantiomers on a ring system whose template and straightening move every atom."""
+    from rdkit import Chem
+
+    species = [
+        {"id": "K", "smiles": "O=C1C[C@@H]2CC[C@H]1C2", "label": "1"},
+        {"id": "L", "smiles": "O[C@H]1C[C@@H]2CC[C@H]1C2", "label": "2"},
+        {"id": "M", "smiles": "CC(=O)O[C@H]1C[C@@H]2CC[C@H]1C2", "label": "3"},
+        {"id": "N", "smiles": "C[C@H](N)C(=O)O", "label": "4"},
+        {"id": "P", "smiles": "C[C@H](NC(C)=O)C(=O)O", "label": "5"},
+    ]
+    for name, steps in (
+        ("ring", [{"substrates": ["K"], "products": ["L"]}, {"substrates": ["L"], "products": ["M"]}]),
+        ("chain", [{"substrates": ["N"], "products": ["P"], "above": ["Ac2O"]}]),
+    ):
+        used = {i for step in steps for side in ("substrates", "products") for i in step[side]}
+        brief = {"species": [sp for sp in species if sp["id"] in used], "steps": steps, "style": style}
+        report = draw_figure(brief, str(tmp_path / f"{name}.cdxml"))
+        assert report["ok"], report
+        assert report["readback"]["status"] == "matched"
+        assert report["readback"]["fragment_roundtrip"] == "preserved"
+        displays = [b.get("Display") for b in _cdxml(report).iter("b") if b.get("Display")]
+        assert displays and all("Wedge" in d for d in displays)
+        drawn = {Chem.MolToSmiles(m) for m in Chem.MolsFromCDXMLFile(report["output_path"])}
+        assert {Chem.CanonSmiles(sp["smiles"]) for sp in brief["species"]} <= drawn
+
+
+def test_other_presets_keep_their_layout(tmp_path):
+    """Arrow, orientation and yield place belong to the ACS layout only."""
+    report = draw_figure(_acs_case(["rt"], style="wiley"), str(tmp_path / "f.cdxml"))
+    root = _cdxml(report)
+    ((tail, head),) = _arrow_ends(root)
+    assert head - tail == pytest.approx(5.0 * report["style"]["bond_length"], rel=0.01)
+    assert max(_ring_tilts(root)) > 5.0
+    assert tail < _page_text(root)["85%"][0] < head
+
+
+def test_the_preset_and_acs_figures_do_not_share_cached_coordinates(tmp_path):
+    tilts = []
+    for n, style in enumerate(("acs1996", "wiley", "acs1996")):
+        tilts.append(max(_ring_tilts(_cdxml(
+            draw_figure(_acs_case(["rt"], style=style), str(tmp_path / f"{n}.cdxml"))))))
+    assert tilts[0] < 1.0 < 5.0 < tilts[1] and tilts[2] == pytest.approx(tilts[0])
+
+
+def test_a_catalytic_cycle_keeps_its_yield_by_the_arrow(tmp_path):
+    brief = {
+        "species": [{"id": "A", "smiles": "CCO"}, {"id": "B", "smiles": "CC=O"}, {"id": "C", "smiles": "CC(=O)O"}],
+        "steps": [
+            {"substrates": ["A"], "products": ["B"], "above": ["[O]"], "yield": "90%"},
+            {"substrates": ["B"], "products": ["C"]},
+            {"substrates": ["C"], "products": ["A"]},
+        ],
+    }
+    report = draw_figure(brief, str(tmp_path / "f.cdxml"))
+    assert report["layout"] == "catalytic-cycle"
+    assert "(90%)" in _page_text(_cdxml(report))

@@ -713,3 +713,14 @@ class TestNameDecomposerRecursion:
             f"No quinoline-rooted alternative found. "
             f"Valid names: {valid_names}"
         )
+
+
+@pytest.mark.parametrize("line, is_yield", [
+    ("85%", True), ("85% yield", True), ("(85%)", True), ("92% (two steps)", True),
+    ("90%, 98% ee", True), ("quant.", True),
+    ("98% ee", False), ("95% conversion", False), ("3", False), ("white solid", False),
+])
+def test_only_a_line_that_reports_a_yield_counts_under_a_product(line, is_yield):
+    from cdxml_toolkit.perception.scheme_reader import _YIELD_LINE_RE
+
+    assert bool(_YIELD_LINE_RE.match(line)) is is_yield

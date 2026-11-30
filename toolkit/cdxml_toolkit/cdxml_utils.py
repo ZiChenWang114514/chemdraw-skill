@@ -67,6 +67,28 @@ LABEL_CHAR_WIDTH = 6.0
 LABEL_SCRIPT_WIDTH = 4.0  # a subscript count or superscript charge
 LABEL_H_WIDTH = 7.0  # H is wider than the average label letter
 
+# Width of other text per point of font size: rough Arial character widths.
+TEXT_CHAR_WIDTH = 0.55
+_NARROW_CHARS = {**dict.fromkeys("ijlI|", 0.22), **dict.fromkeys(" .,:;'!ftr()[]-/", 0.3)}
+_WIDE_CHARS = {**dict.fromkeys("mwMW%", 0.85), **dict.fromkeys("ABCDEFGHKLNOPQRSTUVXYZ", 0.68)}
+SCRIPT_SCALE = 0.7
+
+
+def text_line_widths(t: ET.Element, size: float = 10.0) -> list:
+    """Drawn width of each line of a <t>; ``size`` is for runs that give none."""
+    widths = [0.0]
+    for run in t.iter("s"):
+        run_size = float(run.get("size") or size)
+        if int(run.get("face") or 0) & 0x60 in (0x20, 0x40):
+            run_size *= SCRIPT_SCALE
+        for n, line in enumerate((run.text or "").split("\n")):
+            if n:
+                widths.append(0.0)
+            widths[-1] += run_size * sum(_NARROW_CHARS.get(c, _WIDE_CHARS.get(c, TEXT_CHAR_WIDTH))
+                                         for c in line)
+    return widths
+
+
 _HYDROGEN_FIRST = {"O": 2, "S": 2, "Se": 2, "F": 1, "Cl": 1, "Br": 1, "I": 1}
 _ELEMENT_SYMBOLS = {8: "O", 16: "S", 34: "Se", 9: "F", 17: "Cl", 35: "Br", 53: "I"}
 

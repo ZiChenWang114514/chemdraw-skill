@@ -1485,26 +1485,23 @@ def _build_species_registry(
     return species_dict, elem_to_species
 
 
-def _find_nearby_label(frag: ET.Element, page: ET.Element,
-                       id_map: Dict[str, ET.Element]) -> Optional[str]:
-    """Find a compound label text element near the bottom of a fragment.
+def _texts_under(frag: ET.Element, page: ET.Element,
+                 reach: float) -> List[Tuple[float, str]]:
+    """(distance, text) of the page text under a fragment, nearest first.
 
-    Labels are typically short text elements ("1", "2a", "3") positioned
-    directly below the fragment bounding box.
+    *reach* is how far below the fragment (pt) a first baseline may be.
     """
     from ..cdxml_utils import fragment_bbox
 
     bbox = fragment_bbox(frag)
     if bbox is None:
-        return None
+        return []
 
-    min_x, min_y, max_x, max_y = bbox
+    min_x, _, max_x, max_y = bbox
     frag_center_x = (min_x + max_x) / 2
     frag_width = max_x - min_x
 
-    best_label = None
-    best_dist = float("inf")
-
+    found = []
     for el in page:
         if el.tag != "t":
             continue
@@ -1513,22 +1510,41 @@ def _find_nearby_label(frag: ET.Element, page: ET.Element,
             continue
         parts = p.split()
         tx, ty = float(parts[0]), float(parts[1])
-
-        # Label should be below the fragment (within ~25pt)
-        if ty < max_y or ty > max_y + 25:
+        if ty < max_y or ty > max_y + reach:
             continue
-        # Label should be horizontally near the fragment center
+        # Text should be horizontally near the fragment center
         if abs(tx - frag_center_x) > frag_width / 2 + 15:
             continue
+        found.append((abs(tx - frag_center_x) + abs(ty - max_y), _get_text_content(el)))
+    return sorted(found, key=lambda item: item[0])
 
-        text = _get_text_content(el)
-        if text and _LABEL_RE.match(text):
-            dist = abs(tx - frag_center_x) + abs(ty - max_y)
-            if dist < best_dist:
-                best_dist = dist
-                best_label = text
 
-    return best_label
+def _find_nearby_label(frag: ET.Element, page: ET.Element,
+                       id_map: Dict[str, ET.Element]) -> Optional[str]:
+    """Find a compound label text element near the bottom of a fragment.
+
+    Labels are typically short text elements ("1", "2a", "3") positioned
+    directly below the fragment bounding box.
+    """
+    return next((text for _, text in _texts_under(frag, page, 25.0)
+                 if text and _LABEL_RE.match(text)), None)
+
+
+# A line that reports a yield: "85%", "85% yield", "92% (two steps)", "90%, 98% ee".
+# A percentage of something else ("98% ee", "95% conversion") is not one.
+_YIELD_LINE_RE = re.compile(
+    r"^\(?\d+(?:\.\d+)?\s*%\s*(?:yield\b.*|[(,;].*)?\)?$|^\(?quant\.?\)?$",
+    re.IGNORECASE,
+)
+
+
+def _find_yield_under(frag: ET.Element, page: ET.Element) -> Optional[str]:
+    """The yield on a line under a product, below its number when it has one."""
+    for _, text in _texts_under(frag, page, 30.0):
+        for line in text.splitlines():
+            if _YIELD_LINE_RE.match(line.strip()):
+                return _extract_yield_from_text(line)
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -1631,6 +1647,13 @@ def _build_step_records(
                 sp_ids = elem_to_species.get(eid, [])
                 reagent_sp_ids = [s for s in sp_ids if _is_reagent_species(s)]
                 step.reagent_ids.extend(reagent_sp_ids)
+
+        # A yield is printed by the arrow or under a product
+        if step.yield_text is None:
+            products = (id_map.get(eid) for eid in raw.product_elem_ids)
+            step.yield_text = next(
+                (y for el in products if el is not None and el.tag == "fragment"
+                 for y in [_find_yield_under(el, page)] if y), None)
 
         # Detect arrow style
         if raw.arrow_elem_id:

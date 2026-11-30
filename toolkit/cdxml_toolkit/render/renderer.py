@@ -47,12 +47,13 @@ from ..constants import (
     LAYOUT_PLUS_GAP,
     LAYOUT_ROW_GAP,
 )
-from ..cdxml_utils import LABEL_H_WIDTH, drawn_fragment_bbox, hydrogens_lead
+from ..cdxml_utils import LABEL_H_WIDTH, drawn_fragment_bbox, hydrogens_lead, text_line_widths
 from ..text_formatting import build_formatted_s_xml, normalize_condition_text
 
 from .route_graph import convergent_sections
 from .schema import (
     ArrowContent,
+    LayoutRules,
     RunArrowEntry,
     SchemeDescriptor,
     SectionDescriptor,
@@ -70,8 +71,6 @@ from .schema import (
 _CHAR_WIDTH = 4.7       # average character width (proportional Arial)
 RUN_LABEL_GAP = 6.0     # white space between run-arrow labels on one line
 _LINE_ADVANCE = 11.5    # line-to-line distance (ChemDraw ~1.15× multiplier)
-# Shortest reaction arrow, in bond lengths; a house style's measured arrow length raises it.
-MIN_ARROW_BONDS = 5.0
 _CAP_HEIGHT = 9.1       # baseline to top of uppercase letters
 _DESCENT = 2.0          # baseline to bottom of descenders
 
@@ -191,24 +190,33 @@ def _cache_put(key: Tuple[Any, ...], atoms: List[Dict], bonds: List[Dict]) -> No
     _depiction_cache[key] = (deepcopy(atoms), deepcopy(bonds))
 
 
+def _compute_coords(mol: Any, straighten: bool = False) -> None:
+    """Fresh 2D coordinates; ``straighten`` as in ``LayoutRules``."""
+    from rdkit.Chem import rdDepictor
+
+    rdDepictor.Compute2DCoords(mol, useRingTemplates=straighten)
+    if straighten:
+        rdDepictor.StraightenDepiction(mol)
+
+
 def _smiles_to_fragment_data(
     smiles: str,
     center_x: float = 200.0,
     center_y: float = 300.0,
+    straighten: bool = False,
 ) -> Optional[Tuple[List[Dict], List[Dict]]]:
     """
     Convert SMILES to atom/bond dicts in CDXML point coordinates.
 
     Returns (atoms, bonds) or None on failure.
     """
-    cache_key = ("smiles", smiles, round(center_x, 4), round(center_y, 4))
+    cache_key = ("smiles", smiles, round(center_x, 4), round(center_y, 4), straighten)
     cached = _cache_get(cache_key)
     if cached is not None:
         return cached
 
     try:
         from rdkit import Chem
-        from rdkit.Chem import AllChem
     except ImportError:
         raise RuntimeError("RDKit is required for SMILES→structure conversion")
 
@@ -216,7 +224,7 @@ def _smiles_to_fragment_data(
     if mol is None:
         return None
 
-    AllChem.Compute2DCoords(mol)
+    _compute_coords(mol, straighten)
 
     source_mol = Chem.Mol(mol)
 
@@ -334,6 +342,7 @@ def _align_mol_to_reference(
     ref_mol,
     center_x: float = 200.0,
     center_y: float = 300.0,
+    straighten: bool = False,
 ) -> Optional[Tuple[List[Dict], List[Dict]]]:
     """
     Align target_mol's 2D layout to ref_mol using MCS, then extract
@@ -361,6 +370,7 @@ def _align_mol_to_reference(
             Chem.MolToCXSmiles(ref_mol),
             round(center_x, 4),
             round(center_y, 4),
+            straighten,
         )
         cached = _cache_get(cache_key)
         if cached is not None:
@@ -399,17 +409,17 @@ def _align_mol_to_reference(
 
     # Ensure reference has 2D coordinates
     if ref_mol.GetNumConformers() == 0:
-        AllChem.Compute2DCoords(ref_mol)
+        _compute_coords(ref_mol, straighten)
 
     # Generate aligned 2D coordinates for target
     try:
-        AllChem.Compute2DCoords(target_mol)
+        _compute_coords(target_mol, straighten)
         AllChem.GenerateDepictionMatching2DStructure(
             target_mol, ref_mol, atomMap=atom_map
         )
     except Exception:
         # Alignment failed — fall back to standard coords
-        AllChem.Compute2DCoords(target_mol)
+        _compute_coords(target_mol, straighten)
 
     source_mol = Chem.Mol(target_mol)
 
@@ -1093,6 +1103,39 @@ def _estimate_text_width(lines: List[str]) -> float:
     return max(len(ln) for ln in lines) * _CHAR_WIDTH
 
 
+def _condition_width(lines: List[str], rules: LayoutRules) -> float:
+    """Width of condition text, measured the way the layout's arrow rule asks for."""
+    if not lines or rules.arrow_end_bonds is None:
+        return _estimate_text_width(lines)
+    from xml.etree import ElementTree as ET
+
+    xml, _ = _build_text_element(lines, 0.0, 0.0, _IDGen(1))
+    return max(text_line_widths(ET.fromstring(xml)))
+
+
+def _arrow_length(content_width: float, rules: LayoutRules) -> float:
+    """Length of an arrow centred on content ``content_width`` wide."""
+    end = 5.0 if rules.arrow_end_bonds is None else rules.arrow_end_bonds * ACS_BOND_LENGTH
+    return max(content_width + 2.0 * end, rules.min_arrow_bonds * ACS_BOND_LENGTH)
+
+
+def _yield_under_product(step: StepDescriptor, rules: LayoutRules) -> Optional[str]:
+    """The step's yield when it goes under its first product, else None."""
+    return step.yield_ if rules.yield_under_product and step.products else None
+
+
+def _product_slot_width(prod: ResolvedFragment, yield_text: Optional[str]) -> float:
+    """Row width a product takes: a yield wider than the structure needs the room too."""
+    return max(_bbox_width(prod.bbox), _estimate_text_width([yield_text] if yield_text else []))
+
+
+def _build_product_yield(text: str, prod: ResolvedFragment, ids: _IDGen) -> Tuple[str, float]:
+    """The yield on the line under a placed product and its number, and the bottom of that line."""
+    baseline = prod.bbox[3] + 14.0 + (_LINE_ADVANCE if prod.ref.label else 0.0)
+    xml, _ = _build_text_element([text], prod.cx, baseline, ids, use_formatting=False)
+    return xml, baseline + _DESCENT
+
+
 def _estimate_text_height(lines: List[str]) -> float:
     """Estimate visual text block height (cap-height + line advances + descent)."""
     n = len(lines)
@@ -1144,9 +1187,10 @@ def _resolve_structure(
     center_y: float = 300.0,
     source_data: Optional[Dict[str, Dict]] = None,
     reference_mol: Optional[Any] = None,
+    straighten: bool = False,
 ) -> ResolvedFragment:
     """Resolve a StructureRef, then mirror or turn it as ``ref.orientation`` asks."""
-    frag = _resolve_structure_unoriented(ref, center_x, center_y, source_data, reference_mol)
+    frag = _resolve_structure_unoriented(ref, center_x, center_y, source_data, reference_mol, straighten)
     if not ref.orientation:
         return frag
     frag = _orient_fragment(frag, ref.orientation)
@@ -1160,6 +1204,7 @@ def _resolve_structure_unoriented(
     center_y: float = 300.0,
     source_data: Optional[Dict[str, Dict]] = None,
     reference_mol: Optional[Any] = None,
+    straighten: bool = False,
 ) -> ResolvedFragment:
     """
     Resolve a StructureRef to atoms/bonds in CDXML coordinates.
@@ -1174,6 +1219,8 @@ def _resolve_structure_unoriented(
     reference_mol : RDKit Mol, optional
         When provided, the structure is aligned to this reference via MCS.
         This orients shared scaffolds to match the reference (product) layout.
+    straighten : bool
+        As in ``LayoutRules``.
     """
     smiles = ref.smiles
     label = ref.label
@@ -1197,7 +1244,7 @@ def _resolve_structure_unoriented(
                 target_mol = Chem.MolFromSmiles(smiles)
                 if target_mol is not None:
                     aligned = _align_mol_to_reference(
-                        target_mol, reference_mol, center_x, center_y,
+                        target_mol, reference_mol, center_x, center_y, straighten,
                     )
                     if aligned is not None:
                         atoms, bonds = aligned
@@ -1214,7 +1261,7 @@ def _resolve_structure_unoriented(
             except Exception:
                 pass  # Fall through to standard coords
 
-        result = _smiles_to_fragment_data(smiles, center_x, center_y)
+        result = _smiles_to_fragment_data(smiles, center_x, center_y, straighten)
         if result is None:
             raise ValueError(f"Failed to generate 2D coords for '{ref.id}' (SMILES: {smiles})")
         atoms, bonds = result
@@ -1250,7 +1297,7 @@ def _resolve_structure_unoriented(
                 )
                 return _resolve_structure(
                     ref_copy, center_x, center_y,
-                    reference_mol=reference_mol,
+                    reference_mol=reference_mol, straighten=straighten,
                 )
         except Exception:
             pass
@@ -1278,7 +1325,7 @@ def _resolve_structure_unoriented(
             )
             return _resolve_structure(
                 ref_copy, center_x, center_y,
-                reference_mol=reference_mol,
+                reference_mol=reference_mol, straighten=straighten,
             )
     except ImportError:
         pass
@@ -1592,7 +1639,8 @@ def _layout_serpentine(
             if transition.above_arrow and transition.above_arrow.text:
                 cond_lines = transition.above_arrow.text + cond_lines
             cond_lines = [normalize_condition_text(t) for t in cond_lines]
-            if transition.yield_:
+            product_yield = _yield_under_product(transition, scheme.rules)
+            if transition.yield_ and not product_yield:
                 cond_lines.append(transition.yield_)
 
             # Condition text placement: right side for right-edge arrows,
@@ -1617,7 +1665,7 @@ def _layout_serpentine(
                 center_x=vert_x,
                 center_y=vert_bottom_y + 25.0,
                 source_data=source_data,
-                reference_mol=reference_mol,
+                reference_mol=reference_mol, straighten=scheme.rules.straighten,
             )
             # Shift so product top is below arrowhead with clearance
             prod_h = _bbox_height(prod_frag.bbox)
@@ -1640,6 +1688,10 @@ def _layout_serpentine(
                     prod_frag.bbox[3] + 14.0, ids,
                 )
                 xml_parts.append(lbl_xml)
+
+            if product_yield:
+                yield_xml, _ = _build_product_yield(product_yield, prod_frag, ids)
+                xml_parts.append(yield_xml)
 
             last_product_frag_id = frag_id
 
@@ -1721,7 +1773,6 @@ def _layout_divergent(
     bond_len = ACS_BOND_LENGTH
     frag_gap = bond_len * LAYOUT_FRAG_GAP_BONDS * scheme.gap_scale
     inter_gap = max(bond_len * LAYOUT_INTER_GAP_BONDS, LAYOUT_PLUS_GAP) * scheme.gap_scale
-    min_arrow_len = MIN_ARROW_BONDS * bond_len
 
     start_x = 100.0
     arrow_y = 300.0
@@ -1729,7 +1780,7 @@ def _layout_divergent(
     sm_ref = _get_ref(shared_id)
     sm_frag = _resolve_structure(sm_ref, center_x=200.0, center_y=arrow_y,
                                  source_data=source_data,
-                                 reference_mol=reference_mol)
+                                 reference_mol=reference_mol, straighten=scheme.rules.straighten)
     # Position SM at start
     sm_w = _bbox_width(sm_frag.bbox)
     cx_target = start_x + sm_w / 2.0
@@ -1765,16 +1816,16 @@ def _layout_divergent(
     for step in shared_steps:
         above_text = [normalize_condition_text(t) for t in step.above_arrow.text] if step.above_arrow else []
         below_text = [normalize_condition_text(t) for t in step.below_arrow.text] if step.below_arrow else []
-        if step.yield_:
+        if step.yield_ and not _yield_under_product(step, scheme.rules):
             below_text.append(step.yield_)
         products = [_resolve_structure(_get_ref(sid), source_data=source_data,
-                                       reference_mol=reference_mol)
+                                       reference_mol=reference_mol, straighten=scheme.rules.straighten)
                     for sid in step.products]
         branches.append((step, above_text, below_text, products))
 
-    content_w = max((max(_estimate_text_width(above), _estimate_text_width(below), 0)
+    content_w = max((max(_condition_width(above, scheme.rules), _condition_width(below, scheme.rules))
                      for _, above, below, _ in branches), default=0)
-    arrow_len = max(content_w + 10.0, min_arrow_len)
+    arrow_len = _arrow_length(content_w, scheme.rules)
     tail_x = sm_right_x + frag_gap * 0.3
     head_x = tail_x + arrow_len
     arrow_mid_x = (tail_x + head_x) / 2.0
@@ -1791,10 +1842,13 @@ def _layout_divergent(
         if below_text:
             below_h = (LAYOUT_BELOW_GAP + _CAP_HEIGHT
                        + max(0, len(below_text) - 1) * _LINE_ADVANCE + _DESCENT)
-        for frag in products:
+        product_yield = _yield_under_product(step, scheme.rules)
+        for k, frag in enumerate(products):
             above_h = max(above_h, frag.cy - frag.bbox[1])
-            # The compound label sits 14 pt below the structure.
-            below_h = max(below_h, frag.bbox[3] - frag.cy + (14.0 + _DESCENT if frag.ref.label else 0.0))
+            # The compound label sits 14 pt below the structure, a yield on the next line.
+            lines = bool(frag.ref.label) + (bool(product_yield) and k == 0)
+            text_h = 14.0 + (lines - 1) * _LINE_ADVANCE + _DESCENT if lines else 0.0
+            below_h = max(below_h, frag.bbox[3] - frag.cy + text_h)
         if previous_bottom is None:
             branch_y = arrow_y
         else:
@@ -1831,8 +1885,8 @@ def _layout_divergent(
             step_meta["below_ids"].append(txt_id)
 
         cursor_x = head_x + frag_gap * 1.0
-        for prod_frag in products:
-            pw = _bbox_width(prod_frag.bbox)
+        for k, prod_frag in enumerate(products):
+            pw = _product_slot_width(prod_frag, product_yield if k == 0 else None)
             _shift_atoms(prod_frag.atoms, cursor_x + pw / 2.0 - prod_frag.cx, branch_y - prod_frag.cy)
             prod_frag.bbox = _fragment_bbox(prod_frag.atoms)
             prod_frag.cx, prod_frag.cy = _bbox_center(prod_frag.bbox)
@@ -1844,7 +1898,10 @@ def _layout_divergent(
                 lbl_xml, _ = _build_label_element(
                     prod_frag.ref.label, prod_frag.cx, prod_frag.bbox[3] + 14.0, ids)
                 xml_parts.append(lbl_xml)
-            cursor_x = prod_frag.bbox[2] + inter_gap
+            if product_yield and k == 0:
+                yield_xml, _ = _build_product_yield(product_yield, prod_frag, ids)
+                xml_parts.append(yield_xml)
+            cursor_x = prod_frag.cx + pw / 2.0 + inter_gap
 
         previous_bottom = branch_y + below_h
         lowest_y = max(lowest_y, previous_bottom)
@@ -1894,6 +1951,7 @@ def _layout_divergent_stacked(
             structures=scheme.structures,
             steps=[step],
             layout="linear",
+            rules=scheme.rules,
         )
         row_xml, row_lowest = _layout_linear(sub_scheme, ids, arrow_y=arrow_y,
                                              source_data=source_data,
@@ -1963,9 +2021,10 @@ def _layout_stacked_rows(
             steps=sec.steps,
             layout=sec.layout or "linear",
             gap_scale=scheme.gap_scale,
+            rules=scheme.rules,
         )
         sec_ref_mol = _product_mol_for_steps(
-            sec.steps, scheme.structures, source_data,
+            sec.steps, scheme.structures, source_data, straighten=scheme.rules.straighten,
         )
         if sec_ref_mol is None:
             sec_ref_mol = reference_mol  # fallback to global
@@ -2121,10 +2180,10 @@ def _layout_steps_row(
     resolved_steps: List[ResolvedStep] = []
     for step in steps:
         subs = [_resolve_structure(_get_ref(sid), source_data=source_data,
-                                   reference_mol=reference_mol)
+                                   reference_mol=reference_mol, straighten=scheme.rules.straighten)
                 for sid in step.substrates]
         prods = [_resolve_structure(_get_ref(pid), source_data=source_data,
-                                    reference_mol=reference_mol)
+                                    reference_mol=reference_mol, straighten=scheme.rules.straighten)
                  for pid in step.products]
 
         above_structs = []
@@ -2136,17 +2195,17 @@ def _layout_steps_row(
             for sid in step.above_arrow.structures:
                 above_structs.append(
                     _resolve_structure(_get_ref(sid), source_data=source_data,
-                                      reference_mol=reference_mol))
+                                      reference_mol=reference_mol, straighten=scheme.rules.straighten))
             above_text = [normalize_condition_text(t) for t in step.above_arrow.text]
         if step.below_arrow:
             for sid in step.below_arrow.structures:
                 below_structs.append(
                     _resolve_structure(_get_ref(sid), source_data=source_data,
-                                      reference_mol=reference_mol))
+                                      reference_mol=reference_mol, straighten=scheme.rules.straighten))
             below_text = [normalize_condition_text(t) for t in step.below_arrow.text]
 
-        # Add yield to below-arrow text if present
-        if step.yield_:
+        # Add yield to below-arrow text unless it goes under the product
+        if step.yield_ and not _yield_under_product(step, scheme.rules):
             below_text.append(step.yield_)
 
         resolved_steps.append(ResolvedStep(
@@ -2160,7 +2219,6 @@ def _layout_steps_row(
         ))
 
     # --- Phase 2: Compute arrow lengths from content ---
-    min_arrow_len = MIN_ARROW_BONDS * bond_len
     use_letter_conditions = bool(scheme.condition_key)
 
     for rs in resolved_steps:
@@ -2173,7 +2231,7 @@ def _layout_steps_row(
         above_width = 0.0
         for af in rs.above_structures:
             above_width += _bbox_width(af.bbox) + inter_gap
-        above_text_w = _estimate_text_width(rs.above_text)
+        above_text_w = _condition_width(rs.above_text, scheme.rules)
         above_width = max(above_width, above_text_w)
 
         # Width of below-arrow content (skip if using letter label)
@@ -2181,11 +2239,11 @@ def _layout_steps_row(
         if not is_letter:
             for bf in rs.below_structures:
                 below_width += _bbox_width(bf.bbox) + inter_gap
-            below_text_w = _estimate_text_width(rs.below_text)
+            below_text_w = _condition_width(rs.below_text, scheme.rules)
             below_width = max(below_width, below_text_w)
 
         content_width = max(above_width, below_width)
-        rs._arrow_len = max(content_width + 10.0, min_arrow_len)
+        rs._arrow_len = _arrow_length(content_width, scheme.rules)
 
     # --- Phase 3: Position everything ---
     # For LTR: cursor_x = left edge of next element, moves right.
@@ -2201,6 +2259,7 @@ def _layout_steps_row(
     _last_product_bottom: float = arrow_y
     _first_substrate_cx: float = start_x
     _stack_bottom: float = arrow_y
+    _yield_bottom: float = arrow_y
 
     for step_idx, rs in enumerate(resolved_steps):
         step_meta: Dict[str, Any] = {
@@ -2446,13 +2505,13 @@ def _layout_steps_row(
             cursor_x = arrow_head_x + frag_gap * 1.0
 
         # -- Products --
+        product_yield = _yield_under_product(rs.descriptor, scheme.rules)
         for i, prod in enumerate(rs.products):
             if i:
                 plus_x = cursor_x + inter_gap / 2 if is_rtl else cursor_x - inter_gap / 2
                 plus_xml, _ = _build_text_element(['+'], plus_x, arrow_y + 3.5, ids)
                 xml_parts.append(plus_xml)
-            bbox = prod.bbox
-            w = _bbox_width(bbox)
+            w = _product_slot_width(prod, product_yield if i == 0 else None)
             if is_rtl:
                 cx_target = cursor_x - w / 2.0
             else:
@@ -2478,15 +2537,20 @@ def _layout_steps_row(
                 )
                 xml_parts.append(lbl_xml)
                 prod_bottom = prod.bbox[3] + 14.0 + 6.0  # label baseline + descent
+            if product_yield and i == 0:
+                yield_xml, yield_bottom = _build_product_yield(product_yield, prod, ids)
+                xml_parts.append(yield_xml)
+                prod_bottom = yield_bottom + 4.0
+                _yield_bottom = max(_yield_bottom, yield_bottom)
 
             # Track last product info for serpentine callers
             _last_product_cx = prod.cx
             _last_product_bottom = prod_bottom
 
             if is_rtl:
-                cursor_x = prod.bbox[0] - inter_gap
+                cursor_x = prod.cx - w / 2.0 - inter_gap
             else:
-                cursor_x = prod.bbox[2] + inter_gap
+                cursor_x = prod.cx + w / 2.0 + inter_gap
 
         step_metadata.append(step_meta)
 
@@ -2524,7 +2588,7 @@ def _layout_steps_row(
             lowest_y = max(lowest_y, below_vis_bottom)
         for bf in rs.below_structures:
             lowest_y = max(lowest_y, bf.bbox[3] + 20.0)
-    lowest_y = max(lowest_y, _stack_bottom + 4.0)
+    lowest_y = max(lowest_y, _stack_bottom + 4.0, _yield_bottom + 4.0)
 
     # Determine which run arrows to render
     effective_run_arrows = run_arrows if run_arrows is not None else scheme.run_arrows
@@ -2631,6 +2695,7 @@ def _product_mol_for_steps(
     structures: Dict[str, StructureRef],
     source_data: Optional[Dict[str, Dict]] = None,
     pick: str = "last",
+    straighten: bool = False,
 ) -> Optional[Any]:
     """
     Build an RDKit Mol with 2D coords for the product of given steps.
@@ -2642,12 +2707,12 @@ def _product_mol_for_steps(
     source_data : optional reaction_parser JSON species lookup
     pick : "last" (default) = last step's last product;
            "first" = first step's first product (for divergent).
+    straighten : as in ``LayoutRules``.
 
     Returns an RDKit Mol with 2D conformer, or None.
     """
     try:
         from rdkit import Chem
-        from rdkit.Chem import AllChem
     except ImportError:
         return None
 
@@ -2678,7 +2743,7 @@ def _product_mol_for_steps(
     if mol is None:
         return None
 
-    AllChem.Compute2DCoords(mol)
+    _compute_coords(mol, straighten)
     return mol
 
 
@@ -2701,20 +2766,21 @@ def _identify_product_mol(
     Returns an RDKit Mol with 2D conformer, or None if RDKit is
     unavailable or no product SMILES can be resolved.
     """
+    straighten = scheme.rules.straighten
     if scheme.layout == "divergent":
         return _product_mol_for_steps(
-            scheme.steps, scheme.structures, source_data, pick="first",
+            scheme.steps, scheme.structures, source_data, pick="first", straighten=straighten,
         )
     elif scheme.layout == "stacked-rows":
         if scheme.sections:
             return _product_mol_for_steps(
-                scheme.sections[0].steps, scheme.structures, source_data,
+                scheme.sections[0].steps, scheme.structures, source_data, straighten=straighten,
             )
         return None
     else:
         # linear / sequential — last step's last product
         return _product_mol_for_steps(
-            scheme.steps, scheme.structures, source_data,
+            scheme.steps, scheme.structures, source_data, straighten=straighten,
         )
 
 
@@ -2731,6 +2797,7 @@ def _layout_convergent(
         wrap=scheme.wrap,
         max_row_width=scheme.max_row_width,
         gap_scale=scheme.gap_scale,
+        rules=scheme.rules,
         run_arrows=scheme.run_arrows,
         sections=[SectionDescriptor(steps=steps) for steps in convergent_sections(scheme.steps)],
     )
@@ -2836,7 +2903,7 @@ def _layout_catalytic_cycle(
             center_x=cx,
             center_y=cy,
             source_data=source_data,
-            reference_mol=reference_mol,
+            reference_mol=reference_mol, straighten=scheme.rules.straighten,
         )
         if frag is None:
             raise ValueError(f"Could not prepare structure '{sub_id}' in catalytic cycle.")
