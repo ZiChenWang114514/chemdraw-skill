@@ -26,7 +26,9 @@ from rdkit import Chem
 from ..chemistry_semantics import read_fragments, read_molecules, semantic_key
 from ..render import renderer
 from ..render.route_graph import classify_route
-from ..render.schema import ArrowContent, SchemeDescriptor, StepDescriptor, StructureRef
+from ..render.schema import (
+    ACS_LAYOUT_RULES, ArrowContent, LayoutRules, SchemeDescriptor, StepDescriptor, StructureRef,
+)
 from ..resolve.network_policy import network_allowed
 from . import artifact_safety, figure_lint, metal_templates, official_overrides
 from .report_tools import check_reaction_balance
@@ -324,7 +326,7 @@ def _scheme(brief: dict, grounded: list[dict], max_width: float | None, gap_scal
     return SchemeDescriptor(
         structures=structures, steps=[steps[i] for i in order], layout=layout,
         max_row_width=max_width, gap_scale=gap_scale, title=brief.get("title"),
-        substrate_layout="stacked_plus" if stacked else "inline",
+        substrate_layout="stacked_plus" if stacked else "inline", rules=_layout_rules(brief),
     )
 
 
@@ -707,6 +709,15 @@ def brief_style(brief: dict) -> tuple[str, float]:
     return slug, style_preset_bond_length(slug) / renderer.ACS_BOND_LENGTH
 
 
+def _layout_rules(brief: dict) -> LayoutRules:
+    """The ACS rules for the plain ACS preset; a house style sets its measured shortest arrow."""
+    house = brief_house(brief)
+    if house is None and brief_style(brief)[0] == DEFAULT_STYLE_PRESET:
+        return ACS_LAYOUT_RULES
+    arrow_bonds = figure_house.measured_arrow_bonds(house)
+    return LayoutRules(min_arrow_bonds=arrow_bonds) if arrow_bonds else LayoutRules()
+
+
 def styled(cdxml: Any, slug: str) -> Any:
     """Apply a preset to a document laid out at ACS geometry; ACS documents are unchanged."""
     if slug == DEFAULT_STYLE_PRESET:
@@ -774,14 +785,7 @@ def _draw(brief: dict, grounded: list[dict], layout_width: float, gap_scale: flo
     """
     slug, scale = brief_style(brief)
     house = brief_house(brief)
-    arrow_bonds = figure_house.measured_arrow_bonds(house)
-    saved = renderer.MIN_ARROW_BONDS
-    try:
-        if arrow_bonds:
-            renderer.MIN_ARROW_BONDS = arrow_bonds
-        cdxml = renderer.render(_scheme(brief, grounded, layout_width / scale, gap_scale, line_chars, house))
-    finally:
-        renderer.MIN_ARROW_BONDS = saved
+    cdxml = renderer.render(_scheme(brief, grounded, layout_width / scale, gap_scale, line_chars, house))
     cdxml = metal_templates.apply_hapto_templates(cdxml, _hapto_templates(grounded))
     cdxml = _apply_decorations(cdxml, brief, grounded)
     record: dict = {"applied": [], "skipped": [], "warnings": []}
@@ -916,8 +920,13 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     from ChemDraw's stock style sheets (default "acs1996"; others include "wiley", "rsc",
     "nature"; chemdraw://style-guide/{preset} lists its settings): the scheme is laid out at
     ACS geometry and then rescaled to the preset's bond length, and max_width is the width
-    of the styled figure. style may instead name a house style (`cdx.py styles` lists them):
-    its drawing conventions (bold compound numbers, yield placement, stacked substrates,
+    of the styled figure. A plain "acs1996" scheme also follows the ACS layout: each arrow is
+    centred on its conditions with one bond length to spare at each end (2.5 bond lengths
+    at least), structures are straightened before their shared scaffolds are aligned, and
+    the yield goes under the step's first product, below its number (in a catalytic cycle
+    it stays by the arrow); other presets and house styles keep their own layout. style may
+    instead name a house style (`cdx.py styles` lists them): its drawing conventions
+    (bold compound numbers, yield placement, stacked substrates,
     abbreviated groups, substrate and new-bond colours, bold arrows) are applied to the
     scheme and then its base preset; the report's style lists what was applied and skipped.
     Scope panels take the base preset, the compound-number face and colour, the card's
@@ -941,7 +950,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     runs that make one line, so a catalyst can be coloured or a reagent set in italics; the
     title and a species' caption (a line under its compound number) take the same forms. A
     species' box (true, or {color, fill, style solid|dashed, rounded}) frames the structure
-    and its number, with an optional fill drawn behind it.
+    and the text under it, with an optional fill drawn behind it.
     Only the conditions in the brief are drawn; a
     step without any is reported, never filled in. Structures given as SMILES are used
     as they are; names go through the curated reagent table and, when the network is

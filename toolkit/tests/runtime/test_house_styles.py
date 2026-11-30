@@ -406,7 +406,6 @@ def _arrow_length(root) -> float:
 
 
 def test_measured_arrow_length_raises_the_shortest_arrow(tmp_path, monkeypatch):
-    from cdxml_toolkit.render import renderer
     short = {"species": SUZUKI["species"][:1] + SUZUKI["species"][2:],
              "steps": [{"substrates": ["ArBr"], "products": ["P"], "above": ["a"]}]}
     _measured_card(tmp_path, monkeypatch, {})
@@ -416,5 +415,4 @@ def test_measured_arrow_length_raises_the_shortest_arrow(tmp_path, monkeypatch):
     report, long = _draw(tmp_path, short)
     assert _arrow_length(long) > _arrow_length(plain) * 1.4
     assert _arrow_length(long) >= 9.0 * float(long.get("BondLength")) * 0.95
-    assert renderer.MIN_ARROW_BONDS == 5.0
     assert any(a.startswith("measured.arrow_length") for a in report["style"]["applied"])

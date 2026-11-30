@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET
 from itertools import combinations
 from typing import Any, Dict, List, Optional, Tuple
 
-from ..cdxml_utils import drawn_fragment_bbox, label_boxes
+from ..cdxml_utils import drawn_fragment_bbox, label_boxes, text_line_widths
 
 MIN_FONT_SIZE = 6.0
 # A "+" between two species: at least this much white space on each side,
@@ -39,11 +39,7 @@ INK_CLEARANCE = 1.0
 # Half the width of an arrowhead whose size the arrow does not give.
 ARROW_HALF_WIDTH = 4.0
 # Text measured from its anchor (the first baseline), per point of font size:
-# rough Arial character widths, ink above and below the baseline, line pitch.
-TEXT_CHAR_WIDTH = 0.55
-_NARROW_CHARS = {**dict.fromkeys("ijlI|", 0.22), **dict.fromkeys(" .,:;'!ftr()[]-/", 0.3)}
-_WIDE_CHARS = {**dict.fromkeys("mwMW%", 0.85), **dict.fromkeys("ABCDEFGHKLNOPQRSTUVXYZ", 0.68)}
-SCRIPT_SCALE = 0.7
+# ink above and below the baseline, line pitch.
 TEXT_ASCENT = 0.75
 TEXT_DESCENT = 0.25
 TEXT_LINE_PITCH = 1.2
@@ -230,16 +226,7 @@ def _measured_box(node: ET.Element) -> Optional[Box]:
     x, y = float(anchor[0]), float(anchor[1])
     sizes = [float(run.get("size")) for run in node.iter("s") if run.get("size")]
     size = max(sizes, default=10.0)
-    widths = [0.0]
-    for run in node.iter("s"):
-        run_size = float(run.get("size") or size)
-        if int(run.get("face") or 0) & 0x60 in (0x20, 0x40):
-            run_size *= SCRIPT_SCALE
-        for n, line in enumerate((run.text or "").split("\n")):
-            if n:
-                widths.append(0.0)
-            widths[-1] += run_size * sum(_NARROW_CHARS.get(c, _WIDE_CHARS.get(c, TEXT_CHAR_WIDTH))
-                                         for c in line)
+    widths = text_line_widths(node, size)
     lines = len(widths)
     width = max(widths)
     justification = node.get("CaptionJustification", node.get("Justification", "Left"))

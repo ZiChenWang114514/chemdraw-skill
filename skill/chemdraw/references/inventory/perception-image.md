@@ -139,7 +139,7 @@
 
 ## `perception.scheme_reader`
 
-- **function**, line 2658: `read_scheme(cdxml_path: str, use_network: bool = True, use_chemscript: bool = False, verbose: bool = False, segment: bool = False, _scheme_filter: Optional[Set[str]] = None) -> SchemeDescription` - Read a CDXML reaction scheme and return a structured description.
+- **function**, line 2681: `read_scheme(cdxml_path: str, use_network: bool = True, use_chemscript: bool = False, verbose: bool = False, segment: bool = False, _scheme_filter: Optional[Set[str]] = None) -> SchemeDescription` - Read a CDXML reaction scheme and return a structured description.
 - **class**, line 116: `SchemeDescription` - Complete structured description of a reaction scheme.
 - **method**, line 173: `SchemeDescription.from_dict(d: dict) -> 'SchemeDescription'` - No public docstring in the audited version.
 - **method**, line 168: `SchemeDescription.from_json(path: str) -> 'SchemeDescription'` - No public docstring in the audited version.
