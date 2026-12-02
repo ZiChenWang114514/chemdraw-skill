@@ -389,10 +389,12 @@ def build_registry(profile: str | None = None) -> dict[str, ToolSpec]:
 
 
 def render_manifest() -> str:
-    """The generated tool manifest: where each tool lives and how long it may run.
+    """The generated tool manifest: where each tool lives, what it accepts and how long it may run.
 
     A caller that only launches a worker reads this file instead of importing the registry,
-    and the worker uses it to import the one module its tool needs.
+    and the worker uses it to import the one module its tool needs. `parameters` lets a caller
+    reject a misspelled argument before it starts a worker; `open_parameters` marks a tool that
+    takes any keyword.
     """
     registry, origin = _all_specs()
     tools = {}
@@ -402,6 +404,12 @@ def render_manifest() -> str:
             entry["module"], entry["attribute"] = origin[name]
         if spec.timeout_seconds is not None:
             entry["timeout_seconds"] = spec.timeout_seconds
+        if spec.resource_class is not None:
+            entry["resource_class"] = spec.resource_class
+        parameters = inspect.signature(spec.function).parameters.values()
+        entry["parameters"] = [p.name for p in parameters if p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD)]
+        if any(p.kind is p.VAR_KEYWORD for p in parameters):
+            entry["open_parameters"] = True
         tools[name] = entry
     return json.dumps({"tools": tools}, indent=2, sort_keys=True) + "\n"
 

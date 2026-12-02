@@ -612,10 +612,10 @@
 
 - **function**, line 38: `build_acs_figure(spec: dict[str, Any] | str, output_path: str | None = None, render: bool = False) -> dict[str, Any]` - Build an ACS Document 1996 CDXML figure from an acs_builder JSON spec.
 - **function**, line 376: `build_registry(profile: str | None = None) -> dict[str, ToolSpec]` - No public docstring in the audited version.
-- **function**, line 418: `load_tool(name: str) -> ToolSpec | None` - One tool's spec, importing only the module that defines it.
+- **function**, line 426: `load_tool(name: str) -> ToolSpec | None` - One tool's spec, importing only the module that defines it.
 - **function**, line 286: `normalize_profile(profile: str | None = None) -> str` - Return the canonical profile name; None means CHEMDRAW_MCP_PROFILE or the default.
-- **function**, line 391: `render_manifest() -> str` - The generated tool manifest: where each tool lives and how long it may run.
-- **function**, line 409: `tool_manifest() -> dict[str, dict[str, Any]]` - The committed manifest's tool table; empty when the file is missing or unreadable.
+- **function**, line 391: `render_manifest() -> str` - The generated tool manifest: where each tool lives, what it accepts and how long it may run.
+- **function**, line 417: `tool_manifest() -> dict[str, dict[str, Any]]` - The committed manifest's tool table; empty when the file is missing or unreadable.
 - **class**, line 139: `ToolSpec` - No public docstring in the audited version.
 
 ## `mcp_runtime.tool_worker`

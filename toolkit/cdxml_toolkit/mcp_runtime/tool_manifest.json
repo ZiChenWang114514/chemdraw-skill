@@ -3,344 +3,799 @@
     "analyze_lcms_series": {
       "attribute": "PUBLIC_TOOLS",
       "group": "extended",
-      "module": "extended_tools"
+      "module": "extended_tools",
+      "parameters": [
+        "files",
+        "output_path",
+        "rt_tolerance",
+        "mz_tolerance",
+        "trend_threshold",
+        "ignore_instrument",
+        "internal_standard_mw",
+        "internal_standard_rt",
+        "internal_standard_name"
+      ]
     },
     "assemble_lab_book": {
       "attribute": "PUBLIC_TOOLS",
       "group": "extended",
-      "module": "extended_tools"
+      "module": "extended_tools",
+      "parameters": [
+        "input_dir",
+        "experiment",
+        "tracking_json",
+        "output_path"
+      ]
     },
     "batch_compare_molecules": {
       "attribute": "COMPARISON_TOOLS",
       "group": "extended",
       "module": "chemistry_compare",
+      "parameters": [
+        "pairs",
+        "fingerprint",
+        "radius",
+        "n_bits"
+      ],
       "timeout_seconds": 300
     },
     "batch_embed_cdxml_in_office": {
       "attribute": "PUBLIC_TOOLS",
       "group": "extended",
-      "module": "extended_tools"
+      "module": "extended_tools",
+      "parameters": [
+        "cdxml_paths",
+        "output_path",
+        "margin_pt"
+      ],
+      "resource_class": "chemdraw_com"
     },
     "build_acs_figure": {
       "attribute": "build_acs_figure",
       "group": "extended",
-      "module": "tool_registry"
+      "module": "tool_registry",
+      "parameters": [
+        "spec",
+        "output_path",
+        "render"
+      ]
     },
     "characterization_text": {
       "attribute": "REPORT_TOOLS",
       "group": "extended",
-      "module": "report_tools"
+      "module": "report_tools",
+      "parameters": [
+        "compounds",
+        "options",
+        "output_path"
+      ]
     },
     "check_reaction_balance": {
       "attribute": "REPORT_TOOLS",
       "group": "extended",
-      "module": "report_tools"
+      "module": "report_tools",
+      "parameters": [
+        "reaction",
+        "options",
+        "output_path"
+      ]
     },
     "chemdraw_chemical_properties": {
       "attribute": "REPORT_TOOLS",
       "group": "extended",
       "module": "report_tools",
+      "parameters": [
+        "molecules",
+        "output_path"
+      ],
       "timeout_seconds": 600
     },
     "chemdraw_com_call": {
       "attribute": "COM_TOOLS",
       "group": "extended",
       "module": "com_call",
+      "parameters": [
+        "program",
+        "allow_file_io",
+        "allow_overwrite",
+        "max_items"
+      ],
+      "resource_class": "chemdraw_com",
       "timeout_seconds": 240
     },
     "chemdraw_inventory": {
       "attribute": "OBJECT_TOOLS",
       "group": "extended",
-      "module": "object_tools"
+      "module": "object_tools",
+      "parameters": [
+        "layer",
+        "query",
+        "tier",
+        "kind",
+        "limit"
+      ]
     },
     "chemdraw_object": {
       "attribute": "OBJECT_TOOLS",
       "group": "extended",
-      "module": "object_tools"
+      "module": "object_tools",
+      "parameters": [
+        "op",
+        "input_path",
+        "selector",
+        "tag",
+        "props",
+        "children",
+        "text",
+        "output_path",
+        "allow_unknown",
+        "dry_run",
+        "verify",
+        "limit"
+      ]
     },
     "clean_scheme_layout": {
       "attribute": "PUBLIC_TOOLS",
       "group": "extended",
-      "module": "extended_tools"
+      "module": "extended_tools",
+      "parameters": [
+        "input_path",
+        "output_path",
+        "approach",
+        "render_preview"
+      ],
+      "resource_class": "chemdraw_com"
     },
     "compare_figure_images": {
       "attribute": "FIGURE_TOOLS",
       "group": "extended",
-      "module": "figure_tools"
+      "module": "figure_tools",
+      "parameters": [
+        "reference_path",
+        "candidate_path",
+        "output_path"
+      ]
     },
     "compare_molecules": {
       "attribute": "COMPARISON_TOOLS",
       "group": "extended",
       "module": "chemistry_compare",
+      "parameters": [
+        "molecule_a",
+        "molecule_b",
+        "fingerprint",
+        "radius",
+        "n_bits"
+      ],
       "timeout_seconds": 120
     },
     "compare_nmr_shifts": {
       "attribute": "ENGINE_TOOLS",
       "group": "extended",
-      "module": "engine_tools"
+      "module": "engine_tools",
+      "parameters": [
+        "smiles",
+        "experimental_1h",
+        "experimental_13c",
+        "predicted_result",
+        "solvent",
+        "engines",
+        "outlier_threshold_1h",
+        "outlier_threshold_13c"
+      ]
     },
     "compose_chemical_figure": {
       "attribute": "FIGURE_TOOLS",
       "group": "extended",
-      "module": "figure_tools"
+      "module": "figure_tools",
+      "parameters": [
+        "manifest_path",
+        "output_path"
+      ]
     },
     "convert_cdx_cdxml": {
-      "group": "official"
+      "group": "official",
+      "parameters": [
+        "input_path",
+        "output_path"
+      ],
+      "resource_class": "chemdraw_com"
     },
     "diagnose_runtime": {
       "attribute": "PUBLIC_TOOLS",
       "group": "extended",
-      "module": "extended_tools"
+      "module": "extended_tools",
+      "parameters": [
+        "run_native_probe",
+        "run_office_probe",
+        "run_chemscript_probe"
+      ],
+      "resource_class": "chemdraw_com"
     },
     "discover_experiment_files": {
       "attribute": "PUBLIC_TOOLS",
       "group": "extended",
-      "module": "extended_tools"
+      "module": "extended_tools",
+      "parameters": [
+        "input_dir",
+        "experiment",
+        "output_path"
+      ]
     },
     "draw_figure": {
       "attribute": "draw_figure",
       "group": "extended",
       "module": "figure_draw",
+      "parameters": [
+        "brief",
+        "output_path",
+        "render"
+      ],
+      "resource_class": "chemdraw_com",
       "timeout_seconds": 300
     },
     "draw_molecule": {
-      "group": "official"
+      "group": "official",
+      "parameters": [
+        "mol_json",
+        "output_path"
+      ]
     },
     "embed_cdxml_in_office": {
-      "group": "official"
+      "group": "official",
+      "parameters": [
+        "cdxml_path",
+        "office_path",
+        "output_path"
+      ],
+      "resource_class": "chemdraw_com"
     },
     "execute_chemscript_sdk": {
       "attribute": "CHEMSCRIPT_SDK_TOOLS",
       "group": "extended",
       "module": "chemscript_sdk",
+      "parameters": [
+        "program",
+        "allow_file_io",
+        "allow_overwrite",
+        "allow_unsafe_interop",
+        "max_items"
+      ],
       "timeout_seconds": 300
     },
     "export_structures": {
       "attribute": "REPORT_TOOLS",
       "group": "extended",
-      "module": "report_tools"
+      "module": "report_tools",
+      "parameters": [
+        "source",
+        "options",
+        "output_path"
+      ]
     },
     "extract_cdxml_from_office": {
-      "group": "official"
+      "group": "official",
+      "parameters": [
+        "file_path",
+        "output_dir"
+      ],
+      "resource_class": "chemdraw_com"
     },
     "extract_structures_from_document": {
       "attribute": "ENGINE_TOOLS",
       "group": "extended",
       "module": "engine_tools",
+      "parameters": [
+        "path",
+        "out_dir",
+        "pages",
+        "engines",
+        "segmenter",
+        "dpi",
+        "confirm_upload",
+        "hand_drawn"
+      ],
       "timeout_seconds": 3600
     },
     "extract_structures_from_image": {
-      "group": "official"
+      "group": "official",
+      "parameters": [
+        "image_path",
+        "detect_labels"
+      ]
     },
     "extract_structures_via_decimer_api": {
-      "group": "remote"
+      "group": "remote",
+      "parameters": [
+        "image_path",
+        "hand_drawn",
+        "output_path",
+        "timeout_seconds",
+        "confirm_upload",
+        "approved_sha256",
+        "approved_origin"
+      ]
     },
     "fill_office_template": {
       "attribute": "PUBLIC_TOOLS",
       "group": "extended",
-      "module": "extended_tools"
+      "module": "extended_tools",
+      "parameters": [
+        "template_path",
+        "manifest_path",
+        "output_path"
+      ],
+      "resource_class": "chemdraw_com"
     },
     "format_lab_entry": {
-      "group": "official"
+      "group": "official",
+      "parameters": [
+        "entries_json",
+        "output_path"
+      ]
     },
     "get_toolkit_capabilities": {
       "attribute": "SYSTEM_TOOLS",
       "group": "extended",
-      "module": "capabilities"
+      "module": "capabilities",
+      "parameters": [
+        "detail"
+      ]
     },
     "hrms_line": {
       "attribute": "REPORT_TOOLS",
       "group": "extended",
-      "module": "report_tools"
+      "module": "report_tools",
+      "parameters": [
+        "molecules",
+        "options",
+        "output_path"
+      ]
     },
     "inspect_chemdraw_objects_in_office": {
       "attribute": "PUBLIC_TOOLS",
       "group": "extended",
-      "module": "extended_tools"
+      "module": "extended_tools",
+      "parameters": [
+        "input_path",
+        "output_dir",
+        "render_previews"
+      ],
+      "resource_class": "chemdraw_com"
     },
     "inspect_chemscript_sdk": {
       "attribute": "CHEMSCRIPT_SDK_TOOLS",
       "group": "extended",
       "module": "chemscript_sdk",
+      "parameters": [
+        "query",
+        "type_name",
+        "include_infrastructure",
+        "offset",
+        "limit",
+        "output_path"
+      ],
       "timeout_seconds": 240
     },
     "list_engines": {
       "attribute": "ENGINE_TOOLS",
       "group": "extended",
-      "module": "engine_tools"
+      "module": "engine_tools",
+      "parameters": []
     },
     "live_chemdraw_session": {
       "attribute": "LIVE_CHEMDRAW_TOOLS",
       "group": "extended",
-      "module": "live_chemdraw"
+      "module": "live_chemdraw",
+      "parameters": [
+        "action",
+        "cdxml",
+        "smiles",
+        "output_path"
+      ]
     },
     "map_reaction_atoms": {
       "attribute": "REPORT_TOOLS",
       "group": "extended",
-      "module": "report_tools"
+      "module": "report_tools",
+      "parameters": [
+        "reaction",
+        "options",
+        "output_path"
+      ]
     },
     "markush_compile": {
       "attribute": "MARKUSH_TOOLS",
       "group": "extended",
       "module": "markush_tools",
+      "parameters": [
+        "spec_path",
+        "output_dir",
+        "layout_path",
+        "render"
+      ],
+      "resource_class": "chemdraw_com",
       "timeout_seconds": 180
     },
     "markush_detect": {
       "attribute": "MARKUSH_TOOLS",
       "group": "extended",
       "module": "markush_tools",
+      "parameters": [
+        "image_path",
+        "output_dir"
+      ],
       "timeout_seconds": 120
     },
     "markush_enumerate": {
       "attribute": "MARKUSH_TOOLS",
       "group": "extended",
-      "module": "markush_tools"
+      "module": "markush_tools",
+      "parameters": [
+        "spec_path",
+        "count",
+        "seed"
+      ]
     },
     "markush_validate": {
       "attribute": "MARKUSH_TOOLS",
       "group": "extended",
-      "module": "markush_tools"
+      "module": "markush_tools",
+      "parameters": [
+        "spec_path"
+      ]
     },
     "merge_reaction_schemes": {
       "attribute": "PUBLIC_TOOLS",
       "group": "extended",
-      "module": "extended_tools"
+      "module": "extended_tools",
+      "parameters": [
+        "input_paths",
+        "output_path",
+        "mode",
+        "equiv_mode",
+        "reference_cdxml",
+        "allow_adjacent",
+        "render_preview",
+        "force_sequential"
+      ],
+      "resource_class": "chemdraw_com"
     },
     "modify_molecule": {
       "group": "official",
+      "parameters": [
+        "mol_json",
+        "operation",
+        "add",
+        "remove",
+        "new_smiles",
+        "new_name",
+        "reaction_name",
+        "reagent",
+        "smarts",
+        "description"
+      ],
       "timeout_seconds": 90
     },
     "molecule_report": {
       "attribute": "REPORT_TOOLS",
       "group": "extended",
-      "module": "report_tools"
+      "module": "report_tools",
+      "parameters": [
+        "molecules",
+        "output_path"
+      ]
     },
     "open_drawing_studio": {
       "attribute": "UI_APP_TOOLS",
       "group": "extended",
-      "module": "ui_apps"
+      "module": "ui_apps",
+      "parameters": [
+        "template",
+        "cdxml_path",
+        "smiles",
+        "name",
+        "style",
+        "output_path",
+        "fragment_path",
+        "launch_browser"
+      ]
     },
     "parse_analysis_file": {
-      "group": "official"
+      "group": "official",
+      "parameters": [
+        "pdf_path",
+        "output_path"
+      ]
     },
     "parse_reaction": {
-      "group": "official"
+      "group": "official",
+      "parameters": [
+        "cdxml",
+        "cdx",
+        "csv",
+        "rxn",
+        "input_dir",
+        "output_path"
+      ],
+      "resource_class": "chemdraw_com"
     },
     "parse_scheme": {
-      "group": "official"
+      "group": "official",
+      "parameters": [
+        "cdxml_path",
+        "output_path"
+      ]
     },
     "parse_scifinder_rdf": {
       "attribute": "PUBLIC_TOOLS",
       "group": "extended",
-      "module": "extended_tools"
+      "module": "extended_tools",
+      "parameters": [
+        "input_path",
+        "resolve_cas",
+        "output_path",
+        "confirm_pubchem"
+      ]
     },
     "polish_reaction_scheme": {
       "attribute": "PUBLIC_TOOLS",
       "group": "extended",
-      "module": "extended_tools"
+      "module": "extended_tools",
+      "parameters": [
+        "input_path",
+        "output_path",
+        "merge_conditions",
+        "approach",
+        "align_mode",
+        "eln_csv",
+        "reference_cdxml",
+        "render_preview"
+      ],
+      "resource_class": "chemdraw_com"
     },
     "predict_conditions": {
       "attribute": "ENGINE_TOOLS",
       "group": "extended",
       "module": "engine_tools",
+      "parameters": [
+        "reactants",
+        "products",
+        "engine",
+        "count",
+        "timeout_seconds"
+      ],
       "timeout_seconds": 1200
     },
     "predict_nmr": {
       "attribute": "ENGINE_TOOLS",
       "group": "extended",
       "module": "engine_tools",
+      "parameters": [
+        "smiles",
+        "nucleus",
+        "solvent",
+        "frequency_mhz",
+        "engine",
+        "output_path",
+        "timeout_seconds",
+        "experimental_1h",
+        "experimental_13c"
+      ],
       "timeout_seconds": 1200
     },
     "predict_products": {
       "attribute": "ENGINE_TOOLS",
       "group": "extended",
       "module": "engine_tools",
+      "parameters": [
+        "reactants",
+        "reagents",
+        "engine",
+        "count",
+        "timeout_seconds"
+      ],
       "timeout_seconds": 900
     },
     "predict_retrosynthesis": {
       "attribute": "ENGINE_TOOLS",
       "group": "extended",
       "module": "engine_tools",
+      "parameters": [
+        "product",
+        "engine",
+        "steps",
+        "count",
+        "time_limit",
+        "timeout_seconds",
+        "output_cdxml"
+      ],
       "timeout_seconds": 1200
     },
     "publication_figure": {
       "attribute": "publication_figure",
       "group": "extended",
       "module": "publication_figure",
+      "parameters": [
+        "operation",
+        "spec_path",
+        "output_dir"
+      ],
       "timeout_seconds": 600
     },
     "rdkit_workbench": {
       "attribute": "FIGURE_TOOLS",
       "group": "extended",
-      "module": "figure_tools"
+      "module": "figure_tools",
+      "open_parameters": true,
+      "parameters": [
+        "molecules",
+        "operation",
+        "options",
+        "output_path"
+      ]
     },
     "recognize_structure": {
       "attribute": "ENGINE_TOOLS",
       "group": "extended",
       "module": "engine_tools",
+      "parameters": [
+        "image_path",
+        "engines",
+        "hand_drawn",
+        "output_path",
+        "timeout_seconds",
+        "confirm_upload",
+        "approved_sha256",
+        "approved_origin"
+      ],
       "timeout_seconds": 1800
     },
     "render_cdxml_files": {
       "attribute": "PUBLIC_TOOLS",
       "group": "extended",
-      "module": "extended_tools"
+      "module": "extended_tools",
+      "parameters": [
+        "input_paths",
+        "output_dir",
+        "format",
+        "dpi"
+      ],
+      "resource_class": "chemdraw_com"
     },
     "render_scheme": {
-      "group": "official"
+      "group": "official",
+      "parameters": [
+        "yaml_text",
+        "compact_text",
+        "json_path",
+        "layout",
+        "output_path"
+      ]
     },
     "render_to_png": {
-      "group": "official"
+      "group": "official",
+      "parameters": [
+        "cdxml_path",
+        "output_path"
+      ],
+      "resource_class": "chemdraw_com"
     },
     "replace_chemdraw_objects_in_office": {
       "attribute": "PUBLIC_TOOLS",
       "group": "extended",
-      "module": "extended_tools"
+      "module": "extended_tools",
+      "parameters": [
+        "input_path",
+        "replacements_manifest",
+        "output_path",
+        "render_pdf_preview",
+        "resize_frames"
+      ],
+      "resource_class": "chemdraw_com"
     },
     "resolve_name": {
-      "group": "official"
+      "group": "official",
+      "parameters": [
+        "query",
+        "use_network"
+      ]
     },
     "route_summary": {
       "attribute": "REPORT_TOOLS",
       "group": "extended",
-      "module": "report_tools"
+      "module": "report_tools",
+      "parameters": [
+        "steps",
+        "options",
+        "output_path"
+      ]
     },
     "scientific_workflow": {
       "attribute": "SCIENTIFIC_TOOLS",
       "group": "extended",
-      "module": "scientific_tool"
+      "module": "scientific_tool",
+      "parameters": [
+        "operation",
+        "spec_path",
+        "output_path"
+      ]
     },
     "search_compound": {
-      "group": "official"
+      "group": "official",
+      "parameters": [
+        "smiles",
+        "experiment_dir",
+        "similarity_threshold"
+      ]
     },
     "segment_large_scheme": {
       "attribute": "PUBLIC_TOOLS",
       "group": "extended",
-      "module": "extended_tools"
+      "module": "extended_tools",
+      "parameters": [
+        "cdxml_path",
+        "output_path",
+        "verbose"
+      ]
     },
     "si_materials_tables": {
       "attribute": "REPORT_TOOLS",
       "group": "extended",
-      "module": "report_tools"
+      "module": "report_tools",
+      "parameters": [
+        "reactions",
+        "options",
+        "output_path"
+      ]
     },
     "stoichiometry_grid": {
       "attribute": "REPORT_TOOLS",
       "group": "extended",
       "module": "report_tools",
+      "parameters": [
+        "source",
+        "mode",
+        "output_path",
+        "options"
+      ],
+      "resource_class": "chemdraw_com",
       "timeout_seconds": 300
     },
     "structure_to_name": {
       "attribute": "REPORT_TOOLS",
       "group": "extended",
       "module": "report_tools",
+      "parameters": [
+        "molecules",
+        "options",
+        "output_path"
+      ],
       "timeout_seconds": 300
     },
     "summarize_reaction": {
-      "group": "official"
+      "group": "official",
+      "parameters": [
+        "json_path",
+        "species_fields",
+        "top_fields",
+        "eln_fields"
+      ]
     },
     "view_molecule_3d": {
       "attribute": "UI_APP_TOOLS",
       "group": "extended",
-      "module": "ui_apps"
+      "module": "ui_apps",
+      "parameters": [
+        "query",
+        "structure_path",
+        "smiles",
+        "pdb_id",
+        "format",
+        "representation",
+        "output_path",
+        "launch_browser"
+      ]
     }
   }
 }
