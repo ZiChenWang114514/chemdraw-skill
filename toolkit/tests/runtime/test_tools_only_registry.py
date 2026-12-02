@@ -36,7 +36,7 @@ def test_the_committed_manifest_is_current():
     from cdxml_toolkit.mcp_runtime import tool_registry
 
     assert tool_registry.MANIFEST_PATH.read_text(encoding="utf-8") == tool_registry.render_manifest(), (
-        "run `cdx.py regen-signatures`"
+        "run `cdx.py sync`"
     )
 
 

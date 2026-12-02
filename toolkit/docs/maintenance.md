@@ -43,15 +43,17 @@ through `toolkit_fingerprint` in the same file. After any change under
 `toolkit/cdxml_toolkit`:
 
 1. Commit the toolkit change.
-2. Run `python skill/chemdraw/scripts/cdx.py regen-signatures`; it refreshes the
-   generated references and writes the new `toolkit_fingerprint`.
-3. Set `commit` to the commit from step 1 and commit `runtime.json` separately.
+2. Run `python skill/chemdraw/scripts/cdx.py sync` and commit what it wrote. It
+   refreshes every generated file, writes the new `toolkit_fingerprint`, and sets
+   `commit` to the last commit that changed `toolkit/cdxml_toolkit` or
+   `toolkit/pyproject.toml`.
 
-`tests/test_runtime_baseline.py` fails when the fingerprint is stale or when the
-pinned commit's toolkit differs from `toolkit/`; it needs full history, so CI checks
-out with `fetch-depth: 0`. Merge such pull requests with a merge commit. After a
-squash merge the pinned commit is not on `main`: repeat step 3 on `main` with the
-squashed commit.
+Run before step 1, `sync` cannot know the commit yet: it says so and keeps the old
+one. `cdx.py sync --check` and `tests/test_runtime_baseline.py` fail when anything is
+stale or when the pinned commit's toolkit differs from `toolkit/`; both need full
+history, so CI checks out with `fetch-depth: 0`. Merge such pull requests with a
+merge commit. After a squash merge the pinned commit is not on `main`: run `sync`
+again on `main`.
 
 ## Supported environments
 
@@ -137,7 +139,7 @@ approved GitHub environment.
   defaults. The ChemDraw COM mutex keeps its historical name so that older and
   newer runtimes still exclude each other.
 - `docs/mcp-tools.md` and `docs/mcp-schema.json` are generated files. CI rejects drift.
-  After a registry change also run `cdx.py regen-signatures` for the Skill.
+  After a registry change also run `cdx.py sync` for the Skill.
 - The native workflow requires a self-hosted runner carrying the `chemdraw` label,
   a current GitHub Actions runner, an activated desktop ChemDraw installation,
   and desktop Word and PowerPoint.

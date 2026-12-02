@@ -77,7 +77,7 @@ python <skill>/scripts/cdx.py doctor --log latest # 查看最近一次 cdx.py �
 | CDXML 元素 | 50 | 37 | 0 | 13 |
 | 菜单命令 | 159 | 1 | 0 | 158 |
 
-查询目录用 `chemdraw_inventory(layer, query, tier)`，也可以直接打开 `skill/chemdraw/references` 下生成的页面（`interface-chemscript.md`、`interface-com.md`、`interface-cdxml-model.md`、`interface-menu.md`、`recipes-chemdraw.md`）。这些页面用 `python <skill>/scripts/cdx.py regen-catalog` 重新生成。
+查询目录用 `chemdraw_inventory(layer, query, tier)`，也可以直接打开 `skill/chemdraw/references` 下生成的页面（`interface-chemscript.md`、`interface-com.md`、`interface-cdxml-model.md`、`interface-menu.md`、`recipes-chemdraw.md`）。这些页面用 `python <skill>/scripts/cdx.py sync` 重新生成。
 
 不能由此推出的结论：上述数字只在 Windows 上的 ChemDraw 22.2.0 中核对过。macOS 只回答 ChemScript 操作和 SDK 的一个子集，其他 ChemDraw 版本可能不同，二进制 CDX 文件通过 ChemDraw 转换而不是直接编辑，菜单命令（例如 NMR 预测）也没有开放为工具，因为 ChemDraw 只有在可见窗口中才能运行它们；唯一的例外是 Analyze Stoichiometry，`stoichiometry_grid` 会在一个短暂显示的独立 ChemDraw 窗口中运行它。`chemdraw_com_call` 拒绝打印、剪贴板、菜单对象和首选项修改，并且只有在明确允许文件访问时才写文件。
 
@@ -88,11 +88,9 @@ python <skill>/scripts/cdx.py doctor --log latest # 查看最近一次 cdx.py �
 ## 开发验证
 
 ```powershell
-python scripts/validate_distribution.py                           # 仓库检查与安装器测试
-python skill/chemdraw/scripts/cdx.py py -m pip install pytest
-python skill/chemdraw/scripts/cdx.py py -m pytest skill/chemdraw/tests -q
-python skill/chemdraw/scripts/cdx.py regen-signatures             # toolkit 改动后执行（一键同步签名、schema、接口清单与 runtime.json；--check 仅检查）
-cd toolkit; python -m pytest -m "not network" -q                 # toolkit 测试（使用运行时 Python）
+python skill/chemdraw/scripts/cdx.py sync       # toolkit 改动后执行：重新生成全部生成文件并更新 runtime.json（--check 仅检查）
+python scripts/ci_local.py                      # PR 会跑的全部检查（portable、skill、toolkit）
+python scripts/ci_local.py skill                # 只跑一个阶段
 ```
 
 请把最终结构回读与视觉比对分开验证。只阅读相关的[工作流](../skill/chemdraw/references/workflow-router.md)；精确接口以[生成的签名](../skill/chemdraw/references/mcp-signatures.md)为准。不要把化学数据、源文件和凭据写进日志或公开仓库。仓库内容采用非商业许可（[PolyForm Strict 1.0.0 与 CC BY-NC-ND 4.0](../LICENSE)，上游工具包代码保留 [MIT](../toolkit/LICENSE)）；依赖与桌面软件保留各自的条款。

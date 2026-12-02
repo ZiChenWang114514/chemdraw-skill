@@ -33,7 +33,7 @@ class InterfaceCatalogTests(unittest.TestCase):
 
         # Distribution/profile lines and docstring indentation (Python 3.13
         # dedents docstrings) are not part of the signature contract.
-        self.assertTrue(cdx._signatures_current(), "run `cdx.py regen-signatures`")
+        self.assertTrue(cdx._signatures_current(), "run `cdx.py sync`")
 
     def test_signature_generator_writes_lf_on_windows(self):
         import cdx
@@ -49,7 +49,7 @@ class InterfaceCatalogTests(unittest.TestCase):
     def test_generated_interface_pages_are_current(self):
         import cdx
 
-        self.assertEqual(cdx.catalog_stale(), [], "run `cdx.py regen-catalog`")
+        self.assertEqual(cdx.catalog_stale(), [], "run `cdx.py sync`")
 
     def test_catalog_generator_writes_lf_and_removes_shards_it_no_longer_makes(self):
         import cdx
@@ -68,12 +68,12 @@ class InterfaceCatalogTests(unittest.TestCase):
             self.assertTrue((root / "inventory" / "tools.md").exists())
             self.assertNotIn(b"\r\n", (root / "interface-menu.md").read_bytes())
 
-    def test_regen_catalog_refuses_a_runtime_from_another_toolkit_revision(self):
+    def test_sync_refuses_a_runtime_from_another_toolkit_revision(self):
         import cdx
 
         with mock.patch.object(cdx, "runtime_fingerprint", lambda: "f" * 64), \
                 mock.patch.object(cdx, "write_catalog") as write, self.assertRaises(SystemExit):
-            cdx.main(["regen-catalog"])
+            cdx.main(["sync"])
         write.assert_not_called()
 
     def test_routing_documents_point_at_the_four_chemdraw_interface_layers(self):

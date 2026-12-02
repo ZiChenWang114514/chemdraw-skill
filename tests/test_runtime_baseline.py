@@ -105,7 +105,7 @@ class RuntimeBaselineTests(unittest.TestCase):
         self.assertEqual(module.requirement([], str(TOOLKIT)), str(TOOLKIT.resolve()))
 
     def test_docs_and_ci_use_the_same_install_entrypoint(self):
-        for name in ['docs/guide.md', 'docs/guide.zh-cn.md', '.github/workflows/validate.yml']:
+        for name in ['docs/guide.md', 'docs/guide.zh-cn.md', 'scripts/ci_local.py']:
             text = (ROOT / name).read_text(encoding='utf-8')
             self.assertIn('skill/chemdraw/scripts/install_runtime.py', text, name)
             self.assertNotRegex(text, r'\.git@[a-f0-9]{40}', name)
