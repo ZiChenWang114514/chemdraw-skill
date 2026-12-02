@@ -9,6 +9,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skill" / "chemdraw"
+FIGURES = ROOT / "skill" / "chemdraw-figures"
 
 
 
@@ -309,14 +310,34 @@ class DistributionTests(unittest.TestCase):
             "GitHub fine-grained token": re.compile(r"github" + r"_pat_[A-Za-z0-9_]{20,}"),
         }
         offenders: list[str] = []
-        for path in SKILL.rglob("*"):
-            if not path.is_file() or path.suffix.lower() not in {".md", ".py", ".ps1", ".yaml", ".yml", ".json"}:
+        for path in [*SKILL.rglob("*"), *FIGURES.rglob("*")]:
+            if not path.is_file() or path.suffix.lower() not in {".md", ".py", ".ps1", ".yaml", ".yml", ".json", ".cdxml"}:
                 continue
             text = path.read_text(encoding="utf-8", errors="replace")
             for label, pattern in patterns.items():
                 if pattern.search(text):
                     offenders.append(f"{path.relative_to(ROOT).as_posix()}: {label}")
         self.assertEqual(offenders, [], "Unsafe distribution content:\n" + "\n".join(offenders))
+
+    def test_companion_skill_is_self_contained_and_data_only(self) -> None:
+        self.assertTrue((FIGURES / "SKILL.md").is_file())
+        frontmatter = (FIGURES / "SKILL.md").read_text(encoding="utf-8").split("---")[1]
+        self.assertRegex(frontmatter, r"(?m)^name: chemdraw-figures$")
+        code = [p.relative_to(ROOT).as_posix() for p in FIGURES.rglob("*")
+                if p.suffix.lower() in {".py", ".ps1", ".sh", ".bat", ".js", ".exe", ".dll"}]
+        self.assertEqual(code, [], "the companion Skill carries data only")
+        for name in ("runtime.json", "runtime.local.json", "manifest.json", "README.md"):
+            self.assertFalse((FIGURES / name).exists(), name)
+        escaping = []
+        for path in FIGURES.rglob("*.md"):
+            for raw in markdown_link_targets(path.read_text(encoding="utf-8")):
+                target = raw.strip().split("#", 1)[0]
+                if not target or "://" in target or target.startswith("mailto:"):
+                    continue
+                resolved = (path.parent / target).resolve()
+                if FIGURES.resolve() not in resolved.parents and resolved != FIGURES.resolve():
+                    escaping.append(f"{path.relative_to(ROOT).as_posix()} -> {raw}")
+        self.assertEqual(escaping, [], "links must stay inside the companion Skill folder")
 
     def test_local_markdown_links_resolve(self) -> None:
         missing: list[str] = []

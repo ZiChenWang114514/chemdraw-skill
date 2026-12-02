@@ -49,6 +49,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'skill' / 'chemdraw'
 TOOLKIT = ROOT / 'toolkit'  # the bundled cdxml-toolkit source the runtime is built from
 SKILL_NAME = 'chemdraw'
+# Data-only companion Skills installed beside `chemdraw` as sibling folders (no scripts, no runtime).
+COMPANIONS = ((ROOT / 'skill' / 'chemdraw-figures', 'chemdraw-figures'),)
 
 # Skill folders per agent: (user scope relative to the home folder, project scope).
 # `agents` is the shared Agent Skills folder that most agents read in addition to their own.
@@ -213,9 +215,9 @@ def resolve_agents(agents, base, scope=0):
     return out
 
 
-def _is_link_to_source(target, source_resolved=None):
-    """True when `target` is a distinct path (symlink/junction) that resolves to `SOURCE`."""
-    source_resolved = source_resolved or SOURCE.resolve()
+def _is_link_to_source(target, source_resolved=None, source=None):
+    """True when `target` is a distinct path (symlink/junction) that resolves to `source` (default `SOURCE`)."""
+    source_resolved = source_resolved or (source or SOURCE).resolve()
     lexical = Path(os.path.abspath(target))
     try:
         return lexical != source_resolved and target.exists() and target.resolve() == source_resolved
@@ -246,6 +248,11 @@ def destinations(ns):
     return out
 
 
+def companion_targets(targets):
+    """(source, folder) for every companion Skill beside each chemdraw target."""
+    return [(source, Path(os.path.abspath(target.parent / name))) for target in targets for source, name in COMPANIONS]
+
+
 def legacy_shadow_warnings(base, targets, source_print):
     """Warn when an older legacy user-scope Skill copy (e.g. ~/.codex/skills/chemdraw) may shadow targets."""
     base = Path(base)
@@ -267,6 +274,19 @@ def legacy_shadow_warnings(base, targets, source_print):
                 f'Legacy Skill copy at {folder} differs from current source and may shadow newer '
                 f'agent Skill folders; update it with '
                 f'`python scripts/install.py --destination "{folder}" --apply` or remove it.'
+            )
+        for companion, name in COMPANIONS:
+            folder = Path(os.path.abspath(base / rel / name))
+            if folder in target_set or not (folder / 'SKILL.md').is_file():
+                continue
+            try:
+                if folder.resolve() == companion.resolve() or fingerprint(folder) == fingerprint(companion):
+                    continue
+            except OSError:
+                pass
+            warnings.append(
+                f'Legacy Skill copy at {folder} differs from the current companion Skill source and may '
+                f'shadow newer agent Skill folders; remove it.'
             )
     return warnings
 
@@ -424,13 +444,14 @@ def backup_root(ns):
     return Path(ns.backup_root).expanduser().resolve() if ns.backup_root else data_dir() / 'backups'
 
 
-def install_one(target, source_print, backups):
-    """Stage, verify and swap one Skill copy. Returns the backup folder (or None)."""
+def install_one(target, source_print, backups, source=None):
+    """Stage, verify and swap one Skill copy (`source` defaults to `SOURCE`). Returns the backup folder (or None)."""
+    source = source or SOURCE
     target.parent.mkdir(parents=True, exist_ok=True)
     staging = target.parent / f'.chemdraw-install-{uuid.uuid4().hex}'
     backup, published = None, False
     try:
-        shutil.copytree(SOURCE, staging, ignore=shutil.ignore_patterns(*IGNORED))
+        shutil.copytree(source, staging, ignore=shutil.ignore_patterns(*IGNORED))
         if fingerprint(staging) != source_print:
             raise RuntimeError('staged Skill does not match the repository source')
         if target.exists():
@@ -945,6 +966,15 @@ def main(argv=None):
         if target in backups.parents or backups == target:
             raise SystemExit('The backup folder must not be inside an installed Skill.')
     source_print = fingerprint(SOURCE)
+    companions = companion_targets(targets)
+    for source, target in companions:
+        if not (source / 'SKILL.md').is_file():
+            raise SystemExit(f'Companion Skill not found: {source}')
+        if target in backups.parents or backups == target:
+            raise SystemExit('The backup folder must not be inside an installed Skill.')
+        if source.resolve() in target.parents or target == source.resolve():
+            raise SystemExit(f'Destination must lie outside the repository Skill source: {target}')
+    companion_prints = {source: fingerprint(source) for source, _ in COMPANIONS}
     installations = [
         {
             'destination': str(t),
@@ -952,6 +982,15 @@ def main(argv=None):
             **({'linked_to_source': True} if _is_link_to_source(t, source_resolved) else {}),
         }
         for t in targets
+    ]
+    companion_installations = [
+        {
+            'destination': str(t),
+            'existing': t.exists(),
+            **({'linked_to_source': True} if _is_link_to_source(t, source=src) else {}),
+            'source': str(src),
+        }
+        for src, t in companions
     ]
     warnings = [] if (ns.project or ns.destination or ns.runtime_only) else legacy_shadow_warnings(
         Path.home().resolve(), targets, source_print
@@ -965,6 +1004,7 @@ def main(argv=None):
         'apply': ns.apply, 'source': str(SOURCE), 'source_fingerprint': source_print,
         'backup_root': str(backups),
         'installations': installations,
+        'companion_installations': companion_installations,
         'runtime': runtime_proposal,
         'opsin': opsin_plan(ns),
         'mapping': {'backends': mapping_backends(ns)},
@@ -1003,6 +1043,12 @@ def main(argv=None):
             item.update(backup=None, installed_fingerprint=source_print)
         else:
             backup = install_one(target, source_print, backups)
+            item.update(backup=str(backup) if backup else None, installed_fingerprint=fingerprint(target))
+    for item, (source, target) in zip(record['companion_installations'], companions):
+        if _is_link_to_source(target, source=source):
+            item.update(backup=None, installed_fingerprint=companion_prints[source])
+        else:
+            backup = install_one(target, companion_prints[source], backups, source)
             item.update(backup=str(backup) if backup else None, installed_fingerprint=fingerprint(target))
     record['status'] = 'installed'
 

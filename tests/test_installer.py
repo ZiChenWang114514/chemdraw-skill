@@ -172,6 +172,84 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(proposal["runtime"], {"action": "skip"})
             self.assertFalse((home / ".claude").exists())
 
+    def test_companion_skill_is_planned_and_installed_beside_chemdraw(self) -> None:
+        install = self._module()
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            skills = home / ".claude" / "skills"
+            plan = json.loads(run(home=home).stdout)
+            [companion] = plan["companion_installations"]
+            self.assertEqual(Path(companion["destination"]), skills / "chemdraw-figures")
+            self.assertFalse(companion["existing"])
+            self.assertFalse(skills.exists())
+            result = run("--apply", home=home)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            record = json.loads(result.stdout)
+            figures = ROOT / "skill" / "chemdraw-figures"
+            self.assertTrue((skills / "chemdraw" / "SKILL.md").is_file())
+            self.assertEqual(install.fingerprint(skills / "chemdraw-figures"), install.fingerprint(figures))
+            self.assertEqual(record["companion_installations"][0]["installed_fingerprint"],
+                             install.fingerprint(figures))
+            self.assertEqual(sorted(p.name for p in skills.iterdir()), ["chemdraw", "chemdraw-figures"])
+            self.assertFalse((skills / "chemdraw-figures" / "runtime.local.json").exists())
+
+    def test_reinstall_backs_up_an_old_companion_copy(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            old = home / ".claude" / "skills" / "chemdraw-figures"
+            old.mkdir(parents=True)
+            (old / "SKILL.md").write_text("old", encoding="ascii")
+            record = json.loads(run("--apply", home=home).stdout)
+            backup = Path(record["companion_installations"][0]["backup"])
+            self.assertEqual((backup / "SKILL.md").read_text(encoding="ascii"), "old")
+            self.assertEqual((backup / "BACKUP_ORIGIN.txt").read_text(encoding="utf-8").strip(), str(old))
+            self.assertNotEqual((old / "SKILL.md").read_text(encoding="utf-8"), "old")
+
+    def test_failed_companion_install_restores_the_previous_copy(self) -> None:
+        install = self._module()
+        source = ROOT / "skill" / "chemdraw-figures"
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            target = home / "skills" / "chemdraw-figures"
+            target.mkdir(parents=True)
+            (target / "SKILL.md").write_text("old", encoding="ascii")
+            real = install.fingerprint(source)
+            with mock.patch.object(install, "fingerprint", side_effect=[real, "corrupted"]):
+                with self.assertRaises(RuntimeError):
+                    install.install_one(target, real, home / "backups", source)
+            self.assertEqual((target / "SKILL.md").read_text(encoding="ascii"), "old")
+            self.assertEqual([p.name for p in target.parent.iterdir()], ["chemdraw-figures"])
+
+    def test_companion_folder_follows_every_destination_and_agent(self) -> None:
+        install = self._module()
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            plan = json.loads(run("--agent", "agents", "--agent", "gemini", home=home).stdout)
+            chem = [Path(i["destination"]) for i in plan["installations"]]
+            comp = [Path(i["destination"]) for i in plan["companion_installations"]]
+            self.assertEqual(comp, [p.parent / "chemdraw-figures" for p in chem])
+            custom = home / "custom" / "chemdraw"
+            plan = json.loads(run("--destination", str(custom), home=home).stdout)
+            self.assertEqual(Path(plan["companion_installations"][0]["destination"]),
+                             custom.parent / "chemdraw-figures")
+
+    def test_companion_folder_linked_to_its_source_is_left_alone(self) -> None:
+        install = self._module()
+        source = ROOT / "skill" / "chemdraw-figures"
+        with tempfile.TemporaryDirectory() as tmp:
+            link = Path(tmp).resolve() / "chemdraw-figures"
+            try:
+                os.symlink(source, link, target_is_directory=True)
+            except OSError:
+                if os.name != "nt":
+                    raise
+                made = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(source)],
+                                      capture_output=True, text=True)
+                if made.returncode != 0:
+                    self.skipTest("directory links unavailable")
+            self.assertTrue(install._is_link_to_source(link, source=source))
+            self.assertFalse(install._is_link_to_source(link))
+
     def test_every_agent_preset_has_user_and_project_folders(self) -> None:
         agents = [
             "claude", "agents", "codex", "gemini", "antigravity",

@@ -1,0 +1,37 @@
+---
+name: chemdraw-figures
+description: Style reference library of 97 published chemistry figures rebuilt as editable ChemDraw CDXML, with measured journal and research-group style presets. Use before drawing a new scheme, mechanism, catalytic cycle, scope table or retrosynthesis to find a similar published figure to follow or adapt; when the user names a journal or group style (for example "Baran style", "JACS look", grey boxes, bold compound numbers); and when replicating a figure from the literature. Works with the chemdraw Skill, which does the drawing. Not for drawing without a style question, or for non-chemistry figures.
+---
+
+# ChemDraw figures
+
+A companion to the `chemdraw` Skill. It holds editable CDXML rebuilds of figures from 50 papers (Nature, Science, JACS and others), each with its DOI, measured style and a list of differences from the original. The originals and side-by-side comparisons are in the online gallery linked from each entry, not in this folder.
+
+`<skill>` is this folder.
+
+## Find a reference
+
+1. Read [the catalog](references/catalog.md): figures grouped by type (reaction scheme, mechanism, catalytic cycle, substrate scope, retrosynthesis, total synthesis, structure panel and more).
+2. For filters, load `<skill>/data/index.json`. Each entry has `id`, `doi`, `journal`, `group`, `year`, `types`, `desc_en`, `style`, `differences` and `gallery`.
+3. Look at `templates/ID/thumb.png` before choosing; show the user the candidates with their DOI.
+
+## Adapt a template
+
+Copy `templates/ID/figure.cdxml` to a new file next to the user's work and edit the copy; never edit the template in place. Replace structures and text with the chemdraw Skill (`cdx.py inspect`, `modify_molecule`, the CDXML object tools), keep the layout, colours, boxes and fonts, then render and check the result as the chemdraw Skill requires. Structures in a template are what the paper drew; do not reuse them as data without resolving names first.
+
+## Apply a style preset
+
+`<skill>/data/presets.json` has two layers, both measured from the CDXML in this folder:
+
+- `journal`: bond length (pt), line width, bold width, body font size and fonts per journal.
+- `group`: the same, plus accent colours, fill colours, whether compound numbers are bold and whether boxes carry shadows.
+
+Use the journal layer for sizes and the group layer for colours and conventions; when they disagree, the user's named style wins. Each preset lists the figure IDs it was measured from: open one and compare before claiming a match. Groups are measured from one or two figures, so state that a preset reflects those figures, not a documented house rule.
+
+## Replicate a literature figure
+
+Start from the closest template by type and journal, reuse its drawing helpers (shaded spheres, retrosynthesis arrows, cut marks, ORTEP-style atoms, crossing tubes) and list every remaining difference from the original, as each entry's `differences` does.
+
+## Reporting
+
+Cite the source figure by DOI and figure ID whenever a template or preset shaped the output. Say "editable rebuild" rather than "identical": each entry's `differences` lists what is known to differ.

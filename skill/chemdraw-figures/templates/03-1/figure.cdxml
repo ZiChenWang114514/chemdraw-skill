@@ -1,0 +1,2742 @@
+<?xml version='1.0' encoding='utf-8'?>
+<CDXML BondLength="14.4" LineWidth="1.4" BoldWidth="3.2" HashSpacing="2.2" MarginWidth="1.4" BondSpacing="18" LabelFont="3" CaptionFont="3" LabelSize="11.2" CaptionSize="11.2" LabelFace="96">
+  <fonttable>
+    <font id="3" charset="iso-8859-1" name="Arial" />
+  </fonttable>
+  <page id="1" BoundingBox="0 0 1000 1000" WidthPages="3" HeightPages="3">
+    <graphic id="1001" GraphicType="Rectangle" BoundingBox="14.64 14.64 671.66 333.18" color="3" LineWidth="2" Z="2" />
+    <graphic id="1002" GraphicType="Rectangle" BoundingBox="14.64 341.76 671.66 464.72" color="3" LineWidth="2" Z="3" />
+    <graphic id="1003" GraphicType="Rectangle" BoundingBox="14.64 474.23 671.66 773.28" color="3" LineWidth="2" Z="4" />
+    <t id="1004" p="24.38 39.24" Justification="Center" InterpretChemically="no" Z="5">
+      <s font="3" size="20.0" face="1" color="3">A</s>
+    </t>
+    <t id="1005" p="23.92 358.01" Justification="Center" InterpretChemically="no" Z="7">
+      <s font="3" size="20.0" face="1" color="3">B</s>
+    </t>
+    <t id="1006" p="23.92 510.66" Justification="Center" InterpretChemically="no" Z="9">
+      <s font="3" size="20.0" face="1" color="3">C</s>
+    </t>
+    <fragment id="1007" BoundingBox="37.38 32.74 205.34 135.98" Z="11" color="3">
+      <n id="1009" p="37.38 83.54" Z="12" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1187" Z="13">
+          <n id="1188" p="37.38 83.54" Z="14" />
+          <n id="1189" p="63.82 78.21" NodeType="ExternalConnectionPoint" Z="15" />
+          <b id="1190" B="1189" E="1188" Z="16" />
+        </fragment>
+        <t id="1191" p="24.95 87.48" BoundingBox="24.95 79.06 40.52 87.48" LabelJustification="Right" LabelAlignment="Right" Z="17">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1011" p="63.82 78.21" Z="19" />
+      <n id="1013" p="84.01 84.01" Z="20" />
+      <n id="1015" p="103.73 78.21" Z="21" />
+      <n id="1017" p="93.06 96.54" Z="22" />
+      <n id="1019" p="73.80 91.20" Z="23" />
+      <n id="1021" p="52.22 97.23" Z="24" />
+      <n id="1023" p="92.59 66.14" Z="25" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1192" Z="26">
+          <n id="1193" p="92.59 66.14" Z="27" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1025" p="89.34 69.66" BoundingBox="89.59 58.62 95.59 66.14" LabelJustification="Left" Z="28">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1194" p="84.01 84.01" NodeType="ExternalConnectionPoint" Z="30" />
+          <b id="1195" B="1194" E="1193" Z="31" />
+        </fragment>
+        <t id="1196" p="80.16 70.08" BoundingBox="80.16 61.66 96.96 70.08" LabelJustification="Right" LabelAlignment="Right" Z="32">
+          <s font="3" size="11.2" color="3" face="96">HO</s>
+        </t>
+      </n>
+      <n id="1026" p="103.73 58.26" Z="34" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1028" p="100.48 61.78" BoundingBox="100.73 50.74 106.73 58.26" LabelJustification="Left" Z="35">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="1029" p="123.45 52.22" Z="37" />
+      <n id="1031" p="129.25 32.74" Z="38" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1197" Z="39">
+          <n id="1198" p="129.25 32.74" Z="40" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1033" p="126.00 36.26" BoundingBox="126.25 25.22 132.25 32.74" LabelJustification="Left" Z="41">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1199" p="123.45 52.22" NodeType="ExternalConnectionPoint" Z="43" />
+          <b id="1200" B="1199" E="1198" Z="44" />
+        </fragment>
+        <t id="1201" p="124.88 36.68" BoundingBox="124.88 28.26 141.68 36.68" LabelJustification="Left" LabelAlignment="Left" Z="45">
+          <s font="3" size="11.2" color="3" face="96">OH</s>
+        </t>
+      </n>
+      <n id="1034" p="136.90 69.86" Z="47" />
+      <n id="1036" p="113.47 70.78" Z="48" />
+      <n id="1038" p="113.47 90.04" Z="49" />
+      <n id="1040" p="123.45 84.24" Z="50" />
+      <n id="1042" p="128.78 99.78" Z="51" />
+      <n id="1044" p="103.96 110.92" Z="52" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1202" Z="53">
+          <n id="1203" p="103.96 110.92" Z="54" />
+          <n id="1204" p="113.47 90.04" NodeType="ExternalConnectionPoint" Z="55" />
+          <b id="1205" B="1204" E="1203" Z="56" />
+        </fragment>
+        <t id="1206" p="91.53 114.86" BoundingBox="91.53 106.44 107.10 114.86" LabelJustification="Right" LabelAlignment="Right" Z="57">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1046" p="151.06 50.83" Z="59" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1207" Z="60">
+          <n id="1208" p="151.06 50.83" Z="61" />
+          <n id="1209" p="136.90 69.86" NodeType="ExternalConnectionPoint" Z="62" />
+          <b id="1210" B="1209" E="1208" Z="63" />
+        </fragment>
+        <t id="1211" p="146.41 54.77" BoundingBox="146.41 46.35 161.98 54.77" LabelJustification="Left" LabelAlignment="Left" Z="64">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1048" p="152.68 74.96" Z="66" />
+      <n id="1050" p="148.74 83.31" Z="67" />
+      <n id="1052" p="145.72 91.90" Z="68" />
+      <n id="1054" p="156.62 110.22" Z="69" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="1212" Z="70">
+          <n id="1213" p="156.62 110.22" Z="71" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="1056" p="153.37 113.74" BoundingBox="153.62 102.70 159.62 110.22" LabelJustification="Left" Z="72">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="1214" p="145.72 91.90" NodeType="ExternalConnectionPoint" Z="74" />
+          <b id="1215" B="1214" E="1213" Z="75" />
+        </fragment>
+        <t id="1216" p="152.59 114.16" BoundingBox="152.59 105.74 160.65 114.16" LabelJustification="Center" LabelAlignment="Center" Z="76">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="1057" p="162.89 62.20" Z="78" />
+      <n id="1059" p="171.47 42.71" Z="79" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1217" Z="80">
+          <n id="1218" p="171.47 42.71" Z="81" />
+          <n id="1219" p="162.89 62.20" NodeType="ExternalConnectionPoint" Z="82" />
+          <b id="1220" B="1219" E="1218" Z="83" />
+        </fragment>
+        <t id="1221" p="166.82 46.65" BoundingBox="166.82 38.23 182.39 46.65" LabelJustification="Left" LabelAlignment="Left" Z="84">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1061" p="186.78 57.56" Z="86" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1222" Z="87">
+          <n id="1223" p="186.78 57.56" Z="88" />
+          <n id="1224" p="162.89 62.20" NodeType="ExternalConnectionPoint" Z="89" />
+          <b id="1225" B="1224" E="1223" Z="90" />
+        </fragment>
+        <t id="1226" p="182.13 61.50" BoundingBox="182.13 53.08 197.70 61.50" LabelJustification="Left" LabelAlignment="Left" Z="91">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1063" p="166.83 90.50" Z="93" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1227" Z="94">
+          <n id="1228" p="166.83 90.50" Z="95" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1065" p="163.58 94.02" BoundingBox="163.83 82.98 169.83 90.50" LabelJustification="Left" Z="96">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1229" p="148.74 83.31" NodeType="ExternalConnectionPoint" Z="98" />
+          <b id="1230" B="1229" E="1228" Z="99" />
+        </fragment>
+        <t id="1231" p="162.46 94.44" BoundingBox="162.46 86.02 179.26 94.44" LabelJustification="Left" LabelAlignment="Left" Z="100">
+          <s font="3" size="11.2" color="3" face="96">OH</s>
+        </t>
+      </n>
+      <n id="1066" p="161.03 77.74" Z="102" Element="8" NumHydrogens="0" NeedsClean="yes" color="4">
+        <t id="1068" p="157.78 81.26" BoundingBox="158.03 70.22 164.03 77.74" LabelJustification="Left" Z="103">
+          <s font="3" size="11.2" color="4" face="96">O</s>
+        </t>
+      </n>
+      <n id="1069" p="180.75 82.62" Z="105" />
+      <n id="1071" p="195.60 68.93" Z="106" Element="8" NumHydrogens="0" NeedsClean="yes" color="4">
+        <t id="1073" p="192.35 72.45" BoundingBox="192.60 61.41 198.60 68.93" LabelJustification="Left" Z="107">
+          <s font="3" size="11.2" color="4" face="96">O</s>
+        </t>
+      </n>
+      <n id="1074" p="186.32 102.34" Z="109" />
+      <n id="1076" p="205.34 110.22" Z="110" color="4" NodeType="Fragment" BondOrdering="1178 1180" LabelDisplay="Left">
+        <fragment id="1232" Z="111">
+          <n id="1233" p="205.34 110.22" Z="112" Element="7" NumHydrogens="1" NeedsClean="yes" color="4">
+            <t id="1078" p="202.09 113.74" BoundingBox="202.34 102.70 208.34 110.22" LabelJustification="Left" Z="113">
+              <s font="3" size="11.2" color="4" face="96">NH</s>
+            </t>
+          </n>
+          <n id="1234" p="205.11 130.87" NodeType="ExternalConnectionPoint" ExternalConnectionNum="1" Z="115" />
+          <n id="1236" p="186.32 102.34" NodeType="ExternalConnectionPoint" ExternalConnectionNum="2" Z="116" />
+          <b id="1235" B="1234" E="1233" Z="117" />
+          <b id="1237" B="1236" E="1233" Z="118" />
+        </fragment>
+        <t id="1238" p="201.31 114.16" BoundingBox="201.31 105.74 217.44 114.16" LabelJustification="Left" LabelAlignment="Left" Z="119">
+          <s font="3" size="11.2" color="4" face="96">NH</s>
+        </t>
+      </n>
+      <n id="1079" p="205.11 130.87" Z="121" />
+      <n id="1081" p="184.46 135.98" Z="122" />
+      <n id="1083" p="173.56 118.81" Z="123" />
+      <n id="1085" p="128.78 122.75" Z="124" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1087" p="125.53 126.27" BoundingBox="125.78 115.23 131.78 122.75" LabelJustification="Left" Z="125">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="1088" p="140.62 134.12" Z="127" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="1239" Z="128">
+          <n id="1240" p="140.62 134.12" Z="129" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="1090" p="137.37 137.64" BoundingBox="137.62 126.60 143.62 134.12" LabelJustification="Left" Z="130">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="1241" p="128.78 122.75" NodeType="ExternalConnectionPoint" Z="132" />
+          <b id="1242" B="1241" E="1240" Z="133" />
+        </fragment>
+        <t id="1243" p="136.59 138.06" BoundingBox="136.59 129.64 144.65 138.06" LabelJustification="Center" LabelAlignment="Center" Z="134">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="1091" p="121.82 107.90" Z="136" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="1244" Z="137">
+          <n id="1245" p="121.82 107.90" Z="138" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1093" p="118.57 111.42" BoundingBox="118.82 100.38 124.82 107.90" LabelJustification="Left" Z="139">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1246" p="123.45 84.24" NodeType="ExternalConnectionPoint" Z="141" />
+          <b id="1247" B="1246" E="1245" Z="142" />
+        </fragment>
+        <t id="1248" p="117.45 111.84" BoundingBox="117.45 103.42 126.19 111.84" LabelJustification="Center" LabelAlignment="Center" Z="143">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="1094" p="138.06 116.26" Z="145" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="1249" Z="146">
+          <n id="1250" p="138.06 116.26" Z="147" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="1096" p="134.81 119.78" BoundingBox="135.06 108.74 141.06 116.26" LabelJustification="Left" Z="148">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="1251" p="128.78 99.78" NodeType="ExternalConnectionPoint" Z="150" />
+          <b id="1252" B="1251" E="1250" Z="151" />
+        </fragment>
+        <t id="1253" p="134.03 120.20" BoundingBox="134.03 111.78 142.09 120.20" LabelJustification="Center" LabelAlignment="Center" Z="152">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="1097" p="91.66 122.52" Z="154" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1254" Z="155">
+          <n id="1255" p="91.66 122.52" Z="156" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1099" p="88.41 126.04" BoundingBox="88.66 115.00 94.66 122.52" LabelJustification="Left" Z="157">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1256" p="93.06 96.54" NodeType="ExternalConnectionPoint" Z="159" />
+          <b id="1257" B="1256" E="1255" Z="160" />
+        </fragment>
+        <t id="1258" p="79.23 126.46" BoundingBox="79.23 118.04 96.03 126.46" LabelJustification="Right" LabelAlignment="Right" Z="161">
+          <s font="3" size="11.2" color="3" face="96">HO</s>
+        </t>
+      </n>
+      <b id="1100" Z="163" B="1009" E="1011" />
+      <b id="1102" Z="164" B="1011" E="1013" />
+      <b id="1104" Z="165" B="1013" E="1015" />
+      <b id="1106" Z="166" B="1015" E="1017" />
+      <b id="1108" Z="167" B="1017" E="1019" />
+      <b id="1110" Z="168" B="1019" E="1021" />
+      <b id="1112" Z="169" B="1021" E="1011" />
+      <b id="1114" Z="170" B="1013" E="1023" />
+      <b id="1116" Z="171" B="1015" E="1026" />
+      <b id="1118" Z="172" B="1026" E="1029" />
+      <b id="1120" Z="173" B="1029" E="1031" />
+      <b id="1122" Z="174" B="1029" E="1036" />
+      <b id="1124" Z="175" B="1029" E="1034" />
+      <b id="1126" Z="176" B="1036" E="1038" Display="Bold" />
+      <b id="1128" Z="177" B="1038" E="1044" />
+      <b id="1130" Z="178" B="1017" E="1038" Display="WedgeBegin" />
+      <b id="1132" Z="179" B="1042" E="1038" Display="WedgeBegin" />
+      <b id="1134" Z="180" B="1017" E="1097" />
+      <b id="1136" Z="181" B="1015" E="1040" />
+      <b id="1138" Z="182" B="1040" E="1034" />
+      <b id="1140" Z="183" B="1040" E="1042" />
+      <b id="1142" Z="184" B="1040" E="1091" Display="WedgedHashBegin" />
+      <b id="1144" Z="185" B="1034" E="1046" />
+      <b id="1146" Z="186" B="1034" E="1048" />
+      <b id="1148" Z="187" B="1048" E="1057" />
+      <b id="1150" Z="188" B="1057" E="1059" />
+      <b id="1152" Z="189" B="1057" E="1061" />
+      <b id="1154" Z="190" B="1048" E="1050" />
+      <b id="1156" Z="191" B="1050" E="1052" />
+      <b id="1158" Z="192" B="1052" E="1042" />
+      <b id="1160" Z="193" B="1052" E="1054" />
+      <b id="1162" Z="194" B="1050" E="1063" Display="WedgedHashBegin" />
+      <b id="1164" Z="195" B="1052" E="1066" color="5" />
+      <b id="1166" Z="196" B="1066" E="1069" color="5" />
+      <b id="1168" Z="197" B="1069" E="1071" Order="2" DoublePosition="Center" color="5" />
+      <b id="1170" Z="198" B="1069" E="1074" color="5" />
+      <b id="1172" Z="199" B="1074" E="1083" Order="2" DoublePosition="Right" color="5" />
+      <b id="1174" Z="200" B="1083" E="1081" color="5" />
+      <b id="1176" Z="201" B="1081" E="1079" Order="2" DoublePosition="Right" color="5" />
+      <b id="1178" Z="202" B="1079" E="1076" color="5" />
+      <b id="1180" Z="203" B="1076" E="1074" color="5" />
+      <b id="1182" Z="204" B="1042" E="1085" />
+      <b id="1184" Z="205" B="1085" E="1088" />
+      <b id="1186" Z="206" B="1042" E="1094" Display="WedgedHashBegin" />
+    </fragment>
+    <fragment id="1259" BoundingBox="282.37 30.42 430.38 132.50" Z="207" color="3">
+      <n id="1261" p="282.37 80.06" Z="208" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1403" Z="209">
+          <n id="1404" p="282.37 80.06" Z="210" />
+          <n id="1405" p="308.12 74.26" NodeType="ExternalConnectionPoint" Z="211" />
+          <b id="1406" B="1405" E="1404" Z="212" />
+        </fragment>
+        <t id="1407" p="269.94 84.00" BoundingBox="269.94 75.58 285.51 84.00" LabelJustification="Right" LabelAlignment="Right" Z="213">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1263" p="308.12 74.26" Z="215" />
+      <n id="1265" p="327.61 79.37" Z="216" />
+      <n id="1267" p="346.40 74.73" Z="217" />
+      <n id="1269" p="336.19 91.90" Z="218" />
+      <n id="1271" p="317.40 86.56" Z="219" />
+      <n id="1273" p="296.75 92.82" Z="220" />
+      <n id="1275" p="336.19 62.90" Z="221" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1408" Z="222">
+          <n id="1409" p="336.19 62.90" Z="223" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1277" p="332.94 66.42" BoundingBox="333.19 55.38 339.19 62.90" LabelJustification="Left" Z="224">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1410" p="327.61 79.37" NodeType="ExternalConnectionPoint" Z="226" />
+          <b id="1411" B="1410" E="1409" Z="227" />
+        </fragment>
+        <t id="1412" p="323.76 66.84" BoundingBox="323.76 58.42 340.56 66.84" LabelJustification="Right" LabelAlignment="Right" Z="228">
+          <s font="3" size="11.2" color="3" face="96">HO</s>
+        </t>
+      </n>
+      <n id="1278" p="345.94 55.24" Z="230" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1280" p="342.69 58.76" BoundingBox="342.94 47.72 348.94 55.24" LabelJustification="Left" Z="231">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="1281" p="368.90 50.37" Z="233" />
+      <n id="1283" p="373.78 30.42" Z="234" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1413" Z="235">
+          <n id="1414" p="373.78 30.42" Z="236" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1285" p="370.53 33.94" BoundingBox="370.78 22.90 376.78 30.42" LabelJustification="Left" Z="237">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1415" p="368.90 50.37" NodeType="ExternalConnectionPoint" Z="239" />
+          <b id="1416" B="1415" E="1414" Z="240" />
+        </fragment>
+        <t id="1417" p="369.41 34.36" BoundingBox="369.41 25.94 386.21 34.36" LabelJustification="Left" LabelAlignment="Left" Z="241">
+          <s font="3" size="11.2" color="3" face="96">OH</s>
+        </t>
+      </n>
+      <n id="1286" p="380.97 66.38" Z="243" />
+      <n id="1288" p="358.00 66.38" Z="244" />
+      <n id="1290" p="358.93 85.17" Z="245" />
+      <n id="1292" p="368.90 79.60" Z="246" />
+      <n id="1294" p="373.78 95.14" Z="247" />
+      <n id="1296" p="346.63 106.28" Z="248" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1418" Z="249">
+          <n id="1419" p="346.63 106.28" Z="250" />
+          <n id="1420" p="358.93 85.17" NodeType="ExternalConnectionPoint" Z="251" />
+          <b id="1421" B="1420" E="1419" Z="252" />
+        </fragment>
+        <t id="1422" p="334.20 110.22" BoundingBox="334.20 101.80 349.77 110.22" LabelJustification="Right" LabelAlignment="Right" Z="253">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1298" p="394.89 48.05" Z="255" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1423" Z="256">
+          <n id="1424" p="394.89 48.05" Z="257" />
+          <n id="1425" p="380.97 66.38" NodeType="ExternalConnectionPoint" Z="258" />
+          <b id="1426" B="1425" E="1424" Z="259" />
+        </fragment>
+        <t id="1427" p="390.24 51.99" BoundingBox="390.24 43.57 405.81 51.99" LabelJustification="Left" LabelAlignment="Left" Z="260">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1300" p="396.28 71.48" Z="262" />
+      <n id="1302" p="390.71 87.95" Z="263" />
+      <n id="1304" p="406.72 59.42" Z="264" />
+      <n id="1306" p="415.07 40.39" Z="265" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1428" Z="266">
+          <n id="1429" p="415.07 40.39" Z="267" />
+          <n id="1430" p="406.72 59.42" NodeType="ExternalConnectionPoint" Z="268" />
+          <b id="1431" B="1430" E="1429" Z="269" />
+        </fragment>
+        <t id="1432" p="410.42 44.33" BoundingBox="410.42 35.91 425.99 44.33" LabelJustification="Left" LabelAlignment="Left" Z="270">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1308" p="430.38 59.88" Z="272" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1433" Z="273">
+          <n id="1434" p="430.38 59.88" Z="274" />
+          <n id="1435" p="406.72 59.42" NodeType="ExternalConnectionPoint" Z="275" />
+          <b id="1436" B="1435" E="1434" Z="276" />
+        </fragment>
+        <t id="1437" p="425.73 63.82" BoundingBox="425.73 55.40 441.30 63.82" LabelJustification="Left" LabelAlignment="Left" Z="277">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1310" p="405.33 88.42" Z="279" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1438" Z="280">
+          <n id="1439" p="405.33 88.42" Z="281" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1312" p="402.08 91.94" BoundingBox="402.33 80.90 408.33 88.42" LabelJustification="Left" Z="282">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1440" p="396.28 71.48" NodeType="ExternalConnectionPoint" Z="284" />
+          <b id="1441" B="1440" E="1439" Z="285" />
+        </fragment>
+        <t id="1442" p="400.96 92.36" BoundingBox="400.96 83.94 417.76 92.36" LabelJustification="Left" LabelAlignment="Left" Z="286">
+          <s font="3" size="11.2" color="3" face="96">OH</s>
+        </t>
+      </n>
+      <n id="1313" p="404.40 71.25" Z="288" color="6" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1443" Z="289">
+          <n id="1444" p="404.40 71.25" Z="290" Element="8" NumHydrogens="1" NeedsClean="yes" color="6">
+            <t id="1315" p="401.15 74.77" BoundingBox="401.40 63.73 407.40 71.25" LabelJustification="Left" Z="291">
+              <s font="3" size="11.2" color="6" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1445" p="390.71 87.95" NodeType="ExternalConnectionPoint" Z="293" />
+          <b id="1446" B="1445" E="1444" Z="294" />
+        </fragment>
+        <t id="1447" p="400.03 75.19" BoundingBox="400.03 66.77 416.83 75.19" LabelJustification="Left" LabelAlignment="Left" Z="295">
+          <s font="3" size="11.2" color="6" face="96">OH</s>
+        </t>
+      </n>
+      <n id="1316" p="400.92 104.89" Z="297" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="1448" Z="298">
+          <n id="1449" p="400.92 104.89" Z="299" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="1318" p="397.67 108.41" BoundingBox="397.92 97.37 403.92 104.89" LabelJustification="Left" Z="300">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="1450" p="390.71 87.95" NodeType="ExternalConnectionPoint" Z="302" />
+          <b id="1451" B="1450" E="1449" Z="303" />
+        </fragment>
+        <t id="1452" p="396.89 108.83" BoundingBox="396.89 100.41 404.95 108.83" LabelJustification="Center" LabelAlignment="Center" Z="304">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="1319" p="373.78 119.50" Z="306" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1321" p="370.53 123.02" BoundingBox="370.78 111.98 376.78 119.50" LabelJustification="Left" Z="307">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="1322" p="386.30 132.50" Z="309" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="1453" Z="310">
+          <n id="1454" p="386.30 132.50" Z="311" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="1324" p="383.05 136.02" BoundingBox="383.30 124.98 389.30 132.50" LabelJustification="Left" Z="312">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="1455" p="373.78 119.50" NodeType="ExternalConnectionPoint" Z="314" />
+          <b id="1456" B="1455" E="1454" Z="315" />
+        </fragment>
+        <t id="1457" p="382.27 136.44" BoundingBox="382.27 128.02 390.33 136.44" LabelJustification="Center" LabelAlignment="Center" Z="316">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="1325" p="367.28 106.28" Z="318" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="1458" Z="319">
+          <n id="1459" p="367.28 106.28" Z="320" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1327" p="364.03 109.80" BoundingBox="364.28 98.76 370.28 106.28" LabelJustification="Left" Z="321">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1460" p="368.90 79.60" NodeType="ExternalConnectionPoint" Z="323" />
+          <b id="1461" B="1460" E="1459" Z="324" />
+        </fragment>
+        <t id="1462" p="362.91 110.22" BoundingBox="362.91 101.80 371.65 110.22" LabelJustification="Center" LabelAlignment="Center" Z="325">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="1328" p="383.98 113.94" Z="327" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="1463" Z="328">
+          <n id="1464" p="383.98 113.94" Z="329" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="1330" p="380.73 117.46" BoundingBox="380.98 106.42 386.98 113.94" LabelJustification="Left" Z="330">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="1465" p="373.78 95.14" NodeType="ExternalConnectionPoint" Z="332" />
+          <b id="1466" B="1465" E="1464" Z="333" />
+        </fragment>
+        <t id="1467" p="379.95 117.88" BoundingBox="379.95 109.46 388.01 117.88" LabelJustification="Center" LabelAlignment="Center" Z="334">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="1331" p="336.19 120.90" Z="336" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1468" Z="337">
+          <n id="1469" p="336.19 120.90" Z="338" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1333" p="332.94 124.42" BoundingBox="333.19 113.38 339.19 120.90" LabelJustification="Left" Z="339">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1470" p="336.19 91.90" NodeType="ExternalConnectionPoint" Z="341" />
+          <b id="1471" B="1470" E="1469" Z="342" />
+        </fragment>
+        <t id="1472" p="323.76 124.84" BoundingBox="323.76 116.42 340.56 124.84" LabelJustification="Right" LabelAlignment="Right" Z="343">
+          <s font="3" size="11.2" color="3" face="96">HO</s>
+        </t>
+      </n>
+      <b id="1334" Z="345" B="1261" E="1263" />
+      <b id="1336" Z="346" B="1263" E="1265" />
+      <b id="1338" Z="347" B="1265" E="1267" />
+      <b id="1340" Z="348" B="1267" E="1269" />
+      <b id="1342" Z="349" B="1269" E="1271" />
+      <b id="1344" Z="350" B="1271" E="1273" />
+      <b id="1346" Z="351" B="1273" E="1263" />
+      <b id="1348" Z="352" B="1265" E="1275" />
+      <b id="1350" Z="353" B="1267" E="1278" />
+      <b id="1352" Z="354" B="1278" E="1281" />
+      <b id="1354" Z="355" B="1281" E="1283" />
+      <b id="1356" Z="356" B="1281" E="1288" />
+      <b id="1358" Z="357" B="1281" E="1286" />
+      <b id="1360" Z="358" B="1288" E="1290" Display="Bold" />
+      <b id="1362" Z="359" B="1290" E="1296" />
+      <b id="1364" Z="360" B="1269" E="1290" Display="WedgeBegin" />
+      <b id="1366" Z="361" B="1294" E="1290" Display="WedgeBegin" />
+      <b id="1368" Z="362" B="1269" E="1331" />
+      <b id="1370" Z="363" B="1267" E="1292" />
+      <b id="1372" Z="364" B="1292" E="1286" />
+      <b id="1374" Z="365" B="1292" E="1294" />
+      <b id="1376" Z="366" B="1292" E="1325" Display="WedgedHashBegin" />
+      <b id="1378" Z="367" B="1286" E="1298" />
+      <b id="1380" Z="368" B="1286" E="1300" />
+      <b id="1382" Z="369" B="1300" E="1304" />
+      <b id="1384" Z="370" B="1304" E="1306" />
+      <b id="1386" Z="371" B="1304" E="1308" />
+      <b id="1388" Z="372" B="1300" E="1310" Display="WedgedHashBegin" />
+      <b id="1390" Z="373" B="1300" E="1302" />
+      <b id="1392" Z="374" B="1302" E="1294" />
+      <b id="1394" Z="375" B="1302" E="1313" color="7" />
+      <b id="1396" Z="376" B="1302" E="1316" />
+      <b id="1398" Z="377" B="1294" E="1319" />
+      <b id="1400" Z="378" B="1319" E="1322" />
+      <b id="1402" Z="379" B="1294" E="1328" Display="WedgedHashBegin" />
+    </fragment>
+    <t id="1473" p="386.77 86.45" Justification="Center" InterpretChemically="no" Z="380">
+      <s font="3" size="10.0" face="0" color="8">3</s>
+    </t>
+    <fragment id="1474" BoundingBox="157.09 189.34 305.10 291.42" Z="382" color="3">
+      <n id="1476" p="157.09 238.98" Z="383" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1618" Z="384">
+          <n id="1619" p="157.09 238.98" Z="385" />
+          <n id="1620" p="182.84 233.18" NodeType="ExternalConnectionPoint" Z="386" />
+          <b id="1621" B="1620" E="1619" Z="387" />
+        </fragment>
+        <t id="1622" p="144.66 242.92" BoundingBox="144.66 234.50 160.23 242.92" LabelJustification="Right" LabelAlignment="Right" Z="388">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1478" p="182.84 233.18" Z="390" />
+      <n id="1480" p="202.33 238.29" Z="391" />
+      <n id="1482" p="221.12 233.65" Z="392" />
+      <n id="1484" p="210.91 250.82" Z="393" />
+      <n id="1486" p="192.12 245.48" Z="394" />
+      <n id="1488" p="171.47 251.74" Z="395" />
+      <n id="1490" p="210.91 221.82" Z="396" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1623" Z="397">
+          <n id="1624" p="210.91 221.82" Z="398" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1492" p="207.66 225.34" BoundingBox="207.91 214.30 213.91 221.82" LabelJustification="Left" Z="399">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1625" p="202.33 238.29" NodeType="ExternalConnectionPoint" Z="401" />
+          <b id="1626" B="1625" E="1624" Z="402" />
+        </fragment>
+        <t id="1627" p="198.48 225.76" BoundingBox="198.48 217.34 215.28 225.76" LabelJustification="Right" LabelAlignment="Right" Z="403">
+          <s font="3" size="11.2" color="3" face="96">HO</s>
+        </t>
+      </n>
+      <n id="1493" p="220.66 214.16" Z="405" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1495" p="217.41 217.68" BoundingBox="217.66 206.64 223.66 214.16" LabelJustification="Left" Z="406">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="1496" p="243.62 209.29" Z="408" />
+      <n id="1498" p="248.50 189.34" Z="409" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1628" Z="410">
+          <n id="1629" p="248.50 189.34" Z="411" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1500" p="245.25 192.86" BoundingBox="245.50 181.82 251.50 189.34" LabelJustification="Left" Z="412">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1630" p="243.62 209.29" NodeType="ExternalConnectionPoint" Z="414" />
+          <b id="1631" B="1630" E="1629" Z="415" />
+        </fragment>
+        <t id="1632" p="244.13 193.28" BoundingBox="244.13 184.86 260.93 193.28" LabelJustification="Left" LabelAlignment="Left" Z="416">
+          <s font="3" size="11.2" color="3" face="96">OH</s>
+        </t>
+      </n>
+      <n id="1501" p="255.69 225.30" Z="418" />
+      <n id="1503" p="232.72 225.30" Z="419" />
+      <n id="1505" p="233.65 244.09" Z="420" />
+      <n id="1507" p="243.62 238.52" Z="421" />
+      <n id="1509" p="248.50 254.06" Z="422" />
+      <n id="1511" p="221.35 265.20" Z="423" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1633" Z="424">
+          <n id="1634" p="221.35 265.20" Z="425" />
+          <n id="1635" p="233.65 244.09" NodeType="ExternalConnectionPoint" Z="426" />
+          <b id="1636" B="1635" E="1634" Z="427" />
+        </fragment>
+        <t id="1637" p="208.92 269.14" BoundingBox="208.92 260.72 224.49 269.14" LabelJustification="Right" LabelAlignment="Right" Z="428">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1513" p="269.61 206.97" Z="430" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1638" Z="431">
+          <n id="1639" p="269.61 206.97" Z="432" />
+          <n id="1640" p="255.69 225.30" NodeType="ExternalConnectionPoint" Z="433" />
+          <b id="1641" B="1640" E="1639" Z="434" />
+        </fragment>
+        <t id="1642" p="264.96 210.91" BoundingBox="264.96 202.49 280.53 210.91" LabelJustification="Left" LabelAlignment="Left" Z="435">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1515" p="271.00 230.40" Z="437" />
+      <n id="1517" p="265.43 246.87" Z="438" />
+      <n id="1519" p="281.44 218.34" Z="439" />
+      <n id="1521" p="289.79 199.31" Z="440" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1643" Z="441">
+          <n id="1644" p="289.79 199.31" Z="442" />
+          <n id="1645" p="281.44 218.34" NodeType="ExternalConnectionPoint" Z="443" />
+          <b id="1646" B="1645" E="1644" Z="444" />
+        </fragment>
+        <t id="1647" p="285.14 203.25" BoundingBox="285.14 194.83 300.71 203.25" LabelJustification="Left" LabelAlignment="Left" Z="445">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1523" p="305.10 218.80" Z="447" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1648" Z="448">
+          <n id="1649" p="305.10 218.80" Z="449" />
+          <n id="1650" p="281.44 218.34" NodeType="ExternalConnectionPoint" Z="450" />
+          <b id="1651" B="1650" E="1649" Z="451" />
+        </fragment>
+        <t id="1652" p="300.45 222.74" BoundingBox="300.45 214.32 316.02 222.74" LabelJustification="Left" LabelAlignment="Left" Z="452">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1525" p="280.05 247.34" Z="454" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1653" Z="455">
+          <n id="1654" p="280.05 247.34" Z="456" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1527" p="276.80 250.86" BoundingBox="277.05 239.82 283.05 247.34" LabelJustification="Left" Z="457">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1655" p="271.00 230.40" NodeType="ExternalConnectionPoint" Z="459" />
+          <b id="1656" B="1655" E="1654" Z="460" />
+        </fragment>
+        <t id="1657" p="275.68 251.28" BoundingBox="275.68 242.86 292.48 251.28" LabelJustification="Left" LabelAlignment="Left" Z="461">
+          <s font="3" size="11.2" color="3" face="96">OH</s>
+        </t>
+      </n>
+      <n id="1528" p="248.50 278.42" Z="463" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1530" p="245.25 281.94" BoundingBox="245.50 270.90 251.50 278.42" LabelJustification="Left" Z="464">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="1531" p="261.02 291.42" Z="466" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="1658" Z="467">
+          <n id="1659" p="261.02 291.42" Z="468" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="1533" p="257.77 294.94" BoundingBox="258.02 283.90 264.02 291.42" LabelJustification="Left" Z="469">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="1660" p="248.50 278.42" NodeType="ExternalConnectionPoint" Z="471" />
+          <b id="1661" B="1660" E="1659" Z="472" />
+        </fragment>
+        <t id="1662" p="256.99 295.36" BoundingBox="256.99 286.94 265.05 295.36" LabelJustification="Center" LabelAlignment="Center" Z="473">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="1534" p="242.00 265.20" Z="475" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="1663" Z="476">
+          <n id="1664" p="242.00 265.20" Z="477" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1536" p="238.75 268.72" BoundingBox="239.00 257.68 245.00 265.20" LabelJustification="Left" Z="478">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1665" p="243.62 238.52" NodeType="ExternalConnectionPoint" Z="480" />
+          <b id="1666" B="1665" E="1664" Z="481" />
+        </fragment>
+        <t id="1667" p="237.63 269.14" BoundingBox="237.63 260.72 246.37 269.14" LabelJustification="Center" LabelAlignment="Center" Z="482">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="1537" p="258.70 272.86" Z="484" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="1668" Z="485">
+          <n id="1669" p="258.70 272.86" Z="486" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="1539" p="255.45 276.38" BoundingBox="255.70 265.34 261.70 272.86" LabelJustification="Left" Z="487">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="1670" p="248.50 254.06" NodeType="ExternalConnectionPoint" Z="489" />
+          <b id="1671" B="1670" E="1669" Z="490" />
+        </fragment>
+        <t id="1672" p="254.67 276.80" BoundingBox="254.67 268.38 262.73 276.80" LabelJustification="Center" LabelAlignment="Center" Z="491">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="1540" p="210.91 279.82" Z="493" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1673" Z="494">
+          <n id="1674" p="210.91 279.82" Z="495" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1542" p="207.66 283.34" BoundingBox="207.91 272.30 213.91 279.82" LabelJustification="Left" Z="496">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1675" p="210.91 250.82" NodeType="ExternalConnectionPoint" Z="498" />
+          <b id="1676" B="1675" E="1674" Z="499" />
+        </fragment>
+        <t id="1677" p="198.48 283.76" BoundingBox="198.48 275.34 215.28 283.76" LabelJustification="Right" LabelAlignment="Right" Z="500">
+          <s font="3" size="11.2" color="3" face="96">HO</s>
+        </t>
+      </n>
+      <n id="1543" p="281.90 232.02" Z="502" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="1678" Z="503">
+          <n id="1679" p="281.90 232.02" Z="504" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="1545" p="278.65 235.54" BoundingBox="278.90 224.50 284.90 232.02" LabelJustification="Left" Z="505">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="1680" p="265.43 246.87" NodeType="ExternalConnectionPoint" Z="507" />
+          <b id="1681" B="1680" E="1679" Z="508" />
+        </fragment>
+        <t id="1682" p="277.87 235.96" BoundingBox="277.87 227.54 285.93 235.96" LabelJustification="Center" LabelAlignment="Center" Z="509">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="1546" p="279.12 264.97" Z="511" color="9" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1683" Z="512">
+          <n id="1684" p="279.12 264.97" Z="513" Element="8" NumHydrogens="1" NeedsClean="yes" color="9">
+            <t id="1548" p="275.87 268.49" BoundingBox="276.12 257.45 282.12 264.97" LabelJustification="Left" Z="514">
+              <s font="3" size="11.2" color="9" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1685" p="265.43 246.87" NodeType="ExternalConnectionPoint" Z="516" />
+          <b id="1686" B="1685" E="1684" Z="517" />
+        </fragment>
+        <t id="1687" p="274.75 268.91" BoundingBox="274.75 260.49 291.55 268.91" LabelJustification="Left" LabelAlignment="Left" Z="518">
+          <s font="3" size="11.2" color="9" face="96">OH</s>
+        </t>
+      </n>
+      <b id="1549" Z="520" B="1476" E="1478" />
+      <b id="1551" Z="521" B="1478" E="1480" />
+      <b id="1553" Z="522" B="1480" E="1482" />
+      <b id="1555" Z="523" B="1482" E="1484" />
+      <b id="1557" Z="524" B="1484" E="1486" />
+      <b id="1559" Z="525" B="1486" E="1488" />
+      <b id="1561" Z="526" B="1488" E="1478" />
+      <b id="1563" Z="527" B="1480" E="1490" />
+      <b id="1565" Z="528" B="1482" E="1493" />
+      <b id="1567" Z="529" B="1493" E="1496" />
+      <b id="1569" Z="530" B="1496" E="1498" />
+      <b id="1571" Z="531" B="1496" E="1503" />
+      <b id="1573" Z="532" B="1496" E="1501" />
+      <b id="1575" Z="533" B="1503" E="1505" Display="Bold" />
+      <b id="1577" Z="534" B="1505" E="1511" />
+      <b id="1579" Z="535" B="1484" E="1505" Display="WedgeBegin" />
+      <b id="1581" Z="536" B="1509" E="1505" Display="WedgeBegin" />
+      <b id="1583" Z="537" B="1484" E="1540" />
+      <b id="1585" Z="538" B="1482" E="1507" />
+      <b id="1587" Z="539" B="1507" E="1501" />
+      <b id="1589" Z="540" B="1507" E="1509" />
+      <b id="1591" Z="541" B="1507" E="1534" Display="WedgedHashBegin" />
+      <b id="1593" Z="542" B="1501" E="1513" />
+      <b id="1595" Z="543" B="1501" E="1515" />
+      <b id="1597" Z="544" B="1515" E="1519" />
+      <b id="1599" Z="545" B="1519" E="1521" />
+      <b id="1601" Z="546" B="1519" E="1523" />
+      <b id="1603" Z="547" B="1515" E="1525" Display="WedgedHashBegin" />
+      <b id="1605" Z="548" B="1515" E="1517" />
+      <b id="1607" Z="549" B="1517" E="1509" />
+      <b id="1609" Z="550" B="1509" E="1528" />
+      <b id="1611" Z="551" B="1528" E="1531" />
+      <b id="1613" Z="552" B="1509" E="1537" Display="WedgedHashBegin" />
+      <b id="1615" Z="553" B="1517" E="1543" />
+      <b id="1617" Z="554" B="1517" E="1546" Display="Bold" color="10" />
+    </fragment>
+    <t id="1688" p="261.49 245.37" Justification="Center" InterpretChemically="no" Z="555">
+      <s font="3" size="10.0" face="0" color="11">3</s>
+    </t>
+    <fragment id="1689" BoundingBox="394.89 189.34 561.70 323.43" Z="557" color="3">
+      <n id="1691" p="394.89 238.98" Z="558" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1865" Z="559">
+          <n id="1866" p="394.89 238.98" Z="560" />
+          <n id="1867" p="420.64 233.18" NodeType="ExternalConnectionPoint" Z="561" />
+          <b id="1868" B="1867" E="1866" Z="562" />
+        </fragment>
+        <t id="1869" p="382.46 242.92" BoundingBox="382.46 234.50 398.03 242.92" LabelJustification="Right" LabelAlignment="Right" Z="563">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1693" p="420.64 233.18" Z="565" />
+      <n id="1695" p="440.13 238.29" Z="566" />
+      <n id="1697" p="458.92 233.65" Z="567" />
+      <n id="1699" p="448.71 250.82" Z="568" />
+      <n id="1701" p="429.92 245.48" Z="569" />
+      <n id="1703" p="409.27 251.74" Z="570" />
+      <n id="1705" p="448.71 221.82" Z="571" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1870" Z="572">
+          <n id="1871" p="448.71 221.82" Z="573" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1707" p="445.46 225.34" BoundingBox="445.71 214.30 451.71 221.82" LabelJustification="Left" Z="574">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1872" p="440.13 238.29" NodeType="ExternalConnectionPoint" Z="576" />
+          <b id="1873" B="1872" E="1871" Z="577" />
+        </fragment>
+        <t id="1874" p="436.28 225.76" BoundingBox="436.28 217.34 453.08 225.76" LabelJustification="Right" LabelAlignment="Right" Z="578">
+          <s font="3" size="11.2" color="3" face="96">HO</s>
+        </t>
+      </n>
+      <n id="1708" p="458.46 214.16" Z="580" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1710" p="455.21 217.68" BoundingBox="455.46 206.64 461.46 214.16" LabelJustification="Left" Z="581">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="1711" p="481.42 209.29" Z="583" />
+      <n id="1713" p="486.30 189.34" Z="584" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1875" Z="585">
+          <n id="1876" p="486.30 189.34" Z="586" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1715" p="483.05 192.86" BoundingBox="483.30 181.82 489.30 189.34" LabelJustification="Left" Z="587">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1877" p="481.42 209.29" NodeType="ExternalConnectionPoint" Z="589" />
+          <b id="1878" B="1877" E="1876" Z="590" />
+        </fragment>
+        <t id="1879" p="481.93 193.28" BoundingBox="481.93 184.86 498.73 193.28" LabelJustification="Left" LabelAlignment="Left" Z="591">
+          <s font="3" size="11.2" color="3" face="96">OH</s>
+        </t>
+      </n>
+      <n id="1716" p="493.49 225.30" Z="593" />
+      <n id="1718" p="470.52 225.30" Z="594" />
+      <n id="1720" p="471.45 244.09" Z="595" />
+      <n id="1722" p="481.42 238.52" Z="596" />
+      <n id="1724" p="486.30 254.06" Z="597" />
+      <n id="1726" p="459.15 265.20" Z="598" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1880" Z="599">
+          <n id="1881" p="459.15 265.20" Z="600" />
+          <n id="1882" p="471.45 244.09" NodeType="ExternalConnectionPoint" Z="601" />
+          <b id="1883" B="1882" E="1881" Z="602" />
+        </fragment>
+        <t id="1884" p="446.72 269.14" BoundingBox="446.72 260.72 462.29 269.14" LabelJustification="Right" LabelAlignment="Right" Z="603">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1728" p="507.41 206.97" Z="605" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1885" Z="606">
+          <n id="1886" p="507.41 206.97" Z="607" />
+          <n id="1887" p="493.49 225.30" NodeType="ExternalConnectionPoint" Z="608" />
+          <b id="1888" B="1887" E="1886" Z="609" />
+        </fragment>
+        <t id="1889" p="502.76 210.91" BoundingBox="502.76 202.49 518.33 210.91" LabelJustification="Left" LabelAlignment="Left" Z="610">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1730" p="508.80 230.40" Z="612" />
+      <n id="1732" p="503.23 246.87" Z="613" />
+      <n id="1734" p="519.24 218.34" Z="614" />
+      <n id="1736" p="527.59 199.31" Z="615" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1890" Z="616">
+          <n id="1891" p="527.59 199.31" Z="617" />
+          <n id="1892" p="519.24 218.34" NodeType="ExternalConnectionPoint" Z="618" />
+          <b id="1893" B="1892" E="1891" Z="619" />
+        </fragment>
+        <t id="1894" p="522.94 203.25" BoundingBox="522.94 194.83 538.51 203.25" LabelJustification="Left" LabelAlignment="Left" Z="620">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1738" p="542.90 218.80" Z="622" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1895" Z="623">
+          <n id="1896" p="542.90 218.80" Z="624" />
+          <n id="1897" p="519.24 218.34" NodeType="ExternalConnectionPoint" Z="625" />
+          <b id="1898" B="1897" E="1896" Z="626" />
+        </fragment>
+        <t id="1899" p="538.25 222.74" BoundingBox="538.25 214.32 553.82 222.74" LabelJustification="Left" LabelAlignment="Left" Z="627">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1740" p="517.85 247.34" Z="629" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1900" Z="630">
+          <n id="1901" p="517.85 247.34" Z="631" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1742" p="514.60 250.86" BoundingBox="514.85 239.82 520.85 247.34" LabelJustification="Left" Z="632">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1902" p="508.80 230.40" NodeType="ExternalConnectionPoint" Z="634" />
+          <b id="1903" B="1902" E="1901" Z="635" />
+        </fragment>
+        <t id="1904" p="513.48 251.28" BoundingBox="513.48 242.86 530.28 251.28" LabelJustification="Left" LabelAlignment="Left" Z="636">
+          <s font="3" size="11.2" color="3" face="96">OH</s>
+        </t>
+      </n>
+      <n id="1743" p="486.30 278.42" Z="638" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1745" p="483.05 281.94" BoundingBox="483.30 270.90 489.30 278.42" LabelJustification="Left" Z="639">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="1746" p="498.82 291.42" Z="641" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="1905" Z="642">
+          <n id="1906" p="498.82 291.42" Z="643" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="1748" p="495.57 294.94" BoundingBox="495.82 283.90 501.82 291.42" LabelJustification="Left" Z="644">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="1907" p="486.30 278.42" NodeType="ExternalConnectionPoint" Z="646" />
+          <b id="1908" B="1907" E="1906" Z="647" />
+        </fragment>
+        <t id="1909" p="494.79 295.36" BoundingBox="494.79 286.94 502.85 295.36" LabelJustification="Center" LabelAlignment="Center" Z="648">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="1749" p="479.80 265.20" Z="650" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="1910" Z="651">
+          <n id="1911" p="479.80 265.20" Z="652" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1751" p="476.55 268.72" BoundingBox="476.80 257.68 482.80 265.20" LabelJustification="Left" Z="653">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1912" p="481.42 238.52" NodeType="ExternalConnectionPoint" Z="655" />
+          <b id="1913" B="1912" E="1911" Z="656" />
+        </fragment>
+        <t id="1914" p="475.43 269.14" BoundingBox="475.43 260.72 484.17 269.14" LabelJustification="Center" LabelAlignment="Center" Z="657">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="1752" p="496.50 272.86" Z="659" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="1915" Z="660">
+          <n id="1916" p="496.50 272.86" Z="661" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="1754" p="493.25 276.38" BoundingBox="493.50 265.34 499.50 272.86" LabelJustification="Left" Z="662">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="1917" p="486.30 254.06" NodeType="ExternalConnectionPoint" Z="664" />
+          <b id="1918" B="1917" E="1916" Z="665" />
+        </fragment>
+        <t id="1919" p="492.47 276.80" BoundingBox="492.47 268.38 500.53 276.80" LabelJustification="Center" LabelAlignment="Center" Z="666">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="1755" p="448.71 279.82" Z="668" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1920" Z="669">
+          <n id="1921" p="448.71 279.82" Z="670" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1757" p="445.46 283.34" BoundingBox="445.71 272.30 451.71 279.82" LabelJustification="Left" Z="671">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="1922" p="448.71 250.82" NodeType="ExternalConnectionPoint" Z="673" />
+          <b id="1923" B="1922" E="1921" Z="674" />
+        </fragment>
+        <t id="1924" p="436.28 283.76" BoundingBox="436.28 275.34 453.08 283.76" LabelJustification="Right" LabelAlignment="Right" Z="675">
+          <s font="3" size="11.2" color="3" face="96">HO</s>
+        </t>
+      </n>
+      <n id="1758" p="519.70 232.02" Z="677" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="1925" Z="678">
+          <n id="1926" p="519.70 232.02" Z="679" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="1760" p="516.45 235.54" BoundingBox="516.70 224.50 522.70 232.02" LabelJustification="Left" Z="680">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="1927" p="503.23 246.87" NodeType="ExternalConnectionPoint" Z="682" />
+          <b id="1928" B="1927" E="1926" Z="683" />
+        </fragment>
+        <t id="1929" p="515.67 235.96" BoundingBox="515.67 227.54 523.73 235.96" LabelJustification="Center" LabelAlignment="Center" Z="684">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="1761" p="517.38 265.20" Z="686" Element="8" NumHydrogens="0" NeedsClean="yes" color="12">
+        <t id="1763" p="514.13 268.72" BoundingBox="514.38 257.68 520.38 265.20" LabelJustification="Left" Z="687">
+          <s font="3" size="11.2" color="12" face="96">O</s>
+        </t>
+      </n>
+      <n id="1764" p="537.10 270.07" Z="689" />
+      <n id="1766" p="551.95 256.38" Z="690" Element="8" NumHydrogens="0" NeedsClean="yes" color="12">
+        <t id="1768" p="548.70 259.90" BoundingBox="548.95 248.86 554.95 256.38" LabelJustification="Left" Z="691">
+          <s font="3" size="11.2" color="12" face="96">O</s>
+        </t>
+      </n>
+      <n id="1769" p="542.67 289.79" Z="693" />
+      <n id="1771" p="561.70 297.68" Z="694" color="12" NodeType="Fragment" BondOrdering="1862 1864" LabelDisplay="Left">
+        <fragment id="1930" Z="695">
+          <n id="1931" p="561.70 297.68" Z="696" Element="7" NumHydrogens="1" NeedsClean="yes" color="12">
+            <t id="1773" p="558.45 301.20" BoundingBox="558.70 290.16 564.70 297.68" LabelJustification="Left" Z="697">
+              <s font="3" size="11.2" color="12" face="96">NH</s>
+            </t>
+          </n>
+          <n id="1932" p="561.46 318.33" NodeType="ExternalConnectionPoint" ExternalConnectionNum="1" Z="699" />
+          <n id="1934" p="542.67 289.79" NodeType="ExternalConnectionPoint" ExternalConnectionNum="2" Z="700" />
+          <b id="1933" B="1932" E="1931" Z="701" />
+          <b id="1935" B="1934" E="1931" Z="702" />
+        </fragment>
+        <t id="1936" p="557.67 301.62" BoundingBox="557.67 293.20 573.80 301.62" LabelJustification="Left" LabelAlignment="Left" Z="703">
+          <s font="3" size="11.2" color="12" face="96">NH</s>
+        </t>
+      </n>
+      <n id="1774" p="561.46 318.33" Z="705" />
+      <n id="1776" p="540.82 323.43" Z="706" />
+      <n id="1778" p="529.91 306.26" Z="707" />
+      <b id="1780" Z="708" B="1691" E="1693" />
+      <b id="1782" Z="709" B="1693" E="1695" />
+      <b id="1784" Z="710" B="1695" E="1697" />
+      <b id="1786" Z="711" B="1697" E="1699" />
+      <b id="1788" Z="712" B="1699" E="1701" />
+      <b id="1790" Z="713" B="1701" E="1703" />
+      <b id="1792" Z="714" B="1703" E="1693" />
+      <b id="1794" Z="715" B="1695" E="1705" />
+      <b id="1796" Z="716" B="1697" E="1708" />
+      <b id="1798" Z="717" B="1708" E="1711" />
+      <b id="1800" Z="718" B="1711" E="1713" />
+      <b id="1802" Z="719" B="1711" E="1718" />
+      <b id="1804" Z="720" B="1711" E="1716" />
+      <b id="1806" Z="721" B="1718" E="1720" Display="Bold" />
+      <b id="1808" Z="722" B="1720" E="1726" />
+      <b id="1810" Z="723" B="1699" E="1720" Display="WedgeBegin" />
+      <b id="1812" Z="724" B="1724" E="1720" Display="WedgeBegin" />
+      <b id="1814" Z="725" B="1699" E="1755" />
+      <b id="1816" Z="726" B="1697" E="1722" />
+      <b id="1818" Z="727" B="1722" E="1716" />
+      <b id="1820" Z="728" B="1722" E="1724" />
+      <b id="1822" Z="729" B="1722" E="1749" Display="WedgedHashBegin" />
+      <b id="1824" Z="730" B="1716" E="1728" />
+      <b id="1826" Z="731" B="1716" E="1730" />
+      <b id="1828" Z="732" B="1730" E="1734" />
+      <b id="1830" Z="733" B="1734" E="1736" />
+      <b id="1832" Z="734" B="1734" E="1738" />
+      <b id="1834" Z="735" B="1730" E="1740" Display="WedgedHashBegin" />
+      <b id="1836" Z="736" B="1730" E="1732" />
+      <b id="1838" Z="737" B="1732" E="1724" />
+      <b id="1840" Z="738" B="1724" E="1743" />
+      <b id="1842" Z="739" B="1743" E="1746" />
+      <b id="1844" Z="740" B="1724" E="1752" Display="WedgedHashBegin" />
+      <b id="1846" Z="741" B="1732" E="1758" />
+      <b id="1848" Z="742" B="1732" E="1761" Display="Bold" color="13" />
+      <b id="1850" Z="743" B="1761" E="1764" color="13" />
+      <b id="1852" Z="744" B="1764" E="1766" Order="2" DoublePosition="Center" color="13" />
+      <b id="1854" Z="745" B="1764" E="1769" color="13" />
+      <b id="1856" Z="746" B="1769" E="1778" Order="2" DoublePosition="Right" color="13" />
+      <b id="1858" Z="747" B="1778" E="1776" color="13" />
+      <b id="1860" Z="748" B="1776" E="1774" Order="2" DoublePosition="Right" color="13" />
+      <b id="1862" Z="749" B="1774" E="1771" color="13" />
+      <b id="1864" Z="750" B="1771" E="1769" color="13" />
+    </fragment>
+    <fragment id="1937" BoundingBox="492.56 40.16 648.46 135.28" Z="751" color="3">
+      <n id="1939" p="492.56 84.24" Z="752" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2074" Z="753">
+          <n id="2075" p="492.56 84.24" Z="754" />
+          <n id="2076" p="519.24 78.44" NodeType="ExternalConnectionPoint" Z="755" />
+          <b id="2077" B="2076" E="2075" Z="756" />
+        </fragment>
+        <t id="2078" p="480.13 88.18" BoundingBox="480.13 79.76 495.70 88.18" LabelJustification="Right" LabelAlignment="Right" Z="757">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1941" p="519.24 78.44" Z="759" />
+      <n id="1943" p="539.66 83.78" Z="760" />
+      <n id="1945" p="559.38 79.14" Z="761" />
+      <n id="1947" p="549.17 96.77" Z="762" />
+      <n id="1949" p="528.98 91.20" Z="763" />
+      <n id="1951" p="508.34 96.77" Z="764" />
+      <n id="1953" p="543.60 66.84" Z="765" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2079" Z="766">
+          <n id="2080" p="543.60 66.84" Z="767" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1955" p="540.35 70.36" BoundingBox="540.60 59.32 546.60 66.84" LabelJustification="Left" Z="768">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="2081" p="539.66 83.78" NodeType="ExternalConnectionPoint" Z="770" />
+          <b id="2082" B="2081" E="2080" Z="771" />
+        </fragment>
+        <t id="2083" p="531.17 70.78" BoundingBox="531.17 62.36 547.97 70.78" LabelJustification="Right" LabelAlignment="Right" Z="772">
+          <s font="3" size="11.2" color="3" face="96">HO</s>
+        </t>
+      </n>
+      <n id="1956" p="559.14 57.79" Z="774" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1958" p="555.89 61.31" BoundingBox="556.14 50.27 562.14 57.79" LabelJustification="Left" Z="775">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="1959" p="575.38 54.31" Z="777" />
+      <n id="1961" p="595.57 40.16" Z="778" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1963" p="592.32 43.68" BoundingBox="592.57 32.64 598.57 40.16" LabelJustification="Left" Z="779">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="1964" p="568.66 71.25" Z="781" />
+      <n id="1966" p="568.66 90.04" Z="782" />
+      <n id="1968" p="565.18 110.22" Z="783" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2084" Z="784">
+          <n id="2085" p="565.18 110.22" Z="785" />
+          <n id="2086" p="568.66 90.04" NodeType="ExternalConnectionPoint" Z="786" />
+          <b id="2087" B="2086" E="2085" Z="787" />
+        </fragment>
+        <t id="2088" p="552.75 114.16" BoundingBox="552.75 105.74 568.32 114.16" LabelJustification="Right" LabelAlignment="Right" Z="788">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1970" p="547.78 122.52" Z="790" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2089" Z="791">
+          <n id="2090" p="547.78 122.52" Z="792" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="1972" p="544.53 126.04" BoundingBox="544.78 115.00 550.78 122.52" LabelJustification="Left" Z="793">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="2091" p="549.17 96.77" NodeType="ExternalConnectionPoint" Z="795" />
+          <b id="2092" B="2091" E="2090" Z="796" />
+        </fragment>
+        <t id="2093" p="535.35 126.46" BoundingBox="535.35 118.04 552.15 126.46" LabelJustification="Right" LabelAlignment="Right" Z="797">
+          <s font="3" size="11.2" color="3" face="96">HO</s>
+        </t>
+      </n>
+      <n id="1973" p="579.56 84.24" Z="799" />
+      <n id="1975" p="592.32 70.78" Z="800" />
+      <n id="1977" p="601.60 52.22" Z="801" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2094" Z="802">
+          <n id="2095" p="601.60 52.22" Z="803" />
+          <n id="2096" p="592.32 70.78" NodeType="ExternalConnectionPoint" Z="804" />
+          <b id="2097" B="2096" E="2095" Z="805" />
+        </fragment>
+        <t id="2098" p="596.95 56.16" BoundingBox="596.95 47.74 612.52 56.16" LabelJustification="Left" LabelAlignment="Left" Z="806">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1979" p="607.40 75.19" Z="808" />
+      <n id="1981" p="624.80 68.46" Z="809" />
+      <n id="1983" p="630.60 52.22" Z="810" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2099" Z="811">
+          <n id="2100" p="630.60 52.22" Z="812" />
+          <n id="2101" p="624.80 68.46" NodeType="ExternalConnectionPoint" Z="813" />
+          <b id="2102" B="2101" E="2100" Z="814" />
+        </fragment>
+        <t id="2103" p="625.95 56.16" BoundingBox="625.95 47.74 641.52 56.16" LabelJustification="Left" LabelAlignment="Left" Z="815">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1985" p="648.46 74.26" Z="817" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2104" Z="818">
+          <n id="2105" p="648.46 74.26" Z="819" />
+          <n id="2106" p="624.80 68.46" NodeType="ExternalConnectionPoint" Z="820" />
+          <b id="2107" B="2106" E="2105" Z="821" />
+        </fragment>
+        <t id="2108" p="643.81 78.20" BoundingBox="643.81 69.78 659.38 78.20" LabelJustification="Left" LabelAlignment="Left" Z="822">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="1987" p="601.60 92.82" Z="824" />
+      <n id="1989" p="614.82 80.06" Z="825" color="14" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2109" Z="826">
+          <n id="2110" p="614.82 80.06" Z="827" Element="8" NumHydrogens="1" NeedsClean="yes" color="14">
+            <t id="1991" p="611.57 83.58" BoundingBox="611.82 72.54 617.82 80.06" LabelJustification="Left" Z="828">
+              <s font="3" size="11.2" color="14" face="96">OH</s>
+            </t>
+          </n>
+          <n id="2111" p="601.60 92.82" NodeType="ExternalConnectionPoint" Z="830" />
+          <b id="2112" B="2111" E="2110" Z="831" />
+        </fragment>
+        <t id="2113" p="610.45 84.00" BoundingBox="610.45 75.58 627.25 84.00" LabelJustification="Left" LabelAlignment="Left" Z="832">
+          <s font="3" size="11.2" color="14" face="96">OH</s>
+        </t>
+      </n>
+      <n id="1992" p="612.04 110.22" Z="834" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="2114" Z="835">
+          <n id="2115" p="612.04 110.22" Z="836" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="1994" p="608.79 113.74" BoundingBox="609.04 102.70 615.04 110.22" LabelJustification="Left" Z="837">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="2116" p="601.60 92.82" NodeType="ExternalConnectionPoint" Z="839" />
+          <b id="2117" B="2116" E="2115" Z="840" />
+        </fragment>
+        <t id="2118" p="608.01 114.16" BoundingBox="608.01 105.74 616.07 114.16" LabelJustification="Center" LabelAlignment="Center" Z="841">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="1995" p="584.20 100.02" Z="843" />
+      <n id="1997" p="577.24 108.37" Z="844" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1999" p="573.99 111.89" BoundingBox="574.24 100.85 580.24 108.37" LabelJustification="Left" Z="845">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2000" p="596.50 116.49" Z="847" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="2119" Z="848">
+          <n id="2120" p="596.50 116.49" Z="849" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="2002" p="593.25 120.01" BoundingBox="593.50 108.97 599.50 116.49" LabelJustification="Left" Z="850">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="2121" p="577.24 108.37" NodeType="ExternalConnectionPoint" Z="852" />
+          <b id="2122" B="2121" E="2120" Z="853" />
+        </fragment>
+        <t id="2123" p="592.47 120.43" BoundingBox="592.47 112.01 600.53 120.43" LabelJustification="Center" LabelAlignment="Center" Z="854">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="2003" p="583.50 121.36" Z="856" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="2005" p="580.25 124.88" BoundingBox="580.50 113.84 586.50 121.36" LabelJustification="Left" Z="857">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2006" p="598.58 135.28" Z="859" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="2124" Z="860">
+          <n id="2125" p="598.58 135.28" Z="861" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="2008" p="595.33 138.80" BoundingBox="595.58 127.76 601.58 135.28" LabelJustification="Left" Z="862">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="2126" p="583.50 121.36" NodeType="ExternalConnectionPoint" Z="864" />
+          <b id="2127" B="2126" E="2125" Z="865" />
+        </fragment>
+        <t id="2128" p="594.55 139.22" BoundingBox="594.55 130.80 602.61 139.22" LabelJustification="Center" LabelAlignment="Center" Z="866">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <b id="2009" Z="868" B="1939" E="1941" />
+      <b id="2011" Z="869" B="1941" E="1943" />
+      <b id="2013" Z="870" B="1943" E="1945" />
+      <b id="2015" Z="871" B="1945" E="1947" />
+      <b id="2017" Z="872" B="1947" E="1949" />
+      <b id="2019" Z="873" B="1949" E="1951" />
+      <b id="2021" Z="874" B="1951" E="1941" />
+      <b id="2023" Z="875" B="1943" E="1953" />
+      <b id="2025" Z="876" B="1945" E="1956" />
+      <b id="2027" Z="877" B="1956" E="1959" />
+      <b id="2029" Z="878" B="1959" E="1961" Order="2" DoublePosition="Center" />
+      <b id="2031" Z="879" B="1959" E="1964" />
+      <b id="2035" Z="880" B="1947" E="1966" Display="WedgeBegin" />
+      <b id="2037" Z="881" B="1966" E="1995" Display="WedgeBegin" />
+      <b id="2039" Z="882" B="1966" E="1968" />
+      <b id="2041" Z="883" B="1947" E="1970" />
+      <b id="2045" Z="884" B="1973" E="1975" />
+      <b id="2047" Z="885" B="1975" E="1977" />
+      <b id="2049" Z="886" B="1975" E="1979" Order="2" DoublePosition="Left" />
+      <b id="2051" Z="887" B="1979" E="1981" />
+      <b id="2053" Z="888" B="1981" E="1983" />
+      <b id="2055" Z="889" B="1981" E="1985" />
+      <b id="2057" Z="890" B="1979" E="1987" />
+      <b id="2059" Z="891" B="1987" E="1989" Display="WedgeBegin" color="15" />
+      <b id="2061" Z="892" B="1987" E="1992" />
+      <b id="2063" Z="893" B="1987" E="1995" />
+      <b id="2065" Z="894" B="1973" E="1995" />
+      <b id="2067" Z="895" B="1973" E="1997" Display="WedgedHashBegin" />
+      <b id="2069" Z="896" B="1997" E="2000" Display="WedgedHashBegin" />
+      <b id="2071" Z="897" B="1995" E="2003" />
+      <b id="2073" Z="898" B="2003" E="2006" />
+      <b id="2043" Z="899" B="1945" E="1973" CrossingBonds="2033" />
+      <b id="2033" Z="900" B="1964" E="1966" Display="Bold" CrossingBonds="2043" />
+    </fragment>
+    <fragment id="2129" BoundingBox="25.31 504.39 181.22 599.51" Z="901" color="3">
+      <n id="2131" p="25.31 548.47" Z="902" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2266" Z="903">
+          <n id="2267" p="25.31 548.47" Z="904" />
+          <n id="2268" p="51.99 542.67" NodeType="ExternalConnectionPoint" Z="905" />
+          <b id="2269" B="2268" E="2267" Z="906" />
+        </fragment>
+        <t id="2270" p="12.88 552.41" BoundingBox="12.88 543.99 28.45 552.41" LabelJustification="Right" LabelAlignment="Right" Z="907">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2133" p="51.99 542.67" Z="909" />
+      <n id="2135" p="72.41 548.01" Z="910" />
+      <n id="2137" p="92.13 543.37" Z="911" />
+      <n id="2139" p="81.92 561.00" Z="912" />
+      <n id="2141" p="61.74 555.43" Z="913" />
+      <n id="2143" p="41.09 561.00" Z="914" />
+      <n id="2145" p="76.35 531.07" Z="915" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2271" Z="916">
+          <n id="2272" p="76.35 531.07" Z="917" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="2147" p="73.10 534.59" BoundingBox="73.35 523.55 79.35 531.07" LabelJustification="Left" Z="918">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="2273" p="72.41 548.01" NodeType="ExternalConnectionPoint" Z="920" />
+          <b id="2274" B="2273" E="2272" Z="921" />
+        </fragment>
+        <t id="2275" p="63.92 535.01" BoundingBox="63.92 526.59 80.72 535.01" LabelJustification="Right" LabelAlignment="Right" Z="922">
+          <s font="3" size="11.2" color="3" face="96">HO</s>
+        </t>
+      </n>
+      <n id="2148" p="91.90 522.02" Z="924" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="2150" p="88.65 525.54" BoundingBox="88.90 514.50 94.90 522.02" LabelJustification="Left" Z="925">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2151" p="108.14 518.54" Z="927" />
+      <n id="2153" p="128.32 504.39" Z="928" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="2155" p="125.07 507.91" BoundingBox="125.32 496.87 131.32 504.39" LabelJustification="Left" Z="929">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2156" p="101.41 535.48" Z="931" />
+      <n id="2158" p="101.41 554.27" Z="932" />
+      <n id="2160" p="97.93 574.46" Z="933" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2276" Z="934">
+          <n id="2277" p="97.93 574.46" Z="935" />
+          <n id="2278" p="101.41 554.27" NodeType="ExternalConnectionPoint" Z="936" />
+          <b id="2279" B="2278" E="2277" Z="937" />
+        </fragment>
+        <t id="2280" p="85.50 578.40" BoundingBox="85.50 569.98 101.07 578.40" LabelJustification="Right" LabelAlignment="Right" Z="938">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2162" p="80.53 586.75" Z="940" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2281" Z="941">
+          <n id="2282" p="80.53 586.75" Z="942" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="2164" p="77.28 590.27" BoundingBox="77.53 579.23 83.53 586.75" LabelJustification="Left" Z="943">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="2283" p="81.92 561.00" NodeType="ExternalConnectionPoint" Z="945" />
+          <b id="2284" B="2283" E="2282" Z="946" />
+        </fragment>
+        <t id="2285" p="68.10 590.69" BoundingBox="68.10 582.27 84.90 590.69" LabelJustification="Right" LabelAlignment="Right" Z="947">
+          <s font="3" size="11.2" color="3" face="96">HO</s>
+        </t>
+      </n>
+      <n id="2165" p="112.31 548.47" Z="949" />
+      <n id="2167" p="125.07 535.02" Z="950" />
+      <n id="2169" p="134.35 516.46" Z="951" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2286" Z="952">
+          <n id="2287" p="134.35 516.46" Z="953" />
+          <n id="2288" p="125.07 535.02" NodeType="ExternalConnectionPoint" Z="954" />
+          <b id="2289" B="2288" E="2287" Z="955" />
+        </fragment>
+        <t id="2290" p="129.70 520.40" BoundingBox="129.70 511.98 145.27 520.40" LabelJustification="Left" LabelAlignment="Left" Z="956">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2171" p="140.15 539.42" Z="958" />
+      <n id="2173" p="157.55 532.70" Z="959" />
+      <n id="2175" p="163.35 516.46" Z="960" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2291" Z="961">
+          <n id="2292" p="163.35 516.46" Z="962" />
+          <n id="2293" p="157.55 532.70" NodeType="ExternalConnectionPoint" Z="963" />
+          <b id="2294" B="2293" E="2292" Z="964" />
+        </fragment>
+        <t id="2295" p="158.70 520.40" BoundingBox="158.70 511.98 174.27 520.40" LabelJustification="Left" LabelAlignment="Left" Z="965">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2177" p="181.22 538.50" Z="967" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2296" Z="968">
+          <n id="2297" p="181.22 538.50" Z="969" />
+          <n id="2298" p="157.55 532.70" NodeType="ExternalConnectionPoint" Z="970" />
+          <b id="2299" B="2298" E="2297" Z="971" />
+        </fragment>
+        <t id="2300" p="176.57 542.44" BoundingBox="176.57 534.02 192.14 542.44" LabelJustification="Left" LabelAlignment="Left" Z="972">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2179" p="134.35 557.06" Z="974" />
+      <n id="2181" p="147.58 544.30" Z="975" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2301" Z="976">
+          <n id="2302" p="147.58 544.30" Z="977" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="2183" p="144.33 547.82" BoundingBox="144.58 536.78 150.58 544.30" LabelJustification="Left" Z="978">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="2303" p="134.35 557.06" NodeType="ExternalConnectionPoint" Z="980" />
+          <b id="2304" B="2303" E="2302" Z="981" />
+        </fragment>
+        <t id="2305" p="143.21 548.24" BoundingBox="143.21 539.82 160.01 548.24" LabelJustification="Left" LabelAlignment="Left" Z="982">
+          <s font="3" size="11.2" color="3" face="96">OH</s>
+        </t>
+      </n>
+      <n id="2184" p="144.79 574.46" Z="984" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="2306" Z="985">
+          <n id="2307" p="144.79 574.46" Z="986" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="2186" p="141.54 577.98" BoundingBox="141.79 566.94 147.79 574.46" LabelJustification="Left" Z="987">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="2308" p="134.35 557.06" NodeType="ExternalConnectionPoint" Z="989" />
+          <b id="2309" B="2308" E="2307" Z="990" />
+        </fragment>
+        <t id="2310" p="140.76 578.40" BoundingBox="140.76 569.98 148.82 578.40" LabelJustification="Center" LabelAlignment="Center" Z="991">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="2187" p="116.95 564.25" Z="993" />
+      <n id="2189" p="109.99 572.60" Z="994" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="2191" p="106.74 576.12" BoundingBox="106.99 565.08 112.99 572.60" LabelJustification="Left" Z="995">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2192" p="129.25 580.72" Z="997" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="2311" Z="998">
+          <n id="2312" p="129.25 580.72" Z="999" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="2194" p="126.00 584.24" BoundingBox="126.25 573.20 132.25 580.72" LabelJustification="Left" Z="1000">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="2313" p="109.99 572.60" NodeType="ExternalConnectionPoint" Z="1002" />
+          <b id="2314" B="2313" E="2312" Z="1003" />
+        </fragment>
+        <t id="2315" p="125.22 584.66" BoundingBox="125.22 576.24 133.28 584.66" LabelJustification="Center" LabelAlignment="Center" Z="1004">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="2195" p="116.26 585.59" Z="1006" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="2197" p="113.01 589.11" BoundingBox="113.26 578.07 119.26 585.59" LabelJustification="Left" Z="1007">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2198" p="131.34 599.51" Z="1009" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="2316" Z="1010">
+          <n id="2317" p="131.34 599.51" Z="1011" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="2200" p="128.09 603.03" BoundingBox="128.34 591.99 134.34 599.51" LabelJustification="Left" Z="1012">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="2318" p="116.26 585.59" NodeType="ExternalConnectionPoint" Z="1014" />
+          <b id="2319" B="2318" E="2317" Z="1015" />
+        </fragment>
+        <t id="2320" p="127.31 603.45" BoundingBox="127.31 595.03 135.37 603.45" LabelJustification="Center" LabelAlignment="Center" Z="1016">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <b id="2201" Z="1018" B="2131" E="2133" />
+      <b id="2203" Z="1019" B="2133" E="2135" />
+      <b id="2205" Z="1020" B="2135" E="2137" />
+      <b id="2207" Z="1021" B="2137" E="2139" />
+      <b id="2209" Z="1022" B="2139" E="2141" />
+      <b id="2211" Z="1023" B="2141" E="2143" />
+      <b id="2213" Z="1024" B="2143" E="2133" />
+      <b id="2215" Z="1025" B="2135" E="2145" />
+      <b id="2217" Z="1026" B="2137" E="2148" />
+      <b id="2219" Z="1027" B="2148" E="2151" />
+      <b id="2221" Z="1028" B="2151" E="2153" Order="2" DoublePosition="Center" />
+      <b id="2223" Z="1029" B="2151" E="2156" />
+      <b id="2227" Z="1030" B="2139" E="2158" Display="WedgeBegin" />
+      <b id="2229" Z="1031" B="2158" E="2187" Display="WedgeBegin" />
+      <b id="2231" Z="1032" B="2158" E="2160" />
+      <b id="2233" Z="1033" B="2139" E="2162" />
+      <b id="2237" Z="1034" B="2165" E="2167" />
+      <b id="2239" Z="1035" B="2167" E="2169" />
+      <b id="2241" Z="1036" B="2167" E="2171" Order="2" DoublePosition="Left" />
+      <b id="2243" Z="1037" B="2171" E="2173" />
+      <b id="2245" Z="1038" B="2173" E="2175" />
+      <b id="2247" Z="1039" B="2173" E="2177" />
+      <b id="2249" Z="1040" B="2171" E="2179" />
+      <b id="2251" Z="1041" B="2179" E="2181" Display="WedgeBegin" />
+      <b id="2253" Z="1042" B="2179" E="2184" />
+      <b id="2255" Z="1043" B="2179" E="2187" />
+      <b id="2257" Z="1044" B="2165" E="2187" />
+      <b id="2259" Z="1045" B="2165" E="2189" Display="WedgedHashBegin" />
+      <b id="2261" Z="1046" B="2189" E="2192" Display="WedgedHashBegin" />
+      <b id="2263" Z="1047" B="2187" E="2195" />
+      <b id="2265" Z="1048" B="2195" E="2198" />
+      <b id="2235" Z="1049" B="2137" E="2165" CrossingBonds="2225" />
+      <b id="2225" Z="1050" B="2156" E="2158" Display="Bold" CrossingBonds="2235" />
+    </fragment>
+    <t id="2321" p="121.13 156.75" Justification="Center" InterpretChemically="no" Z="1051">
+      <s font="3" size="12.6" face="1" color="3">(+)-ryanodine (1)</s>
+    </t>
+    <t id="2322" p="121.13 171.6" Justification="Center" InterpretChemically="no" Z="1053">
+      <s font="3" size="12.6" face="2" color="3">isolated from Ryania speciosa</s>
+    </t>
+    <t id="2323" p="354.52 156.75" Justification="Center" InterpretChemically="no" Z="1055">
+      <s font="3" size="12.6" face="1" color="3">(+)-ryanodol (2)</s>
+    </t>
+    <t id="2324" p="572.83 156.75" Justification="Center" InterpretChemically="no" Z="1057">
+      <s font="3" size="12.6" face="1" color="3">(+)-anhydroryanodol (3)</s>
+    </t>
+    <t id="2325" p="235.04 309.87" Justification="Center" InterpretChemically="no" Z="1059">
+      <s font="3" size="12.6" face="1" color="3">3-</s>
+      <s font="3" size="12.6" face="3" color="3">epi</s>
+      <s font="3" size="12.6" face="1" color="3">-ryanodol (4)</s>
+    </t>
+    <t id="2326" p="233.42 324.72" Justification="Center" InterpretChemically="no" Z="1063">
+      <s font="3" size="12.6" face="2" color="3">isolated from Persea indica</s>
+    </t>
+    <t id="2327" p="463.79 309.87" Justification="Center" InterpretChemically="no" Z="1065">
+      <s font="3" size="12.6" face="1" color="3">3-</s>
+      <s font="3" size="12.6" face="3" color="3">epi</s>
+      <s font="3" size="12.6" face="1" color="3">-ryanodine (5)</s>
+    </t>
+    <fragment id="2328" BoundingBox="42.48 373.31 190.50 439.20" Z="1069" color="3">
+      <n id="2330" p="42.48 412.98" Z="1070" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2422" Z="1071">
+          <n id="2423" p="42.48 412.98" Z="1072" />
+          <n id="2424" p="68.23 407.18" NodeType="ExternalConnectionPoint" Z="1073" />
+          <b id="2425" B="2424" E="2423" Z="1074" />
+        </fragment>
+        <t id="2426" p="30.05 416.92" BoundingBox="30.05 408.50 45.62 416.92" LabelJustification="Right" LabelAlignment="Right" Z="1075">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2332" p="68.23 407.18" Z="1077" />
+      <n id="2334" p="87.72 412.29" Z="1078" />
+      <n id="2336" p="106.51 407.65" Z="1079" />
+      <n id="2338" p="96.30 424.82" Z="1080" />
+      <n id="2340" p="77.51 419.48" Z="1081" />
+      <n id="2342" p="56.86 425.74" Z="1082" />
+      <n id="2344" p="106.05 388.16" Z="1083" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="2346" p="102.80 391.68" BoundingBox="103.05 380.64 109.05 388.16" LabelJustification="Left" Z="1084">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2347" p="129.02 383.29" Z="1086" />
+      <n id="2349" p="141.08 399.30" Z="1087" />
+      <n id="2351" p="118.11 399.30" Z="1088" />
+      <n id="2353" p="119.04 418.09" Z="1089" />
+      <n id="2355" p="129.02 412.52" Z="1090" />
+      <n id="2357" p="133.89 428.06" Z="1091" />
+      <n id="2359" p="106.74 439.20" Z="1092" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2427" Z="1093">
+          <n id="2428" p="106.74 439.20" Z="1094" />
+          <n id="2429" p="119.04 418.09" NodeType="ExternalConnectionPoint" Z="1095" />
+          <b id="2430" B="2429" E="2428" Z="1096" />
+        </fragment>
+        <t id="2431" p="94.31 443.14" BoundingBox="94.31 434.72 109.88 443.14" LabelJustification="Right" LabelAlignment="Right" Z="1097">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2361" p="155.00 380.97" Z="1099" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2432" Z="1100">
+          <n id="2433" p="155.00 380.97" Z="1101" />
+          <n id="2434" p="141.08 399.30" NodeType="ExternalConnectionPoint" Z="1102" />
+          <b id="2435" B="2434" E="2433" Z="1103" />
+        </fragment>
+        <t id="2436" p="150.35 384.91" BoundingBox="150.35 376.49 165.92 384.91" LabelJustification="Left" LabelAlignment="Left" Z="1104">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2363" p="156.39 404.40" Z="1106" />
+      <n id="2365" p="150.82 420.87" Z="1107" />
+      <n id="2367" p="166.83 392.34" Z="1108" />
+      <n id="2369" p="175.18 373.31" Z="1109" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2437" Z="1110">
+          <n id="2438" p="175.18 373.31" Z="1111" />
+          <n id="2439" p="166.83 392.34" NodeType="ExternalConnectionPoint" Z="1112" />
+          <b id="2440" B="2439" E="2438" Z="1113" />
+        </fragment>
+        <t id="2441" p="170.53 377.25" BoundingBox="170.53 368.83 186.10 377.25" LabelJustification="Left" LabelAlignment="Left" Z="1114">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2371" p="190.50 392.80" Z="1116" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2442" Z="1117">
+          <n id="2443" p="190.50 392.80" Z="1118" />
+          <n id="2444" p="166.83 392.34" NodeType="ExternalConnectionPoint" Z="1119" />
+          <b id="2445" B="2444" E="2443" Z="1120" />
+        </fragment>
+        <t id="2446" p="185.85 396.74" BoundingBox="185.85 388.32 201.42 396.74" LabelJustification="Left" LabelAlignment="Left" Z="1121">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <b id="2373" Z="1123" B="2330" E="2332" />
+      <b id="2375" Z="1124" B="2332" E="2334" />
+      <b id="2377" Z="1125" B="2334" E="2336" />
+      <b id="2379" Z="1126" B="2336" E="2338" />
+      <b id="2381" Z="1127" B="2338" E="2340" />
+      <b id="2383" Z="1128" B="2340" E="2342" />
+      <b id="2385" Z="1129" B="2342" E="2332" />
+      <b id="2387" Z="1130" B="2336" E="2344" />
+      <b id="2389" Z="1131" B="2344" E="2347" />
+      <b id="2391" Z="1132" B="2347" E="2351" />
+      <b id="2393" Z="1133" B="2347" E="2349" />
+      <b id="2395" Z="1134" B="2351" E="2353" Display="Bold" />
+      <b id="2397" Z="1135" B="2353" E="2359" />
+      <b id="2399" Z="1136" B="2338" E="2353" Display="WedgeBegin" />
+      <b id="2401" Z="1137" B="2357" E="2353" Display="WedgeBegin" />
+      <b id="2403" Z="1138" B="2336" E="2355" />
+      <b id="2405" Z="1139" B="2355" E="2349" />
+      <b id="2407" Z="1140" B="2355" E="2357" />
+      <b id="2409" Z="1141" B="2349" E="2361" />
+      <b id="2411" Z="1142" B="2349" E="2363" />
+      <b id="2413" Z="1143" B="2363" E="2367" />
+      <b id="2415" Z="1144" B="2367" E="2369" />
+      <b id="2417" Z="1145" B="2367" E="2371" />
+      <b id="2419" Z="1146" B="2363" E="2365" />
+      <b id="2421" Z="1147" B="2365" E="2357" />
+    </fragment>
+    <t id="2447" p="42.48 404.7" Justification="Center" InterpretChemically="no" Z="1148">
+      <s font="3" size="10.5" face="0" color="16">21</s>
+    </t>
+    <t id="2448" p="69.86 404.24" Justification="Center" InterpretChemically="no" Z="1150">
+      <s font="3" size="10.5" face="0" color="17">9</s>
+    </t>
+    <t id="2449" p="88.88 407.25" Justification="Center" InterpretChemically="no" Z="1152">
+      <s font="3" size="10.5" face="0" color="18">10</s>
+    </t>
+    <t id="2450" p="103.26 405.4" Justification="Center" InterpretChemically="no" Z="1154">
+      <s font="3" size="10.5" face="0" color="19">11</s>
+    </t>
+    <t id="2451" p="104.19 379.41" Justification="Center" InterpretChemically="no" Z="1156">
+      <s font="3" size="10.5" face="0" color="20">16</s>
+    </t>
+    <t id="2452" p="132.03 378.48" Justification="Center" InterpretChemically="no" Z="1158">
+      <s font="3" size="10.5" face="0" color="21">15</s>
+    </t>
+    <t id="2453" p="161.26 370.83" Justification="Center" InterpretChemically="no" Z="1160">
+      <s font="3" size="10.5" face="0" color="22">17</s>
+    </t>
+    <t id="2454" p="196.76 368.51" Justification="Center" InterpretChemically="no" Z="1162">
+      <s font="3" size="10.5" face="0" color="23">18</s>
+    </t>
+    <t id="2455" p="153.61 394.26" Justification="Center" InterpretChemically="no" Z="1164">
+      <s font="3" size="10.5" face="0" color="24">1</s>
+    </t>
+    <t id="2456" p="129.71 406.32" Justification="Center" InterpretChemically="no" Z="1166">
+      <s font="3" size="10.5" face="0" color="25">14</s>
+    </t>
+    <t id="2457" p="140.15 419.55" Justification="Center" InterpretChemically="no" Z="1168">
+      <s font="3" size="10.5" face="0" color="26">12</s>
+    </t>
+    <t id="2458" p="176.58 403.77" Justification="Center" InterpretChemically="no" Z="1170">
+      <s font="3" size="10.5" face="0" color="27">13</s>
+    </t>
+    <t id="2459" p="196.76 407.25" Justification="Center" InterpretChemically="no" Z="1172">
+      <s font="3" size="10.5" face="0" color="28">19</s>
+    </t>
+    <t id="2460" p="166.14 413.98" Justification="Center" InterpretChemically="no" Z="1174">
+      <s font="3" size="10.5" face="0" color="29">2</s>
+    </t>
+    <t id="2461" p="159.87 431.15" Justification="Center" InterpretChemically="no" Z="1176">
+      <s font="3" size="10.5" face="0" color="30">3</s>
+    </t>
+    <t id="2462" p="135.28 442.52" Justification="Center" InterpretChemically="no" Z="1178">
+      <s font="3" size="10.5" face="0" color="31">4</s>
+    </t>
+    <t id="2463" p="124.84 434.86" Justification="Center" InterpretChemically="no" Z="1180">
+      <s font="3" size="10.5" face="0" color="32">5</s>
+    </t>
+    <t id="2464" p="100.02 436.48" Justification="Center" InterpretChemically="no" Z="1182">
+      <s font="3" size="10.5" face="0" color="33">6</s>
+    </t>
+    <t id="2465" p="79.83 434.86" Justification="Center" InterpretChemically="no" Z="1184">
+      <s font="3" size="10.5" face="0" color="34">7</s>
+    </t>
+    <t id="2466" p="58.72 438.34" Justification="Center" InterpretChemically="no" Z="1186">
+      <s font="3" size="10.5" face="0" color="35">8</s>
+    </t>
+    <t id="2467" p="110.46 458.99" Justification="Center" InterpretChemically="no" Z="1188">
+      <s font="3" size="10.5" face="0" color="36">20</s>
+    </t>
+    <fragment id="2468" BoundingBox="267.52 375.17 415.54 441.06" Z="1190" color="3">
+      <n id="2470" p="267.52 414.84" Z="1191" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2562" Z="1192">
+          <n id="2563" p="267.52 414.84" Z="1193" />
+          <n id="2564" p="293.27 409.04" NodeType="ExternalConnectionPoint" Z="1194" />
+          <b id="2565" B="2564" E="2563" Z="1195" />
+        </fragment>
+        <t id="2566" p="255.09 418.78" BoundingBox="255.09 410.36 270.66 418.78" LabelJustification="Right" LabelAlignment="Right" Z="1196">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2472" p="293.27 409.04" Z="1198" />
+      <n id="2474" p="312.76 414.14" Z="1199" />
+      <n id="2476" p="331.55 409.50" Z="1200" />
+      <n id="2478" p="321.34 426.67" Z="1201" />
+      <n id="2480" p="302.55 421.34" Z="1202" />
+      <n id="2482" p="281.90 427.60" Z="1203" />
+      <n id="2484" p="331.09 390.02" Z="1204" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="2486" p="327.84 393.54" BoundingBox="328.09 382.50 334.09 390.02" LabelJustification="Left" Z="1205">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2487" p="354.06 385.14" Z="1207" />
+      <n id="2489" p="366.12 401.15" Z="1208" />
+      <n id="2491" p="343.15 401.15" Z="1209" />
+      <n id="2493" p="344.08 419.94" Z="1210" />
+      <n id="2495" p="354.06 414.38" Z="1211" />
+      <n id="2497" p="358.93 429.92" Z="1212" />
+      <n id="2499" p="331.78 441.06" Z="1213" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2567" Z="1214">
+          <n id="2568" p="331.78 441.06" Z="1215" />
+          <n id="2569" p="344.08 419.94" NodeType="ExternalConnectionPoint" Z="1216" />
+          <b id="2570" B="2569" E="2568" Z="1217" />
+        </fragment>
+        <t id="2571" p="319.35 445.00" BoundingBox="319.35 436.58 334.92 445.00" LabelJustification="Right" LabelAlignment="Right" Z="1218">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2501" p="380.04 382.82" Z="1220" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2572" Z="1221">
+          <n id="2573" p="380.04 382.82" Z="1222" />
+          <n id="2574" p="366.12 401.15" NodeType="ExternalConnectionPoint" Z="1223" />
+          <b id="2575" B="2574" E="2573" Z="1224" />
+        </fragment>
+        <t id="2576" p="375.39 386.76" BoundingBox="375.39 378.34 390.96 386.76" LabelJustification="Left" LabelAlignment="Left" Z="1225">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2503" p="381.43 406.26" Z="1227" />
+      <n id="2505" p="375.86 422.73" Z="1228" />
+      <n id="2507" p="391.87 394.19" Z="1229" />
+      <n id="2509" p="400.22 375.17" Z="1230" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2577" Z="1231">
+          <n id="2578" p="400.22 375.17" Z="1232" />
+          <n id="2579" p="391.87 394.19" NodeType="ExternalConnectionPoint" Z="1233" />
+          <b id="2580" B="2579" E="2578" Z="1234" />
+        </fragment>
+        <t id="2581" p="395.57 379.11" BoundingBox="395.57 370.69 411.14 379.11" LabelJustification="Left" LabelAlignment="Left" Z="1235">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2511" p="415.54 394.66" Z="1237" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2582" Z="1238">
+          <n id="2583" p="415.54 394.66" Z="1239" />
+          <n id="2584" p="391.87 394.19" NodeType="ExternalConnectionPoint" Z="1240" />
+          <b id="2585" B="2584" E="2583" Z="1241" />
+        </fragment>
+        <t id="2586" p="410.89 398.60" BoundingBox="410.89 390.18 426.46 398.60" LabelJustification="Left" LabelAlignment="Left" Z="1242">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <b id="2513" Z="1244" B="2470" E="2472" />
+      <b id="2515" Z="1245" B="2472" E="2474" />
+      <b id="2517" Z="1246" B="2474" E="2476" />
+      <b id="2519" Z="1247" B="2476" E="2478" />
+      <b id="2521" Z="1248" B="2478" E="2480" />
+      <b id="2523" Z="1249" B="2480" E="2482" />
+      <b id="2525" Z="1250" B="2482" E="2472" />
+      <b id="2527" Z="1251" B="2476" E="2484" />
+      <b id="2529" Z="1252" B="2484" E="2487" />
+      <b id="2531" Z="1253" B="2487" E="2491" />
+      <b id="2533" Z="1254" B="2487" E="2489" />
+      <b id="2535" Z="1255" B="2491" E="2493" Display="Bold" />
+      <b id="2537" Z="1256" B="2493" E="2499" />
+      <b id="2539" Z="1257" B="2478" E="2493" Display="WedgeBegin" />
+      <b id="2541" Z="1258" B="2497" E="2493" Display="WedgeBegin" />
+      <b id="2543" Z="1259" B="2476" E="2495" />
+      <b id="2545" Z="1260" B="2495" E="2489" />
+      <b id="2547" Z="1261" B="2495" E="2497" />
+      <b id="2549" Z="1262" B="2489" E="2501" />
+      <b id="2551" Z="1263" B="2489" E="2503" />
+      <b id="2553" Z="1264" B="2503" E="2507" />
+      <b id="2555" Z="1265" B="2507" E="2509" />
+      <b id="2557" Z="1266" B="2507" E="2511" />
+      <b id="2559" Z="1267" B="2503" E="2505" />
+      <b id="2561" Z="1268" B="2505" E="2497" />
+    </fragment>
+    <t id="2587" p="345.94 374.37" Justification="Center" InterpretChemically="no" Z="1269">
+      <s font="3" size="12.6" face="1" color="37">D</s>
+    </t>
+    <t id="2588" p="356.61 404.53" Justification="Center" InterpretChemically="no" Z="1271">
+      <s font="3" size="12.6" face="1" color="38">E</s>
+    </t>
+    <t id="2589" p="298.61 421.46" Justification="Center" InterpretChemically="no" Z="1273">
+      <s font="3" size="12.6" face="1" color="39">C</s>
+    </t>
+    <t id="2590" p="340.14 421.46" Justification="Center" InterpretChemically="no" Z="1275">
+      <s font="3" size="12.6" face="1" color="40">B</s>
+    </t>
+    <t id="2591" p="370.99 419.38" Justification="Center" InterpretChemically="no" Z="1277">
+      <s font="3" size="12.6" face="1" color="41">A</s>
+    </t>
+    <arrow id="2592" Tail3D="345.94 375.4 0" Head3D="345.94 376.79 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1.4" color="42" Z="1279" />
+    <arrow id="2593" Tail3D="345.94 378.18 0" Head3D="345.94 379.58 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1.4" color="43" Z="1280" />
+    <arrow id="2594" Tail3D="345.94 380.97 0" Head3D="345.94 382.36 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1.4" color="44" Z="1281" />
+    <arrow id="2595" Tail3D="345.94 383.75 0" Head3D="345.94 385.14 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1.4" color="45" Z="1282" />
+    <fragment id="2596" BoundingBox="493.49 357.07 641.50 459.15" Z="1283" color="3">
+      <n id="2598" p="493.49 406.72" Z="1284" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2740" Z="1285">
+          <n id="2741" p="493.49 406.72" Z="1286" />
+          <n id="2742" p="519.24 400.92" NodeType="ExternalConnectionPoint" Z="1287" />
+          <b id="2743" B="2742" E="2741" Z="1288" />
+        </fragment>
+        <t id="2744" p="481.06 410.66" BoundingBox="481.06 402.24 496.63 410.66" LabelJustification="Right" LabelAlignment="Right" Z="1289">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2600" p="519.24 400.92" Z="1291" />
+      <n id="2602" p="538.73 406.02" Z="1292" />
+      <n id="2604" p="557.52 401.38" Z="1293" />
+      <n id="2606" p="547.31 418.55" Z="1294" />
+      <n id="2608" p="528.52 413.22" Z="1295" />
+      <n id="2610" p="507.87 419.48" Z="1296" />
+      <n id="2612" p="547.31 389.55" Z="1297" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2745" Z="1298">
+          <n id="2746" p="547.31 389.55" Z="1299" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="2614" p="544.06 393.07" BoundingBox="544.31 382.03 550.31 389.55" LabelJustification="Left" Z="1300">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="2747" p="538.73 406.02" NodeType="ExternalConnectionPoint" Z="1302" />
+          <b id="2748" B="2747" E="2746" Z="1303" />
+        </fragment>
+        <t id="2749" p="534.88 393.49" BoundingBox="534.88 385.07 551.68 393.49" LabelJustification="Right" LabelAlignment="Right" Z="1304">
+          <s font="3" size="11.2" color="3" face="96">HO</s>
+        </t>
+      </n>
+      <n id="2615" p="557.06 381.90" Z="1306" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="2617" p="553.81 385.42" BoundingBox="554.06 374.38 560.06 381.90" LabelJustification="Left" Z="1307">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2618" p="580.02 377.02" Z="1309" />
+      <n id="2620" p="584.90 357.07" Z="1310" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2750" Z="1311">
+          <n id="2751" p="584.90 357.07" Z="1312" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="2622" p="581.65 360.59" BoundingBox="581.90 349.55 587.90 357.07" LabelJustification="Left" Z="1313">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="2752" p="580.02 377.02" NodeType="ExternalConnectionPoint" Z="1315" />
+          <b id="2753" B="2752" E="2751" Z="1316" />
+        </fragment>
+        <t id="2754" p="580.53 361.01" BoundingBox="580.53 352.59 597.33 361.01" LabelJustification="Left" LabelAlignment="Left" Z="1317">
+          <s font="3" size="11.2" color="3" face="96">OH</s>
+        </t>
+      </n>
+      <n id="2623" p="592.09 393.03" Z="1319" />
+      <n id="2625" p="569.12 393.03" Z="1320" />
+      <n id="2627" p="570.05 411.82" Z="1321" />
+      <n id="2629" p="580.02 406.26" Z="1322" />
+      <n id="2631" p="584.90 421.80" Z="1323" />
+      <n id="2633" p="557.75 432.94" Z="1324" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2755" Z="1325">
+          <n id="2756" p="557.75 432.94" Z="1326" />
+          <n id="2757" p="570.05 411.82" NodeType="ExternalConnectionPoint" Z="1327" />
+          <b id="2758" B="2757" E="2756" Z="1328" />
+        </fragment>
+        <t id="2759" p="545.32 436.88" BoundingBox="545.32 428.46 560.89 436.88" LabelJustification="Right" LabelAlignment="Right" Z="1329">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2635" p="606.01 374.70" Z="1331" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2760" Z="1332">
+          <n id="2761" p="606.01 374.70" Z="1333" />
+          <n id="2762" p="592.09 393.03" NodeType="ExternalConnectionPoint" Z="1334" />
+          <b id="2763" B="2762" E="2761" Z="1335" />
+        </fragment>
+        <t id="2764" p="601.36 378.64" BoundingBox="601.36 370.22 616.93 378.64" LabelJustification="Left" LabelAlignment="Left" Z="1336">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2637" p="607.40 398.14" Z="1338" />
+      <n id="2639" p="601.83 414.61" Z="1339" />
+      <n id="2641" p="617.84 386.07" Z="1340" />
+      <n id="2643" p="626.19 367.05" Z="1341" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2765" Z="1342">
+          <n id="2766" p="626.19 367.05" Z="1343" />
+          <n id="2767" p="617.84 386.07" NodeType="ExternalConnectionPoint" Z="1344" />
+          <b id="2768" B="2767" E="2766" Z="1345" />
+        </fragment>
+        <t id="2769" p="621.54 370.99" BoundingBox="621.54 362.57 637.11 370.99" LabelJustification="Left" LabelAlignment="Left" Z="1346">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2645" p="641.50 386.54" Z="1348" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2770" Z="1349">
+          <n id="2771" p="641.50 386.54" Z="1350" />
+          <n id="2772" p="617.84 386.07" NodeType="ExternalConnectionPoint" Z="1351" />
+          <b id="2773" B="2772" E="2771" Z="1352" />
+        </fragment>
+        <t id="2774" p="636.85 390.48" BoundingBox="636.85 382.06 652.42 390.48" LabelJustification="Left" LabelAlignment="Left" Z="1353">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2647" p="616.45 415.07" Z="1355" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2775" Z="1356">
+          <n id="2776" p="616.45 415.07" Z="1357" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="2649" p="613.20 418.59" BoundingBox="613.45 407.55 619.45 415.07" LabelJustification="Left" Z="1358">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="2777" p="607.40 398.14" NodeType="ExternalConnectionPoint" Z="1360" />
+          <b id="2778" B="2777" E="2776" Z="1361" />
+        </fragment>
+        <t id="2779" p="612.08 419.01" BoundingBox="612.08 410.59 628.88 419.01" LabelJustification="Left" LabelAlignment="Left" Z="1362">
+          <s font="3" size="11.2" color="3" face="96">OH</s>
+        </t>
+      </n>
+      <n id="2650" p="615.52 397.90" Z="1364" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2780" Z="1365">
+          <n id="2781" p="615.52 397.90" Z="1366" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="2652" p="612.27 401.42" BoundingBox="612.52 390.38 618.52 397.90" LabelJustification="Left" Z="1367">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="2782" p="601.83 414.61" NodeType="ExternalConnectionPoint" Z="1369" />
+          <b id="2783" B="2782" E="2781" Z="1370" />
+        </fragment>
+        <t id="2784" p="611.15 401.84" BoundingBox="611.15 393.42 627.95 401.84" LabelJustification="Left" LabelAlignment="Left" Z="1371">
+          <s font="3" size="11.2" color="3" face="96">OH</s>
+        </t>
+      </n>
+      <n id="2653" p="612.04 431.54" Z="1373" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="2785" Z="1374">
+          <n id="2786" p="612.04 431.54" Z="1375" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="2655" p="608.79 435.06" BoundingBox="609.04 424.02 615.04 431.54" LabelJustification="Left" Z="1376">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="2787" p="601.83 414.61" NodeType="ExternalConnectionPoint" Z="1378" />
+          <b id="2788" B="2787" E="2786" Z="1379" />
+        </fragment>
+        <t id="2789" p="608.01 435.48" BoundingBox="608.01 427.06 616.07 435.48" LabelJustification="Center" LabelAlignment="Center" Z="1380">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="2656" p="584.90 446.16" Z="1382" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="2658" p="581.65 449.68" BoundingBox="581.90 438.64 587.90 446.16" LabelJustification="Left" Z="1383">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2659" p="597.42 459.15" Z="1385" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="2790" Z="1386">
+          <n id="2791" p="597.42 459.15" Z="1387" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="2661" p="594.17 462.67" BoundingBox="594.42 451.63 600.42 459.15" LabelJustification="Left" Z="1388">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="2792" p="584.90 446.16" NodeType="ExternalConnectionPoint" Z="1390" />
+          <b id="2793" B="2792" E="2791" Z="1391" />
+        </fragment>
+        <t id="2794" p="593.39 463.09" BoundingBox="593.39 454.67 601.45 463.09" LabelJustification="Center" LabelAlignment="Center" Z="1392">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="2662" p="578.40 432.94" Z="1394" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="2795" Z="1395">
+          <n id="2796" p="578.40 432.94" Z="1396" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="2664" p="575.15 436.46" BoundingBox="575.40 425.42 581.40 432.94" LabelJustification="Left" Z="1397">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="2797" p="580.02 406.26" NodeType="ExternalConnectionPoint" Z="1399" />
+          <b id="2798" B="2797" E="2796" Z="1400" />
+        </fragment>
+        <t id="2799" p="574.03 436.88" BoundingBox="574.03 428.46 582.77 436.88" LabelJustification="Center" LabelAlignment="Center" Z="1401">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2665" p="595.10 440.59" Z="1403" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="2800" Z="1404">
+          <n id="2801" p="595.10 440.59" Z="1405" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="2667" p="591.85 444.11" BoundingBox="592.10 433.07 598.10 440.59" LabelJustification="Left" Z="1406">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="2802" p="584.90 421.80" NodeType="ExternalConnectionPoint" Z="1408" />
+          <b id="2803" B="2802" E="2801" Z="1409" />
+        </fragment>
+        <t id="2804" p="591.07 444.53" BoundingBox="591.07 436.11 599.13 444.53" LabelJustification="Center" LabelAlignment="Center" Z="1410">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="2668" p="547.31 447.55" Z="1412" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2805" Z="1413">
+          <n id="2806" p="547.31 447.55" Z="1414" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="2670" p="544.06 451.07" BoundingBox="544.31 440.03 550.31 447.55" LabelJustification="Left" Z="1415">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="2807" p="547.31 418.55" NodeType="ExternalConnectionPoint" Z="1417" />
+          <b id="2808" B="2807" E="2806" Z="1418" />
+        </fragment>
+        <t id="2809" p="534.88 451.49" BoundingBox="534.88 443.07 551.68 451.49" LabelJustification="Right" LabelAlignment="Right" Z="1419">
+          <s font="3" size="11.2" color="3" face="96">HO</s>
+        </t>
+      </n>
+      <b id="2671" Z="1421" B="2598" E="2600" />
+      <b id="2673" Z="1422" B="2600" E="2602" />
+      <b id="2675" Z="1423" B="2602" E="2604" />
+      <b id="2677" Z="1424" B="2604" E="2606" />
+      <b id="2679" Z="1425" B="2606" E="2608" />
+      <b id="2681" Z="1426" B="2608" E="2610" />
+      <b id="2683" Z="1427" B="2610" E="2600" />
+      <b id="2685" Z="1428" B="2602" E="2612" />
+      <b id="2687" Z="1429" B="2604" E="2615" />
+      <b id="2689" Z="1430" B="2615" E="2618" />
+      <b id="2691" Z="1431" B="2618" E="2620" />
+      <b id="2693" Z="1432" B="2618" E="2625" />
+      <b id="2695" Z="1433" B="2618" E="2623" color="46" />
+      <b id="2697" Z="1434" B="2625" E="2627" Display="Bold" />
+      <b id="2699" Z="1435" B="2627" E="2633" />
+      <b id="2701" Z="1436" B="2606" E="2627" Display="WedgeBegin" />
+      <b id="2703" Z="1437" B="2631" E="2627" Display="WedgeBegin" />
+      <b id="2705" Z="1438" B="2606" E="2668" />
+      <b id="2707" Z="1439" B="2604" E="2629" />
+      <b id="2709" Z="1440" B="2629" E="2623" />
+      <b id="2711" Z="1441" B="2629" E="2631" />
+      <b id="2713" Z="1442" B="2629" E="2662" Display="WedgedHashBegin" />
+      <b id="2715" Z="1443" B="2623" E="2635" />
+      <b id="2717" Z="1444" B="2623" E="2637" />
+      <b id="2719" Z="1445" B="2637" E="2641" />
+      <b id="2721" Z="1446" B="2641" E="2643" />
+      <b id="2723" Z="1447" B="2641" E="2645" />
+      <b id="2725" Z="1448" B="2637" E="2647" Display="WedgedHashBegin" />
+      <b id="2727" Z="1449" B="2637" E="2639" />
+      <b id="2729" Z="1450" B="2639" E="2631" />
+      <b id="2731" Z="1451" B="2639" E="2650" />
+      <b id="2733" Z="1452" B="2639" E="2653" />
+      <b id="2735" Z="1453" B="2631" E="2656" />
+      <b id="2737" Z="1454" B="2656" E="2659" />
+      <b id="2739" Z="1455" B="2631" E="2665" Display="WedgedHashBegin" />
+    </fragment>
+    <graphic id="2810" GraphicType="Oval" BoundingBox="574.69 371.69 585.36 382.36" color="47" Center3D="580.0250000000001 377.025 0" MajorAxisEnd3D="585.36 377.025 0" MinorAxisEnd3D="580.0250000000001 382.36 0" Z="1456" />
+    <graphic id="2811" GraphicType="Oval" BoundingBox="586.75 387.7 597.42 398.37" color="48" Center3D="592.085 393.03499999999997 0" MajorAxisEnd3D="597.42 393.03499999999997 0" MinorAxisEnd3D="592.085 398.37 0" Z="1457" />
+    <t id="2812" p="570.98 367.58" Justification="Center" InterpretChemically="no" Z="1458">
+      <s font="3" size="10.5" face="0" color="49">15</s>
+    </t>
+    <t id="2813" p="605.78 390.08" Justification="Center" InterpretChemically="no" Z="1460">
+      <s font="3" size="10.5" face="0" color="50">1</s>
+    </t>
+    <t id="2814" p="490.94 363.46" Justification="Center" InterpretChemically="no" Z="1462">
+      <s font="3" size="12.6" face="2" color="51">C1–C15:</s>
+    </t>
+    <t id="2815" p="490.94 376.92" Justification="Center" InterpretChemically="no" Z="1464">
+      <s font="3" size="12.6" face="2" color="52">strategic</s>
+    </t>
+    <t id="2816" p="490.94 390.38" Justification="Center" InterpretChemically="no" Z="1466">
+      <s font="3" size="12.6" face="2" color="53">bond</s>
+    </t>
+    <curve id="2817" CurvePoints="518.78 361.71 518.78 361.71 523.88 371.92 538.96 369.6 563.01 365.99 563.01 365.99" FillType="None" LineWidth="1.4" color="54" Z="1468" />
+    <curve id="2818" Closed="yes" FillType="Solid" LineType="None" color="55" CurvePoints="566.80 365.42 566.80 365.42 566.80 365.42 562.03 368.02 562.03 368.02 562.03 368.02 563.01 365.99 563.01 365.99 563.01 365.99 561.48 364.35 561.48 364.35 561.48 364.35" Z="1469" />
+    <fragment id="2819" BoundingBox="274.48 499.52 447.60 595.80" Z="1470" color="3">
+      <n id="2821" p="274.48 543.60" Z="1471" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2986" Z="1472">
+          <n id="2987" p="274.48 543.60" Z="1473" />
+          <n id="2988" p="300.00 538.03" NodeType="ExternalConnectionPoint" Z="1474" />
+          <b id="2989" B="2988" E="2987" Z="1475" />
+        </fragment>
+        <t id="2990" p="262.05 547.54" BoundingBox="262.05 539.12 277.62 547.54" LabelJustification="Right" LabelAlignment="Right" Z="1476">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2823" p="300.00 538.03" Z="1478" />
+      <n id="2825" p="320.65 543.37" Z="1479" />
+      <n id="2827" p="339.67 538.03" Z="1480" />
+      <n id="2829" p="329.70 555.90" Z="1481" />
+      <n id="2831" p="309.98 550.56" Z="1482" />
+      <n id="2833" p="289.10 556.13" Z="1483" />
+      <n id="2835" p="330.39 525.74" Z="1484" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="2837" p="327.14 529.26" BoundingBox="327.39 518.22 333.39 525.74" LabelJustification="Left" Z="1485">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2838" p="316.01 512.28" Z="1487" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="2991" Z="1488">
+          <n id="2992" p="316.01 512.28" Z="1489" />
+          <n id="2993" p="330.39 525.74" NodeType="ExternalConnectionPoint" Z="1490" />
+          <b id="2994" B="2993" E="2992" Z="1491" />
+        </fragment>
+        <t id="2995" p="312.26 516.22" BoundingBox="312.26 507.80 319.76 516.22" LabelJustification="Left" LabelAlignment="Left" Z="1492">
+          <s font="3" size="11.2" color="3" face="96">R</s>
+        </t>
+      </n>
+      <n id="2840" p="340.14 518.08" Z="1494" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="2842" p="336.89 521.60" BoundingBox="337.14 510.56 343.14 518.08" LabelJustification="Left" Z="1495">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2843" p="356.61 512.51" Z="1497" />
+      <n id="2845" p="376.56 499.52" Z="1498" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="2847" p="373.31 503.04" BoundingBox="373.56 492.00 379.56 499.52" LabelJustification="Left" Z="1499">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2848" p="349.88 530.38" Z="1501" />
+      <n id="2850" p="349.88 550.56" Z="1502" />
+      <n id="2852" p="344.08 571.44" Z="1503" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="2996" Z="1504">
+          <n id="2997" p="344.08 571.44" Z="1505" />
+          <n id="2998" p="349.88 550.56" NodeType="ExternalConnectionPoint" Z="1506" />
+          <b id="2999" B="2998" E="2997" Z="1507" />
+        </fragment>
+        <t id="3000" p="331.65 575.38" BoundingBox="331.65 566.96 347.22 575.38" LabelJustification="Right" LabelAlignment="Right" Z="1508">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2854" p="364.96 559.14" Z="1510" />
+      <n id="2856" p="360.09 543.14" Z="1511" />
+      <n id="2858" p="373.08 528.75" Z="1512" />
+      <n id="2860" p="383.52 511.12" Z="1513" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="3001" Z="1514">
+          <n id="3002" p="383.52 511.12" Z="1515" />
+          <n id="3003" p="373.08 528.75" NodeType="ExternalConnectionPoint" Z="1516" />
+          <b id="3004" B="3003" E="3002" Z="1517" />
+        </fragment>
+        <t id="3005" p="378.87 515.06" BoundingBox="378.87 506.64 394.44 515.06" LabelJustification="Left" LabelAlignment="Left" Z="1518">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="2862" p="388.62 534.32" Z="1520" />
+      <n id="2864" p="404.40 528.52" Z="1521" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="3006" Z="1522">
+          <n id="3007" p="404.40 528.52" Z="1523" Element="8" NumHydrogens="0" NeedsClean="yes">
+            <t id="2866" p="401.15 532.04" BoundingBox="401.40 521.00 407.40 528.52" LabelJustification="Left" Z="1524">
+              <s font="3" size="11.2" color="3" face="96">O</s>
+            </t>
+          </n>
+          <n id="2889" p="418.80 528.52" Z="1526" Element="16" NumHydrogens="0" NeedsClean="yes">
+            <t id="2891" p="415.55 532.04" BoundingBox="415.80 521.00 421.80 528.52" LabelJustification="Left" Z="1527">
+              <s font="3" size="11.2" color="3" face="96">S</s>
+            </t>
+          </n>
+          <n id="2892" p="418.80 514.12" Z="1529" Element="8" NumHydrogens="0" NeedsClean="yes">
+            <t id="2894" p="415.55 517.64" BoundingBox="415.80 506.60 421.80 514.12" LabelJustification="Left" Z="1530">
+              <s font="3" size="11.2" color="3" face="96">O</s>
+            </t>
+          </n>
+          <n id="2895" p="418.80 542.92" Z="1532" Element="8" NumHydrogens="0" NeedsClean="yes">
+            <t id="2897" p="415.55 546.44" BoundingBox="415.80 535.40 421.80 542.92" LabelJustification="Left" Z="1533">
+              <s font="3" size="11.2" color="3" face="96">O</s>
+            </t>
+          </n>
+          <n id="2898" p="433.20 528.52" Z="1535" />
+          <n id="2900" p="433.20 542.92" Z="1536" Element="9" NumHydrogens="0" NeedsClean="yes">
+            <t id="2902" p="429.95 546.44" BoundingBox="430.20 535.40 436.20 542.92" LabelJustification="Left" Z="1537">
+              <s font="3" size="11.2" color="3" face="96">F</s>
+            </t>
+          </n>
+          <n id="2903" p="433.20 514.12" Z="1539" Element="9" NumHydrogens="0" NeedsClean="yes">
+            <t id="2905" p="429.95 517.64" BoundingBox="430.20 506.60 436.20 514.12" LabelJustification="Left" Z="1540">
+              <s font="3" size="11.2" color="3" face="96">F</s>
+            </t>
+          </n>
+          <n id="2906" p="447.60 528.52" Z="1542" Element="9" NumHydrogens="0" NeedsClean="yes">
+            <t id="2908" p="444.35 532.04" BoundingBox="444.60 521.00 450.60 528.52" LabelJustification="Left" Z="1543">
+              <s font="3" size="11.2" color="3" face="96">F</s>
+            </t>
+          </n>
+          <n id="3008" p="388.62 534.32" NodeType="ExternalConnectionPoint" Z="1545" />
+          <b id="3009" B="3008" E="3007" Z="1546" />
+          <b id="2973" Z="1547" B="3007" E="2889" />
+          <b id="2975" Z="1548" B="2889" E="2892" Order="2" />
+          <b id="2977" Z="1549" B="2889" E="2895" Order="2" />
+          <b id="2979" Z="1550" B="2889" E="2898" />
+          <b id="2981" Z="1551" B="2898" E="2900" />
+          <b id="2983" Z="1552" B="2898" E="2903" />
+          <b id="2985" Z="1553" B="2898" E="2906" />
+        </fragment>
+        <t id="3010" p="400.03 532.46" BoundingBox="400.03 524.04 421.87 532.46" LabelJustification="Left" LabelAlignment="Left" Z="1554">
+          <s font="3" size="11.2" color="3" face="96">OTf</s>
+        </t>
+      </n>
+      <n id="2867" p="382.36 551.72" Z="1556" />
+      <n id="2869" p="397.44 567.26" Z="1557" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="2871" p="394.19 570.78" BoundingBox="394.44 559.74 400.44 567.26" LabelJustification="Left" Z="1558">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2872" p="358.46 567.96" Z="1560" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="2874" p="355.21 571.48" BoundingBox="355.46 560.44 361.46 567.96" LabelJustification="Left" Z="1561">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2875" p="376.56 573.06" Z="1563" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="3011" Z="1564">
+          <n id="3012" p="376.56 573.06" Z="1565" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="2877" p="373.31 576.58" BoundingBox="373.56 565.54 379.56 573.06" LabelJustification="Left" Z="1566">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="3013" p="358.46 567.96" NodeType="ExternalConnectionPoint" Z="1568" />
+          <b id="3014" B="3013" E="3012" Z="1569" />
+        </fragment>
+        <t id="3015" p="372.53 577.00" BoundingBox="372.53 568.58 380.59 577.00" LabelJustification="Center" LabelAlignment="Center" Z="1570">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="2878" p="364.96 579.56" Z="1572" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="2880" p="361.71 583.08" BoundingBox="361.96 572.04 367.96 579.56" LabelJustification="Left" Z="1573">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2881" p="380.04 595.80" Z="1575" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="3016" Z="1576">
+          <n id="3017" p="380.04 595.80" Z="1577" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="2883" p="376.79 599.32" BoundingBox="377.04 588.28 383.04 595.80" LabelJustification="Left" Z="1578">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="3018" p="364.96 579.56" NodeType="ExternalConnectionPoint" Z="1580" />
+          <b id="3019" B="3018" E="3017" Z="1581" />
+        </fragment>
+        <t id="3020" p="376.01 599.74" BoundingBox="376.01 591.32 384.07 599.74" LabelJustification="Center" LabelAlignment="Center" Z="1582">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="2884" p="329.23 580.72" Z="1584" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="2886" p="325.98 584.24" BoundingBox="326.23 573.20 332.23 580.72" LabelJustification="Left" Z="1585">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="2887" p="311.60 591.16" Z="1587" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="3021" Z="1588">
+          <n id="3022" p="311.60 591.16" Z="1589" />
+          <n id="3023" p="329.23 580.72" NodeType="ExternalConnectionPoint" Z="1590" />
+          <b id="3024" B="3023" E="3022" Z="1591" />
+        </fragment>
+        <t id="3025" p="307.85 595.10" BoundingBox="307.85 586.68 315.35 595.10" LabelJustification="Left" LabelAlignment="Left" Z="1592">
+          <s font="3" size="11.2" color="3" face="96">R</s>
+        </t>
+      </n>
+      <b id="2909" Z="1594" B="2821" E="2823" />
+      <b id="2911" Z="1595" B="2823" E="2825" />
+      <b id="2913" Z="1596" B="2825" E="2827" />
+      <b id="2915" Z="1597" B="2827" E="2829" />
+      <b id="2917" Z="1598" B="2829" E="2831" />
+      <b id="2919" Z="1599" B="2831" E="2833" />
+      <b id="2921" Z="1600" B="2833" E="2823" />
+      <b id="2923" Z="1601" B="2825" E="2835" />
+      <b id="2925" Z="1602" B="2835" E="2838" />
+      <b id="2927" Z="1603" B="2827" E="2840" />
+      <b id="2929" Z="1604" B="2840" E="2843" />
+      <b id="2931" Z="1605" B="2843" E="2845" Order="2" DoublePosition="Center" />
+      <b id="2933" Z="1606" B="2843" E="2848" />
+      <b id="2937" Z="1607" B="2829" E="2850" Display="WedgeBegin" />
+      <b id="2939" Z="1608" B="2850" E="2854" Display="WedgeBegin" />
+      <b id="2941" Z="1609" B="2850" E="2852" />
+      <b id="2945" Z="1610" B="2856" E="2858" />
+      <b id="2947" Z="1611" B="2858" E="2860" />
+      <b id="2949" Z="1612" B="2858" E="2862" Order="2" DoublePosition="Left" />
+      <b id="2951" Z="1613" B="2862" E="2864" />
+      <b id="2953" Z="1614" B="2862" E="2867" />
+      <b id="2955" Z="1615" B="2867" E="2869" Order="2" />
+      <b id="2957" Z="1616" B="2867" E="2854" />
+      <b id="2959" Z="1617" B="2856" E="2854" />
+      <b id="2961" Z="1618" B="2856" E="2872" Display="WedgedHashBegin" />
+      <b id="2963" Z="1619" B="2872" E="2875" Display="WedgedHashBegin" />
+      <b id="2965" Z="1620" B="2854" E="2878" />
+      <b id="2967" Z="1621" B="2878" E="2881" />
+      <b id="2969" Z="1622" B="2829" E="2884" />
+      <b id="2971" Z="1623" B="2884" E="2887" />
+      <b id="2943" Z="1624" B="2827" E="2856" CrossingBonds="2935" />
+      <b id="2935" Z="1625" B="2848" E="2850" Display="Bold" CrossingBonds="2943" />
+    </fragment>
+    <fragment id="3026" BoundingBox="515.76 499.29 657.28 591.62" Z="1626" color="3">
+      <n id="3028" p="515.76 543.60" Z="1627" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="3139" Z="1628">
+          <n id="3140" p="515.76 543.60" Z="1629" />
+          <n id="3141" p="541.98 538.03" NodeType="ExternalConnectionPoint" Z="1630" />
+          <b id="3142" B="3141" E="3140" Z="1631" />
+        </fragment>
+        <t id="3143" p="503.33 547.54" BoundingBox="503.33 539.12 518.90 547.54" LabelJustification="Right" LabelAlignment="Right" Z="1632">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="3030" p="541.98 538.03" Z="1634" />
+      <n id="3032" p="562.39 543.60" Z="1635" />
+      <n id="3034" p="581.42 538.26" Z="1636" />
+      <n id="3036" p="571.90 555.66" Z="1637" />
+      <n id="3038" p="551.72 550.33" Z="1638" />
+      <n id="3040" p="531.07 555.90" Z="1639" />
+      <n id="3042" p="565.87 528.29" Z="1640" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="3044" p="562.62 531.81" BoundingBox="562.87 520.77 568.87 528.29" LabelJustification="Left" Z="1641">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="3045" p="551.02 514.60" Z="1643" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="3144" Z="1644">
+          <n id="3145" p="551.02 514.60" Z="1645" />
+          <n id="3146" p="565.87 528.29" NodeType="ExternalConnectionPoint" Z="1646" />
+          <b id="3147" B="3146" E="3145" Z="1647" />
+        </fragment>
+        <t id="3148" p="547.27 518.54" BoundingBox="547.27 510.12 554.77 518.54" LabelJustification="Left" LabelAlignment="Left" Z="1648">
+          <s font="3" size="11.2" color="3" face="96">R</s>
+        </t>
+      </n>
+      <n id="3047" p="581.88 517.38" Z="1650" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="3049" p="578.63 520.90" BoundingBox="578.88 509.86 584.88 517.38" LabelJustification="Left" Z="1651">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="3050" p="599.28 512.74" Z="1653" />
+      <n id="3052" p="618.30 499.29" Z="1654" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="3054" p="615.05 502.81" BoundingBox="615.30 491.77 621.30 499.29" LabelJustification="Left" Z="1655">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="3055" p="590.93 530.38" Z="1657" />
+      <n id="3057" p="591.86 549.40" Z="1658" />
+      <n id="3059" p="586.52 570.28" Z="1659" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="3149" Z="1660">
+          <n id="3150" p="586.52 570.28" Z="1661" />
+          <n id="3151" p="591.86 549.40" NodeType="ExternalConnectionPoint" Z="1662" />
+          <b id="3152" B="3151" E="3150" Z="1663" />
+        </fragment>
+        <t id="3153" p="574.09 574.22" BoundingBox="574.09 565.80 589.66 574.22" LabelJustification="Right" LabelAlignment="Right" Z="1664">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="3061" p="606.70 558.91" Z="1666" />
+      <n id="3063" p="601.60 542.67" Z="1667" />
+      <n id="3065" p="621.09 533.16" Z="1668" />
+      <n id="3067" p="634.08 521.56" Z="1669" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="3154" Z="1670">
+          <n id="3155" p="634.08 521.56" Z="1671" />
+          <n id="3156" p="621.09 533.16" NodeType="ExternalConnectionPoint" Z="1672" />
+          <b id="3157" B="3156" E="3155" Z="1673" />
+        </fragment>
+        <t id="3158" p="629.43 525.50" BoundingBox="629.43 517.08 645.00 525.50" LabelJustification="Left" LabelAlignment="Left" Z="1674">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="3069" p="636.40 541.28" Z="1676" />
+      <n id="3071" p="657.28 536.64" Z="1677" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="3073" p="654.03 540.16" BoundingBox="654.28 529.12 660.28 536.64" LabelJustification="Left" Z="1678">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="3074" p="629.44 557.75" Z="1680" />
+      <n id="3076" p="606.70 580.72" Z="1681" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="3159" Z="1682">
+          <n id="3160" p="606.70 580.72" Z="1683" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="3078" p="603.45 584.24" BoundingBox="603.70 573.20 609.70 580.72" LabelJustification="Left" Z="1684">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="3161" p="606.70 558.91" NodeType="ExternalConnectionPoint" Z="1686" />
+          <b id="3162" B="3161" E="3160" Z="1687" />
+        </fragment>
+        <t id="3163" p="602.67 584.66" BoundingBox="602.67 576.24 610.73 584.66" LabelJustification="Center" LabelAlignment="Center" Z="1688">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="3079" p="572.14 580.72" Z="1690" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="3081" p="568.89 584.24" BoundingBox="569.14 573.20 575.14 580.72" LabelJustification="Left" Z="1691">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="3082" p="554.04 591.62" Z="1693" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="3164" Z="1694">
+          <n id="3165" p="554.04 591.62" Z="1695" />
+          <n id="3166" p="572.14 580.72" NodeType="ExternalConnectionPoint" Z="1696" />
+          <b id="3167" B="3166" E="3165" Z="1697" />
+        </fragment>
+        <t id="3168" p="550.29 595.56" BoundingBox="550.29 587.14 557.79 595.56" LabelJustification="Left" LabelAlignment="Left" Z="1698">
+          <s font="3" size="11.2" color="3" face="96">R</s>
+        </t>
+      </n>
+      <b id="3084" Z="1700" B="3028" E="3030" />
+      <b id="3086" Z="1701" B="3030" E="3032" />
+      <b id="3088" Z="1702" B="3032" E="3034" />
+      <b id="3090" Z="1703" B="3034" E="3036" />
+      <b id="3092" Z="1704" B="3036" E="3038" />
+      <b id="3094" Z="1705" B="3038" E="3040" />
+      <b id="3096" Z="1706" B="3040" E="3030" />
+      <b id="3098" Z="1707" B="3032" E="3042" />
+      <b id="3100" Z="1708" B="3042" E="3045" />
+      <b id="3102" Z="1709" B="3034" E="3047" />
+      <b id="3104" Z="1710" B="3047" E="3050" />
+      <b id="3106" Z="1711" B="3050" E="3052" Order="2" DoublePosition="Center" />
+      <b id="3108" Z="1712" B="3050" E="3055" />
+      <b id="3112" Z="1713" B="3036" E="3057" Display="WedgeBegin" />
+      <b id="3114" Z="1714" B="3057" E="3061" Display="WedgeBegin" />
+      <b id="3116" Z="1715" B="3057" E="3059" />
+      <b id="3120" Z="1716" B="3063" E="3065" Order="2" DoublePosition="Left" />
+      <b id="3122" Z="1717" B="3065" E="3067" />
+      <b id="3124" Z="1718" B="3065" E="3069" color="56" />
+      <b id="3126" Z="1719" B="3069" E="3071" Order="2" />
+      <b id="3128" Z="1720" B="3069" E="3074" color="56" />
+      <b id="3130" Z="1721" B="3074" E="3061" />
+      <b id="3132" Z="1722" B="3061" E="3063" color="56" />
+      <b id="3134" Z="1723" B="3061" E="3076" />
+      <b id="3136" Z="1724" B="3036" E="3079" />
+      <b id="3138" Z="1725" B="3079" E="3082" />
+      <b id="3118" Z="1726" B="3034" E="3063" CrossingBonds="3110" />
+      <b id="3110" Z="1727" B="3055" E="3057" Display="Bold" CrossingBonds="3118" />
+    </fragment>
+    <fragment id="3169" BoundingBox="515.76 663.08 641.04 753.56" Z="1728" color="3">
+      <n id="3171" p="515.76 707.16" Z="1729" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="3269" Z="1730">
+          <n id="3270" p="515.76 707.16" Z="1731" />
+          <n id="3271" p="541.98 700.90" NodeType="ExternalConnectionPoint" Z="1732" />
+          <b id="3272" B="3271" E="3270" Z="1733" />
+        </fragment>
+        <t id="3273" p="503.33 711.10" BoundingBox="503.33 702.68 518.90 711.10" LabelJustification="Right" LabelAlignment="Right" Z="1734">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="3173" p="541.98 700.90" Z="1736" />
+      <n id="3175" p="562.39 706.46" Z="1737" />
+      <n id="3177" p="581.65 701.36" Z="1738" />
+      <n id="3179" p="571.90 718.53" Z="1739" />
+      <n id="3181" p="551.72 713.42" Z="1740" />
+      <n id="3183" p="531.07 718.99" Z="1741" />
+      <n id="3185" p="565.87 691.38" Z="1742" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="3187" p="562.62 694.90" BoundingBox="562.87 683.86 568.87 691.38" LabelJustification="Left" Z="1743">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="3188" p="551.02 677.00" Z="1745" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="3274" Z="1746">
+          <n id="3275" p="551.02 677.00" Z="1747" />
+          <n id="3276" p="565.87 691.38" NodeType="ExternalConnectionPoint" Z="1748" />
+          <b id="3277" B="3276" E="3275" Z="1749" />
+        </fragment>
+        <t id="3278" p="547.27 680.94" BoundingBox="547.27 672.52 554.77 680.94" LabelJustification="Left" LabelAlignment="Left" Z="1750">
+          <s font="3" size="11.2" color="3" face="96">R</s>
+        </t>
+      </n>
+      <n id="3190" p="581.88 680.48" Z="1752" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="3192" p="578.63 684.00" BoundingBox="578.88 672.96 584.88 680.48" LabelJustification="Left" Z="1753">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="3193" p="599.98 675.38" Z="1755" />
+      <n id="3195" p="618.30 663.08" Z="1756" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="3197" p="615.05 666.60" BoundingBox="615.30 655.56 621.30 663.08" LabelJustification="Left" Z="1757">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="3198" p="591.62 693.24" Z="1759" />
+      <n id="3200" p="591.86 712.96" Z="1760" />
+      <n id="3202" p="587.68 733.84" Z="1761" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="3279" Z="1762">
+          <n id="3280" p="587.68 733.84" Z="1763" />
+          <n id="3281" p="591.86 712.96" NodeType="ExternalConnectionPoint" Z="1764" />
+          <b id="3282" B="3281" E="3280" Z="1765" />
+        </fragment>
+        <t id="3283" p="575.25 737.78" BoundingBox="575.25 729.36 590.82 737.78" LabelJustification="Right" LabelAlignment="Right" Z="1766">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="3204" p="602.06 706.00" Z="1768" />
+      <n id="3206" p="622.02 710.41" Z="1769" />
+      <n id="3208" p="641.04 715.28" Z="1770" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="3284" Z="1771">
+          <n id="3285" p="641.04 715.28" Z="1772" />
+          <n id="3286" p="622.02 710.41" NodeType="ExternalConnectionPoint" Z="1773" />
+          <b id="3287" B="3286" E="3285" Z="1774" />
+        </fragment>
+        <t id="3288" p="636.39 719.22" BoundingBox="636.39 710.80 651.96 719.22" LabelJustification="Left" LabelAlignment="Left" Z="1775">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="3210" p="605.08 722.70" Z="1777" />
+      <n id="3212" p="624.80 716.67" Z="1778" />
+      <n id="3214" p="604.62 744.28" Z="1779" NodeType="Fragment" LabelDisplay="Center">
+        <fragment id="3289" Z="1780">
+          <n id="3290" p="604.62 744.28" Z="1781" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="3216" p="601.37 747.80" BoundingBox="601.62 736.76 607.62 744.28" LabelJustification="Left" Z="1782">
+              <s font="3" size="11.2" color="3" face="96">H</s>
+            </t>
+          </n>
+          <n id="3291" p="605.08 722.70" NodeType="ExternalConnectionPoint" Z="1784" />
+          <b id="3292" B="3291" E="3290" Z="1785" />
+        </fragment>
+        <t id="3293" p="600.59 748.22" BoundingBox="600.59 739.80 608.65 748.22" LabelJustification="Center" LabelAlignment="Center" Z="1786">
+          <s font="3" size="11.2" color="3" face="96">H</s>
+        </t>
+      </n>
+      <n id="3217" p="572.14 744.28" Z="1788" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="3219" p="568.89 747.80" BoundingBox="569.14 736.76 575.14 744.28" LabelJustification="Left" Z="1789">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="3220" p="554.04 753.56" Z="1791" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="3294" Z="1792">
+          <n id="3295" p="554.04 753.56" Z="1793" />
+          <n id="3296" p="572.14 744.28" NodeType="ExternalConnectionPoint" Z="1794" />
+          <b id="3297" B="3296" E="3295" Z="1795" />
+        </fragment>
+        <t id="3298" p="550.29 757.50" BoundingBox="550.29 749.08 557.79 757.50" LabelJustification="Left" LabelAlignment="Left" Z="1796">
+          <s font="3" size="11.2" color="3" face="96">R</s>
+        </t>
+      </n>
+      <b id="3222" Z="1798" B="3171" E="3173" />
+      <b id="3224" Z="1799" B="3173" E="3175" />
+      <b id="3226" Z="1800" B="3175" E="3177" />
+      <b id="3228" Z="1801" B="3177" E="3179" />
+      <b id="3230" Z="1802" B="3179" E="3181" />
+      <b id="3232" Z="1803" B="3181" E="3183" />
+      <b id="3234" Z="1804" B="3183" E="3173" />
+      <b id="3236" Z="1805" B="3175" E="3185" />
+      <b id="3238" Z="1806" B="3185" E="3188" />
+      <b id="3240" Z="1807" B="3177" E="3190" />
+      <b id="3242" Z="1808" B="3190" E="3193" />
+      <b id="3244" Z="1809" B="3193" E="3195" Order="2" DoublePosition="Center" />
+      <b id="3246" Z="1810" B="3193" E="3198" />
+      <b id="3250" Z="1811" B="3179" E="3200" Display="WedgeBegin" />
+      <b id="3252" Z="1812" B="3200" E="3202" />
+      <b id="3256" Z="1813" B="3204" E="3206" Order="3" />
+      <b id="3258" Z="1814" B="3206" E="3208" />
+      <b id="3260" Z="1815" B="3200" E="3210" />
+      <b id="3262" Z="1816" B="3210" E="3212" Order="2" />
+      <b id="3264" Z="1817" B="3210" E="3214" />
+      <b id="3266" Z="1818" B="3179" E="3217" />
+      <b id="3268" Z="1819" B="3217" E="3220" />
+      <b id="3254" Z="1820" B="3177" E="3204" CrossingBonds="3248" />
+      <b id="3248" Z="1821" B="3198" E="3200" Display="Bold" CrossingBonds="3254" />
+    </fragment>
+    <fragment id="3299" BoundingBox="260.56 671.90 377.72 745.44" Z="1822" color="3">
+      <n id="3301" p="260.56 701.36" Z="1823" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="3376" Z="1824">
+          <n id="3377" p="260.56 701.36" Z="1825" />
+          <n id="3378" p="276.34 696.26" NodeType="ExternalConnectionPoint" Z="1826" />
+          <b id="3379" B="3378" E="3377" Z="1827" />
+        </fragment>
+        <t id="3380" p="248.13 705.30" BoundingBox="248.13 696.88 263.70 705.30" LabelJustification="Right" LabelAlignment="Right" Z="1828">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="3303" p="276.34 696.26" Z="1830" />
+      <n id="3305" p="296.98 701.59" Z="1831" />
+      <n id="3307" p="316.47 695.79" Z="1832" />
+      <n id="3309" p="306.73 713.42" Z="1833" />
+      <n id="3311" p="286.08 708.32" Z="1834" />
+      <n id="3313" p="265.66 714.35" Z="1835" />
+      <n id="3315" p="301.86 682.80" Z="1836" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="3317" p="298.61 686.32" BoundingBox="298.86 675.28 304.86 682.80" LabelJustification="Left" Z="1837">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="3318" p="284.22 671.90" Z="1839" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="3381" Z="1840">
+          <n id="3382" p="284.22 671.90" Z="1841" />
+          <n id="3383" p="301.86 682.80" NodeType="ExternalConnectionPoint" Z="1842" />
+          <b id="3384" B="3383" E="3382" Z="1843" />
+        </fragment>
+        <t id="3385" p="280.47 675.84" BoundingBox="280.47 667.42 287.97 675.84" LabelJustification="Left" LabelAlignment="Left" Z="1844">
+          <s font="3" size="11.2" color="3" face="96">R</s>
+        </t>
+      </n>
+      <n id="3320" p="316.70 675.61" Z="1846" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="3386" Z="1847">
+          <n id="3387" p="316.70 675.61" Z="1848" Element="8" NumHydrogens="1" NeedsClean="yes">
+            <t id="3322" p="313.45 679.13" BoundingBox="313.70 668.09 319.70 675.61" LabelJustification="Left" Z="1849">
+              <s font="3" size="11.2" color="3" face="96">OH</s>
+            </t>
+          </n>
+          <n id="3388" p="316.47 695.79" NodeType="ExternalConnectionPoint" Z="1851" />
+          <b id="3389" B="3388" E="3387" Z="1852" />
+        </fragment>
+        <t id="3390" p="312.33 679.55" BoundingBox="312.33 671.13 329.13 679.55" LabelJustification="Left" LabelAlignment="Left" Z="1853">
+          <s font="3" size="11.2" color="3" face="96">OH</s>
+        </t>
+      </n>
+      <n id="3323" p="328.30 709.71" Z="1855" />
+      <n id="3325" p="333.41 688.60" Z="1856" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="3327" p="330.16 692.12" BoundingBox="330.41 681.08 336.41 688.60" LabelJustification="Left" Z="1857">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="3328" p="334.80 729.20" Z="1859" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="3391" Z="1860">
+          <n id="3392" p="334.80 729.20" Z="1861" />
+          <n id="3393" p="328.30 709.71" NodeType="ExternalConnectionPoint" Z="1862" />
+          <b id="3394" B="3393" E="3392" Z="1863" />
+        </fragment>
+        <t id="3395" p="330.15 733.14" BoundingBox="330.15 724.72 345.72 733.14" LabelJustification="Left" LabelAlignment="Left" Z="1864">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="3330" p="338.98 699.74" Z="1866" />
+      <n id="3332" p="359.16 704.84" Z="1867" />
+      <n id="3334" p="377.72 706.70" Z="1868" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="3396" Z="1869">
+          <n id="3397" p="377.72 706.70" Z="1870" />
+          <n id="3398" p="359.16 704.84" NodeType="ExternalConnectionPoint" Z="1871" />
+          <b id="3399" B="3398" E="3397" Z="1872" />
+        </fragment>
+        <t id="3400" p="373.07 710.64" BoundingBox="373.07 702.22 388.64 710.64" LabelJustification="Left" LabelAlignment="Left" Z="1873">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="3336" p="306.50 735.00" Z="1875" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="3338" p="303.25 738.52" BoundingBox="303.50 727.48 309.50 735.00" LabelJustification="Left" Z="1876">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="3339" p="288.17 745.44" Z="1878" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="3401" Z="1879">
+          <n id="3402" p="288.17 745.44" Z="1880" />
+          <n id="3403" p="306.50 735.00" NodeType="ExternalConnectionPoint" Z="1881" />
+          <b id="3404" B="3403" E="3402" Z="1882" />
+        </fragment>
+        <t id="3405" p="284.42 749.38" BoundingBox="284.42 740.96 291.92 749.38" LabelJustification="Left" LabelAlignment="Left" Z="1883">
+          <s font="3" size="11.2" color="3" face="96">R</s>
+        </t>
+      </n>
+      <b id="3341" Z="1885" B="3301" E="3303" />
+      <b id="3343" Z="1886" B="3303" E="3305" />
+      <b id="3345" Z="1887" B="3305" E="3307" />
+      <b id="3347" Z="1888" B="3307" E="3309" />
+      <b id="3349" Z="1889" B="3309" E="3311" />
+      <b id="3351" Z="1890" B="3311" E="3313" />
+      <b id="3353" Z="1891" B="3313" E="3303" />
+      <b id="3355" Z="1892" B="3305" E="3315" />
+      <b id="3357" Z="1893" B="3315" E="3318" />
+      <b id="3359" Z="1894" B="3307" E="3320" />
+      <b id="3361" Z="1895" B="3309" E="3323" />
+      <b id="3365" Z="1896" B="3323" E="3328" />
+      <b id="3369" Z="1897" B="3330" E="3332" Order="3" />
+      <b id="3371" Z="1898" B="3332" E="3334" />
+      <b id="3373" Z="1899" B="3309" E="3336" />
+      <b id="3375" Z="1900" B="3336" E="3339" />
+      <b id="3363" Z="1901" B="3323" E="3325" Order="2" DoublePosition="Center" CrossingBonds="3367" />
+      <b id="3367" Z="1902" B="3307" E="3330" CrossingBonds="3363" />
+    </fragment>
+    <fragment id="3406" BoundingBox="56.40 677.00 148.04 741.96" Z="1903" color="3">
+      <n id="3408" p="56.40 694.86" Z="1904" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="3452" Z="1905">
+          <n id="3453" p="56.40 694.86" Z="1906" />
+          <n id="3454" p="82.62 689.30" NodeType="ExternalConnectionPoint" Z="1907" />
+          <b id="3455" B="3454" E="3453" Z="1908" />
+        </fragment>
+        <t id="3456" p="43.97 698.80" BoundingBox="43.97 690.38 59.54 698.80" LabelJustification="Right" LabelAlignment="Right" Z="1909">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="3410" p="82.62 689.30" Z="1911" />
+      <n id="3412" p="102.80 694.86" Z="1912" />
+      <n id="3414" p="118.11 689.76" Z="1913" />
+      <n id="3416" p="138.06 677.00" Z="1914" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="3418" p="134.81 680.52" BoundingBox="135.06 669.48 141.06 677.00" LabelJustification="Left" Z="1915">
+          <s font="3" size="11.2" color="3" face="96">O</s>
+        </t>
+      </n>
+      <n id="3419" p="112.78 707.16" Z="1917" />
+      <n id="3421" p="92.82 702.29" Z="1918" />
+      <n id="3423" p="72.64 707.16" Z="1919" />
+      <n id="3425" p="128.32 720.38" Z="1920" />
+      <n id="3427" p="148.04 727.34" Z="1921" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="3457" Z="1922">
+          <n id="3458" p="148.04 727.34" Z="1923" />
+          <n id="3459" p="128.32 720.38" NodeType="ExternalConnectionPoint" Z="1924" />
+          <b id="3460" B="3459" E="3458" Z="1925" />
+        </fragment>
+        <t id="3461" p="143.39 731.28" BoundingBox="143.39 722.86 158.96 731.28" LabelJustification="Left" LabelAlignment="Left" Z="1926">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <n id="3429" p="117.88 741.96" Z="1928" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="3462" Z="1929">
+          <n id="3463" p="117.88 741.96" Z="1930" />
+          <n id="3464" p="128.32 720.38" NodeType="ExternalConnectionPoint" Z="1931" />
+          <b id="3465" B="3464" E="3463" Z="1932" />
+        </fragment>
+        <t id="3466" p="105.45 745.90" BoundingBox="105.45 737.48 121.02 745.90" LabelJustification="Right" LabelAlignment="Right" Z="1933">
+          <s font="3" size="11.2" color="3" face="96">Me</s>
+        </t>
+      </n>
+      <b id="3431" Z="1935" B="3408" E="3410" />
+      <b id="3433" Z="1936" B="3410" E="3412" />
+      <b id="3435" Z="1937" B="3412" E="3414" />
+      <b id="3437" Z="1938" B="3414" E="3416" Order="2" DoublePosition="Center" />
+      <b id="3439" Z="1939" B="3414" E="3419" />
+      <b id="3441" Z="1940" B="3419" E="3421" />
+      <b id="3443" Z="1941" B="3421" E="3423" />
+      <b id="3445" Z="1942" B="3423" E="3410" />
+      <b id="3447" Z="1943" B="3419" E="3425" Order="2" />
+      <b id="3449" Z="1944" B="3425" E="3427" />
+      <b id="3451" Z="1945" B="3425" E="3429" />
+    </fragment>
+    <t id="3467" p="126.23 621.45" Justification="Center" InterpretChemically="no" Z="1946">
+      <s font="3" size="12.6" face="1" color="3">(+)-anhydroryanodol (3)</s>
+    </t>
+    <t id="3468" p="345.24 603.82" Justification="Center" InterpretChemically="no" Z="1948">
+      <s font="3" size="12.6" face="1" color="3">6</s>
+    </t>
+    <t id="3469" p="588.84 602.66" Justification="Center" InterpretChemically="no" Z="1950">
+      <s font="3" size="12.6" face="1" color="3">7</s>
+    </t>
+    <t id="3470" p="590.46 761.58" Justification="Center" InterpretChemically="no" Z="1952">
+      <s font="3" size="12.6" face="1" color="3">8</s>
+    </t>
+    <t id="3471" p="319.72 761.58" Justification="Center" InterpretChemically="no" Z="1954">
+      <s font="3" size="12.6" face="1" color="3">9</s>
+    </t>
+    <t id="3472" p="118.58 765.75" Justification="Center" InterpretChemically="no" Z="1956">
+      <s font="3" size="12.6" face="1" color="3">(</s>
+      <s font="3" size="12.6" face="3" color="3">S</s>
+      <s font="3" size="12.6" face="1" color="3">)-pulegone (10)</s>
+    </t>
+    <arrow id="3473" Tail3D="199.08 545.92 0" Head3D="258.01 545.92 0" ArrowheadHead="Full" ArrowheadType="Angle" HeadSize="857" ArrowheadWidth="179" FillType="None" LineWidth="1.4" color="3" ArrowheadCenterSize="750" ArrowShaftSpacing="300" LineType="Double" Z="1960" />
+    <arrow id="3474" Tail3D="427.83 545.92 0" Head3D="494.88 545.92 0" ArrowheadHead="Full" ArrowheadType="Angle" HeadSize="857" ArrowheadWidth="179" FillType="None" LineWidth="1.4" color="3" ArrowheadCenterSize="750" ArrowShaftSpacing="300" LineType="Double" Z="1961" />
+    <arrow id="3475" Tail3D="593.02 618.77 0" Head3D="593.02 660.99 0" ArrowheadHead="Full" ArrowheadType="Angle" HeadSize="857" ArrowheadWidth="179" FillType="None" LineWidth="1.4" color="3" ArrowheadCenterSize="750" ArrowShaftSpacing="300" LineType="Double" Z="1962" />
+    <arrow id="3476" Tail3D="483.74 712.03 0" Head3D="411.13 712.03 0" ArrowheadHead="Full" ArrowheadType="Angle" HeadSize="857" ArrowheadWidth="179" FillType="None" LineWidth="1.4" color="3" ArrowheadCenterSize="750" ArrowShaftSpacing="300" LineType="Double" Z="1963" />
+    <arrow id="3477" Tail3D="227.62 711.34 0" Head3D="169.85 711.34 0" ArrowheadHead="Full" ArrowheadType="Angle" HeadSize="857" ArrowheadWidth="179" FillType="None" LineWidth="1.4" color="3" ArrowheadCenterSize="750" ArrowShaftSpacing="300" LineType="Double" Z="1964" />
+    <t id="3478" p="226.22 516.21" Justification="Center" InterpretChemically="no" Z="1965">
+      <s font="3" size="13.5" face="2" color="57">cross-</s>
+    </t>
+    <t id="3479" p="226.22 524.33" Justification="Center" InterpretChemically="no" Z="1967">
+      <s font="3" size="13.5" face="2" color="58">coupling</s>
+    </t>
+    <t id="3480" p="458.92 510.88" Justification="Center" InterpretChemically="no" Z="1969">
+      <s font="3" size="13.5" face="2" color="59">hydration/</s>
+    </t>
+    <t id="3481" p="458.92 524.56" Justification="Center" InterpretChemically="no" Z="1971">
+      <s font="3" size="13.5" face="2" color="60">oxidation</s>
+    </t>
+    <t id="3482" p="529.22 628.5" Justification="Center" InterpretChemically="no" Z="1973">
+      <s font="3" size="13.5" face="2" color="61">intramolecular</s>
+    </t>
+    <t id="3483" p="529.22 642.88" Justification="Center" InterpretChemically="no" Z="1975">
+      <s font="3" size="13.5" face="2" color="62">Pauson–Khand</s>
+    </t>
+    <t id="3484" p="451.73 683.25" Justification="Center" InterpretChemically="no" Z="1977">
+      <s font="3" size="13.5" face="2" color="63">lactonization/</s>
+    </t>
+    <t id="3485" p="451.73 697.64" Justification="Center" InterpretChemically="no" Z="1979">
+      <s font="3" size="13.5" face="2" color="64">cuprate addition</s>
+    </t>
+  </page>
+  <colortable>
+    <color r="1" g="1" b="1" />
+    <color r="0" g="0" b="0" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.9098039215686274" g="0.14901960784313725" b="0.16862745098039217" />
+    <color r="0.9098039215686274" g="0.14901960784313725" b="0.16862745098039217" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.9098039215686274" g="0.14901960784313725" b="0.16862745098039217" />
+    <color r="0.9098039215686274" g="0.14901960784313725" b="0.16862745098039217" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.1803921568627451" g="0.30196078431372547" b="0.6549019607843137" />
+    <color r="0.9098039215686274" g="0.14901960784313725" b="0.16862745098039217" />
+    <color r="0.9098039215686274" g="0.14901960784313725" b="0.16862745098039217" />
+    <color r="0.9098039215686274" g="0.14901960784313725" b="0.16862745098039217" />
+    <color r="0.9098039215686274" g="0.14901960784313725" b="0.16862745098039217" />
+    <color r="0.9098039215686274" g="0.14901960784313725" b="0.16862745098039217" />
+    <color r="0.9098039215686274" g="0.14901960784313725" b="0.16862745098039217" />
+    <color r="0.9098039215686274" g="0.14901960784313725" b="0.16862745098039217" />
+    <color r="0.9098039215686274" g="0.14901960784313725" b="0.16862745098039217" />
+    <color r="0.9098039215686274" g="0.14901960784313725" b="0.16862745098039217" />
+  </colortable>
+</CDXML>

@@ -48,6 +48,7 @@ Use `cdx.py tools` / `cdx.py sig TOOL` for signatures, `cdx.py render a.cdxml` f
 | Molecule drawing, modification, comparison, reaction editing | Matching section in [workflow router](references/workflow-router.md) |
 | Exact coordinates, native template edits, arrows, crossings | [Figure manifest](references/publication-figures.md) |
 | Journal or group style: ChemDraw style sheets (Wiley, RSC, Nature) and house styles (bold numbers, yields, abbreviations) | `cdx.py styles`, then [Figure styles](references/figure-styles.md) |
+| Published figure to follow or adapt, measured journal and group presets | Companion Skill `chemdraw-figures`, installed beside this one |
 | Reader stereo disagreement, native-save H loss | [Stereo diagnosis](references/stereo-reconstruction.md) |
 | Saved-file and cross-reader validation | [Figure validation](references/figure-validation.md) |
 | Patent Markush / generic structures (R groups, variable rings, image + claims) | [Markush structures](references/markush.md) |
