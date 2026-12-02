@@ -39,7 +39,7 @@
    "The one wedge of skeleton 4 is drawn as in the original, so 4 is stored as drawn; two slightly thicker bonds of 4 are plain bonds.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#01-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=01-1"
  },
  {
   "id": "01-2",
@@ -88,7 +88,7 @@
    "CHO in 19 is drawn as a CH label double bonded to a red O atom so the O keeps its red colour",
    "some substituent labels (Me, TMSO) sit a few pixels off the original"
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#01-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=01-2"
  },
  {
   "id": "02-1",
@@ -133,7 +133,7 @@
    "Ginkgolide back-bond stereo was approximated where the grey ghost bonds overlap.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#02-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=02-1"
  },
  {
   "id": "02-2",
@@ -177,7 +177,7 @@
    "R1 and R2 in (+)-10 are drawn as attachment points.",
    "A few condition lines sit a few pixels off the original."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#02-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=02-2"
  },
  {
   "id": "03-1",
@@ -220,7 +220,7 @@
    "Hashed bonds use pix hash spacing, not the original dash spacing.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#03-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=03-1"
  },
  {
   "id": "03-2",
@@ -271,7 +271,7 @@
    "Arrows are lines with polygon heads sized from the original.",
    "The background is the measured near-white #FEFDFD."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#03-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=03-2"
  },
  {
   "id": "04-1",
@@ -312,7 +312,7 @@
    "The cage has wedged and hashed bonds on oxygen atoms, so the structure is stored as drawn; its connectivity was checked by program and its stereo bonds by eye.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#04-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=04-1"
  },
  {
   "id": "04-2",
@@ -359,7 +359,7 @@
    "Glyphs are Arial, so the serif footnote differs",
    "Bond positions are about +/-8 px, the shared template makes 53 and 54 copy 51 exactly where the original drawings differ by a few pixels."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#04-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=04-2"
  },
  {
   "id": "05-1",
@@ -404,7 +404,7 @@
    "The dashes of the divider have square ends.",
    "Glyphs are Arial and Times New Roman, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#05-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=05-1"
  },
  {
   "id": "05-2",
@@ -446,7 +446,7 @@
    "The ligand L is not stored; gold carries only the bond shown.",
    "Glyphs are Arial and Times New Roman, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#05-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=05-2"
  },
  {
   "id": "06-1",
@@ -486,7 +486,7 @@
    "Some hashed bonds have one line more or less than in the original.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#06-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=06-1"
  },
  {
   "id": "06-2",
@@ -522,7 +522,7 @@
    "Retrosynthetic arrows are drawn as plain lines.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#06-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=06-2"
  },
  {
   "id": "07-1",
@@ -576,7 +576,7 @@
    "The H below one NH of the diketopiperazine is text next to the N label.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#07-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=07-1"
  },
  {
   "id": "07-2",
@@ -617,7 +617,7 @@
    "Jorumycin's ring C to O bond on the upper quinone is drawn as a double bond with both lines dashed.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#07-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=07-2"
  },
  {
   "id": "08-1",
@@ -675,7 +675,7 @@
    "Other gaps at crossings have a slightly different width.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#08-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=08-1"
  },
  {
   "id": "08-2",
@@ -715,7 +715,7 @@
    "Bn written under N is a separate text placed under the N label.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#08-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=08-2"
  },
  {
   "id": "09-1",
@@ -755,7 +755,7 @@
    "The open arrows are made of lines.",
    "The low resolution edges of the original are drawn as clean lines."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#09-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=09-1"
  },
  {
   "id": "09-2",
@@ -792,7 +792,7 @@
    "The lines of the conditions keep the original line breaks but are not stretched to equal width.",
    "Glyphs are Arial and Times New Roman, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#09-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=09-2"
  },
  {
   "id": "10-1",
@@ -832,7 +832,7 @@
    "The small irregular edges of the black shadow are drawn as a clean shape.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#10-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=10-1"
  },
  {
   "id": "10-2",
@@ -874,7 +874,7 @@
    "The lines of the conditions keep the original line breaks but are not stretched to equal width.",
    "Glyphs are Arial and Times New Roman, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#10-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=10-2"
  },
  {
   "id": "11-1",
@@ -912,7 +912,7 @@
    "Ketolide side chains are approximate in position and angle.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#11-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=11-1"
  },
  {
   "id": "11-2",
@@ -962,7 +962,7 @@
    "The macrocycle NH is drawn as an NH label instead of H stacked over N.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#11-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=11-2"
  },
  {
   "id": "12-1",
@@ -1006,7 +1006,7 @@
    "The box shadows have one flat colour.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#12-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=12-1"
  },
  {
   "id": "12-2",
@@ -1043,7 +1043,7 @@
    "The bold and hashed bonds have constant width, as in the original. They have no narrow end, so the stored structures hold no tetrahedral stereochemistry.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#12-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=12-2"
  },
  {
   "id": "13-1",
@@ -1082,7 +1082,7 @@
    "Bond ends are square instead of round, and some hashed bonds have a different number of lines.",
    "Glyphs are Arial without the wider letter spacing of the original."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#13-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=13-1"
  },
  {
   "id": "13-2",
@@ -1122,7 +1122,7 @@
    "The OMe below the para ring sits slightly lower than in the original.",
    "Glyphs are Arial, so letter shapes and text widths differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#13-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=13-2"
  },
  {
   "id": "14-1",
@@ -1160,7 +1160,7 @@
    "Lines are even and straight, unlike the uneven scanned lines of the original, and some hashed bonds have one line fewer.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#14-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=14-1"
  },
  {
   "id": "14-2",
@@ -1198,7 +1198,7 @@
    "Lines are even and straight, unlike the uneven scanned lines of the original, and some hashed bonds have one line fewer.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#14-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=14-2"
  },
  {
   "id": "15-1",
@@ -1237,7 +1237,7 @@
    "Stacked H and Me are separate text placed above or below their N.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#15-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=15-1"
  },
  {
   "id": "15-2",
@@ -1280,7 +1280,7 @@
    "Glyphs are Arial, so letter shapes differ slightly.",
    "E, E', Me and H next to stacked labels are free text rather than part of the atom labels."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#15-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=15-2"
  },
  {
   "id": "16-1",
@@ -1318,7 +1318,7 @@
    "Glyphs are Arial, so letter shapes differ slightly.",
    "Charge circles are ellipse graphics with the sign as text."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#16-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=16-1"
  },
  {
   "id": "16-2",
@@ -1359,7 +1359,7 @@
    "The dot on the vinylidene carbon is a small filled polygon, not a radical on the atom.",
    "Cage molecules are depictions because bridge bonds pass near other atoms."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#16-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=16-2"
  },
  {
   "id": "17-1",
@@ -1400,7 +1400,7 @@
    "Bond ends are square instead of round, and some hashed bonds have a different number of lines.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#17-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=17-1"
  },
  {
   "id": "17-2",
@@ -1437,7 +1437,7 @@
    "Glyphs are Arial, so letter shapes differ slightly.",
    "Wavy cut lines on 3 and 6 are drawn as curves of 8 half waves, so their period is approximate. Retro arrows are drawn from lines to match the measured 40 px shaft gap and 40 by 80 px open head."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#17-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=17-2"
  },
  {
   "id": "18-1",
@@ -1475,7 +1475,7 @@
    "The open arrow is drawn from lines.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#18-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=18-1"
  },
  {
   "id": "18-2",
@@ -1512,7 +1512,7 @@
    "Stereo is stored as depiction only.",
    "Glyphs are Arial; the scan is heavier and slightly bolder."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#18-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=18-2"
  },
  {
   "id": "19-1",
@@ -1554,7 +1554,7 @@
    "The retrosynthetic arrows are drawn from lines.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#19-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=19-1"
  },
  {
   "id": "19-2",
@@ -1591,7 +1591,7 @@
    "Bond ends are square instead of round, and some hashed bonds have a different number of lines.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#19-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=19-2"
  },
  {
   "id": "20-1",
@@ -1632,7 +1632,7 @@
    "The retrosynthetic arrows and the equivalence sign are drawn from lines.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#20-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=20-1"
  },
  {
   "id": "20-2",
@@ -1671,7 +1671,7 @@
    "The bold wedge from C13 to the cyclopentanone carbon is drawn with its narrow end at the carbonyl carbon, as in the original.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#20-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=20-2"
  },
  {
   "id": "21-1",
@@ -1723,7 +1723,7 @@
    "Compression marks of the original are drawn as clean lines.",
    "Glyphs are Arial and Times New Roman, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#21-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=21-1"
  },
  {
   "id": "21-2",
@@ -1768,7 +1768,7 @@
    "The file stores each triflate as S+ with two O- atoms, which gives the net charge of -1 without extra hydrogen atoms. The oxyallyl fragment carries no charge in the file because its charge is delocalised, and its three partly dashed double bonds exceed normal carbon valence, so it cannot be read back as a molecule.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#21-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=21-2"
  },
  {
   "id": "22-1",
@@ -1804,7 +1804,7 @@
    "Each backbone arc is a graphic curve. Its two oxygen atoms are drawn as labels whose open valence is a placeholder atom.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#22-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=22-1"
  },
  {
   "id": "22-2",
@@ -1843,7 +1843,7 @@
    "Each arrowhead is a filled shape at the end of a curve.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#22-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=22-2"
  },
  {
   "id": "23-1",
@@ -1890,7 +1890,7 @@
    "Each curved arrowhead is a filled shape at the end of a curve.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#23-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=23-1"
  },
  {
   "id": "23-2",
@@ -1938,7 +1938,7 @@
    "Each curved arrowhead is a filled shape at the end of a curve.",
    "Glyphs are Arial and Arial Black, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#23-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=23-2"
  },
  {
   "id": "24-1",
@@ -1978,7 +1978,7 @@
    "Equal-width bold and hashed bonds have no narrow end.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#24-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=24-1"
  },
  {
   "id": "24-2",
@@ -2018,7 +2018,7 @@
    "The low resolution edges of the original are drawn as clean lines.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#24-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=24-2"
  },
  {
   "id": "25-1",
@@ -2068,7 +2068,7 @@
    "The transparent circles and arcs have one flat colour.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#25-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=25-1"
  },
  {
   "id": "25-2",
@@ -2118,7 +2118,7 @@
    "The translucent circles have one flat colour.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#25-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=25-2"
  },
  {
   "id": "26-1",
@@ -2155,7 +2155,7 @@
    "The repeat brackets with n are text, so each ring is stored as the five-membered ring that is drawn.",
    "The scanned edges of the original are drawn as clean lines."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#26-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=26-1"
  },
  {
   "id": "26-2",
@@ -2193,7 +2193,7 @@
    "The scanned edges of the original are drawn as clean lines.",
    "The hashed bond to H shows no clear narrow end in the scan, so it is drawn as an equal-width hashed bond and the file stores no stereochemistry for it."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#26-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=26-2"
  },
  {
   "id": "27-1",
@@ -2230,7 +2230,7 @@
    "The bold and wedged bonds show the front of each naphthalene. They are not at stereocentres, so the axial chirality is not stored.",
    "The scanned edges of the original are drawn as clean lines."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#27-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=27-1"
  },
  {
   "id": "27-2",
@@ -2268,7 +2268,7 @@
    "The lines of the footnotes keep the original line breaks but are not stretched to equal width.",
    "Glyphs are Arial and Times New Roman, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#27-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=27-2"
  },
  {
   "id": "28-1",
@@ -2312,7 +2312,7 @@
    "The structures marked as drawn have wedge or multiple bonds that end at a label with several bonds, which RDKit cannot read, or a C=N bond without a stated geometry. Only their connectivity was checked by program, and their stereo bonds were compared with the original by eye.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#28-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=28-1"
  },
  {
   "id": "28-2",
@@ -2357,7 +2357,7 @@
    "The structures marked as drawn have wedge or multiple bonds that end at a label with several bonds, which RDKit cannot read. Only their connectivity was checked by program, and their stereo bonds were compared with the original by eye.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#28-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=28-2"
  },
  {
   "id": "29-1",
@@ -2400,7 +2400,7 @@
    "The curved arrowhead is a filled shape at the end of a curve.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#29-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=29-1"
  },
  {
   "id": "29-2",
@@ -2442,7 +2442,7 @@
    "The palladium complex is stored as drawn, with single bonds from two neutral nitrogen atoms to palladium. Its connectivity was checked by program and its stereo bond was compared by eye.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#29-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=29-2"
  },
  {
   "id": "30-1",
@@ -2482,7 +2482,7 @@
    "Structures with dashed ring bonds, or with a dashed second line in a double bond, are stored as drawn. Their connectivity was checked by program where it can be read, and their stereo bonds were compared by eye.",
    "Glyphs are Arial, so letter shapes differ slightly and some lines are wider."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#30-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=30-1"
  },
  {
   "id": "30-2",
@@ -2529,7 +2529,7 @@
    "The In and O atoms of the indium complexes are text labels with plain bonds, not atoms.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#30-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=30-2"
  },
  {
   "id": "31-1",
@@ -2582,7 +2582,7 @@
    "The brace is a filled shape.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#31-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=31-1"
  },
  {
   "id": "31-2",
@@ -2624,7 +2624,7 @@
    "The dashed divider is made of separate lines.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#31-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=31-2"
  },
  {
   "id": "32-1",
@@ -2659,7 +2659,7 @@
    "The line from iridium to the alkene is a separate graphic line, as it ends at the middle of a double bond and not at an atom.",
    "The scanned line edges of the original are drawn as clean lines."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#32-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=32-1"
  },
  {
   "id": "32-2",
@@ -2695,7 +2695,7 @@
    "In 6, 7 and 8 the dtbpy ligand is drawn as an arc, as in the original. Each nitrogen therefore has only its bond to iridium and reads back with hydrogen atoms that are not shown.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#32-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=32-2"
  },
  {
   "id": "33-1",
@@ -2748,7 +2748,7 @@
    "Curved cycle arrows are cubic curves placed from grid readings.",
    "The short line before the TS1a-b bracket is missing."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#33-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=33-1"
  },
  {
   "id": "33-2",
@@ -2789,7 +2789,7 @@
    "Glyphs are Arial, so letter shapes differ slightly.",
    "Colours are approximate."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#33-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=33-2"
  },
  {
   "id": "34-1",
@@ -2838,7 +2838,7 @@
    "The soft shadows behind the words and the red structure are left out. The halo and the box shadow are flat shapes.",
    "Glyphs are Arial and Bookman Old Style, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#34-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=34-1"
  },
  {
   "id": "34-2",
@@ -2877,7 +2877,7 @@
    "Glyphs are Arial, so the nu in hν is drawn slightly differently.",
    "Oxidation-state numerals sit slightly higher, and line weights and colours differ slightly from the scanned original."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#34-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=34-2"
  },
  {
   "id": "35-1",
@@ -2915,7 +2915,7 @@
    "The broken scan edges of the original are drawn as clean lines.",
    "The text is set in Times New Roman and the atom labels in Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#35-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=35-1"
  },
  {
   "id": "35-2",
@@ -2953,7 +2953,7 @@
    "The bond from ruthenium ends at the middle of the olefin, so it is a separate graphic line or wedge.",
    "The scanned edges of the original are drawn as clean lines."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#35-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=35-2"
  },
  {
   "id": "36-1",
@@ -3008,7 +3008,7 @@
    "Colour changes inside a caption line are separate text objects.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#36-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=36-1"
  },
  {
   "id": "36-2",
@@ -3053,7 +3053,7 @@
    "The structure marked as drawn has a hashed bond that ends at a label with several bonds, which RDKit cannot read. Only its connectivity was checked by program, and its hashed bond was compared with the original by eye.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#36-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=36-2"
  },
  {
   "id": "37-1",
@@ -3092,7 +3092,7 @@
    "Bonds to nickel are plain bonds, as in the original.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#37-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=37-1"
  },
  {
   "id": "37-2",
@@ -3133,7 +3133,7 @@
    "The nitrogen atoms on nickel in 8 and 9 carry no ring in the stored structures, so they are read as NH2.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#37-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=37-2"
  },
  {
   "id": "38-1",
@@ -3186,7 +3186,7 @@
    "Rh in A and B is text with grey stubs, as drawn; in C it is bonded.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#38-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=38-1"
  },
  {
   "id": "38-2",
@@ -3220,7 +3220,7 @@
   "differences": [
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#38-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=38-2"
  },
  {
   "id": "39-1",
@@ -3267,7 +3267,7 @@
    "The oxidation state in Pd(II) is in normal capitals instead of small ones.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#39-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=39-1"
  },
  {
   "id": "39-2",
@@ -3319,7 +3319,7 @@
    "Bold bonds have square ends.",
    "Glyphs are Arial and Arial Black, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#39-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=39-2"
  },
  {
   "id": "40-1",
@@ -3363,7 +3363,7 @@
    "The charges on sulfur and palladium are stored on the atoms, but the visible signs are text.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#40-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=40-1"
  },
  {
   "id": "40-2",
@@ -3403,7 +3403,7 @@
    "Equilibrium arrows are lines or curves with filled half heads.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#40-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=40-2"
  },
  {
   "id": "41-1",
@@ -3457,7 +3457,7 @@
    "The iridium and nickel complexes are stored as drawn, with single bonds to the metal. Only their connectivity was checked by program, and their stereo bonds were compared with the original by eye.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#41-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=41-1"
  },
  {
   "id": "41-2",
@@ -3512,7 +3512,7 @@
    "Some bonds end at a slightly different distance from their label.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#41-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=41-2"
  },
  {
   "id": "42-1",
@@ -3557,7 +3557,7 @@
    "Each curved arrowhead is a filled shape at the end of a curve.",
    "Glyphs are Arial and Times New Roman, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#42-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=42-1"
  },
  {
   "id": "42-2",
@@ -3606,7 +3606,7 @@
    "The orbitals have a flat fill instead of a gradient, and the soft shadows are flat grey.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#42-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=42-2"
  },
  {
   "id": "43-1",
@@ -3647,7 +3647,7 @@
    "The triplet brackets are drawn as lines.",
    "Glyphs are Arial, so letter shapes differ slightly, including the nu."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#43-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=43-1"
  },
  {
   "id": "43-2",
@@ -3685,7 +3685,7 @@
    "The bold and hashed bonds of even width have no narrow end, so they store no stereochemistry. Because of the hashed bonds, the cyclobutanes are stored as drawn. Their connectivity was checked by program, and their stereo bonds were compared with the original by eye.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#43-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=43-2"
  },
  {
   "id": "44-1",
@@ -3739,7 +3739,7 @@
    "Anomeric amide 1a, the first intermediate and the tetrazene are stored as drawn, because the program check does not accept wedged bonds at nitrogen or a formatted label on an N=N bond with a stated geometry. Only their connectivity was checked by program, and their stereo bonds and the N=N geometry were compared with the original by eye.",
    "Glyphs are Arial and Arial Black, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#44-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=44-1"
  },
  {
   "id": "44-2",
@@ -3787,7 +3787,7 @@
    "Glyphs are Arial, so letter shapes and text widths differ slightly.",
    "Ring double bond sides and some label offsets are placed by ChemDraw, so a few inner lines sit on another edge than in the original."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#44-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=44-2"
  },
  {
   "id": "45-1",
@@ -3824,7 +3824,7 @@
   "differences": [
    "Glyph shapes, black shade, line weights and hash spacing differ slightly from the original."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#45-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=45-1"
  },
  {
   "id": "45-2",
@@ -3866,7 +3866,7 @@
    "Product 15 keeps the cyclohexadiene ring with two double bonds, as in the original.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#45-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=45-2"
  },
  {
   "id": "46-1",
@@ -3905,7 +3905,7 @@
    "The image cuts off what follows the vertical blue line of fragment a. The line is drawn as in the original, so the structure file reads its end as a methyl group; this end is not an identified group.",
    "Line weights and glyph shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#46-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=46-1"
  },
  {
   "id": "47-1",
@@ -3946,7 +3946,7 @@
    "The open arrows are drawn from lines.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#47-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=47-1"
  },
  {
   "id": "48-1",
@@ -3984,7 +3984,7 @@
    "All four structures are stored as drawn. Only their connectivity was checked by program, and the wedged bonds, which show the helical shape, were compared with the original by eye. The helicity is not stored.",
    "Glyphs are Arial instead of a light typeface, so strokes are heavier."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#48-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=48-1"
  },
  {
   "id": "49-1",
@@ -4022,7 +4022,7 @@
    "In the original, the ring bond next to the crossing in the fused triazole is partly lost. It is drawn as a normal bond.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#49-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=49-1"
  },
  {
   "id": "49-2",
@@ -4062,7 +4062,7 @@
    "Lines are smooth, without the pixel steps of the original.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#49-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=49-2"
  },
  {
   "id": "50-1",
@@ -4112,7 +4112,7 @@
    "The two nanotubes are slightly shorter than in the original.",
    "Addends are attached to the nearest projected cage atom, not the exact atoms of the original."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#50-1"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=50-1"
  },
  {
   "id": "50-2",
@@ -4159,6 +4159,6 @@
    "Gaps at crossings have different shapes, and some crossings have no gap. Short pieces of second lines at the side edges of 2 also differ.",
    "Glyphs are Arial, so letter shapes differ slightly."
   ],
-  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/#50-2"
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=50-2"
  }
 ]
