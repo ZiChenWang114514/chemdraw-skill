@@ -4,17 +4,17 @@
 
 ## `mcp_server._compat`
 
-- **function**, line 116: `high_level_server() -> type[Any]` - The class the core module builds its `mcp` object from.
+- **function**, line 118: `high_level_server() -> type[Any]` - The class the core module builds its `mcp` object from.
 - **function**, line 46: `install_legacy_fastmcp_alias() -> None` - Provide the removed FastMCP import path when MCP SDK 2.x is installed.
-- **class**, line 66: `RecordedTool` - What the tool registry reads from a registered tool.
+- **class**, line 68: `RecordedTool` - What the tool registry reads from a registered tool.
 - **function**, line 20: `sdk_major(version: str | None = None) -> int` - Return a supported MCP SDK major version or raise a clear error.
 - **function**, line 13: `sdk_version() -> str` - Return the installed MCP Python SDK distribution version.
 - **function**, line 35: `server_class() -> type[Any]` - Return the high-level server class for the installed SDK.
-- **class**, line 77: `ToolRecorder` - Stands in for the MCP server object in a process that only calls tools.
-- **method**, line 100: `ToolRecorder.list_tools()` - No public docstring in the audited version.
-- **method**, line 103: `ToolRecorder.run(*args, **kwargs)` - No public docstring in the audited version.
-- **method**, line 90: `ToolRecorder.tool(*args, **options)` - No public docstring in the audited version.
-- **function**, line 110: `tools_only() -> None` - Call before the tool modules are imported, in a process that will not serve MCP.
+- **class**, line 79: `ToolRecorder` - Stands in for the MCP server object in a process that only calls tools.
+- **method**, line 102: `ToolRecorder.list_tools()` - No public docstring in the audited version.
+- **method**, line 105: `ToolRecorder.run(*args, **kwargs)` - No public docstring in the audited version.
+- **method**, line 92: `ToolRecorder.tool(*args, **options)` - No public docstring in the audited version.
+- **function**, line 112: `tools_only() -> None` - Call before the tool modules are imported, in a process that will not serve MCP.
 
 ## `mcp_server.server`
 

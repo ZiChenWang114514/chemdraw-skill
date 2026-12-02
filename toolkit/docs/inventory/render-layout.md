@@ -19,12 +19,13 @@
 - **function**, line 244: `fragment_bbox_with_label_extension(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Atom-only bounding box with hanging-label extension.
 - **function**, line 201: `fragment_bottom_has_hanging_label(frag: ET.Element) -> bool` - True if the bottommost atom has a label that hangs below it.
 - **function**, line 190: `fragment_centroid(frag: ET.Element) -> Optional[Tuple[float, float]]` - Center point of :func:`fragment_bbox`.
+- **function**, line 368: `get_text_content(t_elem: ET.Element) -> str` - Extract concatenated text from all <s> children of a <t> element.
 - **function**, line 96: `hydrogens_lead(symbol, hydrogens) -> bool` - Whether ChemDraw writes a lone atom's hydrogens first (H2O, HCl, not OH or NH3).
 - **function**, line 121: `label_boxes(frag: ET.Element) -> list` - ``(atom, box)`` for every atom label of a <fragment>, as drawn.
-- **function**, line 368: `parse_cdxml(path: str) -> ET.ElementTree` - Parse a CDXML file, returning an :class:`~xml.etree.ElementTree.ElementTree`.
+- **function**, line 377: `parse_cdxml(path: str) -> ET.ElementTree` - Parse a CDXML file, returning an :class:`~xml.etree.ElementTree.ElementTree`.
 - **function**, line 269: `recompute_text_bbox(t_elem: ET.Element) -> None` - Recompute and set BoundingBox on a ``<t>`` element.
 - **function**, line 77: `text_line_widths(t: ET.Element, size: float = 10.0) -> list` - Drawn width of each line of a <t>; ``size`` is for runs that give none.
-- **function**, line 373: `write_cdxml(tree: ET.ElementTree, path: str) -> None` - Write *tree* to *path*, re-inserting the DOCTYPE declaration.
+- **function**, line 382: `write_cdxml(tree: ET.ElementTree, path: str) -> None` - Write *tree* to *path*, re-inserting the DOCTYPE declaration.
 
 ## `coord_normalizer`
 
@@ -67,25 +68,20 @@
 
 ## `layout.scheme_merger`
 
-- **function**, line 1075: `adjacent_place(trees: List[ET.ElementTree], *, log = None) -> ET.ElementTree` - Place multiple independent schemes side by side on one page.
-- **function**, line 847: `auto_detect(schemes: List[ParsedScheme], log = None) -> MergePlan` - Analyze N schemes and determine merge strategy.
-- **function**, line 792: `classify_pair(ps_a: ParsedScheme, ps_b: ParsedScheme) -> str` - Classify the relationship between two parsed schemes.
+- **function**, line 1059: `adjacent_place(trees: List[ET.ElementTree], *, log = None) -> ET.ElementTree` - Place multiple independent schemes side by side on one page.
+- **function**, line 831: `auto_detect(schemes: List[ParsedScheme], log = None) -> MergePlan` - Analyze N schemes and determine merge strategy.
+- **function**, line 776: `classify_pair(ps_a: ParsedScheme, ps_b: ParsedScheme) -> str` - Classify the relationship between two parsed schemes.
 - **class**, line 71: `EquivInfo` - Equiv value for one reagent in one scheme.
-- **function**, line 969: `execute_merge_plan(schemes: List[ParsedScheme], plan: MergePlan, *, equiv_mode: str = 'default', ref_cdxml: str = None, allow_adjacent: bool = True, log = None) -> ET.ElementTree` - Execute a merge plan: parallel within groups, sequential between.
-- **class**, line 815: `MergePlan` - Result of auto-detection: how to merge N schemes.
-- **method**, line 824: `MergePlan.describe() -> str` - Human-readable summary of the merge plan.
-- **function**, line 1166: `parallel_merge(schemes: List[ParsedScheme], *, equiv_mode: str = 'default', strict: bool = True, log = None) -> ET.ElementTree` - Merge schemes for the same reaction into one with stacked run arrows.
-- **function**, line 230: `parse_scheme(path: str, log = None) -> ParsedScheme` - Parse an ELN-enriched CDXML scheme file.
+- **function**, line 953: `execute_merge_plan(schemes: List[ParsedScheme], plan: MergePlan, *, equiv_mode: str = 'default', ref_cdxml: str = None, allow_adjacent: bool = True, log = None) -> ET.ElementTree` - Execute a merge plan: parallel within groups, sequential between.
+- **class**, line 799: `MergePlan` - Result of auto-detection: how to merge N schemes.
+- **method**, line 808: `MergePlan.describe() -> str` - Human-readable summary of the merge plan.
+- **function**, line 1150: `parallel_merge(schemes: List[ParsedScheme], *, equiv_mode: str = 'default', strict: bool = True, log = None) -> ET.ElementTree` - Merge schemes for the same reaction into one with stacked run arrows.
+- **function**, line 224: `parse_scheme(path: str, log = None) -> ParsedScheme` - Parse an ELN-enriched CDXML scheme file.
 - **class**, line 78: `ParsedScheme` - A parsed ELN-enriched CDXML scheme with all metadata extracted.
 - **method**, line 131: `ParsedScheme.get_product_smiles_set() -> set` - Set of canonical SMILES for product fragments.
 - **method**, line 122: `ParsedScheme.get_reactant_smiles_set() -> set` - Set of canonical SMILES for reactant fragments.
 - **class**, line 63: `RunArrowData` - Data extracted from one run arrow (mass/yield for one run).
-- **function**, line 1467: `sequential_merge(schemes: List[ParsedScheme], *, ref_cdxml: str = None, log = None) -> ET.ElementTree` - Merge schemes where step N product = step N+1 starting material.
-
-## `render.auto_layout`
-
-- **function**, line 31: `auto_layout(reaction_json_path: str, include_equiv: bool = True) -> SchemeDescriptor` - Generate a default SchemeDescriptor from reaction_parser output.
-- **function**, line 146: `auto_layout_to_cdxml(reaction_json_path: str, output_path: Optional[str] = None, include_equiv: bool = True) -> str` - Generate and render a scheme from reaction_parser JSON.
+- **function**, line 1451: `sequential_merge(schemes: List[ParsedScheme], *, ref_cdxml: str = None, log = None) -> ET.ElementTree` - Merge schemes where step N product = step N+1 starting material.
 
 ## `render.compact_parser`
 
