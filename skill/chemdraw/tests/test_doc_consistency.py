@@ -64,6 +64,27 @@ class CommandReferenceTests(unittest.TestCase):
         }
         self.assertEqual(sorted(names - documented), [])
 
+    def test_every_documented_flag_is_one_the_command_accepts(self):
+        import sys
+        sys.path.insert(0, str(SKILL_ROOT / "scripts"))
+        import cdx
+
+        parsers = next(a for a in cdx.build_parser()._actions if hasattr(a, "choices") and a.dest == "cmd").choices
+        reference = (REFERENCES / "agent-integration.md").read_text(encoding="utf-8")
+        block = reference.split("## Command reference", 1)[1].split("```", 2)[1]
+        unknown = []
+        for line in block.splitlines():
+            if not line.startswith("cdx.py "):
+                continue
+            name = line.split()[1]
+            if name in cdx.PASS_THROUGH:  # another parser owns these flags
+                continue
+            accepted = {flag for action in parsers[name]._actions for flag in action.option_strings}
+            usage = line.split("   ", 1)[0]  # the prose after the usage may name other commands' flags
+            unknown += [f"{name} {flag}" for flag in re.findall(r"(?<![\w-])(--?[a-z][\w-]*)", usage)
+                        if flag not in accepted]
+        self.assertEqual(unknown, [])
+
     def test_hidden_maintainer_commands_are_named_in_operations(self):
         source = (SKILL_ROOT / "scripts" / "cdx.py").read_text(encoding="utf-8")
         hidden = set(SUBCOMMAND.findall(source)) - set(LISTED_SUBCOMMAND.findall(source))

@@ -33,6 +33,9 @@ CATALOG_SHARDS = ('chemscript-', 'com-', 'cdxml-attributes-')
 BASELINE = SKILL_ROOT / 'runtime.json'
 SUMMARY_LIMIT = 6000
 REEXEC_FLAG = 'CHEMDRAW_CDX_REEXEC'
+# Exit codes: 0 done, 1 the command failed or was refused, 2 the command line is wrong (argparse),
+# 3 there is no toolkit runtime to run it in.
+EXIT_NO_RUNTIME = 3
 # Written by the installer when the runtime lives somewhere cdx.py would not look.
 LOCAL_CONFIG = SKILL_ROOT / 'runtime.local.json'
 
@@ -177,12 +180,12 @@ def _ensure_runtime(argv):
                           'install': install_help(),
                           'note': 'The runtime needs a 64-bit Python 3.10-3.13; cdx.py itself runs on 3.9+.'},
                          ensure_ascii=False, indent=2))
-        raise SystemExit(2)
+        raise SystemExit(EXIT_NO_RUNTIME)
     sys.stderr.write(
         'cdx.py: no working cdxml-toolkit runtime found.\n'
         f'Looked for: {", ".join(searched)} (candidates whose interpreter does not start are skipped).\n'
         + ''.join(f'- {line}\n' for line in install_help()))
-    raise SystemExit(2)
+    raise SystemExit(EXIT_NO_RUNTIME)
 
 
 def _chemscript_lib():
@@ -246,15 +249,37 @@ def _tools_only():
         switch()
 
 
-def _worker(tool, kwargs, args=()):
+def _manifest():
+    """The runtime's generated tool table: {name: {group, timeout_seconds, parameters, ...}}."""
     _tools_only()
     from cdxml_toolkit.mcp_runtime import tool_registry
-    from cdxml_toolkit.mcp_runtime.mcp_server import _run_worker
-    # The generated manifest answers "does this tool exist, how long may it run" without
-    # importing every tool module; a runtime without one builds the registry as before.
-    known = getattr(tool_registry, 'tool_manifest', dict)().get(tool)
+    return getattr(tool_registry, 'tool_manifest', dict)()  # absent in a runtime older than this Skill
+
+
+def _check_arguments(tool, known, kwargs):
+    """Refuse a keyword the tool does not take, naming the ones it does."""
+    accepted = known.get('parameters')
+    if accepted is None or known.get('open_parameters'):
+        return
+    unknown = [key for key in kwargs if key not in accepted]
+    if not unknown:
+        return
+    hits = [hit for key in unknown for hit in _suggest(key, accepted)]
+    hint = f' Did you mean: {", ".join(dict.fromkeys(hits))}?' if hits else ''
+    raise SystemExit(f'{tool} takes no argument {", ".join(map(repr, unknown))}.{hint} '
+                     f'It takes: {", ".join(accepted) or "nothing"}. `cdx.py sig {tool}` prints the signature.')
+
+
+def _worker(tool, kwargs, args=()):
+    from cdxml_toolkit.mcp_runtime import tool_registry
+    # The generated manifest answers "does this tool exist, what does it take, how long may it
+    # run" without importing every tool module; a runtime without one builds the registry as before.
+    known = _manifest().get(tool)
     if isinstance(known, dict):
+        _check_arguments(tool, known, kwargs)
+        from cdxml_toolkit.mcp_runtime.mcp_server import _run_worker
         return _run_worker(tool, list(args), kwargs, timeout_seconds=known.get('timeout_seconds'))
+    from cdxml_toolkit.mcp_runtime.mcp_server import _run_worker
     reg = tool_registry.build_registry()
     spec = reg.get(tool)
     if spec is None:
@@ -504,10 +529,20 @@ def _load_args(ns):
 
 
 # ---------------------------------------------------------------- commands
-def cmd_tools(ns):
-    _tools_only()
+def _tool_table():
+    """{name: (timeout_seconds, holds the native lock)} from the manifest, or from the registry
+    when the runtime's manifest predates the fields this listing shows."""
+    manifest = _manifest()
+    if manifest and all('parameters' in entry for entry in manifest.values()):
+        return {name: (entry.get('timeout_seconds'), bool(entry.get('resource_class')))
+                for name, entry in manifest.items()}
     from cdxml_toolkit.mcp_runtime.tool_registry import build_registry
-    reg = build_registry()
+    return {name: (spec.timeout_seconds, bool(getattr(spec, 'resource_class', None)))
+            for name, spec in build_registry().items()}
+
+
+def cmd_tools(ns):
+    reg = _tool_table()
     query = getattr(ns, 'query', None)
     if query:
         needle = query.lower()
@@ -518,10 +553,8 @@ def cmd_tools(ns):
         print(f'{len(names)} tools: ' + ', '.join(names))
         return 0
     for name in names:
-        spec = reg[name]
-        native = ' [native lock]' if getattr(spec, 'resource_class', None) else ''
-        timeout = f'{spec.timeout_seconds}s' if spec.timeout_seconds else 'default'
-        print(f'{name:42s} timeout={timeout}{native}')
+        seconds, locked = reg[name]
+        print(f"{name:42s} timeout={f'{seconds}s' if seconds else 'default'}{' [native lock]' if locked else ''}")
     print(f'-- {len(names)} tools; `cdx.py sig <tool>` prints a signature')
     return 0
 
@@ -690,9 +723,11 @@ def _rdkit_mol(token):
         from rdkit import Chem
     except ImportError:
         return None if ' ' in token else True
-    mol = Chem.MolFromSmiles(token)
-    if mol is None and ('->' in token or '<-' in token):
-        mol = Chem.MolFromSmiles(token, sanitize=False)
+    from rdkit import rdBase
+    with rdBase.BlockLogs():  # a name is not a SMILES; RDKit's parse error for it is not the user's problem
+        mol = Chem.MolFromSmiles(token)
+        if mol is None and ('->' in token or '<-' in token):
+            mol = Chem.MolFromSmiles(token, sanitize=False)
     return mol
 
 
@@ -837,6 +872,14 @@ def cmd_draw(ns):
         if any((smiles_list, name_list, reaction_list)) or (brief_arg and ns.output is not None) or \
                 (brief_arg and brief_arg.lower().endswith('.json') and Path(brief_arg).is_file()):
             raise SystemExit('draw: cannot combine --compact with a brief file, --name, --smiles, or --reaction')
+        dropped = [flag for flag, given in (
+            ('--style', getattr(ns, 'style', None)), ('--label', labels), ('--title', title is not None),
+            ('--abbreviate', abbreviate is not None), ('--columns', columns is not None),
+            ('--number', number is not None), ('--properties', properties), ('--above', above_list),
+            ('--below', below_list), ('--yield', yield_list), ('--arrow', arrow_style), ('--layout', layout)) if given]
+        if dropped:
+            raise SystemExit(f'draw: --compact takes the whole scheme from its text, so {", ".join(dropped)} '
+                             'would be ignored. Write it in the scheme text, or use --reaction or a JSON brief.')
         compact_path = Path(compact_arg)
         compact_text = compact_path.read_text(encoding='utf-8-sig') if compact_path.is_file() else compact_arg
         out_target = ns.output if ns.output is not None else brief_arg
@@ -1126,16 +1169,23 @@ def cmd_report(ns):
         return _emit('map_reaction_atoms', _worker('map_reaction_atoms', kwargs),
                      ns.out, full=full, summary_only=summary_only)
 
+    adduct, found = getattr(ns, 'adduct', None), getattr(ns, 'found', None)
+    if (adduct or found is not None) and not hrms:
+        raise SystemExit('report: --adduct and --found belong to --hrms')
     molecules = _report_molecules(ns)
     if not molecules:
         raise SystemExit('report: give structures, --smiles, --name, --balance RXN, or --map RXN, '
                          'e.g. cdx.py report aspirin --hrms')
 
     if hrms:
-        if getattr(ns, 'adduct', None):
-            molecules[0]['adduct'] = ns.adduct
-        if getattr(ns, 'found', None) is not None:
-            molecules[0]['found_mz'] = ns.found
+        if found is not None and len(molecules) > 1:
+            raise SystemExit(f'report: --found is one measured m/z but {len(molecules)} structures were given; '
+                             'run one structure per call, or pass found_mz per record to `cdx.py call hrms_line`')
+        for record in molecules:
+            if adduct:
+                record['adduct'] = adduct
+            if found is not None:
+                record['found_mz'] = found
         opts = {}
         if getattr(ns, 'mode', None):
             opts['mode'] = ns.mode
@@ -2003,21 +2053,11 @@ def _add_output_mode_flags(parser):
                        help='print a compact summary JSON to stdout instead of full output')
 
 
-def main(argv=None):
-    argv = sys.argv[1:] if argv is None else list(argv)
-    # `sig` reads a generated reference and help is static: both work before a runtime exists.
-    if argv[:1] not in (['sig'], ['-h'], ['--help'], []):
-        _ensure_runtime(argv)
-    if argv[:1] == ['py']:  # pass everything through untouched (argparse would eat -m/-c)
-        return cmd_py(argparse.Namespace(rest=argv[1:]))
-    if argv[:1] == ['calc']:  # the grid module's own parser handles every flag, including -h
-        return cmd_calc(argparse.Namespace(rest=argv[1:]))
-    if argv[:1] == ['install-engines']:  # flags such as --status or --task may come first
-        return cmd_install_engines(argparse.Namespace(rest=argv[1:]))
-    if argv[:1] == ['remove-engines']:
-        return cmd_remove_engines(argparse.Namespace(rest=argv[1:]))
-    if argv[:1] == ['install-mappers']:  # likewise: `--status` or `--dry-run` may come first
-        return cmd_install_mappers(argparse.Namespace(rest=argv[1:]))
+# These hand every word after the command to another parser (argparse would eat -m, -c, --status).
+PASS_THROUGH = ('py', 'calc', 'install-engines', 'remove-engines', 'install-mappers')
+
+
+def build_parser():
     p = argparse.ArgumentParser(prog='cdx.py', description=__doc__.split('\n')[0])
     sub = p.add_subparsers(dest='cmd', required=True, metavar='command')
     s = sub.add_parser('tools', help='list registered tools')
@@ -2276,8 +2316,21 @@ def main(argv=None):
     s.add_argument('layer', help='chemscript, com or cdxml')
     s.add_argument('name', help='a type or element name, or part of one')
     s.set_defaults(fn=cmd_catalog)
-    ns = p.parse_args(argv)
+    return p
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] and argv[0] in PASS_THROUGH:
+        _ensure_runtime(argv)
+        fn = globals()['cmd_' + argv[0].replace('-', '_')]
+        return fn(argparse.Namespace(rest=argv[1:]))
+    # Parse before looking for a runtime: a wrong command line and --help answer at once, and
+    # neither needs one. `sig` reads a generated reference, so it needs none either.
+    ns = build_parser().parse_args(argv)
     _refuse_existing_out(ns)
+    if ns.cmd != 'sig':
+        _ensure_runtime(argv)
     try:
         return ns.fn(ns)
     except OSError as exc:  # a missing or unreadable file is the user's to fix, not a crash

@@ -131,6 +131,9 @@ HTTP 502/503/504 from the remote API indicates a gateway or service failure, not
 
 ## Failure Modes
 
+`cdx.py` exit codes: `0` the command did what was asked; `1` it failed or was refused (the JSON has `"ok": false`, or one line on stderr says why); `2` the command line is wrong (an unknown flag, command or choice, answered before any runtime starts); `3` there is no toolkit runtime.
+
+- `<tool> takes no argument 'x'` from `cdx.py call`: the key is misspelled or belongs to another tool. The message lists the keys the tool takes; nothing ran.
 - `cdx.py: no working cdxml-toolkit runtime found` (`cdx.py doctor` reports `"runtime": "missing"`): the message lists the searched locations and the install commands. Install a runtime only when the user asked for installation; otherwise report the commands. A venv is skipped when its interpreter no longer starts (base Python removed or blocked); re-run the installer to rebuild it. `cdx.py sig` and `cdx.py --help` work without a runtime.
 - `runtime_matches_skill: false` in `cdx.py doctor`, or `unknown tool` from `cdx.py call`: the runtime was built from another toolkit revision than this Skill, so tool names and signatures may differ. Rebuild it as `runtime_hint` says; `cdx.py sync` refuses to run until they match.
 - Tool timeout: raise `CHEMDRAW_MCP_WORKER_TIMEOUT_SECONDS` only after confirming the operation is legitimately long-running. `modify_molecule` is limited to 90 s because ChemScript naming and decomposition can be expensive for fused systems; trusted SMILES can be drawn directly when no modification is needed. `cdx.py tools` prints each tool's limit (`timeout=default` uses the worker default).

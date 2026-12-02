@@ -115,7 +115,7 @@ cdx.py report [TARGET...] [--smiles S] [--name N] [--balance RXN] [--hrms] [--ma
 cdx.py call TOOL [-a KEY=VAL ...] [--json '{...}' | --args FILE] [--out NEW.json] [--full|--summary] [--accel auto|on|off]
 cdx.py render A.cdxml [B.cdxml ...] [--out-dir DIR] [--replace]
 cdx.py build SPEC.json NEW.cdxml [--render] [--allow-draft]
-cdx.py scientific nmr|plot|tlc|apparatus|mechanism|stack_nmr|lcms_plate SPEC.json OUTPUT [--render]
+cdx.py scientific nmr|plot|tlc|apparatus|mechanism|stack_nmr|lcms_plate SPEC.json OUTPUT
 cdx.py draw [BRIEF.json|--name NAME|--smiles SMILES|--reaction RXN|--compact DSL] [OUTPUT] [--above TEXT] [--below TEXT] [--yield Y] [--arrow STYLE] [--layout L] [--label L] [--title T] [--abbreviate G] [--columns N] [--number [STYLE]] [--properties] [--render] [--style PRESET] [--out NEW.json] [--full|--summary]   checked molecule, scheme, scope panel or mechanism
 cdx.py styles [PRESET] [--json]          built-in journal style presets (ChemDraw stock style sheets)
 cdx.py decimer IMAGE [--hand-drawn] [--preflight] [--timeout S] [--out NEW.json]

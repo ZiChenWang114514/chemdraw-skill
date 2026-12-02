@@ -310,9 +310,7 @@ def _check(output_dir: Path, docs_dir: Path | None, index: str, shards: dict[str
     for name in drift:
         print(f"out of date: {name}")
     if drift:
-        print("Regenerate with: python skill/chemdraw/scripts/cdx.py py "
-              "skill/chemdraw/scripts/audit_toolkit_interfaces.py --output-dir skill/chemdraw/references "
-              "--docs-dir toolkit/docs")
+        print("Regenerate with: python skill/chemdraw/scripts/cdx.py sync")
     return 1 if drift else 0
 
 

@@ -42,7 +42,11 @@ recorded in `skill/chemdraw/runtime.json`, and the checkout detects a stale runt
 through `toolkit_fingerprint` in the same file. After any change under
 `toolkit/cdxml_toolkit`:
 
-1. Commit the toolkit change.
+1. If a tool was added, removed or moved, or its parameters, timeout or lock changed,
+   regenerate the tool manifest from `toolkit/`:
+   `python -m cdxml_toolkit.mcp_runtime.generate_reference --tool-manifest`
+   (`tests/runtime/test_tools_only_registry.py` fails while it is stale). It is toolkit
+   source, so it belongs to the same commit. Then commit the toolkit change.
 2. Run `python skill/chemdraw/scripts/cdx.py sync` and commit what it wrote. It
    refreshes every generated file, writes the new `toolkit_fingerprint`, and sets
    `commit` to the last commit that changed `toolkit/cdxml_toolkit` or
