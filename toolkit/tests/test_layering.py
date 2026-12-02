@@ -63,3 +63,14 @@ def test_runtime_support_imports_nothing_from_mcp_runtime():
 
 def test_upward_imports_match_the_ratchet():
     assert _edge_set(None, exclude={"mcp_runtime"}) == KNOWN_UPWARD_IMPORTS
+
+
+def test_the_legacy_pipeline_is_reached_from_one_place():
+    """New code does not import deterministic_pipeline.legacy; the one tool that runs it stays the only door."""
+    package = Path(__file__).resolve().parents[1] / "cdxml_toolkit"
+    legacy = package / "deterministic_pipeline" / "legacy"
+    users = sorted(
+        path.relative_to(package).as_posix() for path in package.rglob("*.py")
+        if legacy not in path.parents and "deterministic_pipeline.legacy" in path.read_text(encoding="utf-8"))
+    assert users == ["mcp_runtime/extended_tools.py"]
+
