@@ -2,7 +2,7 @@
 
 All tools run through `cdx.py call` (see [agent integration](agent-integration.md)); the rules are the same whichever route invokes the worker.
 
-Exact signatures are generated in [mcp-signatures.md](mcp-signatures.md). This file is the authority for behavior and selection only.
+Exact signatures: `cdx.py sig TOOL`. This page says which tool to take and what a failure means.
 
 ## Selection
 
@@ -10,7 +10,7 @@ Exact signatures are generated in [mcp-signatures.md](mcp-signatures.md). This f
 - Prefer extended tools for complete layout, merge, polish, batch render, Office, RDF, and experiment workflows.
 - Use the comparison tools for ChemScript-grounded identity plus RDKit similarity. Use the SDK tools only after inspecting the relevant public member.
 - Use `chemdraw_object` to read or edit CDXML elements the drawing tools do not cover, and `chemdraw_inventory` to ask which ChemDraw interfaces (ChemScript members, COM objects, CDXML elements, menu commands) exist and which tier covers them. Neither starts ChemDraw. Use `chemdraw_com_call` (Windows) to run a checked program over ChemDraw's own COM objects when no dedicated tool covers the operation; see the workflow router.
-- Use the remote DECIMER tool (`cdx.py decimer`) by default for task images under the upload rule in SKILL.md.
+- Use the remote DECIMER tool (`cdx.py decimer`) by default for task images under the upload rule in [SKILL.md](../SKILL.md).
 - New extended tools return `{ok, outputs, warnings, metadata}`. Existing official tools retain their upstream fields and add `metadata.artifacts`, listing the written files, after a successful write.
 
 ## Overlapping tools: prefer
@@ -39,6 +39,14 @@ When two tools can do the job, take the first:
 - Existing output: a writing tool refuses an existing output unless it has an explicit replace option (`cdx.py render --replace`, `chemdraw_com_call` with `allow_overwrite`, `execute_chemscript_sdk` with `allow_overwrite`); nothing replaces a file by default. Default destinations use semantic suffixes and increment on conflict. Outputs are staged, validated, and published without clobbering; multi-file failures roll back the whole result. The official `embed_cdxml_in_office` name is retained, but its safety override rejects existing Office targets because the upstream builder cannot preserve their content.
 - Native render failure: keep the CDXML for diagnosis but do not claim final validation.
 - Multiple OCSR candidates: return all candidates and warnings; do not assume the first item is correct.
+
+## Console commands
+
+Use the `cdxml-*` console commands installed in the runtime environment (its `Scripts`/`bin` folder; `cdx.py doctor` prints the runtime) rather than guessing module paths; never copies that a PATH lookup finds elsewhere. In the toolkit version pinned in `runtime.json` the installed entry points cover the complete and core MCP services, generated MCP references, build, conversion, discovery, doctor, entry formatting, image rendering, layout, LCMS/NMR, merge, multi-LCMS, OLE, reaction parsing, polish, procedure writing, and scheme rendering. Template filling, SciFinder RDF parsing, and scheme segmentation are Python or tool workflows; they are not installed console scripts.
+
+Prefer the equivalent tool through `cdx.py call` during normal work because it adds isolated execution, timeout handling, overwrite refusal, and a stable JSON contract.
+
+Console scripts can resolve to the wrong Python environment, write status text to stdout, exit through `SystemExit`, or lack worker timeouts. Verify the executable path and capture stdout/stderr separately.
 
 ## Compatibility
 

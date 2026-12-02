@@ -241,7 +241,7 @@ class DistributionTests(unittest.TestCase):
 
     def test_skill_bundle_is_self_contained(self) -> None:
         self.assertTrue((SKILL / "SKILL.md").is_file())
-        self.assertTrue((SKILL / "references" / "workflow-router.md").is_file())
+        self.assertTrue((SKILL / "references" / "operations.md").is_file())
         self.assertTrue((SKILL / "scripts" / "check_prerequisites.ps1").is_file())
         self.assertTrue((SKILL / "scripts" / "cdx.py").is_file())
         self.assertTrue((SKILL / "scripts" / "acs_builder.py").is_file())

@@ -97,7 +97,7 @@ class InterfaceAuditTests(unittest.TestCase):
         ]
         rendered = auditor.render_inventory("0.5.17", symbols)
         self.assertIn("cdxml-toolkit 0.5.17", rendered)
-        self.assertIn("toolkit-render-layout-interfaces.md", rendered)
+        self.assertIn("Curated guidance: `existing-schemes.md`", rendered)
         self.assertIn("`run_cleanup(input_path: str)`", rendered)
         self.assertIn("Clean a scheme.", rendered)
 
@@ -111,8 +111,10 @@ class InterfaceAuditTests(unittest.TestCase):
             }
         ]
         index, shards = auditor.render_inventory_shards("0.5.17", symbols)
-        self.assertIn("inventory/render-layout.md", index)
-        self.assertIn("render-layout.md", shards)
+        self.assertIn("| [inventory/render-layout.md](inventory/render-layout.md) | 1 | "
+                      "[existing-schemes.md](../../skill/chemdraw/references/existing-schemes.md) |", index)
+        self.assertIn("[existing-schemes.md](../../../skill/chemdraw/references/existing-schemes.md)",
+                      shards["render-layout.md"])
         self.assertIn("`run_cleanup(path: str)`", shards["render-layout.md"])
 
     def test_scan_fails_closed_on_unparseable_module(self):
@@ -151,14 +153,14 @@ class InterfaceAuditTests(unittest.TestCase):
             ):
                 self.assertEqual(auditor.main(), 0)
             generated = [
-                output_dir / "toolkit-public-inventory.md",
+                output_dir / "public-inventory.md",
                 *(output_dir / "inventory").glob("*.md"),
             ]
             self.assertTrue(generated)
             for path in generated:
                 self.assertNotIn(b"\r\n", path.read_bytes(), path.name)
 
-    def test_stale_shards_are_removed_but_the_catalog_shards_are_left_alone(self):
+    def test_stale_shards_are_removed(self):
         auditor = load_auditor()
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir) / "sample_pkg"
@@ -168,8 +170,6 @@ class InterfaceAuditTests(unittest.TestCase):
             shard_dir.mkdir(parents=True)
             stale = shard_dir / "gone.md"
             stale.write_text("# Gone Public Symbols\n\n- old\n", encoding="utf-8")
-            catalog = shard_dir / "com-1.md"
-            catalog.write_text("# ChemDraw COM members (part 1 of 4)\n", encoding="utf-8")
             with mock.patch.object(
                 sys, "argv",
                 ["audit_toolkit_interfaces.py", "--package-root", str(root),
@@ -177,7 +177,6 @@ class InterfaceAuditTests(unittest.TestCase):
             ):
                 self.assertEqual(auditor.main(), 0)
             self.assertFalse(stale.exists())
-            self.assertTrue(catalog.exists())
 
     def test_scientific_interfaces_route_to_the_runnable_guide(self) -> None:
         auditor = load_auditor()
@@ -185,6 +184,8 @@ class InterfaceAuditTests(unittest.TestCase):
                        "scientific.plots", "scientific.mechanism"):
             with self.subTest(module=module):
                 self.assertEqual(auditor._reference_for_module(module), "scientific-workflows.md")
+        self.assertEqual(auditor._reference_for_module("office.ole_embedder"), "office.md")
+        self.assertEqual(auditor._reference_for_module("not_a_domain"), "reviewed-exclusions.md")
 
     def _run(self, auditor, *arguments):
         with mock.patch.object(sys, "argv", ["audit_toolkit_interfaces.py", *arguments]):
@@ -204,50 +205,33 @@ class InterfaceAuditTests(unittest.TestCase):
             before = {p: p.read_bytes() for p in out.rglob("*.md")}
             self.assertEqual(self._run(auditor, *common, "--check"), 1)
             self.assertEqual({p: p.read_bytes() for p in out.rglob("*.md")}, before)
+            (out / "inventory" / "left-over.md").write_text("old\n", encoding="utf-8")
+            (root / "module.py").write_text("def work(): pass\n", encoding="utf-8")
+            self.assertEqual(self._run(auditor, *common, "--check"), 1)  # a shard nothing produces is drift too
 
     def test_committed_inventory_matches_the_bundled_toolkit(self) -> None:
         import cdxml_toolkit
         auditor = load_auditor()
         repo = MODULE_PATH.parents[3]
-        references = MODULE_PATH.parents[1] / "references"
         self.assertEqual(self._run(auditor, "--package-root", str(repo / "toolkit" / "cdxml_toolkit"),
-                                   "--output-dir", str(references), "--docs-dir", str(repo / "toolkit" / "docs"),
+                                   "--output-dir", str(repo / "toolkit" / "docs"),
                                    "--version", cdxml_toolkit.__version__, "--check"), 0)
 
-    def test_the_reviewed_exclusions_live_in_the_toolkit_docs_not_in_the_skill(self) -> None:
+    def test_symbols_no_page_covers_are_one_more_shard_that_points_at_the_exclusions_guide(self) -> None:
         auditor = load_auditor()
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir) / "pkg"
             root.mkdir()
             (root / "module.py").write_text("def work(): pass\n", encoding="utf-8")  # no domain: an exclusion
-            out, docs = Path(temp_dir) / "references", Path(temp_dir) / "docs"
-            common = ("--package-root", str(root), "--output-dir", str(out), "--docs-dir", str(docs), "--version", "0.0.0")
-            self.assertEqual(self._run(auditor, *common), 0)
-            self.assertFalse((out / "inventory" / "reviewed-exclusions.md").exists())
-            self.assertFalse((out / "toolkit-reviewed-exclusions.md").exists())
-            shard = (docs / "reviewed-exclusions-inventory.md").read_text(encoding="utf-8")
-            self.assertIn("`work()`", shard)
-            index = (out / "toolkit-public-inventory.md").read_text(encoding="utf-8")
-            self.assertNotIn("(inventory/reviewed-exclusions.md)", index)
-            self.assertIn("toolkit/docs/reviewed-exclusions-inventory.md", index)
-
-            self.assertEqual(self._run(auditor, *common, "--check"), 0)
-            (docs / "reviewed-exclusions-inventory.md").write_text("old\n", encoding="utf-8")
-            self.assertEqual(self._run(auditor, *common, "--check"), 1)  # drift in the moved shard is still found
-
-    def test_a_stale_exclusions_shard_in_the_skill_is_removed(self) -> None:
-        auditor = load_auditor()
-        with tempfile.TemporaryDirectory() as temp_dir:
-            root = Path(temp_dir) / "pkg"
-            root.mkdir()
-            (root / "module.py").write_text("def work(): pass\n", encoding="utf-8")
-            out, docs = Path(temp_dir) / "references", Path(temp_dir) / "docs"
-            (out / "inventory").mkdir(parents=True)
-            old = out / "inventory" / "reviewed-exclusions.md"
-            old.write_text("# Reviewed Exclusions Public Symbols\n", encoding="utf-8")
+            out = Path(temp_dir) / "docs"
             self.assertEqual(self._run(auditor, "--package-root", str(root), "--output-dir", str(out),
-                                       "--docs-dir", str(docs), "--version", "0.0.0"), 0)
-            self.assertFalse(old.exists())
+                                       "--version", "0.0.0"), 0)
+            shard = (out / "inventory" / "reviewed-exclusions.md").read_text(encoding="utf-8")
+            self.assertIn("`work()`", shard)
+            self.assertIn("[reviewed-exclusions.md](../reviewed-exclusions.md)", shard)
+            index = (out / "public-inventory.md").read_text(encoding="utf-8")
+            self.assertIn("| [inventory/reviewed-exclusions.md](inventory/reviewed-exclusions.md) | 1 | "
+                          "[reviewed-exclusions.md](reviewed-exclusions.md) |", index)
 
 
 if __name__ == "__main__":

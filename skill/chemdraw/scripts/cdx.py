@@ -28,8 +28,6 @@ SKILL_ROOT = Path(__file__).resolve().parents[1]
 REFERENCES = SKILL_ROOT / 'references'
 SIGNATURES = REFERENCES / 'mcp-signatures.md'
 ENGINES_REFERENCE = REFERENCES / 'engines.md'
-# Inventory shards that regen-catalog owns; the curated shards beside them are never touched.
-CATALOG_SHARDS = ('chemscript-', 'com-', 'cdxml-attributes-')
 BASELINE = SKILL_ROOT / 'runtime.json'
 SUMMARY_LIMIT = 6000
 REEXEC_FLAG = 'CHEMDRAW_CDX_REEXEC'
@@ -1536,15 +1534,7 @@ def signatures_stale():
             stale.append(json_path.relative_to(repo).as_posix())
         audit = _audit_interfaces()
         index, shards = audit.render_inventory_shards(version, audit.scan_package(package))
-        expected = audit._targets(REFERENCES, docs_dir, index, shards)
-        for path, text in expected.items():
-            if not path.is_file() or path.read_text(encoding='utf-8').replace('\r\n', '\n') != text:
-                stale.append(path.relative_to(repo).as_posix())
-        shard_dir = REFERENCES / 'inventory'
-        kept = {path.name for path in expected if path.parent == shard_dir}
-        if shard_dir.is_dir():
-            for name in sorted(audit._generated_shards(shard_dir) - kept):
-                stale.append(f'skill/chemdraw/references/inventory/{name} (stale)')
+        stale += [path.relative_to(repo).as_posix() for path in audit.drift(docs_dir, index, shards)]
     return stale
 
 
@@ -1567,17 +1557,8 @@ def write_checkout_artifacts(package):
     written.extend([md_path, json_path])
 
     audit = _audit_interfaces()
-    shard_dir = REFERENCES / 'inventory'
-    shard_dir.mkdir(parents=True, exist_ok=True)
     index, shards = audit.render_inventory_shards(version, audit.scan_package(package))
-    files = audit._targets(REFERENCES, docs_dir, index, shards)
-    kept = {path.name for path in files if path.parent == shard_dir}
-    for name in sorted(audit._generated_shards(shard_dir) - kept):
-        (shard_dir / name).unlink()
-    for path, text in files.items():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(text.encode('utf-8'))
-    written.extend([REFERENCES / 'toolkit-public-inventory.md', docs_dir / audit.EXCLUSIONS_FILE])
+    written += audit.write(docs_dir, index, shards)
     return written
 
 
@@ -1624,31 +1605,20 @@ def _catalog_pages():
     return render.render_all()
 
 
-def _generated_shards():
-    inventory = REFERENCES / 'inventory'
-    if not inventory.is_dir():
-        return []
-    return sorted(f'inventory/{path.name}' for path in inventory.glob('*.md') if path.name.startswith(CATALOG_SHARDS))
-
-
 def catalog_stale():
-    """Names of generated interface pages that differ from the catalogs, are missing, or are left over."""
+    """Names of generated interface pages that differ from the catalogs or are missing."""
     pages = _catalog_pages()
     stale = []
     for name, text in pages.items():
         path = REFERENCES / name
         if not path.is_file() or path.read_bytes().decode('utf-8').replace('\r\n', '\n') != text:
             stale.append(name)
-    stale += [name for name in _generated_shards() if name not in pages]
     return stale
 
 
 def write_catalog():
-    """Write the generated interface pages (LF) and drop shards the catalogs no longer produce."""
+    """Write the generated interface pages (LF)."""
     pages = _catalog_pages()
-    for name in _generated_shards():
-        if name not in pages:
-            (REFERENCES / name).unlink()
     for name, text in pages.items():
         path = REFERENCES / name
         path.parent.mkdir(parents=True, exist_ok=True)

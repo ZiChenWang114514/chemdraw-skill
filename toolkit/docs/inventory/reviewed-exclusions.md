@@ -1,6 +1,6 @@
 # Reviewed Exclusions Public Symbols
 
-> Generated from cdxml-toolkit 0.8.0. Curated guidance: [reviewed-exclusions.md](reviewed-exclusions.md).
+> Generated from cdxml-toolkit 0.8.0. Curated guidance: [reviewed-exclusions.md](../reviewed-exclusions.md).
 
 ## `acs_builder`
 

@@ -8,6 +8,6 @@ The reader comparison below records the stereochemistry of every component. Sour
 
 ## Stereochemistry review
 
-[Reader comparison](stereochemistry-check.json) covers the 18 components with connectivity-matched atom indices. Twelve compounds — 105–109 and 115–121 — contain opposing assignments between RDKit and direct ChemScript output. The [stereo repair procedure](../../references/stereo-reconstruction.md) describes how to bring such components to agreement. Other differences are specified versus unspecified centers. Atom indices refer to the recorded RDKit readback, not paper atom numbering.
+[Reader comparison](stereochemistry-check.json) covers the 18 components with connectivity-matched atom indices. Twelve compounds — 105–109 and 115–121 — contain opposing assignments between RDKit and direct ChemScript output. The [stereo repair procedure](../../references/figure-validation.md#stereo-disagreement-and-native-save-hydrogen-loss) describes how to bring such components to agreement. Other differences are specified versus unspecified centers. Atom indices refer to the recorded RDKit readback, not paper atom numbering.
 
 Upgrading RDKit (2026.03.3 to 2026.03.6) does not change compound 120. Do not flip wedges to make readers agree: first establish the source configuration, then validate both the resulting chemistry and native rendering.
