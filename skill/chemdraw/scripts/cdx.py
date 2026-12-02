@@ -1027,6 +1027,18 @@ def _inspect_cdxml(cdxml_path, objects=False, display_source=None):
                     else scheme_inner
                 scheme_summary = {k: scheme_payload[k] for k in ('topology', 'steps', 'narrative', 'content_type')
                                   if k in scheme_payload}
+                species = scheme_payload.get('species')
+                if isinstance(species, dict):
+                    species = {sid: s for sid, s in species.items() if isinstance(s, dict)}
+                    # What each id in the steps stands for: a compound number, else a name or formula.
+                    scheme_summary['species'] = {sid: s.get('label') or s.get('name') or s.get('formula')
+                                                 for sid, s in species.items()}
+                    numbered = {str(s.get('cdxml_element_id')): s['label'] for s in species.values()
+                                if s.get('element_type') == 'fragment' and s.get('label')}
+                    inner['structures'] = [
+                        {**st, 'label': numbered[str(st.get('fragment_id'))]}
+                        if isinstance(st, dict) and st.get('label') is None and str(st.get('fragment_id')) in numbered
+                        else st for st in inner.get('structures') or []]
                 if scheme_summary:
                     inner['scheme'] = scheme_summary
                     changed = True
@@ -1127,6 +1139,31 @@ def _report_molecules(ns):
     return records
 
 
+REPORT_FIELDS = ('label', 'smiles', 'formula', 'mw', 'exact_mass', 'charge', 'logp', 'tpsa', 'error')
+REPORT_MORE = ('--full prints every property (InChI, QED, Lipinski, Veber, isotope pattern); '
+               '--output FILE.md, .csv or .json saves the table')
+
+
+def _short_report(result):
+    """The property sheet as the few numbers a question usually wants, or None when it has no rows."""
+    inner = _unwrap_worker(result)
+    rows = inner.get('results') if isinstance(inner, dict) else None
+    if not isinstance(rows, list) or not rows or not _summary('molecule_report', result)['ok']:
+        return None
+    molecules = []
+    for row in rows:
+        item = {key: row[key] for key in REPORT_FIELDS if row.get(key) is not None}
+        adducts = {a['name']: a.get('mz') for a in row.get('adducts') or [] if isinstance(a, dict) and a.get('name')}
+        if adducts:
+            item['adducts'] = adducts
+        molecules.append(item)
+    out = {'ok': True, 'tool': 'molecule_report', 'molecules': molecules}
+    if inner.get('warnings'):
+        out['warnings'] = inner['warnings']
+    out['more'] = REPORT_MORE
+    return out
+
+
 def cmd_report(ns):
     """Zero-JSON chemistry reports: properties, HRMS, reaction balance, atom mapping."""
     balance = getattr(ns, 'balance', None)
@@ -1208,7 +1245,12 @@ def cmd_report(ns):
     kwargs = {'molecules': molecules}
     if out_file:
         kwargs['output_path'] = out_file
-    return _emit('molecule_report', _worker('molecule_report', kwargs), ns.out, full=full, summary_only=summary_only)
+    result = _worker('molecule_report', kwargs)
+    short = None if (full or summary_only or ns.out or out_file) else _short_report(result)
+    if short is not None:
+        print(json.dumps(short, ensure_ascii=False, indent=2))
+        return 0
+    return _emit('molecule_report', result, ns.out, full=full, summary_only=summary_only)
 
 
 def cmd_styles(ns):
@@ -2073,7 +2115,7 @@ def build_parser():
     s.add_argument('--args', help='keyword arguments in a JSON file (or - for stdin)')
     s.add_argument('-a', '--arg', action='append', metavar='KEY=VALUE',
                    help='pass a tool argument directly without JSON quoting (repeatable)')
-    s.add_argument('--out', help='new evidence file for the full result')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
     _add_output_mode_flags(s)
     s.add_argument('--accel', choices=['auto', 'on', 'off'],
                    help='warm resident engine workers: auto (default; batches and multi-step searches), on, off')
@@ -2135,19 +2177,19 @@ def build_parser():
     s.add_argument('--render', action='store_true', help='also render a native PNG')
     s.add_argument('--style', metavar='STYLE', help='measurement preset or house style '
                                                    '(overrides the brief; see cdx.py styles)')
-    s.add_argument('--out', help='new evidence file for the full report')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full report')
     _add_output_mode_flags(s)
     s.set_defaults(fn=cmd_draw)
     s = sub.add_parser('resolve', help='resolve one or more chemical names, abbreviations, formulas or CAS numbers')
     s.add_argument('queries', nargs='+', metavar='QUERY')
     s.add_argument('--offline', action='store_true', help='disable PubChem network lookup')
-    s.add_argument('--out', help='new evidence file for the full result')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
     _add_output_mode_flags(s)
     s.set_defaults(fn=cmd_resolve)
     s = sub.add_parser('inspect', help='inspect structures, objects or peaks in a CDXML, CDX, MOL/SDF/SMI, Office or LCMS/NMR file')
     s.add_argument('path', metavar='FILE')
     s.add_argument('--objects', action='store_true', help='for .cdxml/.cdx: list raw CDXML objects instead of exporting structures')
-    s.add_argument('--out', help='new evidence file for the full result')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
     s.add_argument('--keep', metavar='DIR',
                    help='for Office files: a new folder that keeps each embedded object as CDXML')
     _add_output_mode_flags(s)
@@ -2171,7 +2213,7 @@ def build_parser():
     s.add_argument('--classify', action='store_true', help='with --map: identify matching reaction template class')
     s.add_argument('--compare', action='store_true', help='with --map: compare all installed mapping methods')
     s.add_argument('--output', metavar='FILE', help='write report file (.json, .csv, .md, .txt, .smi or .svg)')
-    s.add_argument('--out', help='new evidence file for the full JSON envelope')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full JSON envelope')
     _add_output_mode_flags(s)
     s.set_defaults(fn=cmd_report)
     s = sub.add_parser('styles', help='list the measurement presets (ChemDraw stock style sheets) and the '
@@ -2188,7 +2230,7 @@ def build_parser():
     s.add_argument('--hand-drawn', action='store_true')
     s.add_argument('--preflight', action='store_true', help='no upload; print size/sha256/origin only')
     s.add_argument('--timeout', type=int, default=120)
-    s.add_argument('--out', help='new JSON file for the raw recognition result')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new JSON file for the raw recognition result')
     s.set_defaults(fn=cmd_decimer)
     s = sub.add_parser('ocsr', help='recognize one structure image with several engines and compare them: '
                                     'cdx.py ocsr image.png --engines molscribe,molnextr,molvec|all (predictions, '
@@ -2199,7 +2241,7 @@ def build_parser():
     s.add_argument('--preflight', action='store_true', help='no upload; the remote engine only reports what it would send')
     s.add_argument('--no-upload', action='store_true', help='never use a remote engine')
     s.add_argument('--timeout', type=int, default=600)
-    s.add_argument('--out', help='new evidence file for the full result')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
     s.add_argument('--accel', choices=['auto', 'on', 'off'],
                    help='warm resident engine workers: auto (default; batches and multi-step searches), on, off')
     s.set_defaults(fn=cmd_ocsr)
@@ -2219,7 +2261,7 @@ def build_parser():
     s.add_argument('--args', help='further tool arguments in a JSON file (or - for stdin)')
     s.add_argument('-a', '--arg', action='append', metavar='KEY=VALUE',
                    help='pass an extra tool argument as KEY=VALUE (repeatable)')
-    s.add_argument('--out', help='new evidence file for the full result')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
     s.add_argument('--accel', choices=['auto', 'on', 'off'],
                    help='warm resident engine workers: auto (default; batches and multi-step searches), on, off')
     s.set_defaults(fn=cmd_predict)
@@ -2254,7 +2296,7 @@ def build_parser():
     s.add_argument('--no-render', action='store_true', help='compile: skip native PNG rendering')
     s.add_argument('--count', type=int, default=5, help='enumerate: number of concrete SMILES members (1..200)')
     s.add_argument('--seed', type=int, default=0, help='enumerate: random seed')
-    s.add_argument('--out', help='validate/compile/enumerate/detect: new JSON evidence file')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='validate/compile/enumerate/detect: new JSON evidence file')
     s.set_defaults(fn=cmd_markush)
     s = sub.add_parser('doctor', help='runtime, extras, signatures, installation and capability report')
     s.add_argument('--paths', action='store_true', help='also print log, lock and temp locations')
@@ -2294,7 +2336,7 @@ def build_parser():
     s.add_argument('--rep', default='ball-and-stick', help='initial 3D representation (ball-and-stick, spacefill, licorice, wire)')
     s.add_argument('--output', metavar='FILE', help='optional destination .html file')
     s.add_argument('--no-browser', action='store_true', help='write HTML viewer without opening a browser window')
-    s.add_argument('--out', help='new evidence file for the full JSON envelope')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full JSON envelope')
     s.set_defaults(fn=cmd_molstar)
     s = sub.add_parser('studio', help='open, inline-fragment export, or live-serve the interactive 2D ChemDraw studio')
     s.add_argument('template', nargs='?', default='aspirin', help='template slug (aspirin, suzuki_coupling, chair, newman, catalytic_cycle, ...)')
@@ -2307,7 +2349,7 @@ def build_parser():
     s.add_argument('--port', type=int, default=0, help='with --serve: loopback port (0 picks a free port)')
     s.add_argument('--sync-dir', metavar='DIR', help='with --serve: folder where studio-live.cdxml is saved')
     s.add_argument('--no-browser', action='store_true', help='write HTML studio without opening a browser window')
-    s.add_argument('--out', help='new evidence file for the full JSON envelope')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full JSON envelope')
     s.set_defaults(fn=cmd_studio)
     s = sub.add_parser('sync')  # maintainer: rewrite every generated file and runtime.json from toolkit/
     s.add_argument('--check', action='store_true', help='report stale generated files and exit 1 instead of writing')

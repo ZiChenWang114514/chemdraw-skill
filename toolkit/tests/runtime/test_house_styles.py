@@ -137,7 +137,8 @@ def test_bold_labels_and_yield_under_the_product_label(tmp_path, monkeypatch):
     assert style["house"] == "_example" and style["preset"] == "nature"
     assert "compound_label_face=bold" in style["applied"]
     assert "yield_placement=under_product_label" in style["applied"]
-    assert any(s.startswith("new_bond_color: not specified") for s in style["skipped"])
+    silent = [s for s in style["skipped"] if s.startswith("not specified by the card: ")]
+    assert len(silent) == 1 and "new_bond_color" in silent[0]
     assert report["readback"]["status"] == "matched"
 
 

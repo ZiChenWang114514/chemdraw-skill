@@ -262,10 +262,10 @@ def test_draw_figure_with_ring_fills_atom_halos_and_ts_bracket(tmp_path, monkeyp
     assert report["ok"] is True
     assert report["lint"]["issues"] == []
     assert report["readback"]["status"] == "matched"
-    # PhBr + KOH -> PhOH leaves KBr undrawn, so the balance (and checks_passed) fails.
+    # PhBr + KOH -> PhOH leaves KBr undrawn: the balance fails, the drawing checks do not.
     assert report["steps"][0]["balanced"] is False
     assert report["steps"][0]["arrow_reagents_counted"] == ["KOH"]
-    assert report["checks_passed"] is False
+    assert report["balanced"] is False and report["checks_passed"] is True
 
     root = ET.parse(out_path).getroot()
     page = root.find("page")

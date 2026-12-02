@@ -102,7 +102,7 @@ Write the keyword arguments to a JSON file and run:
 
 <!-- example: commands -->
 ```bash
-cdx.py call compose_chemical_figure --args arguments.json --out new-result.json
+cdx.py call compose_chemical_figure --args arguments.json --evidence new-result.json
 ```
 
 The same applies to `rdkit_workbench` and `compare_figure_images`. Native rendering goes through `cdx.py render` or `render_cdxml_files`, which use the locked native worker.

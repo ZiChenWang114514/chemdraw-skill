@@ -266,7 +266,8 @@ structure. Pd(PPh3)4, Pd(dppf)Cl2, ferrocene, Grubbs II and Wilkinson's catalyst
 (by name or structure) are drawn as connected complexes, with donor bonds and eta-5
 ring attachments. Each step is checked for atom balance, counting reagents above the
 arrow that are species ids or resolvable names (a missing by-product is named, not
-drawn; an unbalanced step fails checks_passed), the layout is measured
+drawn, and the report's balanced is false; checks_passed is about the drawing and does
+not depend on it), the layout is measured
 for overlaps, tiny text and width, and one automatic re-layout is tried if that
 fails; the report says what changed and what still fails. The saved file is read back
 and its structures compared with the brief. render=True also renders a PNG with

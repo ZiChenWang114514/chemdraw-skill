@@ -467,9 +467,9 @@ def apply_house_conventions(cdxml: Any, brief: Mapping, grounded: list[dict],
     if house.convention("conditions_split") == "reagents_above_solvent_below":
         skipped.append("conditions_split: the brief's above/below lines are kept as given")
 
-    for key in CONVENTION_KEYS:
-        if house.conventions.get(key) is None:
-            skipped.append(f"{key}: not specified by the card")
+    unspecified = [key for key in CONVENTION_KEYS if house.conventions.get(key) is None]
+    if unspecified:  # one line: the card is silent on these, so nothing about them needs attention
+        skipped.append(f"not specified by the card: {', '.join(unspecified)}")
     text = '<?xml version="1.0" encoding="UTF-8" ?>\n' + ET.tostring(root, encoding="unicode")
     wrapped = renderer._ValidatedCDXML(text)
     wrapped.chemistry_validation = getattr(cdxml, "chemistry_validation", None)

@@ -23,7 +23,7 @@ cdx.py report aspirin --hrms               # properties, --hrms, --balance, --ma
 cdx.py call TOOL -a query=aspirin          # any tool (-a k=v or --args args.json)
 ```
 
-Use `cdx.py tools` / `cdx.py sig TOOL` for signatures, `cdx.py render a.cdxml` for PNGs, and `cdx.py build spec.json out.cdxml --render` for ACS 1996 specs. `-a key=value` avoids shell quoting; `--args args.json` handles nested dicts (`--out file.json` saves long output). Helper scripts: `cdx.py py <skill>/scripts/NAME.py`. Setup: [agent integration](references/agent-integration.md).
+Use `cdx.py tools` / `cdx.py sig TOOL` for signatures, `cdx.py render a.cdxml` for PNGs, and `cdx.py build spec.json out.cdxml --render` for ACS 1996 specs. `-a key=value` avoids shell quoting; `--args args.json` handles nested dicts (`--evidence file.json` saves long output). Helper scripts: `cdx.py py <skill>/scripts/NAME.py`. Setup: [agent integration](references/agent-integration.md).
 
 ## Core Rules
 
