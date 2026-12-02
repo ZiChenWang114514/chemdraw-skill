@@ -18,7 +18,7 @@ Write `regions.json` in original-image pixels (top-left inclusive, bottom-right 
 <!-- example: commands -->
 ```bash
 cdx.py py <skill>/scripts/image_review_workspace.py prepare source.png regions.json work/crops --scale 4
-cdx.py decimer work/crops/A.png --out work/A-decimer.json
+cdx.py decimer work/crops/A.png --evidence work/A-decimer.json
 ```
 
 Look at each crop: terminal labels (OMe, CN, …) and stereobonds must be complete. Exclusion boxes may remove nearby arrows or labels, never chemistry. One image per call; run independent crops in turn. Never draw an invalid prediction — change the crop or scale instead.

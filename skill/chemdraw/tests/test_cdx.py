@@ -1477,3 +1477,50 @@ def test_report_hrms_applies_the_adduct_to_every_structure_and_one_found_value_t
 def test_a_name_given_where_a_smiles_could_be_prints_no_rdkit_error(capfd):
     assert cdx._rdkit_mol('not a smiles') is None and cdx._rdkit_mol('CCO') is not None
     assert 'SMILES Parse Error' not in capfd.readouterr().err
+
+
+def test_inspect_puts_compound_numbers_on_the_structures_and_names_the_scheme_ids(tmp_path, capsys):
+    scheme = tmp_path / 's.cdxml'
+    scheme.write_text('<CDXML><page><fragment id="10"/><fragment id="20"/><arrow ArrowType="FullHead"/></page></CDXML>',
+                      encoding='utf-8')
+
+    def worker(tool, kwargs, args=()):
+        if tool == 'export_structures':
+            return {'ok': True, 'result': {'ok': True, 'structures': [
+                {'index': 1, 'label': None, 'fragment_id': '10', 'smiles': 'CCO'},
+                {'index': 2, 'label': None, 'fragment_id': '20', 'smiles': 'CC=O'}]}}
+        Path(kwargs['output_path']).write_text(json.dumps({'topology': 'linear', 'steps': [], 'species': {
+            'species_0': {'cdxml_element_id': '10', 'element_type': 'fragment', 'label': '1'},
+            'species_1': {'cdxml_element_id': '15', 'element_type': 'text', 'name': 'PCC'},
+            'species_2': {'cdxml_element_id': '20', 'element_type': 'fragment', 'formula': 'C2H4O'}}}), encoding='utf-8')
+        return {'ok': True, 'result': {'ok': True}}
+
+    with mock.patch.object(cdx, '_worker', side_effect=worker):
+        assert cdx.main(['inspect', str(scheme)]) == 0
+    result = json.loads(capsys.readouterr().out)['result']
+    assert [s['label'] for s in result['structures']] == ['1', None]
+    assert result['scheme']['species'] == {'species_0': '1', 'species_1': 'PCC', 'species_2': 'C2H4O'}
+
+
+def test_report_prints_the_short_sheet_and_full_prints_everything(capsys):
+    row = {'label': 'ethanol', 'smiles': 'CCO', 'formula': 'C2H6O', 'mw': 46.069, 'exact_mass': 46.04186,
+           'inchi': 'InChI=1S/C2H6O', 'qed': 0.4, 'lipinski': {'violations': 0},
+           'adducts': [{'name': '[M+H]+', 'mz': 47.04914, 'mode': 'positive'}]}
+    reply = {'ok': True, 'result': {'ok': True, 'results': [row], 'markdown': '| table |', 'warnings': []}}
+    with mock.patch.object(cdx, '_worker', return_value=reply):
+        assert cdx.main(['report', 'CCO']) == 0
+        short = json.loads(capsys.readouterr().out)
+        assert cdx.main(['report', 'CCO', '--full']) == 0
+        everything = json.loads(capsys.readouterr().out)
+    assert short['molecules'] == [{'label': 'ethanol', 'smiles': 'CCO', 'formula': 'C2H6O', 'mw': 46.069,
+                                   'exact_mass': 46.04186, 'adducts': {'[M+H]+': 47.04914}}]
+    assert '--full' in short['more'] and 'markdown' not in short
+    assert everything['result']['results'][0]['qed'] == 0.4
+
+
+def test_evidence_is_the_name_of_the_json_file_flag_and_out_still_works(tmp_path):
+    for flag in ('--evidence', '--out'):
+        target = tmp_path / f'{flag.strip("-")}.json'
+        with mock.patch.object(cdx, '_worker', return_value={'ok': True, 'result': {'ok': True}}):
+            assert cdx.main(['call', 'resolve_name', '-a', 'query=x', flag, str(target)]) == 0
+        assert json.loads(target.read_text(encoding='utf-8'))['ok'] is True

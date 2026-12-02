@@ -240,4 +240,4 @@ def test_scope_compound_numbers_are_bold_and_conditions_have_subscripts(tmp_path
     labels = {str(entry["label"]) for entry in brief["species"] if entry.get("label")}
     assert labels and all(face & 1 for text, face in runs if text in labels)
     assert ("2", 32) in runs and ("3", 32) in runs
-    assert "".join(text for text, _ in runs if text).count("K2CO3 (2 equiv), CH2Cl2, 80 C") == 1
+    assert "".join(text for text, _ in runs if text).count("K2CO3 (2 equiv), CH2Cl2, 80 °C") == 1

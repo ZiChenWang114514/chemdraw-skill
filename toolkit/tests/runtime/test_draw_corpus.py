@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
+from cdxml_toolkit.mcp_runtime import figure_draw
 from cdxml_toolkit.mcp_runtime.figure_draw import draw_figure
 
 CORPUS = os.path.join(os.path.dirname(__file__), "draw_corpus")
@@ -61,8 +62,10 @@ def test_each_brief_reports_what_the_corpus_expects(case, tmp_path):
         assert list(tmp_path.iterdir()) == []
         return
 
-    # An unbalanced step (an undrawn by-product) fails checks_passed; nothing else may.
-    assert report["checks_passed"] is all(s["balanced"] is not False for s in report.get("steps", []))
+    # An unbalanced step (an undrawn by-product) is reported apart from the drawing checks.
+    assert report["checks_passed"] is True
+    if "steps" in report:
+        assert report["balanced"] is figure_draw.balance_verdict(report["steps"])
     assert report["readback"]["status"] == "matched"
     assert report["lint"]["issues"] == []
     assert report["native"]["status"] == "not_run"

@@ -58,13 +58,14 @@ Read the report before you answer:
 | --- | --- |
 | `species[].source` | `user` for a SMILES you were given, otherwise the table that resolved the name |
 | `steps[].balanced`, `missing` | atom and charge balance of each step; a missing by-product (for example acetic acid) is named, not drawn |
+| `balanced` | `true` when every step balances, `false` when one does not, `null` when one could not be checked |
 | `layout` | `linear`, `sequential`, `convergent`, `divergent` or `catalytic-cycle`: how the steps were arranged |
 | `lint` | overlaps, text under 6 pt, drawing wider than `max_width`; `lint.relayout` appears when a failed check triggered the one automatic re-layout, with what changed and the original problems |
 | `readback` | the saved file's structures compared with the brief (`matched` or `mismatch`) |
 | `native` | `rendered` with `png_path`, or `not_run` with the reason; `not_run` means unrendered draft |
 | `notes`, `warnings` | steps without conditions, unused species, balance and layout problems that remain |
 
-`ok` means a file was written; `checks_passed` means the layout and readback checks both passed. Open the PNG and look at it even then. The output is never written over an existing file: without an output path a fresh name is made in the temp folder.
+`ok` means a file was written; `checks_passed` means the layout and readback checks both passed, so it is about the drawing. `balanced` is about the chemistry and does not change `checks_passed`: a cross-coupling or condensation drawn without its by-product is a correct drawing with `balanced: false`, and the warning names what is missing (`BBrH2O2`, `H2O`). That is normal. Look at the structures again only when the missing formula is not a plausible by-product. Open the PNG and look at it even then. The output is never written over an existing file: without an output path a fresh name is made in the temp folder.
 
 ### Other kinds of figure
 
@@ -120,6 +121,19 @@ When a scheme or figure requires top-journal visual highlights, transition state
 A route stays on one row unless told otherwise. Set `@max_row_width 504` (points, the width of a two-column journal page) and the renderer picks the largest number of steps per row that fits; an explicit `@steps_per_row` always wins. In YAML the keys are `max_row_width` and `steps_per_row`.
 
 Condition lines are tidied on every path: `80 C` becomes `80 °C`, `RT` and `room temperature` become `rt`, `12 hrs` becomes `12 h`, formula digits become subscripts and prefixes such as `n-` and `tert-` are italic. Text that is already correct is left alone.
+
+## Change one group in a scheme that exists
+
+Redraw from the brief; do not edit atoms in the file. Three calls:
+
+<!-- example: commands -->
+```text
+cdx.py inspect old.cdxml                       # each structure's SMILES and compound number
+cdx.py call modify_molecule -a 'mol_json={"smiles":"COc1ccc(-c2ccccc2)cc1"}' -a operation=smarts -a 'smarts=[c:1]O[CH3]>>[c:1][OH]'
+cdx.py draw brief.json new.cdxml --render      # the old brief with that species' smiles replaced by output_smiles
+```
+
+`modify_molecule` returns `output_smiles` and a diff (`delta_formula: -CH2`); check the diff says what you meant. A value of `-a` that starts with `{` or `[` is read as JSON. Without the old brief, write one from what `inspect` printed: the structures with their labels, and the conditions in `scheme.steps`. The compound number and the yield belong to the old compound; ask whether they still hold. `chemdraw_object` edits single atoms and bonds in place, but it takes one new file per operation and you look up the ids yourself, so use it for objects (arrows, text, colours), not for chemistry.
 
 ## Checks
 

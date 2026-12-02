@@ -17,6 +17,7 @@ from typing import Any
 from rdkit import Chem
 
 from ..chemistry_semantics import document_inventory, semantic_key
+from ..text_formatting import normalize_condition_text
 from . import artifact_safety
 from . import figure_house
 from .figure_draw import (
@@ -146,7 +147,7 @@ def _write_inputs(work: Path, brief: dict, grounded: list[dict], fields: list[di
         "fields": [{"column": columns[f["key"]], "label": f["label"], **({"unit": f["unit"]} if f["unit"] else {})}
                    for f in fields],
         "title": brief.get("title") or "Substrate scope",
-        "conditions": brief.get("conditions") or "",
+        "conditions": normalize_condition_text(brief.get("conditions") or ""),
         "footnotes": brief.get("footnotes") or [],
         "style": style,
         "native_render": render,

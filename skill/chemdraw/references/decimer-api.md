@@ -112,7 +112,7 @@ The skill client normalizes output to:
 
 <!-- example: commands -->
 ```bash
-cdx.py decimer crop.png --out crop-decimer.json          # upload and recognize (default endpoint)
+cdx.py decimer crop.png --evidence crop-decimer.json          # upload and recognize (default endpoint)
 cdx.py decimer sketch.png --hand-drawn
 cdx.py decimer crop.png --preflight                      # no upload: size, format, sha256, origin
 ```

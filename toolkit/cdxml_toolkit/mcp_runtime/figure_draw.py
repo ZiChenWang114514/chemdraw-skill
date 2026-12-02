@@ -279,7 +279,7 @@ def _balance_step(substrates: list[dict], products: list[dict], reagents: list[t
 def _check_balance(brief: dict, smiles: dict[str, str]) -> tuple[list[dict], list[str]]:
     """Atom balance of every step; reagents above the arrow that have structures are counted.
 
-    This is the one balance verdict: the step reports and ``checks_passed`` both read it.
+    This is the one balance verdict: the step reports and the report's ``balanced`` read it.
     """
     reports: list[dict] = []
     warnings: list[str] = []
@@ -305,10 +305,19 @@ def _check_balance(brief: dict, smiles: dict[str, str]) -> tuple[list[dict], lis
                 name = f" ({missing['name']})" if missing["name"] else ""
                 what = f": the {missing['side']} lack {missing['formula']}{name}"
             warnings.append(
-                f"Step {number} does not balance as drawn{what}. Check the structures against "
-                "the source before treating it as a by-product; nothing was added to the drawing."
+                f"Step {number} does not balance as drawn{what}. A by-product left out of a scheme "
+                "is normal; if that is not the explanation, check the structures against the source. "
+                "Nothing was added to the drawing."
             )
     return reports, warnings
+
+
+def balance_verdict(steps: list[dict]) -> bool | None:
+    """True when every step balances, False when one does not, None when one could not be checked."""
+    verdicts = [step["balanced"] for step in steps]
+    if False in verdicts:
+        return False
+    return None if None in verdicts else True
 
 
 def _scheme(brief: dict, grounded: list[dict], max_width: float | None, gap_scale: float,
@@ -960,7 +969,8 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     (by name or structure) are drawn as connected complexes, with donor bonds and eta-5
     ring attachments. Each step is checked for atom balance, counting reagents above the
     arrow that are species ids or resolvable names (a missing by-product is named, not
-    drawn; an unbalanced step fails checks_passed), the layout is measured
+    drawn, and the report's balanced is false; checks_passed is about the drawing and does
+    not depend on it), the layout is measured
     for overlaps, tiny text and width, and one automatic re-layout is tried if that
     fails; the report says what changed and what still fails. The saved file is read back
     and its structures compared with the brief. render=True also renders a PNG with
@@ -1101,10 +1111,10 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         "lint": {"issues": issues, "relayout": relayout, "max_width": max_width},
         "readback": readback,
         "native": native,
+        "balanced": balance_verdict(balance),
         "checks_passed": (not issues and readback["status"] == "matched"
                           and readback["fragment_roundtrip"] == "preserved"
-                          and not readback["metal_connectivity"]
-                          and all(step["balanced"] is not False for step in balance)),
+                          and not readback["metal_connectivity"]),
         "notes": notes,
         "warnings": warnings,
     }
