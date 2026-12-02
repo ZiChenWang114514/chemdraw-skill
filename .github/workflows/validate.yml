@@ -6,7 +6,8 @@ on:
     branches: [main]
   pull_request:
     # A change to the website alone runs site.yml instead; a merge runs this file again.
-    # Lightweight on purpose: one job per platform that matters.
+    # Lightweight on purpose: one job per platform that matters. Every job runs a stage of
+    # scripts/ci_local.py, the script contributors run before pushing.
     paths-ignore:
       - "site/**"
       - "assets/readme/gallery/**"
@@ -23,17 +24,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  portable-validation:
+  skill-tests:
+    name: Repository and Skill checks
     runs-on: windows-latest
-    timeout-minutes: 10
-    env:
-      PYTHONDONTWRITEBYTECODE: "1"
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Full history: the runtime baseline test checks that the commit pinned in
-          # skill/chemdraw/runtime.json holds the bundled toolkit.
+          # Full history: the pin check needs the commit recorded in skill/chemdraw/runtime.json.
           fetch-depth: 0
 
       - name: Set up Python
@@ -43,19 +42,8 @@ jobs:
           cache: pip
           cache-dependency-path: toolkit/pyproject.toml
 
-      - name: Validate repository distribution
-        run: python scripts/validate_distribution.py
-
-      - name: Validate prerequisite checker
-        shell: pwsh
-        run: |
-          $python = (Get-Command python).Source
-          ./scripts/check_prerequisites.ps1 -Python $python -Capabilities core -Json -SkipPythonPackages
-
-      - name: Validate installer proposals
-        run: |
-          python scripts/install.py
-          python scripts/install.py --agent claude agents gemini copilot cursor opencode --runtime
+      - name: Run the portable and skill stages
+        run: python scripts/ci_local.py portable skill --setup
 
   toolkit-tests:
     name: Toolkit on ${{ matrix.os }}, Python ${{ matrix.python-version }}
@@ -70,9 +58,6 @@ jobs:
             python-version: "3.13"
           - os: ubuntu-latest
             python-version: "3.12"
-    defaults:
-      run:
-        working-directory: toolkit
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -84,65 +69,11 @@ jobs:
           cache: pip
           cache-dependency-path: toolkit/pyproject.toml
 
-      - name: Install the toolkit with its portable extras
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[dev,windows,office,analysis,image,scientific]"
-
-      - name: Verify package metadata
-        run: python -c "import cdxml_toolkit, importlib.metadata as m; assert m.version('cdxml-toolkit-community') == cdxml_toolkit.__version__"
-
-      - name: Verify generated MCP reference
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          python -m cdxml_toolkit.mcp_runtime.generate_reference --markdown docs/mcp-tools.md --json docs/mcp-schema.json
-          git diff --exit-code -- docs/mcp-tools.md docs/mcp-schema.json
-
-      - name: Run portable toolkit tests
-        run: python -m pytest -m "not network" -q
-
-  full-portable-tests:
-    strategy:
-      fail-fast: false
-      matrix:
-        # One combination per change.
-        os: [windows-latest]
-        mcp-version: ["2.0.0"]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    env:
-      PYTHONDONTWRITEBYTECODE: "1"
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: toolkit/pyproject.toml
-
-      - name: Install pinned MCP version
-        run: python -m pip install "mcp==${{ matrix.mcp-version }}"
-
-      - name: Install the bundled toolkit runtime with its test tools
-        run: python skill/chemdraw/scripts/install_runtime.py --extras office publication scientific dev
-
-      - name: Run complete portable Skill tests
-        run: python -m pytest skill/chemdraw/tests -q
-
-      - name: Check the installed runtime with the doctor
-        run: python skill/chemdraw/scripts/cdx.py doctor
-
-      - name: Check public numbers and the evaluation scorer against the runtime
-        # The portable job skips these two files because they need RDKit and the toolkit.
-        run: python -m pytest tests/test_public_numbers.py tests/test_evals.py -q
-
-      - name: Exercise the command-line entry point
-        run: |
-          python skill/chemdraw/scripts/cdx.py tools --detail summary
-          python skill/chemdraw/scripts/cdx.py build skill/chemdraw/assets/acs1996/example.json example.cdxml
+      - name: Run the toolkit stage
+        run: python scripts/ci_local.py toolkit --setup
 
   toolkit-package:
     uses: ./.github/workflows/build.yml
+    with:
+      # The installed-wheel smoke test runs for merges and releases, not for every pull-request commit.
+      smoke: ${{ github.event_name != 'pull_request' }}

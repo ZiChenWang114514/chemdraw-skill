@@ -33,7 +33,7 @@ class ToolCountTests(unittest.TestCase):
         from cdxml_toolkit.engines import table
 
         text = (REFERENCES / "engines.md").read_text(encoding="utf-8")
-        self.assertEqual(text, table.render(text), "run `cdx.py regen-signatures` to rewrite the engines tables")
+        self.assertEqual(text, table.render(text), "run `cdx.py sync` to rewrite the engines tables")
 
     def test_prose_tool_counts_are_real_profile_sizes(self):
         from cdxml_toolkit.mcp_runtime import tool_registry
@@ -67,7 +67,7 @@ class CommandReferenceTests(unittest.TestCase):
     def test_hidden_maintainer_commands_are_named_in_operations(self):
         source = (SKILL_ROOT / "scripts" / "cdx.py").read_text(encoding="utf-8")
         hidden = set(SUBCOMMAND.findall(source)) - set(LISTED_SUBCOMMAND.findall(source))
-        self.assertEqual(hidden, {"regen-signatures", "regen-catalog", "chemscript-info"})
+        self.assertEqual(hidden, {"sync", "chemscript-info"})
         operations = (REFERENCES / "operations.md").read_text(encoding="utf-8")
         self.assertEqual([name for name in hidden if f"cdx.py {name}" not in operations], [])
 

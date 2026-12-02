@@ -77,7 +77,7 @@ The Skill catalogues what ChemDraw 22.2 exposes on Windows and states, for every
 | CDXML elements | 50 | 37 | 0 | 13 |
 | Menu commands | 159 | 1 | 0 | 158 |
 
-Ask the catalog with `chemdraw_inventory(layer, query, tier)`, or open the generated pages under `skill/chemdraw/references` (`interface-chemscript.md`, `interface-com.md`, `interface-cdxml-model.md`, `interface-menu.md`, `recipes-chemdraw.md`). The pages are rebuilt with `python <skill>/scripts/cdx.py regen-catalog`.
+Ask the catalog with `chemdraw_inventory(layer, query, tier)`, or open the generated pages under `skill/chemdraw/references` (`interface-chemscript.md`, `interface-com.md`, `interface-cdxml-model.md`, `interface-menu.md`, `recipes-chemdraw.md`). The pages are rebuilt with `python <skill>/scripts/cdx.py sync`.
 
 What this does not claim: the numbers were checked on ChemDraw 22.2.0 for Windows only. macOS answers the ChemScript operations and a subset of the SDK, other ChemDraw versions may differ, binary CDX files are converted through ChemDraw rather than edited directly, and menu commands (for example NMR prediction) are not opened as tools because ChemDraw runs them only from a visible window; the one exception is Analyze Stoichiometry, which `stoichiometry_grid` runs in a private ChemDraw window shown briefly. `chemdraw_com_call` refuses printing, the clipboard, menu objects and preference changes, and writes a file only when file access is allowed explicitly.
 
@@ -88,11 +88,9 @@ The command line covers every tool, so no server is required. Clients that prefe
 ## Development validation
 
 ```powershell
-python scripts/validate_distribution.py                           # repository checks and installer tests
-python skill/chemdraw/scripts/cdx.py py -m pip install pytest
-python skill/chemdraw/scripts/cdx.py py -m pytest skill/chemdraw/tests -q
-python skill/chemdraw/scripts/cdx.py regen-signatures             # after a toolkit change (syncs signatures, schema, inventories & runtime.json; --check verifies)
-cd toolkit; python -m pytest -m "not network" -q                 # toolkit tests (runtime Python)
+python skill/chemdraw/scripts/cdx.py sync       # after a toolkit change: generated files and runtime.json (--check verifies)
+python scripts/ci_local.py                      # every check a pull request runs (portable, skill, toolkit)
+python scripts/ci_local.py skill                # one stage only
 ```
 
 Validate final structure readback separately from visual comparison. Read only the relevant [workflow](../skill/chemdraw/references/workflow-router.md); exact interfaces live in the [generated signatures](../skill/chemdraw/references/mcp-signatures.md). Keep chemistry, source files and credentials out of logs and public repositories. Repository content is licensed for noncommercial use under [PolyForm Strict 1.0.0 and CC BY-NC-ND 4.0](../LICENSE) (upstream toolkit code retains [MIT](../toolkit/LICENSE)); dependencies and desktop software retain their own terms.

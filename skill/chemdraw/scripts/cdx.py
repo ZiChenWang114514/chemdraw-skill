@@ -1367,6 +1367,28 @@ def runtime_fingerprint():
     return _check_installation().toolkit_fingerprint(Path(cdxml_toolkit.__file__).resolve().parent)
 
 
+TOOLKIT_SOURCE = ('toolkit/cdxml_toolkit', 'toolkit/pyproject.toml')
+
+
+def toolkit_commit(repo):
+    """The commit an installed copy builds the toolkit from: the last one that changed it.
+
+    None when that cannot be told: uncommitted toolkit changes, a shallow clone, or no git.
+    """
+    def git(*args):
+        try:
+            done = subprocess.run(['git', *args], cwd=repo, capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        return done.stdout.strip() if done.returncode == 0 else None
+
+    if git('rev-parse', '--is-shallow-repository') != 'false':
+        return None
+    if git('status', '--porcelain', '--', *TOOLKIT_SOURCE) != '':
+        return None
+    return git('log', '-1', '--format=%H', '--', *TOOLKIT_SOURCE) or None
+
+
 def runtime_hint():
     return ('The runtime was built from another toolkit revision than this Skill documents, so tools may be '
             'missing or behave differently. Rebuild it: ' + ' | '.join(install_help()[:2]))
@@ -1409,7 +1431,8 @@ def signatures_stale():
 
         repo = package.parent.parent
         docs_dir = package.parent / 'docs'
-        if _baseline().get('toolkit_fingerprint') != expected_fingerprint():
+        commit = toolkit_commit(repo)
+        if _baseline().get('toolkit_fingerprint') != expected_fingerprint() or                 (commit and _baseline().get('commit') != commit):
             stale.append('runtime.json')
         md_path = docs_dir / 'mcp-tools.md'
         expected_md = generate_reference.render_markdown().replace('\r\n', '\n')
@@ -1441,6 +1464,7 @@ def write_checkout_artifacts(package):
     written = []
     baseline = _baseline()
     baseline['toolkit_fingerprint'] = expected_fingerprint()
+    baseline['commit'] = toolkit_commit(package.parent.parent) or baseline.get('commit')
     BASELINE.write_bytes((json.dumps(baseline, indent=2) + '\n').encode('utf-8'))
     written.append(BASELINE)
 
@@ -1465,20 +1489,27 @@ def write_checkout_artifacts(package):
     return written
 
 
-def cmd_regen_signatures(ns):
-    # Regenerating from a stale runtime would roll the committed reference back to its tool set.
+def cmd_sync(ns):
+    """Bring every generated file and runtime.json in step with toolkit/, or report which are not."""
+    # Generating from a stale runtime would roll the committed files back to its tool set.
     if runtime_fingerprint() != expected_fingerprint():
-        raise SystemExit('cdx.py: refusing to regenerate signatures. ' + runtime_hint())
-    if getattr(ns, 'check', False):
-        stale = signatures_stale()
-        print(json.dumps({'signatures_current': not stale, 'stale': stale}, indent=2))
+        raise SystemExit('cdx.py: refusing to sync generated files. ' + runtime_hint())
+    package = checkout_toolkit()
+    if ns.check:
+        stale = signatures_stale() + catalog_stale()
+        print(json.dumps({'current': not stale, 'stale': stale}, indent=2))
         return 1 if stale else 0
     write_signatures()
-    print(SIGNATURES)
-    package = checkout_toolkit()
-    if package:  # keep runtime.json, toolkit docs, and inventory shards in step with toolkit/
-        for path in write_checkout_artifacts(package):
-            print(path)
+    written = [SIGNATURES, ENGINES_REFERENCE] + [REFERENCES / name for name in write_catalog()]
+    pinned = True
+    if package:  # toolkit docs, inventory shards and runtime.json exist only in a checkout
+        written += write_checkout_artifacts(package)
+        pinned = toolkit_commit(package.parent.parent) is not None
+    for path in written:
+        print(path)
+    if not pinned:
+        print('cdx.py: runtime.json keeps its old commit: commit the toolkit change (in a full clone), '
+              'then run `cdx.py sync` again and commit the result.', file=sys.stderr)
     return 0
 
 
@@ -1542,19 +1573,6 @@ def cmd_catalog(ns):
         return 0
     print(json.dumps(found, indent=2, ensure_ascii=False))
     return 1
-
-
-def cmd_regen_catalog(ns):
-    # Same guard as regen-signatures: a stale runtime would write pages for another toolkit revision.
-    if runtime_fingerprint() != expected_fingerprint():
-        raise SystemExit('cdx.py: refusing to regenerate the interface catalog. ' + runtime_hint())
-    if ns.check:
-        stale = catalog_stale()
-        print(json.dumps({'catalog_current': not stale, 'stale': stale}, indent=2))
-        return 1 if stale else 0
-    for name in write_catalog():
-        print(REFERENCES / name)
-    return 0
 
 
 def _probe_healthy(ns, layers, inner, caps):
@@ -2251,16 +2269,13 @@ def main(argv=None):
     s.add_argument('--no-browser', action='store_true', help='write HTML studio without opening a browser window')
     s.add_argument('--out', help='new evidence file for the full JSON envelope')
     s.set_defaults(fn=cmd_studio)
-    s = sub.add_parser('regen-signatures')  # maintainer: sync toolkit-derived references, inventories and runtime.json
+    s = sub.add_parser('sync')  # maintainer: rewrite every generated file and runtime.json from toolkit/
     s.add_argument('--check', action='store_true', help='report stale generated files and exit 1 instead of writing')
-    s.set_defaults(fn=cmd_regen_signatures)
+    s.set_defaults(fn=cmd_sync)
     s = sub.add_parser('catalog', help="one ChemDraw type's members: catalog com IChemDrawDocument")
     s.add_argument('layer', help='chemscript, com or cdxml')
     s.add_argument('name', help='a type or element name, or part of one')
     s.set_defaults(fn=cmd_catalog)
-    s = sub.add_parser('regen-catalog')  # maintainer: rewrite the generated interface pages; --check only reports
-    s.add_argument('--check', action='store_true', help='report stale pages and exit 1 instead of writing')
-    s.set_defaults(fn=cmd_regen_catalog)
     ns = p.parse_args(argv)
     _refuse_existing_out(ns)
     try:

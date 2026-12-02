@@ -8,7 +8,7 @@ Treat `skill/chemdraw/` as the deployable agent Skill and the source of truth fo
 
 - Keep `SKILL.md` concise and route detail to one-level references.
 - Preserve the progressive path: metadata -> core rules/router -> workflow/domain guide -> generated signatures -> inventory shards.
-- Keep exact tool signatures generated in `references/mcp-signatures.md` (`cdx.py regen-signatures`); do not duplicate handwritten signatures elsewhere.
+- Keep exact tool signatures generated in `references/mcp-signatures.md` (`cdx.py sync`); do not duplicate handwritten signatures elsewhere.
 - Keep `scripts/cdx.py` the single entry point: new workflows get a subcommand or run through `cdx.py call` / `cdx.py py`, never a guessed interpreter path. Its bootstrap section must stay standard-library only.
 - Keep the Skill client-neutral: no client-specific adapters, branding or configuration writers inside `skill/chemdraw/`. Agent names appear only where users choose an install target (`scripts/install.py`, `references/agent-integration.md`, README and guide).
 - Keep `scripts/install.py` and the `cdx.py` bootstrap standard-library only and portable across Windows, macOS and Linux. New agent presets go into `AGENTS` in `install.py` and the table in `agent-integration.md`.
@@ -23,17 +23,22 @@ Treat `skill/chemdraw/` as the deployable agent Skill and the source of truth fo
 - Use deterministic parsers/APIs instead of ad hoc text rewriting.
 - Keep machine-specific paths, credentials, user data, generated caches, and proprietary test artifacts out of Git.
 - The ChemDraw interface pages (`interface-chemscript.md`, `interface-com.md`, `interface-cdxml-model.md`, `interface-menu.md`, `recipes-chemdraw.md` and their shards) are generated from `toolkit/cdxml_toolkit/catalog/data`; rebuild a catalog with `python -m cdxml_toolkit.catalog <layer>` on a machine with ChemDraw, edit tiers only in `classification.json` or by running a recipe, and never hand-edit the pages.
-- Regenerate generated references after changing registry signatures or catalog data:
+- After changing anything under `toolkit/`, commit it, rebuild the runtime (`python scripts/install.py --runtime-only --apply`), then regenerate every generated file and pin `runtime.json` with one command and commit the result (`toolkit/docs/maintenance.md`):
 
 ```powershell
-python .\skill\chemdraw\scripts\cdx.py regen-signatures
-python .\skill\chemdraw\scripts\cdx.py py .\skill\chemdraw\scripts\audit_toolkit_interfaces.py --output-dir .\skill\chemdraw\references --docs-dir .\toolkit\docs
-python .\skill\chemdraw\scripts\cdx.py regen-catalog
+python .\skill\chemdraw\scripts\cdx.py sync
 ```
 
 ## Verification
 
-Run portable validation for every change:
+Before pushing, run the checks a pull request runs. CI calls the same script, one stage per job:
+
+```powershell
+python .\scripts\ci_local.py            # portable, skill and toolkit stages
+python .\scripts\ci_local.py portable   # repository checks only; needs no runtime
+```
+
+The stages use the toolkit runtime `cdx.py` selects. That runtime has more installed than a CI runner (ChemDraw, engines, extras), so a test that passes only because of those still fails in CI. The individual commands follow.
 
 ```powershell
 python .\scripts\validate_distribution.py

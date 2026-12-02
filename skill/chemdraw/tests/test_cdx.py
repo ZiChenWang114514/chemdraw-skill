@@ -491,12 +491,13 @@ def test_doctor_names_the_skill_release_and_where_its_runtime_comes_from(monkeyp
     assert list(report)[:2] == ['skill_version', 'toolkit']
 
 
-def test_regen_signatures_refuses_a_runtime_from_another_toolkit_revision(monkeypatch):
+def test_sync_refuses_a_runtime_from_another_toolkit_revision(monkeypatch):
     # Regenerating from a stale runtime would roll the committed reference back.
     monkeypatch.setattr(cdx, 'runtime_fingerprint', lambda: 'f' * 64)
-    with mock.patch.object(cdx, 'write_signatures') as write, pytest.raises(SystemExit) as exc:
-        cdx.main(['regen-signatures'])
+    with mock.patch.object(cdx, 'write_signatures') as write, mock.patch.object(cdx, 'write_catalog') as pages,             pytest.raises(SystemExit) as exc:
+        cdx.main(['sync'])
     write.assert_not_called()
+    pages.assert_not_called()
     assert 'runtime' in str(exc.value)
 
 
@@ -905,12 +906,12 @@ def test_maintainer_commands_stay_callable_but_out_of_the_main_help(capsys):
     with pytest.raises(SystemExit):
         cdx.main(['--help'])
     listing = capsys.readouterr().out
-    for hidden in ('regen-signatures', 'regen-catalog', 'chemscript-info', 'SUPPRESS'):
+    for hidden in ('sync', 'chemscript-info', 'SUPPRESS'):
         assert hidden not in listing
     for shown in ('doctor', 'ocsr', 'decimer', 'predict', 'stop-daemons'):
         assert shown in listing
     with pytest.raises(SystemExit) as helped:
-        cdx.main(['regen-signatures', '--help'])
+        cdx.main(['sync', '--help'])
     assert helped.value.code == 0
 
 
@@ -1045,19 +1046,68 @@ def test_draw_number_and_properties_flags_and_arg_order(tmp_path, capsys):
     assert '--number' in _message(capsys, 'draw', str(brief), '--number')
 
 
-def test_regen_signatures_check_reports_clean_and_stale_states(monkeypatch, capsys):
+def test_sync_check_reports_clean_and_stale_states(monkeypatch, capsys):
     monkeypatch.setattr(cdx, 'expected_fingerprint', lambda: 'a' * 64)
     monkeypatch.setattr(cdx, 'runtime_fingerprint', lambda: 'a' * 64)
     monkeypatch.setattr(cdx, 'signatures_stale', lambda: [])
-    assert cdx.main(['regen-signatures', '--check']) == 0
-    assert json.loads(capsys.readouterr().out) == {'signatures_current': True, 'stale': []}
+    monkeypatch.setattr(cdx, 'catalog_stale', lambda: [])
+    assert cdx.main(['sync', '--check']) == 0
+    assert json.loads(capsys.readouterr().out) == {'current': True, 'stale': []}
 
     monkeypatch.setattr(cdx, 'signatures_stale', lambda: ['references/mcp-signatures.md'])
-    assert cdx.main(['regen-signatures', '--check']) == 1
+    monkeypatch.setattr(cdx, 'catalog_stale', lambda: ['interface-com.md'])
+    assert cdx.main(['sync', '--check']) == 1
     assert json.loads(capsys.readouterr().out) == {
-        'signatures_current': False,
-        'stale': ['references/mcp-signatures.md'],
+        'current': False,
+        'stale': ['references/mcp-signatures.md', 'interface-com.md'],
     }
+
+
+def _git(repo, *args):
+    done = subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid',
+                           '-c', 'commit.gpgsign=false', *args], cwd=repo, check=True, capture_output=True, text=True)
+    return done.stdout.strip()
+
+
+def test_toolkit_commit_is_the_last_commit_that_changed_the_toolkit(tmp_path):
+    package = tmp_path / 'toolkit' / 'cdxml_toolkit'
+    package.mkdir(parents=True)
+    (package / 'a.py').write_text('A = 1\n', encoding='utf-8')
+    (tmp_path / 'toolkit' / 'pyproject.toml').write_text('[project]\n', encoding='utf-8')
+    _git(tmp_path, 'init', '-q')
+    _git(tmp_path, 'add', '.')
+    _git(tmp_path, 'commit', '-q', '-m', 'toolkit')
+    head = _git(tmp_path, 'rev-parse', 'HEAD')
+    (tmp_path / 'README.md').write_text('later\n', encoding='utf-8')
+    _git(tmp_path, 'add', '.')
+    _git(tmp_path, 'commit', '-q', '-m', 'docs only')
+    assert cdx.toolkit_commit(tmp_path) == head
+
+    # An uncommitted toolkit change has no commit to pin yet.
+    (package / 'a.py').write_text('A = 2\n', encoding='utf-8')
+    assert cdx.toolkit_commit(tmp_path) is None
+
+
+def test_sync_pins_the_toolkit_commit_when_it_is_known(monkeypatch, tmp_path):
+    baseline = tmp_path / 'runtime.json'
+    baseline.write_text(json.dumps({'commit': 'a' * 40, 'toolkit_fingerprint': 'old'}), encoding='utf-8')
+    monkeypatch.setattr(cdx, 'BASELINE', baseline)
+    monkeypatch.setattr(cdx, 'REFERENCES', tmp_path)
+    monkeypatch.setattr(cdx, 'expected_fingerprint', lambda: 'new')
+    audit = mock.Mock()
+    audit.render_inventory_shards.return_value = ('', {})
+    audit._targets.return_value = {}
+    audit._generated_shards.return_value = set()
+    audit.EXCLUSIONS_FILE = 'reviewed-exclusions-inventory.md'
+    monkeypatch.setattr(cdx, '_audit_interfaces', lambda: audit)
+    package = cdx.checkout_toolkit()
+    with mock.patch('cdxml_toolkit.mcp_runtime.generate_reference.main'):
+        monkeypatch.setattr(cdx, 'toolkit_commit', lambda repo: 'b' * 40)
+        cdx.write_checkout_artifacts(package)
+        assert json.loads(baseline.read_text(encoding='utf-8')) == {'commit': 'b' * 40, 'toolkit_fingerprint': 'new'}
+        monkeypatch.setattr(cdx, 'toolkit_commit', lambda repo: None)
+        cdx.write_checkout_artifacts(package)
+        assert json.loads(baseline.read_text(encoding='utf-8'))['commit'] == 'b' * 40
 
 
 def test_call_arg_key_value_pairs_and_value_coercion(tmp_path):
