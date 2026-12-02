@@ -82,3 +82,11 @@ def test_every_data_file_in_the_package_is_declared_as_package_data() -> None:
         if not shipped:
             missing.append(relative.as_posix())
     assert missing == []
+    # The runtime fingerprint (skill/chemdraw/scripts/check_installation.py) must see every kind of file shipped.
+    checker = ROOT.parent / "skill" / "chemdraw" / "scripts" / "check_installation.py"
+    if not checker.is_file():
+        return  # the toolkit tested on its own, outside the Skill repository
+    checker = checker.read_text(encoding="utf-8")
+    hashed = set(re.search(r"TOOLKIT_FILES = \(([^)]*)\)", checker).group(1).replace("'", "").replace(" ", "").split(","))
+    shipped_kinds = {path.suffix for path in package_root.rglob("*") if path.is_file() and "__pycache__" not in path.parts}
+    assert shipped_kinds - {".pyc"} <= hashed
