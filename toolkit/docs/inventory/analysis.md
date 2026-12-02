@@ -183,7 +183,7 @@
 
 ## `analysis.shimadzu_daml`
 
-- **function**, line 321: `is_shimadzu_daml(path: str) -> bool` - True when *path* is a regular ``.daml`` file starting with a ``<DAML`` tag.
-- **function**, line 340: `parse_daml(path: str) -> LCMSReport` - Parse a Shimadzu LabSolutions ``.daml`` file into an ``LCMSReport``.
-- **function**, line 347: `parse_daml_text(text: str, filename: str = '<memory>') -> LCMSReport` - Parse the XML text of a Shimadzu ``.daml`` report into an ``LCMSReport``.
-- **function**, line 596: `report_datetime(report: LCMSReport) -> Optional[str]` - Acquisition timestamp of a Shimadzu .daml report as 'YYYY-MM-DD HH:MM:SS'.
+- **function**, line 303: `is_shimadzu_daml(path: str) -> bool` - True when *path* is a regular ``.daml`` file starting with a ``<DAML`` tag.
+- **function**, line 322: `parse_daml(path: str) -> LCMSReport` - Parse a Shimadzu LabSolutions ``.daml`` file into an ``LCMSReport``.
+- **function**, line 329: `parse_daml_text(text: str, filename: str = '<memory>') -> LCMSReport` - Parse the XML text of a Shimadzu ``.daml`` report into an ``LCMSReport``.
+- **function**, line 578: `report_datetime(report: LCMSReport) -> Optional[str]` - Acquisition timestamp of a Shimadzu .daml report as 'YYYY-MM-DD HH:MM:SS'.
