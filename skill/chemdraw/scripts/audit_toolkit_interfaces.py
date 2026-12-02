@@ -11,35 +11,37 @@ from pathlib import Path
 from typing import Any
 
 
-DOMAIN_REFERENCES = {
-    "scientific": "scientific-workflows.md",
-    "analysis": "toolkit-analysis-interfaces.md",
-    "chemdraw": "toolkit-office-chemdraw-interfaces.md",
-    "deterministic_pipeline": "toolkit-perception-image-interfaces.md",
-    "image": "toolkit-perception-image-interfaces.md",
-    "layout": "toolkit-render-layout-interfaces.md",
-    "markush": "markush.md",
-    "mcp_server": "toolkit-tools.md",
-    "naming": "toolkit-chemistry-resolution-interfaces.md",
-    "office": "toolkit-office-chemdraw-interfaces.md",
-    "perception": "toolkit-perception-image-interfaces.md",
-    "render": "toolkit-render-layout-interfaces.md",
-    "resolve": "toolkit-chemistry-resolution-interfaces.md",
-}
+# The inventory is written to toolkit/docs; this is the Skill's reference folder seen from there.
+SKILL_REFERENCES = "../../skill/chemdraw/references/"
+RENDER = ("render-layout", "existing-schemes.md")
+RESOLVE = ("chemistry-resolution", "molecules.md")
+IMAGE = ("perception-image", "image-visual-review.md")
+OFFICE = ("office-chemdraw", "office.md")
 
-# Symbols no domain guide covers are listed in the toolkit docs, not in the deployable Skill.
-EXCLUSIONS_REFERENCE = "toolkit-reviewed-exclusions.md"
-EXCLUSIONS_SHARD = "reviewed-exclusions.md"                  # its name among the rendered shards
-EXCLUSIONS_FILE = "reviewed-exclusions-inventory.md"          # where it is written, inside --docs-dir
-EXCLUSIONS_GUIDE = "toolkit/docs/reviewed-exclusions.md"
-
-ROOT_MODULE_REFERENCES = {
-    "cdxml_builder": "toolkit-render-layout-interfaces.md",
-    "cdxml_utils": "toolkit-render-layout-interfaces.md",
-    "coord_normalizer": "toolkit-render-layout-interfaces.md",
-    "rdkit_utils": "toolkit-chemistry-resolution-interfaces.md",
-    "text_formatting": "toolkit-render-layout-interfaces.md",
+# First module name -> (inventory shard, the Skill reference that says when to use the module).
+DOMAINS = {
+    "scientific": ("scientific-workflows", "scientific-workflows.md"),
+    "analysis": ("analysis", "lab-analysis.md"),
+    "chemdraw": OFFICE,
+    "deterministic_pipeline": IMAGE,
+    "image": IMAGE,
+    "layout": RENDER,
+    "markush": ("markush", "markush.md"),
+    "mcp_server": ("tools", "tool-decisions.md"),
+    "naming": RESOLVE,
+    "office": OFFICE,
+    "perception": IMAGE,
+    "render": RENDER,
+    "resolve": RESOLVE,
+    "cdxml_builder": RENDER,
+    "cdxml_utils": RENDER,
+    "coord_normalizer": RENDER,
+    "rdkit_utils": RESOLVE,
+    "text_formatting": RENDER,
 }
+# Symbols no Skill reference covers; toolkit/docs/reviewed-exclusions.md says why each group is left out.
+EXCLUSIONS = ("reviewed-exclusions", "reviewed-exclusions.md")
+INDEX = "public-inventory.md"
 
 
 def _annotation(node: ast.expr | None) -> str:
@@ -166,11 +168,18 @@ def scan_package(package_root: Path) -> list[dict[str, Any]]:
     return sorted(symbols, key=lambda item: (item["module"], item["qualified_name"].lower()))
 
 
+def _domain(module: str) -> tuple[str, str]:
+    return DOMAINS.get(module.split(".", 1)[0], EXCLUSIONS)
+
+
 def _reference_for_module(module: str) -> str:
-    first = module.split(".", 1)[0]
-    if first in DOMAIN_REFERENCES:
-        return DOMAIN_REFERENCES[first]
-    return ROOT_MODULE_REFERENCES.get(first, EXCLUSIONS_REFERENCE)
+    return _domain(module)[1]
+
+
+def _guide_link(reference: str, depth: int) -> str:
+    """A link to a curated guide from the index (depth 0) or from a shard (depth 1)."""
+    target = reference if reference == EXCLUSIONS[1] else SKILL_REFERENCES + reference
+    return f"[{reference}]({'../' * depth}{target})"
 
 
 def render_inventory(version: str, symbols: list[dict[str, Any]]) -> str:
@@ -195,19 +204,11 @@ def render_inventory(version: str, symbols: list[dict[str, Any]]) -> str:
         f"- Total listed symbols: {len(symbols)}",
         "- Private underscore-prefixed symbols and CLI `main` functions are omitted.",
         "",
-        "Start with [interface-catalog.md](interface-catalog.md). It classifies direct, supporting, internal, legacy, and unsafe surfaces. Load this generated file only for exhaustive symbol lookup.",
+        "Curated guidance names a page of the Skill's `references/` folder. Use this file only to look a symbol up.",
         "",
     ]
     for module in sorted(grouped):
-        reference = _reference_for_module(module)
-        lines.extend(
-            [
-                f"## `{module}`",
-                "",
-                f"Curated guidance: [{reference}]({reference})",
-                "",
-            ]
-        )
+        lines.extend([f"## `{module}`", "", f"Curated guidance: `{_reference_for_module(module)}`", ""])
         for symbol in grouped[module]:
             summary = symbol["summary"] or "No public docstring in the audited version."
             lines.append(
@@ -221,45 +222,36 @@ def render_inventory(version: str, symbols: list[dict[str, Any]]) -> str:
 def render_inventory_shards(
     version: str, symbols: list[dict[str, Any]]
 ) -> tuple[str, dict[str, str]]:
-    """Render a compact index plus domain shards for progressive lookup."""
-    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    """Render a compact index plus one shard per domain."""
+    grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for symbol in symbols:
-        grouped[_reference_for_module(symbol["module"])].append(symbol)
+        grouped[_domain(symbol["module"])].append(symbol)
     shards: dict[str, str] = {}
     index_lines = [
         f"# cdxml-toolkit {version} Public Inventory Index",
         "",
-        "> Generated by `scripts/audit_toolkit_interfaces.py`. Do not hand-edit.",
-        "> Load one shard or search by symbol. Do not load every shard for routine work.",
+        "> Generated by `scripts/audit_toolkit_interfaces.py` (`cdx.py sync`). Do not hand-edit.",
+        "> For maintainers: open one shard or search by symbol. The Skill does not ship these pages.",
         "",
         f"Total audited public symbols: **{len(symbols)}**.",
         "",
         "| Domain shard | Symbols | Curated guidance |",
         "| --- | ---: | --- |",
     ]
-    for reference in sorted(grouped):
-        slug = reference.removeprefix("toolkit-").removesuffix("-interfaces.md").removesuffix(".md")
+    for slug, reference in sorted(grouped):
         shard_name = f"{slug}.md"
-        domain_symbols = grouped[reference]
-        outside = reference == EXCLUSIONS_REFERENCE
-        if outside:
-            index_lines.append(
-                f"| `toolkit/docs/{EXCLUSIONS_FILE}` (repository only) | "
-                f"{len(domain_symbols)} | `{EXCLUSIONS_GUIDE}` |"
-            )
-        else:
-            index_lines.append(
-                f"| [inventory/{shard_name}](inventory/{shard_name}) | "
-                f"{len(domain_symbols)} | [{reference}]({reference}) |"
-            )
+        domain_symbols = grouped[slug, reference]
+        index_lines.append(
+            f"| [inventory/{shard_name}](inventory/{shard_name}) | "
+            f"{len(domain_symbols)} | {_guide_link(reference, 0)} |"
+        )
         by_module: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for symbol in domain_symbols:
             by_module[symbol["module"]].append(symbol)
         lines = [
             f"# {slug.replace('-', ' ').title()} Public Symbols",
             "",
-            f"> Generated from cdxml-toolkit {version}. Curated guidance: "
-            + (f"[{EXCLUSIONS_SHARD}]({EXCLUSIONS_SHARD})." if outside else f"[../{reference}](../{reference})."),
+            f"> Generated from cdxml-toolkit {version}. Curated guidance: {_guide_link(reference, 1)}.",
             "",
         ]
         for module in sorted(by_module):
@@ -281,47 +273,40 @@ def _default_package_root() -> Path:
     return Path(next(iter(spec.submodule_search_locations)))
 
 
-def _generated_shards(shard_dir: Path) -> set[str]:
-    """Shards this script wrote; the ChemDraw catalog pages share the folder."""
-    return {path.name for path in shard_dir.glob("*.md")
-            if path.read_text(encoding="utf-8").split("\n", 1)[0].endswith("Public Symbols")}
+def targets(output_dir: Path, index: str, shards: dict[str, str]) -> dict[Path, str]:
+    """Every file this script owns under the output folder (toolkit/docs): the index and its shards."""
+    return {output_dir / INDEX: index,
+            **{output_dir / "inventory" / name: text for name, text in shards.items()}}
 
 
-def _targets(output_dir: Path, docs_dir: Path | None, index: str, shards: dict[str, str]) -> dict[Path, str]:
-    """Every file this script owns: the index and shards in the Skill, the exclusions shard in the docs."""
-    files = {output_dir / "toolkit-public-inventory.md": index}
-    for name, text in shards.items():
-        if name == EXCLUSIONS_SHARD:
-            if docs_dir is not None:
-                files[docs_dir / EXCLUSIONS_FILE] = text
-        else:
-            files[output_dir / "inventory" / name] = text
-    return files
+def stale_shards(output_dir: Path, shards: dict[str, str]) -> list[Path]:
+    """Shards left in the inventory folder that the toolkit no longer produces."""
+    return sorted(path for path in (output_dir / "inventory").glob("*.md") if path.name not in shards)
 
 
-def _check(output_dir: Path, docs_dir: Path | None, index: str, shards: dict[str, str]) -> int:
-    expected = _targets(output_dir, docs_dir, index, shards)
-    drift = [str(path.relative_to(path.parent.parent)) for path, text in expected.items()
-             if not path.is_file() or path.read_text(encoding="utf-8") != text]
-    shard_dir = output_dir / "inventory"
-    kept = {path.name for path in expected if path.parent == shard_dir}
-    if shard_dir.is_dir():
-        drift += [f"inventory/{name} (stale)" for name in sorted(_generated_shards(shard_dir) - kept)]
-    for name in drift:
-        print(f"out of date: {name}")
-    if drift:
-        print("Regenerate with: python skill/chemdraw/scripts/cdx.py sync")
-    return 1 if drift else 0
+def drift(output_dir: Path, index: str, shards: dict[str, str]) -> list[Path]:
+    """Generated pages that are missing or differ from the toolkit, and shards that are left over."""
+    changed = [path for path, text in targets(output_dir, index, shards).items()
+               if not path.is_file() or path.read_bytes().decode("utf-8").replace("\r\n", "\n") != text]
+    return changed + stale_shards(output_dir, shards)
+
+
+def write(output_dir: Path, index: str, shards: dict[str, str]) -> list[Path]:
+    for path in stale_shards(output_dir, shards):
+        path.unlink()
+    files = targets(output_dir, index, shards)
+    for path, text in files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(text.encode("utf-8"))
+    return list(files)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package-root", type=Path, default=None)
-    parser.add_argument("--output", type=Path, default=None)
-    parser.add_argument("--output-dir", type=Path, default=None)
-    parser.add_argument("--docs-dir", type=Path, default=None,
-                        help="with --output-dir: where the shard of unclassified symbols goes (toolkit/docs); "
-                             "without it that shard is neither written nor checked")
+    parser.add_argument("--output", type=Path, default=None, help="write the whole inventory as one file")
+    parser.add_argument("--output-dir", type=Path, default=None,
+                        help=f"write {INDEX} and inventory/*.md here (toolkit/docs in the repository)")
     parser.add_argument("--version", default=None)
     parser.add_argument("--check", action="store_true",
                         help="with --output-dir: report generated pages that differ, write nothing, exit 1 on drift")
@@ -336,25 +321,17 @@ def main() -> int:
     if args.check and not args.output_dir:
         parser.error("--check needs --output-dir")
     symbols = scan_package(package_root)
-    if args.check:
-        docs_dir = args.docs_dir.resolve() if args.docs_dir else None
-        return _check(args.output_dir.resolve(), docs_dir, *render_inventory_shards(version, symbols))
     if args.output_dir:
         output_dir = args.output_dir.resolve()
-        shard_dir = output_dir / "inventory"
-        shard_dir.mkdir(parents=True, exist_ok=True)
         index, shards = render_inventory_shards(version, symbols)
-        docs_dir = args.docs_dir.resolve() if args.docs_dir else None
-        files = _targets(output_dir, docs_dir, index, shards)
-        kept = {path.name for path in files if path.parent == shard_dir}
-        for stale in shard_dir.glob("*.md"):
-            # Only shards this script wrote; the ChemDraw catalog pages share the folder.
-            if stale.name not in kept and stale.read_text(encoding="utf-8").split("\n", 1)[0].endswith("Public Symbols"):
-                stale.unlink()
-        for path, text in files.items():
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text, encoding="utf-8", newline="\n")
-        print(f"Wrote {len(files)} inventory files ({len(shards)} domain shards)")
+        if args.check:
+            changed = drift(output_dir, index, shards)
+            for path in changed:
+                print(f"out of date: {path.relative_to(output_dir).as_posix()}")
+            if changed:
+                print("Regenerate with: python skill/chemdraw/scripts/cdx.py sync")
+            return 1 if changed else 0
+        print(f"Wrote {len(write(output_dir, index, shards))} inventory files ({len(shards)} domain shards)")
     if args.output:
         inventory = render_inventory(version, symbols)
         args.output.parent.mkdir(parents=True, exist_ok=True)

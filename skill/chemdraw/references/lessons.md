@@ -39,4 +39,4 @@ Observed failures and the fix that worked. Read only the relevant row.
 | A bond drawn hugging a ring circle is lost | The detector reads it as part of the circle. Answer the review task with `missing_bonds` for the two marks. |
 | A short double bond between two labels reads as single | Check `bond_orders` in review; short pairs near text are easy to miss. |
 
-For perspective-bond disagreement and abbreviation hydrogen loss, see [stereo diagnosis](stereo-reconstruction.md). Workflows: [image reconstruction](image-visual-review.md), [figure manifest](publication-figures.md), [saved-file validation](figure-validation.md).
+For perspective-bond disagreement and abbreviation hydrogen loss, see [stereo diagnosis](figure-validation.md#stereo-disagreement-and-native-save-hydrogen-loss). Workflows: [image reconstruction](image-visual-review.md), [figure manifest](publication-figures.md), [saved-file validation](figure-validation.md).

@@ -1096,9 +1096,7 @@ def test_sync_pins_the_toolkit_commit_when_it_is_known(monkeypatch, tmp_path):
     monkeypatch.setattr(cdx, 'expected_fingerprint', lambda: 'new')
     audit = mock.Mock()
     audit.render_inventory_shards.return_value = ('', {})
-    audit._targets.return_value = {}
-    audit._generated_shards.return_value = set()
-    audit.EXCLUSIONS_FILE = 'reviewed-exclusions-inventory.md'
+    audit.write.return_value = []
     monkeypatch.setattr(cdx, '_audit_interfaces', lambda: audit)
     package = cdx.checkout_toolkit()
     with mock.patch('cdxml_toolkit.mcp_runtime.generate_reference.main'):

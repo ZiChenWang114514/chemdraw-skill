@@ -42,7 +42,7 @@ def test_rendering_is_deterministic_and_marked_generated():
         assert "\r" not in text and text.endswith("\n"), name
 
 
-HANDWRITTEN = {"operations.md", "toolkit-tools.md", "mcp-signatures.md", "interface-catalog.md", "workflow-router.md"}
+HANDWRITTEN = {"operations.md", "tool-decisions.md", "mcp-signatures.md", "interface-catalog.md"}
 
 
 def test_every_link_between_generated_pages_resolves():

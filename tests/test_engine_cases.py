@@ -1,4 +1,4 @@
-"""The engine cases in the READMEs: every file they show exists, stays small and carries no personal path,
+"""The engine cases in the guides (docs/guide.md and its Chinese twin): every file they show exists, stays small and carries no personal path,
 and the table of engines agrees with the registry."""
 
 from __future__ import annotations
@@ -12,28 +12,28 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "assets" / "readme" / "engines"
-READMES = {"en": ROOT / "README.md", "zh": ROOT / "README.zh-cn.md"}
+GUIDES = {"en": ROOT / "docs" / "guide.md", "zh": ROOT / "docs" / "guide.zh-cn.md"}
 SECTION = {"en": "## Prediction and analysis engines", "zh": "## \u9884\u6d4b\u4e0e\u5206\u6790\u5f15\u64ce"}
 NEXT_SECTION = {"en": "## Platform support", "zh": "## \u5e73\u53f0\u652f\u6301"}
 CASE_LIMIT = 1_000_000  # bytes per case folder (one folder per molecule for the NMR cases)
 
 
 def section(language: str) -> str:
-    text = READMES[language].read_text(encoding="utf-8")
+    text = GUIDES[language].read_text(encoding="utf-8")
     start = text.index(SECTION[language])
     return text[start:text.index(NEXT_SECTION[language], start)]
 
 
 class EngineCaseAssetTests(unittest.TestCase):
     def test_every_file_the_section_shows_exists(self) -> None:
-        for language in READMES:
+        for language in GUIDES:
             with self.subTest(language=language):
-                targets = re.findall(r'(?:src="|\]\()(assets/readme/engines/[^"#)\s]+)', section(language))
+                targets = re.findall(r'(?:src="|\]\()\.\./(assets/readme/engines/[^"#)\s]+)', section(language))
                 self.assertGreater(len(targets), 10)
                 self.assertEqual([t for t in targets if not (ROOT / t).exists()], [])
 
     def test_both_languages_show_the_same_files(self) -> None:
-        shown = {language: re.findall(r'(?:src="|\]\()(assets/readme/engines/[^"#)\s]+)', section(language)) for language in READMES}
+        shown = {language: re.findall(r'(?:src="|\]\()\.\./(assets/readme/engines/[^"#)\s]+)', section(language)) for language in GUIDES}
         self.assertEqual(shown["en"], shown["zh"])
 
     def test_each_case_folder_stays_small(self) -> None:
@@ -89,7 +89,7 @@ class EngineTableTests(unittest.TestCase):
         cls.engines, cls.disk_mb = ENGINES, staticmethod(disk_mb)
 
     def test_the_compact_table_lists_every_engine_with_its_registry_size(self) -> None:
-        for language in READMES:
+        for language in GUIDES:
             text = section(language)
             for name in self.engines:
                 with self.subTest(language=language, engine=name):

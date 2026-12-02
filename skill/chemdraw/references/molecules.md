@@ -1,0 +1,67 @@
+# Molecules: resolve, draw, modify, compare
+
+For one molecule or a small panel, name resolution, a structural change, or a comparison of two structures. Exact signatures: `cdx.py sig TOOL`.
+
+## Draw or modify a molecule
+
+For a quick checked single molecule or small multi-structure panel with any style preset, house style, abbreviations or highlights, you can run `cdx.py draw --name "aspirin" out.cdxml --render` or `cdx.py draw --smiles "CCO" out.cdxml --style acs_jacs --render` directly (`draw_figure` with `kind: "molecule"`). Use `cdx.py resolve QUERY...` when you only need verified SMILES/MW/formula first. For exam or lecture figures with abbreviated R-groups (C10H21), Chinese notes or compound codes, use [ACS 1996 drawings](acs1996-drawings.md) instead.
+
+When using explicit lower-level steps:
+
+1. Resolve a name with `resolve_name`, or accept user-supplied trusted SMILES.
+2. Verify identity, formula, molecular weight, and ambiguity.
+3. If no structural change is requested, do not call `modify_molecule(operation="analyze")` merely to authorize drawing; complex naming analysis may be expensive and is limited to 90 seconds.
+4. For actual changes, call `modify_molecule` and inspect the MCS diff. For an explicit R/S assignment, `rdkit_workbench(operation="set_stereo")` provides a connectivity-preserving CIP diff; inspect it before drawing.
+5. Call `draw_molecule` and require `metadata.chemistry_validation.status=preserved`. Compare source/roundtrip structure signatures and enhanced stereo groups, in addition to E/Z, isotopes and charges.
+6. Run `cdx.py render FILE.cdxml` (the `render_to_png` tool) for native compatibility and visual inspection. A successful PNG does not independently prove molecular identity.
+
+## Compare molecules or use ChemScript
+
+1. Use `compare_molecules` for one pair or `batch_compare_molecules` for up to 256 pairs. Exact identity comes from ChemScript InChI when available; inspect both chirality-aware and connectivity-only Tanimoto values.
+2. Use `inspect_chemscript_sdk` before any lower-level SDK work. Filter by type or member name; request a JSON output only for a complete audit.
+3. Use `execute_chemscript_sdk` with a declarative sequence of SDK operations. Keep file access and replacement disabled unless the task explicitly requires them.
+4. Native SWIG pointer/handle calls require a separate explicit option and run only in the isolated SDK process. Prefer the ordinary SDK classes for chemistry work.
+
+### ChemScript SDK coverage
+
+`inspect_chemscript_sdk` reflects the managed assembly selected by the local ChemScript configuration. The result distinguishes two measurements:
+
+- `catalog_percent`: every SDK-declared public type, constructor, method overload, property, field, and event has a record.
+- `execution_path_percent`: every ordinary public SDK member has a matching declarative operation.
+
+The current local ChemScript 22.0 assembly reports 85 public types and 3029 public members; these values are runtime evidence and may differ with another ChemDraw release. Do not hard-code them in callers. Generated SWIG pointer, `HandleRef`, and `IntPtr` members remain in the catalog as `interop_infrastructure`. Their explicit isolated-process option is for SDK auditing only and may terminate the worker if the caller supplies an invalid native address.
+
+`execute_chemscript_sdk` accepts only `construct`, `call_static`, `call`, `get`, `set`, `get_index`, `set_index`, `iterate`, `dispose`, and `release`. Results can be named with `as` and referenced later with `{"$ref": "name"}`. Typed arguments support enums, byte arrays, arrays, default values, and, when separately enabled, `IntPtr`/`HandleRef`. There is no Python expression evaluation.
+
+File readers/writers and `LoadFile`/`ReadFile`/`WriteFile` require `allow_file_io=true`. Existing file replacement additionally requires `allow_overwrite=true`. The runtime loads the configured assembly name dynamically, so APIs such as `LargestCommonSubstructure.Compute` do not depend on a version-specific `CambridgeSoft.ChemScript16` import.
+
+## Entry points
+
+- Resolve a molecule: tool `resolve_name`.
+- Modify a validated molecule: tool `modify_molecule`.
+- Draw grounded SMILES: tool `draw_molecule`.
+- Search collections: tool `search_compound`.
+- Compare molecular identity and similarity: tool `compare_molecules` or `batch_compare_molecules`.
+- Python CAS resolution: `resolve.cas_resolver` high-level resolvers.
+- Python naming support: curated reagent database and name decomposition modules.
+
+## Inputs and outputs
+
+Accept a user-provided trusted SMILES or a resolver result. Verify canonical identity, formula, molecular weight, and source before drawing. Molecular modification must include an MCS-based before/after diff. `draw_molecule` repairs missing RDKit wedge annotations, validates connectivity, Kekule bond orders, isotopes, charges, specified tetrahedral centers, and E/Z geometry, then returns the result in `metadata.chemistry_validation`.
+
+Comparison first resolves each representation or supported structure file through `ChemScriptBridge.get_info`. Exact identity uses ChemScript InChI when both values are present. RDKit calculates a chirality-aware fingerprint similarity and a connectivity-only value; a connectivity value of 1.0 with unequal identity is a prompt to inspect stereo, isotopes, charge, or tautomer state. Batch results omit the original representations and continue after a per-pair parsing failure.
+
+## Failure modes
+
+Names may be ambiguous, network resolvers may disagree, and abbreviations may be context dependent. Return alternatives and provenance rather than selecting silently. Reject direct string edits that bypass molecular graph validation. Treat `stereochemistry_not_preserved` and `structure_fidelity_mismatch` as hard failures; do not publish or render the rejected CDXML.
+
+## Python modules behind the tools
+
+- `rdkit_utils`: canonicalization, formula/MW, molecule validation, and graph helpers.
+- `naming.reagent_database`: known labels and display names.
+- `naming.name_decomposer`: R-group decomposition and aligned naming support.
+- `resolve.cas_resolver`: optional network-backed CAS/name lookups.
+
+## Do not use directly
+
+Do not construct chemistry from raw atom/bond JSON, invent SMILES from memory, or treat a generated systematic name as stronger evidence than the validated molecular graph and source record.
