@@ -110,7 +110,7 @@ def _write_output(content, output_path: Optional[str], prefix: str, ext: str) ->
 
     os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
     # An existing file is never replaced: the next free name (stem_2, stem_3, ...) is used.
-    from cdxml_toolkit.mcp_runtime.artifact_safety import _available_path
+    from cdxml_toolkit.runtime_support.artifact_safety import _available_path
     output_path = str(_available_path(Path(output_path)))
     if isinstance(content, str):
         with open(output_path, "x", encoding="utf-8") as f:

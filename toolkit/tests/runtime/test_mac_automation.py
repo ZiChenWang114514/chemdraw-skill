@@ -10,7 +10,7 @@ from unittest import mock
 from PIL import Image
 
 from cdxml_toolkit.chemdraw import mac_automation
-from cdxml_toolkit.mcp_runtime import native_io, native_renderer
+from cdxml_toolkit.runtime_support import native_io, native_renderer
 
 
 CDXML_WITH_WINDOWS_FONTS = (

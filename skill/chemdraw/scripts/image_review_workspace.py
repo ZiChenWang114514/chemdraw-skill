@@ -61,7 +61,7 @@ def _prepare(image_path,regions_path,output_dir,scale=1):
     return result
 
 def prepare(image_path,regions_path,output_dir,scale=1):
-    from cdxml_toolkit.mcp_runtime import artifact_safety as safety
+    from cdxml_toolkit.runtime_support import artifact_safety as safety
     target=Path(output_dir).resolve()
     if target.exists():raise FileExistsError(target)
     with safety.staging_directory(target) as stage:
@@ -74,7 +74,7 @@ def prepare(image_path,regions_path,output_dir,scale=1):
 
 
 def compare(left,right,output_path,height=500,*,native_receipt=None,mode='display',offset=(0,0),region=None):
-    from cdxml_toolkit.mcp_runtime import artifact_safety as safety
+    from cdxml_toolkit.runtime_support import artifact_safety as safety
     left,right,output_path=map(Path,(left,right,output_path))
     if not isinstance(height,int) or not 50<=height<=2000:raise ValueError('height must be 50..2000')
     if output_path.exists() or output_path.with_suffix('.json').exists():raise FileExistsError(output_path)

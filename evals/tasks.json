@@ -113,5 +113,52 @@
         ]
       ]
     }
+  },
+  {
+    "id": "draw-aspirin",
+    "kind": "drawing",
+    "prompt": "Draw aspirin as a single structure. Save it as an editable ChemDraw CDXML file in the current folder. Reply with one JSON object on the last line: {\"cdxml\": \"absolute path of the file\"}",
+    "reference": {
+      "structures": [
+        {
+          "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+          "resolves_from": "aspirin"
+        }
+      ]
+    }
+  },
+  {
+    "id": "draw-l-alanine",
+    "kind": "drawing",
+    "prompt": "Draw L-alanine with its stereocentre shown. Save it as an editable ChemDraw CDXML file in the current folder. Reply with one JSON object on the last line: {\"cdxml\": \"absolute path of the file\"}",
+    "reference": {
+      "structures": [
+        {
+          "smiles": "C[C@H](N)C(=O)O",
+          "resolves_from": "L-alanine"
+        }
+      ]
+    }
+  },
+  {
+    "id": "draw-suzuki-scheme",
+    "kind": "drawing",
+    "prompt": "Draw a reaction scheme: bromobenzene and phenylboronic acid give biphenyl. Draw exactly these three compounds as structures and write the conditions (Pd(PPh3)4, K2CO3, dioxane/water, 90 C) as text over the arrow. Save it as an editable ChemDraw CDXML file in the current folder. Reply with one JSON object on the last line: {\"cdxml\": \"absolute path of the file\"}",
+    "reference": {
+      "structures": [
+        {
+          "smiles": "Brc1ccccc1",
+          "resolves_from": "bromobenzene"
+        },
+        {
+          "smiles": "OB(O)c1ccccc1",
+          "resolves_from": "phenylboronic acid"
+        },
+        {
+          "smiles": "c1ccc(-c2ccccc2)cc1",
+          "resolves_from": "biphenyl"
+        }
+      ]
+    }
   }
 ]

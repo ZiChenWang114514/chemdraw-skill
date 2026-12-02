@@ -13,7 +13,7 @@ from typing import Any
 import webbrowser
 import xml.etree.ElementTree as ET
 
-from . import artifact_safety
+from ..runtime_support import artifact_safety
 
 MOLSTAR_RESOURCE_URI = "ui://cdxml-toolkit/molstar-viewer.html"
 # One exact Mol* build, checked by the browser against these hashes: a changed file is not run.

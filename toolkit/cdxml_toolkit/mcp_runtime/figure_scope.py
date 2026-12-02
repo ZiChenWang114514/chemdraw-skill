@@ -18,7 +18,7 @@ from rdkit import Chem
 
 from ..chemistry_semantics import document_inventory, semantic_key
 from ..text_formatting import normalize_condition_text
-from . import artifact_safety
+from ..runtime_support import artifact_safety
 from . import figure_brief, figure_house
 from .figure_draw import (
     _as_list, _failure, _ground, _render_png, brief_house, brief_style, style_report,

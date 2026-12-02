@@ -84,7 +84,7 @@ def extract_live(*, verified_on: Optional[str] = None) -> dict[str, Any]:
     import pythoncom
 
     from ..chemdraw import progid as chemdraw_progid
-    from ..mcp_runtime.resource_lock import native_resource_lock
+    from ..runtime_support.resource_lock import native_resource_lock
 
     with native_resource_lock("chemdraw_com", NATIVE_LOCK_SECONDS):
         pythoncom.CoInitialize()

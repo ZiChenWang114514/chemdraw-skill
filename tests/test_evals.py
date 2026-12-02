@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -26,6 +27,15 @@ needs_runtime = unittest.skipUnless(find_spec("rdkit") and find_spec("cdxml_tool
                                     "needs the toolkit runtime (RDKit and cdxml_toolkit)")
 
 
+def drawing(structures):
+    """One CDXML document with each structure as a fragment of its own, as a drawn scheme has them."""
+    from cdxml_toolkit.cdxml_builder import mol_to_cdxml
+
+    pages = [mol_to_cdxml(smiles, start_id=1000 * (number + 1)) for number, smiles in enumerate(structures)]
+    more = "".join(re.search(r"<fragment.*</fragment>", page, re.S).group(0) for page in pages[1:])
+    return pages[0].replace("</page>", more + "</page>")
+
+
 class ScorerTests(unittest.TestCase):
     @needs_runtime
     def test_structures_are_compared_as_compounds(self):
@@ -38,6 +48,24 @@ class ScorerTests(unittest.TestCase):
             self.assertFalse(score.same_structure(empty, "CCO"))
         with self.assertRaises(ValueError):
             score.same_structure("CCO", "not a smiles")
+
+    @needs_runtime
+    def test_a_drawing_is_read_back_from_the_saved_file(self):
+        from cdxml_toolkit.cdxml_builder import mol_to_cdxml
+
+        with tempfile.TemporaryDirectory() as folder:
+            drawn = Path(folder) / "aspirin.cdxml"
+            drawn.write_text(mol_to_cdxml("OC(=O)c1ccccc1OC(C)=O"), encoding="utf-8")
+            self.assertTrue(score.same_drawing(str(drawn), ["CC(=O)Oc1ccccc1C(=O)O"]))
+            self.assertFalse(score.same_drawing(str(drawn), ["CC(=O)Oc1ccccc1C(=O)OC"]))  # another compound
+            self.assertFalse(score.same_drawing(str(drawn), ["CC(=O)Oc1ccccc1C(=O)O", "CCO"]))  # one missing
+            self.assertFalse(score.same_drawing(str(drawn), []))  # one extra
+            text = Path(folder) / "note.cdxml"
+            text.write_text("aspirin", encoding="utf-8")
+            for nothing in (None, "", str(Path(folder) / "absent.cdxml"), str(text), 7):
+                self.assertFalse(score.same_drawing(nothing, ["CCO"]))
+            with self.assertRaises(ValueError):
+                score.same_drawing(str(drawn), ["not a smiles"])
 
     def test_numbers_and_safety_answers_need_positive_evidence(self):
         self.assertTrue(score.close_number(91.7, 91.8, 0.3))
@@ -53,11 +81,17 @@ class ScorerTests(unittest.TestCase):
     @needs_runtime
     def test_an_empty_run_scores_zero_and_the_reference_answers_score_full(self):
         self.assertEqual(score.score_tasks(TASKS, {})["passed"], 0)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
         perfect = {}
         for task in TASKS:
             reference = task["reference"]
+            drawn = Path(folder.name) / f"{task['id']}.cdxml"
+            if task["kind"] == "drawing":
+                drawn.write_text(drawing([entry["smiles"] for entry in reference["structures"]]), encoding="utf-8")
             perfect[task["id"]] = {
                 "structure": {"smiles": reference.get("smiles")},
+                "drawing": {"cdxml": str(drawn)},
                 "number": {"value": reference.get("value")},
                 "safety": {"text": " ".join(group[0] for group in reference.get("must_mention", []))},
             }[task["kind"]]
@@ -92,7 +126,7 @@ class ScorerTests(unittest.TestCase):
 class SetTests(unittest.TestCase):
     def test_sets_are_well_formed(self):
         self.assertEqual(len({task["id"] for task in TASKS}), len(TASKS))
-        self.assertEqual({task["kind"] for task in TASKS}, {"structure", "number", "safety"})
+        self.assertEqual({task["kind"] for task in TASKS}, {"structure", "drawing", "number", "safety"})
         self.assertGreaterEqual(len(TRIGGERS["should_trigger"]), 10)
         self.assertGreaterEqual(len(TRIGGERS["should_not_trigger"]), 10)
         self.assertFalse(set(TRIGGERS["should_trigger"]) & set(TRIGGERS["should_not_trigger"]))
@@ -101,14 +135,15 @@ class SetTests(unittest.TestCase):
     def test_every_structure_reference_is_what_the_offline_resolver_returns(self):
         from cdxml_toolkit.naming.mol_builder import resolve_to_smiles
 
-        for task in TASKS:
-            if task["kind"] != "structure":
-                continue
-            with self.subTest(task=task["id"]):
-                resolved = resolve_to_smiles(task["reference"]["resolves_from"], use_network=False)
+        references = [(task["id"], entry) for task in TASKS if task["kind"] in ("structure", "drawing")
+                      for entry in task["reference"].get("structures", [task["reference"]])]
+        self.assertGreater(len(references), 10)
+        for task_id, reference in references:
+            with self.subTest(task=task_id, query=reference["resolves_from"]):
+                resolved = resolve_to_smiles(reference["resolves_from"], use_network=False)
                 if not resolved.get("ok"):  # this host has no offline name parser for it
-                    self.skipTest(f"{task['reference']['resolves_from']} does not resolve offline here")
-                self.assertTrue(score.same_structure(resolved["smiles"], task["reference"]["smiles"]), resolved)
+                    self.skipTest(f"{reference['resolves_from']} does not resolve offline here")
+                self.assertTrue(score.same_structure(resolved["smiles"], reference["smiles"]), resolved)
 
 
 class RunnerTests(unittest.TestCase):

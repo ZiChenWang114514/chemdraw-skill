@@ -20,7 +20,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 import uuid
 import warnings
 
-from cdxml_toolkit.mcp_runtime import artifact_safety
+from cdxml_toolkit.runtime_support import artifact_safety
 from cdxml_toolkit.resolve.network_policy import OFFLINE_ENV, network_allowed
 
 

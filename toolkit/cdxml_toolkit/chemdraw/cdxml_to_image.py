@@ -35,7 +35,7 @@ def _com_session():
     The session turns TransparentPNGs off (solid white background), restores every
     setting it changed and quits ChemDraw only if it launched it.
     """
-    from cdxml_toolkit.mcp_runtime.native_renderer import NativeRenderSession
+    from cdxml_toolkit.runtime_support.native_renderer import NativeRenderSession
 
     return NativeRenderSession(timeout_seconds=120)
 

@@ -1,7 +1,7 @@
 """A CHEMDRAW_EXE that points nowhere must stop native rendering before ChemDraw is started."""
 import pytest
 
-from cdxml_toolkit.mcp_runtime import native_renderer
+from cdxml_toolkit.runtime_support import native_renderer
 
 
 def test_a_missing_chemdraw_exe_fails_before_any_automation_starts(monkeypatch, tmp_path):

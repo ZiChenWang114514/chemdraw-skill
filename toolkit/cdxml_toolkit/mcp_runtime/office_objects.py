@@ -17,8 +17,8 @@ import zipfile
 
 from cdxml_toolkit.office import safe_xml
 
-from . import native_io
-from . import native_renderer
+from ..runtime_support import native_io
+from ..runtime_support import native_renderer
 
 logger = logging.getLogger(__name__)
 _R_ID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"

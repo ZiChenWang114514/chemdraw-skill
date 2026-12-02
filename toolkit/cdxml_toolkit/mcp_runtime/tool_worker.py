@@ -15,7 +15,7 @@ import sys
 import traceback
 import uuid
 
-from .resource_lock import ResourceBusyError, native_resource_lock
+from ..runtime_support.resource_lock import ResourceBusyError, native_resource_lock
 
 
 DEFAULT_WORKER_INPUT_BYTES = 16 * 1024 * 1024

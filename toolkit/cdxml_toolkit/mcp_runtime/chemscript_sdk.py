@@ -10,7 +10,7 @@ import sys
 import tempfile
 from typing import Any, Optional
 
-from . import artifact_safety
+from ..runtime_support import artifact_safety
 from . import chemscript_sdk_runtime
 _RUNTIME = Path(__file__).with_name("chemscript_sdk_runtime.py")
 _RUNTIME_TIMEOUT_SECONDS = 180

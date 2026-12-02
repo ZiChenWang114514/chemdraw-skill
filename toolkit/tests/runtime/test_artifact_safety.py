@@ -8,7 +8,7 @@ import unittest
 from unittest import mock
 
 from cdxml_toolkit.office import ole_extractor
-from cdxml_toolkit.mcp_runtime import artifact_safety
+from cdxml_toolkit.runtime_support import artifact_safety
 from cdxml_toolkit.mcp_runtime import official_overrides
 MINIMAL_CDXML = "<CDXML><page id=\"1\"/></CDXML>\n"
 
@@ -69,7 +69,7 @@ class ArtifactSafetyTests(unittest.TestCase):
             Path(target).write_text("competitor", encoding="utf-8")
             raise FileExistsError(target)
 
-        with mock.patch("cdxml_toolkit.mcp_runtime.artifact_safety.os.link", side_effect=competing_link):
+        with mock.patch("cdxml_toolkit.runtime_support.artifact_safety.os.link", side_effect=competing_link):
             with self.assertRaisesRegex(ValueError, "overwrite"):
                 artifact_safety.publish_file(staged, destination)
 
@@ -91,7 +91,7 @@ class ArtifactSafetyTests(unittest.TestCase):
                 raise ValueError("Refusing to overwrite an existing file")
             return real_publish(source, destination)
 
-        with mock.patch("cdxml_toolkit.mcp_runtime.artifact_safety.publish_file", side_effect=publish):
+        with mock.patch("cdxml_toolkit.runtime_support.artifact_safety.publish_file", side_effect=publish):
             with self.assertRaisesRegex(ValueError, "overwrite"):
                 artifact_safety.publish_files(
                     [(first_stage, first), (second_stage, second)]

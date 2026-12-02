@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from cdxml_toolkit.markush.cdxml_writer import _label_node_x
-from cdxml_toolkit.mcp_runtime import artifact_safety
+from cdxml_toolkit.runtime_support import artifact_safety
 from cdxml_toolkit.mcp_runtime.markush_tools import (markush_compile, markush_detect, markush_enumerate,
                                                      markush_validate)
 from cdxml_toolkit.mcp_runtime.tool_registry import build_registry

@@ -21,7 +21,7 @@ from rdkit.Chem import Crippen
 
 from ..chemistry_semantics import read_fragments
 from ..reaction_calculator.engine import compute as compute_stoichiometry
-from . import artifact_safety
+from ..runtime_support import artifact_safety
 from .chemistry_compare import _bridge_factory
 from .figure_tools import _mol as _single_molecule
 

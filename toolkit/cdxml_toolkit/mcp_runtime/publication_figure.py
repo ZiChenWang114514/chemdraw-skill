@@ -8,7 +8,7 @@ import tempfile
 import time
 from xml.etree import ElementTree as ET
 
-from . import artifact_safety
+from ..runtime_support import artifact_safety
 from ..publication.data import load_records, local_path, sha256, write_json
 from ..publication.layout import create_pages, check_pages
 from ..publication.update import update_pages

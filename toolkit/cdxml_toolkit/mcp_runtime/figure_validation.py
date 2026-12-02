@@ -11,8 +11,8 @@ from rdkit import Chem
 from rdkit.Chem import rdMolDescriptors
 from ..chemistry_semantics import read_molecules, semantic_key
 from ..chemistry_diff import structural_diff
-from . import artifact_safety
-from .native_renderer import NativeRenderSession
+from ..runtime_support import artifact_safety
+from ..runtime_support.native_renderer import NativeRenderSession
 
 _shared_render_session = None
 
@@ -178,7 +178,7 @@ def validate_figures(input_paths, output_dir: str, native: bool = False,
 
 
 def _cross_reader(saved,stage):
-    from .resource_lock import native_resource_lock
+    from ..runtime_support.resource_lock import native_resource_lock
     root=ET.parse(saved).getroot();parents={c:p for p in root.iter() for c in p}
     fragments=[n for n in root.iter('fragment') if parents[n].tag!='n']
     results=[]

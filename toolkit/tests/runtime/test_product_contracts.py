@@ -6,7 +6,8 @@ import sys
 
 import pytest
 
-from cdxml_toolkit.mcp_runtime import mcp_server as server, runtime_discovery
+from cdxml_toolkit.mcp_runtime import mcp_server as server
+from cdxml_toolkit.runtime_support import runtime_discovery
 
 
 def interpret(value):

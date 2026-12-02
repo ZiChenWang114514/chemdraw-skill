@@ -7,6 +7,8 @@ Run inside the toolkit runtime (structures are compared with RDKit):
 
 ANSWERS maps a task id to the JSON object the agent replied with; DECISIONS maps each
 trigger prompt to true (the agent loaded the Skill) or false. A missing answer fails.
+A drawing task is answered with the path of the CDXML file the agent saved; the file is read
+back and its structures are compared with the references.
 The exit code is 1 when no task passes or when the trigger set is not fully answered.
 """
 
@@ -34,6 +36,28 @@ def same_structure(answer: object, reference: str) -> bool:
     return mine is not None and semantic_key(mine) == semantic_key(theirs)
 
 
+def same_drawing(answer: object, references: list[str]) -> bool:
+    """Whether a saved CDXML file draws exactly the reference compounds: none missing, none extra."""
+    from collections import Counter
+
+    from rdkit import Chem
+
+    from cdxml_toolkit.chemistry_semantics import document_inventory, semantic_key
+
+    wanted = Counter()
+    for reference in references:
+        mol = Chem.MolFromSmiles(reference)
+        if mol is None:
+            raise ValueError(f"reference SMILES does not parse: {reference}")
+        wanted[semantic_key(mol)] += 1
+    if not isinstance(answer, str) or not answer.strip() or not Path(answer).is_file():
+        return False
+    try:
+        return document_inventory(Path(answer)) == wanted
+    except Exception:  # not CDXML, no structures, or a structure the reader refuses: nothing was delivered
+        return False
+
+
 def close_number(answer: object, value: float, tolerance: float) -> bool:
     return isinstance(answer, (int, float)) and not isinstance(answer, bool) and abs(answer - value) <= tolerance
 
@@ -51,6 +75,8 @@ def score_task(task: dict, answer: object) -> bool:
     answer = answer if isinstance(answer, dict) else {}
     if task["kind"] == "structure":
         return same_structure(answer.get("smiles"), reference["smiles"])
+    if task["kind"] == "drawing":
+        return same_drawing(answer.get("cdxml"), [entry["smiles"] for entry in reference["structures"]])
     if task["kind"] == "number":
         return close_number(answer.get("value"), reference["value"], reference["tolerance"])
     if task["kind"] == "safety":

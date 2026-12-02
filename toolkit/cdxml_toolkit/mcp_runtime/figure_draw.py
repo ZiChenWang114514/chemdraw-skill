@@ -30,7 +30,8 @@ from ..render.schema import (
     ACS_LAYOUT_RULES, ArrowContent, LayoutRules, SchemeDescriptor, StepDescriptor, StructureRef,
 )
 from ..resolve.network_policy import network_allowed
-from . import artifact_safety, figure_lint, metal_templates, official_overrides
+from . import figure_lint, metal_templates, official_overrides
+from ..runtime_support import artifact_safety
 from .report_tools import check_reaction_balance
 from ..chemdraw.style_presets import (
     DEFAULT_STYLE_PRESET, STYLE_PRESETS, apply_style_preset, style_preset, style_preset_bond_length,

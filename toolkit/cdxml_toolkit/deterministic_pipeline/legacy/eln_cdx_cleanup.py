@@ -190,7 +190,7 @@ def _get_chemdraw():
     Returns (cdApp, launched_new); launched_new is False when ChemDraw was
     already running, and such an instance is never quit by the callers.
     """
-    from cdxml_toolkit.mcp_runtime import native_renderer
+    from cdxml_toolkit.runtime_support import native_renderer
     return native_renderer.acquire_application()
 
 

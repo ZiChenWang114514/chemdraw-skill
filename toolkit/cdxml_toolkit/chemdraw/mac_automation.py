@@ -34,7 +34,7 @@ import uuid
 from typing import Iterable, Optional
 from xml.etree import ElementTree
 
-from ..mcp_runtime.resource_lock import native_resource_lock
+from ..runtime_support.resource_lock import native_resource_lock
 
 
 BUNDLE_IDS = (
