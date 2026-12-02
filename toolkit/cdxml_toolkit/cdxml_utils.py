@@ -365,6 +365,15 @@ def arrow_endpoints(
 # CDXML IO
 # ---------------------------------------------------------------------------
 
+def get_text_content(t_elem: ET.Element) -> str:
+    """Extract concatenated text from all <s> children of a <t> element."""
+    parts = []
+    for s in t_elem.iter("s"):
+        if s.text:
+            parts.append(s.text)
+    return "".join(parts).strip()
+
+
 def parse_cdxml(path: str) -> ET.ElementTree:
     """Parse a CDXML file, returning an :class:`~xml.etree.ElementTree.ElementTree`."""
     return ET.parse(path)

@@ -34,7 +34,7 @@ dependencies = [
     "Pillow>=9.0",
     "pyyaml>=5.4",
     "mcp>=1.0,<3",
-    "tomlkit>=0.13",
+    "numpy>=1.24",
 ]
 
 [project.optional-dependencies]
@@ -42,7 +42,6 @@ publication = [
     "openpyxl>=3.1",
 ]
 scientific = [
-    "numpy>=1.24",
     "scipy>=1.10",
     "matplotlib>=3.7",
     "nmrglue>=0.10",
@@ -51,7 +50,7 @@ windows = [
     "pywin32>=300; platform_system == 'Windows'",
 ]
 office = [
-    "pywin32>=300; platform_system == 'Windows'",
+    "cdxml-toolkit-community[windows]",
     "python-pptx>=0.6",
     "python-docx>=0.8",
     "olefile>=0.46",
@@ -69,8 +68,7 @@ image = [
     "pytesseract>=0.3",
 ]
 decimer = [
-    "opencv-python>=4.5",
-    "pytesseract>=0.3",
+    "cdxml-toolkit-community[image]",
     "pymupdf>=1.20",
     "tensorflow>=2.16",
     "decimer>=2.6",
@@ -81,33 +79,12 @@ http = [
     "starlette>=0.37",
 ]
 opsin = [
+    "cdxml-toolkit-community[http]",
     "py2opsin>=1.0",
     "requests>=2.31",
-    "uvicorn>=0.30",
-    "starlette>=0.37",
 ]
 all = [
-    "openpyxl>=3.1",
-    "numpy>=1.24",
-    "scipy>=1.10",
-    "matplotlib>=3.7",
-    "nmrglue>=0.10",
-    "pywin32>=300; platform_system == 'Windows'",
-    "python-pptx>=0.6",
-    "python-docx>=0.8",
-    "olefile>=0.46",
-    "pythonnet>=3.0; platform_system == 'Windows'",
-    "py2opsin>=1.0; platform_system == 'Darwin'",
-    "pdfplumber>=0.7",
-    "pymupdf>=1.20",
-    "opencv-python>=4.5",
-    "pytesseract>=0.3",
-    "tensorflow>=2.16",
-    "decimer>=2.6",
-    "py2opsin>=1.0",
-    "requests>=2.31",
-    "uvicorn>=0.30",
-    "starlette>=0.37",
+    "cdxml-toolkit-community[publication,scientific,office,chemscript,analysis,decimer,opsin]",
 ]
 dev = [
     "build>=1.2",
@@ -149,7 +126,7 @@ include = ["cdxml_toolkit*"]
 
 [tool.setuptools.package-data]
 "cdxml_toolkit.resolve" = ["*.json"]
-"cdxml_toolkit.mcp_runtime" = ["tool_manifest.json"]
+"cdxml_toolkit.mcp_runtime" = ["tool_manifest.json", "resources/*"]
 "cdxml_toolkit.naming" = ["*.json"]
 "cdxml_toolkit.catalog" = ["data/*.json"]
 "cdxml_toolkit.publication" = ["house_styles/*.json"]

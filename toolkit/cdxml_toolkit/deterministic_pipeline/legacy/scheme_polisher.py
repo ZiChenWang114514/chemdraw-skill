@@ -78,27 +78,10 @@ _build_subscripted_s_xml = _build_formatted_s_xml
 # CDXML Helpers
 # ---------------------------------------------------------------------------
 
-def _get_text_content(el: ET.Element) -> str:
-    """Extract concatenated text from all <s> children of a <t> element.
-    Joins without spaces — chemical formulae like Cs2CO3 are split across
-    multiple <s> elements (Cs + 2 + CO + 3) and must not get spaces."""
-    parts = []
-    for s in el.iter("s"):
-        if s.text:
-            parts.append(s.text)
-    return "".join(parts).strip()
+from cdxml_toolkit.deterministic_pipeline.legacy.eln_enrichment import _get_text_content  # noqa: E402
 
 
-def _get_fm_molecule_type(el: ET.Element) -> Optional[int]:
-    """Read the Findmolecule MOLECULE TYPE objecttag.
-    Values: 0=molecule, 1=solvent, 2=condition text, 3=product."""
-    for ot in el.iter("objecttag"):
-        if ot.get("Name") == "FM MOLECULE TYPE":
-            try:
-                return int(ot.get("Value", ""))
-            except ValueError:
-                return None
-    return None
+from cdxml_toolkit.perception.reactant_heuristic import _get_fm_molecule_type  # noqa: E402
 
 
 def _fragment_bbox_center(frag: ET.Element) -> Tuple[float, float]:

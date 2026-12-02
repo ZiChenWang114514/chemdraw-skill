@@ -122,15 +122,7 @@ def sanitise_cdxml_file(path: str) -> None:
 # COM backend
 # ---------------------------------------------------------------------------
 
-def _com_session():
-    """A native session on a private ChemDraw instance (the shared acquisition path).
-
-    The session hides only an instance it launched, restores every setting it changed
-    and never quits a ChemDraw that was already running.
-    """
-    from cdxml_toolkit.mcp_runtime.native_renderer import NativeRenderSession
-
-    return NativeRenderSession(timeout_seconds=120)
+from cdxml_toolkit.chemdraw.cdxml_to_image import _com_session  # noqa: E402
 
 
 def _com_save_as(app, input_path: str, output_path: str) -> None:

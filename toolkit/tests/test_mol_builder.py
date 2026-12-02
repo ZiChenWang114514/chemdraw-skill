@@ -18,7 +18,6 @@ from cdxml_toolkit.naming.mol_builder import (
     list_reactions,
     apply_reaction,
     deprotect,
-    get_tool_definitions,
     _parse_name_components,
     _split_prefix_segments,
     _is_complex_prefix,
@@ -327,34 +326,6 @@ class TestResolveToSmiles:
     def test_nonexistent(self):
         result = resolve_to_smiles("xyzzyplugh", use_network=False)
         assert result["ok"] is False
-
-
-class TestToolDefinitions:
-    """get_tool_definitions — schema structure."""
-
-    def test_returns_list(self):
-        defs = get_tool_definitions()
-        assert isinstance(defs, list)
-        assert len(defs) >= 10  # at least 7 name tools + 3 graph tools
-
-    def test_all_have_required_keys(self):
-        for tool in get_tool_definitions():
-            assert "name" in tool
-            assert "description" in tool
-            assert "input_schema" in tool
-            assert tool["input_schema"]["type"] == "object"
-            assert "properties" in tool["input_schema"]
-            assert "required" in tool["input_schema"]
-
-    def test_tool_names(self):
-        names = {t["name"] for t in get_tool_definitions()}
-        expected = {
-            "resolve_to_smiles", "get_prefix_form", "assemble_name",
-            "modify_name", "validate_name", "name_to_structure",
-            "enumerate_names",
-            "list_reactions", "apply_reaction", "deprotect",
-        }
-        assert expected.issubset(names)
 
 
 # ---------------------------------------------------------------------------

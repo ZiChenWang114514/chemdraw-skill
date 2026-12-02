@@ -181,11 +181,11 @@ db.smiles_role_display("C1CCOC1")     # → ("solvent", "THF")
 
 ## 5. Structured Reagent Parsing
 
-The `scheme_refine` module provides `_parse_step_reagents()` which decomposes
+The developer script `toolkit/dev/scheme_refine.py` (not part of the installed package; run from a checkout with `toolkit/dev` on `sys.path`) provides `_parse_step_reagents()` which decomposes
 all above/below-arrow information into categorised bins:
 
 ```python
-from cdxml_toolkit.scheme_refine import _parse_step_reagents
+from scheme_refine import _parse_step_reagents
 
 cats = _parse_step_reagents(step, desc.species)
 # cats = {
@@ -287,7 +287,7 @@ structured narratives, ML enrichment, and bond-change analysis for all 62 scheme
 
 ```python
 # Via a subprocess in an environment that has RXNMapper (GPU-accelerated)
-from cdxml_toolkit.scheme_reader_verify import enrich_scheme, batch_enrich_schemes
+from scheme_reader_verify import enrich_scheme, batch_enrich_schemes  # toolkit/dev
 
 enrichment = enrich_scheme(desc)
 # enrichment[step_index] = {

@@ -38,19 +38,7 @@ _ACTIVE_RENDER_SESSION = contextvars.ContextVar(
 )
 
 
-def _contract(outputs: dict[str, Any], warnings=None, metadata=None) -> dict[str, Any]:
-    payload = {
-        "ok": True,
-        "outputs": outputs,
-        "warnings": list(warnings or []),
-        "metadata": dict(metadata or {}),
-    }
-    artifacts = artifact_safety.artifact_records(
-        artifact_safety.paths_from_value(outputs)
-    )
-    if artifacts:
-        payload["metadata"]["artifacts"] = artifacts
-    return payload
+from cdxml_toolkit.mcp_runtime.chemscript_sdk import _contract  # noqa: E402
 
 
 def _source(path: str, *, suffixes: tuple[str, ...] | None = None) -> Path:

@@ -273,13 +273,7 @@ class _RawStep:
 # Text extraction helpers
 # ---------------------------------------------------------------------------
 
-def _get_text_content(t_elem: ET.Element) -> str:
-    """Extract plain text from a <t> element."""
-    parts = []
-    for s in t_elem.iter("s"):
-        if s.text:
-            parts.append(s.text)
-    return "".join(parts).strip()
+from cdxml_toolkit.cdxml_utils import get_text_content as _get_text_content  # noqa: E402
 
 
 _YIELD_RE = re.compile(r"(\d+(?:\.\d+)?\s*%)")
@@ -1802,25 +1796,7 @@ def _resolve_footnote_conditions(
 # Cross-scheme linkage (for wrap-repeat layouts)
 # ---------------------------------------------------------------------------
 
-def _smiles_to_inchi(smiles: str) -> Optional[str]:
-    """Convert SMILES to InChI for stereo-invariant comparison.
-
-    InChI normalises stereochemistry representation, so two SMILES
-    that differ only in stereo assignment (common when ChemScript
-    re-processes redrawn copies of the same intermediate) will still
-    match by InChI.  Falls back to canonical SMILES if RDKit or InChI
-    generation fails.
-    """
-    try:
-        from rdkit import Chem
-        from rdkit.Chem.inchi import MolToInchi
-        mol = Chem.MolFromSmiles(smiles)
-        if mol is None:
-            return None
-        inchi = MolToInchi(mol)
-        return inchi if inchi else None
-    except Exception:
-        return None
+from cdxml_toolkit.perception.scheme_segmenter import _smiles_to_inchi  # noqa: E402
 
 
 def _link_repeated_species(steps: List[StepRecord],

@@ -28,7 +28,7 @@ from ..constants import (
 from ..render import renderer as R
 from ..render.schema import StructureRef
 from ..text_formatting import normalize_condition_text
-from . import artifact_safety, figure_draw, figure_house, figure_lint
+from . import artifact_safety, figure_brief, figure_draw, figure_house, figure_lint
 
 MECH_KEYS = {"kind", "species", "steps", "max_width", "title", "style", "show_atom_numbers"}
 SPECIES_KEYS = {"id", "smiles", "name", "label"}
@@ -84,39 +84,18 @@ def _end_errors(where: str, end: Any, ids: set[str]) -> list[str]:
 
 
 def _validate(brief: dict) -> list[str]:
-    errors: list[str] = []
-    unknown_error = figure_draw.unknown_brief_keys_error(brief, MECH_KEYS, "mechanism")
-    if unknown_error:
-        errors.append(unknown_error)
-    style_error = figure_draw.style_preset_error(brief.get("style"))
-    if style_error:
-        errors.append(style_error)
-    width = brief.get("max_width")
-    if width is not None and not (isinstance(width, (int, float)) and not isinstance(width, bool) and width > 0):
-        errors.append("max_width must be a positive number of points.")
+    errors = figure_brief.header_errors(brief, MECH_KEYS, "mechanism")
+    errors += figure_brief.max_width_errors(brief)
     if brief.get("show_atom_numbers") is not None and not isinstance(brief["show_atom_numbers"], bool):
         errors.append("show_atom_numbers must be true or false.")
     if brief.get("title") is not None and not isinstance(brief["title"], str):
         errors.append("title must be text.")
 
     species = brief.get("species")
-    ids: set[str] = set()
     if not isinstance(species, list) or not species:
         errors.append("species: list every structure that is drawn, each with an id and a smiles or a name.")
-        species = []
-    for entry in species:
-        if not isinstance(entry, dict) or not str(entry.get("id") or "").strip():
-            errors.append("Every species needs an id.")
-            continue
-        ident = str(entry["id"])
-        if ident in ids:
-            errors.append(f"Species {ident}: duplicate id.")
-        ids.add(ident)
-        extra = sorted(set(entry) - SPECIES_KEYS)
-        if extra:
-            errors.append(f"Species {ident}: unknown keys {extra}.")
-        if not entry.get("smiles") and not entry.get("name"):
-            errors.append(f"Species {ident} needs a smiles or a name.")
+    species_errors, ids = figure_brief.species_errors(species, SPECIES_KEYS)
+    errors += species_errors
 
     steps = brief.get("steps")
     if not isinstance(steps, list) or not steps:

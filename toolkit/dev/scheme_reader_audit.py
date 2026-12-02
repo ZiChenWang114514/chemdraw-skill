@@ -11,9 +11,9 @@ Runs ``read_scheme()`` against every showcase file and checks:
 
 Usage::
 
-    python -m cdxml_toolkit.scheme_reader_audit [showcase_dir]
-    python -m cdxml_toolkit.scheme_reader_audit --html report.html --render
-    python -m cdxml_toolkit.scheme_reader_audit --json -o audit_results.json
+    python toolkit/dev/scheme_reader_audit.py [showcase_dir]
+    python toolkit/dev/scheme_reader_audit.py --html report.html --render
+    python toolkit/dev/scheme_reader_audit.py --json -o audit_results.json
 """
 
 import argparse
@@ -31,7 +31,7 @@ from html import escape as html_escape
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from ..perception.scheme_reader import read_scheme, SchemeDescription
+from cdxml_toolkit.perception.scheme_reader import read_scheme, SchemeDescription
 
 
 # ---------------------------------------------------------------------------
@@ -181,7 +181,7 @@ class AuditReport:
 def _render_cdxml_to_png(cdxml_path: str, output_path: str) -> bool:
     """Render a CDXML file to PNG via cdxml_to_image.  Returns True on success."""
     try:
-        from ..chemdraw.cdxml_to_image import cdxml_to_png
+        from cdxml_toolkit.chemdraw.cdxml_to_image import cdxml_to_png
         cdxml_to_png(cdxml_path, output_path)
         return True
     except Exception:

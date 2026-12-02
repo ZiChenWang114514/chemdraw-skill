@@ -45,6 +45,8 @@ def server_class() -> type[Any]:
 
 def install_legacy_fastmcp_alias() -> None:
     """Provide the removed FastMCP import path when MCP SDK 2.x is installed."""
+    if _TOOLS_ONLY:
+        return  # this process calls tools; it never imports the SDK
     if sdk_major() == 1:
         return
 

@@ -12,10 +12,10 @@ Two modes:
   2. Document mode:   point at a .pptx or .docx; objects are extracted first
 
 CLI:
-    python -m cdxml_toolkit.scheme_reader_verify dir_of_cdxml/ -o report.html
-    python -m cdxml_toolkit.scheme_reader_verify slides.pptx  -o report.html
-    python -m cdxml_toolkit.scheme_reader_verify slides.pptx thesis.docx -o report.html
-    python -m cdxml_toolkit.scheme_reader_verify dir/ --render   # also renders images via ChemDraw
+    python toolkit/dev/scheme_reader_verify.py dir_of_cdxml/ -o report.html
+    python toolkit/dev/scheme_reader_verify.py slides.pptx  -o report.html
+    python toolkit/dev/scheme_reader_verify.py slides.pptx thesis.docx -o report.html
+    python toolkit/dev/scheme_reader_verify.py dir/ --render   # also renders images via ChemDraw
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 from cdxml_toolkit.perception.scheme_reader import read_scheme, SchemeDescription
-from cdxml_toolkit.perception.scheme_refine import (
+from scheme_refine import (
     apply_corrections, generate_llm_narrative, _build_reaction_smiles,
     enrich_aligned_names,
 )
