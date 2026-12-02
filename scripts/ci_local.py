@@ -44,7 +44,7 @@ def checks(stage: str, host: str, runtime: str, scratch: Path) -> list[tuple[lis
         steps = [([host, 'scripts/validate_distribution.py'], '.')]
         powershell = shutil.which('pwsh') if os.name == 'nt' else None
         if powershell:
-            steps.append(([powershell, '-NoProfile', '-File', 'scripts/check_prerequisites.ps1', '-Python', host,
+            steps.append(([powershell, '-NoProfile', '-File', 'scripts/check_prerequisites.ps1', '-Python', runtime,
                            '-Capabilities', 'core', '-Json', '-SkipPythonPackages'], '.'))
         steps += [([host, 'scripts/install.py'], '.'),
                   ([host, 'scripts/install.py', '--agent', 'claude', 'agents', 'gemini', 'copilot', 'cursor',
@@ -102,12 +102,13 @@ def main(argv: list[str] | None = None) -> int:
                 if not run(command, folder, env):
                     print(f'\nci_local: setup failed for {stage}', file=sys.stderr)
                     return 1
-    elif set(stages) - {'portable'}:
+    else:
         runtime = selected_runtime(host)
-        if runtime is None:
+        if runtime is None and set(stages) - {'portable'}:
             print('ci_local: no toolkit runtime; build one with '
                   '`python scripts/install.py --runtime-only --apply`', file=sys.stderr)
             return 1
+        runtime = runtime or host  # the portable stage only reports this interpreter's version
 
     with tempfile.TemporaryDirectory(prefix='ci-local-') as scratch:
         for stage in stages:

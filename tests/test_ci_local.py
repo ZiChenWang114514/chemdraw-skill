@@ -37,9 +37,8 @@ class CiLocalTests(unittest.TestCase):
 
     def test_the_portable_stage_needs_no_runtime(self):
         module = load()
-        with patch.object(module, 'selected_runtime') as selected, patch.object(module, 'run', return_value=True):
+        with patch.object(module, 'selected_runtime', return_value=None), patch.object(module, 'run', return_value=True):
             self.assertEqual(module.main(['portable']), 0)
-        selected.assert_not_called()
 
     def test_a_missing_runtime_stops_before_any_check(self):
         module = load()
@@ -63,7 +62,7 @@ class CiLocalTests(unittest.TestCase):
             calls.append(command)
             return 'validate_distribution.py' not in command[-1]
 
-        with patch.object(module, 'run', side_effect=fake):
+        with patch.object(module, 'selected_runtime', return_value=None), patch.object(module, 'run', side_effect=fake):
             self.assertEqual(module.main(['portable']), 1)
         self.assertGreater(len(calls), 1)
 
