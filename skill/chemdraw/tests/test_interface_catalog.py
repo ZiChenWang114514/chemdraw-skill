@@ -33,7 +33,7 @@ class InterfaceCatalogTests(unittest.TestCase):
 
         # Distribution/profile lines and docstring indentation (Python 3.13
         # dedents docstrings) are not part of the signature contract.
-        self.assertTrue(cdx._signatures_current(), "run `cdx.py regen-signatures`")
+        self.assertTrue(cdx._signatures_current(), "run `cdx.py sync`")
 
     def test_signature_generator_writes_lf_on_windows(self):
         import cdx
@@ -49,31 +49,26 @@ class InterfaceCatalogTests(unittest.TestCase):
     def test_generated_interface_pages_are_current(self):
         import cdx
 
-        self.assertEqual(cdx.catalog_stale(), [], "run `cdx.py regen-catalog`")
+        self.assertEqual(cdx.catalog_stale(), [], "run `cdx.py sync`")
 
-    def test_catalog_generator_writes_lf_and_removes_shards_it_no_longer_makes(self):
+    def test_catalog_generator_writes_lf(self):
         import cdx
 
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            (root / "inventory").mkdir()
-            (root / "inventory" / "com-99.md").write_text("old shard\n", encoding="utf-8")
-            (root / "inventory" / "tools.md").write_text("curated\n", encoding="utf-8")
             with mock.patch.object(cdx, "REFERENCES", root):
                 self.assertTrue(cdx.catalog_stale())
                 written = cdx.write_catalog()
                 self.assertEqual(cdx.catalog_stale(), [])
             self.assertIn("interface-com.md", written)
-            self.assertFalse((root / "inventory" / "com-99.md").exists())
-            self.assertTrue((root / "inventory" / "tools.md").exists())
             self.assertNotIn(b"\r\n", (root / "interface-menu.md").read_bytes())
 
-    def test_regen_catalog_refuses_a_runtime_from_another_toolkit_revision(self):
+    def test_sync_refuses_a_runtime_from_another_toolkit_revision(self):
         import cdx
 
         with mock.patch.object(cdx, "runtime_fingerprint", lambda: "f" * 64), \
                 mock.patch.object(cdx, "write_catalog") as write, self.assertRaises(SystemExit):
-            cdx.main(["regen-catalog"])
+            cdx.main(["sync"])
         write.assert_not_called()
 
     def test_routing_documents_point_at_the_four_chemdraw_interface_layers(self):
@@ -96,11 +91,22 @@ class InterfaceCatalogTests(unittest.TestCase):
         self.assertNotIn("SDK tools are Windows-only", text)
         self.assertIn("emulated subset", text)
 
-    def test_every_inventory_module_has_existing_curated_guidance(self):
-        index = (REFERENCES / "toolkit-public-inventory.md").read_text(encoding="utf-8")
-        shards = re.findall(r"\(inventory/([^)]+\.md)\)", index)
+    def test_the_inventory_is_in_the_toolkit_docs_and_its_guidance_links_resolve(self):
+        docs = SKILL_ROOT.parent.parent / "toolkit" / "docs"
+        self.assertFalse((REFERENCES / "inventory").exists(), "the Skill does not ship the symbol inventory")
+        index = (docs / "public-inventory.md").read_text(encoding="utf-8")
+        shards = re.findall(r"\| \[inventory/([^\]]+\.md)\]", index)
         self.assertGreaterEqual(len(shards), 5)
-        self.assertEqual([name for name in shards if not (REFERENCES / "inventory" / name).is_file()], [])
+        self.assertEqual([name for name in shards if not (docs / "inventory" / name).is_file()], [])
+        guides = re.findall(r"\| \[[^\]]+\]\(([^)#]+\.md)(#[^)]+)?\) \|$", index, re.M)
+        self.assertEqual(len(guides), len(shards))
+        for target, anchor in guides:
+            page = docs / target
+            self.assertTrue(page.is_file(), target)
+            if anchor:  # a section of a Skill page: the heading must exist
+                headings = {re.sub(r"[^a-z0-9 -]", "", h.lower()).replace(" ", "-")
+                            for h in re.findall(r"^#+ (.+)$", page.read_text(encoding="utf-8"), re.M)}
+                self.assertIn(anchor[1:], headings, target)
 
 
 if __name__ == "__main__":

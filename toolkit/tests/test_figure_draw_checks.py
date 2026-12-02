@@ -40,12 +40,23 @@ def test_above_arrow_reagents_with_structures_count_toward_the_balance(tmp_path)
     assert step["arrow_reagents_counted"] == ["br2"]
 
 
-def test_checks_passed_agrees_with_an_unbalanced_step(tmp_path):
+def test_an_unbalanced_step_is_reported_apart_from_the_drawing_checks(tmp_path):
+    # A scheme that leaves out a by-product is drawn correctly: checks_passed is about the file.
     brief = {"species": [{"id": "s", "smiles": "CC(=O)Cl"}, {"id": "p", "smiles": "CC(N)=O"}],
              "steps": [_step(["s"], ["p"], above=["heat"])]}
     report = figure_draw.draw_figure(brief, str(tmp_path / "x.cdxml"))
     assert report["steps"][0]["balanced"] is False
-    assert report["checks_passed"] is False
+    assert report["balanced"] is False
+    assert report["checks_passed"] is True
+    assert any("by-product left out of a scheme is normal" in w for w in report["warnings"])
+
+
+def test_the_balance_verdict_is_false_before_unknown_before_true():
+    verdict = figure_draw.balance_verdict
+    assert verdict([{"balanced": True}, {"balanced": True}]) is True
+    assert verdict([{"balanced": True}, {"balanced": None}]) is None
+    assert verdict([{"balanced": None}, {"balanced": False}]) is False
+    assert verdict([]) is True
 
 
 def _fragments(path):

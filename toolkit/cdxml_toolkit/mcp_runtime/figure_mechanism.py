@@ -758,6 +758,7 @@ def draw_mechanism(brief: dict, output_path: str | None, render: bool) -> dict:
         "output_path": str(target),
         "species": species,
         "steps": balance,
+        "balanced": figure_draw.balance_verdict(balance),
         "moves": moves,
         "arrows": {"count": len(drawing.curves), "crossings": crossings, "relayout": relayout},
         "style": figure_draw.style_report(slug, house, house_applied, house_skipped),

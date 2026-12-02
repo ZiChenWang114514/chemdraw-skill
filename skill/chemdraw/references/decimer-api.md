@@ -112,12 +112,12 @@ The skill client normalizes output to:
 
 <!-- example: commands -->
 ```bash
-cdx.py decimer crop.png --out crop-decimer.json          # upload and recognize (default endpoint)
+cdx.py decimer crop.png --evidence crop-decimer.json          # upload and recognize (default endpoint)
 cdx.py decimer sketch.png --hand-drawn
 cdx.py decimer crop.png --preflight                      # no upload: size, format, sha256, origin
 ```
 
-The tool behind it is `extract_structures_via_decimer_api` (signature in [mcp-signatures.md](mcp-signatures.md)). Upload follows the rule in SKILL.md: task images and their crops go up without asking; ask once for unpublished or confidential sources; never upload when the user wants offline work.
+The tool behind it is `extract_structures_via_decimer_api` (signature in [mcp-signatures.md](mcp-signatures.md)). Whether an image may be uploaded is decided by the upload rule in [SKILL.md](../SKILL.md) (Core Rules); this page does not restate it.
 
 The built-in endpoint needs nothing else. For a **custom endpoint**, set `DECIMER_API_URL` (HTTPS) and pass its origin; to pin the exact bytes, take `sha256` from a `--preflight` run:
 

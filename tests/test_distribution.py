@@ -198,7 +198,7 @@ class DistributionTests(unittest.TestCase):
 
     def test_guide_interface_coverage_table_matches_the_generated_catalog(self) -> None:
         # docs/guide*.md hand-type the per-layer totals; the generated interface-*.md pages
-        # (rewritten by `cdx.py regen-catalog`) are the live source of truth for those counts.
+        # (rewritten by `cdx.py sync`) are the live source of truth for those counts.
         pages = {
             "chemscript": "interface-chemscript.md",
             "com": "interface-com.md",
@@ -238,11 +238,11 @@ class DistributionTests(unittest.TestCase):
                 if layer is None:
                     continue
                 found[layer] = (int(entries.replace(",", "")), int(t1), int(t2), int(t3.replace(",", "")))
-            self.assertEqual(found, live, f"{doc_name}: run `cdx.py regen-catalog` and update this table")
+            self.assertEqual(found, live, f"{doc_name}: run `cdx.py sync` and update this table")
 
     def test_skill_bundle_is_self_contained(self) -> None:
         self.assertTrue((SKILL / "SKILL.md").is_file())
-        self.assertTrue((SKILL / "references" / "workflow-router.md").is_file())
+        self.assertTrue((SKILL / "references" / "operations.md").is_file())
         self.assertTrue((SKILL / "scripts" / "check_prerequisites.ps1").is_file())
         self.assertTrue((SKILL / "scripts" / "cdx.py").is_file())
         self.assertTrue((SKILL / "scripts" / "acs_builder.py").is_file())
@@ -257,7 +257,7 @@ class DistributionTests(unittest.TestCase):
         brands = re.compile(r"\b(co" + r"dex|open" + r"ai|gemini|copilot|opencode)\b", re.IGNORECASE)
         allowed = {"README.md", "README.zh-cn.md", "docs/guide.md", "docs/guide.zh-cn.md",
                    "site/index.html", "site/en/index.html",
-                   ".github/workflows/validate.yml", "scripts/install.py",
+                   "scripts/ci_local.py", "scripts/install.py",
                    "skill/chemdraw/references/agent-integration.md",
                    # The toolkit documents and implements one compatibility alias (`--profile codex`).
                    "toolkit/README.md", "toolkit/AGENTS.md", "toolkit/docs/maintenance.md",
@@ -405,15 +405,16 @@ class DistributionTests(unittest.TestCase):
 
     def test_ci_has_pinned_full_portable_skill_validation(self) -> None:
         fast = (ROOT / ".github" / "workflows" / "validate.yml").read_text(encoding="utf-8")
-        self.assertIn("full-portable-tests:", fast)
+        script = (ROOT / "scripts" / "ci_local.py").read_text(encoding="utf-8")
+        self.assertIn("python scripts/ci_local.py portable skill --setup", fast)
         self.assertIn('python-version: "3.12"', fast)
-        self.assertIn('skill/chemdraw/scripts/install_runtime.py', fast)
-        self.assertIn('pytest skill/chemdraw/tests', fast)
+        self.assertIn('skill/chemdraw/scripts/install_runtime.py', script)
+        self.assertIn("'pytest', 'skill/chemdraw/tests'", script)
         import json
         baseline = json.loads((SKILL / 'runtime.json').read_text(encoding='utf-8'))
         self.assertRegex(baseline['commit'], r'^[0-9a-f]{40}$')
-        self.assertIn('mcp-version: ["2.0.0"]', fast)
-        self.assertIn('check_prerequisites.ps1', fast)
+        self.assertIn("MCP_VERSION = '2.0.0'", script)
+        self.assertIn('check_prerequisites.ps1', script)
 
     def test_ci_takes_test_tools_from_the_toolkit_dev_extra(self) -> None:
         # Loose pins in a workflow drift away from the toolkit's own bounds (pytest 9.2 broke CI

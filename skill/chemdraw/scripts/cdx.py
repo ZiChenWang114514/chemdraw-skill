@@ -28,11 +28,12 @@ SKILL_ROOT = Path(__file__).resolve().parents[1]
 REFERENCES = SKILL_ROOT / 'references'
 SIGNATURES = REFERENCES / 'mcp-signatures.md'
 ENGINES_REFERENCE = REFERENCES / 'engines.md'
-# Inventory shards that regen-catalog owns; the curated shards beside them are never touched.
-CATALOG_SHARDS = ('chemscript-', 'com-', 'cdxml-attributes-')
 BASELINE = SKILL_ROOT / 'runtime.json'
 SUMMARY_LIMIT = 6000
 REEXEC_FLAG = 'CHEMDRAW_CDX_REEXEC'
+# Exit codes: 0 done, 1 the command failed or was refused, 2 the command line is wrong (argparse),
+# 3 there is no toolkit runtime to run it in.
+EXIT_NO_RUNTIME = 3
 # Written by the installer when the runtime lives somewhere cdx.py would not look.
 LOCAL_CONFIG = SKILL_ROOT / 'runtime.local.json'
 
@@ -177,12 +178,12 @@ def _ensure_runtime(argv):
                           'install': install_help(),
                           'note': 'The runtime needs a 64-bit Python 3.10-3.13; cdx.py itself runs on 3.9+.'},
                          ensure_ascii=False, indent=2))
-        raise SystemExit(2)
+        raise SystemExit(EXIT_NO_RUNTIME)
     sys.stderr.write(
         'cdx.py: no working cdxml-toolkit runtime found.\n'
         f'Looked for: {", ".join(searched)} (candidates whose interpreter does not start are skipped).\n'
         + ''.join(f'- {line}\n' for line in install_help()))
-    raise SystemExit(2)
+    raise SystemExit(EXIT_NO_RUNTIME)
 
 
 def _chemscript_lib():
@@ -246,15 +247,37 @@ def _tools_only():
         switch()
 
 
-def _worker(tool, kwargs, args=()):
+def _manifest():
+    """The runtime's generated tool table: {name: {group, timeout_seconds, parameters, ...}}."""
     _tools_only()
     from cdxml_toolkit.mcp_runtime import tool_registry
-    from cdxml_toolkit.mcp_runtime.mcp_server import _run_worker
-    # The generated manifest answers "does this tool exist, how long may it run" without
-    # importing every tool module; a runtime without one builds the registry as before.
-    known = getattr(tool_registry, 'tool_manifest', dict)().get(tool)
+    return getattr(tool_registry, 'tool_manifest', dict)()  # absent in a runtime older than this Skill
+
+
+def _check_arguments(tool, known, kwargs):
+    """Refuse a keyword the tool does not take, naming the ones it does."""
+    accepted = known.get('parameters')
+    if accepted is None or known.get('open_parameters'):
+        return
+    unknown = [key for key in kwargs if key not in accepted]
+    if not unknown:
+        return
+    hits = [hit for key in unknown for hit in _suggest(key, accepted)]
+    hint = f' Did you mean: {", ".join(dict.fromkeys(hits))}?' if hits else ''
+    raise SystemExit(f'{tool} takes no argument {", ".join(map(repr, unknown))}.{hint} '
+                     f'It takes: {", ".join(accepted) or "nothing"}. `cdx.py sig {tool}` prints the signature.')
+
+
+def _worker(tool, kwargs, args=()):
+    from cdxml_toolkit.mcp_runtime import tool_registry
+    # The generated manifest answers "does this tool exist, what does it take, how long may it
+    # run" without importing every tool module; a runtime without one builds the registry as before.
+    known = _manifest().get(tool)
     if isinstance(known, dict):
+        _check_arguments(tool, known, kwargs)
+        from cdxml_toolkit.mcp_runtime.mcp_server import _run_worker
         return _run_worker(tool, list(args), kwargs, timeout_seconds=known.get('timeout_seconds'))
+    from cdxml_toolkit.mcp_runtime.mcp_server import _run_worker
     reg = tool_registry.build_registry()
     spec = reg.get(tool)
     if spec is None:
@@ -504,10 +527,20 @@ def _load_args(ns):
 
 
 # ---------------------------------------------------------------- commands
-def cmd_tools(ns):
-    _tools_only()
+def _tool_table():
+    """{name: (timeout_seconds, holds the native lock)} from the manifest, or from the registry
+    when the runtime's manifest predates the fields this listing shows."""
+    manifest = _manifest()
+    if manifest and all('parameters' in entry for entry in manifest.values()):
+        return {name: (entry.get('timeout_seconds'), bool(entry.get('resource_class')))
+                for name, entry in manifest.items()}
     from cdxml_toolkit.mcp_runtime.tool_registry import build_registry
-    reg = build_registry()
+    return {name: (spec.timeout_seconds, bool(getattr(spec, 'resource_class', None)))
+            for name, spec in build_registry().items()}
+
+
+def cmd_tools(ns):
+    reg = _tool_table()
     query = getattr(ns, 'query', None)
     if query:
         needle = query.lower()
@@ -518,10 +551,8 @@ def cmd_tools(ns):
         print(f'{len(names)} tools: ' + ', '.join(names))
         return 0
     for name in names:
-        spec = reg[name]
-        native = ' [native lock]' if getattr(spec, 'resource_class', None) else ''
-        timeout = f'{spec.timeout_seconds}s' if spec.timeout_seconds else 'default'
-        print(f'{name:42s} timeout={timeout}{native}')
+        seconds, locked = reg[name]
+        print(f"{name:42s} timeout={f'{seconds}s' if seconds else 'default'}{' [native lock]' if locked else ''}")
     print(f'-- {len(names)} tools; `cdx.py sig <tool>` prints a signature')
     return 0
 
@@ -690,9 +721,11 @@ def _rdkit_mol(token):
         from rdkit import Chem
     except ImportError:
         return None if ' ' in token else True
-    mol = Chem.MolFromSmiles(token)
-    if mol is None and ('->' in token or '<-' in token):
-        mol = Chem.MolFromSmiles(token, sanitize=False)
+    from rdkit import rdBase
+    with rdBase.BlockLogs():  # a name is not a SMILES; RDKit's parse error for it is not the user's problem
+        mol = Chem.MolFromSmiles(token)
+        if mol is None and ('->' in token or '<-' in token):
+            mol = Chem.MolFromSmiles(token, sanitize=False)
     return mol
 
 
@@ -837,6 +870,14 @@ def cmd_draw(ns):
         if any((smiles_list, name_list, reaction_list)) or (brief_arg and ns.output is not None) or \
                 (brief_arg and brief_arg.lower().endswith('.json') and Path(brief_arg).is_file()):
             raise SystemExit('draw: cannot combine --compact with a brief file, --name, --smiles, or --reaction')
+        dropped = [flag for flag, given in (
+            ('--style', getattr(ns, 'style', None)), ('--label', labels), ('--title', title is not None),
+            ('--abbreviate', abbreviate is not None), ('--columns', columns is not None),
+            ('--number', number is not None), ('--properties', properties), ('--above', above_list),
+            ('--below', below_list), ('--yield', yield_list), ('--arrow', arrow_style), ('--layout', layout)) if given]
+        if dropped:
+            raise SystemExit(f'draw: --compact takes the whole scheme from its text, so {", ".join(dropped)} '
+                             'would be ignored. Write it in the scheme text, or use --reaction or a JSON brief.')
         compact_path = Path(compact_arg)
         compact_text = compact_path.read_text(encoding='utf-8-sig') if compact_path.is_file() else compact_arg
         out_target = ns.output if ns.output is not None else brief_arg
@@ -984,6 +1025,18 @@ def _inspect_cdxml(cdxml_path, objects=False, display_source=None):
                     else scheme_inner
                 scheme_summary = {k: scheme_payload[k] for k in ('topology', 'steps', 'narrative', 'content_type')
                                   if k in scheme_payload}
+                species = scheme_payload.get('species')
+                if isinstance(species, dict):
+                    species = {sid: s for sid, s in species.items() if isinstance(s, dict)}
+                    # What each id in the steps stands for: a compound number, else a name or formula.
+                    scheme_summary['species'] = {sid: s.get('label') or s.get('name') or s.get('formula')
+                                                 for sid, s in species.items()}
+                    numbered = {str(s.get('cdxml_element_id')): s['label'] for s in species.values()
+                                if s.get('element_type') == 'fragment' and s.get('label')}
+                    inner['structures'] = [
+                        {**st, 'label': numbered[str(st.get('fragment_id'))]}
+                        if isinstance(st, dict) and st.get('label') is None and str(st.get('fragment_id')) in numbered
+                        else st for st in inner.get('structures') or []]
                 if scheme_summary:
                     inner['scheme'] = scheme_summary
                     changed = True
@@ -1084,6 +1137,31 @@ def _report_molecules(ns):
     return records
 
 
+REPORT_FIELDS = ('label', 'smiles', 'formula', 'mw', 'exact_mass', 'charge', 'logp', 'tpsa', 'error')
+REPORT_MORE = ('--full prints every property (InChI, QED, Lipinski, Veber, isotope pattern); '
+               '--output FILE.md, .csv or .json saves the table')
+
+
+def _short_report(result):
+    """The property sheet as the few numbers a question usually wants, or None when it has no rows."""
+    inner = _unwrap_worker(result)
+    rows = inner.get('results') if isinstance(inner, dict) else None
+    if not isinstance(rows, list) or not rows or not _summary('molecule_report', result)['ok']:
+        return None
+    molecules = []
+    for row in rows:
+        item = {key: row[key] for key in REPORT_FIELDS if row.get(key) is not None}
+        adducts = {a['name']: a.get('mz') for a in row.get('adducts') or [] if isinstance(a, dict) and a.get('name')}
+        if adducts:
+            item['adducts'] = adducts
+        molecules.append(item)
+    out = {'ok': True, 'tool': 'molecule_report', 'molecules': molecules}
+    if inner.get('warnings'):
+        out['warnings'] = inner['warnings']
+    out['more'] = REPORT_MORE
+    return out
+
+
 def cmd_report(ns):
     """Zero-JSON chemistry reports: properties, HRMS, reaction balance, atom mapping."""
     balance = getattr(ns, 'balance', None)
@@ -1126,16 +1204,23 @@ def cmd_report(ns):
         return _emit('map_reaction_atoms', _worker('map_reaction_atoms', kwargs),
                      ns.out, full=full, summary_only=summary_only)
 
+    adduct, found = getattr(ns, 'adduct', None), getattr(ns, 'found', None)
+    if (adduct or found is not None) and not hrms:
+        raise SystemExit('report: --adduct and --found belong to --hrms')
     molecules = _report_molecules(ns)
     if not molecules:
         raise SystemExit('report: give structures, --smiles, --name, --balance RXN, or --map RXN, '
                          'e.g. cdx.py report aspirin --hrms')
 
     if hrms:
-        if getattr(ns, 'adduct', None):
-            molecules[0]['adduct'] = ns.adduct
-        if getattr(ns, 'found', None) is not None:
-            molecules[0]['found_mz'] = ns.found
+        if found is not None and len(molecules) > 1:
+            raise SystemExit(f'report: --found is one measured m/z but {len(molecules)} structures were given; '
+                             'run one structure per call, or pass found_mz per record to `cdx.py call hrms_line`')
+        for record in molecules:
+            if adduct:
+                record['adduct'] = adduct
+            if found is not None:
+                record['found_mz'] = found
         opts = {}
         if getattr(ns, 'mode', None):
             opts['mode'] = ns.mode
@@ -1158,7 +1243,12 @@ def cmd_report(ns):
     kwargs = {'molecules': molecules}
     if out_file:
         kwargs['output_path'] = out_file
-    return _emit('molecule_report', _worker('molecule_report', kwargs), ns.out, full=full, summary_only=summary_only)
+    result = _worker('molecule_report', kwargs)
+    short = None if (full or summary_only or ns.out or out_file) else _short_report(result)
+    if short is not None:
+        print(json.dumps(short, ensure_ascii=False, indent=2))
+        return 0
+    return _emit('molecule_report', result, ns.out, full=full, summary_only=summary_only)
 
 
 def cmd_styles(ns):
@@ -1367,6 +1457,28 @@ def runtime_fingerprint():
     return _check_installation().toolkit_fingerprint(Path(cdxml_toolkit.__file__).resolve().parent)
 
 
+TOOLKIT_SOURCE = ('toolkit/cdxml_toolkit', 'toolkit/pyproject.toml')
+
+
+def toolkit_commit(repo):
+    """The commit an installed copy builds the toolkit from: the last one that changed it.
+
+    None when that cannot be told: uncommitted toolkit changes, a shallow clone, or no git.
+    """
+    def git(*args):
+        try:
+            done = subprocess.run(['git', *args], cwd=repo, capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        return done.stdout.strip() if done.returncode == 0 else None
+
+    if git('rev-parse', '--is-shallow-repository') != 'false':
+        return None
+    if git('status', '--porcelain', '--', *TOOLKIT_SOURCE) != '':
+        return None
+    return git('log', '-1', '--format=%H', '--', *TOOLKIT_SOURCE) or None
+
+
 def runtime_hint():
     return ('The runtime was built from another toolkit revision than this Skill documents, so tools may be '
             'missing or behave differently. Rebuild it: ' + ' | '.join(install_help()[:2]))
@@ -1409,7 +1521,8 @@ def signatures_stale():
 
         repo = package.parent.parent
         docs_dir = package.parent / 'docs'
-        if _baseline().get('toolkit_fingerprint') != expected_fingerprint():
+        commit = toolkit_commit(repo)
+        if _baseline().get('toolkit_fingerprint') != expected_fingerprint() or                 (commit and _baseline().get('commit') != commit):
             stale.append('runtime.json')
         md_path = docs_dir / 'mcp-tools.md'
         expected_md = generate_reference.render_markdown().replace('\r\n', '\n')
@@ -1421,15 +1534,7 @@ def signatures_stale():
             stale.append(json_path.relative_to(repo).as_posix())
         audit = _audit_interfaces()
         index, shards = audit.render_inventory_shards(version, audit.scan_package(package))
-        expected = audit._targets(REFERENCES, docs_dir, index, shards)
-        for path, text in expected.items():
-            if not path.is_file() or path.read_text(encoding='utf-8').replace('\r\n', '\n') != text:
-                stale.append(path.relative_to(repo).as_posix())
-        shard_dir = REFERENCES / 'inventory'
-        kept = {path.name for path in expected if path.parent == shard_dir}
-        if shard_dir.is_dir():
-            for name in sorted(audit._generated_shards(shard_dir) - kept):
-                stale.append(f'skill/chemdraw/references/inventory/{name} (stale)')
+        stale += [path.relative_to(repo).as_posix() for path in audit.drift(docs_dir, index, shards)]
     return stale
 
 
@@ -1441,6 +1546,7 @@ def write_checkout_artifacts(package):
     written = []
     baseline = _baseline()
     baseline['toolkit_fingerprint'] = expected_fingerprint()
+    baseline['commit'] = toolkit_commit(package.parent.parent) or baseline.get('commit')
     BASELINE.write_bytes((json.dumps(baseline, indent=2) + '\n').encode('utf-8'))
     written.append(BASELINE)
 
@@ -1451,34 +1557,32 @@ def write_checkout_artifacts(package):
     written.extend([md_path, json_path])
 
     audit = _audit_interfaces()
-    shard_dir = REFERENCES / 'inventory'
-    shard_dir.mkdir(parents=True, exist_ok=True)
     index, shards = audit.render_inventory_shards(version, audit.scan_package(package))
-    files = audit._targets(REFERENCES, docs_dir, index, shards)
-    kept = {path.name for path in files if path.parent == shard_dir}
-    for name in sorted(audit._generated_shards(shard_dir) - kept):
-        (shard_dir / name).unlink()
-    for path, text in files.items():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(text.encode('utf-8'))
-    written.extend([REFERENCES / 'toolkit-public-inventory.md', docs_dir / audit.EXCLUSIONS_FILE])
+    written += audit.write(docs_dir, index, shards)
     return written
 
 
-def cmd_regen_signatures(ns):
-    # Regenerating from a stale runtime would roll the committed reference back to its tool set.
+def cmd_sync(ns):
+    """Bring every generated file and runtime.json in step with toolkit/, or report which are not."""
+    # Generating from a stale runtime would roll the committed files back to its tool set.
     if runtime_fingerprint() != expected_fingerprint():
-        raise SystemExit('cdx.py: refusing to regenerate signatures. ' + runtime_hint())
-    if getattr(ns, 'check', False):
-        stale = signatures_stale()
-        print(json.dumps({'signatures_current': not stale, 'stale': stale}, indent=2))
+        raise SystemExit('cdx.py: refusing to sync generated files. ' + runtime_hint())
+    package = checkout_toolkit()
+    if ns.check:
+        stale = signatures_stale() + catalog_stale()
+        print(json.dumps({'current': not stale, 'stale': stale}, indent=2))
         return 1 if stale else 0
     write_signatures()
-    print(SIGNATURES)
-    package = checkout_toolkit()
-    if package:  # keep runtime.json, toolkit docs, and inventory shards in step with toolkit/
-        for path in write_checkout_artifacts(package):
-            print(path)
+    written = [SIGNATURES, ENGINES_REFERENCE] + [REFERENCES / name for name in write_catalog()]
+    pinned = True
+    if package:  # toolkit docs, inventory shards and runtime.json exist only in a checkout
+        written += write_checkout_artifacts(package)
+        pinned = toolkit_commit(package.parent.parent) is not None
+    for path in written:
+        print(path)
+    if not pinned:
+        print('cdx.py: runtime.json keeps its old commit: commit the toolkit change (in a full clone), '
+              'then run `cdx.py sync` again and commit the result.', file=sys.stderr)
     return 0
 
 
@@ -1501,31 +1605,20 @@ def _catalog_pages():
     return render.render_all()
 
 
-def _generated_shards():
-    inventory = REFERENCES / 'inventory'
-    if not inventory.is_dir():
-        return []
-    return sorted(f'inventory/{path.name}' for path in inventory.glob('*.md') if path.name.startswith(CATALOG_SHARDS))
-
-
 def catalog_stale():
-    """Names of generated interface pages that differ from the catalogs, are missing, or are left over."""
+    """Names of generated interface pages that differ from the catalogs or are missing."""
     pages = _catalog_pages()
     stale = []
     for name, text in pages.items():
         path = REFERENCES / name
         if not path.is_file() or path.read_bytes().decode('utf-8').replace('\r\n', '\n') != text:
             stale.append(name)
-    stale += [name for name in _generated_shards() if name not in pages]
     return stale
 
 
 def write_catalog():
-    """Write the generated interface pages (LF) and drop shards the catalogs no longer produce."""
+    """Write the generated interface pages (LF)."""
     pages = _catalog_pages()
-    for name in _generated_shards():
-        if name not in pages:
-            (REFERENCES / name).unlink()
     for name, text in pages.items():
         path = REFERENCES / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -1542,19 +1635,6 @@ def cmd_catalog(ns):
         return 0
     print(json.dumps(found, indent=2, ensure_ascii=False))
     return 1
-
-
-def cmd_regen_catalog(ns):
-    # Same guard as regen-signatures: a stale runtime would write pages for another toolkit revision.
-    if runtime_fingerprint() != expected_fingerprint():
-        raise SystemExit('cdx.py: refusing to regenerate the interface catalog. ' + runtime_hint())
-    if ns.check:
-        stale = catalog_stale()
-        print(json.dumps({'catalog_current': not stale, 'stale': stale}, indent=2))
-        return 1 if stale else 0
-    for name in write_catalog():
-        print(REFERENCES / name)
-    return 0
 
 
 def _probe_healthy(ns, layers, inner, caps):
@@ -1985,21 +2065,11 @@ def _add_output_mode_flags(parser):
                        help='print a compact summary JSON to stdout instead of full output')
 
 
-def main(argv=None):
-    argv = sys.argv[1:] if argv is None else list(argv)
-    # `sig` reads a generated reference and help is static: both work before a runtime exists.
-    if argv[:1] not in (['sig'], ['-h'], ['--help'], []):
-        _ensure_runtime(argv)
-    if argv[:1] == ['py']:  # pass everything through untouched (argparse would eat -m/-c)
-        return cmd_py(argparse.Namespace(rest=argv[1:]))
-    if argv[:1] == ['calc']:  # the grid module's own parser handles every flag, including -h
-        return cmd_calc(argparse.Namespace(rest=argv[1:]))
-    if argv[:1] == ['install-engines']:  # flags such as --status or --task may come first
-        return cmd_install_engines(argparse.Namespace(rest=argv[1:]))
-    if argv[:1] == ['remove-engines']:
-        return cmd_remove_engines(argparse.Namespace(rest=argv[1:]))
-    if argv[:1] == ['install-mappers']:  # likewise: `--status` or `--dry-run` may come first
-        return cmd_install_mappers(argparse.Namespace(rest=argv[1:]))
+# These hand every word after the command to another parser (argparse would eat -m, -c, --status).
+PASS_THROUGH = ('py', 'calc', 'install-engines', 'remove-engines', 'install-mappers')
+
+
+def build_parser():
     p = argparse.ArgumentParser(prog='cdx.py', description=__doc__.split('\n')[0])
     sub = p.add_subparsers(dest='cmd', required=True, metavar='command')
     s = sub.add_parser('tools', help='list registered tools')
@@ -2015,7 +2085,7 @@ def main(argv=None):
     s.add_argument('--args', help='keyword arguments in a JSON file (or - for stdin)')
     s.add_argument('-a', '--arg', action='append', metavar='KEY=VALUE',
                    help='pass a tool argument directly without JSON quoting (repeatable)')
-    s.add_argument('--out', help='new evidence file for the full result')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
     _add_output_mode_flags(s)
     s.add_argument('--accel', choices=['auto', 'on', 'off'],
                    help='warm resident engine workers: auto (default; batches and multi-step searches), on, off')
@@ -2077,19 +2147,19 @@ def main(argv=None):
     s.add_argument('--render', action='store_true', help='also render a native PNG')
     s.add_argument('--style', metavar='STYLE', help='measurement preset or house style '
                                                    '(overrides the brief; see cdx.py styles)')
-    s.add_argument('--out', help='new evidence file for the full report')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full report')
     _add_output_mode_flags(s)
     s.set_defaults(fn=cmd_draw)
     s = sub.add_parser('resolve', help='resolve one or more chemical names, abbreviations, formulas or CAS numbers')
     s.add_argument('queries', nargs='+', metavar='QUERY')
     s.add_argument('--offline', action='store_true', help='disable PubChem network lookup')
-    s.add_argument('--out', help='new evidence file for the full result')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
     _add_output_mode_flags(s)
     s.set_defaults(fn=cmd_resolve)
     s = sub.add_parser('inspect', help='inspect structures, objects or peaks in a CDXML, CDX, MOL/SDF/SMI, Office or LCMS/NMR file')
     s.add_argument('path', metavar='FILE')
     s.add_argument('--objects', action='store_true', help='for .cdxml/.cdx: list raw CDXML objects instead of exporting structures')
-    s.add_argument('--out', help='new evidence file for the full result')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
     s.add_argument('--keep', metavar='DIR',
                    help='for Office files: a new folder that keeps each embedded object as CDXML')
     _add_output_mode_flags(s)
@@ -2113,7 +2183,7 @@ def main(argv=None):
     s.add_argument('--classify', action='store_true', help='with --map: identify matching reaction template class')
     s.add_argument('--compare', action='store_true', help='with --map: compare all installed mapping methods')
     s.add_argument('--output', metavar='FILE', help='write report file (.json, .csv, .md, .txt, .smi or .svg)')
-    s.add_argument('--out', help='new evidence file for the full JSON envelope')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full JSON envelope')
     _add_output_mode_flags(s)
     s.set_defaults(fn=cmd_report)
     s = sub.add_parser('styles', help='list the measurement presets (ChemDraw stock style sheets) and the '
@@ -2130,7 +2200,7 @@ def main(argv=None):
     s.add_argument('--hand-drawn', action='store_true')
     s.add_argument('--preflight', action='store_true', help='no upload; print size/sha256/origin only')
     s.add_argument('--timeout', type=int, default=120)
-    s.add_argument('--out', help='new JSON file for the raw recognition result')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new JSON file for the raw recognition result')
     s.set_defaults(fn=cmd_decimer)
     s = sub.add_parser('ocsr', help='recognize one structure image with several engines and compare them: '
                                     'cdx.py ocsr image.png --engines molscribe,molnextr,molvec|all (predictions, '
@@ -2141,7 +2211,7 @@ def main(argv=None):
     s.add_argument('--preflight', action='store_true', help='no upload; the remote engine only reports what it would send')
     s.add_argument('--no-upload', action='store_true', help='never use a remote engine')
     s.add_argument('--timeout', type=int, default=600)
-    s.add_argument('--out', help='new evidence file for the full result')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
     s.add_argument('--accel', choices=['auto', 'on', 'off'],
                    help='warm resident engine workers: auto (default; batches and multi-step searches), on, off')
     s.set_defaults(fn=cmd_ocsr)
@@ -2161,7 +2231,7 @@ def main(argv=None):
     s.add_argument('--args', help='further tool arguments in a JSON file (or - for stdin)')
     s.add_argument('-a', '--arg', action='append', metavar='KEY=VALUE',
                    help='pass an extra tool argument as KEY=VALUE (repeatable)')
-    s.add_argument('--out', help='new evidence file for the full result')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
     s.add_argument('--accel', choices=['auto', 'on', 'off'],
                    help='warm resident engine workers: auto (default; batches and multi-step searches), on, off')
     s.set_defaults(fn=cmd_predict)
@@ -2196,7 +2266,7 @@ def main(argv=None):
     s.add_argument('--no-render', action='store_true', help='compile: skip native PNG rendering')
     s.add_argument('--count', type=int, default=5, help='enumerate: number of concrete SMILES members (1..200)')
     s.add_argument('--seed', type=int, default=0, help='enumerate: random seed')
-    s.add_argument('--out', help='validate/compile/enumerate/detect: new JSON evidence file')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='validate/compile/enumerate/detect: new JSON evidence file')
     s.set_defaults(fn=cmd_markush)
     s = sub.add_parser('doctor', help='runtime, extras, signatures, installation and capability report')
     s.add_argument('--paths', action='store_true', help='also print log, lock and temp locations')
@@ -2236,7 +2306,7 @@ def main(argv=None):
     s.add_argument('--rep', default='ball-and-stick', help='initial 3D representation (ball-and-stick, spacefill, licorice, wire)')
     s.add_argument('--output', metavar='FILE', help='optional destination .html file')
     s.add_argument('--no-browser', action='store_true', help='write HTML viewer without opening a browser window')
-    s.add_argument('--out', help='new evidence file for the full JSON envelope')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full JSON envelope')
     s.set_defaults(fn=cmd_molstar)
     s = sub.add_parser('studio', help='open, inline-fragment export, or live-serve the interactive 2D ChemDraw studio')
     s.add_argument('template', nargs='?', default='aspirin', help='template slug (aspirin, suzuki_coupling, chair, newman, catalytic_cycle, ...)')
@@ -2249,20 +2319,30 @@ def main(argv=None):
     s.add_argument('--port', type=int, default=0, help='with --serve: loopback port (0 picks a free port)')
     s.add_argument('--sync-dir', metavar='DIR', help='with --serve: folder where studio-live.cdxml is saved')
     s.add_argument('--no-browser', action='store_true', help='write HTML studio without opening a browser window')
-    s.add_argument('--out', help='new evidence file for the full JSON envelope')
+    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full JSON envelope')
     s.set_defaults(fn=cmd_studio)
-    s = sub.add_parser('regen-signatures')  # maintainer: sync toolkit-derived references, inventories and runtime.json
+    s = sub.add_parser('sync')  # maintainer: rewrite every generated file and runtime.json from toolkit/
     s.add_argument('--check', action='store_true', help='report stale generated files and exit 1 instead of writing')
-    s.set_defaults(fn=cmd_regen_signatures)
+    s.set_defaults(fn=cmd_sync)
     s = sub.add_parser('catalog', help="one ChemDraw type's members: catalog com IChemDrawDocument")
     s.add_argument('layer', help='chemscript, com or cdxml')
     s.add_argument('name', help='a type or element name, or part of one')
     s.set_defaults(fn=cmd_catalog)
-    s = sub.add_parser('regen-catalog')  # maintainer: rewrite the generated interface pages; --check only reports
-    s.add_argument('--check', action='store_true', help='report stale pages and exit 1 instead of writing')
-    s.set_defaults(fn=cmd_regen_catalog)
-    ns = p.parse_args(argv)
+    return p
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] and argv[0] in PASS_THROUGH:
+        _ensure_runtime(argv)
+        fn = globals()['cmd_' + argv[0].replace('-', '_')]
+        return fn(argparse.Namespace(rest=argv[1:]))
+    # Parse before looking for a runtime: a wrong command line and --help answer at once, and
+    # neither needs one. `sig` reads a generated reference, so it needs none either.
+    ns = build_parser().parse_args(argv)
     _refuse_existing_out(ns)
+    if ns.cmd != 'sig':
+        _ensure_runtime(argv)
     try:
         return ns.fn(ns)
     except OSError as exc:  # a missing or unreadable file is the user's to fix, not a crash

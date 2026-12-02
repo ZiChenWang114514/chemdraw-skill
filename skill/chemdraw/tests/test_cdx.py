@@ -297,7 +297,7 @@ def test_without_runtime_the_message_names_the_search_locations(tmp_path):
     script, env = _isolated_copy(tmp_path)
     proc = subprocess.run([sys.executable, '-I', '-S', str(script), 'tools'],
                           capture_output=True, text=True, env=env)
-    assert proc.returncode == 2
+    assert proc.returncode == cdx.EXIT_NO_RUNTIME == 3
     assert 'CHEMDRAW_MCP_PYTHON' in proc.stderr and 'chemdraw-venv' in proc.stderr
 
 
@@ -323,7 +323,7 @@ def test_sig_and_help_work_without_a_runtime(tmp_path):
 def test_without_runtime_doctor_explains_how_to_install_one(tmp_path):
     script, env = _isolated_copy_with_references(tmp_path)
     proc = subprocess.run([sys.executable, '-I', '-S', str(script), 'doctor'], capture_output=True, text=True, env=env)
-    assert proc.returncode == 2
+    assert proc.returncode == cdx.EXIT_NO_RUNTIME
     report = json.loads(proc.stdout)
     assert report['runtime'] == 'missing' and report['searched']
     text = json.dumps(report)
@@ -491,12 +491,13 @@ def test_doctor_names_the_skill_release_and_where_its_runtime_comes_from(monkeyp
     assert list(report)[:2] == ['skill_version', 'toolkit']
 
 
-def test_regen_signatures_refuses_a_runtime_from_another_toolkit_revision(monkeypatch):
+def test_sync_refuses_a_runtime_from_another_toolkit_revision(monkeypatch):
     # Regenerating from a stale runtime would roll the committed reference back.
     monkeypatch.setattr(cdx, 'runtime_fingerprint', lambda: 'f' * 64)
-    with mock.patch.object(cdx, 'write_signatures') as write, pytest.raises(SystemExit) as exc:
-        cdx.main(['regen-signatures'])
+    with mock.patch.object(cdx, 'write_signatures') as write, mock.patch.object(cdx, 'write_catalog') as pages,             pytest.raises(SystemExit) as exc:
+        cdx.main(['sync'])
     write.assert_not_called()
+    pages.assert_not_called()
     assert 'runtime' in str(exc.value)
 
 
@@ -905,12 +906,12 @@ def test_maintainer_commands_stay_callable_but_out_of_the_main_help(capsys):
     with pytest.raises(SystemExit):
         cdx.main(['--help'])
     listing = capsys.readouterr().out
-    for hidden in ('regen-signatures', 'regen-catalog', 'chemscript-info', 'SUPPRESS'):
+    for hidden in ('sync', 'chemscript-info', 'SUPPRESS'):
         assert hidden not in listing
     for shown in ('doctor', 'ocsr', 'decimer', 'predict', 'stop-daemons'):
         assert shown in listing
     with pytest.raises(SystemExit) as helped:
-        cdx.main(['regen-signatures', '--help'])
+        cdx.main(['sync', '--help'])
     assert helped.value.code == 0
 
 
@@ -1045,19 +1046,66 @@ def test_draw_number_and_properties_flags_and_arg_order(tmp_path, capsys):
     assert '--number' in _message(capsys, 'draw', str(brief), '--number')
 
 
-def test_regen_signatures_check_reports_clean_and_stale_states(monkeypatch, capsys):
+def test_sync_check_reports_clean_and_stale_states(monkeypatch, capsys):
     monkeypatch.setattr(cdx, 'expected_fingerprint', lambda: 'a' * 64)
     monkeypatch.setattr(cdx, 'runtime_fingerprint', lambda: 'a' * 64)
     monkeypatch.setattr(cdx, 'signatures_stale', lambda: [])
-    assert cdx.main(['regen-signatures', '--check']) == 0
-    assert json.loads(capsys.readouterr().out) == {'signatures_current': True, 'stale': []}
+    monkeypatch.setattr(cdx, 'catalog_stale', lambda: [])
+    assert cdx.main(['sync', '--check']) == 0
+    assert json.loads(capsys.readouterr().out) == {'current': True, 'stale': []}
 
     monkeypatch.setattr(cdx, 'signatures_stale', lambda: ['references/mcp-signatures.md'])
-    assert cdx.main(['regen-signatures', '--check']) == 1
+    monkeypatch.setattr(cdx, 'catalog_stale', lambda: ['interface-com.md'])
+    assert cdx.main(['sync', '--check']) == 1
     assert json.loads(capsys.readouterr().out) == {
-        'signatures_current': False,
-        'stale': ['references/mcp-signatures.md'],
+        'current': False,
+        'stale': ['references/mcp-signatures.md', 'interface-com.md'],
     }
+
+
+def _git(repo, *args):
+    done = subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid',
+                           '-c', 'commit.gpgsign=false', *args], cwd=repo, check=True, capture_output=True, text=True)
+    return done.stdout.strip()
+
+
+def test_toolkit_commit_is_the_last_commit_that_changed_the_toolkit(tmp_path):
+    package = tmp_path / 'toolkit' / 'cdxml_toolkit'
+    package.mkdir(parents=True)
+    (package / 'a.py').write_text('A = 1\n', encoding='utf-8')
+    (tmp_path / 'toolkit' / 'pyproject.toml').write_text('[project]\n', encoding='utf-8')
+    _git(tmp_path, 'init', '-q')
+    _git(tmp_path, 'add', '.')
+    _git(tmp_path, 'commit', '-q', '-m', 'toolkit')
+    head = _git(tmp_path, 'rev-parse', 'HEAD')
+    (tmp_path / 'README.md').write_text('later\n', encoding='utf-8')
+    _git(tmp_path, 'add', '.')
+    _git(tmp_path, 'commit', '-q', '-m', 'docs only')
+    assert cdx.toolkit_commit(tmp_path) == head
+
+    # An uncommitted toolkit change has no commit to pin yet.
+    (package / 'a.py').write_text('A = 2\n', encoding='utf-8')
+    assert cdx.toolkit_commit(tmp_path) is None
+
+
+def test_sync_pins_the_toolkit_commit_when_it_is_known(monkeypatch, tmp_path):
+    baseline = tmp_path / 'runtime.json'
+    baseline.write_text(json.dumps({'commit': 'a' * 40, 'toolkit_fingerprint': 'old'}), encoding='utf-8')
+    monkeypatch.setattr(cdx, 'BASELINE', baseline)
+    monkeypatch.setattr(cdx, 'REFERENCES', tmp_path)
+    monkeypatch.setattr(cdx, 'expected_fingerprint', lambda: 'new')
+    audit = mock.Mock()
+    audit.render_inventory_shards.return_value = ('', {})
+    audit.write.return_value = []
+    monkeypatch.setattr(cdx, '_audit_interfaces', lambda: audit)
+    package = cdx.checkout_toolkit()
+    with mock.patch('cdxml_toolkit.mcp_runtime.generate_reference.main'):
+        monkeypatch.setattr(cdx, 'toolkit_commit', lambda repo: 'b' * 40)
+        cdx.write_checkout_artifacts(package)
+        assert json.loads(baseline.read_text(encoding='utf-8')) == {'commit': 'b' * 40, 'toolkit_fingerprint': 'new'}
+        monkeypatch.setattr(cdx, 'toolkit_commit', lambda repo: None)
+        cdx.write_checkout_artifacts(package)
+        assert json.loads(baseline.read_text(encoding='utf-8'))['commit'] == 'b' * 40
 
 
 def test_call_arg_key_value_pairs_and_value_coercion(tmp_path):
@@ -1358,3 +1406,119 @@ def test_a_failed_markush_step_exits_non_zero():
     assert cdx._markush_exit({'status': 'waiting'}) == 0
     assert cdx._markush_exit({'accepted': False}) == 1
     assert cdx._markush_exit({'ok': False, 'error': {'code': 'init_failed'}}) == 1
+
+
+def test_a_wrong_command_line_and_subcommand_help_need_no_runtime(tmp_path):
+    script, env = _isolated_copy(tmp_path)
+    run = lambda *words: subprocess.run([sys.executable, '-I', '-S', str(script), *words],
+                                        capture_output=True, text=True, env=env)
+    wrong = run('draw', '--no-such-flag')
+    assert wrong.returncode == 2 and 'no-such-flag' in wrong.stderr and 'runtime' not in wrong.stderr
+    assert run('nonsense').returncode == 2
+    helped = run('report', '--help')
+    assert helped.returncode == 0 and '--hrms' in helped.stdout
+    # A pass-through command has no parser of its own here, so it still needs the runtime.
+    assert run('py', '-c', 'pass').returncode == cdx.EXIT_NO_RUNTIME
+
+
+def test_call_refuses_an_argument_the_tool_does_not_take():
+    from cdxml_toolkit.mcp_runtime import mcp_server
+    with mock.patch.object(mcp_server, '_run_worker') as run, pytest.raises(SystemExit) as stop:
+        cdx.main(['call', 'resolve_name', '-a', 'qurey=aspirin'])
+    run.assert_not_called()
+    message = str(stop.value)
+    assert "resolve_name takes no argument 'qurey'" in message
+    assert 'Did you mean: query?' in message and 'use_network' in message and 'cdx.py sig resolve_name' in message
+
+
+def test_a_tool_with_open_parameters_or_an_older_manifest_is_not_checked():
+    cdx._check_arguments('t', {'parameters': ['a'], 'open_parameters': True}, {'anything': 1})
+    cdx._check_arguments('t', {'group': 'core'}, {'anything': 1})
+    cdx._check_arguments('t', {'parameters': ['a', 'b']}, {'a': 1})
+    with pytest.raises(SystemExit, match='It takes: nothing'):
+        cdx._check_arguments('t', {'parameters': []}, {'a': 1})
+
+
+def test_tools_lists_from_the_manifest_without_building_the_registry(capsys):
+    from cdxml_toolkit.mcp_runtime import tool_registry
+    with mock.patch.object(tool_registry, 'build_registry', side_effect=AssertionError('registry built')):
+        assert cdx.main(['tools', 'render_cdxml']) == 0
+    listed = capsys.readouterr().out
+    assert 'render_cdxml_files' in listed and '[native lock]' in listed and 'timeout=' in listed
+    # A runtime whose manifest predates the parameter lists falls back to the registry.
+    old = {name: {'group': 'core'} for name in tool_registry.tool_manifest()}
+    with mock.patch.object(tool_registry, 'tool_manifest', return_value=old):
+        assert cdx.main(['tools', '--detail', 'summary']) == 0
+    assert f'{len(old)} tools: ' in capsys.readouterr().out
+
+
+def test_draw_compact_refuses_flags_it_would_drop(tmp_path):
+    for extra in (['--style', 'jacs'], ['--title', 'T'], ['--label', '1'], ['--number'], ['--layout', 'serpentine']):
+        with mock.patch.object(cdx, '_worker') as worker, pytest.raises(SystemExit) as stop:
+            cdx.main(['draw', '--compact', 'A: {CCO}', str(tmp_path / 'x.cdxml'), *extra])
+        worker.assert_not_called()
+        assert extra[0] in str(stop.value) and '--compact takes the whole scheme' in str(stop.value)
+
+
+def test_report_hrms_applies_the_adduct_to_every_structure_and_one_found_value_to_one():
+    with mock.patch.object(cdx, '_worker', return_value={'ok': True, 'result': {'ok': True}}) as worker:
+        assert cdx.main(['report', 'CCO', 'CCN', '--hrms', '--adduct', '[M+Na]+']) == 0
+    assert worker.call_args.args == ('hrms_line', {'molecules': [{'smiles': 'CCO', 'adduct': '[M+Na]+'},
+                                                                 {'smiles': 'CCN', 'adduct': '[M+Na]+'}]})
+    with mock.patch.object(cdx, '_worker') as worker, pytest.raises(SystemExit, match='--found is one measured m/z'):
+        cdx.main(['report', 'CCO', 'CCN', '--hrms', '--found', '69.0311'])
+    worker.assert_not_called()
+    with pytest.raises(SystemExit, match='belong to --hrms'):
+        cdx.main(['report', 'CCO', '--adduct', '[M+Na]+'])
+
+
+def test_a_name_given_where_a_smiles_could_be_prints_no_rdkit_error(capfd):
+    assert cdx._rdkit_mol('not a smiles') is None and cdx._rdkit_mol('CCO') is not None
+    assert 'SMILES Parse Error' not in capfd.readouterr().err
+
+
+def test_inspect_puts_compound_numbers_on_the_structures_and_names_the_scheme_ids(tmp_path, capsys):
+    scheme = tmp_path / 's.cdxml'
+    scheme.write_text('<CDXML><page><fragment id="10"/><fragment id="20"/><arrow ArrowType="FullHead"/></page></CDXML>',
+                      encoding='utf-8')
+
+    def worker(tool, kwargs, args=()):
+        if tool == 'export_structures':
+            return {'ok': True, 'result': {'ok': True, 'structures': [
+                {'index': 1, 'label': None, 'fragment_id': '10', 'smiles': 'CCO'},
+                {'index': 2, 'label': None, 'fragment_id': '20', 'smiles': 'CC=O'}]}}
+        Path(kwargs['output_path']).write_text(json.dumps({'topology': 'linear', 'steps': [], 'species': {
+            'species_0': {'cdxml_element_id': '10', 'element_type': 'fragment', 'label': '1'},
+            'species_1': {'cdxml_element_id': '15', 'element_type': 'text', 'name': 'PCC'},
+            'species_2': {'cdxml_element_id': '20', 'element_type': 'fragment', 'formula': 'C2H4O'}}}), encoding='utf-8')
+        return {'ok': True, 'result': {'ok': True}}
+
+    with mock.patch.object(cdx, '_worker', side_effect=worker):
+        assert cdx.main(['inspect', str(scheme)]) == 0
+    result = json.loads(capsys.readouterr().out)['result']
+    assert [s['label'] for s in result['structures']] == ['1', None]
+    assert result['scheme']['species'] == {'species_0': '1', 'species_1': 'PCC', 'species_2': 'C2H4O'}
+
+
+def test_report_prints_the_short_sheet_and_full_prints_everything(capsys):
+    row = {'label': 'ethanol', 'smiles': 'CCO', 'formula': 'C2H6O', 'mw': 46.069, 'exact_mass': 46.04186,
+           'inchi': 'InChI=1S/C2H6O', 'qed': 0.4, 'lipinski': {'violations': 0},
+           'adducts': [{'name': '[M+H]+', 'mz': 47.04914, 'mode': 'positive'}]}
+    reply = {'ok': True, 'result': {'ok': True, 'results': [row], 'markdown': '| table |', 'warnings': []}}
+    with mock.patch.object(cdx, '_worker', return_value=reply):
+        assert cdx.main(['report', 'CCO']) == 0
+        short = json.loads(capsys.readouterr().out)
+        assert cdx.main(['report', 'CCO', '--full']) == 0
+        everything = json.loads(capsys.readouterr().out)
+    assert short['molecules'] == [{'label': 'ethanol', 'smiles': 'CCO', 'formula': 'C2H6O', 'mw': 46.069,
+                                   'exact_mass': 46.04186, 'adducts': {'[M+H]+': 47.04914}}]
+    assert '--full' in short['more'] and 'markdown' not in short
+    assert everything['result']['results'][0]['qed'] == 0.4
+
+
+def test_evidence_is_the_name_of_the_json_file_flag_and_out_still_works(tmp_path):
+    for flag in ('--evidence', '--out'):
+        target = tmp_path / f'{flag.strip("-")}.json'
+        with mock.patch.object(cdx, '_worker', return_value={'ok': True, 'result': {'ok': True}}):
+            assert cdx.main(['call', 'resolve_name', '-a', 'query=x', flag, str(target)]) == 0
+        assert json.loads(target.read_text(encoding='utf-8'))['ok'] is True

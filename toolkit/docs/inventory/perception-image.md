@@ -1,6 +1,6 @@
 # Perception Image Public Symbols
 
-> Generated from cdxml-toolkit 0.8.0. Curated guidance: [../toolkit-perception-image-interfaces.md](../toolkit-perception-image-interfaces.md).
+> Generated from cdxml-toolkit 0.8.0. Curated guidance: [image-visual-review.md](../../../skill/chemdraw/references/image-visual-review.md).
 
 ## `deterministic_pipeline.legacy.eln_cdx_cleanup`
 

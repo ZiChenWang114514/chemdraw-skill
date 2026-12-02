@@ -86,15 +86,24 @@ class WorkflowTests(unittest.TestCase):
         text = workflows()["validate.yml"]
         entries = len(re.findall(r"(?m)^          - os: ", text))
         plain = len(re.findall(r"(?m)^    runs-on: (?!\$)", text))
-        portable = re.search(r"os: \[([^\]]*)\]\n\s+mcp-version: \[([^\]]*)\]", text)
-        combos = len(portable.group(1).split(",")) * len(portable.group(2).split(","))
-        self.assertLessEqual(entries + plain + combos + text.count("uses: ./.github/workflows/build.yml"), 5)
+        self.assertLessEqual(entries + plain + text.count("uses: ./.github/workflows/build.yml"), 4)
         self.assertNotIn("macos-latest", text)
+        # The wheel smoke test (the longest job) waits for the merge.
+        self.assertIn("smoke: ${{ github.event_name != 'pull_request' }}", text)
+        self.assertIn("if: ${{ inputs.smoke != false }}", workflows()["build.yml"])
 
-    def test_generated_mcp_reference_is_checked_once(self) -> None:
-        job = workflows()["validate.yml"].split("  toolkit-tests:", 1)[1].split("\n  toolkit-mcp-compatibility:", 1)[0]
-        self.assertIn("if: matrix.os == 'ubuntu-latest'", job)
-        self.assertIn("generate_reference", job)
+    def test_every_validate_job_runs_a_stage_of_the_local_script(self) -> None:
+        # One script holds the commands, so a local run and CI cannot drift apart.
+        text = workflows()["validate.yml"]
+        commands = re.findall(r"(?m)^        run: (.+)$", text)
+        self.assertEqual(commands, ["python scripts/ci_local.py portable skill --setup",
+                                    "python scripts/ci_local.py toolkit --setup"])
+        self.assertNotIn("run: |", text)
+
+    def test_generated_files_are_checked_once(self) -> None:
+        script = (ROOT / "scripts" / "ci_local.py").read_text(encoding="utf-8")
+        self.assertEqual(script.count("'sync', '--check'"), 1)
+        self.assertNotIn("generate_reference", workflows()["validate.yml"])
 
     def test_a_website_change_alone_skips_the_toolkit_jobs(self) -> None:
         def paths(text: str, key: str, trigger: str) -> list[str]:
@@ -120,9 +129,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("SITE_BROWSER", workflows()["validate.yml"])
 
     def test_ci_runs_the_doctor_on_the_installed_runtime(self) -> None:
-        text = workflows()["validate.yml"]
-        job = text.split("  full-portable-tests:", 1)[1].split("\n  installer-end-to-end:", 1)[0]
-        self.assertIn("cdx.py doctor", job)
+        self.assertIn("[host, CDX, 'doctor']", (ROOT / "scripts" / "ci_local.py").read_text(encoding="utf-8"))
 
     def test_python_setup_caches_pip_downloads(self) -> None:
         uncached = []

@@ -53,4 +53,4 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>C
 - **文献反应图复刻：** 通读整图 → 裁切结构 → DECIMER 识别 → 匹配取向 → 左右对照 → 修正化学 → 组装版面 → 原生预览，详见[图像复刻指南](../skill/chemdraw/references/image-visual-review.md)。
 - **谱图与实验记录：** 支持一维 NMR（Bruker `1r`/`fid`、JCAMP-DX、JEOL、Varian、CSV）与 LCMS（Waters PDF/OpenLynx `.rpt`/`.raw`、Shimadzu `.daml`、Agilent `report.txt`、`mzML`/`mzXML`）。
 
-[记录模板](../skill/chemdraw/assets/paper-replica/task-template.json) | [可运行示例](../skill/chemdraw/assets/paper-replica/example/CASE.md) | [工作流路由](../skill/chemdraw/references/workflow-router.md)
+[记录模板](../skill/chemdraw/assets/paper-replica/task-template.json) | [可运行示例](../skill/chemdraw/assets/paper-replica/example/CASE.md) | [工作流路由](../skill/chemdraw/SKILL.md)

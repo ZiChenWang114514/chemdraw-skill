@@ -36,7 +36,7 @@ def test_the_committed_manifest_is_current():
     from cdxml_toolkit.mcp_runtime import tool_registry
 
     assert tool_registry.MANIFEST_PATH.read_text(encoding="utf-8") == tool_registry.render_manifest(), (
-        "run `cdx.py regen-signatures`"
+        "run `cdx.py sync`"
     )
 
 
@@ -73,3 +73,31 @@ def test_one_extended_tool_does_not_import_the_other_tool_modules():
     done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=300)
     assert done.returncode == 0, done.stderr[-2000:]
     assert "LOADED []" in done.stdout
+
+
+def test_the_manifest_lists_each_tool_s_parameters_and_native_lock():
+    import inspect
+
+    from cdxml_toolkit.mcp_runtime import tool_registry
+
+    manifest = tool_registry.tool_manifest()
+    for name, spec in tool_registry.build_registry("full").items():
+        accepted = [p.name for p in inspect.signature(spec.function).parameters.values()
+                    if p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD)]
+        assert manifest[name]["parameters"] == accepted, name
+        assert manifest[name].get("resource_class") == spec.resource_class, name
+    assert "query" in manifest["resolve_name"]["parameters"]
+
+
+def test_importing_the_package_does_not_load_the_resolvers():
+    script = (
+        "import sys, cdxml_toolkit\n"
+        "early = [m for m in ('urllib.request', 'cdxml_toolkit.resolve', 'cdxml_toolkit.cdxml_utils') if m in sys.modules]\n"
+        "assert not early, early\n"
+        "assert callable(cdxml_toolkit.parse_cdxml) and callable(cdxml_toolkit.get_reagent_db)\n"
+        "assert 'get_reagent_db' in dir(cdxml_toolkit) and cdxml_toolkit.ACS_BOND_LENGTH\n"
+        "from cdxml_toolkit import write_cdxml, model\n"
+        "try:\n    cdxml_toolkit.no_such_name\nexcept AttributeError:\n    pass\nelse:\n    raise SystemExit('no AttributeError')\n"
+    )
+    done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=300)
+    assert done.returncode == 0, done.stderr[-2000:]

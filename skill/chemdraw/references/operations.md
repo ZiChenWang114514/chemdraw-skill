@@ -78,8 +78,7 @@ On Windows the interpreter is `<venv>\Scripts\python.exe` (create the venv with 
 
 <!-- example: commands -->
 ```bash
-cdx.py regen-signatures        # maintainer command, not in `--help`: rewrite generated references after a toolkit change
-cdx.py regen-catalog --check   # maintainer command: report stale generated interface pages (without --check, rewrite them)
+cdx.py sync --check            # maintainer command, not in `--help`: report stale generated files (without --check, rewrite them and runtime.json)
 cdx.py py -m pip install pytest
 cdx.py py -m pytest <skill>/tests -q
 ```
@@ -132,8 +131,11 @@ HTTP 502/503/504 from the remote API indicates a gateway or service failure, not
 
 ## Failure Modes
 
+`cdx.py` exit codes: `0` the command did what was asked; `1` it failed or was refused (the JSON has `"ok": false`, or one line on stderr says why); `2` the command line is wrong (an unknown flag, command or choice, answered before any runtime starts); `3` there is no toolkit runtime.
+
+- `<tool> takes no argument 'x'` from `cdx.py call`: the key is misspelled or belongs to another tool. The message lists the keys the tool takes; nothing ran.
 - `cdx.py: no working cdxml-toolkit runtime found` (`cdx.py doctor` reports `"runtime": "missing"`): the message lists the searched locations and the install commands. Install a runtime only when the user asked for installation; otherwise report the commands. A venv is skipped when its interpreter no longer starts (base Python removed or blocked); re-run the installer to rebuild it. `cdx.py sig` and `cdx.py --help` work without a runtime.
-- `runtime_matches_skill: false` in `cdx.py doctor`, or `unknown tool` from `cdx.py call`: the runtime was built from another toolkit revision than this Skill, so tool names and signatures may differ. Rebuild it as `runtime_hint` says; `cdx.py regen-signatures` refuses to run until they match.
+- `runtime_matches_skill: false` in `cdx.py doctor`, or `unknown tool` from `cdx.py call`: the runtime was built from another toolkit revision than this Skill, so tool names and signatures may differ. Rebuild it as `runtime_hint` says; `cdx.py sync` refuses to run until they match.
 - Tool timeout: raise `CHEMDRAW_MCP_WORKER_TIMEOUT_SECONDS` only after confirming the operation is legitimately long-running. `modify_molecule` is limited to 90 s because ChemScript naming and decomposition can be expensive for fused systems; trusted SMILES can be drawn directly when no modification is needed. `cdx.py tools` prints each tool's limit (`timeout=default` uses the worker default).
 - `resource_busy` (worker exit code 3): another call holds ChemDraw. All ChemDraw operations share one per-user lock (`cdx.py doctor --paths` shows its name), and on macOS the ChemScript tools take it too, because they drive ChemDraw there. Wait for the other render, conversion or Office call to return, then retry once. In parallel work, run native calls one at a time; parsing, RDKit and CDXML-only calls stay concurrent. Do not raise timeouts, kill ChemDraw or start a second ChemDraw session to get past it.
 - `worker_launch_failed` with `Permission denied`: on Windows with Python 3.12 or newer, a sandbox that runs commands under a restricted token can create temp folders but not write inside them. The runtime detects this at start-up and creates temp folders with the parent's inherited permissions instead; if a tool still reports it, run `cdx.py py -c "import tempfile; print(tempfile.gettempdir())"` and make that folder writable for the sandbox.

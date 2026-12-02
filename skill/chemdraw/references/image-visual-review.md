@@ -18,7 +18,7 @@ Write `regions.json` in original-image pixels (top-left inclusive, bottom-right 
 <!-- example: commands -->
 ```bash
 cdx.py py <skill>/scripts/image_review_workspace.py prepare source.png regions.json work/crops --scale 4
-cdx.py decimer work/crops/A.png --out work/A-decimer.json
+cdx.py decimer work/crops/A.png --evidence work/A-decimer.json
 ```
 
 Look at each crop: terminal labels (OMe, CN, …) and stereobonds must be complete. Exclusion boxes may remove nearby arrows or labels, never chemistry. One image per call; run independent crops in turn. Never draw an invalid prediction — change the crop or scale instead.
@@ -129,7 +129,7 @@ A cache `spec` contains `source_image`, `crop`, `definitions`, `parameters`, `ve
 | Ph/Pb, OH/methyl, OMe/OH, CN, X/R | Check these first against the full-image definitions. |
 | Wavy bonds, α/β, R/S | Record each separately. Unspecified is not racemic; a changed CIP label need not mean inversion. |
 | Coordinate/wedge changes | Check the narrow end and the attached atom after recomputing wedges. |
-| Bridged stereo missing or readers disagree | Compare RDKit readback with `cdx.py chemscript-info` on the same saved file; see [stereo diagnosis](stereo-reconstruction.md). Never flip wedges to force agreement. |
+| Bridged stereo missing or readers disagree | Compare RDKit readback with `cdx.py chemscript-info` on the same saved file; see [stereo diagnosis](figure-validation.md#stereo-disagreement-and-native-save-hydrogen-loss). Never flip wedges to force agreement. |
 | Reversed or wrapped abbreviations | Set node/text alignment and font runs explicitly; leave enough page width. |
 | Wrong bridge depth | Use native front/back `crossings` edits; do not cover mistakes with extra lines. |
 
@@ -142,3 +142,33 @@ A cache `spec` contains `source_image`, `crop`, `definitions`, `parameters`, `ve
 ## Comparison modes
 
 `compare` defaults to a side-by-side visual panel (panels may be resized). `--mode aligned --offset DX DY` compares at the original scale and reports MAE and ink IoU; `--region X1 Y1 X2 Y2 --height N` zooms into one area. Pixel scores help find differences; they do not decide chemistry. See [lessons](lessons.md) for known mistakes.
+
+## One image or crop
+
+1. Default to the DECIMER API (`cdx.py decimer CROP.png`), including when local weights are installed, following the upload rule in [SKILL.md](../SKILL.md).
+2. Offline or no-upload work: `cdx.py ocsr CROP.png --no-upload` with the local engines that are installed ([engines.md](engines.md)). Do not install local models or silently switch to them after an API failure; follow the bounded retry guidance in [decimer-api.md](decimer-api.md).
+3. Inspect every candidate and validation warning; never select by position alone. For a second opinion, or when DECIMER output fails review, run `cdx.py ocsr CROP.png --engines molscribe,molnextr,molvec` (installed engines only; see [engines.md](engines.md)) as a second opinion shown next to DECIMER, not a replacement. Engines that disagree leave `agreed_smiles` empty: decide from the image, not by majority. A PDF with many structures: `extract_structures_from_document`.
+4. For a complete reaction screenshot, crop and recognize each species as above, then rebuild the reaction with `render_scheme`. No tool assigns reactant, reagent and product roles from an image, so read them from the arrow layout yourself and state any role you could not decide.
+
+## Tools behind recognition, reaction files and scheme reading
+
+- Image recognition: `cdx.py decimer` or `cdx.py ocsr` as in the steps above (tools `recognize_structure` and `extract_structures_via_decimer_api`).
+- Looking for structures in an uncropped image: tool `extract_structures_from_image` (local DECIMER segmentation). Do not fall back to local models after an API failure.
+- Existing CDXML: tool `parse_scheme`; Python `perception.scheme_reader.read_scheme` for deeper reading.
+- SciFinder export: tool `parse_scifinder_rdf`.
+- Large/disconnected scheme: tool `segment_large_scheme`.
+- ELN/CDX/RXN/CSV: tool `parse_reaction` and `summarize_reaction`.
+
+OCSR returns candidate SMILES plus validation metadata; segmentation and candidate order do not establish chemical role. RDF parsing rejects empty reaction sets. CAS enrichment is networked and requires `resolve_cas=true` together with `confirm_pubchem=true`; metadata reports candidate and resolved counts. Scheme reading returns serializable species, steps, topology, and narrative.
+
+Local OCSR fails without model weights. Remote OCSR rejects undecodable images, oversized data, unconfirmed upload, invalid endpoint/limits, timeout, and unusable responses. Treat multiple candidates as unresolved. `reaction_image_to_cdxml` remains unregistered because candidate-to-role mapping is not reliably supported.
+
+Python modules behind the tools:
+
+- `image.structure_from_image`: image loading, segmentation, labels, and mass enrichment.
+- `image.reaction_from_image`: descriptor-driven assembly when local recognition is verified.
+- `perception.rdf_parser`: V3000 parsing, reaction serialization, optional CAS resolution.
+- `perception.spatial_assignment`: arrow vectors, layout classification, and element assignment.
+- `perception.reactant_heuristic`: curated/MCS role classification for grounded SMILES.
+
+Do not infer atom connectivity with general vision. Do not use LLM refinement as chemical truth. Do not publish developer audit/report generators as ordinary tools.

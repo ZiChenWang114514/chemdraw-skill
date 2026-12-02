@@ -15,7 +15,7 @@ body:
     id: gap
     attributes:
       label: Existing-tool gap
-      description: Explain why the current workflow router and tools are insufficient.
+      description: Explain why the current routes in SKILL.md and the tools are insufficient.
     validations:
       required: true
   - type: textarea

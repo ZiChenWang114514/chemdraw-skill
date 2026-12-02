@@ -4,6 +4,11 @@ name: Build toolkit distributions
 # so the package is always built and inspected by the same steps.
 on:
   workflow_call:
+    inputs:
+      smoke:
+        description: Install the built wheel into a clean environment and call every tool
+        type: boolean
+        default: true
   workflow_dispatch:
 
 permissions:
@@ -46,6 +51,7 @@ jobs:
     # checkout's toolkit source is not importable, so files missing from the package show up.
     name: Installed wheel smoke test
     needs: build
+    if: ${{ inputs.smoke != false }}
     runs-on: windows-latest
     timeout-minutes: 25
     env:

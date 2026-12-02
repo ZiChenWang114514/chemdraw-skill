@@ -33,7 +33,7 @@ class ToolCountTests(unittest.TestCase):
         from cdxml_toolkit.engines import table
 
         text = (REFERENCES / "engines.md").read_text(encoding="utf-8")
-        self.assertEqual(text, table.render(text), "run `cdx.py regen-signatures` to rewrite the engines tables")
+        self.assertEqual(text, table.render(text), "run `cdx.py sync` to rewrite the engines tables")
 
     def test_prose_tool_counts_are_real_profile_sizes(self):
         from cdxml_toolkit.mcp_runtime import tool_registry
@@ -64,10 +64,31 @@ class CommandReferenceTests(unittest.TestCase):
         }
         self.assertEqual(sorted(names - documented), [])
 
+    def test_every_documented_flag_is_one_the_command_accepts(self):
+        import sys
+        sys.path.insert(0, str(SKILL_ROOT / "scripts"))
+        import cdx
+
+        parsers = next(a for a in cdx.build_parser()._actions if hasattr(a, "choices") and a.dest == "cmd").choices
+        reference = (REFERENCES / "agent-integration.md").read_text(encoding="utf-8")
+        block = reference.split("## Command reference", 1)[1].split("```", 2)[1]
+        unknown = []
+        for line in block.splitlines():
+            if not line.startswith("cdx.py "):
+                continue
+            name = line.split()[1]
+            if name in cdx.PASS_THROUGH:  # another parser owns these flags
+                continue
+            accepted = {flag for action in parsers[name]._actions for flag in action.option_strings}
+            usage = line.split("   ", 1)[0]  # the prose after the usage may name other commands' flags
+            unknown += [f"{name} {flag}" for flag in re.findall(r"(?<![\w-])(--?[a-z][\w-]*)", usage)
+                        if flag not in accepted]
+        self.assertEqual(unknown, [])
+
     def test_hidden_maintainer_commands_are_named_in_operations(self):
         source = (SKILL_ROOT / "scripts" / "cdx.py").read_text(encoding="utf-8")
         hidden = set(SUBCOMMAND.findall(source)) - set(LISTED_SUBCOMMAND.findall(source))
-        self.assertEqual(hidden, {"regen-signatures", "regen-catalog", "chemscript-info"})
+        self.assertEqual(hidden, {"sync", "chemscript-info"})
         operations = (REFERENCES / "operations.md").read_text(encoding="utf-8")
         self.assertEqual([name for name in hidden if f"cdx.py {name}" not in operations], [])
 
@@ -99,17 +120,20 @@ class NamedToolTests(unittest.TestCase):
         "chemdraw_license_unavailable", "chemdraw_automation_not_authorized",
         "build_lcms_plate_cdxml", "build_stacked_nmr_cdxml", "diagnose_smiles_error", "draw_tlc",
         "structure_panel",
+        # Python functions, a module, an SDK operation and an error code named in the pages' Python sections.
+        "parse_report", "parse_reports", "batch_convert_files", "rdkit_utils", "get_index",
+        "structure_fidelity_mismatch",
     })
     # Words that start tool names (besides the first word of every registered tool).
     VERBS = frozenset({"build", "convert", "analyze", "compare", "render", "parse", "draw", "extract"})
     GENERATED = frozenset({
-        "mcp-signatures.md", "interface-catalog.md", "interface-chemscript.md", "interface-com.md",
-        "interface-cdxml-model.md", "interface-menu.md", "recipes-chemdraw.md", "toolkit-public-inventory.md",
+        "mcp-signatures.md", "interface-chemscript.md", "interface-com.md",
+        "interface-cdxml-model.md", "interface-menu.md", "recipes-chemdraw.md",
     })
     NAME = re.compile(r"`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)(?=[`(])")
 
     def pages(self):
-        generated = [p for p in REFERENCES.glob("*.md") if p.name in self.GENERATED or p.name.endswith("-interfaces.md")]
+        generated = [p for p in REFERENCES.glob("*.md") if p.name in self.GENERATED]
         return [SKILL_ROOT / "SKILL.md", REPO / "README.md", REPO / "README.zh-cn.md",
                 *(p for p in sorted(REFERENCES.glob("*.md")) if p not in generated)]
 
@@ -179,6 +203,21 @@ class SkillEntryTests(unittest.TestCase):
         links = re.findall(r"\]\((references/[^)#]+)", self.skill)
         self.assertGreaterEqual(len(links), 12)
         self.assertEqual([p for p in links if not (SKILL_ROOT / p).is_file()], [])
+
+    def test_every_hand_written_reference_is_reachable_from_skill_md(self):
+        """A page no route leads to is never read; a generated page is reached through `cdx.py`."""
+        routed = {Path(link).name for link in re.findall(r"\]\((references/[^)#]+)", self.skill)}
+        generated = NamedToolTests.GENERATED
+        unrouted = sorted(p.name for p in REFERENCES.glob("*.md") if p.name not in routed | generated)
+        self.assertEqual(unrouted, [])
+
+    def test_links_between_references_resolve(self):
+        broken = []
+        for page in sorted(REFERENCES.glob("*.md")):
+            for target in re.findall(r"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)", page.read_text(encoding="utf-8")):
+                if not target.startswith("http") and not (page.parent / target).is_file():
+                    broken.append(f"{page.name} -> {target}")
+        self.assertEqual(broken, [])
 
 
 class GeneratedWordingTests(unittest.TestCase):

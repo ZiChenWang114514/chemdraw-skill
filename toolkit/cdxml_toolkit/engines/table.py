@@ -1,6 +1,6 @@
 """The engine and bundle tables of the Skill's engines reference, written from the registry.
 
-``cdx.py regen-signatures`` replaces the text between the markers in ``references/engines.md``, so a
+``cdx.py sync`` replaces the text between the markers in ``references/engines.md``, so a
 size, licence or bundle is stated once, in ``registry.py``.
 """
 from __future__ import annotations
