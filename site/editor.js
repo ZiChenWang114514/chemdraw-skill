@@ -137,7 +137,7 @@
       paintPreview();
       hideTip();
       const empty = !st.g.atoms.length;
-      setText("[data-a=formula]", empty ? "—" : `${info.html} · DBE ${info.dbe}${info.dbeFlag ? ` (${T.dbeFlag[info.dbeFlag]})` : ""}`);
+      setText("[data-a=formula]", empty ? "—" : `${info.html}, DBE ${info.dbe}${info.dbeFlag ? ` (${T.dbeFlag[info.dbeFlag]})` : ""}`);
       setText("[data-a=exact]", empty ? "—" : info.exact.toFixed(2));
       setText("[data-a=mw]", empty ? "—" : info.mass.toFixed(2));
       refreshLog(info);
