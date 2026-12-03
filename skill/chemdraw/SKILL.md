@@ -50,7 +50,7 @@ Use `cdx.py tools` / `cdx.py sig TOOL` for signatures, `cdx.py render a.cdxml` f
 | One molecule: resolve a name, draw, modify, compare | [Molecules](references/molecules.md) |
 | Existing scheme: parse, clean up, merge, polish; convert or render files | [Existing schemes](references/existing-schemes.md) |
 | Exact coordinates, native template edits, arrows, crossings | [Figure manifest](references/publication-figures.md) |
-| Journal or group style: ChemDraw style sheets (Wiley, RSC, Nature) and house styles (bold numbers, yields, abbreviations) | `cdx.py styles`, then [Figure styles](references/figure-styles.md) |
+| Journal or group style: ChemDraw style sheets (Wiley, RSC, Nature) and house styles (bold numbers, yields, abbreviations) | `cdx.py styles`, then [Figure styles](references/figure-styles.md); published figures to follow and measured presets: companion Skill `chemdraw-figures` |
 | Saved-file and cross-reader validation; reader stereo disagreement, native-save H loss | [Figure validation](references/figure-validation.md) |
 | Patent Markush / generic structures (R groups, variable rings, image + claims) | [Markush structures](references/markush.md) |
 | Substrate scope, SAR, table-driven updates | [Data-driven figures](references/data-driven-figures.md) |
