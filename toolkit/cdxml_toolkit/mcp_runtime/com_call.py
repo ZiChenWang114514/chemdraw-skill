@@ -20,7 +20,7 @@ import re
 import sys
 from typing import Any, Iterator, Optional
 
-from . import artifact_safety
+from ..runtime_support import artifact_safety
 
 logger = logging.getLogger(__name__)
 
@@ -438,7 +438,7 @@ def execute_program(
 @contextmanager
 def _open_application() -> Iterator[tuple[Any, bool]]:
     """Start ChemDraw hidden; yield ``(application, owned)`` and quit it afterwards if it was ours."""
-    from . import native_renderer
+    from ..runtime_support import native_renderer
 
     with native_renderer._com_apartment():
         try:

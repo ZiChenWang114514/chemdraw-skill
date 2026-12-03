@@ -402,7 +402,7 @@ def build_route_comparison_cdxml(
         StepDescriptor,
         StructureRef,
     )
-    from ..mcp_runtime import artifact_safety
+    from ..runtime_support import artifact_safety
 
     normalized = _normalize_routes_by_engine(routes_by_engine)
     if not normalized:

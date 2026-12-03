@@ -198,7 +198,7 @@ def _chemdraw_outputs(install_dir: Path, workdir: Path) -> tuple[list[Path], lis
     import pythoncom
 
     from ..chemdraw import progid as chemdraw_progid
-    from ..mcp_runtime.resource_lock import native_resource_lock
+    from ..runtime_support.resource_lock import native_resource_lock
 
     outputs: list[Path] = []
     fixtures: list[dict[str, Any]] = []
@@ -243,7 +243,7 @@ def _chemdraw_outputs(install_dir: Path, workdir: Path) -> tuple[list[Path], lis
 
 def extract_live(workdir, *, verified_on: Optional[str] = None) -> dict[str, Any]:
     """Scan the CDXML ChemDraw installs, plus what it writes for the bundled CDX files and fixtures."""
-    from ..mcp_runtime import runtime_discovery
+    from ..runtime_support import runtime_discovery
 
     workdir = Path(workdir)
     workdir.mkdir(parents=True, exist_ok=True)

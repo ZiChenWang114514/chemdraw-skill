@@ -28,7 +28,8 @@ from ..constants import (
 from ..render import renderer as R
 from ..render.schema import StructureRef
 from ..text_formatting import normalize_condition_text
-from . import artifact_safety, figure_brief, figure_draw, figure_house, figure_lint
+from . import figure_brief, figure_draw, figure_house, figure_lint
+from ..runtime_support import artifact_safety
 
 MECH_KEYS = {"kind", "species", "steps", "max_width", "title", "style", "show_atom_numbers"}
 SPECIES_KEYS = {"id", "smiles", "name", "label"}

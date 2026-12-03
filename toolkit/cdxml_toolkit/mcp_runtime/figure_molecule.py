@@ -20,7 +20,8 @@ from ..constants import ACS_BOND_LENGTH
 from ..publication.house_styles import APPLIED_FIGURE_CONVENTIONS, HouseStyle
 from ..render import renderer
 from ..render.schema import StructureRef
-from . import artifact_safety, figure_brief, figure_house, figure_lint
+from . import figure_brief, figure_house, figure_lint
+from ..runtime_support import artifact_safety
 
 MOLECULE_KEYS = {"kind", "species", "max_width", "columns", "title", "panel_label", "style", "numbering", "properties"}
 SPECIES_KEYS = {

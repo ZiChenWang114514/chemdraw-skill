@@ -6,7 +6,8 @@ import unittest
 from unittest import mock
 
 from cdxml_toolkit.chemdraw import mac_automation
-from cdxml_toolkit.mcp_runtime import runtime_diagnostics, runtime_discovery
+from cdxml_toolkit.mcp_runtime import runtime_diagnostics
+from cdxml_toolkit.runtime_support import runtime_discovery
 
 
 def _fake_bundle(root: Path, scriptable: bool = True) -> Path:

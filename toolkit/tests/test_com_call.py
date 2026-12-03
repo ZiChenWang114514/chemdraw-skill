@@ -320,7 +320,7 @@ def test_registered_as_a_native_tool_with_its_own_timeout():
 
 def test_an_already_running_chemdraw_is_never_quit_even_with_no_documents_open(monkeypatch):
     from contextlib import nullcontext
-    from cdxml_toolkit.mcp_runtime import native_renderer
+    from cdxml_toolkit.runtime_support import native_renderer
 
     calls = []
     application = FakeApplication(calls, open_documents=0)
@@ -355,7 +355,7 @@ def test_the_users_application_object_is_read_only_at_run_time(monkeypatch):
 
 def test_a_failed_quit_after_a_call_is_logged(monkeypatch, caplog):
     from contextlib import nullcontext
-    from cdxml_toolkit.mcp_runtime import native_renderer
+    from cdxml_toolkit.runtime_support import native_renderer
 
     class Application:
         Documents = SimpleNamespace(Count=0)

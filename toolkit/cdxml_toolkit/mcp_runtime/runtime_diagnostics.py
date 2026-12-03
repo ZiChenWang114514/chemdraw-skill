@@ -90,7 +90,7 @@ def _toolkit_distribution() -> dict[str, Any]:
 
 
 def _chemdraw_capabilities() -> tuple[dict[str, Any], dict[str, Any]]:
-    from . import runtime_discovery
+    from ..runtime_support import runtime_discovery
     try:
         discovery = runtime_discovery.find_chemdraw()
         executable = _status(True, path=discovery.path, source=discovery.source)

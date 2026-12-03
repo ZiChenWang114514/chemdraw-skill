@@ -50,6 +50,34 @@ if sys.platform == "darwin" and os.environ.get("CDXML_LIVE_CHEMDRAW") != "1":
     _mac.find_application = lambda *_args, **_kwargs: None
 
 
+# ---------------------------------------------------------------------------
+# On Windows every COM entry point goes through chemdraw.progid, and a test that
+# reaches it starts a windowless ChemDraw.exe that outlives the run. Tests see a
+# host whose ChemDraw does not answer unless the run opts in with
+# CDXML_LIVE_CHEMDRAW=1. Tests that fake ChemDraw patch progid themselves.
+# ---------------------------------------------------------------------------
+if sys.platform == "win32" and os.environ.get("CDXML_LIVE_CHEMDRAW") != "1":
+    import types as _types
+    from unittest import mock as _mock
+
+    from cdxml_toolkit.chemdraw import progid as _progid
+
+    def _no_live_chemdraw(*_args, **_kwargs):
+        raise OSError("live ChemDraw is disabled in tests; set CDXML_LIVE_CHEMDRAW=1")
+
+    def _faked_client_only():
+        """The COM client with only the calls a test replaced; the real ones do not answer."""
+        client = _progid.unguarded_client()
+        if getattr(client, "__name__", "") != "win32com.client":
+            return client  # a stand-in module a test installed
+        return _types.SimpleNamespace(**{
+            name: getattr(client, name) if isinstance(getattr(client, name), _mock.Mock) else _no_live_chemdraw
+            for name in ("Dispatch", "DispatchEx", "GetActiveObject")})
+
+    _progid.unguarded_client = _progid._client
+    _progid._client = _faked_client_only
+
+
 @pytest.fixture(autouse=True)
 def _no_installed_mappers(monkeypatch, tmp_path_factory):
     """Atom mapping stays on the built-in method unless a test points at a mapper home.

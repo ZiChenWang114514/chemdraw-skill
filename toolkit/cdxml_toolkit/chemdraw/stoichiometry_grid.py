@@ -26,8 +26,8 @@ import time
 from typing import Any
 import xml.etree.ElementTree as ET
 
-from ..mcp_runtime.artifact_safety import _available_path
-from ..mcp_runtime.resource_lock import native_resource_lock
+from ..runtime_support.artifact_safety import _available_path
+from ..runtime_support.resource_lock import native_resource_lock
 
 logger = logging.getLogger(__name__)
 
@@ -214,13 +214,13 @@ def reaction_document(reaction: str, destination: Path) -> Path:
 
 def _dispatch():
     """A private ChemDraw (never the user's running one)."""
-    from ..mcp_runtime import native_renderer
+    from ..runtime_support import native_renderer
     application, _ = native_renderer._acquire_application()
     return application
 
 
 def _apartment():
-    from ..mcp_runtime import native_renderer
+    from ..runtime_support import native_renderer
     return native_renderer._com_apartment()
 
 

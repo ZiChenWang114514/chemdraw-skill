@@ -13,9 +13,9 @@ import unittest
 from unittest import mock
 
 from cdxml_toolkit.mcp_runtime import mcp_server
-from cdxml_toolkit.mcp_runtime import native_io
+from cdxml_toolkit.runtime_support import native_io
 from cdxml_toolkit.mcp_runtime import process_control
-from cdxml_toolkit.mcp_runtime import resource_lock
+from cdxml_toolkit.runtime_support import resource_lock
 from cdxml_toolkit.mcp_runtime import tool_registry
 from cdxml_toolkit.mcp_runtime import tool_worker
 def write_valid_office(path: str | Path) -> None:
@@ -74,7 +74,7 @@ class WorkerRuntimeTests(unittest.TestCase):
     def test_overwrite_refusals_reach_the_caller_with_their_message(self):
         # Refusing to replace an existing output is an expected answer, not a crash: the caller
         # needs the path to choose another one, and no diagnostic log is written.
-        from cdxml_toolkit.mcp_runtime.artifact_safety import OutputExistsError
+        from cdxml_toolkit.runtime_support.artifact_safety import OutputExistsError
         for error in (OutputExistsError("Refusing to overwrite an existing file: out.pdf"),
                       FileExistsError("Refusing to overwrite native output: out.png")):
             with self.subTest(type(error).__name__):
@@ -102,7 +102,7 @@ class WorkerRuntimeTests(unittest.TestCase):
 
     def test_replacement_preview_collision_is_an_overwrite_refusal(self):
         from cdxml_toolkit.mcp_runtime import extended_tools
-        from cdxml_toolkit.mcp_runtime.artifact_safety import OutputExistsError
+        from cdxml_toolkit.runtime_support.artifact_safety import OutputExistsError
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "replaced.pdf").write_bytes(b"%PDF")
@@ -224,7 +224,7 @@ class WorkerRuntimeTests(unittest.TestCase):
         holder = subprocess.Popen(
             [sys.executable, "-c",
              "import sys, time\n"
-             "from cdxml_toolkit.mcp_runtime.resource_lock import native_resource_lock\n"
+             "from cdxml_toolkit.runtime_support.resource_lock import native_resource_lock\n"
              "with native_resource_lock('chemdraw_com', 5):\n"
              "    print('held', flush=True); time.sleep(3)\n"],
             stdout=subprocess.PIPE, text=True,
@@ -245,7 +245,7 @@ class WorkerRuntimeTests(unittest.TestCase):
         with resource_lock.native_resource_lock("chemdraw_com", 2):
             child = subprocess.run(
                 [sys.executable, "-c",
-                 "from cdxml_toolkit.mcp_runtime.resource_lock import native_resource_lock\n"
+                 "from cdxml_toolkit.runtime_support.resource_lock import native_resource_lock\n"
                  "with native_resource_lock('chemdraw_com', 1):\n"
                  "    print('entered')\n"],
                 capture_output=True, text=True, timeout=20,

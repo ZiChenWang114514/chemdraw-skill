@@ -188,7 +188,7 @@ def _counts(prefix: str, library: dict[str, Any]) -> dict[str, int]:
 
 def extract_live(*, verified_on: Optional[str] = None) -> dict[str, Any]:
     """Read the type libraries of the installed ChemDraw (Windows); ChemDraw is not started."""
-    from ..mcp_runtime import runtime_discovery
+    from ..runtime_support import runtime_discovery
 
     exe = Path(runtime_discovery.find_chemdraw().path)
     control = exe.with_name("ChemDrawCtl.dll")

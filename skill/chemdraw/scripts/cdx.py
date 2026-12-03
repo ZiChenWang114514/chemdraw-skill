@@ -1347,7 +1347,7 @@ def cmd_markush(ns):
 
 
 def cmd_chemscript_info(ns):
-    from cdxml_toolkit.mcp_runtime.resource_lock import native_resource_lock
+    from cdxml_toolkit.runtime_support.resource_lock import native_resource_lock
     with native_resource_lock('chemdraw_com', ns.timeout):
         proc = subprocess.run([sys.executable, '-m', 'cdxml_toolkit.chemdraw.chemscript_bridge', 'info', ns.source],
                               capture_output=True, text=True, timeout=ns.timeout, env=_chemscript_env())
@@ -1416,7 +1416,8 @@ def cmd_studio(ns):
 
 
 def runtime_paths():
-    from cdxml_toolkit.mcp_runtime import official_overrides, resource_lock, tool_worker
+    from cdxml_toolkit.mcp_runtime import official_overrides, tool_worker
+    from cdxml_toolkit.runtime_support import resource_lock
     base = os.environ.get('LOCALAPPDATA') or os.environ.get('TEMP') or str(Path.home())
     # The runtime names its folder (~/Library/Logs/chemdraw-skill on macOS); runtimes before
     # that used <base>/chemdraw-skill/logs, older ones <base>/<client>/chemdraw-mcp/logs.

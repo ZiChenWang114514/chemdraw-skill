@@ -3,7 +3,8 @@ from unittest import mock
 import json
 import pytest
 from rdkit import Chem
-from cdxml_toolkit.mcp_runtime import figure_validation as fv, native_io
+from cdxml_toolkit.mcp_runtime import figure_validation as fv
+from cdxml_toolkit.runtime_support import native_io
 from cdxml_toolkit.mcp_runtime.official_overrides import draw_molecule
 
 

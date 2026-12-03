@@ -14,7 +14,7 @@ from rdkit.Chem import AllChem, rdCIPLabeler, rdDepictor
 
 from ..chemistry_semantics import semantic_key, validate_fragment, document_inventory, read_molecules
 from ..vision import stereo_audit
-from . import artifact_safety
+from ..runtime_support import artifact_safety
 
 
 JACS_PALETTE = {

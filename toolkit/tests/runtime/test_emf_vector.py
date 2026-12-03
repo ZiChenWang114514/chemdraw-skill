@@ -3,7 +3,7 @@ from __future__ import annotations
 import struct
 import unittest
 
-from cdxml_toolkit.mcp_runtime import native_io
+from cdxml_toolkit.runtime_support import native_io
 from cdxml_toolkit.office import emf_vector
 
 

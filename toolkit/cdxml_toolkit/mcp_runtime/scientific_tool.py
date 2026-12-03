@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from . import artifact_safety
+from ..runtime_support import artifact_safety
 
 # operation -> the suffix of its single output file, or None when it writes a directory
 OPERATIONS = {

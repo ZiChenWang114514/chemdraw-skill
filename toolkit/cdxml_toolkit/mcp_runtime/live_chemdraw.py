@@ -13,7 +13,7 @@ import sys
 import tempfile
 from typing import Any, Iterator
 
-from . import artifact_safety
+from ..runtime_support import artifact_safety
 from ..chemdraw import progid as chemdraw_progid
 
 

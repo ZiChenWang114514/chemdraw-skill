@@ -13,9 +13,9 @@ import xml.etree.ElementTree as ET
 
 from rdkit import Chem, rdBase
 from ..chemistry_semantics import semantic_key, read_molecules
-from . import artifact_safety as safety
+from ..runtime_support import artifact_safety as safety
 from .figure_validation import inspect_document, validate_figure, _worker
-from . import native_renderer
+from ..runtime_support import native_renderer
 
 
 def _json(value):

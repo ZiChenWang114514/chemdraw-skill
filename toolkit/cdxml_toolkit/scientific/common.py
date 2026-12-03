@@ -2,7 +2,7 @@
 import math
 from pathlib import Path
 from xml.etree import ElementTree as ET
-from ..mcp_runtime import artifact_safety
+from ..runtime_support import artifact_safety
 
 
 def number(value, name, low=None, high=None):

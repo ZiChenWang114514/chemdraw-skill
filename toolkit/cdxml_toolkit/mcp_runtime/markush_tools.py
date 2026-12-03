@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import artifact_safety
+from ..runtime_support import artifact_safety
 
 
 def _new_dir(output_dir):

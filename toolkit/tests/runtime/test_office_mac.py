@@ -9,7 +9,8 @@ from unittest import mock
 from PIL import Image
 
 from cdxml_toolkit.chemdraw import mac_automation
-from cdxml_toolkit.mcp_runtime import native_io, office_objects
+from cdxml_toolkit.mcp_runtime import office_objects
+from cdxml_toolkit.runtime_support import native_io
 from cdxml_toolkit.office import emf_preview, mac_office, ole_embedder
 
 

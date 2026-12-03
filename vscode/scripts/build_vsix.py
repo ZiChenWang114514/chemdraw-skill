@@ -177,7 +177,7 @@ def _load_ui_apps():
         sys.modules.setdefault("cdxml_toolkit.mcp_runtime", pkg_rt)
 
         for mod_name, rel_file in (
-            ("cdxml_toolkit.mcp_runtime.artifact_safety", "artifact_safety.py"),
+            ("cdxml_toolkit.runtime_support.artifact_safety", "artifact_safety.py"),
             ("cdxml_toolkit.mcp_runtime.ui_apps", "ui_apps.py"),
         ):
             spec = importlib.util.spec_from_file_location(

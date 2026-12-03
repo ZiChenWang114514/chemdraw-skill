@@ -9,10 +9,10 @@ from pathlib import Path
 import tempfile
 from typing import Any, Optional, Union
 
-from . import artifact_safety
+from ..runtime_support import artifact_safety
 from . import mcp_compat
-from . import native_io
-from . import native_renderer
+from ..runtime_support import native_io
+from ..runtime_support import native_renderer
 mcp_compat.install_legacy_fastmcp_alias()
 
 

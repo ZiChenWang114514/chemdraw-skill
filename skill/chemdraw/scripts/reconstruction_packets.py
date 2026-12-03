@@ -7,7 +7,7 @@ from image_review_workspace import digest
 
 
 def build_packets(manifest_path, output_dir, config_path=None):
-    from cdxml_toolkit.mcp_runtime import artifact_safety as safety
+    from cdxml_toolkit.runtime_support import artifact_safety as safety
     target = Path(output_dir).resolve()
     if target.exists():
         raise ValueError('Output exists; use a new packet directory')

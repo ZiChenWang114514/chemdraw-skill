@@ -8,7 +8,7 @@ from typing import Any
 
 from cdxml_toolkit import model
 
-from . import artifact_safety
+from ..runtime_support import artifact_safety
 
 OPERATIONS = ("list", "get", "set", "add", "delete")
 MAX_TARGETS = 1000

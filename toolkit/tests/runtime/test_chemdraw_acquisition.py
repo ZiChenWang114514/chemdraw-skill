@@ -13,7 +13,7 @@ import pytest
 
 from cdxml_toolkit.chemdraw import cdx_converter, cdxml_to_image, mac_automation, progid
 from cdxml_toolkit.deterministic_pipeline.legacy import eln_cdx_cleanup
-from cdxml_toolkit.mcp_runtime import native_renderer
+from cdxml_toolkit.runtime_support import native_renderer
 
 
 class FakeDocument:

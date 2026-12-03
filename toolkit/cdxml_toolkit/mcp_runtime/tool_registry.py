@@ -54,7 +54,7 @@ def build_acs_figure(
     import json
     from pathlib import Path
     import tempfile
-    from . import artifact_safety
+    from ..runtime_support import artifact_safety
 
     source_anchor: Path | None = None
     if isinstance(spec, dict):

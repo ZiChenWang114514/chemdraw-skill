@@ -10,7 +10,7 @@ import unittest
 from unittest import mock
 
 try:
-    from cdxml_toolkit.mcp_runtime import native_io
+    from cdxml_toolkit.runtime_support import native_io
 except ImportError:
     native_io = None
 

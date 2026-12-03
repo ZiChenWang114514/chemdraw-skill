@@ -19,9 +19,9 @@ import zipfile
 
 from cdxml_toolkit.office import safe_xml
 
-from . import artifact_safety
-from . import native_io
-from . import native_renderer
+from ..runtime_support import artifact_safety
+from ..runtime_support import native_io
+from ..runtime_support import native_renderer
 from .runtime_diagnostics import diagnose_runtime
 
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from cdxml_toolkit.mcp_runtime import artifact_safety
+from cdxml_toolkit.runtime_support import artifact_safety
 from cdxml_toolkit.mcp_runtime.scientific_tool import scientific_workflow
 from cdxml_toolkit.mcp_runtime.tool_registry import build_registry
 
