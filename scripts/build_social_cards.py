@@ -3,7 +3,9 @@
 
     python skill/chemdraw/scripts/cdx.py py scripts/build_social_cards.py
 
-Needs RDKit (the toolkit runtime has it) for the aspirin drawing and Chrome or Edge for the
+The words come from the home page of each language (its heading, the first sentence of its
+lede, the agents line and the example conversation), so a card never says what the page does
+not. Needs RDKit (the toolkit runtime has it) for the aspirin drawing and Chrome or Edge for the
 screenshot (set CHROME to its path if it is not found). Writes:
 
 - site/og.png and site/og-en.png: the cards the Chinese and English pages name in og:image.
@@ -14,6 +16,7 @@ screenshot (set CHROME to its path if it is not found). Writes:
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,38 +24,50 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / "site"
 TEMPLATE = Path(__file__).with_name("social_card.html")
 ASPIRIN = "CC(=O)Oc1ccccc1C(=O)O"
-
-AGENTS = "Claude Code、Codex、Gemini CLI、GitHub Copilot、Cursor、OpenCode"
-WORDS = {
-    "zh": {
-        "TITLE_1": "让 AI 画出可编辑的",
-        "TITLE_2": "ChemDraw 结构式",
-        # Chinese breaks between any two characters, so the lines end at the commas.
-        "LEDE": "说出分子名称、反应式或文献截图，<br>Agent 先查证结构，再写出原生 CDXML，<br>交给 ChemDraw 渲染并回读核对。",
-        "AGENTS": f"适用于 <b>{AGENTS}</b>，以及任何能执行命令行的 Agent。",
-        "ASK": "“把阿司匹林画成可编辑的 CDXML，渲染后给我看。”",
-        "RENDER": "ChemDraw 原生 PNG，300 dpi",
-        "READBACK": "与输入一致",
-    },
-    "en": {
-        "TITLE_1": "Let your AI agent",
-        "TITLE_2": "draw in ChemDraw",
-        "LEDE": "Name a molecule, paste a reaction or share a paper figure: your agent resolves the chemistry, "
-                "writes native CDXML, renders it in ChemDraw and reads it back.",
-        "AGENTS": "Works with <b>" + AGENTS.replace("、", ", ") + "</b> and any agent that runs shell commands.",
-        "ASK": "\u201cUse ChemDraw Skill to draw aspirin as editable CDXML and show me the render.\u201d",
-        "RENDER": "native ChemDraw PNG, 300 dpi",
-        "READBACK": "matches the input",
-    },
-}
-# (language, width, height, output)
+PAGES = {"zh-CN": SITE / "index.html", "en": SITE / "en" / "index.html"}
+# (page language, width, height, output)
 CARDS = [
-    ("zh", 1200, 630, ROOT / "site" / "og.png"),
-    ("en", 1200, 630, ROOT / "site" / "og-en.png"),
+    ("zh-CN", 1200, 630, SITE / "og.png"),
+    ("en", 1200, 630, SITE / "og-en.png"),
     ("en", 1280, 640, ROOT / "assets" / "readme" / "social-preview.png"),
 ]
+
+
+def _inner(html: str, pattern: str) -> str:
+    found = re.search(pattern, html, re.S)
+    if not found:
+        raise SystemExit(f"build_social_cards: the home page has no {pattern!r}")
+    return found.group(1).strip()
+
+
+def _text(fragment: str) -> str:
+    return re.sub(r"<[^>]+>", "", fragment).strip()
+
+
+def page_words(page: Path) -> dict[str, str]:
+    """What the card says, read from one home page."""
+    html = page.read_text(encoding="utf-8")
+    heading = _text(_inner(html, r"<h1>(.*?)</h1>"))
+    # Two lines, split at the space nearest the middle.
+    spaces = [i for i, c in enumerate(heading) if c == " "]
+    cut = min(spaces, key=lambda i: abs(i - len(heading) / 2))
+    lede = _text(_inner(html, r'<p class="lede">(.*?)</p>'))
+    first = re.match(r".+?(\u3002|\.(?=\s|$))", lede)  # a Chinese full stop has no space after it
+    log = _inner(html, r'<ol class="log">(.*?)</ol>')
+    rows = ""
+    for key, value in re.findall(r'<span class="k">(.*?)</span>(.*?)</li>', log, re.S):
+        value = re.sub(r'<span class="ok">.*?</span>', "", value)
+        rows += f"<dt>{key}</dt><dd>{value.strip()}</dd>"
+    return {
+        "TITLE_1": heading[:cut], "TITLE_2": heading[cut + 1:],
+        "LEDE": first.group(0) if first else lede,
+        "AGENTS": _inner(html, r'<p class="agents">(.*?)</p>'),
+        "ASK": _text(_inner(html, r'<li class="ask"[^>]*>(.*?)</li>')),
+        "LOG": rows,
+    }
 
 
 def aspirin_svg() -> str:
@@ -60,10 +75,9 @@ def aspirin_svg() -> str:
     from rdkit import Chem
     from rdkit.Chem.Draw import rdMolDraw2D
 
-    mol = Chem.MolFromSmiles(ASPIRIN)
     drawer = rdMolDraw2D.MolDraw2DSVG(-1, -1)  # a flexible canvas keeps the ACS 1996 proportions
     drawer.drawOptions().clearBackground = False
-    rdMolDraw2D.DrawMoleculeACS1996(drawer, mol, legend="")
+    rdMolDraw2D.DrawMoleculeACS1996(drawer, Chem.MolFromSmiles(ASPIRIN), legend="")
     drawer.FinishDrawing()
     svg = drawer.GetDrawingText()
     return svg[svg.index("<svg"):]  # the card scales it by its viewBox
@@ -87,8 +101,7 @@ def main() -> int:
     chrome = browser()
     with tempfile.TemporaryDirectory() as folder:
         for language, width, height, output in CARDS:
-            values = {"LANG": "zh-CN" if language == "zh" else "en", "SITE": (ROOT / "site").as_uri(),
-                      "DRAWING": drawing, **WORDS[language]}
+            values = {"LANG": language, "SITE": SITE.as_uri(), "DRAWING": drawing, **page_words(PAGES[language])}
             page = template
             for key, value in values.items():
                 page = page.replace(f"__{key}__", value)
