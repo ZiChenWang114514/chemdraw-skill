@@ -100,30 +100,10 @@ def _normalize_name(name: str) -> str:
     return re.sub(r'\s+', ' ', name.strip().lower())
 
 
-def _get_max_id(root: ET.Element) -> int:
-    """Find the maximum id attribute value in the entire document."""
-    max_id = 0
-    for el in root.iter():
-        eid = el.get("id", "")
-        if eid:
-            try:
-                max_id = max(max_id, int(eid))
-            except ValueError:
-                pass
-    return max_id
+from cdxml_toolkit.layout.scheme_merger import _get_max_id  # noqa: E402
 
 
-def _get_max_z(root: ET.Element) -> int:
-    """Find the maximum Z attribute value in the entire document."""
-    max_z = 0
-    for el in root.iter():
-        z = el.get("Z", "")
-        if z:
-            try:
-                max_z = max(max_z, int(z))
-            except ValueError:
-                pass
-    return max_z
+from cdxml_toolkit.layout.scheme_merger import _get_max_z  # noqa: E402
 
 
 # ---------------------------------------------------------------------------

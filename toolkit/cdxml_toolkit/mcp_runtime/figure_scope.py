@@ -19,15 +19,14 @@ from rdkit import Chem
 from ..chemistry_semantics import document_inventory, semantic_key
 from ..text_formatting import normalize_condition_text
 from . import artifact_safety
-from . import figure_house
+from . import figure_brief, figure_house
 from .figure_draw import (
-    _as_list, _failure, _ground, _render_png, brief_house, brief_style, style_preset_error, style_report,
-    unknown_brief_keys_error,
+    _as_list, _failure, _ground, _render_png, brief_house, brief_style, style_report,
 )
 from ..chemdraw.style_presets import DEFAULT_STYLE_PRESET, style_preset_as_manifest_style
 
 SCOPE_KEYS = {"kind", "species", "fields", "conditions", "footnotes", "title", "style", "width_mm", "height_mm"}
-SPECIES_STYLE = ("color", "atom_colors", "bond_colors", "abbreviate")
+SPECIES_STYLE = figure_house.SPECIES_STYLE_KEYS
 SPECIES_KEYS = {"id", "smiles", "name", "label", "group", "values", *SPECIES_STYLE}
 MAX_SPECIES = 1000
 
@@ -57,16 +56,7 @@ def _fields(brief: dict) -> tuple[list[dict], list[str]]:
 
 
 def _validate(brief: dict) -> list[str]:
-    errors: list[str] = []
-    unknown_error = unknown_brief_keys_error(brief, SCOPE_KEYS, "scope")
-    if unknown_error:
-        errors.append(unknown_error)
-    style_error = style_preset_error(brief.get("style"))
-    if style_error:
-        errors.append(style_error)
-    for entry in brief.get("species") or []:
-        if isinstance(entry, dict):
-            errors += figure_house.species_style_errors(entry)
+    errors = figure_brief.header_errors(brief, SCOPE_KEYS, "scope")
     for key, low, high in (("width_mm", 60, 400), ("height_mm", 60, 500)):
         value = brief.get(key)
         if value is not None and not (isinstance(value, (int, float)) and low <= value <= high):
@@ -83,22 +73,14 @@ def _validate(brief: dict) -> list[str]:
         return errors + ["species: list every compound, each with an id and a smiles or a name."]
     if len(species) > MAX_SPECIES:
         errors.append(f"A scope panel holds at most {MAX_SPECIES} compounds.")
-    ids: set[str] = set()
-    for entry in species:
-        if not isinstance(entry, dict) or not str(entry.get("id") or "").strip():
-            errors.append("Every species needs an id.")
-            continue
-        ident = str(entry["id"])
-        if ident in ids:
-            errors.append(f"Species {ident}: duplicate id.")
-        ids.add(ident)
-        extra = sorted(set(entry) - SPECIES_KEYS)
-        if extra:
-            errors.append(f"Species {ident}: unknown keys {extra}.")
-        if not entry.get("smiles") and not entry.get("name"):
-            errors.append(f"Species {ident} needs a smiles or a name.")
+
+    def table_species_errors(entry: dict, ident: str) -> list[str]:
+        errors = figure_house.species_style_errors(entry)
         if not isinstance(entry.get("values") or {}, dict):
             errors.append(f"Species {ident}: values must be an object of field -> value.")
+        return errors
+
+    errors += figure_brief.species_errors(species, SPECIES_KEYS, table_species_errors)[0]
 
     fields, field_errors = _fields(brief)
     errors += field_errors

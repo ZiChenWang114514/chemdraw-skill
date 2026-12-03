@@ -10,12 +10,12 @@
 
 ## `deterministic_pipeline.legacy.eln_enrichment`
 
-- **function**, line 758: `enrich_phase_a(root: ET.Element, enrichment: EnrichmentData, merged_text_id: Optional[str], verbose: bool = False) -> None` - Inject equivalents into text labels (modifies root in-place).
-- **function**, line 946: `enrich_phase_b(root: ET.Element, enrichment: EnrichmentData, verbose: bool = False) -> None` - Add run arrow and structural eq labels after layout.
+- **function**, line 738: `enrich_phase_a(root: ET.Element, enrichment: EnrichmentData, merged_text_id: Optional[str], verbose: bool = False) -> None` - Inject equivalents into text labels (modifies root in-place).
+- **function**, line 926: `enrich_phase_b(root: ET.Element, enrichment: EnrichmentData, verbose: bool = False) -> None` - Add run arrow and structural eq labels after layout.
 - **class**, line 62: `EnrichmentData` - All enrichment info extracted from CSV + scheme matching.
-- **function**, line 133: `match_csv_to_scheme(root: ET.Element, csv_path: str, verbose: bool = False) -> EnrichmentData` - Match CSV reagents/solvents/product to scheme elements.
+- **function**, line 113: `match_csv_to_scheme(root: ET.Element, csv_path: str, verbose: bool = False) -> EnrichmentData` - Match CSV reagents/solvents/product to scheme elements.
 - **class**, line 48: `MatchedReagent` - A CSV reagent matched to a scheme element.
-- **function**, line 601: `reposition_reactant_above_arrow(root: ET.Element, csv_path: str, verbose: bool = False) -> bool` - Move a non-substrate reactant from left-of-arrow to above-arrow.
+- **function**, line 581: `reposition_reactant_above_arrow(root: ET.Element, csv_path: str, verbose: bool = False) -> bool` - Move a non-substrate reactant from left-of-arrow to above-arrow.
 
 ## `deterministic_pipeline.legacy.scheme_aligner`
 
@@ -31,30 +31,16 @@
 
 ## `deterministic_pipeline.legacy.scheme_polisher`
 
-- **function**, line 411: `polish_scheme(cdxml_path: str, output_path: str, verbose: bool = False, merge_conditions: bool = False, skip_alignment: bool = False, use_rxnmapper: bool = False) -> Dict` - Polish a CDXML reaction scheme in-place.
+- **function**, line 394: `polish_scheme(cdxml_path: str, output_path: str, verbose: bool = False, merge_conditions: bool = False, skip_alignment: bool = False, use_rxnmapper: bool = False) -> Dict` - Polish a CDXML reaction scheme in-place.
 
 ## `deterministic_pipeline.legacy.scheme_polisher_v2`
 
-- **function**, line 211: `apply_acs_settings(root: ET.Element)` - Apply ACS Document 1996 settings to the root CDXML element.
-- **function**, line 255: `fix_narrow_text(root: ET.Element, verbose: bool = False) -> int` - Fix degenerate narrow text labels from Findmolecule ELN exports.
-- **function**, line 162: `normalize_bond_lengths(root: ET.Element, target: float = TARGET_BOND_LENGTH, verbose: bool = False) -> int` - Normalize bond lengths in every fragment to the target length.
-- **function**, line 217: `normalize_fonts(root: ET.Element, verbose: bool = False) -> int` - Set all caption text to Arial 10pt Bold (face=96).
-- **function**, line 318: `resolve_orphan_reagent_text(root: ET.Element, verbose: bool = False) -> int` - Resolve orphan text labels to their reagent DB display names.
-- **function**, line 861: `run_pipeline(input_path: str, output_path: str, merge_conditions: bool = True, approach: str = 'chemdraw_mimic', chemscript_cleanup: bool = True, align_mode: str = 'rdkit', eln_csv: Optional[str] = None, ref_cdxml: Optional[str] = None, verbose: bool = False) -> str` - Run the full COM-free polishing pipeline.
-
-## `deterministic_pipeline.scheme_reader_audit`
-
-- **function**, line 367: `audit_showcase(showcase_dir: str, use_chemscript: bool = False, verbose: bool = False, render: bool = False) -> AuditReport` - Run quality audit on all showcase CDXMLs in a directory.
-- **class**, line 148: `AuditReport` - Aggregate quality report across all audited files.
-- **method**, line 159: `AuditReport.to_dict() -> dict` - No public docstring in the audited version.
-- **class**, line 95: `FileAuditResult` - Quality audit result for one CDXML file.
-- **property**, line 123: `FileAuditResult.detail_line` - One-line summary for terminal output.
-
-## `deterministic_pipeline.scheme_reader_verify`
-
-- **function**, line 107: `batch_enrich_schemes(descs: list, verbose: bool = False) -> list` - Batch ML enrichment for multiple SchemeDescriptions.
-- **function**, line 75: `enrich_scheme(desc: SchemeDescription, verbose: bool = False) -> dict` - Generate ML enrichment for all steps in a scheme.
-- **function**, line 887: `generate_report(results: List[dict], output_path: str, title: str = 'Scheme Reader Verification Report') -> None` - Generate the HTML report from a list of result dicts.
+- **function**, line 199: `apply_acs_settings(root: ET.Element)` - Apply ACS Document 1996 settings to the root CDXML element.
+- **function**, line 243: `fix_narrow_text(root: ET.Element, verbose: bool = False) -> int` - Fix degenerate narrow text labels from Findmolecule ELN exports.
+- **function**, line 150: `normalize_bond_lengths(root: ET.Element, target: float = TARGET_BOND_LENGTH, verbose: bool = False) -> int` - Normalize bond lengths in every fragment to the target length.
+- **function**, line 205: `normalize_fonts(root: ET.Element, verbose: bool = False) -> int` - Set all caption text to Arial 10pt Bold (face=96).
+- **function**, line 306: `resolve_orphan_reagent_text(root: ET.Element, verbose: bool = False) -> int` - Resolve orphan text labels to their reagent DB display names.
+- **function**, line 835: `run_pipeline(input_path: str, output_path: str, merge_conditions: bool = True, approach: str = 'chemdraw_mimic', chemscript_cleanup: bool = True, align_mode: str = 'rdkit', eln_csv: Optional[str] = None, ref_cdxml: Optional[str] = None, verbose: bool = False) -> str` - Run the full COM-free polishing pipeline.
 
 ## `image.components`
 
@@ -122,7 +108,7 @@
 ## `perception.reaction_parser`
 
 - **function**, line 419: `extract_conditions_from_text(text: str) -> List[str]` - Extract condition tokens (temperature, time, atmosphere) from text.
-- **function**, line 1856: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, experiment: Optional[str] = None, use_rxnmapper: bool = False, use_rxn_insight: bool = True, use_network: bool = True, verbose: bool = False) -> ReactionDescriptor` - Parse reaction from ELN files and return a ReactionDescriptor.
+- **function**, line 1850: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, experiment: Optional[str] = None, use_rxnmapper: bool = False, use_rxn_insight: bool = True, use_network: bool = True, verbose: bool = False) -> ReactionDescriptor` - Parse reaction from ELN files and return a ReactionDescriptor.
 - **function**, line 285: `reaction_summary(json_path: str, species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Load a reaction JSON and return a slim summary for LLM context.
 - **class**, line 109: `ReactionDescriptor` - Complete parsed reaction description.
 - **method**, line 143: `ReactionDescriptor.from_dict(d: dict) -> 'ReactionDescriptor'` - No public docstring in the audited version.
@@ -139,7 +125,7 @@
 
 ## `perception.scheme_reader`
 
-- **function**, line 2681: `read_scheme(cdxml_path: str, use_network: bool = True, use_chemscript: bool = False, verbose: bool = False, segment: bool = False, _scheme_filter: Optional[Set[str]] = None) -> SchemeDescription` - Read a CDXML reaction scheme and return a structured description.
+- **function**, line 2657: `read_scheme(cdxml_path: str, use_network: bool = True, use_chemscript: bool = False, verbose: bool = False, segment: bool = False, _scheme_filter: Optional[Set[str]] = None) -> SchemeDescription` - Read a CDXML reaction scheme and return a structured description.
 - **class**, line 116: `SchemeDescription` - Complete structured description of a reaction scheme.
 - **method**, line 173: `SchemeDescription.from_dict(d: dict) -> 'SchemeDescription'` - No public docstring in the audited version.
 - **method**, line 168: `SchemeDescription.from_json(path: str) -> 'SchemeDescription'` - No public docstring in the audited version.
@@ -152,17 +138,6 @@
 - **method**, line 75: `SpeciesRecord.to_dict() -> dict` - No public docstring in the audited version.
 - **class**, line 81: `StepRecord` - One reaction step extracted from the scheme.
 - **method**, line 94: `StepRecord.to_dict() -> dict` - No public docstring in the audited version.
-
-## `perception.scheme_refine`
-
-- **function**, line 925: `analyze_bond_changes(mapped_rxn: str) -> Dict[str, list]` - Analyze bond changes from an atom-mapped reaction SMILES.
-- **function**, line 391: `apply_corrections(desc: SchemeDescription, corrections: Dict[str, Any]) -> SchemeDescription` - Apply LLM corrections to a SchemeDescription.
-- **function**, line 1013: `describe_transformation(changes: Dict[str, list], max_changes: int = 5) -> str` - Generate a chemical English description from bond-change analysis.
-- **function**, line 54: `enrich_aligned_names(desc: SchemeDescription, verbose: bool = False) -> int` - Replace canonical IUPAC names with aligned alternatives per step.
-- **function**, line 1073: `generate_llm_narrative(desc: SchemeDescription, ml_enrichment: Optional[Dict[int, Dict]] = None) -> str` - Generate a chemist-quality natural language narrative.
-- **function**, line 298: `generate_prompt(desc: SchemeDescription, image_path: Optional[str] = None) -> str` - Generate a structured prompt for LLM refinement.
-- **function**, line 455: `load_corrections_file(path: str) -> Dict[str, Dict[str, Any]]` - Load a corrections file mapping source filenames to corrections.
-- **function**, line 468: `refine_scheme(desc: SchemeDescription, corrections: Optional[Dict[str, Any]] = None) -> SchemeDescription` - Refine a scheme description.
 
 ## `perception.scheme_segmenter`
 

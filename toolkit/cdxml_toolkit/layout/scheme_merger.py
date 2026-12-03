@@ -142,13 +142,7 @@ class ParsedScheme:
 # Parsing helpers
 # ============================================================================
 
-def _get_text_content(t_elem: ET.Element) -> str:
-    """Extract concatenated text from all <s> children of a <t> element."""
-    parts = []
-    for s in t_elem.iter("s"):
-        if s.text:
-            parts.append(s.text)
-    return "".join(parts).strip()
+from cdxml_toolkit.cdxml_utils import get_text_content as _get_text_content  # noqa: E402
 
 
 def _get_max_id(root: ET.Element) -> int:
@@ -629,17 +623,7 @@ def _shift_text_el(t: ET.Element, dx: float, dy: float):
     _shift_bbox_attr(t, dx, dy)
 
 
-def _shift_bbox_attr(el: ET.Element, dx: float, dy: float):
-    """Shift BoundingBox attribute by (dx, dy)."""
-    bb = el.get("BoundingBox")
-    if bb:
-        vals = [float(v) for v in bb.split()]
-        if len(vals) >= 4:
-            vals[0] += dx
-            vals[1] += dy
-            vals[2] += dx
-            vals[3] += dy
-            el.set("BoundingBox", " ".join(f"{v:.2f}" for v in vals))
+from cdxml_toolkit.layout.reaction_cleanup import _shift_bbox_attr  # noqa: E402
 
 
 def _move_element_to(el: ET.Element, target_cx: float, target_cy: float):

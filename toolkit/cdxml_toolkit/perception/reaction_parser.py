@@ -688,13 +688,7 @@ _ELEM_SYMBOLS = {
 }
 
 
-def _get_text_content(t_elem: ET.Element) -> str:
-    """Extract plain text content from a <t> element."""
-    parts = []
-    for s in t_elem.iter("s"):
-        if s.text:
-            parts.append(s.text)
-    return "".join(parts).strip()
+from cdxml_toolkit.cdxml_utils import get_text_content as _get_text_content  # noqa: E402
 
 
 # ---------------------------------------------------------------------------

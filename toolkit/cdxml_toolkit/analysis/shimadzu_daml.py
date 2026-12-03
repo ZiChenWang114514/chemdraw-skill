@@ -81,16 +81,7 @@ _FIRST_TAG_RE = re.compile(
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _decode_daml_bytes(data: bytes) -> str:
-    """Decode raw .daml XML bytes (UTF-16 BOM, UTF-8-sig, else cp1252)."""
-    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
-        return data.decode("utf-16", errors="replace")
-    if data[:3] == b"\xef\xbb\xbf":
-        return data[3:].decode("utf-8", errors="replace")
-    try:
-        return data.decode("utf-8")
-    except UnicodeDecodeError:
-        return data.decode("cp1252", errors="replace")
+from cdxml_toolkit.analysis.openlynx_rpt import decode_rpt as _decode_daml_bytes  # noqa: E402
 
 
 def _local_tag(tag: str) -> str:
@@ -127,16 +118,7 @@ def _child_text(parent: Optional[ET.Element], name: str, default: str = "") -> s
     return child.text.strip()
 
 
-def _to_float(token: Optional[str]) -> Optional[float]:
-    if token is None:
-        return None
-    s = token.strip()
-    if not s:
-        return None
-    try:
-        return float(s)
-    except ValueError:
-        return None
+from cdxml_toolkit.analysis.agilent_txt import _to_float  # noqa: E402
 
 
 def _decode_b64_ascii(b64_text: str) -> str:

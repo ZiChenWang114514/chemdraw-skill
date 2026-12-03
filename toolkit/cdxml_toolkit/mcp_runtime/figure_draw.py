@@ -37,7 +37,7 @@ from ..chemdraw.style_presets import (
     style_preset_slug,
 )
 from ..publication.house_styles import HouseStyle, resolve_style
-from . import figure_house
+from . import figure_brief, figure_house
 
 DEFAULT_MAX_WIDTH = 504.0  # a double-column ACS page, 7 in
 RELAYOUT_GAP_SCALE = 1.4
@@ -45,6 +45,11 @@ RELAYOUT_WIDTH_FACTOR = 0.75
 RELAYOUT_MIN_LINE_CHARS = 16
 ARROWS = ("solid", "dashed", "failed", "reversible", "resonance")
 BRIEF_KEYS = {"kind", "species", "steps", "max_width", "title", "panel_label", "style", "layout"}
+# What one drawn structure may say; a key outside the set is a typo, and it is reported, not ignored.
+SPECIES_KEYS = {
+    "id", "smiles", "name", "label", "caption", "orientation", "template",
+    "ring_fills", "atom_halos", "ts_bracket", "box", *figure_house.SPECIES_STYLE_KEYS,
+}
 
 JACS_PALETTE = {
     "pastel_blue": "#D6EAF8",
@@ -78,49 +83,27 @@ def _read_brief(brief: Any) -> tuple[dict | None, list[str]]:
     return copy.deepcopy(brief), []
 
 
-def unknown_brief_keys_error(brief: dict, allowed: set[str], default_kind: str) -> str | None:
-    """Name the brief's kind and the accepted keys, so a brief sent to the wrong entry point says so."""
-    unknown = sorted(set(brief) - allowed)
-    if not unknown:
-        return None
-    kind = brief.get("kind", default_kind)
-    return f"Unknown brief keys for kind {kind!r}: {unknown}; accepted keys: {sorted(allowed)}"
+def drawn_species_errors(entry: dict, ident: str) -> list[str]:
+    """What a species drawn as a structure is checked for besides its id and source."""
+    errors = []
+    if entry.get("orientation") not in (None, *renderer.ORIENTATIONS):
+        errors.append(f"Species {ident}: orientation must be one of {list(renderer.ORIENTATIONS)}.")
+    return errors + figure_house.species_style_errors(entry)
 
 
 def _validate(brief: dict) -> list[str]:
-    errors: list[str] = []
-    unknown_error = unknown_brief_keys_error(brief, BRIEF_KEYS, "scheme")
-    if unknown_error:
-        errors.append(unknown_error)
+    errors = figure_brief.header_errors(brief, BRIEF_KEYS, "scheme")
     kind = brief.get("kind", "scheme")
     if kind != "scheme":
         errors.append(f"kind {kind!r} is not supported; choose 'scheme', 'molecule', 'scope' or 'mechanism'.")
-    style_error = style_preset_error(brief.get("style"))
-    if style_error:
-        errors.append(style_error)
-    width = brief.get("max_width")
-    if width is not None and not (isinstance(width, (int, float)) and width > 0):
-        errors.append("max_width must be a positive number of points.")
+    errors += figure_brief.max_width_errors(brief)
     errors += figure_house.panel_errors(brief)
 
     species = brief.get("species")
-    ids: set[str] = set()
     if not isinstance(species, list) or not species:
         errors.append("species: list every structure that is drawn, each with an id and a smiles or a name.")
-        species = []
-    for entry in species:
-        if not isinstance(entry, dict) or not str(entry.get("id") or "").strip():
-            errors.append("Every species needs an id.")
-            continue
-        ident = str(entry["id"])
-        if ident in ids:
-            errors.append(f"Species {ident}: duplicate id.")
-        ids.add(ident)
-        if not entry.get("smiles") and not entry.get("name"):
-            errors.append(f"Species {ident} needs a smiles or a name.")
-        if entry.get("orientation") not in (None, *renderer.ORIENTATIONS):
-            errors.append(f"Species {ident}: orientation must be one of {list(renderer.ORIENTATIONS)}.")
-        errors += figure_house.species_style_errors(entry)
+    species_errors, ids = figure_brief.species_errors(species, SPECIES_KEYS, drawn_species_errors)
+    errors += species_errors
 
     steps = brief.get("steps")
     if not isinstance(steps, list) or not steps:
@@ -690,17 +673,6 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
     wrapped = renderer._ValidatedCDXML(text_out)
     wrapped.chemistry_validation = getattr(cdxml, "chemistry_validation", None)
     return wrapped
-
-
-def style_preset_error(style: Any) -> str | None:
-    """Error text for a brief ``style`` that is neither a built-in preset nor a house style, else None."""
-    if style is None:
-        return None
-    try:
-        resolve_style(str(style))
-    except ValueError as exc:
-        return f"style: {exc}."
-    return None
 
 
 def brief_house(brief: dict) -> HouseStyle | None:

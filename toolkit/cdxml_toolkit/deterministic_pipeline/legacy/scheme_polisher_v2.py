@@ -144,19 +144,7 @@ def _scale_fragment(frag: ET.Element, factor: float, cx: float, cy: float):
                 inner.set("BoundingBox", scale_bb(bb))
 
 
-def _fragment_centroid(frag: ET.Element) -> Tuple[float, float]:
-    """Compute centroid from direct-child node positions."""
-    xs, ys = [], []
-    for n in frag.findall("n"):
-        p = n.get("p")
-        if p:
-            parts = p.split()
-            if len(parts) >= 2:
-                xs.append(float(parts[0]))
-                ys.append(float(parts[1]))
-    if not xs:
-        return 0.0, 0.0
-    return sum(xs) / len(xs), sum(ys) / len(ys)
+from cdxml_toolkit.layout.alignment import fragment_centroid as _fragment_centroid  # noqa: E402
 
 
 def normalize_bond_lengths(root: ET.Element, target: float = TARGET_BOND_LENGTH,
@@ -818,21 +806,7 @@ def _parse_cdxml(path: str) -> ET.ElementTree:
     return ET.parse(path)
 
 
-def _write_cdxml(tree: ET.ElementTree, path: str):
-    """Write CDXML, re-inserting DOCTYPE."""
-    tree.write(path, xml_declaration=True, encoding="UTF-8")
-    with open(path, "r", encoding="utf-8") as f:
-        content = f.read()
-    if "<!DOCTYPE" not in content:
-        content = content.replace(
-            "?>",
-            '?>\n<!DOCTYPE CDXML SYSTEM '
-            '"http://www.cambridgesoft.com/xml/cdxml.dtd" >',
-            1,
-        )
-    content = content.replace("ns0:", "").replace(":ns0", "")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(content)
+from cdxml_toolkit.cdxml_utils import write_cdxml as _write_cdxml  # noqa: E402
 
 
 def _convert_cdx_to_cdxml(cdx_path: str, verbose: bool = False) -> str:

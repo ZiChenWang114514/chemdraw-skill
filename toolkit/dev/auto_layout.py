@@ -10,7 +10,7 @@ Usage:
     scheme = auto_layout("reaction.json")
 
     # Or from CLI:
-    python -m scheme_dsl.auto_layout reaction.json -o scheme.cdxml
+    python toolkit/dev/auto_layout.py reaction.json -o scheme.cdxml
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ import os
 import sys
 from typing import Any, Dict, List, Optional
 
-from .schema import (
+from cdxml_toolkit.render.schema import (
     ArrowContent,
     SchemeDescriptor,
     StepDescriptor,
@@ -165,7 +165,7 @@ def auto_layout_to_cdxml(
     str
         Path to the written CDXML file.
     """
-    from .renderer import render_to_file
+    from cdxml_toolkit.render.renderer import render_to_file
 
     scheme = auto_layout(reaction_json_path, include_equiv=include_equiv)
 

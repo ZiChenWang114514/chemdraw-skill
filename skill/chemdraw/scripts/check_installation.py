@@ -11,8 +11,9 @@ import hashlib
 import json
 
 CACHES = {'__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache'}
-TEXT = {'.md', '.py', '.json', '.ps1', '.cdxml', '.csv', '.yaml', '.yml', '.txt', '.svg', '.toml'}
+TEXT = {'.md', '.py', '.json', '.ps1', '.cdxml', '.csv', '.yaml', '.yml', '.txt', '.svg', '.toml', '.html', '.js', '.css'}
 MANIFEST = 'manifest.json'
+TOOLKIT_FILES = ('.py', '.json', '.html', '.js')  # what a wheel of the toolkit ships
 
 
 def file_digest(path):
@@ -33,11 +34,11 @@ def file_hashes(root):
 
 
 def toolkit_fingerprint(package_dir):
-    """SHA-256 over the toolkit package's .py and .json files (LF-normalized).
+    """SHA-256 over the toolkit package's code, data tables and packaged pages (LF-normalized).
 
     The same for a checkout's toolkit/cdxml_toolkit and for a runtime installed from it, and
     different for a runtime built from another revision even when the version string matches."""
-    hashes = {name: digest for name, digest in file_hashes(package_dir).items() if name.endswith(('.py', '.json'))}
+    hashes = {name: digest for name, digest in file_hashes(package_dir).items() if name.endswith(TOOLKIT_FILES)}
     return hashlib.sha256(json.dumps(hashes, sort_keys=True).encode('utf-8')).hexdigest()
 
 

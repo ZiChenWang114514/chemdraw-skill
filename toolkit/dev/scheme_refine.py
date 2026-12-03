@@ -24,13 +24,13 @@ The correction format is designed to be simple and LLM-friendly:
 
 CLI:
     # Generate prompt for LLM review
-    python -m cdxml_toolkit.scheme_refine prompt scheme.json
+    python toolkit/dev/scheme_refine.py prompt scheme.json
 
     # Apply corrections
-    python -m cdxml_toolkit.scheme_refine apply scheme.json corrections.json -o refined.json
+    python toolkit/dev/scheme_refine.py apply scheme.json corrections.json -o refined.json
 
 Python API:
-    from cdxml_toolkit.perception.scheme_refine import generate_prompt, apply_corrections
+    from scheme_refine import generate_prompt, apply_corrections
     prompt = generate_prompt(desc)
     refined = apply_corrections(desc, corrections_dict)
 """
@@ -44,7 +44,7 @@ import re
 import sys
 from typing import Any, Dict, List, Optional, Tuple
 
-from .scheme_reader import SchemeDescription, SpeciesRecord, ScopeEntry
+from cdxml_toolkit.perception.scheme_reader import SchemeDescription, SpeciesRecord, ScopeEntry
 
 
 # ---------------------------------------------------------------------------
@@ -80,7 +80,7 @@ def enrich_aligned_names(desc: SchemeDescription, verbose: bool = False) -> int:
         Number of species whose ``iupac_name`` was updated.
     """
     try:
-        from ..naming.aligned_namer import find_aligned_names, format_name_diff
+        from cdxml_toolkit.naming.aligned_namer import find_aligned_names, format_name_diff
     except Exception:
         return 0
 
@@ -214,7 +214,7 @@ def _name_rgroup_cores(desc: SchemeDescription,
     """
     try:
         from rdkit import Chem
-        from ..chemdraw.chemscript_bridge import ChemScriptBridge
+        from cdxml_toolkit.chemdraw.chemscript_bridge import ChemScriptBridge
         bridge = ChemScriptBridge()
     except Exception:
         return 0
@@ -442,7 +442,7 @@ def apply_corrections(desc: SchemeDescription,
         refined.narrative = corrections["narrative_override"]
     else:
         # Regenerate narrative with corrected data
-        from .scheme_reader import _generate_narrative
+        from cdxml_toolkit.perception.scheme_reader import _generate_narrative
         refined.narrative = _generate_narrative(refined)
 
     return refined
@@ -697,8 +697,8 @@ def _parse_step_reagents(step, species: Dict[str, SpeciesRecord]) -> Dict[str, l
         ``conditions``  – [str, ...]  (temperature, time, atmosphere, ...)
         ``workup``      – [str, ...]  (quench/workup instructions)
     """
-    from ..resolve.reagent_db import get_reagent_db
-    from .reaction_parser import _is_condition_token
+    from cdxml_toolkit.resolve.reagent_db import get_reagent_db
+    from cdxml_toolkit.perception.reaction_parser import _is_condition_token
     db = get_reagent_db()
 
     cats: Dict[str, list] = {

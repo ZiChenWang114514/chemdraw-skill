@@ -20,13 +20,12 @@ from ..constants import ACS_BOND_LENGTH
 from ..publication.house_styles import APPLIED_FIGURE_CONVENTIONS, HouseStyle
 from ..render import renderer
 from ..render.schema import StructureRef
-from . import artifact_safety, figure_house, figure_lint
+from . import artifact_safety, figure_brief, figure_house, figure_lint
 
 MOLECULE_KEYS = {"kind", "species", "max_width", "columns", "title", "panel_label", "style", "numbering", "properties"}
 SPECIES_KEYS = {
     "id", "smiles", "name", "label", "caption", "orientation",
-    "ring_fills", "atom_halos", "ts_bracket", "box",
-    "color", "atom_colors", "bond_colors", "abbreviate",
+    "ring_fills", "atom_halos", "ts_bracket", "box", *figure_house.SPECIES_STYLE_KEYS,
 }
 NUMBERING_STYLES = (
     "arabic", "roman", "letter",
@@ -61,18 +60,8 @@ def _assign_default_ids(brief: dict) -> dict:
 def _validate(brief: dict) -> list[str]:
     from . import figure_draw
 
-    errors: list[str] = []
-    unknown_error = figure_draw.unknown_brief_keys_error(brief, MOLECULE_KEYS, "molecule")
-    if unknown_error:
-        errors.append(unknown_error)
-    style_error = figure_draw.style_preset_error(brief.get("style"))
-    if style_error:
-        errors.append(style_error)
-    width = brief.get("max_width")
-    if width is not None and not (
-        isinstance(width, (int, float)) and not isinstance(width, bool) and width > 0
-    ):
-        errors.append("max_width must be a positive number of points.")
+    errors = figure_brief.header_errors(brief, MOLECULE_KEYS, "molecule")
+    errors += figure_brief.max_width_errors(brief)
     columns = brief.get("columns")
     if columns is not None and not (isinstance(columns, int) and not isinstance(columns, bool) and columns >= 1):
         errors.append("columns must be a positive whole number.")
@@ -90,28 +79,11 @@ def _validate(brief: dict) -> list[str]:
     errors += figure_house.panel_errors(brief)
 
     species = brief.get("species")
-    ids: set[str] = set()
     if not isinstance(species, list) or not species:
         return errors + ["species: list at least one structure with a smiles or a name."]
     if len(species) > MAX_SPECIES:
         errors.append(f"A structure panel holds at most {MAX_SPECIES} structures.")
-    for entry in species:
-        if not isinstance(entry, dict) or not str(entry.get("id") or "").strip():
-            errors.append("Every species needs an id.")
-            continue
-        ident = str(entry["id"])
-        if ident in ids:
-            errors.append(f"Species {ident}: duplicate id.")
-        ids.add(ident)
-        extra = sorted(set(entry) - SPECIES_KEYS)
-        if extra:
-            errors.append(f"Species {ident}: unknown keys {extra}.")
-        if not entry.get("smiles") and not entry.get("name"):
-            errors.append(f"Species {ident} needs a smiles or a name.")
-        if entry.get("orientation") not in (None, *renderer.ORIENTATIONS):
-            errors.append(f"Species {ident}: orientation must be one of {list(renderer.ORIENTATIONS)}.")
-        errors += figure_house.species_style_errors(entry)
-    return errors
+    return errors + figure_brief.species_errors(species, SPECIES_KEYS, figure_draw.drawn_species_errors)[0]
 
 
 _ROMAN_NUMERALS = (
