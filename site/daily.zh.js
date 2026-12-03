@@ -856,8 +856,8 @@
   "prog": "进度只保存在这个浏览器里，不会上传。",
   "from": "起始分子",
   "dbe": "DBE",
-  "isoSplitRing": "已找到：环 {ring} · 链 {chain}",
-  "isoSplitO": "已找到：-OH {oh} · -O- {ether}"
+  "isoSplitRing": "已找到：环 {ring}，链 {chain}",
+  "isoSplitO": "已找到：-OH {oh}，-O- {ether}"
  }
 };
   Object.assign(globalThis.ChemWords.challenge.tasks, daily.tasks);

@@ -355,7 +355,7 @@
       <p class="task">${L.isoIntro}</p>
       <p class="sub">${L.isoPick}</p>
       <div class="chips">${chips}</div>
-      <p class="sub" data-iso-count>${found.length >= set.count ? L.isoDone : fmt(L.isoProgress, { n: found.length, total: set.count })} · ${split}</p>
+      <p class="sub" data-iso-count>${found.length >= set.count ? L.isoDone : fmt(L.isoProgress, { n: found.length, total: set.count })}, ${split}</p>
       <ol class="slots">${slots}</ol>
       <div class="acts"><button type="button" class="btn sm" data-act="iso-clear">${L.isoClear}</button></div>`;
   }
@@ -394,7 +394,7 @@
       const smiles = toSmiles(targetOf(c));
       return `<li>
         <span class="frame">${thumb(targetOf(c), task.name)}</span>
-        <h3>${task.name}</h3>${rings(got.stars)}<p class="sub">${analyse(targetOf(c)).html} · ${L.dbe} ${analyse(targetOf(c)).dbe}</p>
+        <h3>${task.name}</h3>${rings(got.stars)}<p class="sub">${analyse(targetOf(c)).html}, ${L.dbe} ${analyse(targetOf(c)).dbe}</p>
         <p>${task.fact}</p>
         <code>${smiles}</code>
         <div class="acts"><button type="button" class="btn sm" data-act="dex-save" data-id="${c.id}">${L.saveCdxml}</button><button type="button" class="btn sm" data-act="dex-ask" data-id="${c.id}">${L.copyAsk}</button><a href="#s=${encodeDrawing(targetOf(c))}">${L.openBoard}</a></div>

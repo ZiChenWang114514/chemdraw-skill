@@ -1118,6 +1118,25 @@ class PageMotionTests(unittest.TestCase):
         self.assertIn('box.setAttribute("aria-labelledby", "lb-cap")', app_js)
 
 
+class SharedCardTests(unittest.TestCase):
+    def test_each_language_shares_its_own_card_and_every_card_exists(self) -> None:
+        pages = {**{f"home-{k}": (k, v) for k, v in PAGES.items()}, **{f"lab-{k}": (k, v) for k, v in LAB_PAGES.items()}}
+        for name, (language, path) in pages.items():
+            with self.subTest(page=name):
+                html = path.read_text(encoding="utf-8")
+                card = "og-en.png" if language == "en" else "og.png"
+                base = "https://zichenwang114514.github.io/chemdraw-skill/"
+                self.assertIn(f'<meta property="og:image" content="{base}{card}">', html)
+                self.assertIn(f'<meta name="twitter:image" content="{base}{card}">', html)
+                self.assertTrue((SITE / card).is_file())
+
+    def test_no_page_uses_the_middle_dot(self) -> None:
+        """Site copy separates items with a slash, a comma or a space, never U+00B7."""
+        found = [path.relative_to(SITE).as_posix() for path in SITE.rglob("*")
+                 if path.suffix in {".html", ".js", ".xml", ".txt"} and "·" in path.read_text(encoding="utf-8")]
+        self.assertEqual(found, [])
+
+
 class DesignSystemTests(unittest.TestCase):
     """The stylesheet may only reach for the shared tokens."""
 
