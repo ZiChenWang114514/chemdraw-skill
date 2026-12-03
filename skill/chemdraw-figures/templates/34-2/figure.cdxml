@@ -1,0 +1,146 @@
+<?xml version='1.0' encoding='utf-8'?>
+<CDXML BondLength="14.4" LineWidth="0.75" BoldWidth="2.0" HashSpacing="2.5" MarginWidth="1.6" BondSpacing="18" LabelFont="1001" CaptionFont="1001" LabelSize="13.0" CaptionSize="13.0" LabelFace="96">
+  <fonttable>
+    <font id="3" charset="iso-8859-1" name="Arial" />
+    <font id="1001" charset="iso-8859-1" name="Arial" />
+  </fonttable>
+  <page id="1" BoundingBox="0 0 1000 1000">
+    <t id="1002" p="10.25 29.85" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="1" color="3">B</s>
+    </t>
+    <t id="1003" p="195.75 30.85" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="0" color="3">X</s>
+      <s font="1001" size="13.0" face="64" color="3">−</s>
+    </t>
+    <t id="1004" p="272.0 47.6" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="0" color="3">[L</s>
+      <s font="1001" size="13.0" face="32" color="3">n</s>
+      <s font="1001" size="13.0" face="0" color="3">Cu</s>
+      <s font="1001" size="13.0" face="65" color="4">I</s>
+      <s font="1001" size="13.0" face="1" color="5">Nu</s>
+      <s font="1001" size="13.0" face="0" color="3">]</s>
+    </t>
+    <t id="1005" p="272.5 68.85" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="1" color="3">A</s>
+    </t>
+    <t id="1006" p="364.25 65.35" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="0" color="3">hν</s>
+    </t>
+    <t id="1007" p="327.5 88.85" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="2" color="3">excitation</s>
+    </t>
+    <t id="1008" p="142.0 89.35" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="1" color="6">Nu</s>
+      <s font="1001" size="13.0" face="65" color="7">−</s>
+    </t>
+    <t id="1009" p="212.75 81.35" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="2" color="3">ligand</s>
+    </t>
+    <t id="1010" p="212.5 97.1" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="2" color="3">substitution</s>
+    </t>
+    <t id="1011" p="165.75 144.35" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="0" color="3">[L</s>
+      <s font="1001" size="13.0" face="32" color="3">n</s>
+      <s font="1001" size="13.0" face="0" color="3">Cu</s>
+      <s font="1001" size="13.0" face="65" color="8">I</s>
+      <s font="1001" size="13.0" face="0" color="3">X]</s>
+    </t>
+    <t id="1012" p="210.5 144.35" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="1" color="3">D</s>
+    </t>
+    <t id="1013" p="335.0 144.6" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="1" color="3">B</s>
+    </t>
+    <t id="1014" p="387.0 145.1" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="0" color="3">[L</s>
+      <s font="1001" size="13.0" face="32" color="3">n</s>
+      <s font="1001" size="13.0" face="0" color="3">Cu</s>
+      <s font="1001" size="13.0" face="65" color="9">I</s>
+      <s font="1001" size="13.0" face="1" color="10">Nu</s>
+      <s font="1001" size="13.0" face="0" color="3">]*</s>
+    </t>
+    <t id="1015" p="325.5 189.6" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="2" color="3">electron</s>
+    </t>
+    <t id="1016" p="325.5 205.35" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="2" color="3">transfer</s>
+    </t>
+    <t id="1017" p="388.0 229.6" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="1" color="11">R</s>
+    </t>
+    <arrow id="1018" Tail3D="394.5 225.0 0" Head3D="404.5 225.0 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="0.75" color="3" />
+    <t id="1019" p="410.0 229.6" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="0" color="3">X</s>
+    </t>
+    <t id="1020" p="271.5 215.35" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="1" color="3">C</s>
+    </t>
+    <t id="1021" p="272.75 239.1" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="0" color="3">[L</s>
+      <s font="1001" size="13.0" face="32" color="3">n</s>
+      <s font="1001" size="13.0" face="0" color="3">Cu</s>
+      <s font="1001" size="13.0" face="65" color="12">II</s>
+      <s font="1001" size="13.0" face="1" color="13">Nu</s>
+      <s font="1001" size="13.0" face="0" color="3">] X</s>
+    </t>
+    <t id="1022" p="268.25 259.1" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="1" color="14">R</s>
+    </t>
+    <t id="1023" p="278.0 259.35" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="8.0" face="1" color="15">•</s>
+    </t>
+    <t id="1024" p="270.5 279.1" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="2" color="3">or</s>
+    </t>
+    <t id="1025" p="273.25 302.6" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="0" color="3">[L</s>
+      <s font="1001" size="13.0" face="32" color="3">n</s>
+      <s font="1001" size="13.0" face="0" color="3">Cu</s>
+      <s font="1001" size="13.0" face="65" color="16">III</s>
+      <s font="1001" size="13.0" face="0" color="3">(</s>
+      <s font="1001" size="13.0" face="1" color="17">Nu</s>
+      <s font="1001" size="13.0" face="0" color="3">)</s>
+      <s font="1001" size="13.0" face="1" color="18">R</s>
+      <s font="1001" size="13.0" face="0" color="3">] X</s>
+    </t>
+    <t id="1026" p="211.5 197.6" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="2" color="3">coupling</s>
+    </t>
+    <t id="1027" p="131.75 233.35" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="1" color="19">Nu</s>
+    </t>
+    <arrow id="1028" Tail3D="141.5 229.0 0" Head3D="153.75 229.0 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="0.75" color="3" />
+    <t id="1029" p="159.5 233.35" Justification="Center" InterpretChemically="no">
+      <s font="1001" size="13.0" face="1" color="20">R</s>
+    </t>
+    <curve id="1030" CurvePoints="162.58 84.93 162.58 84.93 172.23 83.47 179.82 79.22 185.36 72.18 192.25 63.42 195.46 54.37 195.0 45.03 195.0 45.03" FillType="None" LineWidth="0.75" color="3" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1333" ArrowheadCenterSize="1167" ArrowheadWidth="320" />
+    <curve id="1031" CurvePoints="168.89 96.86 168.89 96.86 174.02 87.84 179.51 79.61 185.36 72.18 192.47 63.14 202.52 55.22 215.52 48.44 215.52 48.44" FillType="None" LineWidth="0.75" color="3" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1333" ArrowheadCenterSize="1167" ArrowheadWidth="320" />
+    <curve id="1032" CurvePoints="320.92 45.55 320.92 45.55 344.95 58.52 360.86 74.07 368.67 92.21 368.67 92.21" FillType="None" LineWidth="0.75" color="3" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1333" ArrowheadCenterSize="1167" ArrowheadWidth="320" />
+    <curve id="1033" CurvePoints="371.01 181.16 371.01 181.16 363.96 194.49 356.33 205.03 348.09 212.78 341.01 219.45 333.14 225.12 324.48 229.79 324.48 229.79" FillType="None" LineWidth="0.75" color="3" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1333" ArrowheadCenterSize="1167" ArrowheadWidth="320" />
+    <curve id="1034" CurvePoints="374.16 213.75 374.16 213.75 370.49 210.96 366.0 209.62 360.72 209.73 354.32 209.86 350.12 210.87 348.09 212.78 348.09 212.78" FillType="None" LineWidth="0.75" color="3" />
+    <curve id="1035" CurvePoints="219.25 232.61 219.25 232.61 208.24 226.21 199.0 219.79 191.53 213.33 183.99 206.82 177.22 197.68 171.2 185.91 171.2 185.91" FillType="None" LineWidth="0.75" color="3" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1333" ArrowheadCenterSize="1167" ArrowheadWidth="320" />
+    <curve id="1036" CurvePoints="191.53 213.33 191.53 213.33 188.58 210.78 183.51 209.58 176.3 209.73 170.04 209.86 165.84 210.73 163.71 212.34 163.71 212.34" FillType="None" LineWidth="0.75" color="3" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1333" ArrowheadCenterSize="1167" ArrowheadWidth="320" />
+  </page>
+  <colortable>
+    <color r="1" g="1" b="1" />
+    <color r="0" g="0" b="0" />
+    <color r="0.9686274509803922" g="0.5803921568627451" b="0.11372549019607843" />
+    <color r="0.1843137254901961" g="0.43529411764705883" b="0.7686274509803922" />
+    <color r="0.1843137254901961" g="0.43529411764705883" b="0.7686274509803922" />
+    <color r="0.1843137254901961" g="0.43529411764705883" b="0.7686274509803922" />
+    <color r="0.9686274509803922" g="0.5803921568627451" b="0.11372549019607843" />
+    <color r="0.9686274509803922" g="0.5803921568627451" b="0.11372549019607843" />
+    <color r="0.1843137254901961" g="0.43529411764705883" b="0.7686274509803922" />
+    <color r="0.9215686274509803" g="0.35294117647058826" b="0.1568627450980392" />
+    <color r="0.9686274509803922" g="0.5803921568627451" b="0.11372549019607843" />
+    <color r="0.1843137254901961" g="0.43529411764705883" b="0.7686274509803922" />
+    <color r="0.9215686274509803" g="0.35294117647058826" b="0.1568627450980392" />
+    <color r="0.9215686274509803" g="0.35294117647058826" b="0.1568627450980392" />
+    <color r="0.9686274509803922" g="0.5803921568627451" b="0.11372549019607843" />
+    <color r="0.1843137254901961" g="0.43529411764705883" b="0.7686274509803922" />
+    <color r="0.9215686274509803" g="0.35294117647058826" b="0.1568627450980392" />
+    <color r="0.1843137254901961" g="0.43529411764705883" b="0.7686274509803922" />
+    <color r="0.9215686274509803" g="0.35294117647058826" b="0.1568627450980392" />
+  </colortable>
+</CDXML>

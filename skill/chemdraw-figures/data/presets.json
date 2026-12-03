@@ -1,0 +1,1379 @@
+{
+ "journal": {
+  "Angewandte Chemie International Edition": {
+   "figures": [
+    "24-1",
+    "24-2"
+   ],
+   "bond_length": 13.21,
+   "line_width": 0.47,
+   "bold_width": 2.0,
+   "body_size": 10.65,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Chemical Science": {
+   "figures": [
+    "42-1",
+    "42-2"
+   ],
+   "bond_length": 15.31,
+   "line_width": 1.1,
+   "bold_width": 2.2,
+   "body_size": 10.25,
+   "fonts": [
+    "Arial",
+    "Times New Roman"
+   ],
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#AAC5E7",
+    "#2C4BA0",
+    "#8E1B3D",
+    "#FFFFFF"
+   ],
+   "fills": [
+    "#AAC5E7",
+    "#B7B7BB"
+   ],
+   "shadow_boxes": false
+  },
+  "Journal of the American Chemical Society": {
+   "figures": [
+    "04-1",
+    "04-2",
+    "05-1",
+    "05-2",
+    "08-1",
+    "08-2",
+    "09-1",
+    "09-2",
+    "10-1",
+    "10-2",
+    "12-1",
+    "12-2",
+    "13-1",
+    "13-2",
+    "14-1",
+    "14-2",
+    "15-1",
+    "15-2",
+    "18-1",
+    "18-2",
+    "19-1",
+    "19-2",
+    "20-1",
+    "20-2",
+    "25-1",
+    "25-2",
+    "26-1",
+    "26-2",
+    "27-1",
+    "27-2",
+    "28-1",
+    "28-2",
+    "32-1",
+    "32-2",
+    "35-1",
+    "35-2",
+    "49-1",
+    "49-2"
+   ],
+   "bond_length": 14.57,
+   "line_width": 1.0,
+   "bold_width": 2.2,
+   "body_size": 10.0,
+   "fonts": [
+    "Arial",
+    "Times New Roman"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#FF0000",
+    "#0000FF",
+    "#FFFFFF",
+    "#0B0826"
+   ],
+   "fills": [
+    "#FF0000",
+    "#0B0826",
+    "#FEF2D2",
+    "#DDF3D3"
+   ],
+   "shadow_boxes": false
+  },
+  "Nature": {
+   "figures": [
+    "01-1",
+    "01-2",
+    "02-1",
+    "02-2",
+    "11-1",
+    "11-2",
+    "17-1",
+    "17-2",
+    "23-1",
+    "23-2",
+    "31-1",
+    "31-2",
+    "36-1",
+    "36-2",
+    "38-1",
+    "38-2",
+    "39-1",
+    "39-2",
+    "40-1",
+    "40-2",
+    "44-1",
+    "44-2",
+    "48-1"
+   ],
+   "bond_length": 14.41,
+   "line_width": 0.85,
+   "bold_width": 2.4,
+   "body_size": 9.2,
+   "fonts": [
+    "Arial",
+    "Arial Black"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#231F20",
+    "#FF0000",
+    "#0000FF",
+    "#E8262B"
+   ],
+   "fills": [
+    "#D2232A",
+    "#4A4E55",
+    "#A6D433",
+    "#F0F0F0"
+   ],
+   "shadow_boxes": false
+  },
+  "Nature Chemistry": {
+   "figures": [
+    "06-1",
+    "06-2"
+   ],
+   "bond_length": 14.43,
+   "line_width": 0.94,
+   "bold_width": 2.6,
+   "body_size": 8.2,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#231F20"
+   ],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Nature Communications": {
+   "figures": [
+    "30-1",
+    "30-2"
+   ],
+   "bond_length": 14.1,
+   "line_width": 0.8,
+   "bold_width": 2.2,
+   "body_size": 9.55,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#9A9A9A",
+    "#BDBDBD",
+    "#D02020",
+    "#F5F5F5"
+   ],
+   "fills": [
+    "#F5F5F5"
+   ],
+   "shadow_boxes": false
+  },
+  "Science": {
+   "figures": [
+    "03-1",
+    "03-2",
+    "07-1",
+    "07-2",
+    "16-1",
+    "16-2",
+    "21-1",
+    "21-2",
+    "22-1",
+    "22-2",
+    "29-1",
+    "29-2",
+    "33-1",
+    "33-2",
+    "34-1",
+    "34-2",
+    "37-1",
+    "37-2",
+    "41-1",
+    "41-2",
+    "43-1",
+    "43-2",
+    "45-1",
+    "45-2",
+    "46-1",
+    "47-1",
+    "50-1",
+    "50-2"
+   ],
+   "bond_length": 14.4,
+   "line_width": 0.85,
+   "bold_width": 2.3,
+   "body_size": 9.9,
+   "fonts": [
+    "Arial",
+    "Times New Roman",
+    "Bookman Old Style"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#FFFFFF",
+    "#231F20",
+    "#F0442A",
+    "#3A4FA0"
+   ],
+   "fills": [
+    "#F1F1F1",
+    "#A9BCC9",
+    "#E4E3E8",
+    "#6B777F"
+   ],
+   "shadow_boxes": false
+  }
+ },
+ "group": {
+  "Aggarwal": {
+   "figures": [
+    "23-1",
+    "23-2"
+   ],
+   "bond_length": 17.27,
+   "line_width": 0.79,
+   "bold_width": 2.02,
+   "body_size": 8.15,
+   "fonts": [
+    "Arial",
+    "Arial Black"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#231F20",
+    "#D92B20",
+    "#2F5BB0",
+    "#6F7375"
+   ],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Arnold": {
+   "figures": [
+    "45-1",
+    "45-2"
+   ],
+   "bond_length": 14.28,
+   "line_width": 0.9,
+   "bold_width": 2.6,
+   "body_size": 9.75,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#4E6B2F",
+    "#F37021",
+    "#EE2922",
+    "#8A8889"
+   ],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Baran": {
+   "figures": [
+    "01-1",
+    "01-2"
+   ],
+   "bond_length": 14.13,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "body_size": 9.05,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#E8262B",
+    "#2E4DA7",
+    "#7B1416",
+    "#4BAA3D"
+   ],
+   "fills": [
+    "#4A4E55",
+    "#D2232A",
+    "#A6D433"
+   ],
+   "shadow_boxes": false
+  },
+  "Bertozzi": {
+   "figures": [
+    "49-1",
+    "49-2"
+   ],
+   "bond_length": 16.99,
+   "line_width": 0.82,
+   "bold_width": 2.8,
+   "body_size": 10.35,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Boger": {
+   "figures": [
+    "13-1",
+    "13-2"
+   ],
+   "bond_length": 14.45,
+   "line_width": 1.05,
+   "bold_width": 2.3,
+   "body_size": 9.9,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#0000FF",
+    "#1A1AE6"
+   ],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Buchwald": {
+   "figures": [
+    "33-1",
+    "33-2"
+   ],
+   "bond_length": 15.69,
+   "line_width": 0.85,
+   "bold_width": 2.3,
+   "body_size": 9.8,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#C2185B",
+    "#A9CBEB",
+    "#F9EFF5",
+    "#F0D8E5"
+   ],
+   "fills": [
+    "#A9CBEB",
+    "#F9EFF5",
+    "#F0D8E5",
+    "#E7BFD5"
+   ],
+   "shadow_boxes": false
+  },
+  "Carreira": {
+   "figures": [
+    "05-1",
+    "05-2"
+   ],
+   "bond_length": 14.89,
+   "line_width": 1.17,
+   "bold_width": 2.35,
+   "body_size": 10.3,
+   "fonts": [
+    "Arial",
+    "Times New Roman"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#003EB5",
+    "#B70F31",
+    "#01762F",
+    "#6E6E6E"
+   ],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Danishefsky": {
+   "figures": [
+    "14-1",
+    "14-2"
+   ],
+   "bond_length": 16.09,
+   "line_width": 0.86,
+   "bold_width": 2.3,
+   "body_size": 11.4,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Denmark": {
+   "figures": [
+    "28-1",
+    "28-2"
+   ],
+   "bond_length": 14.39,
+   "line_width": 0.68,
+   "bold_width": 2.0,
+   "body_size": 10.0,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#0000FF",
+    "#FF0000"
+   ],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Dong": {
+   "figures": [
+    "38-1",
+    "38-2"
+   ],
+   "bond_length": 14.45,
+   "line_width": 1.0,
+   "bold_width": 2.2,
+   "body_size": 10.15,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#4D4D4D",
+    "#3A3A3A",
+    "#CFCFCF",
+    "#BDBDBD"
+   ],
+   "fills": [
+    "#3A3A3A",
+    "#CFCFCF",
+    "#BDBDBD",
+    "#ECECEC"
+   ],
+   "shadow_boxes": false
+  },
+  "Doyle": {
+   "figures": [
+    "42-1",
+    "42-2"
+   ],
+   "bond_length": 15.31,
+   "line_width": 1.1,
+   "bold_width": 2.2,
+   "body_size": 10.25,
+   "fonts": [
+    "Arial",
+    "Times New Roman"
+   ],
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#AAC5E7",
+    "#2C4BA0",
+    "#8E1B3D",
+    "#FFFFFF"
+   ],
+   "fills": [
+    "#AAC5E7",
+    "#B7B7BB"
+   ],
+   "shadow_boxes": false
+  },
+  "Evans": {
+   "figures": [
+    "18-1",
+    "18-2"
+   ],
+   "bond_length": 14.34,
+   "line_width": 0.9,
+   "bold_width": 2.2,
+   "body_size": 6.85,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Feng": {
+   "figures": [
+    "30-1",
+    "30-2"
+   ],
+   "bond_length": 14.1,
+   "line_width": 0.8,
+   "bold_width": 2.2,
+   "body_size": 9.55,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#9A9A9A",
+    "#BDBDBD",
+    "#D02020",
+    "#F5F5F5"
+   ],
+   "fills": [
+    "#F5F5F5"
+   ],
+   "shadow_boxes": false
+  },
+  "Feringa": {
+   "figures": [
+    "48-1"
+   ],
+   "bond_length": 15.64,
+   "line_width": 0.7,
+   "bold_width": 2.3,
+   "body_size": 10.2,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Fu": {
+   "figures": [
+    "34-1",
+    "34-2"
+   ],
+   "bond_length": 14.81,
+   "line_width": 0.75,
+   "bold_width": 2.15,
+   "body_size": 11.5,
+   "fonts": [
+    "Arial",
+    "Bookman Old Style"
+   ],
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#F0442A",
+    "#B8631B",
+    "#FFFFFF",
+    "#AFDF96"
+   ],
+   "fills": [
+    "#AFDF96"
+   ],
+   "shadow_boxes": false
+  },
+  "Fürstner": {
+   "figures": [
+    "12-1",
+    "12-2"
+   ],
+   "bond_length": 14.96,
+   "line_width": 1.02,
+   "bold_width": 1.85,
+   "body_size": 10.3,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#FF0000",
+    "#0000FF",
+    "#FFFFCC"
+   ],
+   "fills": [
+    "#FFFFCC"
+   ],
+   "shadow_boxes": false
+  },
+  "Gaunt": {
+   "figures": [
+    "39-1",
+    "39-2"
+   ],
+   "bond_length": 14.27,
+   "line_width": 0.64,
+   "bold_width": 1.9,
+   "body_size": 9.75,
+   "fonts": [
+    "Arial",
+    "Arial Black"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#837A96",
+    "#62A8CE",
+    "#8F5688",
+    "#F4F5E0"
+   ],
+   "fills": [
+    "#F4F5E0",
+    "#E7EBF4",
+    "#EEEEF0"
+   ],
+   "shadow_boxes": false
+  },
+  "Grubbs": {
+   "figures": [
+    "35-1",
+    "35-2"
+   ],
+   "bond_length": 14.58,
+   "line_width": 0.73,
+   "bold_width": 1.95,
+   "body_size": 8.75,
+   "fonts": [
+    "Arial",
+    "Times New Roman"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Hartwig": {
+   "figures": [
+    "32-1",
+    "32-2"
+   ],
+   "bond_length": 14.4,
+   "line_width": 0.82,
+   "bold_width": 2.35,
+   "body_size": 10.25,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Hoveyda": {
+   "figures": [
+    "36-1",
+    "36-2"
+   ],
+   "bond_length": 12.2,
+   "line_width": 0.55,
+   "bold_width": 1.75,
+   "body_size": 8.8,
+   "fonts": [
+    "Arial",
+    "Arial Black"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#2F519F",
+    "#CFC58C",
+    "#2A2A2A",
+    "#75797D"
+   ],
+   "fills": [
+    "#75797D",
+    "#2F3A8F",
+    "#1C1C1C",
+    "#D2232A"
+   ],
+   "shadow_boxes": false
+  },
+  "Itami": {
+   "figures": [
+    "50-1",
+    "50-2"
+   ],
+   "bond_length": 14.18,
+   "line_width": 1.18,
+   "bold_width": 2.2,
+   "body_size": 10.9,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#FFFFFF",
+    "#55595C",
+    "#2A2D6E",
+    "#D9EEF7"
+   ],
+   "fills": [
+    "#2A2D6E",
+    "#D9EEF7",
+    "#4B8048",
+    "#DCEEC9"
+   ],
+   "shadow_boxes": false
+  },
+  "Jacobsen": {
+   "figures": [
+    "21-1",
+    "21-2"
+   ],
+   "bond_length": 13.06,
+   "line_width": 0.93,
+   "bold_width": 2.0,
+   "body_size": 9.8,
+   "fonts": [
+    "Arial",
+    "Times New Roman"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#231F20",
+    "#3A4FA0",
+    "#E31B23",
+    "#414042"
+   ],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Leigh": {
+   "figures": [
+    "46-1"
+   ],
+   "bond_length": 14.4,
+   "line_width": 0.6,
+   "bold_width": 2.2,
+   "body_size": 13.4,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": false,
+   "accent_colors": [
+    "#E07B14",
+    "#2E86D0",
+    "#2E8FCB"
+   ],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Levin": {
+   "figures": [
+    "44-1",
+    "44-2"
+   ],
+   "bond_length": 14.4,
+   "line_width": 0.8,
+   "bold_width": 2.8,
+   "body_size": 8.1,
+   "fonts": [
+    "Arial",
+    "Arial Black"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#970B0B",
+    "#696969",
+    "#5083ED",
+    "#C0C0C0"
+   ],
+   "fills": [
+    "#C0C0C0",
+    "#D0D0D0",
+    "#ABCCD0",
+    "#EEEEEE"
+   ],
+   "shadow_boxes": false
+  },
+  "Li": {
+   "figures": [
+    "06-1",
+    "06-2"
+   ],
+   "bond_length": 14.43,
+   "line_width": 0.94,
+   "bold_width": 2.6,
+   "body_size": 8.2,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#231F20"
+   ],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "List": {
+   "figures": [
+    "25-1",
+    "25-2"
+   ],
+   "bond_length": 14.11,
+   "line_width": 1.08,
+   "bold_width": 2.05,
+   "body_size": 9.85,
+   "fonts": [
+    "Arial",
+    "Times New Roman"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#808080",
+    "#7A8274",
+    "#BFBFBF",
+    "#FFFFFF"
+   ],
+   "fills": [
+    "#FEEFD3",
+    "#D8C2C2",
+    "#946408",
+    "#780000"
+   ],
+   "shadow_boxes": false
+  },
+  "Luo": {
+   "figures": [
+    "20-1",
+    "20-2"
+   ],
+   "bond_length": 16.41,
+   "line_width": 0.93,
+   "bold_width": 2.25,
+   "body_size": 10.7,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#FF0000",
+    "#0000FF"
+   ],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Ma": {
+   "figures": [
+    "10-1",
+    "10-2"
+   ],
+   "bond_length": 15.87,
+   "line_width": 1.0,
+   "bold_width": 2.5,
+   "body_size": 11.05,
+   "fonts": [
+    "Arial",
+    "Times New Roman"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#141D73"
+   ],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "MacMillan": {
+   "figures": [
+    "41-1",
+    "41-2"
+   ],
+   "bond_length": 17.7,
+   "line_width": 0.93,
+   "bold_width": 2.3,
+   "body_size": 10.55,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#4A4A4A",
+    "#544A80",
+    "#204980",
+    "#2F5FA5"
+   ],
+   "fills": [
+    "#A9BCC9",
+    "#E4E3E8",
+    "#4F7FB5",
+    "#7FA2C9"
+   ],
+   "shadow_boxes": false
+  },
+  "Maruoka": {
+   "figures": [
+    "27-1",
+    "27-2"
+   ],
+   "bond_length": 14.39,
+   "line_width": 1.02,
+   "bold_width": 2.15,
+   "body_size": 13.75,
+   "fonts": [
+    "Times New Roman",
+    "Arial"
+   ],
+   "bold_compound_numbers": null,
+   "accent_colors": [],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Movassaghi": {
+   "figures": [
+    "15-1",
+    "15-2"
+   ],
+   "bond_length": 14.72,
+   "line_width": 0.88,
+   "bold_width": 2.3,
+   "body_size": 9.35,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#C0C0C0",
+    "#408000",
+    "#0000FF",
+    "#C00000"
+   ],
+   "fills": [
+    "#C0C0C0"
+   ],
+   "shadow_boxes": false
+  },
+  "Myers": {
+   "figures": [
+    "11-1",
+    "11-2"
+   ],
+   "bond_length": 15.75,
+   "line_width": 1.0,
+   "bold_width": 2.5,
+   "body_size": 8.15,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#FF0000",
+    "#1A1A1A",
+    "#6A6A6A",
+    "#AFAFAF"
+   ],
+   "fills": [
+    "#1A1A1A",
+    "#6A6A6A",
+    "#AFAFAF",
+    "#EDEDED"
+   ],
+   "shadow_boxes": false
+  },
+  "Nicolaou": {
+   "figures": [
+    "04-1",
+    "04-2"
+   ],
+   "bond_length": 14.57,
+   "line_width": 0.9,
+   "bold_width": 2.3,
+   "body_size": 9.0,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#FFFFFF",
+    "#0B0826",
+    "#FF0000",
+    "#FEF2D2"
+   ],
+   "fills": [
+    "#0B0826",
+    "#FEF2D2",
+    "#DDF3D3",
+    "#CDEFFD"
+   ],
+   "shadow_boxes": false
+  },
+  "Overman": {
+   "figures": [
+    "09-1",
+    "09-2"
+   ],
+   "bond_length": 16.69,
+   "line_width": 1.02,
+   "bold_width": 2.65,
+   "body_size": 12.1,
+   "fonts": [
+    "Arial",
+    "Times New Roman"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#2F45A5"
+   ],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Reisman": {
+   "figures": [
+    "03-1",
+    "03-2"
+   ],
+   "bond_length": 17.83,
+   "line_width": 1.2,
+   "bold_width": 2.8,
+   "body_size": 10.2,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#E8262B",
+    "#2E4DA7",
+    "#4E5A62",
+    "#FFFFFF"
+   ],
+   "fills": [
+    "#6B777F",
+    "#A9B3B9",
+    "#D8262E",
+    "#FEFDFD"
+   ],
+   "shadow_boxes": false
+  },
+  "Ritter": {
+   "figures": [
+    "40-1",
+    "40-2"
+   ],
+   "bond_length": 16.23,
+   "line_width": 0.93,
+   "bold_width": 2.0,
+   "body_size": 9.35,
+   "fonts": [
+    "Arial",
+    "Arial Black"
+   ],
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#E84E0F",
+    "#1E5191",
+    "#1D4F91"
+   ],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Sanford": {
+   "figures": [
+    "37-1",
+    "37-2"
+   ],
+   "bond_length": 13.85,
+   "line_width": 0.65,
+   "bold_width": 2.2,
+   "body_size": 9.4,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#F0442A",
+    "#2B66C4"
+   ],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Sarpong": {
+   "figures": [
+    "08-1",
+    "08-2"
+   ],
+   "bond_length": 15.75,
+   "line_width": 1.14,
+   "bold_width": 2.42,
+   "body_size": 9.6,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#0000FF",
+    "#FF0000",
+    "#118002",
+    "#E6E6E6"
+   ],
+   "fills": [
+    "#FF0000",
+    "#118002",
+    "#0000FF",
+    "#E6E6E6"
+   ],
+   "shadow_boxes": false
+  },
+  "Shenvi": {
+   "figures": [
+    "02-1",
+    "02-2"
+   ],
+   "bond_length": 14.48,
+   "line_width": 0.85,
+   "bold_width": 2.4,
+   "body_size": 9.2,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#800000",
+    "#666666",
+    "#E8B0B0",
+    "#1E8FE6"
+   ],
+   "fills": [
+    "#F0F0F0"
+   ],
+   "shadow_boxes": false
+  },
+  "Shibasaki": {
+   "figures": [
+    "26-1",
+    "26-2"
+   ],
+   "bond_length": 15.0,
+   "line_width": 1.35,
+   "bold_width": 2.5,
+   "body_size": 9.55,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Sigman": {
+   "figures": [
+    "29-1",
+    "29-2"
+   ],
+   "bond_length": 18.2,
+   "line_width": 0.72,
+   "bold_width": 2.3,
+   "body_size": 12.5,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#F1F1F1"
+   ],
+   "fills": [
+    "#F1F1F1"
+   ],
+   "shadow_boxes": false
+  },
+  "Stoddart": {
+   "figures": [
+    "47-1"
+   ],
+   "bond_length": 12.26,
+   "line_width": 0.75,
+   "bold_width": 2.0,
+   "body_size": 7.3,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#6E6E6E"
+   ],
+   "fills": [
+    "#6E6E6E"
+   ],
+   "shadow_boxes": false
+  },
+  "Stoltz": {
+   "figures": [
+    "07-1",
+    "07-2"
+   ],
+   "bond_length": 15.45,
+   "line_width": 1.09,
+   "bold_width": 2.4,
+   "body_size": 9.55,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#231F20",
+    "#2B3391",
+    "#D8522D",
+    "#F0F0F0"
+   ],
+   "fills": [
+    "#F0F0F0",
+    "#ECECEC",
+    "#DED7EB"
+   ],
+   "shadow_boxes": false
+  },
+  "Toste": {
+   "figures": [
+    "22-1",
+    "22-2"
+   ],
+   "bond_length": 14.73,
+   "line_width": 0.8,
+   "bold_width": 2.5,
+   "body_size": 10.25,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Trauner": {
+   "figures": [
+    "16-1",
+    "16-2"
+   ],
+   "bond_length": 15.54,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "body_size": 9.8,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#B22222",
+    "#1F5FBF",
+    "#C00000",
+    "#2A62B0"
+   ],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Trost": {
+   "figures": [
+    "17-1",
+    "17-2"
+   ],
+   "bond_length": 15.16,
+   "line_width": 0.81,
+   "bold_width": 2.2,
+   "body_size": 9.15,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#231F20"
+   ],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Yang": {
+   "figures": [
+    "19-1",
+    "19-2"
+   ],
+   "bond_length": 17.72,
+   "line_width": 0.85,
+   "bold_width": 2.1,
+   "body_size": 10.1,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#FF0000"
+   ],
+   "fills": [
+    "#FF0000"
+   ],
+   "shadow_boxes": false
+  },
+  "Yoon": {
+   "figures": [
+    "43-1",
+    "43-2"
+   ],
+   "bond_length": 14.36,
+   "line_width": 0.62,
+   "bold_width": 1.95,
+   "body_size": 9.85,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#3A4BA3",
+    "#8A8A8A",
+    "#A0A0A0",
+    "#ED1C24"
+   ],
+   "fills": [],
+   "shadow_boxes": false
+  },
+  "Yu": {
+   "figures": [
+    "31-1",
+    "31-2"
+   ],
+   "bond_length": 14.96,
+   "line_width": 1.0,
+   "bold_width": 3.5,
+   "body_size": 10.9,
+   "fonts": [
+    "Arial",
+    "Arial Black"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#0000FF",
+    "#FF0000",
+    "#E9E9E9",
+    "#BFBFBF"
+   ],
+   "fills": [
+    "#E9E9E9",
+    "#BFBFBF"
+   ],
+   "shadow_boxes": false
+  },
+  "Zhou": {
+   "figures": [
+    "24-1",
+    "24-2"
+   ],
+   "bond_length": 13.21,
+   "line_width": 0.47,
+   "bold_width": 2.0,
+   "body_size": 10.65,
+   "fonts": [
+    "Arial"
+   ],
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "shadow_boxes": false
+  }
+ }
+}

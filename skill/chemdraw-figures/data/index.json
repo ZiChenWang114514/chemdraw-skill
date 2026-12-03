@@ -1,0 +1,4164 @@
+[
+ {
+  "id": "01-1",
+  "doi": "10.1038/nature17153",
+  "journal": "Nature",
+  "group": "Baran",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "concept_panel",
+   "total_synthesis"
+  ],
+  "desc_en": "Phorbol 1 and ingenol 2 correspond to tigliane skeleton 3 and ingenane skeleton 4 above, via a biosynthetic oxidase phase; below, a synthetic oxidase phase links them to compound 5 and (+)-3-carene 6.",
+  "style": {
+   "bond_length": 14.38,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "hash_spacing": 2.3,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.2,
+   "max_size": 9.8,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#7B1416",
+    "#E8262B",
+    "#2E4DA7",
+    "#4BAA3D"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The red brace is drawn from straight segments.",
+   "The one wedge of skeleton 4 is drawn as in the original, so 4 is stored as drawn; two slightly thicker bonds of 4 are plain bonds.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=01-1"
+ },
+ {
+  "id": "01-2",
+  "doi": "10.1038/nature17153",
+  "journal": "Nature",
+  "group": "Baran",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme",
+   "total_synthesis"
+  ],
+  "desc_en": "A 19-step synthesis of (+)-phorbol 1 from (+)-3-carene 6 via compounds 5, 7, 8 and 9, with X-ray structures of 12 and 19, a desired Et3N-mediated pathway through 14, and an undesired Sc(OTf)3 pathway.",
+  "style": {
+   "bond_length": 13.88,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 8.9,
+   "max_size": 8.9,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#E8262B",
+    "#2E4DA7",
+    "#555555",
+    "#FFFFFF"
+   ],
+   "fills": [
+    "#4A4E55",
+    "#D2232A",
+    "#A6D433"
+   ],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.5
+   ]
+  },
+  "differences": [
+   "the ORTEP under 12 is approximated as a flat ball and stick drawing (grey lines, filled ellipses at grid-read positions) without shading or thermal ellipsoid axes; F atoms drawn yellow-green as in the original",
+   "curved electron arrows in A, B and 14 are approximated with swoop curves",
+   "CHO in 19 is drawn as a CH label double bonded to a red O atom so the O keeps its red colour",
+   "some substituent labels (Me, TMSO) sit a few pixels off the original"
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=01-2"
+ },
+ {
+  "id": "02-1",
+  "doi": "10.1038/s41586-019-1690-5",
+  "journal": "Nature",
+  "group": "Shenvi",
+  "year": 2019,
+  "figure_label": null,
+  "types": [
+   "concept_panel",
+   "process_route",
+   "stereo_model",
+   "structure_panel"
+  ],
+  "desc_en": "Structures of bilobalide 1, picrotoxinin 2, ginkgolide 3 and ginkgotoxin 4. Compound 5 with embedded symmetry, linked by 10 steps including 3 redox steps to a 7-carbon fragment and a symmetric diester; molecular surfaces mark buried and surface protons and the buried hydroxyl of 1, with an 'Inside out' arrow and H2O. Comparison of two prior routes: a 24-step route (refs 18, 19) gives (–)-1 and rac-1 with 11 redox steps, and a 17-step route (ref 20) gives rac-1 with 8 redox steps.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 0.7,
+   "bold_width": 2.4,
+   "hash_spacing": 2.3,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 8.6,
+   "max_size": 12.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#800000",
+    "#666666",
+    "#E8B0B0",
+    "#1E8FE6"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The two 3D molecular surfaces in panel b are rendered pictures; they are approximated by light grey polygons with a faint red rim, while the molecule 1 line drawings on them are real molecules with grey back bonds and the green, blue and dark red H and OH.",
+   "The two hollow arrows use ChemDraw's retrosynthetic arrow, which is narrower than the original's box arrows.",
+   "Ginkgolide back-bond stereo was approximated where the grey ghost bonds overlap.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=02-1"
+ },
+ {
+  "id": "02-2",
+  "doi": "10.1038/s41586-019-1690-5",
+  "journal": "Nature",
+  "group": "Shenvi",
+  "year": 2019,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme",
+   "total_synthesis"
+  ],
+  "desc_en": "Asymmetric route to (–)-1 from racemic 6a (prepared in two steps), through (–)-7 by (–)-A-catalysed Et2Zn addition, (–)-8 enriched by crystallization, (+)-9, (+)-10 and (+)-11, (+)-12, (+)-13 and (–)-5, and a final Davis oxidation with (±)-C to (–)-1 (22% after HPLC).",
+  "style": {
+   "bond_length": 14.57,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.8,
+   "max_size": 13.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#808080",
+    "#EE1C25",
+    "#00873E",
+    "#4C4C4C"
+   ],
+   "fills": [
+    "#F0F0F0"
+   ],
+   "boxes": 2,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "Glyphs are Arial, so letter shapes differ slightly.",
+   "R1 and R2 in (+)-10 are drawn as attachment points.",
+   "A few condition lines sit a few pixels off the original."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=02-2"
+ },
+ {
+  "id": "03-1",
+  "doi": "10.1126/science.aag1028",
+  "journal": "Science",
+  "group": "Reisman",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "retrosynthesis",
+   "structure_panel"
+  ],
+  "desc_en": "Structures of (+)-ryanodine 1 (from Ryania speciosa), (+)-ryanodol 2, (+)-anhydroryanodol 3, 3-epi-ryanodol 4 (from Persea indica) and 3-epi-ryanodine 5, with blue or red highlights on the side chains. Skeleton numbered 1 to 21 with rings A to E, and the strategic bond C1–C15 highlighted in blue. Retrosynthesis of (+)-anhydroryanodol 3: cross-coupling back to vinyl triflate 6, hydration and oxidation back to 7, intramolecular Pauson–Khand reaction back to alkyne 8, lactonization and cuprate addition back to 9, and (S)-pulegone 10.",
+  "style": {
+   "bond_length": 20.6,
+   "line_width": 1.4,
+   "bold_width": 3.2,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 11.2,
+   "max_size": 20.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#E8262B",
+    "#2E4DA7"
+   ],
+   "fills": [],
+   "boxes": 3,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    2.0
+   ]
+  },
+  "differences": [
+   "Numbers on the skeleton and ring letters are free text.",
+   "The curved arrow in panel B is a Bezier with a polygon head.",
+   "Hashed bonds use pix hash spacing, not the original dash spacing.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=03-1"
+ },
+ {
+  "id": "03-2",
+  "doi": "10.1126/science.aag1028",
+  "journal": "Science",
+  "group": "Reisman",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme",
+   "total_synthesis"
+  ],
+  "desc_en": "Forward route from (S)-pulegone 10 through numbered steps 1 to 15, reaching (+)-anhydroryanodol 3 via steps 12 and 13 and (+)-ryanodol 2 via steps 14 and 15, with a crystal structure drawing beside 17.",
+  "style": {
+   "bond_length": 15.06,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.2,
+   "max_size": 9.2,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#4E5A62",
+    "#FFFFFF",
+    "#9AA4AA",
+    "#6B777F"
+   ],
+   "fills": [
+    "#6B777F",
+    "#A9B3B9",
+    "#D8262E",
+    "#FEFDFD"
+   ],
+   "boxes": 1,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.5
+   ]
+  },
+  "differences": [
+   "The ORTEP crystal structure under 17 is approximated as a flat ball and stick drawing (grey lines and filled ellipses at the grid-read positions), without the shading and thermal ellipsoids.",
+   "Ryanodol 2 and anhydroryanodol 3 use the cage templates of 03-1.",
+   "Cages 18, 19 and 20 are placed from the T3 template, so small offsets of a few pixels against the original remain.",
+   "Arrows are lines with polygon heads sized from the original.",
+   "The background is the measured near-white #FEFDFD."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=03-2"
+ },
+ {
+  "id": "04-1",
+  "doi": "10.1021/jacs.1c05270",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Nicolaou",
+  "year": 2021,
+  "figure_label": null,
+  "types": [
+   "structure_panel"
+  ],
+  "desc_en": "Single structure of halichondrin B on a dark background, with teal gradient-highlighted ring systems and the printed name halichondrin B.",
+  "style": {
+   "bond_length": 14.57,
+   "line_width": 0.8,
+   "bold_width": 2.2,
+   "hash_spacing": 2.1,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 7.4,
+   "max_size": 12.5,
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#FFFFFF",
+    "#0B0826"
+   ],
+   "fills": [
+    "#0B0826"
+   ],
+   "boxes": 1,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The glowing teal gradients of the original are drawn as four nested teal polygons behind the rings and the macrocycle.",
+   "The cage has wedged and hashed bonds on oxygen atoms, so the structure is stored as drawn; its connectivity was checked by program and its stereo bonds by eye.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=04-1"
+ },
+ {
+  "id": "04-2",
+  "doi": "10.1021/jacs.1c05270",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Nicolaou",
+  "year": 2021,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme",
+   "total_synthesis"
+  ],
+  "desc_en": "Late-stage route to halichondrin B 1 from 50: step a (PTSA hydrate, 86%) gives hydroxy aldehyde tautomer 51′ and the cyclic form 51; step b (52, SnCl2, 67%) gives phosphonate 53 (hydroxy ketone tautomer 53′ boxed); step c (fragment A, LiBr, Et3N, 60%) gives 54; steps d (TBAF/AcOH) and e (DDQ) give 1 in 38% over two steps; 25 steps (LLS) from commercially available materials, with footnote a listing reagents and conditions.",
+  "style": {
+   "bond_length": 14.57,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.6,
+   "max_size": 10.6,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#FF0000",
+    "#FEF2D2",
+    "#DDF3D3",
+    "#CDEFFD"
+   ],
+   "fills": [
+    "#FEF2D2",
+    "#DDF3D3",
+    "#CDEFFD"
+   ],
+   "boxes": 5,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    1.2
+   ]
+  },
+  "differences": [
+   "Glyphs are Arial, so the serif footnote differs",
+   "Bond positions are about +/-8 px, the shared template makes 53 and 54 copy 51 exactly where the original drawings differ by a few pixels."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=04-2"
+ },
+ {
+  "id": "05-1",
+  "doi": "10.1021/jacs.2c07150",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Carreira",
+  "year": 2022,
+  "figure_label": null,
+  "types": [
+   "concept_panel",
+   "reaction_scheme",
+   "structure_panel"
+  ],
+  "desc_en": "Structures of (+)-aberrarone 1 and (–)-conidiogenone 2, with the bullets tetraketone, 5-5-5-6 fused rings and 7 stereogenic centers; a boxed key step [M] converts 3 into 4, with bond classes I to IV marked (I Meyer-Schuster, II Nazarov in red, III cyclopropanation in green, IV aldol in blue).",
+  "style": {
+   "bond_length": 14.29,
+   "line_width": 1.2,
+   "bold_width": 2.0,
+   "hash_spacing": 2.45,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial",
+    "Times New Roman"
+   ],
+   "body_size": 10.0,
+   "max_size": 10.2,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#003EB5",
+    "#B70F31",
+    "#01762F",
+    "#6E6E6E"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "R1 is a placeholder group.",
+   "The black dots are graphics, so the stereocentres at the dots are not stored.",
+   "The dashes of the divider have square ends.",
+   "Glyphs are Arial and Times New Roman, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=05-1"
+ },
+ {
+  "id": "05-2",
+  "doi": "10.1021/jacs.2c07150",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Carreira",
+  "year": 2022,
+  "figure_label": null,
+  "types": [
+   "mechanism",
+   "reaction_scheme"
+  ],
+  "desc_en": "Gold-catalyzed cascade from 20 to 22 via 24, 21R, 25 and 26, with footnote a and the Echavarren catalyst.",
+  "style": {
+   "bond_length": 15.49,
+   "line_width": 1.15,
+   "bold_width": 2.7,
+   "hash_spacing": 2.3,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial",
+    "Times New Roman"
+   ],
+   "body_size": 10.6,
+   "max_size": 16.2,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#1414FF"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The large dot on a ring carbon, which marks a hydrogen atom towards the viewer, is a graphic, so the file does not store that centre.",
+   "Stereochemistry in the structures with a gold or tin bond was checked against the image only.",
+   "The dashed contact from tin to oxygen and the circled charges are graphics.",
+   "The ligand L is not stored; gold carries only the bond shown.",
+   "Glyphs are Arial and Times New Roman, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=05-2"
+ },
+ {
+  "id": "06-1",
+  "doi": "10.1038/nchem.1694",
+  "journal": "Nature Chemistry",
+  "group": "Li",
+  "year": 2013,
+  "figure_label": null,
+  "types": [
+   "structure_panel"
+  ],
+  "desc_en": "Twelve structures in total. Numbered compounds 1 to 8 are methyl homoseco-daphniphyllate, methyl homodaphniphyllate, daphnilactone A, bukittinggine, daphmanidin E, calyciphylline A, daphnicyclidin A and daphenylline; three unnumbered named structures are yuzurimine, daphmanidin C and calyciphylline B; the last is a 6,n,5-bridged tricycle with m = 1 or 2 shown on the bridge.",
+  "style": {
+   "bond_length": 14.45,
+   "line_width": 0.78,
+   "bold_width": 2.0,
+   "hash_spacing": 2.6,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 8.0,
+   "max_size": 8.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#231F20"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The N-oxide of 6 is stored as a single bond between N+ and O-, with both charges hidden. Its arrowhead is a filled shape on that bond.",
+   "The tricycle is stored with one carbon inside the brackets. The brackets and m are graphics and text.",
+   "The bold bonds of even width in 5 and 8 store no stereochemistry.",
+   "Some hashed bonds have one line more or less than in the original.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=06-1"
+ },
+ {
+  "id": "06-2",
+  "doi": "10.1038/nchem.1694",
+  "journal": "Nature Chemistry",
+  "group": "Li",
+  "year": 2013,
+  "figure_label": null,
+  "types": [
+   "retrosynthesis"
+  ],
+  "desc_en": "Retrosynthesis of daphenylline 8, running down through 10, 11, 12 and 9, which disconnects to 14 and 13; 13 traces back to 15, and 15 to 16 and 17. Labeled disconnections are radical cyclization (10), 6π-electrocyclization/aromatization (11), Pd-catalysed coupling (12), Michael addition and amide formation (9), and Au-catalysed alkyne cyclization (13). The numbers 1, 13 and 18 on the structures are carbon locants, not subpanel labels.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 1.1,
+   "bold_width": 3.2,
+   "hash_spacing": 2.4,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 8.4,
+   "max_size": 8.4,
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "Copies of the skeleton use the exact template geometry, so atoms of 9, 12 and 13 can sit a few pixels off the original.",
+   "Retrosynthetic arrows are drawn as plain lines.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=06-2"
+ },
+ {
+  "id": "07-1",
+  "doi": "10.1126/science.aav3421",
+  "journal": "Science",
+  "group": "Stoltz",
+  "year": 2019,
+  "figure_label": null,
+  "types": [
+   "concept_panel",
+   "reaction_scheme",
+   "structure_panel"
+  ],
+  "desc_en": "The top panel shows three bis-tetrahydroisoquinoline natural products, 1 (–)-jorumycin, 2 ecteinascidin 743 (Yondelis, trabectidin) and 3 jorunnamycin A, under the heading on anticancer activity. Below, the conventional biomimetic route (Pictet–Spengler, Bischler–Napieralski) closes a side chain carrying an aldehyde and leaving group X to the pentacyclic core 4; the right side is this work's cross-coupling/reductive cyclization route, with the red bar marking the biaryl bond to be formed; both routes point to core 4. In 4, letters A to E label the rings, G is a substituent and X a leaving group, and OH/CN denotes two alternative substituents at the same position.",
+  "style": {
+   "bond_length": 16.5,
+   "line_width": 1.18,
+   "bold_width": 2.4,
+   "hash_spacing": 2.25,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.9,
+   "max_size": 11.3,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#231F20",
+    "#2B3391",
+    "#D8522D",
+    "#F0F0F0"
+   ],
+   "fills": [
+    "#F0F0F0",
+    "#ECECEC",
+    "#DED7EB"
+   ],
+   "boxes": 3,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    1.2,
+    2.3
+   ]
+  },
+  "differences": [
+   "X, R and OH/CN are placeholder groups. G stands in a circle next to a graphic line, so it is not part of the stored structures.",
+   "Ring bonds do not break where the line to G crosses them, and the bond under the red line does not break.",
+   "The spheres behind G have a flat fill instead of a gradient.",
+   "The bold bonds of even width in 2 show the front of the bridge and store no stereochemistry.",
+   "Each curved arrowhead is a filled shape at the end of a curve.",
+   "The H below one NH of the diketopiperazine is text next to the N label.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=07-1"
+ },
+ {
+  "id": "07-2",
+  "doi": "10.1126/science.aav3421",
+  "journal": "Science",
+  "group": "Stoltz",
+  "year": 2019,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme",
+   "retrosynthesis"
+  ],
+  "desc_en": "Retrosynthesis of (–)-jorumycin 1. Red labels mark oxygenation, lactam formation, and the Fagnou coupling that disconnects 8 into the isoquinoline monomers 9 and 10. The step labeled +4 H2 converts 8 into 7, and eight red H atoms on 7 mark the added hydrogens. Synthesis of isoquinoline monomers 9 and 10 and their Fagnou coupling. Oxime 13 (99%) from 11 and 12 is converted to N-oxide 9 (77%); 14 and 15 give 16 (45%), which is triflated to 10 (94%). Coupling of 9 (3 equiv) and 10 (1 equiv) under Pd(OAc)2 and related conditions gives 18 (93%) via the palladium intermediate 17 in brackets. A purple box notes a 7-gram scale with all excess 9 recovered. Synthesis of hydrogenation precursor 8 from 18. The bis N-oxide 19 is formed by MeReO3 and aqueous H2O2 and is not isolated; Ac2O gives 20 (62%), Fe0 and KF give 21 (61%), and TEMPO oxidation followed by p-TsOH in MeOH gives 8 (65%). A purple box notes more than 5 grams of 8 produced.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.2,
+   "max_size": 14.4,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#E1522B",
+    "#2E3192",
+    "#DDDDDD"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "In 17 the O to H and C to H contacts and the Pd to P contact are free dashed lines, not bonds, so the molecule stays valence-valid; the pivalate delocalisation arc is drawn as short dashes.",
+   "Jorumycin's ring C to O bond on the upper quinone is drawn as a double bond with both lines dashed.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=07-2"
+ },
+ {
+  "id": "08-1",
+  "doi": "10.1021/jacs.9b05815",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Sarpong",
+  "year": 2019,
+  "figure_label": null,
+  "types": [
+   "biosynthesis",
+   "structure_panel"
+  ],
+  "desc_en": "Three natural alkaloids: liljestrandinine (1, aconitine-type), paniculamine (2, denudatine-type, drawn as an N-oxide zwitterion with the N carrying a circled plus and minus and the O in red), and cossonidine (3, hetisine-type). Grey panel: the arcutane skeleton in three drawings (left with dashed bonds, middle skeleton, right with N, Me and H) joined by equivalence signs, with carbons 10, 15 and 20 numbered. Below: arcutine 5 (R = s-BuCO), arcutinine 6 (R = i-PrCO), aconicarmicharcutinium A 7 (an ammonium bearing HOCH2CH2 with hydroxide counterion) and arcutinidine 4. A dashed arrow from 4 to atropurpuran 10 is labeled in blue [O] Dehydration Hydrolysis with a question mark. The boxed presumed biosynthesis (Ref. 11) shows hetidine-type 8 converted to arcutinidine-type 9 by two red curved arrows starting from OH and NH, with red, green and blue dots marking corresponding atoms and a dotted arrow between 8 and 9.",
+  "style": {
+   "bond_length": 17.11,
+   "line_width": 1.28,
+   "bold_width": 2.45,
+   "hash_spacing": 2.4,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.0,
+   "max_size": 10.4,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#0000FF",
+    "#FF0000",
+    "#118002",
+    "#E6E6E6"
+   ],
+   "fills": [
+    "#FF0000",
+    "#118002",
+    "#0000FF",
+    "#E6E6E6"
+   ],
+   "boxes": 2,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    1.0,
+    1.1,
+    1.3
+   ]
+  },
+  "differences": [
+   "Paniculamine is stored as drawn, because its stereo bonds start at nitrogen. Only its connectivity was checked by program, and its stereo bonds were compared with the original by eye.",
+   "R is a placeholder group, so arcutine and arcutinine share one structure.",
+   "Hydroxide is text, and the circled charges are graphics.",
+   "Dashed bonds of the left skeleton are ordinary bonds in the file.",
+   "The coloured dots are graphics in front of the atoms.",
+   "Each curved arrowhead is a filled shape at the end of a curve.",
+   "Dashes have square ends, and some dashed or hashed bonds have a different number of lines.",
+   "One dashed bond of the left skeleton has no gap where it passes behind another bond.",
+   "Other gaps at crossings have a slightly different width.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=08-1"
+ },
+ {
+  "id": "08-2",
+  "doi": "10.1021/jacs.9b05815",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Sarpong",
+  "year": 2019,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme",
+   "total_synthesis"
+  ],
+  "desc_en": "Total synthesis of 12 from 15 and 16, with steps lettered a to j in bold. Steps a and b give 18 from 15 and 16 (59% over two steps). From 18 the route branches: steps d and e give 20 (40% over two steps) and 21 (22% over two steps), while step c gives 19 and step f gives single isomer 22 (78%). Steps g and h give 23 (78% over two steps), and steps i and j give 12 (68% over two steps). Red bonds mark newly formed bonds and a red H marks stereochemistry.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.2,
+   "max_size": 11.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#FF0000",
+    "#0000FF"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The wavy bond of 16 leaves the double bond geometry open, so 16 is stored as drawn.",
+   "Bn written under N is a separate text placed under the N label.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=08-2"
+ },
+ {
+  "id": "09-1",
+  "doi": "10.1021/ja103666n",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Overman",
+  "year": 2010,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme",
+   "retrosynthesis"
+  ],
+  "desc_en": "Retrosynthesis of (+)-sieboldine A 1. Compound 1 is traced back to 2, whose right-hand arrow leads off the figure. A blue label, pinacol-terminated cyclization, sits above the arrow between 3 and 4. The substituent markers X, Y, R and R′ are undefined, and 4 carries an OSiR′3 silyl ether.",
+  "style": {
+   "bond_length": 16.07,
+   "line_width": 1.05,
+   "bold_width": 2.7,
+   "hash_spacing": 2.9,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 11.1,
+   "max_size": 11.1,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#2F45A5"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The bold and hashed bonds have equal width and no narrow end, as in the original, so the file stores no stereochemistry for them.",
+   "X, Y, R and R' are placeholder groups.",
+   "The open arrows are made of lines.",
+   "The low resolution edges of the original are drawn as clean lines."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=09-1"
+ },
+ {
+  "id": "09-2",
+  "doi": "10.1021/ja103666n",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Overman",
+  "year": 2010,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme"
+  ],
+  "desc_en": "Route from 5 to bicyclic ketone 12. Reagents and conditions for steps a to j are in footnote a, with yields in parentheses. Steps a and b give iodolactone 6 (93% over two steps), step c reduces it to diol 7 (83%), and steps d and e give ketone 8 (98% and 97%). Step f has three parts (i, ii, iii; 90%), step g protects with TESOTf (90%) to give 10, step h is a Swern oxidation (86%), step i converts the aldehyde to the alkyne with N2=C(COMe)PO(OMe)2 (90%) to give 11, and step j is a gold-catalysed cyclization to 12 (78%).",
+  "style": {
+   "bond_length": 17.3,
+   "line_width": 1.0,
+   "bold_width": 2.6,
+   "hash_spacing": 2.9,
+   "label_font": "Arial",
+   "fonts": [
+    "Times New Roman",
+    "Arial"
+   ],
+   "body_size": 13.1,
+   "max_size": 13.1,
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The bold and hashed bonds have equal width and no narrow end, as in the original, so the file stores no stereochemistry for them.",
+   "The lines of the conditions keep the original line breaks but are not stretched to equal width.",
+   "Glyphs are Arial and Times New Roman, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=09-2"
+ },
+ {
+  "id": "10-1",
+  "doi": "10.1021/ja303602f",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Ma",
+  "year": 2012,
+  "figure_label": null,
+  "types": [
+   "concept_panel",
+   "reaction_scheme",
+   "structure_panel"
+  ],
+  "desc_en": "Inside the left black frame is an imine capture scheme: the side chain terminus XH of 1 is captured by an O or N atom of the imine to give bridged product 2, with R an alkenyl chain and X either NH or O. Locants 3, 4 and 4a on 1 are ring positions. To the right are the structures of strictamine 3, scholarisine A 4, vincorine 5 and aspidophylline A 6, with compound numbers in parentheses.",
+  "style": {
+   "bond_length": 15.84,
+   "line_width": 1.0,
+   "bold_width": 2.5,
+   "hash_spacing": 2.8,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.9,
+   "max_size": 11.4,
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The bold bonds have equal width and no narrow end, as in the original, so the file stores no stereochemistry for them.",
+   "R and X are placeholder groups.",
+   "Each bond that passes behind another bond is one bond in the file and is drawn with a gap.",
+   "The small irregular edges of the black shadow are drawn as a clean shape.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=10-1"
+ },
+ {
+  "id": "10-2",
+  "doi": "10.1021/ja303602f",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Ma",
+  "year": 2012,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme",
+   "total_synthesis"
+  ],
+  "desc_en": "Synthesis of (–)-vincorine 5 from starting material 13 via 23, 11, 24 and 25, in six steps labelled a to f in bold. Yields: a 67%, b 65% (81% based on recovered starting material), c 94%, d and e together 74%, f 68%. Footnote a lists the reagents and conditions for each step. Locants 7 and 16 in 23 are atom numbers, not subpanel labels.",
+  "style": {
+   "bond_length": 15.89,
+   "line_width": 1.0,
+   "bold_width": 2.5,
+   "hash_spacing": 2.85,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial",
+    "Times New Roman"
+   ],
+   "body_size": 11.2,
+   "max_size": 14.5,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#141D73"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The bold bonds have equal width and no narrow end, as in the original, so the file stores no stereochemistry for them.",
+   "The original draws no bond between Me and N in 5. The methyl group is stored behind the N label and the visible Me is text.",
+   "Each bond that passes behind another bond is one bond in the file and is drawn with a gap.",
+   "The lines of the conditions keep the original line breaks but are not stretched to equal width.",
+   "Glyphs are Arial and Times New Roman, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=10-2"
+ },
+ {
+  "id": "11-1",
+  "doi": "10.1038/nature17967",
+  "journal": "Nature",
+  "group": "Myers",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "derivatization",
+   "structure_panel"
+  ],
+  "desc_en": "Side-by-side structures of erythromycin (1952 fermentation product) and five derived macrolide antibiotics: clarithromycin, azithromycin, telithromycin, cethromycin and solithromycin, with modified positions in red and approval years or step counts from erythromycin given under each.",
+  "style": {
+   "bond_length": 17.1,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 8.3,
+   "max_size": 8.3,
+   "bold_compound_numbers": false,
+   "accent_colors": [
+    "#FF0000"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "Ketolide side chains are approximate in position and angle.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=11-1"
+ },
+ {
+  "id": "11-2",
+  "doi": "10.1038/nature17967",
+  "journal": "Nature",
+  "group": "Myers",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme",
+   "total_synthesis"
+  ],
+  "desc_en": "Overview of a convergent total synthesis, with colored spheres for modular building blocks and a target topology sketch; text gives 10 steps and 32 percent yield from either 1 with 2 or 4 with 5, 8 modular building blocks and 7 convergent couplings. Detailed forward route drawn with structures for intermediates 9 to 25, step letters and yields, ending at the macrolide target 25.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 1.0,
+   "bold_width": 2.6,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 8.0,
+   "max_size": 13.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#1A1A1A",
+    "#6A6A6A",
+    "#AFAFAF",
+    "#EDEDED"
+   ],
+   "fills": [
+    "#1A1A1A",
+    "#6A6A6A",
+    "#AFAFAF",
+    "#EDEDED"
+   ],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.1
+   ]
+  },
+  "differences": [
+   "Spheres are flat fills with nested lighter ellipses instead of a smooth gradient.",
+   "The octahedron is a grey polygon with plain edges, without the light highlights.",
+   "The macrocycle NH is drawn as an NH label instead of H stacked over N.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=11-2"
+ },
+ {
+  "id": "12-1",
+  "doi": "10.1021/jacs.8b00665",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Fürstner",
+  "year": 2018,
+  "figure_label": null,
+  "types": [
+   "catalytic_cycle",
+   "mechanism"
+  ],
+  "desc_en": "Two competing pathways for propargylic alcohol derivatives (OR2) under H2 with a Cp*Ru catalyst: red arrows for trans-hydrogenation to allylic alcohol derivatives, annotated with excellent functional group tolerance and high selectivity, and blue arrows for gem-hydrogenation via a ruthenacycle, leading to ring expansion, cyclopropanation, [3+2] cycloaddition and overreduction.",
+  "style": {
+   "bond_length": 15.48,
+   "line_width": 1.15,
+   "bold_width": 1.7,
+   "hash_spacing": 2.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.8,
+   "max_size": 11.9,
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#0000FF",
+    "#FF0000",
+    "#FFFFCC"
+   ],
+   "fills": [
+    "#FFFFCC"
+   ],
+   "boxes": 1,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The dashed Ru to O contact is a separate graphic line.",
+   "R1, R2, R3 and [Ru] are placeholder groups.",
+   "The box shadows have one flat colour.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=12-1"
+ },
+ {
+  "id": "12-2",
+  "doi": "10.1021/jacs.8b00665",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Fürstner",
+  "year": 2018,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme"
+  ],
+  "desc_en": "Ru-catalyzed hydrogenation of macrolactone precursor 1 gives 2 (E:Z 99:1, 56 percent at 1.15 g scale) with side products 3a and 3b (20 percent combined); aqueous HCl treatment of 2 gives brefeldin A in 94 percent yield.",
+  "style": {
+   "bond_length": 14.43,
+   "line_width": 0.9,
+   "bold_width": 2.0,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.8,
+   "max_size": 9.8,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#FF0000"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The bold and hashed bonds have constant width, as in the original. They have no narrow end, so the stored structures hold no tetrahedral stereochemistry.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=12-2"
+ },
+ {
+  "id": "13-1",
+  "doi": "10.1021/jacs.0c07433",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Boger",
+  "year": 2020,
+  "figure_label": null,
+  "types": [
+   "concept_panel",
+   "structure_panel"
+  ],
+  "desc_en": "Unnamed structure with rings A to E labeled, above a table comparing three previous total syntheses (Evans 1998, Nicolaou 1998, Boger 1999) and this work (2020) by LLS (meaning unverified), overall yield and atroposelectivity at the AB, CD and DE biaryl bonds; this work is listed in bold blue.",
+  "style": {
+   "bond_length": 14.5,
+   "line_width": 1.1,
+   "bold_width": 2.2,
+   "hash_spacing": 2.1,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.0,
+   "max_size": 10.2,
+   "bold_compound_numbers": false,
+   "accent_colors": [
+    "#0000FF"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "Bold bonds in rings A, B, C and E, to chlorine and to one hydroxyl group have an even width and no narrow end, so the axial chirality they show is not stored.",
+   "Bond ends are square instead of round, and some hashed bonds have a different number of lines.",
+   "Glyphs are Arial without the wider letter spacing of the original."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=13-1"
+ },
+ {
+  "id": "13-2",
+  "doi": "10.1021/jacs.0c07433",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Boger",
+  "year": 2020,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme",
+   "total_synthesis"
+  ],
+  "desc_en": "Total synthesis route to vancomycin aglycon from 34 and boronic acid 23 through palladium-catalyzed coupling, protecting group manipulations and ring closures, with enzymatic and chemical glycosylation routes compared to vancomycin (1).",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.8,
+   "max_size": 9.8,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#1A1AE6"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The H of the amide NH groups is separate text beside the N.",
+   "Repeated units use one template, so a few atoms sit up to about 8 original pixels from their place in the original (for example the upper aryl of 72).",
+   "The OMe below the para ring sits slightly lower than in the original.",
+   "Glyphs are Arial, so letter shapes and text widths differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=13-2"
+ },
+ {
+  "id": "14-1",
+  "doi": "10.1021/ja952692a",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Danishefsky",
+  "year": 1996,
+  "figure_label": null,
+  "types": [
+   "structure_panel"
+  ],
+  "desc_en": "Taxane structures: compounds 1 and 2 (R = Ac and H), and taxol 3 (R1 = Ac, R2 = Bz) and taxotere 4 (R1 = H, R2 = t-BuOOC), with substituent definitions given below.",
+  "style": {
+   "bond_length": 16.08,
+   "line_width": 0.86,
+   "bold_width": 2.3,
+   "hash_spacing": 2.7,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 11.4,
+   "max_size": 11.4,
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "R, R1 and R2 are placeholder groups.",
+   "The hashed bond at C13 has no narrow end in the original. It is drawn the same way, so it stores no stereochemistry.",
+   "Both structures are stored as drawn because of this bond. Only their connectivity was checked by program, and their stereo bonds were compared with the original by eye.",
+   "Lines are even and straight, unlike the uneven scanned lines of the original, and some hashed bonds have one line fewer.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=14-1"
+ },
+ {
+  "id": "14-2",
+  "doi": "10.1021/ja952692a",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Danishefsky",
+  "year": 1996,
+  "figure_label": null,
+  "types": [
+   "total_synthesis"
+  ],
+  "desc_en": "Outline of a taxane total synthesis: diketone 6 combined with a fragment bearing placeholder groups X, Y and Z (bracket f), several unlabeled steps to an intermediate with protecting groups P1 and P2, then several more steps to compound 1, a side-chain-free taxane core.",
+  "style": {
+   "bond_length": 16.11,
+   "line_width": 0.86,
+   "bold_width": 2.3,
+   "hash_spacing": 2.7,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 11.4,
+   "max_size": 11.4,
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "X, Y, Z, P1 and P2 are placeholder groups. The bracket and the letter f are graphics.",
+   "The hashed bonds at C13 have no narrow end in the original. They are drawn the same way, so they store no stereochemistry.",
+   "The coupled intermediate and 1 are stored as drawn because of these bonds. Only their connectivity was checked by program, and their stereo bonds were compared with the original by eye.",
+   "Lines are even and straight, unlike the uneven scanned lines of the original, and some hashed bonds have one line fewer.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=14-2"
+ },
+ {
+  "id": "15-1",
+  "doi": "10.1021/jacs.4c07705",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Movassaghi",
+  "year": 2024,
+  "figure_label": null,
+  "types": [
+   "structure_panel"
+  ],
+  "desc_en": "Structure of (+)-caledonine, an oligomeric cyclotryptamine-type alkaloid drawn as seven N-methylated units joined by C–C bonds, with stereochemistry shown by wedge and hashed bonds and the name printed below the structure, near horizontal center.",
+  "style": {
+   "bond_length": 15.02,
+   "line_width": 0.75,
+   "bold_width": 2.2,
+   "hash_spacing": 2.1,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.4,
+   "max_size": 10.4,
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#C0C0C0"
+   ],
+   "fills": [
+    "#C0C0C0"
+   ],
+   "boxes": 2,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "Stacked H and Me are separate text placed above or below their N.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=15-1"
+ },
+ {
+  "id": "15-2",
+  "doi": "10.1021/jacs.4c07705",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Movassaghi",
+  "year": 2024,
+  "figure_label": null,
+  "types": [
+   "retrosynthesis"
+  ],
+  "desc_en": "Retrosynthetic analysis of (+)-caledonine (1): disconnection of the terminal C–C bond gives diazene 9, which goes back to 10 by diazene synthesis; four iterative cycles (hydrazide synthesis, diazene synthesis, C–C bond formation) lead back to 11 and 12 (X = – and N2), and enantiomerically enriched cyclotryptamines 13, 14 and 15 are the building blocks.",
+  "style": {
+   "bond_length": 14.43,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 8.3,
+   "max_size": 13.6,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#408000",
+    "#0000FF",
+    "#C00000",
+    "#13807F"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The retrosynthetic arrowheads are a little larger than in the original.",
+   "Pyrrolidine CH2 atoms that were not read individually follow the fitted template and can sit a few pixels off.",
+   "The grey tabs and the yellow boxes are flat fills; the original has soft gradients and glows.",
+   "Glyphs are Arial, so letter shapes differ slightly.",
+   "E, E', Me and H next to stacked labels are free text rather than part of the atom labels."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=15-2"
+ },
+ {
+  "id": "16-1",
+  "doi": "10.1126/science.abn0571",
+  "journal": "Science",
+  "group": "Trauner",
+  "year": 2022,
+  "figure_label": null,
+  "types": [
+   "retrosynthesis"
+  ],
+  "desc_en": "Retrosynthetic outline of tetrodotoxin (TTX): the target at left is linked by an equivalence sign to a redrawn structure, red and blue marks show disconnections and ring-forming sites, and the route returns to N-O containing precursors 1 and 2, nitro compound 3 and sugar-derived fragment 4.",
+  "style": {
+   "bond_length": 16.68,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.0,
+   "max_size": 10.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#B22222",
+    "#1F5FBF"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "Glyphs are Arial, so letter shapes differ slightly.",
+   "Charge circles are ellipse graphics with the sign as text."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=16-1"
+ },
+ {
+  "id": "16-2",
+  "doi": "10.1126/science.abn0571",
+  "journal": "Science",
+  "group": "Trauner",
+  "year": 2022,
+  "figure_label": null,
+  "types": [
+   "catalytic_cycle",
+   "mechanism"
+  ],
+  "desc_en": "Two ruthenium catalytic cycles: the left cycle, labeled cycloisomerization, shows a CpRu complex converting alkyne 23 to 24 with N-hydroxysuccinimide participation; the right cycle, labeled ketohydroxylation, shows RuO4 generated from Oxone giving 25.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.6,
+   "max_size": 19.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#C00000",
+    "#2A62B0"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The Cp ring of the central cation is a polygon and ellipse graphic.",
+   "Circled charges are ellipse graphics with the sign as text; formal charges are carried by the label SMILES.",
+   "The dot on the vinylidene carbon is a small filled polygon, not a radical on the atom.",
+   "Cage molecules are depictions because bridge bonds pass near other atoms."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=16-2"
+ },
+ {
+  "id": "17-1",
+  "doi": "10.1038/nature07543",
+  "journal": "Nature",
+  "group": "Trost",
+  "year": 2008,
+  "figure_label": null,
+  "types": [
+   "derivatization",
+   "structure_panel"
+  ],
+  "desc_en": "Structure comparison of the bryostatin family: top left, bryostatins 1, 2, 4 to 9, 12, 14 and 15, related to the central structure by oxidation of the C19 to C20 alkene; top right, bryostatins 10, 11, 13 and 18, related by hydration of the same alkene; center box, bryostatin 16 (1) and its C21 to C34 isomer bryostatin 17; bottom, lactone-containing bryostatins 3, 19 and 20.",
+  "style": {
+   "bond_length": 15.93,
+   "line_width": 0.63,
+   "bold_width": 2.0,
+   "hash_spacing": 2.6,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.0,
+   "max_size": 10.1,
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#231F20"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "R1 and R2 are placeholder groups.",
+   "Bryostatins 10, 11, 13, 18 are stored as drawn, because the program check does not read the wavy bond as an open double bond geometry before saving. Only their connectivity was checked by program, and their stereo bonds were compared with the original by eye.",
+   "The small drawing flaw at the head of the right block arrow is not copied.",
+   "Bond ends are square instead of round, and some hashed bonds have a different number of lines.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=17-1"
+ },
+ {
+  "id": "17-2",
+  "doi": "10.1038/nature07543",
+  "journal": "Nature",
+  "group": "Trost",
+  "year": 2008,
+  "figure_label": null,
+  "types": [
+   "retrosynthesis"
+  ],
+  "desc_en": "Retrosynthesis of a bryostatin macrocycle: target 1 is labeled by number only, with no structure drawn; 1 disconnects to 3, which has numbered alkene carbons 16 and 17, and 3 disconnects to alkynol 4 and carboxylic acid 5 (joined by a plus sign); 5 traces back to TMS-vinyl ketone lactone 6; 6 disconnects to ketone 7 and alkynol 8 (joined by a plus sign); 7 and 8 share the TBSO-substituted aldehyde 2 as a starting fragment.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 8.3,
+   "max_size": 11.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 3,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.8
+   ]
+  },
+  "differences": [
+   "Glyphs are Arial, so letter shapes differ slightly.",
+   "Wavy cut lines on 3 and 6 are drawn as curves of 8 half waves, so their period is approximate. Retro arrows are drawn from lines to match the measured 40 px shaft gap and 40 by 80 px open head."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=17-2"
+ },
+ {
+  "id": "18-1",
+  "doi": "10.1021/ja00175a038",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Evans",
+  "year": 1990,
+  "figure_label": null,
+  "types": [
+   "retrosynthesis"
+  ],
+  "desc_en": "Retrosynthetic disconnection of cytovaricin into a spiroketal subunit and a polyol glycoside subunit, the latter bearing a phenylsulfonyl (PhSO2) handle and an E-alkenoic acid fragment.",
+  "style": {
+   "bond_length": 14.29,
+   "line_width": 0.8,
+   "bold_width": 2.0,
+   "hash_spacing": 1.9,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 7.1,
+   "max_size": 11.5,
+   "bold_compound_numbers": false,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The rings are drawn as chairs with plain bonds and explicit hydrogen atoms, so their stereochemistry is shown only by the drawing, not stored as wedges.",
+   "Cytovaricin and the polyol glycoside subunit are stored as drawn, because the chair glycoside has explicit hydrogen atoms on plain bonds; their connectivity was checked by program and their stereo bonds by eye.",
+   "The atom numbers are Arial instead of the Times-like face of the original.",
+   "The open arrow is drawn from lines.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=18-1"
+ },
+ {
+  "id": "18-2",
+  "doi": "10.1021/ja00175a038",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Evans",
+  "year": 1990,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme",
+   "total_synthesis"
+  ],
+  "desc_en": "Total synthesis of cytovaricin: 37 and sulfone 74 combined in steps a to c (66 percent) to give 75; step a uses LiNEt2 with 74 and then 37, step b uses Ac2O and DMAP, and step c uses NaHCO3 in MeOH-THF followed by 6% Na-Hg; step d is a DCC and DMAP macrolactonization at 61 °C with DMAP-HCl and slow addition of 75 over 21 h (92 percent) to 76 (R = PMB); step e removes PMB with DDQ to give 77 (R = H); step f is Dess-Martin oxidation (95 percent) to the C17 ketone 78; step g uses HF-pyridine to remove silyl ethers and gives cytovaricin (74 percent).",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 6.6,
+   "max_size": 11.5,
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "Fragments are placed from the 75 template, so some atoms in 76, 78 and cytovaricin sit up to about 15 original pixels from the original.",
+   "Stereo is stored as depiction only.",
+   "Glyphs are Arial; the scan is heavier and slightly bolder."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=18-2"
+ },
+ {
+  "id": "19-1",
+  "doi": "10.1021/jacs.0c02522",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Yang",
+  "year": 2020,
+  "figure_label": null,
+  "types": [
+   "retrosynthesis"
+  ],
+  "desc_en": "Retrosynthetic analysis of spirochensilide A (1), with red disconnections for oxidative cyclization, furyl acetaldehyde aldol condensation, alkylation, PK reaction, Sonogashira reaction and semi-pinacol rearrangement, tracing back through intermediates A to G to the epoxy alkyne H.",
+  "style": {
+   "bond_length": 17.19,
+   "line_width": 0.85,
+   "bold_width": 2.1,
+   "hash_spacing": 2.3,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.1,
+   "max_size": 12.3,
+   "bold_compound_numbers": false,
+   "accent_colors": [
+    "#FF0000"
+   ],
+   "fills": [
+    "#FF0000"
+   ],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "F and H are stored as drawn, because both epoxide bonds to oxygen are stereo bonds; their connectivity was checked by program and their stereo bonds by eye.",
+   "P1, P2, R and X are placeholder groups.",
+   "The red dots, bars and dashed lines are graphics in front of the structures.",
+   "The retrosynthetic arrows are drawn from lines.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=19-1"
+ },
+ {
+  "id": "19-2",
+  "doi": "10.1021/jacs.0c02522",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Yang",
+  "year": 2020,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme"
+  ],
+  "desc_en": "Alkyne 8 is converted to chloroalkyne 10 by a) nBuLi and NCS (87 percent); 10 undergoes Rh-catalyzed carbonylative cyclization with CO to 11 (b, 33 percent, 160 °C) or to the chlorinated cyclopentenone 12 (c, 67 percent, 65 °C); direct PK reaction of 8 to 9 under various conditions failed, marked with X.",
+  "style": {
+   "bond_length": 18.25,
+   "line_width": 0.85,
+   "bold_width": 2.1,
+   "hash_spacing": 2.3,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.1,
+   "max_size": 12.1,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#FF0000"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "Bond ends are square instead of round, and some hashed bonds have a different number of lines.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=19-2"
+ },
+ {
+  "id": "20-1",
+  "doi": "10.1021/jacs.9b12882",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Luo",
+  "year": 2020,
+  "figure_label": null,
+  "types": [
+   "retrosynthesis"
+  ],
+  "desc_en": "Retrosynthesis of (–)-batrachotoxin (1) and (–)-batrachotoxinin A (2); R is the pyrrole carbonyl group in 1 and H in 2. Target 1 is linked by an equivalence sign to a redrawn structure, and intermediate 3 is obtained by singlet oxygen ene reaction with reduction (1O2 ene / [H]); the route goes back through 4, 5 and 6, with 7 and 8 as starting materials, and key steps include reductive amination/acylation/cyclization, cleavage and redox, and photoredox coupling.",
+  "style": {
+   "bond_length": 18.37,
+   "line_width": 0.85,
+   "bold_width": 2.1,
+   "hash_spacing": 2.3,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 11.6,
+   "max_size": 14.6,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#FF0000"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The three-dimensional view of batrachotoxin and every structure with the 3,9 ether bridge are stored as drawn, because both bonds of the bridge oxygen are hashed stereo bonds; their connectivity was checked by program and their stereo bonds by eye.",
+   "The acyl group R is attached by a line and a wave drawn as graphics, so the stored fragment is the aldehyde.",
+   "OR is a placeholder group.",
+   "The red bars and dashed lines are graphics in front of the structures.",
+   "The retrosynthetic arrows and the equivalence sign are drawn from lines.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=20-1"
+ },
+ {
+  "id": "20-2",
+  "doi": "10.1021/jacs.9b12882",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Luo",
+  "year": 2020,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme",
+   "total_synthesis"
+  ],
+  "desc_en": "Synthesis of (–)-17: a) lithio ethyl vinyl ether addition then HCl gives (+)-10 from (+)-9 (98 percent ee) (79 percent, 10 g scale); b) (+)-CSA in MeOH gives methyl ether (–)-11 (bracketed); TMSOTf/TEA then NBS gives (–)-7 (89 percent, 10 g scale); c) Ru(bpy)3Cl2 hexahydrate, H2NCH2CH2NMe2 HOTf salt and 8 with NaHCO3 under 65 W CFL gives (+)-6 (70 percent, 4 g scale); d) tBuLi at –98 °C then MeOH gives a mixture of 5, 12 and 13 in ratio 3:1:3 (bracketed), and 5 is converted by TMSOTf/TEA to 14 (25 percent, 3 g scale); e) OsO4 gives 15 (74 percent); f) Pb(OAc)4 gives 16 (80 percent); g) MeNH2 and LiAlH4 give (–)-17 (50 percent, dr 3.7:1).",
+  "style": {
+   "bond_length": 14.46,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.8,
+   "max_size": 10.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#0000FF"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The methyl ketal bridge (C3 to O) is drawn across the C5 position as in the original, so 11, 7, 6, 13, 5, 12, 14, 15, 16 and 17 are stored as depictions.",
+   "The bold wedge from C13 to the cyclopentanone carbon is drawn with its narrow end at the carbonyl carbon, as in the original.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=20-2"
+ },
+ {
+  "id": "21-1",
+  "doi": "10.1126/science.aao5894",
+  "journal": "Science",
+  "group": "Jacobsen",
+  "year": 2017,
+  "figure_label": null,
+  "types": [
+   "concept_panel",
+   "optimization_table",
+   "substrate_scope"
+  ],
+  "desc_en": "Schematic of three activation modes with a boxed panel for this work on silyl triflate activation. Catalyst screen giving yield and ee for product 2a, with entries 3, 4, 5a to 5f and 6e. Substrate scope for products 2b to 2f with yields and ee values.",
+  "style": {
+   "bond_length": 14.0,
+   "line_width": 1.0,
+   "bold_width": 1.9,
+   "hash_spacing": 1.9,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial",
+    "Times New Roman"
+   ],
+   "body_size": 9.8,
+   "max_size": 17.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#231F20",
+    "#3A4FA0",
+    "#E31B23",
+    "#414042"
+   ],
+   "fills": [],
+   "boxes": 1,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.6,
+    1.0
+   ]
+  },
+  "differences": [
+   "R, R*, R1, R2, Ar, Y, Z, X and Nuc are placeholder groups.",
+   "Each blue arc stands for the backbone between two N atoms and is a graphic. A placeholder for the backbone is stored behind each of these N labels.",
+   "The dashed contacts, the dashed arc at sulfur, the delta signs and the circled charges are graphics. The charge on Y is not stored because Y is a placeholder.",
+   "The file stores the triflate as S+ with two O- atoms, which gives the net charge of -1.",
+   "The methyl groups on nitrogen in 6e and the Tf group below O in the silyl complex are stored behind the N and O labels, and the visible Me and Tf are text.",
+   "The Br lines that cross a ring bond without meeting an atom are page graphics, and the ring bond behind them is drawn without a gap.",
+   "Compression marks of the original are drawn as clean lines.",
+   "Glyphs are Arial and Times New Roman, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=21-1"
+ },
+ {
+  "id": "21-2",
+  "doi": "10.1126/science.aao5894",
+  "journal": "Science",
+  "group": "Jacobsen",
+  "year": 2017,
+  "figure_label": null,
+  "types": [
+   "catalytic_cycle"
+  ],
+  "desc_en": "Enhanced Lewis acid catalytic cycle with the silyl triflate complex, rate-determining ionization and enantiodetermining cycloaddition.",
+  "style": {
+   "bond_length": 12.12,
+   "line_width": 0.85,
+   "bold_width": 2.1,
+   "hash_spacing": 1.9,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.8,
+   "max_size": 17.5,
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#231F20",
+    "#3A4FA0",
+    "#E31B23",
+    "#414042"
+   ],
+   "fills": [],
+   "boxes": 1,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.6,
+    0.85
+   ]
+  },
+  "differences": [
+   "R, R', R'', R*, Ar and SiR3 are placeholder groups.",
+   "The N-H to O contacts, the dashed arcs at sulfur and the circled charges are graphics.",
+   "The file stores each triflate as S+ with two O- atoms, which gives the net charge of -1 without extra hydrogen atoms. The oxyallyl fragment carries no charge in the file because its charge is delocalised, and its three partly dashed double bonds exceed normal carbon valence, so it cannot be read back as a molecule.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=21-2"
+ },
+ {
+  "id": "22-1",
+  "doi": "10.1126/science.1213918",
+  "journal": "Science",
+  "group": "Toste",
+  "year": 2011,
+  "figure_label": null,
+  "types": [
+   "concept_panel"
+  ],
+  "desc_en": "Equilibrium between an insoluble N-F salt and a soluble chiral phosphate, giving a soluble chiral fluorination reagent and MX, with MX shown leaving by a curved arrow.",
+  "style": {
+   "bond_length": 14.23,
+   "line_width": 0.75,
+   "bold_width": 2.0,
+   "hash_spacing": 2.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.9,
+   "max_size": 11.0,
+   "bold_compound_numbers": null,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The equilibrium arrows are drawn as lines with filled half heads, to keep the spacing of the original.",
+   "Each backbone arc is a graphic curve. Its two oxygen atoms are drawn as labels whose open valence is a placeholder atom.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=22-1"
+ },
+ {
+  "id": "22-2",
+  "doi": "10.1126/science.1213918",
+  "journal": "Science",
+  "group": "Toste",
+  "year": 2011,
+  "figure_label": null,
+  "types": [
+   "catalytic_cycle"
+  ],
+  "desc_en": "Chiral ion pair catalytic cycle in which Selectfluor exchanges with a phosphate salt, the chiral ion pair effects anti-fluorocyclization of 6 to 5, and the phosphate is regenerated.",
+  "style": {
+   "bond_length": 15.23,
+   "line_width": 0.85,
+   "bold_width": 3.0,
+   "hash_spacing": 1.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.6,
+   "max_size": 14.6,
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The arc and the star stand for the chiral backbone and are graphics. A placeholder for the backbone is stored behind each oxygen label next to an arc.",
+   "The charges are stored on the atoms, but the plus and minus signs are graphics.",
+   "Ar is a placeholder group.",
+   "In each cage, the bond that passes behind another bond is one bond in the file and is drawn with a gap. The original also shows a small grey speck in this gap, which is left out.",
+   "Each arrowhead is a filled shape at the end of a curve.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=22-2"
+ },
+ {
+  "id": "23-1",
+  "doi": "10.1038/nature13711",
+  "journal": "Nature",
+  "group": "Aggarwal",
+  "year": 2014,
+  "figure_label": null,
+  "types": [
+   "biosynthesis",
+   "concept_panel"
+  ],
+  "desc_en": "Biosynthesis of polyketides, reduced polyketides and fatty acids by iterative chain extension through ACPS thioester intermediates. Chemical mimic of iterative chain extension, in which a boronic ester reacts with a reagent bearing a metal M and a leaving group LG and rearranges to a boronic ester with five methyl stereocenters.",
+  "style": {
+   "bond_length": 15.4,
+   "line_width": 0.8,
+   "bold_width": 2.1,
+   "hash_spacing": 2.7,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial",
+    "Arial Black"
+   ],
+   "body_size": 8.4,
+   "max_size": 12.6,
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#231F20",
+    "#D92B20",
+    "#2F5BB0"
+   ],
+   "fills": [],
+   "boxes": 4,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.8
+   ]
+  },
+  "differences": [
+   "ACP, Enz, R, R′, M and LG are placeholder groups. Readers cannot tell M from LG in the red reagent, so its stereocentre is kept only as drawn wedge bonds.",
+   "The dashed second line of the C=C bond has fewer dashes than the original.",
+   "The charges are stored on the atoms, but the minus signs are graphics.",
+   "The bond that passes behind another bond in the boronate complex is one bond in the file and is drawn with a gap.",
+   "Each curved arrowhead is a filled shape at the end of a curve.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=23-1"
+ },
+ {
+  "id": "23-2",
+  "doi": "10.1038/nature13711",
+  "journal": "Nature",
+  "group": "Aggarwal",
+  "year": 2014,
+  "figure_label": null,
+  "types": [
+   "stereo_model",
+   "structure_panel"
+  ],
+  "desc_en": "Ring flip conformational equilibrium with a barrier of 3.3 to 3.7 kcal/mol, with a red crossed bond. Zigzag conformer of a branched alkane with red double arrows marking steric repulsion between methyl and hydrogen groups. Alternative zigzag conformer with red double arrows marking sterically crowded positions. Three branched alkanes 19, 20 and 21 with yields of 91%, 76% and 58%. Newman projection marking a dihedral angle below 60 degrees between two methyl groups and above 60 degrees between two wavy bonds.",
+  "style": {
+   "bond_length": 19.14,
+   "line_width": 0.78,
+   "bold_width": 1.95,
+   "hash_spacing": 1.75,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial",
+    "Arial Black"
+   ],
+   "body_size": 7.9,
+   "max_size": 12.6,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#231F20",
+    "#6F7375",
+    "#2A5AB1"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.78
+   ]
+  },
+  "differences": [
+   "R is a placeholder group.",
+   "The chairs and the chains in b and c show conformations without wedged bonds, so they store no stereochemistry. The dashed bonds of the chairs are stored as normal bonds.",
+   "The lines of the Newman projection, the wavy lines and the dashed lines in b and c are graphics.",
+   "The gap at the bond crossing in the first chair is wider than in the original, so it shows fewer dashes.",
+   "One bond of the main chain in b and one bond to a methyl group in each of b and c are not interrupted where a dashed line passes in front of them.",
+   "Each curved arrowhead is a filled shape at the end of a curve.",
+   "Glyphs are Arial and Arial Black, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=23-2"
+ },
+ {
+  "id": "24-1",
+  "doi": "10.1002/anie.201102710",
+  "journal": "Angewandte Chemie International Edition",
+  "group": "Zhou",
+  "year": 2011,
+  "figure_label": null,
+  "types": [
+   "coordination_complex"
+  ],
+  "desc_en": "Three metal catalyst structures with ee and TON: Noyori 1998 Ru system for ketones (80% ee, TON up to 2 400 000), Novartis 1999 Ir-Xyliphos for imines (80% ee, TON up to 1 000 000), and this work Ir-SpiroPAP for ketones (98% ee, TON up to 4 550 000).",
+  "style": {
+   "bond_length": 13.9,
+   "line_width": 0.45,
+   "bold_width": 2.0,
+   "hash_spacing": 1.6,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.9,
+   "max_size": 10.9,
+   "bold_compound_numbers": null,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The bonds from iridium to the middle of the two cyclooctadiene double bonds and the lines from iron to the rings are graphics.",
+   "The original breaks a few lines where another line passes (the two cyclooctadiene double bonds, the top of the lower ring and the bond marked X); here they are continuous.",
+   "The rings on iron are stored with single bonds and an ellipse, as drawn.",
+   "Xyl2, Ar2 and X are placeholders. The tolyl and phenyl groups on phosphorus are stored behind the P labels.",
+   "Coordinating nitrogen atoms in Ir-SpiroPAP are stored as N+. The NH2 groups in the ruthenium complex are labels, so their hydrogen count reads back one too low.",
+   "Equal-width bold and hashed bonds have no narrow end.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=24-1"
+ },
+ {
+  "id": "24-2",
+  "doi": "10.1002/anie.201102710",
+  "journal": "Angewandte Chemie International Edition",
+  "group": "Zhou",
+  "year": 2011,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme",
+   "substrate_scope"
+  ],
+  "desc_en": "Reductive amination of SpiroAP 1a to 1c (differing Ar) with substituted pyridine-2-carbaldehydes 3 using NaBH(OAc)3 in DCE at room temperature gives SpiroPAP 2a to 2h in 82 to 99% yield, with Ar and X listed below.",
+  "style": {
+   "bond_length": 12.51,
+   "line_width": 0.5,
+   "bold_width": 2.0,
+   "hash_spacing": 2.0,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.4,
+   "max_size": 10.4,
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The two vertical side bonds of each spiro unit, one bold and one hashed, have equal width and no narrow end, as in the original.",
+   "Each X line crosses a pyridine bond without meeting an atom, as in the original. The X lines and labels are therefore page graphics.",
+   "The pyridine bond behind each X line is drawn without the small gap of the original.",
+   "The Ar groups on phosphorus are placeholders.",
+   "The low resolution edges of the original are drawn as clean lines.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=24-2"
+ },
+ {
+  "id": "25-1",
+  "doi": "10.1021/jacs.5c00641",
+  "journal": "Journal of the American Chemical Society",
+  "group": "List",
+  "year": 2025,
+  "figure_label": null,
+  "types": [
+   "concept_panel",
+   "reaction_scheme"
+  ],
+  "desc_en": "Limitations of the original ACDC system, where the tedious reagent 2a gives 96% ee and the commercial reagent 2b gives 60% ee in the reaction of 1a. Concept panel contrasting the current dispersion hypothesis on the 2006 system with dispersion-guided catalyst design.",
+  "style": {
+   "bond_length": 13.87,
+   "line_width": 1.05,
+   "bold_width": 2.0,
+   "hash_spacing": 2.0,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial",
+    "Times New Roman"
+   ],
+   "body_size": 10.0,
+   "max_size": 10.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#808080",
+    "#7A8274",
+    "#BFBFBF",
+    "#FFFFFF"
+   ],
+   "fills": [
+    "#FEEFD3",
+    "#D8C2C2",
+    "#946408",
+    "#780000"
+   ],
+   "boxes": 6,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The thick binaphthyl lines, dots, aryl ellipses and aryl circles stand for parts of the catalyst and substrate and are graphics, as drawn in the original. Bonds that end on them are graphics too.",
+   "The phosphate oxygen atoms that meet those graphics read back with hydrogen atoms that are not shown.",
+   "Equal-width bold and hashed bonds have no narrow end, so the file stores no stereochemistry for them.",
+   "The transparent circles and arcs have one flat colour.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=25-1"
+ },
+ {
+  "id": "25-2",
+  "doi": "10.1021/jacs.5c00641",
+  "journal": "Journal of the American Chemical Society",
+  "group": "List",
+  "year": 2025,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme",
+   "substrate_scope"
+  ],
+  "desc_en": "Substrate scope with aromatic and aliphatic products 3a to 3v, giving yields and er values, with parenthetical numbers on some aliphatic products, plus a 5 mmol scale-up at 1 mol% catalyst (93% yield, 97:3 er).",
+  "style": {
+   "bond_length": 14.35,
+   "line_width": 1.12,
+   "bold_width": 2.1,
+   "hash_spacing": 2.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.7,
+   "max_size": 9.7,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#C2C2C2",
+    "#999999",
+    "#D2E1EB",
+    "#6699BC"
+   ],
+   "fills": [
+    "#D2E1EB",
+    "#F1F1F1",
+    "#F5F5F5"
+   ],
+   "boxes": 2,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    1.0
+   ]
+  },
+  "differences": [
+   "The bold bonds have equal width and no narrow end, as in the original, so the file stores no stereochemistry for them.",
+   "The blue circles stand for a substituent and are graphics. The bonds that end on them are graphics too, so 1 and 3 read back without this substituent.",
+   "The charges are stored on the atoms, but the plus and minus signs are graphics.",
+   "The translucent circles have one flat colour.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=25-2"
+ },
+ {
+  "id": "26-1",
+  "doi": "10.1021/ja00128a005",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Shibasaki",
+  "year": 1995,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme",
+   "substrate_scope"
+  ],
+  "desc_en": "Addition of cyclic enones 1 (n = 2) and 10 (n = 1) with malonates 2, 4, 6 and 8 to give products 3, 5, 7, 9 and 11, plus a chalcone 12 reaction with malonate 6 to give 13.",
+  "style": {
+   "bond_length": 15.16,
+   "line_width": 1.4,
+   "bold_width": 2.6,
+   "hash_spacing": 2.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.5,
+   "max_size": 10.5,
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "R1 and R2 are placeholder groups.",
+   "The repeat brackets with n are text, so each ring is stored as the five-membered ring that is drawn.",
+   "The scanned edges of the original are drawn as clean lines."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=26-1"
+ },
+ {
+  "id": "26-2",
+  "doi": "10.1021/ja00128a005",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Shibasaki",
+  "year": 1995,
+  "figure_label": null,
+  "types": [
+   "catalytic_cycle",
+   "coordination_complex"
+  ],
+  "desc_en": "Catalytic cycle of an LSB complex with cyclic enone 1 and malonate 6, forming a metal complex and releasing product 7 with LSB regenerated.",
+  "style": {
+   "bond_length": 14.84,
+   "line_width": 1.3,
+   "bold_width": 2.4,
+   "hash_spacing": 1.9,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 8.6,
+   "max_size": 13.0,
+   "bold_compound_numbers": false,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "Each binaphthoxide is drawn as an arc with an asterisk, as in the original, so its carbon atoms are not in the structures.",
+   "The dashed contacts to the enone and enolate oxygen atoms are separate graphic lines.",
+   "The scanned edges of the original are drawn as clean lines.",
+   "The hashed bond to H shows no clear narrow end in the scan, so it is drawn as an equal-width hashed bond and the file stores no stereochemistry for it."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=26-2"
+ },
+ {
+  "id": "27-1",
+  "doi": "10.1021/ja991062w",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Maruoka",
+  "year": 1999,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme"
+  ],
+  "desc_en": "Two multistep syntheses of BINOL derivatives. Route 1: bis(bromomethyl) intermediate 5 is cyclized through steps d and e to cyclic amine 6, which reacts with ArCH2Br or 5 under step f to give 3a, 3b and 4a. Route 2: a bromo BINOL is triflated, Suzuki coupled with Ar, methylated and brominated (steps b and c), and the resulting bis(bromomethyl) intermediate reacts with 6 to give 4b and 4c. Reagents a to g are listed below the scheme.",
+  "style": {
+   "bond_length": 14.13,
+   "line_width": 1.05,
+   "bold_width": 2.1,
+   "hash_spacing": 2.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Times New Roman",
+    "Arial"
+   ],
+   "body_size": 13.3,
+   "max_size": 13.3,
+   "bold_compound_numbers": null,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "Ar is a placeholder group.",
+   "The bold and wedged bonds show the front of each naphthalene. They are not at stereocentres, so the axial chirality is not stored.",
+   "The scanned edges of the original are drawn as clean lines."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=27-1"
+ },
+ {
+  "id": "27-2",
+  "doi": "10.1021/ja991062w",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Maruoka",
+  "year": 1999,
+  "figure_label": null,
+  "types": [
+   "substrate_scope"
+  ],
+  "desc_en": "Alkylation of imine 1 with nine alkyl halides RX in toluene and 50% aqueous KOH with 1 mol% catalyst 4c, with conditions, yields and ee values in a table; entries 2 and 3 use 5 equiv of alkyl halide.",
+  "style": {
+   "bond_length": 14.64,
+   "line_width": 1.0,
+   "bold_width": 2.2,
+   "hash_spacing": 2.1,
+   "label_font": "Arial",
+   "fonts": [
+    "Times New Roman",
+    "Arial"
+   ],
+   "body_size": 14.2,
+   "max_size": 14.2,
+   "bold_compound_numbers": null,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "R is a placeholder group.",
+   "The original is a scan with uneven line weights, and the bonds here have one width.",
+   "The lines of the footnotes keep the original line breaks but are not stretched to equal width.",
+   "Glyphs are Arial and Times New Roman, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=27-2"
+ },
+ {
+  "id": "28-1",
+  "doi": "10.1021/jacs.9b07019",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Denmark",
+  "year": 2019,
+  "figure_label": null,
+  "types": [
+   "mechanism",
+   "reaction_scheme"
+  ],
+  "desc_en": "Trost 1982 DMTSF-mediated alkene difunctionalization through a thiiranium intermediate, giving trans products with NH3, NH4OH, NaN3, NaNO2 or pyrrolidine in 54 to 95% yield. Brownbridge 1984 two-step sequence: PhSNR1R2 with TfOH gives a thiiranium intermediate, which reacts with nitrile RCN through a nitrilium intermediate to give amidines in 71 to 92% yield. Pasquato 1994 stoichiometric binaphthyldithiine reagent giving an acetamide through a thiiranium intermediate in CH3CN/H2O, with 80% yield and 86% ee. This work: Lewis base catalysis with a P=Se catalyst carrying an Se-SAryl unit, giving a thiiranium intermediate that opens with R''NH2 to a vicinal amino thioether.",
+  "style": {
+   "bond_length": 14.39,
+   "line_width": 0.68,
+   "bold_width": 2.0,
+   "hash_spacing": 2.4,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.0,
+   "max_size": 11.9,
+   "bold_compound_numbers": false,
+   "accent_colors": [
+    "#0000FF",
+    "#FF0000"
+   ],
+   "fills": [],
+   "boxes": 2,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.5
+   ]
+  },
+  "differences": [
+   "R, R', R\", Nu and Aryl are placeholder groups.",
+   "The arc and the star stand for the chiral backbone and are graphics. A placeholder for the backbone is stored behind each N label next to the arc.",
+   "The charges are stored on the atoms, but the plus signs and circles are graphics.",
+   "The structures marked as drawn have wedge or multiple bonds that end at a label with several bonds, which RDKit cannot read, or a C=N bond without a stated geometry. Only their connectivity was checked by program, and their stereo bonds were compared with the original by eye.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=28-1"
+ },
+ {
+  "id": "28-2",
+  "doi": "10.1021/jacs.9b07019",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Denmark",
+  "year": 2019,
+  "figure_label": null,
+  "types": [
+   "catalytic_cycle"
+  ],
+  "desc_en": "Lewis base catalytic cycle: hexafluoroisopropanol H-bonds to reagent 4 and releases phthalimide; catalyst 5 forms intermediate ii with a 2,6-diisopropylphenylthio group, alkene 1 gives thiiranium iii, and R''NH2 opens it to product 2, regenerating 5.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 0.68,
+   "bold_width": 2.0,
+   "hash_spacing": 2.4,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.0,
+   "max_size": 10.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#0000FF",
+    "#FF0000"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.5
+   ]
+  },
+  "differences": [
+   "R, R', R\" and Aryl are placeholder groups.",
+   "The charges are stored on the atoms, but the circled signs are graphics.",
+   "In 2 and the ammonium ion, R\" is stored behind the red N label and the visible HR\" is text.",
+   "The hydrogen bond is a graphic line.",
+   "Each curved arrowhead is a filled shape at the end of a curve.",
+   "The structures marked as drawn have wedge or multiple bonds that end at a label with several bonds, which RDKit cannot read. Only their connectivity was checked by program, and their stereo bonds were compared with the original by eye.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=28-2"
+ },
+ {
+  "id": "29-1",
+  "doi": "10.1126/science.1229208",
+  "journal": "Science",
+  "group": "Sigman",
+  "year": 2012,
+  "figure_label": null,
+  "types": [
+   "concept_panel",
+   "mechanism",
+   "reaction_scheme"
+  ],
+  "desc_en": "Substrate-biased Heck concept with migratory insertion at the electrophilic carbon and non-competitive beta-hydride elimination to give enone C. Proposed redox-relay enantioselective Heck mechanism from racemic allylic alcohol D, with question marks on preferred insertion and elimination and intermediate E shaded and boxed with stereochemistry. Proposed redox-relay chain-walking mechanism through beta-hydride elimination and migratory insertion to a ketone product. Preliminary result in which allylic alcohol J with ArN2BF4 and Pd2dba3 in DMA at room temperature gives ketone L in 44% and M in 55%; M is labeled styrene but drawn as an allylic alcohol.",
+  "style": {
+   "bond_length": 17.8,
+   "line_width": 0.68,
+   "bold_width": 2.3,
+   "hash_spacing": 2.7,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 12.2,
+   "max_size": 15.6,
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#F1F1F1"
+   ],
+   "fills": [
+    "#F1F1F1"
+   ],
+   "boxes": 1,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "R, R' and Ar are placeholder groups, and Ln is shown in the palladium labels but not stored.",
+   "In H the dashed bond to palladium and the Pd(II)-H label are graphics.",
+   "The curved arrowhead is a filled shape at the end of a curve.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=29-1"
+ },
+ {
+  "id": "29-2",
+  "doi": "10.1126/science.1229208",
+  "journal": "Science",
+  "group": "Sigman",
+  "year": 2012,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme",
+   "sar_table"
+  ],
+  "desc_en": "PyrOx ligand library built as a 3 by 3 grid of Hammett electronic (E) and Sterimol steric (S) parameters; substrate 2a with Pd2dba3, PyrOx and PhN2BF4 in DMA at room temperature for 2 h gives ketone 3, with ligands 1a and 1b giving er 92:8 and 93:7.",
+  "style": {
+   "bond_length": 18.59,
+   "line_width": 0.75,
+   "bold_width": 2.3,
+   "hash_spacing": 2.3,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 12.8,
+   "max_size": 12.8,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#F1F1F1"
+   ],
+   "fills": [
+    "#F1F1F1"
+   ],
+   "boxes": 1,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The word library is two text objects, because ChemDraw breaks this bold italic word across two lines.",
+   "E and S are placeholder groups.",
+   "The palladium complex is stored as drawn, with single bonds from two neutral nitrogen atoms to palladium. Its connectivity was checked by program and its stereo bond was compared by eye.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=29-2"
+ },
+ {
+  "id": "30-1",
+  "doi": "10.1038/s41467-021-23105-z",
+  "journal": "Nature Communications",
+  "group": "Feng",
+  "year": 2021,
+  "figure_label": null,
+  "types": [
+   "mechanism",
+   "reaction_scheme"
+  ],
+  "desc_en": "Catalytic asymmetric intramolecular Conia-ene reaction under Bronsted base/Lewis acid or hard/soft Lewis acid cooperative catalysis, giving cyclized products; reporters listed below are Toste, Shibasaki, Dixon, Shibata and White. Intermolecular Nakamura reaction of 1,3-dicarbonyl compounds with alkynes under In, Ru, Ir, Re, Co, Mn or Pd catalysis giving chain products; the figure notes mostly non-enantioselective racemic examples, one chiral auxiliary case and no catalytic asymmetric example. This work, catalytic asymmetric Nakamura reaction with In-L and [Au] catalysts, with a sketch in brackets giving products with a chiral quaternary or fluorinated acyclic center.",
+  "style": {
+   "bond_length": 13.6,
+   "line_width": 0.8,
+   "bold_width": 2.2,
+   "hash_spacing": 2.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.1,
+   "max_size": 10.1,
+   "bold_compound_numbers": null,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "R, R' and R1 to R4 in the structures are placeholder groups.",
+   "R1 and R4 on the benzo rings have no fixed position, so their labels and bonds are graphics. The small gaps where these bonds cross the ring are not drawn.",
+   "In the transition state the dashed ring bonds have fewer and longer dashes.",
+   "The dashed third line of the alkyne or alkene in part a, the repeat brackets, the dashed lines to In and Au, and the forming C-C bond are graphics.",
+   "Structures with dashed ring bonds, or with a dashed second line in a double bond, are stored as drawn. Their connectivity was checked by program where it can be read, and their stereo bonds were compared by eye.",
+   "Glyphs are Arial, so letter shapes differ slightly and some lines are wider."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=30-1"
+ },
+ {
+  "id": "30-2",
+  "doi": "10.1038/s41467-021-23105-z",
+  "journal": "Nature Communications",
+  "group": "Feng",
+  "year": 2021,
+  "figure_label": null,
+  "types": [
+   "catalytic_cycle",
+   "stereo_model"
+  ],
+  "desc_en": "Two linked catalytic cycles: Cycle cat2 links indium complex A from L-PiEt2Me and In(OTf)3 with H2O and TfOH, and forms indium enolate B with substrate 1a; Cycle cat1 activates alkyne 2 with [Au]OTf to give C, which reacts through a central 3D transition-state model (Re-face attack) to vinyl gold intermediate D, releasing (R)-3 with TfOH.",
+  "style": {
+   "bond_length": 14.6,
+   "line_width": 0.8,
+   "bold_width": 2.2,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.0,
+   "max_size": 12.5,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#9A9A9A",
+    "#BDBDBD",
+    "#D02020",
+    "#F5F5F5"
+   ],
+   "fills": [
+    "#F5F5F5"
+   ],
+   "boxes": 3,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    1.6
+   ]
+  },
+  "differences": [
+   "The 3D stick model of the TS is approximated by thin grey and coloured lines on a light grey box, not the rendered picture.",
+   "The large ring clouds are drawn as curves, not as ChemDraw bonds.",
+   "The In and O atoms of the indium complexes are text labels with plain bonds, not atoms.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=30-2"
+ },
+ {
+  "id": "31-1",
+  "doi": "10.1038/nature21418",
+  "journal": "Nature",
+  "group": "Yu",
+  "year": 2017,
+  "figure_label": null,
+  "types": [
+   "concept_panel",
+   "reaction_scheme",
+   "structure_panel"
+  ],
+  "desc_en": "Drug molecules with biaryl or pyridine cores, labelled tedizolid, 2-Detpq, pyrimethamine, etoricoxib and vorapaxar; the pyridine-phenyl fragment matching 1a is highlighted in blue and 1a is boxed with a dashed outline. Schematic of a stoichiometric covalently attached template; the substrate is linked by a red covalent bond, and Pd coordinated to the directing group DG effects meta C–H activation. Schematic of a catalytic amount of template, with reversible coordination (red dashed lines) between the ligand L, metal M and a heterocycle nitrogen; remote C–H activation is labelled. Template-directed meta C–H olefination of a pyridyl biaryl with ethyl acrylate under Pd(OAc)2, AgBF4 and Cu(OAc)2 in HFIP; the new bond is red.",
+  "style": {
+   "bond_length": 15.27,
+   "line_width": 1.0,
+   "bold_width": 3.6,
+   "hash_spacing": 2.9,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial",
+    "Arial Black"
+   ],
+   "body_size": 10.8,
+   "max_size": 14.0,
+   "bold_compound_numbers": false,
+   "accent_colors": [
+    "#0000FF",
+    "#FF0000",
+    "#E9E9E9",
+    "#BFBFBF"
+   ],
+   "fills": [
+    "#E9E9E9",
+    "#BFBFBF"
+   ],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    1.1
+   ]
+  },
+  "differences": [
+   "Vorapaxar is stored as drawn, because the E double bond next to its solid wedge is read only after saving. Its connectivity was checked by program, and its stereo bonds were compared with the original by eye.",
+   "The shaded metal spheres are drawn as flat grey circles.",
+   "M in panel d is a placeholder atom. The dashed bonds between M and the pyridine nitrogen atoms are graphics.",
+   "M, Pd, L and DG in panels b and c are text.",
+   "The dashed frame around 1a has solid corners, and its dashes are separate lines. The other dashed lines are also made of separate lines.",
+   "The brace is a filled shape.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=31-1"
+ },
+ {
+  "id": "31-2",
+  "doi": "10.1038/nature21418",
+  "journal": "Nature",
+  "group": "Yu",
+  "year": 2017,
+  "figure_label": null,
+  "types": [
+   "optimization_table",
+   "reaction_scheme"
+  ],
+  "desc_en": "Template screen with the reaction header on top (1a and 2a to 3a under Pd(OAc)2, Ac-Gly-OH, AgBF4, Cu(OAc)2 in HFIP at 110 °C) and a table of templates T1 to T10 by yield and m/(o+p) selectivity; T8 (boxed) gives 77% and 95:5.",
+  "style": {
+   "bond_length": 14.64,
+   "line_width": 1.0,
+   "bold_width": 3.4,
+   "hash_spacing": 1.8,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial",
+    "Arial Black"
+   ],
+   "body_size": 11.0,
+   "max_size": 12.5,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#0000FF",
+    "#FF0000"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The structures marked as drawn have wedge bonds that end at a label with several bonds, which RDKit cannot read. Only their connectivity was checked by program, and their stereo bonds were compared with the original by eye.",
+   "T10 is also stored as drawn. Its bold and hashed bonds have an even width and no narrow end, as in the original, so the file does not store its stereochemistry.",
+   "The dashed divider is made of separate lines.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=31-2"
+ },
+ {
+  "id": "32-1",
+  "doi": "10.1021/ja053433g",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Hartwig",
+  "year": 2005,
+  "figure_label": null,
+  "types": [
+   "coordination_complex"
+  ],
+  "desc_en": "Structure of an iridium complex with a cyclooctene ring, a bipyridine bearing two tert-butyl groups and three Bpin ligands.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 0.85,
+   "bold_width": 2.5,
+   "hash_spacing": 2.6,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 11.0,
+   "max_size": 11.0,
+   "bold_compound_numbers": null,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The line from iridium to the alkene is a separate graphic line, as it ends at the middle of a double bond and not at an atom.",
+   "The scanned line edges of the original are drawn as clean lines."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=32-1"
+ },
+ {
+  "id": "32-2",
+  "doi": "10.1021/ja053433g",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Hartwig",
+  "year": 2005,
+  "figure_label": null,
+  "types": [
+   "catalytic_cycle"
+  ],
+  "desc_en": "Catalytic cycle of Ir-catalysed benzene C–H borylation with intermediates 1, 6, 7 and 8; 1 and 6 are linked by an equilibrium labelled k-1 and k1, benzene and B2pin2 are substrates, PhBPin and HBPin are products, and rate constants k2, k3 and k4 are labelled.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 0.8,
+   "bold_width": 2.2,
+   "hash_spacing": 2.1,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.5,
+   "max_size": 9.6,
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The bond from iridium ends below the middle of the cyclooctene double bond, so it is a separate graphic line.",
+   "In 6, 7 and 8 the dtbpy ligand is drawn as an arc, as in the original. Each nitrogen therefore has only its bond to iridium and reads back with hydrogen atoms that are not shown.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=32-2"
+ },
+ {
+  "id": "33-1",
+  "doi": "10.1126/science.aaf7720",
+  "journal": "Science",
+  "group": "Buchwald",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "catalytic_cycle",
+   "concept_panel",
+   "mechanism",
+   "optimization_table",
+   "reaction_scheme",
+   "structure_panel"
+  ],
+  "desc_en": "Four bioactive molecules (labelled erythromycin, integerrimine, fostriecin and α-bisabolol) with blue circles marking adjacent tertiary alcohol stereocentres. Two strategies for enantioenriched tertiary alcohols via carbonyl addition: traditional stoichiometric organometallic alkylation versus CuH-catalysed olefin hydrometallation as latent carbanion equivalents. Catalytic cycle for enantioselective addition of olefin-derived nucleophiles to ketones by L*CuH, with intermediates I to VIII, silane IX, siloxane X and tBuOH. Ligand effect on suppressing CuH-catalysed ketone reduction. Sub-panel a (computational study) shows the TS for acetophenone with L1 or L2 CuH, with a table of ΔG‡ and krel (kcal/mol). Sub-panel b (reaction development) shows 3 and 1 with Cu(OAc)2, L*, (MeO)2MeSiH and t-BuOH in cyclohexane at RT giving 4a and 4b, with a table of yield, dr and ee for L1 and L2.",
+  "style": {
+   "bond_length": 14.48,
+   "line_width": 0.7,
+   "bold_width": 2.2,
+   "hash_spacing": 1.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 8.8,
+   "max_size": 13.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#C2185B",
+    "#A9CBEB",
+    "#F9EFF5",
+    "#F0D8E5"
+   ],
+   "fills": [
+    "#A9CBEB",
+    "#F9EFF5",
+    "#F0D8E5",
+    "#E7BFD5"
+   ],
+   "boxes": 5,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.7
+   ]
+  },
+  "differences": [
+   "Panel B spheres are shaded with stacked ellipses instead of a smooth gradient; panel A circles are flat.",
+   "Curved cycle arrows are cubic curves placed from grid readings.",
+   "The short line before the TS1a-b bracket is missing."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=33-1"
+ },
+ {
+  "id": "33-2",
+  "doi": "10.1126/science.aaf7720",
+  "journal": "Science",
+  "group": "Buchwald",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "derivatization",
+   "reaction_scheme",
+   "substrate_scope"
+  ],
+  "desc_en": "13 g (50 mmol) scale synthesis of 5c (82%, 98% ee, recrystallised, 0.2 mol% catalyst) from 7 and 8, then transformations a and b giving 9a (83%, 99% ee) and 9b (75%, 99% ee); the caption describes formal addition of terminal olefins and 1,3-dienes to ketones. Late-stage diversification: terbinafine (Lamisil) 10a gives 11a (45%, d.r. 7:1, 99% ee) and fenofibrate (Tricor) 10b gives 11b (66%, d.r. 1:1, 99% ee); both use arrow c. Scope extension of alkene-derived nucleophiles: sub-panel a, cyclohexadiene 17 with acetophenone 1 gives 18 (52%, d.r. > 10:1, 94% ee); sub-panel b, 4-phenylstyrene 19 with 2-acetylpyridine 20 gives 21 (67%, d.r. 1.3:1, 95% ee, 90% ee in parentheses); sub-panel c, enyne 3 with thioketone 22 gives thiol 23 (95%, d.r. > 10:1, 96% ee).",
+  "style": {
+   "bond_length": 16.89,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.8,
+   "max_size": 17.5,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#D9479F"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "21: the pyridine and Ph ring positions are approximate.",
+   "23: hashed and bold stereo bonds are approximate in angle.",
+   "Glyphs are Arial, so letter shapes differ slightly.",
+   "Colours are approximate."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=33-2"
+ },
+ {
+  "id": "34-1",
+  "doi": "10.1126/science.aad8313",
+  "journal": "Science",
+  "group": "Fu",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "concept_panel",
+   "reaction_scheme"
+  ],
+  "desc_en": "Left, a three-circle Venn diagram of asymmetric synthesis, base-metal (Cu) catalysis and photoinduced (visible light) catalysis, with the overlap in green. Right, a boxed copper-catalysed C–N coupling of a racemic alpha-chloroamide (1.2 equiv) with an indole (X a ring substituent) using CuCl/(S)-L*, blue LED light, LiOt-Bu (1.5 equiv) in toluene at -40 °C, giving high ee and good yield; the (S)-L* phosphine ligand is drawn below.",
+  "style": {
+   "bond_length": 14.81,
+   "line_width": 0.75,
+   "bold_width": 2.3,
+   "hash_spacing": 2.3,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial",
+    "Bookman Old Style"
+   ],
+   "body_size": 10.0,
+   "max_size": 17.0,
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#F0442A",
+    "#B8631B",
+    "#FFFFFF",
+    "#AFDF96"
+   ],
+   "fills": [
+    "#AFDF96"
+   ],
+   "boxes": 1,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    1.2
+   ]
+  },
+  "differences": [
+   "R, R1, R2 and NR2 substituents are placeholder groups.",
+   "The bold and hashed bonds have constant width, as in the original. They have no narrow end, so the stored structures hold no stereochemistry.",
+   "The line to X is a graphic because it does not point at one atom.",
+   "The soft shadows behind the words and the red structure are left out. The halo and the box shadow are flat shapes.",
+   "Glyphs are Arial and Bookman Old Style, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=34-1"
+ },
+ {
+  "id": "34-2",
+  "doi": "10.1126/science.aad8313",
+  "journal": "Science",
+  "group": "Fu",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "catalytic_cycle"
+  ],
+  "desc_en": "Catalytic cycle of photoinduced copper-catalysed C–N coupling: A is [LnCu(I)Nu]; excitation gives B, [LnCu(I)Nu]*; electron transfer from R–X gives C, drawn either as [LnCu(II)Nu]X with R radical or as [LnCu(III)(Nu)R]X; coupling releases Nu–R and D, [LnCu(I)X]; ligand substitution by Nu– with loss of X– regenerates A.",
+  "style": {
+   "bond_length": null,
+   "line_width": 0.75,
+   "bold_width": 2.0,
+   "hash_spacing": 2.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 13.0,
+   "max_size": 13.0,
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#2F6FC4",
+    "#F7941D",
+    "#EB5A28"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "Glyphs are Arial, so the nu in hν is drawn slightly differently.",
+   "Oxidation-state numerals sit slightly higher, and line weights and colours differ slightly from the scanned original."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=34-2"
+ },
+ {
+  "id": "35-1",
+  "doi": "10.1021/ja010624k",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Grubbs",
+  "year": 2001,
+  "figure_label": null,
+  "types": [
+   "structure_panel"
+  ],
+  "desc_en": "Grid of 14 ruthenium olefin metathesis catalysts numbered 1 to 14: 1 to 3 are X = Cl, Br, I bis(PCy3) benzylidene complexes; 4 is a methylidene; 5 has an alkenyl chain; 6 and 7 are PR3 complexes with R = Cy or Cp; 8 to 10 are X = Cl, Br, I, R = Cy NHC complexes with a saturated backbone; 11 and 12 are PR3 complexes with R = Ph or Bn; 13 is a saturated NHC methylidene; 14 is an unsaturated NHC benzylidene.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 0.8,
+   "bold_width": 1.9,
+   "hash_spacing": 2.1,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial",
+    "Times New Roman"
+   ],
+   "body_size": 9.8,
+   "max_size": 11.4,
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "X and R are placeholder groups.",
+   "The bold and hashed bonds of the mesityl groups have equal width and no narrow end, as in the original.",
+   "The broken scan edges of the original are drawn as clean lines.",
+   "The text is set in Times New Roman and the atom labels in Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=35-1"
+ },
+ {
+  "id": "35-2",
+  "doi": "10.1021/ja010624k",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Grubbs",
+  "year": 2001,
+  "figure_label": "Scheme 1",
+  "types": [
+   "mechanism"
+  ],
+  "desc_en": "Pathway [a]: olefin binds first (k1, reversible with k-1) to give intermediate (A), then loss of PR3 (k2, reversible with k-2) gives (C). Pathway [b]: phosphine dissociates first (k1, reversible with k-1) to give (B), then olefin binds (k2, reversible with k-2) to give (C).",
+  "style": {
+   "bond_length": 14.76,
+   "line_width": 0.65,
+   "bold_width": 2.0,
+   "hash_spacing": 1.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Times New Roman",
+    "Arial"
+   ],
+   "body_size": 7.7,
+   "max_size": 12.7,
+   "bold_compound_numbers": null,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "L, X, R1 and PR3 are placeholder groups.",
+   "In A and C the label X2 is text next to ruthenium and is not part of the structure.",
+   "The bond from ruthenium ends at the middle of the olefin, so it is a separate graphic line or wedge.",
+   "The scanned edges of the original are drawn as clean lines."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=35-2"
+ },
+ {
+  "id": "36-1",
+  "doi": "10.1038/nature21043",
+  "journal": "Nature",
+  "group": "Hoveyda",
+  "year": 2017,
+  "figure_label": null,
+  "types": [
+   "assignment_panel",
+   "structure_panel",
+   "substrate_scope"
+  ],
+  "desc_en": "Structures of Mo alkylidene complexes: Mo-1b with 64:36 Z:E 1,2-dibromoethylene (0.65 equiv) in pyridine at 80 °C for 60 h (25% yield) gives Mo-2 (alkylidene H 12.44 ppm), with an X-ray ellipsoid plot of Mo-2. Mo-2 with 1.0 equiv B(C6F5)3 in toluene at -30 °C for 0.5 h gives Mo-3, detected by 1H NMR (bracketed, alkylidene H 11.34 ppm). Boxed: Mo-4 (alkylidene H 12.42 ppm) with an X-ray ellipsoid plot. Mo-catalysed Z-selective cross-metathesis. Top: 1,2-dichloroethylene (>98:2 Z:E, 1.25 equiv) with cyclooctene at 5.0 mol% Mo in C6H6 at 22 °C gives 1 (Z,Z); Mo-1a gives 65% conversion (76:24 Z,Z:Z,E), Mo-5a and Mo-5b give 94% and 98% conversion (>98:2) in the boxed comparison. Below, a substrate table: dichloroethylene (10 equiv) with G-CH=CH-Me gives boxed G-CH=CH-Cl, and products 2, 3 and 4 with conversion, yield and Z:E for Mo-1a and Mo-5b; methyl oleate with 1,2-dibromoethylene (8.0 equiv) gives 5 and 6, compared for Mo-1a and Mo-5b.",
+  "style": {
+   "bond_length": 9.98,
+   "line_width": 0.4,
+   "bold_width": 1.3,
+   "hash_spacing": 1.6,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 8.2,
+   "max_size": 10.2,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#2F519F",
+    "#CFC58C",
+    "#2A2A2A",
+    "#75797D"
+   ],
+   "fills": [
+    "#75797D",
+    "#2F3A8F",
+    "#1C1C1C",
+    "#D2232A"
+   ],
+   "boxes": 3,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.4,
+    0.44,
+    0.64
+   ]
+  },
+  "differences": [
+   "The X-ray structures of Mo-2 and Mo-4 are flat ball and stick approximations (tan bonds, filled ellipses coloured by element at grid-read positions) without shading or thermal ellipsoid detail; disordered parts are simplified.",
+   "The complexes are stored as drawn, because the bold and wedged bonds of the rings and ligands show perspective, not stereochemistry.",
+   "G is a placeholder group.",
+   "The reagent B(C6F5) is written as in the original, without the subscript 3.",
+   "Colour changes inside a caption line are separate text objects.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=36-1"
+ },
+ {
+  "id": "36-2",
+  "doi": "10.1038/nature21043",
+  "journal": "Nature",
+  "group": "Hoveyda",
+  "year": 2017,
+  "figure_label": null,
+  "types": [
+   "substrate_scope"
+  ],
+  "desc_en": "Substrate table for Mo-6b-catalysed Z-selective cross-metathesis giving CF3 alkenes 8c to 8q, with R = Et, Me or i-Pr in groups and yields from 59 to 92 percent; the reaction header shows alkene 7 and the volatile coproduct.",
+  "style": {
+   "bond_length": 14.41,
+   "line_width": 0.7,
+   "bold_width": 2.2,
+   "hash_spacing": 2.42,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial",
+    "Arial Black"
+   ],
+   "body_size": 9.4,
+   "max_size": 13.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#0433FF",
+    "#0000FF"
+   ],
+   "fills": [],
+   "boxes": 1,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.9
+   ]
+  },
+  "differences": [
+   "G and R in the structures are placeholder groups.",
+   "The hashed bond in 8e has four lines instead of three.",
+   "In 8g the bond to silicon ends closer to its label than in the original.",
+   "In 8q the Boc group is stored behind the N label, and the visible Boc is text.",
+   "The structure marked as drawn has a hashed bond that ends at a label with several bonds, which RDKit cannot read. Only its connectivity was checked by program, and its hashed bond was compared with the original by eye.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=36-2"
+ },
+ {
+  "id": "37-1",
+  "doi": "10.1126/science.aaa4526",
+  "journal": "Science",
+  "group": "Sanford",
+  "year": 2015,
+  "figure_label": null,
+  "types": [
+   "mechanism"
+  ],
+  "desc_en": "Two oxidation pathways of Ni(II) complex 1: pathway a with 1 equiv oxidant (NFTPT or a PhI reagent), Ni(IV) intermediate 2 not detected; pathway b with 1 equiv TDTT, Ni(IV) species 4 characterized in situ; both give benzocyclobutene 3 by reductive elimination of Ni(II).",
+  "style": {
+   "bond_length": 13.3,
+   "line_width": 0.65,
+   "bold_width": 2.2,
+   "hash_spacing": 2.1,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.4,
+   "max_size": 17.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#F0442A"
+   ],
+   "fills": [],
+   "boxes": 1,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "X is a placeholder group.",
+   "The circled charges are graphics. The positive charges are stored on N and S; each triflate is text.",
+   "Bonds to nickel are plain bonds, as in the original.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=37-1"
+ },
+ {
+  "id": "37-2",
+  "doi": "10.1126/science.aaa4526",
+  "journal": "Science",
+  "group": "Sanford",
+  "year": 2015,
+  "figure_label": null,
+  "types": [
+   "derivatization"
+  ],
+  "desc_en": "Ni(IV) complex 8 with a retained CF3 group reacts with 1.2 equiv NMe4X in CH3CN at 23 to 50 °C, installing OAc, OPh, SPh or N(Ms) nucleophile groups to give Ni(II) products 9a to 9d, isolated in 78 to 94 percent yield, with >98 percent conversion by 1H NMR.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 0.65,
+   "bold_width": 2.2,
+   "hash_spacing": 2.1,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.4,
+   "max_size": 17.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#F0442A",
+    "#2B66C4"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The arcs stand for the pyrazolyl bridges, as in the original, and are graphics, so boron is not connected to nitrogen in the stored structures.",
+   "X and Tp are placeholder groups; Tp and nickel share one label.",
+   "The free nitrogen of 9, the circled charges and NMe4 are graphics or text, so no charge is stored.",
+   "The nitrogen atoms on nickel in 8 and 9 carry no ring in the stored structures, so they are read as NH2.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=37-2"
+ },
+ {
+  "id": "38-1",
+  "doi": "10.1038/nature19849",
+  "journal": "Nature",
+  "group": "Dong",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "catalytic_cycle",
+   "mechanism",
+   "reaction_scheme",
+   "substrate_scope"
+  ],
+  "desc_en": "General metal-catalysed ring-opening scheme for three- or four-membered precursors with n = 1 or 2 and X, Y as oxygen, nitrogen or carbon substituents, passing through bracketed metallacycle or acyl-metal intermediates to various products. One equivalent of Rh(PPh3)3Cl in refluxing toluene for 8 days converts a fused bicyclic ketone bearing a phenyl group into a cyclobutane-fused product in 57 percent yield. Rh-catalysed reaction of cyclic 2-pyridyl imines with 1-hexene in toluene at 150 °C, followed by H+/H2O workup, giving either an alkenyl-chain ketone or a symmetric dialkyl ketone; yields 76 to 89 percent for n = 2, 3, 5, 7 or 10, and low for n = 0 and 1. Reversible oxidative addition and reductive elimination between a cyclic ketone and a metal catalyst, interconverting the ring ketone with a six-membered metallacycle. Rh-catalysed C–C and C–H activation sequence: a cyclic ketone with a directing group DG and an aryl H and R' is converted via intermediates A, B and C, with [Rh(C2H4)2Cl]2, an N-heterocyclic carbene ligand and 2-aminopyridine as co-catalyst, to a fused cyclic ketone product.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 1.0,
+   "bold_width": 2.4,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.0,
+   "max_size": 12.0,
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#4D4D4D",
+    "#3A3A3A",
+    "#CFCFCF",
+    "#BDBDBD"
+   ],
+   "fills": [
+    "#3A3A3A",
+    "#CFCFCF",
+    "#BDBDBD",
+    "#ECECEC"
+   ],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The shaded atom spheres are drawn as two flat grey discs, not a gradient.",
+   "The wavy cut marks are drawn as short line segments over a grey bold bond, so the bond is not interrupted under the mark.",
+   "The DG arcs are drawn as line segments.",
+   "The harpoon heads are polygons on plain lines.",
+   "Floating R and R′ substituents are lines and text, not stored attachments.",
+   "Rh in A and B is text with grey stubs, as drawn; in C it is bonded.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=38-1"
+ },
+ {
+  "id": "38-2",
+  "doi": "10.1038/nature19849",
+  "journal": "Nature",
+  "group": "Dong",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme"
+  ],
+  "desc_en": "Two gram-scale Rh-catalysed runs stacked vertically: 9a (1.36 g, 7 mmol) gives 9b (1.13 g, 83 percent, r.r. 9b:9c 97:3); 24a (1.22 g, 7 mmol) gives a mixture of 24b and 24c (1.0 g, 82 percent, r.r. 24b:24c 2.5:1).",
+  "style": {
+   "bond_length": 14.49,
+   "line_width": 1.0,
+   "bold_width": 2.0,
+   "hash_spacing": 2.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.3,
+   "max_size": 16.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=38-2"
+ },
+ {
+  "id": "39-1",
+  "doi": "10.1038/nature13389",
+  "journal": "Nature",
+  "group": "Gaunt",
+  "year": 2014,
+  "figure_label": null,
+  "types": [
+   "concept_panel",
+   "reaction_scheme"
+  ],
+  "desc_en": "Palladium-catalysed directed C–H activation of an aliphatic chain with X, through a classical five-membered cyclopalladation complex, then C–Pd functionalization with FG–Y to a gamma-functionalized product. Aliphatic secondary amine undergoes Pd-catalysed directed C–H activation to a four-membered cyclopalladation complex, then oxidant-mediated C–Pd functionalization to a versatile aziridine product.",
+  "style": {
+   "bond_length": 14.44,
+   "line_width": 0.75,
+   "bold_width": 2.0,
+   "hash_spacing": 2.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.8,
+   "max_size": 13.0,
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#837A96",
+    "#62A8CE",
+    "#8F5688",
+    "#F4F5E0"
+   ],
+   "fills": [
+    "#F4F5E0",
+    "#E7EBF4"
+   ],
+   "boxes": 2,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The nitrogen bound to palladium has four bonds, so it is stored as N+. Only N is shown, as in the original.",
+   "X, Y, FG and R groups are placeholder groups.",
+   "The bold and hashed bonds have constant width, as in the original. They have no narrow end, so the stored structures hold no stereochemistry.",
+   "The oxidation state in Pd(II) is in normal capitals instead of small ones.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=39-1"
+ },
+ {
+  "id": "39-2",
+  "doi": "10.1038/nature13389",
+  "journal": "Nature",
+  "group": "Gaunt",
+  "year": 2014,
+  "figure_label": null,
+  "types": [
+   "derivatization",
+   "reaction_scheme",
+   "substrate_scope"
+  ],
+  "desc_en": "Amino-lactone 1 converted to aziridine 3 with 5 mol% Pd(OAc)2, PhI(OAc)2 and Ac2O in toluene or chlorobenzene at 70 to 80 °C, then ring-opened by Nu–H to complex amine 4. Substrate table of aziridines 3c to 3n bearing alkyl, isobutyl, isopropyl, phenethyl, TIPS ether, chloromethyl, fluoromethyl, phthalimide, ester, fused tetrahydropyran and N-Ts spiropiperidine groups, yields 0 to 81 percent. Also shown: 5 (40 percent, ketal-protected piperidine with AcO group) and 6 (60 percent, acyclic secondary amine with two PivO groups and one OAc group). Ring-opened products 4a to 4f bearing STol, N3, Cl, OTIPS, F and an N-methylindol-3-yl group, yields 67 to 84 percent. Two-step conversion of 3g: pyrazole ring-opening (85 percent), then NaOH followed by Pb(OAc)4 (71 percent over two steps) to quaternary amino acid 7a in a shaded box. Compound 4f converted to 7b by LiAlH4 reduction in THF (57 percent) or to N-methyl amide 7c with MeNH2 in EtOH (98 percent).",
+  "style": {
+   "bond_length": 14.1,
+   "line_width": 0.52,
+   "bold_width": 1.8,
+   "hash_spacing": 2.4,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial",
+    "Arial Black"
+   ],
+   "body_size": 9.7,
+   "max_size": 14.5,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#231F20",
+    "#9EA015",
+    "#92251B",
+    "#7D1E1B"
+   ],
+   "fills": [
+    "#EEEEF0"
+   ],
+   "boxes": 1,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "Bold and hashed bonds have an even width and no narrow end, as in the original, so stereochemistry is not stored. The structures with them are stored as drawn.",
+   "R1, R2, R3 and Nu are placeholder groups.",
+   "Brackets and repeat numbers in 3j and 3k are graphics, so one repeat unit is stored.",
+   "The side chain of 7b starts next to the indole nitrogen atom, and the side chains of 4f and 7c start one carbon atom further on, as in the original.",
+   "Coloured bonds and the aziridine C–N bonds are as thin as the other bonds.",
+   "One methyl label of 6 has the same size as the others.",
+   "ChemDraw tapers a plain bond that continues a bold bond, so narrow strips in the background colour hide the taper in 4, 4a to 4e and 7a.",
+   "Bold bonds have square ends.",
+   "Glyphs are Arial and Arial Black, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=39-2"
+ },
+ {
+  "id": "40-1",
+  "doi": "10.1038/s41586-021-04007-y",
+  "journal": "Nature",
+  "group": "Ritter",
+  "year": 2021,
+  "figure_label": null,
+  "types": [
+   "mechanism",
+   "reaction_scheme"
+  ],
+  "desc_en": "Heterogeneous catalyst with H2 converts ArX to ArH; the scheme notes the reaction is not chemoselective and lists halides, nitriles, O-benzyl, double bonds and nitro groups as incompatible. Oxidative addition of ArX to [Pd0Ln] gives LnPd(II)(Ar)(X); the step with H2 and loss of X- to a Pd hydride is crossed out as not feasible. Ar–TT+ salt reacts with [Pd0Ln] and H2 to release TT and give an H2-bound cationic Pd(II) intermediate, then the aryl Pd(II) hydride LnPd(II)(Ar)(H). C–H thianthrenation of a para-substituted arene with a thianthrene S-oxide reagent gives an Ar–TT+ salt, which is then tritiated with 3H2 under Pd catalysis to the 3H-labelled arene.",
+  "style": {
+   "bond_length": 18.05,
+   "line_width": 1.0,
+   "bold_width": 2.0,
+   "hash_spacing": 2.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial",
+    "Arial Black"
+   ],
+   "body_size": 10.2,
+   "max_size": 12.5,
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#1E5191",
+    "#E84E0F"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The two palladium hydrides are stored as drawn, because the program check removes hydrogen bound to a metal.",
+   "X, R, TT and Ar next to palladium are placeholder groups. Ar inside the rings is text, and these rings are stored as benzene rings.",
+   "L is shown in the palladium labels but not stored, and TT+ in panel d is stored without its charge.",
+   "The bond from palladium to dihydrogen ends at the middle of the H-H bond and is a graphic line.",
+   "The charges on sulfur and palladium are stored on the atoms, but the visible signs are text.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=40-1"
+ },
+ {
+  "id": "40-2",
+  "doi": "10.1038/s41586-021-04007-y",
+  "journal": "Nature",
+  "group": "Ritter",
+  "year": 2021,
+  "figure_label": null,
+  "types": [
+   "catalytic_cycle"
+  ],
+  "desc_en": "Catalytic cycle based on Pd[P(tBu)3]: resting state Pd[P(tBu)3]2 in equilibrium with Pd[P(tBu)3]; A is a Pd(0)-H2 adduct; with Ar–TT+ BF4- it gives the bracketed cation B, the turnover-limiting step; base deprotonation gives aryl Pd(II) hydride C, which releases ArH; the rate law is shown below.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 0.85,
+   "bold_width": 2.0,
+   "hash_spacing": 2.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 8.5,
+   "max_size": 8.5,
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#E84E0F",
+    "#1D4F91"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "Ar and TT are placeholder groups, and the charges above TT and B are text, as drawn in the original.",
+   "The line from palladium ends at the middle of the H-H bond, so it is a separate graphic line.",
+   "Equilibrium arrows are lines or curves with filled half heads.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=40-2"
+ },
+ {
+  "id": "41-1",
+  "doi": "10.1126/science.1255525",
+  "journal": "Science",
+  "group": "MacMillan",
+  "year": 2014,
+  "figure_label": null,
+  "types": [
+   "concept_panel"
+  ],
+  "desc_en": "Conceptual overview of combined photoredox and nickel catalysis for sp3-sp2 cross-coupling, showing feedstocks, the two catalytic systems and the product.",
+  "style": {
+   "bond_length": 17.64,
+   "line_width": 1.0,
+   "bold_width": 2.6,
+   "hash_spacing": 3.4,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 11.1,
+   "max_size": 12.3,
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#4A4A4A",
+    "#544A80",
+    "#204980",
+    "#2F5FA5"
+   ],
+   "fills": [
+    "#A9BCC9",
+    "#E4E3E8",
+    "#4F7FB5",
+    "#7FA2C9"
+   ],
+   "boxes": 5,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.7,
+    0.9,
+    2.2
+   ]
+  },
+  "differences": [
+   "The lamp photograph is a simple drawing of ellipses and a dark base.",
+   "The two spheres are shaded with stacked ellipses instead of a smooth gradient, and the bonds from nickel to the spheres are graphics.",
+   "The soft shadows of the two framed boxes are flat grey lines, and the slanted edges of the gaps in their borders are straight.",
+   "R and L are placeholder groups, and the arc between the two L labels is a graphic.",
+   "Bold bonds of even width mark the reacting bonds or the front edge of a ring. They have no narrow end, so they store no stereochemistry.",
+   "The iridium and nickel complexes are stored as drawn, with single bonds to the metal. Only their connectivity was checked by program, and their stereo bonds were compared with the original by eye.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=41-1"
+ },
+ {
+  "id": "41-2",
+  "doi": "10.1126/science.1255525",
+  "journal": "Science",
+  "group": "MacMillan",
+  "year": 2014,
+  "figure_label": null,
+  "types": [
+   "catalytic_cycle"
+  ],
+  "desc_en": "Dual catalytic cycle for photoredox and nickel catalysis, in which Boc-proline undergoes decarboxylation to an alpha-amino radical that couples with para-iodotoluene to give benzylic amine 10.",
+  "style": {
+   "bond_length": 17.76,
+   "line_width": 0.85,
+   "bold_width": 2.0,
+   "hash_spacing": 2.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.0,
+   "max_size": 11.1,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#322A50",
+    "#A8125C",
+    "#98B3DA",
+    "#A9BCC9"
+   ],
+   "fills": [
+    "#98B3DA",
+    "#A9BCC9",
+    "#E4E3E8",
+    "#B9D2EE"
+   ],
+   "boxes": 11,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.1,
+    0.6,
+    0.8
+   ]
+  },
+  "differences": [
+   "The photograph of the light bulb is replaced by a simple drawing of ellipses and a dark base.",
+   "Alk and Ar are placeholder groups.",
+   "The ligands Ln are text or part of a label, and the oxidation states are part of the labels, so the program reads nickel without them.",
+   "The radicals are graphics, so the program reads CH2 groups there.",
+   "The orbitals have a flat fill instead of a gradient.",
+   "Each curved arrowhead is a filled shape at the end of a curve.",
+   "Some bonds end at a slightly different distance from their label.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=41-2"
+ },
+ {
+  "id": "42-1",
+  "doi": "10.1039/c6sc02815b",
+  "journal": "Chemical Science",
+  "group": "Doyle",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "catalytic_cycle"
+  ],
+  "desc_en": "Dual nickel and photoredox catalytic cycle with species A to K, illustrating alpha-arylation of N-phenylpyrrolidine with an aryl halide to give product J.",
+  "style": {
+   "bond_length": 15.28,
+   "line_width": 1.1,
+   "bold_width": 2.1,
+   "hash_spacing": 2.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial",
+    "Times New Roman"
+   ],
+   "body_size": 10.3,
+   "max_size": 10.9,
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#AAC5E7"
+   ],
+   "fills": [
+    "#AAC5E7"
+   ],
+   "boxes": 3,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "X and Ar are placeholder groups.",
+   "The ligands Ln are text, and the oxidation states are part of the labels, so the program reads nickel without them.",
+   "Bold bonds of even width have no narrow end, so they store no stereochemistry.",
+   "The radicals are graphics, so the program reads CH2 groups there.",
+   "The orbitals have a flat fill instead of a gradient.",
+   "Each curved arrowhead is a filled shape at the end of a curve.",
+   "Glyphs are Arial and Times New Roman, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=42-1"
+ },
+ {
+  "id": "42-2",
+  "doi": "10.1039/c6sc02815b",
+  "journal": "Chemical Science",
+  "group": "Doyle",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme"
+  ],
+  "desc_en": "Campos et al. approach: base treatment and reaction with MX2 to a metalated pyrrolidine, followed by Pd-catalyzed coupling with ArX, the conceptual equivalent being an alpha-amino anion. Li et al. approach: an oxidant forms an iminium intermediate from a tetrahydroisoquinoline, followed by Cu-catalyzed coupling with ArB(OH)2, the conceptual equivalent being an alpha-amino cation. This work: Ir photocatalysis generates an alpha-amino radical from an N-R pyrrolidine, which is coupled with ArX under Ni catalysis, the conceptual equivalent being an alpha-amino radical.",
+  "style": {
+   "bond_length": 15.34,
+   "line_width": 1.1,
+   "bold_width": 2.3,
+   "hash_spacing": 2.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.2,
+   "max_size": 10.8,
+   "bold_compound_numbers": null,
+   "accent_colors": [
+    "#2C4BA0",
+    "#8E1B3D",
+    "#FFFFFF",
+    "#B7B7BB"
+   ],
+   "fills": [
+    "#B7B7BB"
+   ],
+   "boxes": 12,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.7,
+    1.0,
+    1.1
+   ]
+  },
+  "differences": [
+   "R, Ar and MX are placeholder groups.",
+   "Bold bonds of even width have no narrow end, so they store no stereochemistry.",
+   "The charges and radical dots are graphics. The positive charge of the iminium ion is stored, but the carbon charges and radicals are not, so the program reads these carbon atoms with hydrogen instead.",
+   "The orbitals have a flat fill instead of a gradient, and the soft shadows are flat grey.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=42-2"
+ },
+ {
+  "id": "43-1",
+  "doi": "10.1126/science.aai8228",
+  "journal": "Science",
+  "group": "Yoon",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "mechanism"
+  ],
+  "desc_en": "Mechanistic comparison of Lewis acid catalyzed energy transfer: without LnM, endergonic triplet energy transfer is blocked, while LnM coordination turns on triplet energy transfer to form a chiral cyclobutane.",
+  "style": {
+   "bond_length": 14.35,
+   "line_width": 0.65,
+   "bold_width": 1.9,
+   "hash_spacing": 2.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.8,
+   "max_size": 12.5,
+   "bold_compound_numbers": false,
+   "accent_colors": [
+    "#3A4BA3",
+    "#8A8A8A",
+    "#A0A0A0",
+    "#ED1C24"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The metal in LnM is a placeholder atom, and the O-M bond carries no formal charge, as in the original.",
+   "The triplet brackets are drawn as lines.",
+   "Glyphs are Arial, so letter shapes differ slightly, including the nu."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=43-1"
+ },
+ {
+  "id": "43-2",
+  "doi": "10.1126/science.aai8228",
+  "journal": "Science",
+  "group": "Yoon",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "substrate_scope"
+  ],
+  "desc_en": "Substrate scope table for a photocatalytic and Lewis acid catalyzed intermolecular [2+2] cycloaddition, with reactants 2 and 3 and twelve cyclobutane products (4 and 9 to 19) bearing yield, ee and d.r.",
+  "style": {
+   "bond_length": 14.36,
+   "line_width": 0.6,
+   "bold_width": 2.0,
+   "hash_spacing": 2.75,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.9,
+   "max_size": 9.9,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#3C4DA8",
+    "#ED1F23"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The bold and hashed bonds of even width have no narrow end, so they store no stereochemistry. Because of the hashed bonds, the cyclobutanes are stored as drawn. Their connectivity was checked by program, and their stereo bonds were compared with the original by eye.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=43-2"
+ },
+ {
+  "id": "44-1",
+  "doi": "10.1038/s41586-021-03448-9",
+  "journal": "Nature",
+  "group": "Levin",
+  "year": 2021,
+  "figure_label": null,
+  "types": [
+   "concept_panel",
+   "mechanism",
+   "reaction_scheme",
+   "structure_panel"
+  ],
+  "desc_en": "Conceptual comparison of peripheral and skeletal editing starting from a central lead structure, with single-atom oxygen insertion, nitrogen deletion and C-to-N replacement on the right. Mechanism of nitrogen deletion from a secondary amine with anomeric amide 1a: substitution and reductive elimination give an isodiazene, N2 extrusion gives a biradical, and in-cage radical coupling gives the bibenzyl product. Comparison with literature: 1a converts an N-methylaniline substrate to a tetrazene product (ref 15), while HgO or Pb(OAc)4 converts a 1,1-dibenzylhydrazine to bibenzyl (ref 17), with isodiazene reactivity below depending on radical stability.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 0.8,
+   "bold_width": 2.8,
+   "hash_spacing": 2.25,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial",
+    "Arial Black"
+   ],
+   "body_size": 8.1,
+   "max_size": 11.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#970B0B",
+    "#5083ED",
+    "#696969",
+    "#C0C0C0"
+   ],
+   "fills": [
+    "#C0C0C0",
+    "#D0D0D0"
+   ],
+   "boxes": 4,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.8
+   ]
+  },
+  "differences": [
+   "R and the grey circles are placeholder groups. The labels of the circles have the same colour as the circles.",
+   "Lone pairs, radical dots, orbitals and the visible charges are graphics. The charges of the charged isodiazene are also stored. The benzyl radicals are not stored as radicals, so the program reads methyl groups there. It also reads NH2 at the terminal nitrogen of both neutral isodiazenes.",
+   "The number of lines in some hashed bonds differs slightly, because one spacing applies to the whole figure.",
+   "The hydrogen atoms below the two secondary amines and the H2 of the hydrazine are text.",
+   "Each curved arrowhead is a filled shape at the end of a curve.",
+   "Anomeric amide 1a, the first intermediate and the tetrazene are stored as drawn, because the program check does not accept wedged bonds at nitrogen or a formatted label on an N=N bond with a stated geometry. Only their connectivity was checked by program, and their stereo bonds and the N=N geometry were compared with the original by eye.",
+   "Glyphs are Arial and Arial Black, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=44-1"
+ },
+ {
+  "id": "44-2",
+  "doi": "10.1038/s41586-021-03448-9",
+  "journal": "Nature",
+  "group": "Levin",
+  "year": 2021,
+  "figure_label": null,
+  "types": [
+   "derivatization",
+   "substrate_scope"
+  ],
+  "desc_en": "Overview of the scope and applications of nitrogen deletion, including a functional group compatibility table, skeletal diversity examples, nitrogen linchpin cyclobutane synthesis, pharmaceutical and natural product synthesis, and skeletal editing of bioactive compounds.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 0.8,
+   "bold_width": 2.8,
+   "hash_spacing": 2.25,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 8.1,
+   "max_size": 8.1,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#408080",
+    "#696969",
+    "#970B0B",
+    "#ABCCD0"
+   ],
+   "fills": [
+    "#ABCCD0",
+    "#EEEEEE"
+   ],
+   "boxes": 13,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.8
+   ]
+  },
+  "differences": [
+   "The O of 3r is regular weight, not bold.",
+   "The bold perspective bonds of 3t sit on slightly different edges than in the original.",
+   "Glyphs are Arial, so letter shapes and text widths differ slightly.",
+   "Ring double bond sides and some label offsets are placed by ChemDraw, so a few inner lines sit on another edge than in the original."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=44-2"
+ },
+ {
+  "id": "45-1",
+  "doi": "10.1126/science.aah6219",
+  "journal": "Science",
+  "group": "Arnold",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme"
+  ],
+  "desc_en": "Heme protein catalyzed Si-H insertion of dimethylphenylsilane 1 with ethyl 2-diazopropanoate 2 (Me-EDA) to give silyl propanoate 3 with a stereogenic carbon.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 0.9,
+   "bold_width": 2.4,
+   "hash_spacing": 2.3,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.7,
+   "max_size": 11.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#4E6B2F",
+    "#F37021"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "Glyph shapes, black shade, line weights and hash spacing differ slightly from the original."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=45-1"
+ },
+ {
+  "id": "45-2",
+  "doi": "10.1126/science.aah6219",
+  "journal": "Science",
+  "group": "Arnold",
+  "year": 2016,
+  "figure_label": null,
+  "types": [
+   "substrate_scope"
+  ],
+  "desc_en": "Substrate table for Rma cyt c variant catalyzed Si-H insertion, listing products 3 to 22 with TTN and ee values, grouped by substituent class, with two data sets for product 22.",
+  "style": {
+   "bond_length": 14.16,
+   "line_width": 0.9,
+   "bold_width": 2.8,
+   "hash_spacing": 2.6,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 9.8,
+   "max_size": 10.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#EE2922",
+    "#8A8889",
+    "#244D8F",
+    "#5C772C"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "R1, R2 and R3 are placeholder groups.",
+   "In 17 the isopropyl group is stored behind the O label, and the visible iPr is text.",
+   "Product 15 keeps the cyclohexadiene ring with two double bonds, as in the original.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=45-2"
+ },
+ {
+  "id": "46-1",
+  "doi": "10.1126/science.1229753",
+  "journal": "Science",
+  "group": "Leigh",
+  "year": 2013,
+  "figure_label": null,
+  "types": [
+   "biomolecule"
+  ],
+  "desc_en": "Compound 1, a peptide hydrazide containing an S-trityl cysteine residue and a Boc-protected glycyl-glycine segment, with a blue fragment R bearing a C=N double bond on the hydrazide end.",
+  "style": {
+   "bond_length": 14.4,
+   "line_width": 0.6,
+   "bold_width": 2.2,
+   "hash_spacing": 2.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 13.4,
+   "max_size": 13.4,
+   "bold_compound_numbers": false,
+   "accent_colors": [
+    "#E07B14",
+    "#2E86D0",
+    "#2E8FCB"
+   ],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The image cuts off what follows the vertical blue line of fragment a. The line is drawn as in the original, so the structure file reads its end as a methyl group; this end is not an identified group.",
+   "Line weights and glyph shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=46-1"
+ },
+ {
+  "id": "47-1",
+  "doi": "10.1126/science.1096914",
+  "journal": "Science",
+  "group": "Stoddart",
+  "year": 2004,
+  "figure_label": null,
+  "types": [
+   "coordination_complex",
+   "structure_panel"
+  ],
+  "desc_en": "Panel E: a 3D stick model of an interlocked assembly with green, red and blue strands on the left, and two open arrows breaking the macrocyclic ligand into its DAB and DFP building blocks, with positions a to i labeled.",
+  "style": {
+   "bond_length": 12.26,
+   "line_width": 0.75,
+   "bold_width": 2.0,
+   "hash_spacing": 2.0,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 7.3,
+   "max_size": 14.5,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#6E6E6E"
+   ],
+   "fills": [
+    "#6E6E6E"
+   ],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The three-dimensional crystal structure of panel E is a flat approximation: each coloured macrocycle is drawn as uniform tubes traced along the centre lines of the original, hand traced ring by ring without shading, so ring shapes are idealised hexagons and depth order is fixed as green, red, blue.",
+   "The open arrows are drawn from lines.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=47-1"
+ },
+ {
+  "id": "48-1",
+  "doi": "10.1038/43646",
+  "journal": "Nature",
+  "group": "Feringa",
+  "year": 1999,
+  "figure_label": null,
+  "types": [
+   "photophysical_diagram",
+   "structure_panel"
+  ],
+  "desc_en": "Cycle of four stereodefined structures in which trans and cis isomers interconvert under 280 nm and 380 nm light, with thermal steps at 20 and 60 degrees Celsius giving the other P or M helical configuration.",
+  "style": {
+   "bond_length": 15.64,
+   "line_width": 0.7,
+   "bold_width": 2.3,
+   "hash_spacing": 2.8,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.2,
+   "max_size": 10.6,
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The labels Me(ax) and Me(eq) are text at the free ends of the bonds. These ends are stored as methyl groups.",
+   "Bold and hashed bonds of even width have no narrow end, so they store no stereochemistry. The dashed bonds show the rear rings and are stored as normal bonds.",
+   "All four structures are stored as drawn. Only their connectivity was checked by program, and the wedged bonds, which show the helical shape, were compared with the original by eye. The helicity is not stored.",
+   "Glyphs are Arial instead of a light typeface, so strokes are heavier."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=48-1"
+ },
+ {
+  "id": "49-1",
+  "doi": "10.1021/ja044996f",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Bertozzi",
+  "year": 2004,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme"
+  ],
+  "desc_en": "Cu(I) and ligand catalyzed azide-alkyne cycloaddition of R-N3 with a terminal alkyne, giving a 1,4-disubstituted 1,2,3-triazole. Strain-promoted azide-alkyne cycloaddition of R-N3 with a substituted cyclooctyne, giving a triazole fused to the eight-membered ring.",
+  "style": {
+   "bond_length": 19.78,
+   "line_width": 0.7,
+   "bold_width": 2.0,
+   "hash_spacing": 2.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.0,
+   "max_size": 12.2,
+   "bold_compound_numbers": null,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The R' line ends inside each eight-membered ring without meeting an atom, as in the original. The line and its label are therefore page graphics.",
+   "The ring bond behind each R' line is drawn without the small gap of the original.",
+   "R and R' are placeholder groups.",
+   "In the original, the ring bond next to the crossing in the fused triazole is partly lost. It is drawn as a normal bond.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=49-1"
+ },
+ {
+  "id": "49-2",
+  "doi": "10.1021/ja044996f",
+  "journal": "Journal of the American Chemical Society",
+  "group": "Bertozzi",
+  "year": 2004,
+  "figure_label": "Scheme 1",
+  "types": [
+   "derivatization",
+   "reaction_scheme"
+  ],
+  "desc_en": "Synthesis of a biotinylated cyclooctyne probe: a dibromocyclopropane-fused cycloheptane 1 and methyl 4-(hydroxymethyl)benzoate (12 equiv) are converted with AgClO4 to 2, then with NaOMe and LiOH to cyclooctyne acid 3, and after activation with F3C-CO-OPfp, reaction with amine 4 under Et3N gives probe 5; a generic RHN structure is shown below, with boxed compounds 4 (R = H) and 6 (R = pent-4-ynoyl).",
+  "style": {
+   "bond_length": 14.2,
+   "line_width": 0.95,
+   "bold_width": 3.6,
+   "hash_spacing": 4.2,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.7,
+   "max_size": 13.0,
+   "bold_compound_numbers": true,
+   "accent_colors": [],
+   "fills": [],
+   "boxes": 0,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The brackets and the number 3 are graphics, so the stored structures contain one repeating unit.",
+   "R is a placeholder group.",
+   "The free end of the R group in 6 is a plain bond end, which the file reads as methyl. It marks the attachment point and is not a methyl group.",
+   "The bond is not interrupted where the wavy line crosses it.",
+   "Lines are smooth, without the pixel steps of the original.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=49-2"
+ },
+ {
+  "id": "50-1",
+  "doi": "10.1126/science.aam8158",
+  "journal": "Science",
+  "group": "Itami",
+  "year": 2017,
+  "figure_label": null,
+  "types": [
+   "concept_panel",
+   "reaction_scheme",
+   "structure_panel"
+  ],
+  "desc_en": "Comparison of zigzag and armchair carbon nanotubes with carbon nanobelt families, including cyclacenes, Vögtle belts, benzocyclacenes and compound 1 from this work. Definitions of carbon nanobelts as fused arene systems, exemplified by [2n]cyclophenacenes, and carbon nanorings as linked arene systems, exemplified by [n]cycloparaphenylenes. Laser-induced conversion of a precursor with alkene bridges to a nanobelt-type product, detected by LD-TOF MS in 2007. Two fullerene-like cage structures: left, a derivative with Me, H and Ph substituents; right, a derivative with X and R substituents, where X is NHSO2Ph and R is 4-methylpiperidin-1-yl.",
+  "style": {
+   "bond_length": 13.16,
+   "line_width": 1.1,
+   "bold_width": 2.4,
+   "hash_spacing": 2.0,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 11.0,
+   "max_size": 16.5,
+   "bold_compound_numbers": false,
+   "accent_colors": [
+    "#55595C",
+    "#FFFFFF",
+    "#2A2D6E",
+    "#D9EEF7"
+   ],
+   "fills": [
+    "#2A2D6E",
+    "#D9EEF7",
+    "#4B8048",
+    "#DCEEC9"
+   ],
+   "boxes": 4,
+   "shadow_boxes": 0,
+   "graphic_line_widths": []
+  },
+  "differences": [
+   "The cages are generated from ideal geometry, so individual atom positions, the cage orientation of panel D and the exact ring counts differ from the hand drawings.",
+   "Back bonds are drawn whole in grey instead of being partly hidden behind front rings.",
+   "Benzocyclacene and belt 1 use an approximate ring pattern (alternating benzo rings, a phenacene belt).",
+   "The two nanotubes are slightly shorter than in the original.",
+   "Addends are attached to the nearest projected cage atom, not the exact atoms of the original."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=50-1"
+ },
+ {
+  "id": "50-2",
+  "doi": "10.1126/science.aam8158",
+  "journal": "Science",
+  "group": "Itami",
+  "year": 2017,
+  "figure_label": null,
+  "types": [
+   "reaction_scheme",
+   "total_synthesis"
+  ],
+  "desc_en": "Multistep synthesis of carbon nanobelt 1 from 3 and 4 through intermediates 5 to 8, macrocycle 2 (36%) and final step (v) giving 1 (1%), with an ORTEP structure of 2 shown in the middle.",
+  "style": {
+   "bond_length": 15.19,
+   "line_width": 1.25,
+   "bold_width": 2.0,
+   "hash_spacing": 2.5,
+   "label_font": "Arial",
+   "fonts": [
+    "Arial"
+   ],
+   "body_size": 10.8,
+   "max_size": 10.8,
+   "bold_compound_numbers": true,
+   "accent_colors": [
+    "#1E1E1E",
+    "#2D2D2D",
+    "#FFFFFF",
+    "#3B3B3B"
+   ],
+   "fills": [],
+   "boxes": 2,
+   "shadow_boxes": 0,
+   "graphic_line_widths": [
+    0.1,
+    0.6
+   ]
+  },
+  "differences": [
+   "The ORTEP plot of 2 is approximated as a flat ball and stick drawing (thin dark lines; white ellipses with a thin dark outline and one grey quarter sector for the octant shading; Br drawn slightly larger, as the original is monochrome), without thermal ellipsoid shading; atoms hidden in the crowded right-hand stack are placed roughly.",
+   "The hexafluorophosphate ion is text, and the charge signs are lines.",
+   "One double bond at each side edge of 1 shows a single line in the original. It is stored as a double bond, as the valence of its carbon atoms requires, and a white rectangle covers its second line.",
+   "Gaps at crossings have different shapes, and some crossings have no gap. Short pieces of second lines at the side edges of 2 also differ.",
+   "Glyphs are Arial, so letter shapes differ slightly."
+  ],
+  "gallery": "https://zichenwang114514.github.io/chemdraw-figure-library/?fig=50-2"
+ }
+]

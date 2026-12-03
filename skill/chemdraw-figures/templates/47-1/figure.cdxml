@@ -1,0 +1,778 @@
+<?xml version='1.0' encoding='utf-8'?>
+<CDXML BondLength="12.9" LineWidth="0.75" BoldWidth="2.0" HashSpacing="2.0" MarginWidth="1.2" BondSpacing="18" LabelFont="3" CaptionFont="3" LabelSize="7.3" CaptionSize="7.3" LabelFace="96">
+  <fonttable>
+    <font id="3" charset="iso-8859-1" name="Arial" />
+  </fonttable>
+  <page id="1" BoundingBox="0 0 1000 1000" WidthPages="3" HeightPages="3">
+    <fragment id="1001" BoundingBox="277.30 30.40 400.30 266.20" Z="1002" color="3">
+      <n id="1003" p="319.90 53.80" Z="1004" />
+      <n id="1005" p="319.90 65.50" Z="1006" Element="7" NumHydrogens="0" NeedsClean="yes">
+        <t id="1007" p="316.65 69.02" BoundingBox="316.90 57.98 322.90 65.50" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">N</s>
+        </t>
+      </n>
+      <n id="1008" p="309.10 71.50" Z="1009" />
+      <n id="1010" p="309.10 83.50" Z="1011" />
+      <n id="1012" p="319.90 89.80" Z="1013" />
+      <n id="1014" p="319.90 103.30" Z="1015" />
+      <n id="1016" p="309.10 109.30" Z="1017" />
+      <n id="1018" p="297.70 103.30" Z="1019" />
+      <n id="1020" p="297.70 89.80" Z="1021" />
+      <n id="1022" p="308.50 119.50" Z="1023" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1024" p="305.25 123.02" BoundingBox="305.50 111.98 311.50 119.50" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">O</s>
+        </t>
+      </n>
+      <n id="1025" p="296.80 123.40" Z="1026" />
+      <n id="1027" p="296.80 136.90" Z="1028" />
+      <n id="1029" p="287.20 141.70" Z="1030" />
+      <n id="1031" p="277.30 136.90" Z="1032" Element="7" NumHydrogens="0" NeedsClean="yes">
+        <t id="1033" p="274.05 140.42" BoundingBox="274.30 129.38 280.30 136.90" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">N</s>
+        </t>
+      </n>
+      <n id="1034" p="277.30 123.40" Z="1035" />
+      <n id="1036" p="287.20 118.00" Z="1037" />
+      <n id="1038" p="287.20 155.20" Z="1039" />
+      <n id="1040" p="296.80 160.00" Z="1041" />
+      <n id="1042" p="296.80 172.90" Z="1043" />
+      <n id="1044" p="287.20 178.30" Z="1045" />
+      <n id="1046" p="277.30 172.90" Z="1047" />
+      <n id="1048" p="277.30 160.00" Z="1049" Element="7" NumHydrogens="0" NeedsClean="yes">
+        <t id="1050" p="274.05 163.52" BoundingBox="274.30 152.48 280.30 160.00" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">N</s>
+        </t>
+      </n>
+      <n id="1051" p="308.20 178.90" Z="1052" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1053" p="304.95 182.42" BoundingBox="305.20 171.38 311.20 178.90" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">O</s>
+        </t>
+      </n>
+      <n id="1054" p="307.60 191.20" Z="1055" />
+      <n id="1056" p="318.70 197.20" Z="1057" />
+      <n id="1058" p="318.70 210.10" Z="1059" />
+      <n id="1060" p="307.60 216.10" Z="1061" />
+      <n id="1062" p="296.80 210.10" Z="1063" />
+      <n id="1064" p="296.80 197.20" Z="1065" />
+      <n id="1066" p="307.60 225.40" Z="1067" />
+      <n id="1068" p="318.40 232.30" Z="1069" Element="7" NumHydrogens="0" NeedsClean="yes">
+        <t id="1070" p="315.15 235.82" BoundingBox="315.40 224.78 321.40 232.30" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">N</s>
+        </t>
+      </n>
+      <n id="1071" p="318.40 243.70" Z="1072" />
+      <n id="1073" p="357.70 53.80" Z="1074" />
+      <n id="1075" p="357.70 65.50" Z="1076" Element="7" NumHydrogens="0" NeedsClean="yes">
+        <t id="1077" p="354.45 69.02" BoundingBox="354.70 57.98 360.70 65.50" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">N</s>
+        </t>
+      </n>
+      <n id="1078" p="368.50 71.50" Z="1079" />
+      <n id="1080" p="368.50 83.50" Z="1081" />
+      <n id="1082" p="357.70 89.80" Z="1083" />
+      <n id="1084" p="357.70 103.30" Z="1085" />
+      <n id="1086" p="368.50 109.30" Z="1087" />
+      <n id="1088" p="379.90 103.30" Z="1089" />
+      <n id="1090" p="379.90 89.80" Z="1091" />
+      <n id="1092" p="369.10 119.50" Z="1093" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1094" p="365.85 123.02" BoundingBox="366.10 111.98 372.10 119.50" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">O</s>
+        </t>
+      </n>
+      <n id="1095" p="380.80 123.40" Z="1096" />
+      <n id="1097" p="380.80 136.90" Z="1098" />
+      <n id="1099" p="390.40 141.70" Z="1100" />
+      <n id="1101" p="400.30 136.90" Z="1102" Element="7" NumHydrogens="0" NeedsClean="yes">
+        <t id="1103" p="397.05 140.42" BoundingBox="397.30 129.38 403.30 136.90" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">N</s>
+        </t>
+      </n>
+      <n id="1104" p="400.30 123.40" Z="1105" />
+      <n id="1106" p="390.40 118.00" Z="1107" />
+      <n id="1108" p="390.40 155.20" Z="1109" />
+      <n id="1110" p="380.80 160.00" Z="1111" />
+      <n id="1112" p="380.80 172.90" Z="1113" />
+      <n id="1114" p="390.40 178.30" Z="1115" />
+      <n id="1116" p="400.30 172.90" Z="1117" />
+      <n id="1118" p="400.30 160.00" Z="1119" Element="7" NumHydrogens="0" NeedsClean="yes">
+        <t id="1120" p="397.05 163.52" BoundingBox="397.30 152.48 403.30 160.00" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">N</s>
+        </t>
+      </n>
+      <n id="1121" p="369.40 178.90" Z="1122" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1123" p="366.15 182.42" BoundingBox="366.40 171.38 372.40 178.90" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">O</s>
+        </t>
+      </n>
+      <n id="1124" p="370.00 191.20" Z="1125" />
+      <n id="1126" p="358.90 197.20" Z="1127" />
+      <n id="1128" p="358.90 210.10" Z="1129" />
+      <n id="1130" p="370.00 216.10" Z="1131" />
+      <n id="1132" p="380.80 210.10" Z="1133" />
+      <n id="1134" p="380.80 197.20" Z="1135" />
+      <n id="1136" p="370.00 225.40" Z="1137" />
+      <n id="1138" p="359.20 232.30" Z="1139" Element="7" NumHydrogens="0" NeedsClean="yes">
+        <t id="1140" p="355.95 235.82" BoundingBox="356.20 224.78 362.20 232.30" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">N</s>
+        </t>
+      </n>
+      <n id="1141" p="359.20 243.70" Z="1142" />
+      <n id="1143" p="338.80 30.40" Z="1144" />
+      <n id="1145" p="349.60 36.40" Z="1146" />
+      <n id="1147" p="349.60 49.30" Z="1148" />
+      <n id="1149" p="338.80 55.30" Z="1150" Element="7" NumHydrogens="0" NeedsClean="yes">
+        <t id="1151" p="335.55 58.82" BoundingBox="335.80 47.78 341.80 55.30" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">N</s>
+        </t>
+      </n>
+      <n id="1152" p="328.00 49.30" Z="1153" />
+      <n id="1154" p="328.00 36.40" Z="1155" />
+      <n id="1156" p="338.80 266.20" Z="1157" />
+      <n id="1158" p="349.60 260.80" Z="1159" />
+      <n id="1160" p="349.60 247.90" Z="1161" />
+      <n id="1162" p="338.80 241.90" Z="1163" Element="7" NumHydrogens="0" NeedsClean="yes">
+        <t id="1164" p="335.55 245.42" BoundingBox="335.80 234.38 341.80 241.90" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">N</s>
+        </t>
+      </n>
+      <n id="1165" p="328.00 247.90" Z="1166" />
+      <n id="1167" p="328.00 260.80" Z="1168" />
+      <b id="1169" Z="1170" B="1003" E="1005" Order="2" DoublePosition="Right" />
+      <b id="1171" Z="1172" B="1005" E="1008" />
+      <b id="1173" Z="1174" B="1008" E="1010" />
+      <b id="1175" Z="1176" B="1010" E="1020" Order="2" DoublePosition="Right" />
+      <b id="1177" Z="1178" B="1010" E="1012" />
+      <b id="1179" Z="1180" B="1012" E="1014" Order="2" DoublePosition="Left" />
+      <b id="1181" Z="1182" B="1014" E="1016" />
+      <b id="1183" Z="1184" B="1016" E="1018" Order="2" DoublePosition="Left" />
+      <b id="1185" Z="1186" B="1018" E="1020" />
+      <b id="1187" Z="1188" B="1016" E="1022" />
+      <b id="1189" Z="1190" B="1022" E="1025" />
+      <b id="1191" Z="1192" B="1025" E="1027" />
+      <b id="1193" Z="1194" B="1027" E="1029" Order="2" DoublePosition="Left" />
+      <b id="1195" Z="1196" B="1029" E="1031" />
+      <b id="1197" Z="1198" B="1031" E="1034" Order="2" DoublePosition="Left" />
+      <b id="1199" Z="1200" B="1034" E="1036" />
+      <b id="1201" Z="1202" B="1036" E="1025" Order="2" DoublePosition="Left" />
+      <b id="1203" Z="1204" B="1029" E="1038" />
+      <b id="1205" Z="1206" B="1038" E="1048" Order="2" DoublePosition="Right" />
+      <b id="1207" Z="1208" B="1048" E="1046" />
+      <b id="1209" Z="1210" B="1046" E="1044" Order="2" DoublePosition="Right" />
+      <b id="1211" Z="1212" B="1044" E="1042" />
+      <b id="1213" Z="1214" B="1042" E="1040" Order="2" DoublePosition="Right" />
+      <b id="1215" Z="1216" B="1040" E="1038" />
+      <b id="1217" Z="1218" B="1042" E="1051" />
+      <b id="1219" Z="1220" B="1051" E="1054" />
+      <b id="1221" Z="1222" B="1054" E="1056" Order="2" DoublePosition="Left" />
+      <b id="1223" Z="1224" B="1056" E="1058" />
+      <b id="1225" Z="1226" B="1058" E="1060" Order="2" DoublePosition="Left" />
+      <b id="1227" Z="1228" B="1060" E="1062" />
+      <b id="1229" Z="1230" B="1062" E="1064" Order="2" DoublePosition="Left" />
+      <b id="1231" Z="1232" B="1064" E="1054" />
+      <b id="1233" Z="1234" B="1060" E="1066" />
+      <b id="1235" Z="1236" B="1066" E="1068" />
+      <b id="1237" Z="1238" B="1068" E="1071" Order="2" DoublePosition="Left" />
+      <b id="1239" Z="1240" B="1073" E="1075" Order="2" DoublePosition="Left" />
+      <b id="1241" Z="1242" B="1075" E="1078" />
+      <b id="1243" Z="1244" B="1078" E="1080" />
+      <b id="1245" Z="1246" B="1080" E="1090" Order="2" DoublePosition="Left" />
+      <b id="1247" Z="1248" B="1080" E="1082" />
+      <b id="1249" Z="1250" B="1082" E="1084" Order="2" DoublePosition="Right" />
+      <b id="1251" Z="1252" B="1084" E="1086" />
+      <b id="1253" Z="1254" B="1086" E="1088" Order="2" DoublePosition="Right" />
+      <b id="1255" Z="1256" B="1088" E="1090" />
+      <b id="1257" Z="1258" B="1086" E="1092" />
+      <b id="1259" Z="1260" B="1092" E="1095" />
+      <b id="1261" Z="1262" B="1095" E="1097" />
+      <b id="1263" Z="1264" B="1097" E="1099" Order="2" DoublePosition="Right" />
+      <b id="1265" Z="1266" B="1099" E="1101" />
+      <b id="1267" Z="1268" B="1101" E="1104" Order="2" DoublePosition="Right" />
+      <b id="1269" Z="1270" B="1104" E="1106" />
+      <b id="1271" Z="1272" B="1106" E="1095" Order="2" DoublePosition="Right" />
+      <b id="1273" Z="1274" B="1099" E="1108" />
+      <b id="1275" Z="1276" B="1108" E="1118" Order="2" DoublePosition="Left" />
+      <b id="1277" Z="1278" B="1118" E="1116" />
+      <b id="1279" Z="1280" B="1116" E="1114" Order="2" DoublePosition="Left" />
+      <b id="1281" Z="1282" B="1114" E="1112" />
+      <b id="1283" Z="1284" B="1112" E="1110" Order="2" DoublePosition="Left" />
+      <b id="1285" Z="1286" B="1110" E="1108" />
+      <b id="1287" Z="1288" B="1112" E="1121" />
+      <b id="1289" Z="1290" B="1121" E="1124" />
+      <b id="1291" Z="1292" B="1124" E="1126" Order="2" DoublePosition="Right" />
+      <b id="1293" Z="1294" B="1126" E="1128" />
+      <b id="1295" Z="1296" B="1128" E="1130" Order="2" DoublePosition="Right" />
+      <b id="1297" Z="1298" B="1130" E="1132" />
+      <b id="1299" Z="1300" B="1132" E="1134" Order="2" DoublePosition="Right" />
+      <b id="1301" Z="1302" B="1134" E="1124" />
+      <b id="1303" Z="1304" B="1130" E="1136" />
+      <b id="1305" Z="1306" B="1136" E="1138" />
+      <b id="1307" Z="1308" B="1138" E="1141" Order="2" DoublePosition="Right" />
+      <b id="1309" Z="1310" B="1143" E="1145" Order="2" DoublePosition="Left" />
+      <b id="1311" Z="1312" B="1145" E="1147" />
+      <b id="1313" Z="1314" B="1147" E="1149" Order="2" DoublePosition="Left" />
+      <b id="1315" Z="1316" B="1149" E="1152" />
+      <b id="1317" Z="1318" B="1152" E="1154" Order="2" DoublePosition="Left" />
+      <b id="1319" Z="1320" B="1154" E="1143" />
+      <b id="1321" Z="1322" B="1152" E="1003" />
+      <b id="1323" Z="1324" B="1147" E="1073" />
+      <b id="1325" Z="1326" B="1156" E="1158" Order="2" DoublePosition="Right" />
+      <b id="1327" Z="1328" B="1158" E="1160" />
+      <b id="1329" Z="1330" B="1160" E="1162" Order="2" DoublePosition="Right" />
+      <b id="1331" Z="1332" B="1162" E="1165" />
+      <b id="1333" Z="1334" B="1165" E="1167" Order="2" DoublePosition="Right" />
+      <b id="1335" Z="1336" B="1167" E="1156" />
+      <b id="1337" Z="1338" B="1165" E="1071" />
+      <b id="1339" Z="1340" B="1160" E="1141" />
+    </fragment>
+    <fragment id="1340" BoundingBox="483.70 67.30 525.40 234.40" Z="1341" color="3">
+      <n id="1342" p="504.40 67.30" Z="1343" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1473">
+          <n id="1474" p="504.40 67.30" Z="1343" Element="7" NumHydrogens="2" NeedsClean="yes">
+            <t id="1344" p="501.15 70.82" BoundingBox="501.40 59.78 507.40 67.30" LabelJustification="Left">
+              <s font="3" size="7.3" color="3" face="97">NH2</s>
+            </t>
+          </n>
+          <n id="1475" p="514.30 71.50" NodeType="ExternalConnectionPoint" />
+          <b id="1476" B="1475" E="1474" />
+        </fragment>
+        <t id="1477" p="493.67 69.87" BoundingBox="493.67 64.38 507.03 69.87" LabelJustification="Right" LabelAlignment="Right">
+          <s font="3" size="7.3" color="3" face="1">H</s>
+          <s font="3" size="7.3" color="3" face="33">2</s>
+          <s font="3" size="7.3" color="3" face="1">N</s>
+        </t>
+      </n>
+      <n id="1345" p="514.30 71.50" Z="1346" />
+      <n id="1347" p="514.30 85.30" Z="1348" />
+      <n id="1349" p="525.40 91.00" Z="1350" />
+      <n id="1351" p="525.40 103.60" Z="1352" />
+      <n id="1353" p="514.30 107.50" Z="1354" />
+      <n id="1355" p="503.80 103.60" Z="1356" />
+      <n id="1357" p="503.80 91.00" Z="1358" />
+      <n id="1359" p="514.60 120.40" Z="1360" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1361" p="511.35 123.92" BoundingBox="511.60 112.88 517.60 120.40" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">O</s>
+        </t>
+      </n>
+      <n id="1362" p="503.80 126.10" Z="1363" />
+      <n id="1364" p="503.80 138.70" Z="1365" />
+      <n id="1366" p="493.90 143.20" Z="1367" />
+      <n id="1368" p="483.70 138.70" Z="1369" Element="7" NumHydrogens="0" NeedsClean="yes">
+        <t id="1370" p="480.45 142.22" BoundingBox="480.70 131.18 486.70 138.70" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">N</s>
+        </t>
+      </n>
+      <n id="1371" p="483.70 126.10" Z="1372" />
+      <n id="1373" p="493.90 120.40" Z="1374" />
+      <n id="1375" p="493.90 156.40" Z="1376" />
+      <n id="1377" p="503.80 161.50" Z="1378" />
+      <n id="1379" p="503.80 174.10" Z="1380" />
+      <n id="1381" p="493.90 179.50" Z="1382" />
+      <n id="1383" p="483.70 174.10" Z="1384" />
+      <n id="1385" p="483.70 161.50" Z="1386" Element="7" NumHydrogens="0" NeedsClean="yes">
+        <t id="1387" p="480.45 165.02" BoundingBox="480.70 153.98 486.70 161.50" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">N</s>
+        </t>
+      </n>
+      <n id="1388" p="514.60 180.40" Z="1389" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1390" p="511.35 183.92" BoundingBox="511.60 172.88 517.60 180.40" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">O</s>
+        </t>
+      </n>
+      <n id="1391" p="514.30 192.10" Z="1392" />
+      <n id="1393" p="525.40 197.80" Z="1394" />
+      <n id="1395" p="525.40 209.80" Z="1396" />
+      <n id="1397" p="514.30 215.50" Z="1398" />
+      <n id="1399" p="503.80 209.80" Z="1400" />
+      <n id="1401" p="503.80 197.80" Z="1402" />
+      <n id="1403" p="514.30 226.90" Z="1404" />
+      <n id="1405" p="504.40 234.40" Z="1406" NodeType="Fragment" LabelDisplay="Right">
+        <fragment id="1478">
+          <n id="1479" p="504.40 234.40" Z="1406" Element="7" NumHydrogens="2" NeedsClean="yes">
+            <t id="1407" p="501.15 237.92" BoundingBox="501.40 226.88 507.40 234.40" LabelJustification="Left">
+              <s font="3" size="7.3" color="3" face="97">NH2</s>
+            </t>
+          </n>
+          <n id="1480" p="514.30 226.90" NodeType="ExternalConnectionPoint" />
+          <b id="1481" B="1480" E="1479" />
+        </fragment>
+        <t id="1482" p="493.67 236.97" BoundingBox="493.67 231.48 507.03 236.97" LabelJustification="Right" LabelAlignment="Right">
+          <s font="3" size="7.3" color="3" face="1">H</s>
+          <s font="3" size="7.3" color="3" face="33">2</s>
+          <s font="3" size="7.3" color="3" face="1">N</s>
+        </t>
+      </n>
+      <b id="1408" Z="1409" B="1342" E="1345" />
+      <b id="1410" Z="1411" B="1345" E="1347" />
+      <b id="1412" Z="1413" B="1347" E="1357" Order="2" DoublePosition="Right" />
+      <b id="1414" Z="1415" B="1347" E="1349" />
+      <b id="1416" Z="1417" B="1349" E="1351" Order="2" DoublePosition="Left" />
+      <b id="1418" Z="1419" B="1351" E="1353" />
+      <b id="1420" Z="1421" B="1353" E="1355" Order="2" DoublePosition="Left" />
+      <b id="1422" Z="1423" B="1355" E="1357" />
+      <b id="1424" Z="1425" B="1353" E="1359" />
+      <b id="1426" Z="1427" B="1359" E="1362" />
+      <b id="1428" Z="1429" B="1362" E="1364" />
+      <b id="1430" Z="1431" B="1364" E="1366" Order="2" DoublePosition="Left" />
+      <b id="1432" Z="1433" B="1366" E="1368" />
+      <b id="1434" Z="1435" B="1368" E="1371" Order="2" DoublePosition="Left" />
+      <b id="1436" Z="1437" B="1371" E="1373" />
+      <b id="1438" Z="1439" B="1373" E="1362" Order="2" DoublePosition="Left" />
+      <b id="1440" Z="1441" B="1366" E="1375" />
+      <b id="1442" Z="1443" B="1375" E="1385" Order="2" DoublePosition="Right" />
+      <b id="1444" Z="1445" B="1385" E="1383" />
+      <b id="1446" Z="1447" B="1383" E="1381" Order="2" DoublePosition="Right" />
+      <b id="1448" Z="1449" B="1381" E="1379" />
+      <b id="1450" Z="1451" B="1379" E="1377" Order="2" DoublePosition="Right" />
+      <b id="1452" Z="1453" B="1377" E="1375" />
+      <b id="1454" Z="1455" B="1379" E="1388" />
+      <b id="1456" Z="1457" B="1388" E="1391" />
+      <b id="1458" Z="1459" B="1391" E="1393" Order="2" DoublePosition="Left" />
+      <b id="1460" Z="1461" B="1393" E="1395" />
+      <b id="1462" Z="1463" B="1395" E="1397" Order="2" DoublePosition="Left" />
+      <b id="1464" Z="1465" B="1397" E="1399" />
+      <b id="1466" Z="1467" B="1399" E="1401" Order="2" DoublePosition="Left" />
+      <b id="1468" Z="1469" B="1401" E="1391" />
+      <b id="1470" Z="1471" B="1397" E="1403" />
+      <b id="1472" Z="1473" B="1403" E="1405" />
+    </fragment>
+    <fragment id="1483" BoundingBox="585.40 67.30 627.10 234.40" Z="1484" color="3">
+      <n id="1485" p="606.40 67.30" Z="1486" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1616">
+          <n id="1617" p="606.40 67.30" Z="1486" Element="7" NumHydrogens="2" NeedsClean="yes">
+            <t id="1487" p="603.15 70.82" BoundingBox="603.40 59.78 609.40 67.30" LabelJustification="Left">
+              <s font="3" size="7.3" color="3" face="97">NH2</s>
+            </t>
+          </n>
+          <n id="1618" p="596.50 71.50" NodeType="ExternalConnectionPoint" />
+          <b id="1619" B="1618" E="1617" />
+        </fragment>
+        <t id="1620" p="603.77 69.87" BoundingBox="603.77 64.38 617.13 69.87" LabelJustification="Left" LabelAlignment="Left">
+          <s font="3" size="7.3" color="3" face="1">NH</s>
+          <s font="3" size="7.3" color="3" face="33">2</s>
+        </t>
+      </n>
+      <n id="1488" p="596.50 71.50" Z="1489" />
+      <n id="1490" p="596.50 85.30" Z="1491" />
+      <n id="1492" p="585.40 91.00" Z="1493" />
+      <n id="1494" p="585.40 103.60" Z="1495" />
+      <n id="1496" p="596.50 107.50" Z="1497" />
+      <n id="1498" p="607.00 103.60" Z="1499" />
+      <n id="1500" p="607.00 91.00" Z="1501" />
+      <n id="1502" p="596.20 120.40" Z="1503" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1504" p="592.95 123.92" BoundingBox="593.20 112.88 599.20 120.40" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">O</s>
+        </t>
+      </n>
+      <n id="1505" p="607.00 126.10" Z="1506" />
+      <n id="1507" p="607.00 138.70" Z="1508" />
+      <n id="1509" p="616.90 143.20" Z="1510" />
+      <n id="1511" p="627.10 138.70" Z="1512" Element="7" NumHydrogens="0" NeedsClean="yes">
+        <t id="1513" p="623.85 142.22" BoundingBox="624.10 131.18 630.10 138.70" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">N</s>
+        </t>
+      </n>
+      <n id="1514" p="627.10 126.10" Z="1515" />
+      <n id="1516" p="616.90 120.40" Z="1517" />
+      <n id="1518" p="616.90 156.40" Z="1519" />
+      <n id="1520" p="607.00 161.50" Z="1521" />
+      <n id="1522" p="607.00 174.10" Z="1523" />
+      <n id="1524" p="616.90 179.50" Z="1525" />
+      <n id="1526" p="627.10 174.10" Z="1527" />
+      <n id="1528" p="627.10 161.50" Z="1529" Element="7" NumHydrogens="0" NeedsClean="yes">
+        <t id="1530" p="623.85 165.02" BoundingBox="624.10 153.98 630.10 161.50" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">N</s>
+        </t>
+      </n>
+      <n id="1531" p="596.20 180.40" Z="1532" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1533" p="592.95 183.92" BoundingBox="593.20 172.88 599.20 180.40" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">O</s>
+        </t>
+      </n>
+      <n id="1534" p="596.50 192.10" Z="1535" />
+      <n id="1536" p="585.40 197.80" Z="1537" />
+      <n id="1538" p="585.40 209.80" Z="1539" />
+      <n id="1540" p="596.50 215.50" Z="1541" />
+      <n id="1542" p="607.00 209.80" Z="1543" />
+      <n id="1544" p="607.00 197.80" Z="1545" />
+      <n id="1546" p="596.50 226.90" Z="1547" />
+      <n id="1548" p="606.40 234.40" Z="1549" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1621">
+          <n id="1622" p="606.40 234.40" Z="1549" Element="7" NumHydrogens="2" NeedsClean="yes">
+            <t id="1550" p="603.15 237.92" BoundingBox="603.40 226.88 609.40 234.40" LabelJustification="Left">
+              <s font="3" size="7.3" color="3" face="97">NH2</s>
+            </t>
+          </n>
+          <n id="1623" p="596.50 226.90" NodeType="ExternalConnectionPoint" />
+          <b id="1624" B="1623" E="1622" />
+        </fragment>
+        <t id="1625" p="603.77 236.97" BoundingBox="603.77 231.48 617.13 236.97" LabelJustification="Left" LabelAlignment="Left">
+          <s font="3" size="7.3" color="3" face="1">NH</s>
+          <s font="3" size="7.3" color="3" face="33">2</s>
+        </t>
+      </n>
+      <b id="1551" Z="1552" B="1485" E="1488" />
+      <b id="1553" Z="1554" B="1488" E="1490" />
+      <b id="1555" Z="1556" B="1490" E="1500" Order="2" DoublePosition="Left" />
+      <b id="1557" Z="1558" B="1490" E="1492" />
+      <b id="1559" Z="1560" B="1492" E="1494" Order="2" DoublePosition="Right" />
+      <b id="1561" Z="1562" B="1494" E="1496" />
+      <b id="1563" Z="1564" B="1496" E="1498" Order="2" DoublePosition="Right" />
+      <b id="1565" Z="1566" B="1498" E="1500" />
+      <b id="1567" Z="1568" B="1496" E="1502" />
+      <b id="1569" Z="1570" B="1502" E="1505" />
+      <b id="1571" Z="1572" B="1505" E="1507" />
+      <b id="1573" Z="1574" B="1507" E="1509" Order="2" DoublePosition="Right" />
+      <b id="1575" Z="1576" B="1509" E="1511" />
+      <b id="1577" Z="1578" B="1511" E="1514" Order="2" DoublePosition="Right" />
+      <b id="1579" Z="1580" B="1514" E="1516" />
+      <b id="1581" Z="1582" B="1516" E="1505" Order="2" DoublePosition="Right" />
+      <b id="1583" Z="1584" B="1509" E="1518" />
+      <b id="1585" Z="1586" B="1518" E="1528" Order="2" DoublePosition="Left" />
+      <b id="1587" Z="1588" B="1528" E="1526" />
+      <b id="1589" Z="1590" B="1526" E="1524" Order="2" DoublePosition="Left" />
+      <b id="1591" Z="1592" B="1524" E="1522" />
+      <b id="1593" Z="1594" B="1522" E="1520" Order="2" DoublePosition="Left" />
+      <b id="1595" Z="1596" B="1520" E="1518" />
+      <b id="1597" Z="1598" B="1522" E="1531" />
+      <b id="1599" Z="1600" B="1531" E="1534" />
+      <b id="1601" Z="1602" B="1534" E="1536" Order="2" DoublePosition="Right" />
+      <b id="1603" Z="1604" B="1536" E="1538" />
+      <b id="1605" Z="1606" B="1538" E="1540" Order="2" DoublePosition="Right" />
+      <b id="1607" Z="1608" B="1540" E="1542" />
+      <b id="1609" Z="1610" B="1542" E="1544" Order="2" DoublePosition="Right" />
+      <b id="1611" Z="1612" B="1544" E="1534" />
+      <b id="1613" Z="1614" B="1540" E="1546" />
+      <b id="1615" Z="1616" B="1546" E="1548" />
+    </fragment>
+    <fragment id="1626" BoundingBox="523.90 39.40 585.70 74.50" Z="1627" color="3">
+      <n id="1628" p="554.80 39.40" Z="1629" />
+      <n id="1630" p="565.60 45.10" Z="1631" />
+      <n id="1632" p="565.60 57.70" Z="1633" />
+      <n id="1634" p="554.80 63.10" Z="1635" Element="7" NumHydrogens="0" NeedsClean="yes">
+        <t id="1636" p="551.55 66.62" BoundingBox="551.80 55.58 557.80 63.10" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">N</s>
+        </t>
+      </n>
+      <n id="1637" p="544.30 57.70" Z="1638" />
+      <n id="1639" p="544.30 45.10" Z="1640" />
+      <n id="1641" p="534.70 61.30" Z="1642" />
+      <n id="1643" p="534.10 74.50" Z="1644" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1645" p="530.85 78.02" BoundingBox="531.10 66.98 537.10 74.50" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">O</s>
+        </t>
+      </n>
+      <n id="1646" p="523.90 57.70" Z="1647" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1680">
+          <n id="1681" p="523.90 57.70" Z="1647" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="1648" p="520.65 61.22" BoundingBox="520.90 50.18 526.90 57.70" LabelJustification="Left">
+              <s font="3" size="7.3" color="3" face="97">H</s>
+            </t>
+          </n>
+          <n id="1682" p="534.70 61.30" NodeType="ExternalConnectionPoint" />
+          <b id="1683" B="1682" E="1681" />
+        </fragment>
+        <t id="1684" p="521.27 60.27" BoundingBox="521.27 54.78 526.53 60.27" LabelJustification="Left" LabelAlignment="Left">
+          <s font="3" size="7.3" color="3" face="97">H</s>
+        </t>
+      </n>
+      <n id="1649" p="575.50 61.30" Z="1650" />
+      <n id="1651" p="575.50 74.50" Z="1652" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1653" p="572.25 78.02" BoundingBox="572.50 66.98 578.50 74.50" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">O</s>
+        </t>
+      </n>
+      <n id="1654" p="585.70 57.70" Z="1655" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1685">
+          <n id="1686" p="585.70 57.70" Z="1655" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="1656" p="582.45 61.22" BoundingBox="582.70 50.18 588.70 57.70" LabelJustification="Left">
+              <s font="3" size="7.3" color="3" face="97">H</s>
+            </t>
+          </n>
+          <n id="1687" p="575.50 61.30" NodeType="ExternalConnectionPoint" />
+          <b id="1688" B="1687" E="1686" />
+        </fragment>
+        <t id="1689" p="583.07 60.27" BoundingBox="583.07 54.78 588.33 60.27" LabelJustification="Left" LabelAlignment="Left">
+          <s font="3" size="7.3" color="3" face="97">H</s>
+        </t>
+      </n>
+      <b id="1657" Z="1658" B="1628" E="1630" Order="2" DoublePosition="Left" />
+      <b id="1659" Z="1660" B="1630" E="1632" />
+      <b id="1661" Z="1662" B="1632" E="1634" Order="2" DoublePosition="Left" />
+      <b id="1663" Z="1664" B="1634" E="1637" />
+      <b id="1665" Z="1666" B="1637" E="1639" Order="2" DoublePosition="Left" />
+      <b id="1667" Z="1668" B="1639" E="1628" />
+      <b id="1669" Z="1670" B="1637" E="1641" />
+      <b id="1671" Z="1672" B="1641" E="1643" Order="2" />
+      <b id="1673" Z="1674" B="1641" E="1646" />
+      <b id="1675" Z="1676" B="1632" E="1649" />
+      <b id="1677" Z="1678" B="1649" E="1651" Order="2" />
+      <b id="1679" Z="1680" B="1649" E="1654" />
+    </fragment>
+    <fragment id="1690" BoundingBox="523.90 225.70 585.70 260.80" Z="1691" color="3">
+      <n id="1692" p="554.80 237.40" Z="1693" Element="7" NumHydrogens="0" NeedsClean="yes">
+        <t id="1694" p="551.55 240.92" BoundingBox="551.80 229.88 557.80 237.40" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">N</s>
+        </t>
+      </n>
+      <n id="1695" p="544.30 243.10" Z="1696" />
+      <n id="1697" p="544.30 255.70" Z="1698" />
+      <n id="1699" p="554.80 260.80" Z="1700" />
+      <n id="1701" p="565.60 255.70" Z="1702" />
+      <n id="1703" p="565.60 243.10" Z="1704" />
+      <n id="1705" p="534.70 239.50" Z="1706" />
+      <n id="1707" p="534.10 225.70" Z="1708" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1709" p="530.85 229.22" BoundingBox="531.10 218.18 537.10 225.70" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">O</s>
+        </t>
+      </n>
+      <n id="1710" p="523.90 243.70" Z="1711" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1744">
+          <n id="1745" p="523.90 243.70" Z="1711" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="1712" p="520.65 247.22" BoundingBox="520.90 236.18 526.90 243.70" LabelJustification="Left">
+              <s font="3" size="7.3" color="3" face="97">H</s>
+            </t>
+          </n>
+          <n id="1746" p="534.70 239.50" NodeType="ExternalConnectionPoint" />
+          <b id="1747" B="1746" E="1745" />
+        </fragment>
+        <t id="1748" p="521.27 246.27" BoundingBox="521.27 240.78 526.53 246.27" LabelJustification="Left" LabelAlignment="Left">
+          <s font="3" size="7.3" color="3" face="97">H</s>
+        </t>
+      </n>
+      <n id="1713" p="575.50 239.50" Z="1714" />
+      <n id="1715" p="575.50 225.70" Z="1716" Element="8" NumHydrogens="0" NeedsClean="yes">
+        <t id="1717" p="572.25 229.22" BoundingBox="572.50 218.18 578.50 225.70" LabelJustification="Left">
+          <s font="3" size="7.3" color="3" face="97">O</s>
+        </t>
+      </n>
+      <n id="1718" p="585.70 243.70" Z="1719" NodeType="Fragment" LabelDisplay="Left">
+        <fragment id="1749">
+          <n id="1750" p="585.70 243.70" Z="1719" Element="1" NumHydrogens="0" NeedsClean="yes">
+            <t id="1720" p="582.45 247.22" BoundingBox="582.70 236.18 588.70 243.70" LabelJustification="Left">
+              <s font="3" size="7.3" color="3" face="97">H</s>
+            </t>
+          </n>
+          <n id="1751" p="575.50 239.50" NodeType="ExternalConnectionPoint" />
+          <b id="1752" B="1751" E="1750" />
+        </fragment>
+        <t id="1753" p="583.07 246.27" BoundingBox="583.07 240.78 588.33 246.27" LabelJustification="Left" LabelAlignment="Left">
+          <s font="3" size="7.3" color="3" face="97">H</s>
+        </t>
+      </n>
+      <b id="1721" Z="1722" B="1692" E="1695" Order="2" DoublePosition="Right" />
+      <b id="1723" Z="1724" B="1695" E="1697" />
+      <b id="1725" Z="1726" B="1697" E="1699" Order="2" DoublePosition="Right" />
+      <b id="1727" Z="1728" B="1699" E="1701" />
+      <b id="1729" Z="1730" B="1701" E="1703" Order="2" DoublePosition="Right" />
+      <b id="1731" Z="1732" B="1703" E="1692" />
+      <b id="1733" Z="1734" B="1695" E="1705" />
+      <b id="1735" Z="1736" B="1705" E="1707" Order="2" />
+      <b id="1737" Z="1738" B="1705" E="1710" />
+      <b id="1739" Z="1740" B="1703" E="1713" />
+      <b id="1741" Z="1742" B="1713" E="1715" Order="2" />
+      <b id="1743" Z="1744" B="1713" E="1718" />
+    </fragment>
+    <arrow id="1754" Tail3D="219.4 138.7 0" Head3D="242.2 138.7 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1" color="3" />
+    <arrow id="1755" Tail3D="242.2 138.7 0" Head3D="242.2 133.0 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1" color="3" />
+    <arrow id="1756" Tail3D="242.2 133.0 0" Head3D="254.2 144.7 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1" color="3" />
+    <arrow id="1757" Tail3D="254.2 144.7 0" Head3D="242.2 156.4 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1" color="3" />
+    <arrow id="1758" Tail3D="242.2 156.4 0" Head3D="242.2 150.7 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1" color="3" />
+    <arrow id="1759" Tail3D="242.2 150.7 0" Head3D="219.4 150.7 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1" color="3" />
+    <arrow id="1760" Tail3D="219.4 150.7 0" Head3D="219.4 138.7 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1" color="3" />
+    <arrow id="1761" Tail3D="425.8 138.7 0" Head3D="448.6 138.7 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1" color="3" />
+    <arrow id="1762" Tail3D="448.6 138.7 0" Head3D="448.6 133.0 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1" color="3" />
+    <arrow id="1763" Tail3D="448.6 133.0 0" Head3D="460.6 144.7 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1" color="3" />
+    <arrow id="1764" Tail3D="460.6 144.7 0" Head3D="448.6 156.4 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1" color="3" />
+    <arrow id="1765" Tail3D="448.6 156.4 0" Head3D="448.6 150.7 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1" color="3" />
+    <arrow id="1766" Tail3D="448.6 150.7 0" Head3D="425.8 150.7 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1" color="3" />
+    <arrow id="1767" Tail3D="425.8 150.7 0" Head3D="425.8 138.7 0" ArrowheadHead="None" ArrowheadType="Solid" HeadSize="1000" ArrowheadWidth="250" FillType="None" LineWidth="1" color="3" />
+    <t id="1768" p="339.1 24.7" Justification="Center" InterpretChemically="no">
+      <s font="3" size="10.0" face="1" color="3">a</s>
+    </t>
+    <t id="1769" p="354.7 33.7" Justification="Center" InterpretChemically="no">
+      <s font="3" size="10.0" face="1" color="3">b</s>
+    </t>
+    <t id="1770" p="364.0 52.3" Justification="Center" InterpretChemically="no">
+      <s font="3" size="10.0" face="1" color="3">c</s>
+    </t>
+    <t id="1771" p="374.8 70.6" Justification="Center" InterpretChemically="no">
+      <s font="3" size="10.0" face="1" color="3">d</s>
+    </t>
+    <t id="1772" p="386.5 87.1" Justification="Center" InterpretChemically="no">
+      <s font="3" size="10.0" face="1" color="3">e</s>
+    </t>
+    <t id="1773" p="384.7 103.0" Justification="Center" InterpretChemically="no">
+      <s font="3" size="10.0" face="1" color="3">f</s>
+    </t>
+    <t id="1774" p="390.7 112.9" Justification="Center" InterpretChemically="no">
+      <s font="3" size="10.0" face="1" color="3">g</s>
+    </t>
+    <t id="1775" p="406.6 123.1" Justification="Center" InterpretChemically="no">
+      <s font="3" size="10.0" face="1" color="3">h</s>
+    </t>
+    <t id="1776" p="374.8 140.8" Justification="Center" InterpretChemically="no">
+      <s font="3" size="10.0" face="1" color="3">i</s>
+    </t>
+    <t id="1777" p="601.9 80.5" Justification="Center" InterpretChemically="no">
+      <s font="3" size="10.0" face="1" color="3">d</s>
+    </t>
+    <t id="1778" p="613.0 89.5" Justification="Center" InterpretChemically="no">
+      <s font="3" size="10.0" face="1" color="3">e</s>
+    </t>
+    <t id="1779" p="611.2 103.9" Justification="Center" InterpretChemically="no">
+      <s font="3" size="10.0" face="1" color="3">f</s>
+    </t>
+    <t id="1780" p="617.2 115.0" Justification="Center" InterpretChemically="no">
+      <s font="3" size="10.0" face="1" color="3">g</s>
+    </t>
+    <t id="1781" p="633.7 124.0" Justification="Center" InterpretChemically="no">
+      <s font="3" size="10.0" face="1" color="3">h</s>
+    </t>
+    <t id="1782" p="601.9 142.3" Justification="Center" InterpretChemically="no">
+      <s font="3" size="10.0" face="1" color="3">i</s>
+    </t>
+    <t id="1783" p="554.8 95.2" Justification="Center" InterpretChemically="no">
+      <s font="3" size="12.0" face="1" color="3">DFP</s>
+    </t>
+    <t id="1784" p="554.8 216.7" Justification="Center" InterpretChemically="no">
+      <s font="3" size="12.0" face="1" color="3">DFP</s>
+    </t>
+    <t id="1785" p="532.6 152.5" Justification="Center" InterpretChemically="no">
+      <s font="3" size="12.0" face="1" color="3">DAB</s>
+    </t>
+    <t id="1786" p="580.45 152.5" Justification="Center" InterpretChemically="no">
+      <s font="3" size="12.0" face="1" color="3">DAB</s>
+    </t>
+    <curve id="1787" CurvePoints="89.8 37.0 89.8 37.0 91.2 34.4 92.6 31.8 94.0 29.2 96.5 29.4 99.0 29.6 101.5 29.8 102.8 32.4 104.1 35.0 105.4 37.6 104.0 40.0 102.6 42.4 101.2 44.8 98.7 44.6 96.2 44.4 93.7 44.2 92.4 41.8 91.1 39.4 89.8 37.0 89.8 37.0" FillType="None" LineWidth="4.6" color="4" />
+    <curve id="1788" CurvePoints="81.4 80.2 81.4 80.2 83.8 81.6 86.2 83.0 88.6 84.4 88.6 88.0 88.6 91.6 88.6 95.2 86.2 96.6 83.8 98.0 81.4 99.4 79.0 98.0 76.6 96.6 74.2 95.2 74.2 91.6 74.2 88.0 74.2 84.4 76.6 83.0 79.0 81.6 81.4 80.2 81.4 80.2" FillType="None" LineWidth="4.6" color="5" />
+    <curve id="1789" CurvePoints="64.0 116.5 64.0 116.5 66.5 117.8 69.0 119.1 71.5 120.4 71.7 123.4 71.9 126.4 72.1 129.4 69.9 131.1 67.7 132.8 65.5 134.5 62.8 133.5 60.1 132.5 57.4 131.5 56.8 128.5 56.2 125.5 55.6 122.5 58.4 120.5 61.2 118.5 64.0 116.5 64.0 116.5" FillType="None" LineWidth="4.6" color="6" />
+    <curve id="1790" CurvePoints="54.4 161.5 54.4 161.5 54.6 164.5 54.8 167.5 55.0 170.5 58.0 173.2 61.0 175.9 64.0 178.6 67.5 177.4 71.0 176.2 74.5 175.0 75.5 172.0 76.5 169.0 77.5 166.0 74.5 163.5 71.5 161.0 68.5 158.5 63.8 159.5 59.1 160.5 54.4 161.5 54.4 161.5" FillType="None" LineWidth="4.6" color="7" />
+    <curve id="1791" CurvePoints="83.5 190.0 83.5 190.0 85.2 191.4 86.9 192.8 88.6 194.2 88.6 198.8 88.6 203.4 88.6 208.0 87.2 209.6 85.8 211.2 84.4 212.8 82.8 211.4 81.2 210.0 79.6 208.6 79.6 203.9 79.6 199.2 79.6 194.5 80.9 193.0 82.2 191.5 83.5 190.0 83.5 190.0" FillType="None" LineWidth="4.6" color="8" />
+    <curve id="1792" CurvePoints="138.4 78.4 138.4 78.4 140.4 79.8 142.4 81.2 144.4 82.6 144.6 86.8 144.8 91.0 145.0 95.2 143.0 96.8 141.0 98.4 139.0 100.0 137.0 98.5 135.0 97.0 133.0 95.5 133.0 91.2 133.0 86.9 133.0 82.6 134.8 81.2 136.6 79.8 138.4 78.4 138.4 78.4" FillType="None" LineWidth="4.6" color="9" />
+    <curve id="1793" CurvePoints="144.4 115.0 144.4 115.0 147.4 113.2 150.4 111.4 153.4 109.6 156.6 110.9 159.8 112.2 163.0 113.5 163.5 117.0 164.0 120.5 164.5 124.0 162.5 126.2 160.5 128.4 158.5 130.6 154.5 129.9 150.5 129.2 146.5 128.5 145.8 124.0 145.1 119.5 144.4 115.0 144.4 115.0" FillType="None" LineWidth="4.6" color="10" />
+    <curve id="1794" CurvePoints="151.0 148.0 151.0 148.0 155.0 148.5 159.0 149.0 163.0 149.5 164.2 152.5 165.4 155.5 166.6 158.5 165.4 162.0 164.2 165.5 163.0 169.0 159.0 169.5 155.0 170.0 151.0 170.5 149.5 167.0 148.0 163.5 146.5 160.0 148.0 156.0 149.5 152.0 151.0 148.0 151.0 148.0" FillType="None" LineWidth="4.6" color="11" />
+    <curve id="1795" CurvePoints="137.5 186.4 137.5 186.4 139.8 187.6 142.1 188.8 144.4 190.0 144.6 194.5 144.8 199.0 145.0 203.5 142.8 205.2 140.6 206.9 138.4 208.6 136.1 207.2 133.8 205.8 131.5 204.4 131.5 199.6 131.5 194.8 131.5 190.0 133.5 188.8 135.5 187.6 137.5 186.4 137.5 186.4" FillType="None" LineWidth="4.6" color="12" />
+    <curve id="1796" CurvePoints="119.5 240.4 119.5 240.4 123.5 240.8 127.5 241.2 131.5 241.6 132.8 244.4 134.1 247.2 135.4 250.0 133.6 252.8 131.8 255.6 130.0 258.4 125.8 257.8 121.6 257.2 117.4 256.6 115.6 253.9 113.8 251.2 112.0 248.5 114.5 245.8 117.0 243.1 119.5 240.4 119.5 240.4" FillType="None" LineWidth="4.6" color="13" />
+    <curve id="1797" CurvePoints="93.7 44.2 93.7 44.2 90.6 45.6 87.5 47.0 84.4 48.4 85.4 51.1 86.4 53.8 87.4 56.5 85.6 58.0 83.8 59.5 82.0 61.0 81.2 64.0 80.4 67.0 79.6 70.0 80.2 73.4 80.8 76.8 81.4 80.2 81.4 80.2" FillType="None" LineWidth="4.6" color="14" />
+    <curve id="1798" CurvePoints="105.4 37.6 105.4 37.6 108.1 39.9 110.8 42.2 113.5 44.5 116.2 45.8 118.9 47.1 121.6 48.4 122.4 50.8 123.2 53.2 124.0 55.6 128.0 56.9 132.0 58.2 136.0 59.5 136.3 63.0 136.6 66.5 136.9 70.0 137.4 72.8 137.9 75.6 138.4 78.4 138.4 78.4" FillType="None" LineWidth="4.6" color="15" />
+    <curve id="1799" CurvePoints="81.4 99.4 81.4 99.4 81.0 103.6 80.6 107.8 80.2 112.0 77.3 114.8 74.4 117.6 71.5 120.4 71.5 120.4" FillType="None" LineWidth="4.6" color="16" />
+    <curve id="1800" CurvePoints="65.5 134.5 65.5 134.5 66.0 142.5 66.5 150.5 67.0 158.5 67.0 158.5" FillType="None" LineWidth="4.6" color="17" />
+    <curve id="1801" CurvePoints="74.5 175.0 74.5 175.0 77.0 175.6 79.5 176.2 82.0 176.8 82.5 181.2 83.0 185.6 83.5 190.0 83.5 190.0" FillType="None" LineWidth="4.6" color="18" />
+    <curve id="1802" CurvePoints="84.4 212.8 84.4 212.8 84.6 217.7 84.8 222.6 85.0 227.5 89.0 229.5 93.0 231.5 97.0 233.5 99.2 235.8 101.4 238.1 103.6 240.4 106.4 243.1 109.2 245.8 112.0 248.5 112.0 248.5" FillType="None" LineWidth="4.6" color="19" />
+    <curve id="1803" CurvePoints="139.0 100.0 139.0 100.0 139.2 104.0 139.4 108.0 139.6 112.0 141.2 113.0 142.8 114.0 144.4 115.0 144.4 115.0" FillType="None" LineWidth="4.6" color="20" />
+    <curve id="1804" CurvePoints="146.5 128.5 146.5 128.5 148.0 135.0 149.5 141.5 151.0 148.0 151.0 148.0" FillType="None" LineWidth="4.6" color="21" />
+    <curve id="1805" CurvePoints="151.0 170.5 151.0 170.5 147.2 172.6 143.4 174.7 139.6 176.8 138.9 180.0 138.2 183.2 137.5 186.4 137.5 186.4" FillType="None" LineWidth="4.6" color="22" />
+    <curve id="1806" CurvePoints="138.4 208.6 138.4 208.6 138.4 213.4 138.4 218.2 138.4 223.0 136.6 224.5 134.8 226.0 133.0 227.5 134.0 230.0 135.0 232.5 136.0 235.0 134.5 237.2 133.0 239.4 131.5 241.6 131.5 241.6" FillType="None" LineWidth="4.6" color="23" />
+    <curve id="1807" CurvePoints="97.9 78.4 97.9 78.4 100.1 79.4 102.3 80.4 104.5 81.4 104.8 85.8 105.1 90.2 105.4 94.6 103.4 96.4 101.4 98.2 99.4 100.0 97.2 98.8 95.0 97.6 92.8 96.4 92.5 91.8 92.2 87.2 91.9 82.6 93.9 81.2 95.9 79.8 97.9 78.4 97.9 78.4" FillType="None" LineWidth="6.2" color="24" />
+    <curve id="1808" CurvePoints="119.5 79.6 119.5 79.6 121.5 80.2 123.5 80.8 125.5 81.4 126.2 85.4 126.9 89.4 127.6 93.4 125.9 95.8 124.2 98.2 122.5 100.6 120.3 99.6 118.1 98.6 115.9 97.6 115.6 93.4 115.3 89.2 115.0 85.0 116.5 83.2 118.0 81.4 119.5 79.6 119.5 79.6" FillType="None" LineWidth="6.2" color="25" />
+    <curve id="1809" CurvePoints="100.0 186.4 100.0 186.4 102.5 187.6 105.0 188.8 107.5 190.0 108.0 194.0 108.5 198.0 109.0 202.0 107.8 204.2 106.6 206.4 105.4 208.6 103.1 207.9 100.8 207.2 98.5 206.5 98.2 202.0 97.9 197.5 97.6 193.0 98.4 190.8 99.2 188.6 100.0 186.4 100.0 186.4" FillType="None" LineWidth="6.2" color="26" />
+    <curve id="1810" CurvePoints="115.6 187.9 115.6 187.9 117.9 188.6 120.2 189.3 122.5 190.0 123.0 195.0 123.5 200.0 124.0 205.0 122.5 207.2 121.0 209.4 119.5 211.6 117.5 210.9 115.5 210.2 113.5 209.5 113.2 204.5 112.9 199.5 112.6 194.5 113.6 192.3 114.6 190.1 115.6 187.9 115.6 187.9" FillType="None" LineWidth="6.2" color="27" />
+    <curve id="1811" CurvePoints="105.4 88.6 105.4 88.6 108.6 88.9 111.8 89.2 115.0 89.5 115.0 89.5" FillType="None" LineWidth="6.2" color="28" />
+    <curve id="1812" CurvePoints="92.8 96.4 92.8 96.4 90.8 99.4 88.8 102.4 86.8 105.4 85.2 107.2 83.6 109.0 82.0 110.8 75.0 110.0 68.0 109.2 61.0 108.4 61.0 108.4" FillType="None" LineWidth="6.2" color="29" />
+    <curve id="1813" CurvePoints="78.4 111.4 78.4 111.4 77.8 114.8 77.2 118.2 76.6 121.6 77.0 133.2 77.4 144.8 77.8 156.4 77.8 156.4" FillType="None" LineWidth="6.2" color="30" />
+    <curve id="1814" CurvePoints="122.5 100.6 122.5 100.6 123.6 105.0 124.7 109.4 125.8 113.8 134.0 114.4 142.2 115.0 150.4 115.6 150.6 121.6 150.8 127.6 151.0 133.6 149.2 137.6 147.4 141.6 145.6 145.6 145.0 152.4 144.4 159.2 143.8 166.0 143.8 170.2 143.8 174.4 143.8 178.6 137.0 179.4 130.2 180.2 123.4 181.0 120.8 183.3 118.2 185.6 115.6 187.9 115.6 187.9" FillType="None" LineWidth="6.2" color="31" />
+    <curve id="1815" CurvePoints="74.2 166.6 74.2 166.6 82.4 168.4 90.6 170.2 98.8 172.0 99.2 176.8 99.6 181.6 100.0 186.4 100.0 186.4" FillType="None" LineWidth="6.2" color="32" />
+    <curve id="1816" CurvePoints="109.0 197.5 109.0 197.5 110.2 198.0 111.4 198.5 112.6 199.0 112.6 199.0" FillType="None" LineWidth="6.2" color="33" />
+    <curve id="1817" CurvePoints="97.9 78.4 97.9 78.4 100.1 79.4 102.3 80.4 104.5 81.4 104.8 85.8 105.1 90.2 105.4 94.6 103.4 96.4 101.4 98.2 99.4 100.0 97.2 98.8 95.0 97.6 92.8 96.4 92.5 91.8 92.2 87.2 91.9 82.6 93.9 81.2 95.9 79.8 97.9 78.4 97.9 78.4" FillType="None" LineWidth="4.6" color="34" />
+    <curve id="1818" CurvePoints="119.5 79.6 119.5 79.6 121.5 80.2 123.5 80.8 125.5 81.4 126.2 85.4 126.9 89.4 127.6 93.4 125.9 95.8 124.2 98.2 122.5 100.6 120.3 99.6 118.1 98.6 115.9 97.6 115.6 93.4 115.3 89.2 115.0 85.0 116.5 83.2 118.0 81.4 119.5 79.6 119.5 79.6" FillType="None" LineWidth="4.6" color="35" />
+    <curve id="1819" CurvePoints="100.0 186.4 100.0 186.4 102.5 187.6 105.0 188.8 107.5 190.0 108.0 194.0 108.5 198.0 109.0 202.0 107.8 204.2 106.6 206.4 105.4 208.6 103.1 207.9 100.8 207.2 98.5 206.5 98.2 202.0 97.9 197.5 97.6 193.0 98.4 190.8 99.2 188.6 100.0 186.4 100.0 186.4" FillType="None" LineWidth="4.6" color="36" />
+    <curve id="1820" CurvePoints="115.6 187.9 115.6 187.9 117.9 188.6 120.2 189.3 122.5 190.0 123.0 195.0 123.5 200.0 124.0 205.0 122.5 207.2 121.0 209.4 119.5 211.6 117.5 210.9 115.5 210.2 113.5 209.5 113.2 204.5 112.9 199.5 112.6 194.5 113.6 192.3 114.6 190.1 115.6 187.9 115.6 187.9" FillType="None" LineWidth="4.6" color="37" />
+    <curve id="1821" CurvePoints="105.4 88.6 105.4 88.6 108.6 88.9 111.8 89.2 115.0 89.5 115.0 89.5" FillType="None" LineWidth="4.6" color="38" />
+    <curve id="1822" CurvePoints="92.8 96.4 92.8 96.4 90.8 99.4 88.8 102.4 86.8 105.4 85.2 107.2 83.6 109.0 82.0 110.8 75.0 110.0 68.0 109.2 61.0 108.4 61.0 108.4" FillType="None" LineWidth="4.6" color="39" />
+    <curve id="1823" CurvePoints="78.4 111.4 78.4 111.4 77.8 114.8 77.2 118.2 76.6 121.6 77.0 133.2 77.4 144.8 77.8 156.4 77.8 156.4" FillType="None" LineWidth="4.6" color="40" />
+    <curve id="1824" CurvePoints="122.5 100.6 122.5 100.6 123.6 105.0 124.7 109.4 125.8 113.8 134.0 114.4 142.2 115.0 150.4 115.6 150.6 121.6 150.8 127.6 151.0 133.6 149.2 137.6 147.4 141.6 145.6 145.6 145.0 152.4 144.4 159.2 143.8 166.0 143.8 170.2 143.8 174.4 143.8 178.6 137.0 179.4 130.2 180.2 123.4 181.0 120.8 183.3 118.2 185.6 115.6 187.9 115.6 187.9" FillType="None" LineWidth="4.6" color="41" />
+    <curve id="1825" CurvePoints="74.2 166.6 74.2 166.6 82.4 168.4 90.6 170.2 98.8 172.0 99.2 176.8 99.6 181.6 100.0 186.4 100.0 186.4" FillType="None" LineWidth="4.6" color="42" />
+    <curve id="1826" CurvePoints="109.0 197.5 109.0 197.5 110.2 198.0 111.4 198.5 112.6 199.0 112.6 199.0" FillType="None" LineWidth="4.6" color="43" />
+    <curve id="1827" CurvePoints="41.5 126.4 41.5 126.4 45.0 126.8 48.5 127.2 52.0 127.6 53.0 130.9 54.0 134.2 55.0 137.5 53.0 140.2 51.0 142.9 49.0 145.6 45.5 144.9 42.0 144.2 38.5 143.5 37.8 140.2 37.1 136.9 36.4 133.6 38.1 131.2 39.8 128.8 41.5 126.4 41.5 126.4" FillType="None" LineWidth="6.2" color="44" />
+    <curve id="1828" CurvePoints="71.5 145.0 71.5 145.0 75.5 144.0 79.5 143.0 83.5 142.0 85.5 144.8 87.5 147.6 89.5 150.4 88.5 154.1 87.5 157.8 86.5 161.5 82.5 162.0 78.5 162.5 74.5 163.0 72.8 160.0 71.1 157.0 69.4 154.0 70.1 151.0 70.8 148.0 71.5 145.0 71.5 145.0" FillType="None" LineWidth="6.2" color="45" />
+    <curve id="1829" CurvePoints="166.0 127.0 166.0 127.0 169.5 126.5 173.0 126.0 176.5 125.5 178.0 128.0 179.5 130.5 181.0 133.0 180.5 136.5 180.0 140.0 179.5 143.5 176.0 144.5 172.5 145.5 169.0 146.5 167.2 143.5 165.4 140.5 163.6 137.5 164.4 134.0 165.2 130.5 166.0 127.0 166.0 127.0" FillType="None" LineWidth="6.2" color="46" />
+    <curve id="1830" CurvePoints="16.0 119.5 16.0 119.5 20.0 123.0 24.0 126.5 28.0 130.0 30.8 131.2 33.6 132.4 36.4 133.6 36.4 133.6" FillType="None" LineWidth="6.2" color="47" />
+    <curve id="1831" CurvePoints="49.0 145.6 49.0 145.6 51.0 148.6 53.0 151.6 55.0 154.6 59.8 154.4 64.6 154.2 69.4 154.0 69.4 154.0" FillType="None" LineWidth="6.2" color="48" />
+    <curve id="1832" CurvePoints="55.0 137.5 55.0 137.5 61.0 138.2 67.0 138.9 73.0 139.6 79.0 138.9 85.0 138.2 91.0 137.5 97.0 138.8 103.0 140.1 109.0 141.4 115.5 142.2 122.0 143.0 128.5 143.8 130.2 140.4 131.9 137.0 133.6 133.6 138.4 133.4 143.2 133.2 148.0 133.0 153.2 134.5 158.4 136.0 163.6 137.5 163.6 137.5" FillType="None" LineWidth="6.2" color="49" />
+    <curve id="1833" CurvePoints="89.5 150.4 89.5 150.4 96.0 151.2 102.5 152.0 109.0 152.8 116.5 151.8 124.0 150.8 131.5 149.8 135.5 148.0 139.5 146.2 143.5 144.4 152.0 145.1 160.5 145.8 169.0 146.5 169.0 146.5" FillType="None" LineWidth="6.2" color="50" />
+    <curve id="1834" CurvePoints="179.5 143.5 179.5 143.5 183.0 146.0 186.5 148.5 190.0 151.0 192.8 150.0 195.6 149.0 198.4 148.0 200.8 150.2 203.2 152.4 205.6 154.6 207.2 157.4 208.8 160.2 210.4 163.0 208.6 164.2 206.8 165.4 205.0 166.6 202.5 164.6 200.0 162.6 197.5 160.6 195.0 157.4 192.5 154.2 190.0 151.0 190.0 151.0" FillType="None" LineWidth="6.2" color="51" />
+    <curve id="1835" CurvePoints="181.0 133.0 181.0 133.0 186.0 133.6 191.0 134.2 196.0 134.8 196.8 139.0 197.6 143.2 198.4 147.4 198.4 147.4" FillType="None" LineWidth="6.2" color="52" />
+    <curve id="1836" CurvePoints="41.5 126.4 41.5 126.4 45.0 126.8 48.5 127.2 52.0 127.6 53.0 130.9 54.0 134.2 55.0 137.5 53.0 140.2 51.0 142.9 49.0 145.6 45.5 144.9 42.0 144.2 38.5 143.5 37.8 140.2 37.1 136.9 36.4 133.6 38.1 131.2 39.8 128.8 41.5 126.4 41.5 126.4" FillType="None" LineWidth="4.6" color="53" />
+    <curve id="1837" CurvePoints="71.5 145.0 71.5 145.0 75.5 144.0 79.5 143.0 83.5 142.0 85.5 144.8 87.5 147.6 89.5 150.4 88.5 154.1 87.5 157.8 86.5 161.5 82.5 162.0 78.5 162.5 74.5 163.0 72.8 160.0 71.1 157.0 69.4 154.0 70.1 151.0 70.8 148.0 71.5 145.0 71.5 145.0" FillType="None" LineWidth="4.6" color="54" />
+    <curve id="1838" CurvePoints="166.0 127.0 166.0 127.0 169.5 126.5 173.0 126.0 176.5 125.5 178.0 128.0 179.5 130.5 181.0 133.0 180.5 136.5 180.0 140.0 179.5 143.5 176.0 144.5 172.5 145.5 169.0 146.5 167.2 143.5 165.4 140.5 163.6 137.5 164.4 134.0 165.2 130.5 166.0 127.0 166.0 127.0" FillType="None" LineWidth="4.6" color="55" />
+    <curve id="1839" CurvePoints="16.0 119.5 16.0 119.5 20.0 123.0 24.0 126.5 28.0 130.0 30.8 131.2 33.6 132.4 36.4 133.6 36.4 133.6" FillType="None" LineWidth="4.6" color="56" />
+    <curve id="1840" CurvePoints="49.0 145.6 49.0 145.6 51.0 148.6 53.0 151.6 55.0 154.6 59.8 154.4 64.6 154.2 69.4 154.0 69.4 154.0" FillType="None" LineWidth="4.6" color="57" />
+    <curve id="1841" CurvePoints="55.0 137.5 55.0 137.5 61.0 138.2 67.0 138.9 73.0 139.6 79.0 138.9 85.0 138.2 91.0 137.5 97.0 138.8 103.0 140.1 109.0 141.4 115.5 142.2 122.0 143.0 128.5 143.8 130.2 140.4 131.9 137.0 133.6 133.6 138.4 133.4 143.2 133.2 148.0 133.0 153.2 134.5 158.4 136.0 163.6 137.5 163.6 137.5" FillType="None" LineWidth="4.6" color="58" />
+    <curve id="1842" CurvePoints="89.5 150.4 89.5 150.4 96.0 151.2 102.5 152.0 109.0 152.8 116.5 151.8 124.0 150.8 131.5 149.8 135.5 148.0 139.5 146.2 143.5 144.4 152.0 145.1 160.5 145.8 169.0 146.5 169.0 146.5" FillType="None" LineWidth="4.6" color="59" />
+    <curve id="1843" CurvePoints="179.5 143.5 179.5 143.5 183.0 146.0 186.5 148.5 190.0 151.0 192.8 150.0 195.6 149.0 198.4 148.0 200.8 150.2 203.2 152.4 205.6 154.6 207.2 157.4 208.8 160.2 210.4 163.0 208.6 164.2 206.8 165.4 205.0 166.6 202.5 164.6 200.0 162.6 197.5 160.6 195.0 157.4 192.5 154.2 190.0 151.0 190.0 151.0" FillType="None" LineWidth="4.6" color="60" />
+    <curve id="1844" CurvePoints="181.0 133.0 181.0 133.0 186.0 133.6 191.0 134.2 196.0 134.8 196.8 139.0 197.6 143.2 198.4 147.4 198.4 147.4" FillType="None" LineWidth="4.6" color="61" />
+    <graphic id="1845" GraphicType="Oval" BoundingBox="108.25 62.5 110.35 64.3" color="62" Center3D="109.3 63.4 0" MajorAxisEnd3D="110.35 63.4 0" MinorAxisEnd3D="109.3 64.3 0" FillType="Solid" OvalType="Circle Filled" />
+    <graphic id="1846" GraphicType="Oval" BoundingBox="109.45 222.7 111.55 224.5" color="63" Center3D="110.5 223.6 0" MajorAxisEnd3D="111.55 223.6 0" MinorAxisEnd3D="110.5 224.5 0" FillType="Solid" OvalType="Circle Filled" />
+    <graphic id="1847" GraphicType="Oval" BoundingBox="175.75 137.5 177.85 139.3" color="64" Center3D="176.8 138.4 0" MajorAxisEnd3D="177.85 138.4 0" MinorAxisEnd3D="176.8 139.3 0" FillType="Solid" OvalType="Circle Filled" />
+    <graphic id="1848" GraphicType="Oval" BoundingBox="39.25 147.7 41.35 149.5" color="65" Center3D="40.3 148.6 0" MajorAxisEnd3D="41.35 148.6 0" MinorAxisEnd3D="40.3 149.5 0" FillType="Solid" OvalType="Circle Filled" />
+    <t id="1849" p="40.9 43.0" Justification="Center" InterpretChemically="no">
+      <s font="3" size="14.5" face="1" color="3">E</s>
+    </t>
+  </page>
+  <colortable>
+    <color r="1" g="1" b="1" />
+    <color r="0" g="0" b="0" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="0.3803921568627451" g="0.7254901960784313" b="0.3176470588235294" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="0.7764705882352941" g="0.24705882352941178" b="0.24313725490196078" />
+    <color r="0.7764705882352941" g="0.24705882352941178" b="0.24313725490196078" />
+    <color r="0.7764705882352941" g="0.24705882352941178" b="0.24313725490196078" />
+    <color r="0.7764705882352941" g="0.24705882352941178" b="0.24313725490196078" />
+    <color r="0.7764705882352941" g="0.24705882352941178" b="0.24313725490196078" />
+    <color r="0.7764705882352941" g="0.24705882352941178" b="0.24313725490196078" />
+    <color r="0.7764705882352941" g="0.24705882352941178" b="0.24313725490196078" />
+    <color r="0.7764705882352941" g="0.24705882352941178" b="0.24313725490196078" />
+    <color r="0.7764705882352941" g="0.24705882352941178" b="0.24313725490196078" />
+    <color r="0.7764705882352941" g="0.24705882352941178" b="0.24313725490196078" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="1.0" g="1.0" b="1.0" />
+    <color r="0.30980392156862746" g="0.30980392156862746" b="0.6235294117647059" />
+    <color r="0.30980392156862746" g="0.30980392156862746" b="0.6235294117647059" />
+    <color r="0.30980392156862746" g="0.30980392156862746" b="0.6235294117647059" />
+    <color r="0.30980392156862746" g="0.30980392156862746" b="0.6235294117647059" />
+    <color r="0.30980392156862746" g="0.30980392156862746" b="0.6235294117647059" />
+    <color r="0.30980392156862746" g="0.30980392156862746" b="0.6235294117647059" />
+    <color r="0.30980392156862746" g="0.30980392156862746" b="0.6235294117647059" />
+    <color r="0.30980392156862746" g="0.30980392156862746" b="0.6235294117647059" />
+    <color r="0.30980392156862746" g="0.30980392156862746" b="0.6235294117647059" />
+    <color r="0.43137254901960786" g="0.43137254901960786" b="0.43137254901960786" />
+    <color r="0.43137254901960786" g="0.43137254901960786" b="0.43137254901960786" />
+    <color r="0.43137254901960786" g="0.43137254901960786" b="0.43137254901960786" />
+    <color r="0.43137254901960786" g="0.43137254901960786" b="0.43137254901960786" />
+  </colortable>
+</CDXML>
