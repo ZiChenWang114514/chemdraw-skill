@@ -187,12 +187,15 @@ def _find_chemscript_dlls(root: str) -> Optional[Dict[str, str]]:
 def _find_python_for_chemscript(bitness: Optional[int] = None) -> Optional[str]:
     """Locate a Python interpreter suitable for ChemScript.
 
-    Checks saved config first, then scans for conda envs named
-    ``chemscript32`` (for 32-bit DLLs) or ``chemscript`` / current
-    interpreter (for 64-bit DLLs).
+    Use the explicit helper, saved interpreter, or architecture-specific default.
     """
-    cfg = _load_config()
-    saved = cfg.get("python32")
+    explicit = os.environ.get("CHEMSCRIPT_PYTHON")
+    if explicit:
+        path = Path(explicit).expanduser().resolve()
+        if not path.is_file():
+            raise RuntimeError(f"CHEMSCRIPT_PYTHON does not point to a file: {path}")
+        return str(path)
+    saved = _load_config().get("python32")
     if saved and os.path.isfile(saved):
         return saved
 
@@ -217,20 +220,23 @@ def _find_python_for_chemscript(bitness: Optional[int] = None) -> Optional[str]:
     return None
 
 
+def _config_path() -> Path:
+    return Path(os.environ.get("CHEMSCRIPT_CONFIG_PATH") or CONFIG_PATH).expanduser()
+
+
 def _load_config() -> dict:
     """Load saved config (python32 path, DLL path, etc.)."""
-    if CONFIG_PATH.exists():
-        try:
-            return json.loads(CONFIG_PATH.read_text())
-        except (json.JSONDecodeError, OSError):
-            pass
-    return {}
+    try:
+        value = json.loads(_config_path().read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
+    except (ValueError, OSError):
+        return {}
 
 
 def _save_config(cfg: dict):
     """Persist config."""
     try:
-        CONFIG_PATH.write_text(json.dumps(cfg, indent=2))
+        _config_path().write_text(json.dumps(cfg, indent=2), encoding="utf-8")
     except OSError as e:
         print(f"Warning: could not save config: {e}", file=sys.stderr)
 
@@ -345,18 +351,16 @@ class ChemScriptBridge:
                 cfg["assembly"] = dll_info["assembly"]
                 cfg["bitness"] = dll_info["bitness"]
         bitness = cfg.get("bitness")
-        saved_py = cfg.get("python32")
-        valid_saved_py = saved_py if (saved_py and os.path.isfile(saved_py)) else None
-        self._python32 = (python32_path
-                          or valid_saved_py
-                          or _find_python_for_chemscript(bitness))
+        self._python32 = python32_path or _find_python_for_chemscript(bitness)
         if self._python32 is None:
             raise RuntimeError(
                 "Could not find Python for ChemScript.\n"
                 "Run 'cdxml-doctor' for setup instructions,\n"
                 "or specify the path: ChemScriptBridge(python32_path=r'C:\\...\\python.exe')"
             )
-        cfg["python32"] = self._python32
+        # Environment overrides apply only to the current invocation.
+        if python32_path or not os.environ.get("CHEMSCRIPT_PYTHON"):
+            cfg["python32"] = self._python32
         if cfg != orig_cfg:
             _save_config(cfg)
 
@@ -371,7 +375,7 @@ class ChemScriptBridge:
         if self._proc is not None and self._proc.poll() is None:
             return
         cmd = [self._python32, self._server_script]
-        # Pass DLL config from ~/.chemscript_config.json so the server
+        # Pass DLL configuration to the server so it
         # can locate the correct ChemScript DLL (ChemDraw 15 vs 16).
         cfg = _load_config()
         if cfg.get("dll_dir"):
@@ -469,6 +473,25 @@ class ChemScriptBridge:
     # Public API
     # -----------------------------------------------------------------------
 
+    def _identity_sensitive_molecule(self, source):
+        from cdxml_toolkit.chemistry_semantics import identity_sensitive_drawing
+
+        if str(source).lower().endswith('.cdx') and os.path.isfile(source):
+            # Binary CDX may carry AND/OR or a generic label that a native SMILES query flattens.
+            # Use the native binary-to-XML conversion, preserving per-atom properties.
+            import tempfile
+            with tempfile.TemporaryDirectory() as tmp:
+                snapshot = str(Path(tmp) / 'drawing.cdxml')
+                if sys.platform == 'darwin':
+                    from .cdx_converter import convert_file
+                    convert_file(source, snapshot, method='applescript')
+                else:
+                    converted = self._call("convert", input=os.path.abspath(source), output=snapshot)
+                    if not converted.get("ok"):
+                        raise ValueError(converted.get("error") or "Cannot read binary CDX as CDXML.")
+                return identity_sensitive_drawing(snapshot)
+        return identity_sensitive_drawing(source)
+
     def convert_file(self, input_path: str, output_path: str) -> dict:
         """
         Convert a chemistry file between formats.
@@ -476,6 +499,15 @@ class ChemScriptBridge:
         Supported: CDX, CDXML, MOL, SDF, RXN, SMILES.
         Format determined by file extension.
         """
+        if Path(output_path).suffix.lower() in ('.smi', '.smiles'):
+            mol = self._identity_sensitive_molecule(input_path)
+            if mol is not None:
+                from rdkit.Chem.rdMolDescriptors import CalcMolFormula
+                from cdxml_toolkit.chemistry_semantics import has_generic_atoms, stereo_smiles
+
+                Path(output_path).write_text(stereo_smiles(mol) + '\n', encoding='utf-8')
+                return {'ok': True, 'type': 'structure',
+                        'formula': None if has_generic_atoms(mol) else CalcMolFormula(mol)}
         result = self._call("convert", input=os.path.abspath(input_path),
                             output=os.path.abspath(output_path))
         if not result.get("ok"):
@@ -575,6 +607,15 @@ class ChemScriptBridge:
         args = {"source": source}
         if os.path.isfile(source):
             args["source"] = os.path.abspath(source)
+        mol = self._identity_sensitive_molecule(source)
+        if mol is not None:
+            from rdkit.Chem.rdMolDescriptors import CalcMolFormula
+            from cdxml_toolkit.chemistry_semantics import has_generic_atoms, stereo_smiles
+
+            return {'ok': True, 'type': 'structure', 'name': None, 'smiles': stereo_smiles(mol),
+                    'formula': None if has_generic_atoms(mol) else CalcMolFormula(mol), 'inchi': None,
+                    'atom_count': mol.GetNumAtoms(), 'bond_count': mol.GetNumBonds(),
+                    'unresolved_generic': has_generic_atoms(mol)}
         result = self._call("get_info", **args)
         if not result.get("ok"):
             raise RuntimeError(result.get("error", "Info lookup failed"))
@@ -794,6 +835,16 @@ class ChemScriptBridge:
         Returns:
             Data string in target format.
         """
+        kind = target_format.lower()
+        if kind in ('smiles', 'smi', 'chemical/x-daylight-smiles', 'inchi', 'inchikey',
+                    'chemical/x-inchi', 'chemical/x-inchikey'):
+            mol = self._identity_sensitive_molecule(source)
+            if mol is not None:
+                if kind in ('smiles', 'smi', 'chemical/x-daylight-smiles'):
+                    from cdxml_toolkit.chemistry_semantics import stereo_smiles
+
+                    return stereo_smiles(mol)
+                raise ValueError("Standard InChI does not represent this drawing's enhanced stereo or generic atoms; use CXSMILES.")
         args = {"target_format": target_format}
         if os.path.isfile(source):
             args["source"] = os.path.abspath(source)
@@ -866,7 +917,7 @@ def _cli_configure(args) -> int:
 
     # --- Detect Python for ChemScript ---
     bitness = dll_info["bitness"] if dll_info else None
-    py = cfg.get("python32") or _find_python_for_chemscript(bitness)
+    py = _find_python_for_chemscript(bitness)
     if py:
         cfg["python32"] = py
         print(f"  Python:         {py}")
@@ -880,7 +931,7 @@ def _cli_configure(args) -> int:
             print("  Run 'cdxml-doctor' for setup instructions.")
 
     _save_config(cfg)
-    print(f"\n  Config saved to: {CONFIG_PATH}")
+    print(f"\n  Config saved to: {_config_path()}")
     return 0
 
 

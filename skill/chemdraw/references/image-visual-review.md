@@ -78,7 +78,9 @@ Open the comparison image and look at it. Fix only the affected structures, then
 
 Keep the condition wording and order, structure labels and yield scope ("70% (3 steps)" covers all three steps). Keep relative descriptions for shared wavy-bond structures with a/b labels; do not invent absolute stereoisomers. Use rich-text runs for sub/superscripts.
 
-Deliver the editable CDXML and the preview, plus any open questions. For bridges, charge symbols or stereo-sensitive edits, also run [saved-file validation](figure-validation.md).
+For each arrow, record the source region, legible conditions and yield; mark unreadable fields as unresolved. Keep structural recognition and transcription of caption text separate.
+
+Deliver the editable CDXML and the preview, plus any open questions. If you copy either file to a chat attachment or delivery folder, compare its SHA-256 with the artifact recorded by the tool and open the delivered copy. If the chat cannot access it, copy the original tool output to an accessible destination and verify the copy. For bridges, charge symbols or stereo-sensitive edits, also run [saved-file validation](figure-validation.md).
 
 ## Many structures, subagents and small contexts
 

@@ -222,10 +222,10 @@
       <button type="button" class="cdx-ibtn" id="cdx-act-expand" title="Expand Abbreviations (Boc, CO2Et, CF3, Ph, CN, NO2 -> Explicit Atoms)">
         <span style="font-size:10.5px;font-weight:600">R→At</span>
       </button>
-      <button type="button" class="cdx-ibtn" id="cdx-act-fliph" title="Flip Horizontal">
+      <button type="button" class="cdx-ibtn" id="cdx-act-fliph" title="Flip Horizontal (preserve stereochemistry)">
         <svg viewBox="0 0 20 20"><path d="M10 3v14"/><polygon points="3,14 8,10 3,6"/><polygon points="17,14 12,10 17,6"/></svg>
       </button>
-      <button type="button" class="cdx-ibtn" id="cdx-act-flipv" title="Flip Vertical">
+      <button type="button" class="cdx-ibtn" id="cdx-act-flipv" title="Flip Vertical (preserve stereochemistry)">
         <svg viewBox="0 0 20 20"><path d="M3 10h14"/><polygon points="6,3 10,8 14,3"/><polygon points="6,17 10,12 14,17"/></svg>
       </button>
       <button type="button" class="cdx-ibtn" id="cdx-act-rot" title="Rotate 30 deg">
@@ -414,8 +414,10 @@
     <div id="cdx-modal" class="cdx-modal" role="dialog" aria-modal="true"></div>
   </div>
 
+__STUDIO_WRITER_TAG__
 <script>
 (() => {
+  const stereoWriter = __STUDIO_WRITER__;
   const INITIAL = __INITIAL_JSON__;
   const CATALOG = __CATALOG_JSON__;
   const root = document.getElementById("cdx-studio-root");
@@ -426,30 +428,19 @@
   const modalEl = document.getElementById("cdx-modal");
   const hotboxEl = document.getElementById("cdx-hotbox");
   const hotboxIn = document.getElementById("cdx-hotbox-in");
-  const hostBridge = window["open" + "ai"] || window["z" + "code"] || null;
+  const getHostBridge = () => window["open" + "ai"] || window["z" + "code"] || null;
 
   const MASS = {H:1.00794,D:2.0141,T:3.01605,He:4.0026,Li:6.941,Be:9.0122,B:10.811,C:12.0107,N:14.0067,O:15.9994,F:18.9984,Ne:20.1797,Na:22.9898,Mg:24.305,Al:26.9815,Si:28.0855,P:30.9738,S:32.065,Cl:35.453,K:39.0983,Ca:40.078,Sc:44.956,Ti:47.867,V:50.942,Cr:51.996,Mn:54.938,Fe:55.845,Co:58.933,Ni:58.693,Cu:63.546,Zn:65.38,Ga:69.723,Ge:72.64,As:74.922,Se:78.96,Br:79.904,Rb:85.468,Sr:87.62,Y:88.906,Zr:91.224,Mo:95.96,Ru:101.07,Rh:102.906,Pd:106.42,Ag:107.868,Cd:112.41,In:114.818,Sn:118.71,Sb:121.76,Te:127.6,I:126.904,Cs:132.905,Ba:137.327,W:183.84,Re:186.207,Os:190.23,Ir:192.217,Pt:195.084,Au:196.967,Hg:200.59,Tl:204.38,Pb:207.2,Bi:208.98};
   const EXACT = {H:1.007825,D:2.014102,T:3.016049,Li:7.016004,B:11.009305,C:12.0,N:14.003074,O:15.994915,F:18.998403,Na:22.989769,Mg:23.985042,Al:26.981539,Si:27.976927,P:30.973762,S:31.972071,Cl:34.968853,K:38.963707,Ca:39.962591,Fe:55.934937,Co:58.933195,Ni:57.935343,Cu:62.929597,Zn:63.929142,Se:79.916522,Br:78.918338,Ru:101.904349,Rh:102.905504,Pd:105.903486,Ag:106.905097,Sn:119.902195,I:126.904473,Cs:132.905452,Pt:194.964791,Au:196.966569};
   const VALENCE = {H:1,D:1,T:1,B:3,C:4,N:3,O:2,F:1,Si:4,P:3,S:2,Cl:1,As:3,Se:2,Br:1,Te:2,I:1};
   const CPK = {C:"#0f172a",H:"#475569",N:"#1d4ed8",O:"#dc2626",S:"#b45309",P:"#ea580c",F:"#15803d",Cl:"#15803d",Br:"#9a3412",I:"#6d28d9",B:"#be123c",Si:"#0f766e",Li:"#7c3aed",Na:"#7c3aed",K:"#7c3aed",Mg:"#047857",Fe:"#b45309",Pd:"#0369a1",Cu:"#b45309",Zn:"#475569",A:"#7c3aed",Q:"#7c3aed",X:"#059669",M:"#0369a1","*":"#dc2626"};
-  const ELEM_Z = {H:1,He:2,Li:3,Be:4,B:5,C:6,N:7,O:8,F:9,Ne:10,Na:11,Mg:12,Al:13,Si:14,P:15,S:16,Cl:17,Ar:18,K:19,Ca:20,Sc:21,Ti:22,V:23,Cr:24,Mn:25,Fe:26,Co:27,Ni:28,Cu:29,Zn:30,Ga:31,Ge:32,As:33,Se:34,Br:35,Kr:36,Rb:37,Sr:38,Y:39,Zr:40,Nb:41,Mo:42,Tc:43,Ru:44,Rh:45,Pd:46,Ag:47,Cd:48,In:49,Sn:50,Sb:51,Te:52,I:53,Xe:54,Cs:55,Ba:56,La:57,Ce:58,Pr:59,Nd:60,Sm:62,Eu:63,Gd:64,Tb:65,Dy:66,Yb:70,Lu:71,Hf:72,Ta:73,W:74,Re:75,Os:76,Ir:77,Pt:78,Au:79,Hg:80,Tl:81,Pb:82,Bi:83};
-  const ABBR = {
-    Me:{f:{C:1,H:3},smi:"C"}, Et:{f:{C:2,H:5},smi:"CC"}, nPr:{f:{C:3,H:7},smi:"CCC"}, iPr:{f:{C:3,H:7},smi:"C(C)C"},
-    nBu:{f:{C:4,H:9},smi:"CCCC"}, tBu:{f:{C:4,H:9},smi:"C(C)(C)C"}, Cy:{f:{C:6,H:11},smi:"C1CCCCC1"},
-    Ph:{f:{C:6,H:5},smi:"c1ccccc1"}, Bn:{f:{C:7,H:7},smi:"Cc1ccccc1"}, Bz:{f:{C:7,H:5,O:1},smi:"C(=O)c1ccccc1"},
-    Ac:{f:{C:2,H:3,O:1},smi:"C(=O)C"}, OAc:{f:{C:2,H:3,O:2},smi:"OC(=O)C"}, OMe:{f:{C:1,H:3,O:1},smi:"OC"},
-    OEt:{f:{C:2,H:5,O:1},smi:"OCC"}, OTf:{f:{C:1,F:3,O:3,S:1},smi:"OS(=O)(=O)C(F)(F)F"}, OTs:{f:{C:7,H:7,O:3,S:1},smi:"OS(=O)(=O)c1ccc(C)cc1"},
-    OMs:{f:{C:1,H:3,O:3,S:1},smi:"OS(=O)(=O)C"}, CF3:{f:{C:1,F:3},smi:"C(F)(F)F"}, CCl3:{f:{C:1,Cl:3},smi:"C(Cl)(Cl)Cl"},
-    CN:{f:{C:1,N:1},smi:"C#N"}, CHO:{f:{C:1,H:1,O:1},smi:"C=O"}, COOH:{f:{C:1,H:1,O:2},smi:"C(=O)O"},
-    CO2H:{f:{C:1,H:1,O:2},smi:"C(=O)O"}, CO2Me:{f:{C:2,H:3,O:2},smi:"C(=O)OC"}, CO2Et:{f:{C:3,H:5,O:2},smi:"C(=O)OCC"},
-    CONH2:{f:{C:1,H:2,N:1,O:1},smi:"C(=O)N"}, NMe2:{f:{C:2,H:6,N:1},smi:"N(C)C"}, NEt2:{f:{C:4,H:10,N:1},smi:"N(CC)CC"},
-    NO2:{f:{N:1,O:2},smi:"[N+](=O)[O-]"}, SO2Me:{f:{C:1,H:3,O:2,S:1},smi:"S(=O)(=O)C"},
-    Boc:{f:{C:5,H:9,O:2},smi:"C(=O)OC(C)(C)C"}, NHBoc:{f:{C:5,H:10,N:1,O:2},smi:"NC(=O)OC(C)(C)C"},
-    Cbz:{f:{C:8,H:7,O:2},smi:"C(=O)OCc1ccccc1"}, Fmoc:{f:{C:15,H:11,O:2},smi:"C(=O)OCC1c2ccccc2-c2ccccc21"},
-    TMS:{f:{C:3,H:9,Si:1},smi:"[Si](C)(C)C"}, TBS:{f:{C:6,H:15,Si:1},smi:"[Si](C)(C)C(C)(C)C"}, OTBS:{f:{C:6,H:15,O:1,Si:1},smi:"O[Si](C)(C)C(C)(C)C"},
-    TIPS:{f:{C:9,H:21,Si:1},smi:"[Si](C(C)C)(C(C)C)C(C)C"}, Bpin:{f:{B:1,C:6,H:12,O:2},smi:"B1OC(C)(C)C(C)(C)O1"}
-  };
-  const LEFT_FLIP = {COOH:"HOOC",CO2H:"HO2C",CO2Me:"MeO2C",CO2Et:"EtO2C",CHO:"OHC",CN:"NC",NO2:"O2N",OMe:"MeO",OEt:"EtO",OAc:"AcO",OTs:"TsO",OTf:"TfO",OMs:"MsO",OTBS:"TBSO",CF3:"F3C",NMe2:"Me2N",NHBoc:"BocHN",SO2Me:"MeO2S"};
+  const ELEMENT_SYMBOLS = ("* H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og").split(" ");
+  const ELEM_Z = Object.fromEntries(ELEMENT_SYMBOLS.map((s,z) => [s,z]));
+  const ISOTOPE_MASSES = __ISOTOPE_MASSES__;
+  const ABBR = __STUDIO_ABBREVIATIONS__;
+  function abbreviation(atom) {
+    return Object.hasOwn(ABBR,atom.s) && (!ELEM_Z[atom.s] || atom.abbreviation) ? ABBR[atom.s] : null;
+  }
 
   // Periodic Table layout: [Z, Sym, row(1..9), col(1..18), catColor]
   const PT_DATA = [
@@ -518,8 +509,18 @@
 
   function normalizeGraph(raw) {
     const g = clone(raw || {});
+    if (g.sourceCdxml && !Array.isArray(g.atoms)) Object.assign(g, parseStudioCdxml(g.sourceCdxml).graph);
     g.atoms = Array.isArray(g.atoms) ? g.atoms : [];
     g.bonds = Array.isArray(g.bonds) ? g.bonds : [];
+    const orders = g.atoms.map(() => 0);
+    for (const bond of g.bonds) {
+      const order = valenceOrder(bond);
+      orders[bond.a] += order; orders[bond.b] += order;
+    }
+    g.atoms.forEach((a, i) => {
+      if (a.s === "D" || a.s === "T") { a.iso = a.s === "D" ? 2 : 3; a.s = "H"; }
+      if (Number.isInteger(a.h) && !a.hEnv) a.hEnv = [a.s, a.chg || 0, orders[i]].join("/");
+    });
     g.arrows = Array.isArray(g.arrows) ? g.arrows : [];
     g.pluses = Array.isArray(g.pluses) ? g.pluses : [];
     g.texts = Array.isArray(g.texts) ? g.texts : [];
@@ -552,11 +553,17 @@
     drag: null,
     nextMap: 1
   };
+  const stereoNotice = "Use CDXML to preserve enhanced AND/OR stereo groups, unresolved stereochemistry or queries. The offline SMILES writer handles ordinary molecules with explicit wedge bonds and E/Z geometry. Open the complete Studio HTML if the companion script is unavailable.";
+  const geometryKey = g => JSON.stringify([g.atoms, g.bonds, g.arrows]);
+  const initialStereo = INITIAL.graph?.sourceStereoSmiles
+    ? {smiles:INITIAL.graph.sourceStereoSmiles, geometry:geometryKey(state.graph)} : null;
+  let lastStereoWrite = null;
+  let lastSourceCheck = null;
 
   // Restore saved host widget state if present
   try {
-    const ws = hostBridge && hostBridge.widgetState;
-    if (ws && ws.privateContent && ws.privateContent.graph) {
+    const ws = getHostBridge()?.widgetState;
+    if (ws?.privateContent?.graph && (!INITIAL.graph?.sourceCdxml || ws.privateContent.graph.sourceCdxml === INITIAL.graph.sourceCdxml)) {
       state.graph = normalizeGraph(ws.privateContent.graph);
     }
   } catch (_e) {}
@@ -568,7 +575,13 @@
     if (k === state.style) opt.selected = true;
     styleSel.appendChild(opt);
   });
-  styleSel.addEventListener("change", () => { state.style = styleSel.value; render(); syncHostState(); });
+  styleSel.addEventListener("change", () => {
+    if (state.graph.sourceCdxml) {
+      styleSel.value = state.style;
+      setToast("Imported CDXML keeps the document's style. Apply a new style in ChemDraw.");
+      return;
+    }
+    state.style = styleSel.value; render(); syncHostState(); });
 
   function setToast(msg) { document.getElementById("cdx-toast").textContent = msg; }
   function pushUndo() {
@@ -947,7 +960,7 @@
     let changed = false;
     for (let i = g.atoms.length - 1; i >= 0; i--) {
       const sym = g.atoms[i].s;
-      if (!ABBR[sym]) continue;
+      if (!abbreviation(g.atoms[i])) continue;
       if (!changed) { pushUndo(); changed = true; }
       const base = g.atoms[i];
       const ang = sproutAngle(g, i, 1) + Math.PI;
@@ -973,12 +986,12 @@
         g.atoms.push({s: "O", x: +(base.x + Math.cos(dir + Math.PI/3)*BOND_L).toFixed(2), y: +(base.y + Math.sin(dir + Math.PI/3)*BOND_L).toFixed(2)});
         g.atoms.push({s: "O", chg: -1, x: +(base.x + Math.cos(dir - Math.PI/3)*BOND_L).toFixed(2), y: +(base.y + Math.sin(dir - Math.PI/3)*BOND_L).toFixed(2)});
         g.bonds.push({a: i, b: o1, o: 2}, {a: i, b: o2, o: 1});
-      } else if (sym === "COOH" || sym === "CO2H" || sym === "CO2Me" || sym === "CO2Et") {
+      } else if (sym === "COOH" || sym === "CO2H" || sym === "CO2Me" || sym === "CO2Et" || sym === "CONH2") {
         base.s = "C";
         const o1 = g.atoms.length, o2 = o1 + 1;
         g.atoms.push({s: "O", x: +(base.x + Math.cos(dir + Math.PI/3)*BOND_L).toFixed(2), y: +(base.y + Math.sin(dir + Math.PI/3)*BOND_L).toFixed(2)});
         const ox = +(base.x + Math.cos(dir - Math.PI/3)*BOND_L).toFixed(2), oy = +(base.y + Math.sin(dir - Math.PI/3)*BOND_L).toFixed(2);
-        g.atoms.push({s: "O", x: ox, y: oy});
+        g.atoms.push({s: sym === "CONH2" ? "N" : "O", x: ox, y: oy});
         g.bonds.push({a: i, b: o1, o: 2}, {a: i, b: o2, o: 1});
         if (sym === "CO2Me" || sym === "CO2Et") {
           const c1 = g.atoms.length;
@@ -1032,15 +1045,22 @@
   }
 
   // Implicit hydrogens & live metrics
+  function valenceOrder(bond) {
+    if (bond.q === "hbond" || bond.multicenter) return 0;
+    return bond.o >= 4 ? 1 : (bond.o || 1);
+  }
   function implicitH(g, ai, orderSum) {
     const a = g.atoms[ai];
-    if (!a || ABBR[a.s] || a.s.startsWith("[") || ["A","Q","X","M","G","*"].includes(a.s) || /^R\d*$/.test(a.s)) return 0;
+    if (!a || abbreviation(a) || a.s.startsWith("[") || ["A","Q","X","M","G","*"].includes(a.s) || /^R\d*$/.test(a.s)) return 0;
+    if (Number.isInteger(a.h) && a.hEnv === [a.s, a.chg || 0, orderSum].join("/")) return a.h;
+    if (a.s === "H" || a.s === "D" || a.s === "T") return 0;
     if (a.qlock === "s*") return 0;
     let v = VALENCE[a.s] || 0;
     const chg = a.chg || 0;
     if (a.s === "N" && chg === 1) v = 4;
     else if (a.s === "O" && chg === 1) v = 3;
     else if (a.s === "O" && chg === -1) v = 1;
+    else if (["F","Cl","Br","I"].includes(a.s) && chg === -1) v = 0;
     else if ((a.s === "B" || a.s === "Al") && chg === -1) v = 4;
     else if (a.s === "C" && Math.abs(chg) === 1) v = 3;
     else if (a.s === "S" && orderSum > 2) v = orderSum <= 4 ? 4 : 6;
@@ -1049,8 +1069,65 @@
     return Math.max(0, v - orderSum - rad);
   }
 
+  function sourceNeedsRicherFormat(g) {
+    if (g.atoms.some(a => a.stereoGroup && a.stereoGroup !== "Absolute")) return true;
+    if (!g.sourceCdxml) return false;
+    if (lastSourceCheck?.source === g.sourceCdxml) return lastSourceCheck.unsupported;
+    const doc = new DOMParser().parseFromString(g.sourceCdxml, "application/xml");
+    const bonds = Array.from(doc.querySelectorAll("fragment > b")).filter(b => !b.closest("n"));
+    const wedgedCenters = new Set(bonds.flatMap(b => {
+      const display = b.getAttribute("Display") || "";
+      if (!["WedgeBegin","WedgeEnd","WedgedHashBegin","WedgedHashEnd"].includes(display)) return [];
+      return [b.getAttribute(display.endsWith("Begin") ? "B" : "E")];
+    }));
+    const unsupported = Array.from(doc.querySelectorAll("fragment > n")).filter(n => !n.parentElement.closest("n")).some(n =>
+      (!["Element","Unspecified"].includes(n.getAttribute("NodeType") || "Element") && !stereoWriter?.matchesStudioStamp?.(n, ABBR)) ||
+      !["","Absolute","Abs"].includes(n.getAttribute("EnhancedStereoType") || "") ||
+      (/^[RS]$/i.test(n.getAttribute("AS") || "") && !wedgedCenters.has(n.getAttribute("id"))) ||
+      n.hasAttribute("Radical") || n.hasAttribute("AtomMap")) ||
+      bonds.some(b =>
+        !["1","2","3"].includes(b.getAttribute("Order") || "1") ||
+        !["","Solid","WedgeBegin","WedgeEnd","WedgedHashBegin","WedgedHashEnd","Wavy"].includes(b.getAttribute("Display") || ""));
+    lastSourceCheck = {source:g.sourceCdxml, unsupported};
+    return unsupported;
+  }
+
+  function writeStereoSmiles(g) {
+    if (stereoWriter?.version !== "8.21.0" || g.arrows.length) return "";
+    const key = geometryKey(g);
+    if (lastStereoWrite?.key === key) return lastStereoWrite.smiles;
+    if (g.atoms.some(abbreviation)) g = stereoWriter.expandStudioStamps?.(g, abbreviation, neighbors, ELEMENT_SYMBOLS, normalizeGraph, stampPosition);
+    if (!g || g.atoms.length > 999 || g.bonds.length > 999 ||
+        g.atoms.some(a => abbreviation(a) || !ELEM_Z[a.s] || a.map || a.qlock || a.multicenterCenter || a.rad) ||
+        g.bonds.some(b => b.q || b.multicenter || b.o === 6)) return "";
+    let smiles = "";
+    try {
+      const molecule = stereoWriter.Molecule.fromMolfile(toMolfileV2000(g, true, true));
+      // Read back bracket H counts using temporary atom maps, since a parser may reorder explicit H.
+      for (let i = 0; i < molecule.getAllAtoms(); i++) {
+        const index = molecule.getAtomMapNo(i) - 1, atom = g.atoms[index];
+        if (!atom) return "";
+        if (Number.isInteger(atom.h)) {
+          const order = neighbors(g,index).reduce((sum, n) => sum + valenceOrder(n.b), 0);
+          if (molecule.getImplicitHydrogens(i) !== implicitH(g,index,order)) return "";
+        }
+        molecule.setAtomMapNo(i, 0, false);
+      }
+      const candidate = molecule.toIsomericSmiles();
+      if (candidate && molecule.getAllAtoms() === g.atoms.length && molecule.getAllBonds() === g.bonds.length &&
+          (candidate.match(/@{1,2}/g) || []).length >= new Set(g.bonds.filter(b => b.o === 4 || b.o === 5).map(b => b.a)).size &&
+          stereoWriter.Molecule.fromSmiles(candidate).getIDCode() === molecule.getIDCode()) smiles = candidate;
+    } catch { /* An unrepresentable or incomplete drawing keeps its editable CDXML. */ }
+    lastStereoWrite = {key, smiles};
+    return smiles;
+  }
+
   function graphToSmiles(g, smartsMode = false) {
     if (!g.atoms.length) return "";
+    if (sourceNeedsRicherFormat(g)) return "";
+    if (!smartsMode && initialStereo && g.sourceStereoSmiles === initialStereo.smiles
+        && geometryKey(g) === initialStereo.geometry) return initialStereo.smiles;
+    if (g.bonds.some(b => [4,5,6].includes(b.o) || b.ez)) return smartsMode ? "" : writeStereoSmiles(g);
     const adj = g.atoms.map(() => []);
     const bmap = new Map();
     const ek = (u, v) => (u < v ? u + ":" + v : v + ":" + u);
@@ -1060,6 +1137,9 @@
         bmap.set(ek(b.a, b.b), b);
       }
     });
+    if (g.bonds.some(b => b.o === 2 && adj[b.a]?.length > 1 && adj[b.b]?.length > 1 && !inSmallRing(adj, b))) {
+      return smartsMode ? "" : writeStereoSmiles(g);
+    }
     const seen = new Set(), comps = [];
     for (let i = 0; i < g.atoms.length; i++) {
       if (g.atoms[i].multicenterCenter) continue;
@@ -1086,7 +1166,7 @@
     };
     const atomTok = (i) => {
       const a = g.atoms[i];
-      if (!smartsMode && ABBR[a.s]) return ABBR[a.s].smi;
+      if (!smartsMode && abbreviation(a)) return abbreviation(a).smi;
       if (a.s === "*") return "*";
       if (smartsMode) {
         if (a.s === "A") return "[!#1]";
@@ -1095,14 +1175,17 @@
         if (a.s.startsWith("[")) return a.s;
       }
       const organic = ["B","C","N","O","P","S","F","Cl","Br","I"];
-      const needBrk = !organic.includes(a.s) || a.chg || a.iso || a.map || (smartsMode && a.qlock);
+      const needBrk = !organic.includes(a.s) || a.chg || a.iso || a.map || Number.isInteger(a.h) || (smartsMode && a.qlock);
       if (!needBrk) return a.s;
       const iso = a.iso ? String(a.iso) : "";
       const chg = a.chg ? (a.chg > 0 ? "+" + (a.chg > 1 ? a.chg : "") : "-" + (a.chg < -1 ? Math.abs(a.chg) : "")) : "";
       const ql = (smartsMode && a.qlock && a.qlock !== "s*") ? ";" + a.qlock : "";
       const mp = a.map ? ":" + a.map : "";
       const base = /^[A-Z][a-z]?$/.test(a.s) ? a.s : "*" ;
-      return `[${iso}${base}${chg}${ql}${mp}]`;
+      const order = adj[i].reduce((sum, j) => sum + valenceOrder(bmap.get(ek(i, j))), 0);
+      const hc = (!smartsMode || Number.isInteger(a.h)) ? implicitH(g, i, order) : 0;
+      const hydrogens = hc ? "H" + (hc === 1 ? "" : hc) : "";
+      return `[${iso}${base}${hydrogens}${chg}${ql}${mp}]`;
     };
     const serComp = (comp) => {
       const vis = new Set(), par = new Map(), kids = new Map(), rtags = new Map(), seenB = new Set();
@@ -1125,7 +1208,23 @@
       const emit = (u, p) => {
         const bs = p == null ? "" : bondSym(bmap.get(ek(u, p)));
         const ch = kids.get(u);
-        let out = bs + atomTok(u) + rtags.get(u).join("");
+        let token = atomTok(u);
+        if (!smartsMode && abbreviation(g.atoms[u])) {
+          // The first atom of a known abbreviation is its attachment atom. Its
+          // internal ring closures must also be distinct from open scaffold rings.
+          const tags = new Map();
+          token = token.replace(/\[[^\]]+\]|%\d\d|\d/g, tag => {
+            if (tag.startsWith("[")) return tag;
+            if (!tags.has(tag)) {
+              ++rno;
+              tags.set(tag, rno < 10 ? String(rno) : rno < 100 ? "%" + rno : "%(" + rno + ")");
+            }
+            return tags.get(tag);
+          });
+          const first = token.match(/^(?:\[[^\]]+\]|[A-Z][a-z]?|[a-z])(?:%\(\d+\)|%\d\d|\d)*/)[0];
+          return bs + first + rtags.get(u).join("") + ch.map(c => "(" + emit(c, u) + ")").join("") + token.slice(first.length);
+        }
+        let out = bs + token + rtags.get(u).join("");
         ch.forEach((c, idx) => { out += idx < ch.length - 1 ? "(" + emit(c, u) + ")" : emit(c, u); });
         return out;
       };
@@ -1144,7 +1243,7 @@
   }
 
   // MDL Molfile V2000 Generator & Parser (Native Reaxys / SciFinder format!)
-  function toMolfileV2000(g) {
+  function toMolfileV2000(g, absoluteStereo = !sourceNeedsRicherFormat(g) && g.bonds.some(b => b.o === 4 || b.o === 5), checkAtomIds = false) {
     const realIdx = [];
     const mapIdx = new Map();
     g.atoms.forEach((a, i) => {
@@ -1152,7 +1251,8 @@
     });
     const validBonds = g.bonds.filter((b) => mapIdx.has(b.a) && mapIdx.has(b.b));
     let out = `${g.name || "Structure"}\n  CDXMLToolkit-2DStudio          2D\n\n`;
-    out += String(realIdx.length).padStart(3) + String(validBonds.length).padStart(3) + "  0  0  0  0            999 V2000\n";
+    out += String(realIdx.length).padStart(3) + String(validBonds.length).padStart(3) +
+           "  0  0" + (absoluteStereo ? "  1" : "  0") + "  0            999 V2000\n";
     const cx = realIdx.length ? realIdx.reduce((s, i) => s + g.atoms[i].x, 0) / realIdx.length : 0;
     const cy = realIdx.length ? realIdx.reduce((s, i) => s + g.atoms[i].y, 0) / realIdx.length : 0;
     const chgs = [], isos = [], rads = [];
@@ -1162,7 +1262,7 @@
       const my = (-(a.y - cy) / BOND_L * 1.54).toFixed(4).padStart(10);
       const mz = (0).toFixed(4).padStart(10);
       const sym = (/^[A-Z][a-z]?$/.test(a.s) || ["A","Q","X","*"].includes(a.s) ? a.s : "R#").padEnd(3);
-      const mp = String(a.map || 0).padStart(3);
+      const mp = String(checkAtomIds ? k + 1 : (a.map || 0)).padStart(3);
       out += `${mx}${my}${mz} ${sym} 0  0  0  0  0  0  0  0  0${mp}  0  0\n`;
       if (a.chg) chgs.push([k + 1, a.chg]);
       if (a.iso) isos.push([k + 1, a.iso]);
@@ -1215,14 +1315,19 @@
       let o = bt <= 3 ? bt : 1;
       if (st === 1) o = 4; else if (st === 6) o = 5; else if (st === 4) o = 6;
       const entry = {a, b, o};
+      if (bt === 2 && st === 3) entry.ez = true;
       if (bt === 4) entry.q = "arom"; else if (bt === 8) entry.q = "any";
       if (a >= 0 && b >= 0 && a < na && b < na) bonds.push(entry);
     }
+    if (Number(lines[vIdx].slice(12, 15)) !== 1 && bonds.some(b => b.o === 4 || b.o === 5)) {
+      throw new Error("The V2000 chiral flag is off. Import CDXML with the intended relative or absolute stereo groups. The canvas was kept.");
+    }
     lines.slice(vIdx + 1 + na + nb).forEach((l) => {
-      if (l.startsWith("M  CHG")) {
+      const property = {"M  CHG":"chg", "M  ISO":"iso", "M  RAD":"rad"}[l.slice(0, 6)];
+      if (property) {
         const parts = l.slice(6).trim().split(/\s+/).map(Number);
         for (let k = 1; k < parts.length; k += 2) {
-          if (rawAtoms[parts[k] - 1]) rawAtoms[parts[k] - 1].chg = parts[k + 1];
+          if (rawAtoms[parts[k] - 1]) rawAtoms[parts[k] - 1][property] = parts[k + 1];
         }
       }
     });
@@ -1237,6 +1342,9 @@
   function parseSmilesClient(smi) {
     const clean = smi.trim();
     if (!clean) return null;
+    if (clean.includes("@") || clean.includes("/") || clean.includes("\\")) {
+      throw new Error("For stereo SMILES, open the SMILES with open_drawing_studio or import stereo CDXML. The canvas was kept.");
+    }
     if (clean.includes(">>")) {
       const [l, r] = clean.split(">>");
       const gl = parseSmilesClient(l) || normalizeGraph({});
@@ -1272,20 +1380,21 @@
         }
         pendOrd = 1; pendQ = null; continue;
       }
-      let sym = null, chg = 0, iso = 0, mp = 0, isArom = false;
+      let sym = null, chg = 0, iso = 0, mp = 0, hc = null, isArom = false;
       if (ch === "[") {
         const end = clean.indexOf("]", i);
         if (end < 0) break;
         const body = clean.slice(i + 1, end);
         i = end + 1;
-        const m = body.match(/^(\d+)?([A-Za-z*]+)(?:@+)?(?:H\d*)?([+-]\d*)?(?::(\d+))?/);
+        const m = body.match(/^(\d+)?([A-Z][a-z]?|se|as|[bcnops*])(?:@+)?(H\d*)?([+-]\d*)?(?::(\d+))?$/);
         if (m) {
           if (m[1]) iso = parseInt(m[1], 10);
           sym = m[2];
           if (/^[a-z]+$/.test(sym)) { isArom = true; sym = sym[0].toUpperCase() + sym.slice(1); }
-          if (m[3]) chg = m[3] === "+" ? 1 : (m[3] === "-" ? -1 : parseInt(m[3], 10));
-          if (m[4]) mp = parseInt(m[4], 10);
-        } else sym = "C";
+          hc = m[3] ? Number(m[3].slice(1) || 1) : 0;
+          if (m[4]) chg = m[4] === "+" ? 1 : (m[4] === "-" ? -1 : parseInt(m[4], 10));
+          if (m[5]) mp = parseInt(m[5], 10);
+        } else throw new Error("Unsupported bracket atom: [" + body + "]. Import MOL or CDXML for this structure.");
       } else if (ch === "C" && clean[i + 1] === "l") { sym = "Cl"; i += 2; }
       else if (ch === "B" && clean[i + 1] === "r") { sym = "Br"; i += 2; }
       else if (/[BCNOPSFI*]/.test(ch)) { sym = ch; i++; }
@@ -1299,6 +1408,7 @@
       const aObj = {s: sym, x: +px.toFixed(2), y: +py.toFixed(2)};
       if (chg) aObj.chg = chg;
       if (iso) aObj.iso = iso;
+      if (hc !== null) aObj.h = hc;
       if (mp) aObj.map = mp;
       atoms.push(aObj);
       if (isArom) aromSet.add(idx);
@@ -1320,25 +1430,62 @@
         }
       }
     });
+    // Coordinates generated for a SMILES without direction markers must not assign E/Z.
+    const adjacent = g.atoms.map(() => []);
+    g.bonds.forEach(b => { adjacent[b.a].push(b.b); adjacent[b.b].push(b.a); });
+    g.bonds.forEach(b => {
+      if (b.o === 2 && adjacent[b.a].length > 1 && adjacent[b.b].length > 1 && !inSmallRing(adjacent, b)) b.ez = true;
+    });
     clean2D(g);
     state.undoStack.pop();
     return g;
   }
 
+  __STUDIO_CDXML_JS__
+
+  function stampPosition(at, outside, tx, ty) {
+    const dx=(at.x-outside.x)/10, dy=(at.y-outside.y)/10;
+    return {x:at.x+tx*dx-ty*dy, y:at.y+tx*dy+ty*dx};
+  }
+
   function toCdxml(g) {
+    if (g.sourceCdxml) return exportStudioSource(g);
     const st = state.styles[state.style] || {bondLength: 14.4, lineWidth: 0.6};
+    let nextId = Math.max(5002, g.atoms.length + 1, 1000 + g.bonds.length, 3000 + g.arrows.length);
+    function innerFragment(group, a, outside) {
+      const [atoms,bonds] = group.fragment, ids = atoms.map(() => nextId++);
+      // The template root is at (0,0) and its external connection point is at (-10,0).
+      const innerNodes = atoms.map(([z,x,y,h,charge], k) => {
+        const p = stampPosition(a,outside,x,y), point = p.x.toFixed(2) + " " + p.y.toFixed(2);
+        const kind = z ? ` Element="${z}"` : ' NodeType="ExternalConnectionPoint"';
+        return `<n id="${ids[k]}" p="${point}"${kind}${h == null ? "" : ` NumHydrogens="${h}"`}${charge ? ` Charge="${charge}"` : ""}/>`;
+      });
+      const innerBonds = bonds.map(([u,v,o=1]) => `<b id="${nextId++}" B="${ids[u]}" E="${ids[v]}" Order="${o}"/>`);
+      return `<fragment id="${nextId++}">${innerNodes.join("")}${innerBonds.join("")}</fragment>`;
+    }
     let nodes = "", bxml = "";
     g.atoms.forEach((a, i) => {
       if (a.multicenterCenter) return;
       const z = ELEM_Z[a.s] || 6;
       const chg = a.chg ? ` Charge="${a.chg}"` : "";
       const iso = a.iso ? ` Isotope="${a.iso}"` : "";
-      const isNick = !ELEM_Z[a.s] && a.s !== "C";
-      if (isNick) {
+      const group = abbreviation(a);
+      const adjacent = group ? neighbors(g,i) : [];
+      if (group) {
+        if (adjacent.length !== 1 || valenceOrder(adjacent[0].b) !== 1 || a.chg || a.iso || a.rad) {
+          throw new Error("This abbreviation needs a single attachment bond. Expand the group before downloading CDXML.");
+        }
+        const inside = innerFragment(group, a, g.atoms[adjacent[0].to]);
+        nodes += `      <n id="${i+1}" p="${a.x.toFixed(2)} ${a.y.toFixed(2)}" NodeType="Fragment">${inside}<t LabelJustification="Auto" LabelAlignment="Auto"><s font="3" size="10" face="96">${esc(a.s)}</s></t></n>\n`;
+      } else if (!ELEM_Z[a.s]) {
         nodes += `      <n id="${i + 1}" p="${a.x.toFixed(2)} ${a.y.toFixed(2)}" NodeType="Nickname"${chg}><t p="${a.x.toFixed(2)} ${a.y.toFixed(2)}"><s font="3" size="10" face="96">${esc(a.s)}</s></t></n>\n`;
       } else {
         const elAttr = a.s !== "C" ? ` Element="${z}"` : "";
-        nodes += `      <n id="${i + 1}" p="${a.x.toFixed(2)} ${a.y.toFixed(2)}"${elAttr}${chg}${iso}/>\n`;
+        const order = Number.isInteger(a.h) ? neighbors(g,i).reduce((sum,n) => sum + valenceOrder(n.b), 0) : 0;
+        const nh = Number.isInteger(a.h) ? ` NumHydrogens="${implicitH(g, i, order)}"` : "";
+        const group = ["Absolute","Or","And"].includes(a.stereoGroup) && Number.isInteger(a.stereoGroupNum)
+          ? ` EnhancedStereoType="${a.stereoGroup}" EnhancedStereoGroupNum="${a.stereoGroupNum}" ShowAtomEnhancedStereo="yes"` : "";
+        nodes += `      <n id="${i + 1}" p="${a.x.toFixed(2)} ${a.y.toFixed(2)}"${elAttr}${chg}${iso}${nh}${group}/>\n`;
       }
     });
     g.bonds.forEach((b, i) => {
@@ -1347,7 +1494,7 @@
       let disp = "";
       if (b.o === 4) disp = ' Display="WedgeBegin"';
       else if (b.o === 5) disp = ' Display="WedgedHashBegin"';
-      else if (b.o === 6) disp = ' Display="Wavy"';
+      else if (b.o === 6 || b.ez) disp = ' Display="Wavy"';
       else if (b.o === 7) disp = ' Display="Bold"';
       bxml += `      <b id="${1000 + i}" B="${b.a + 1}" E="${b.b + 1}" Order="${ord}"${disp}/>\n`;
     });
@@ -1363,9 +1510,16 @@
   }
 
   // Format chemical formula label with SVG tspan subscripts (e.g. CO2Et -> CO₂Et, CF3 -> CF₃)
-  function formatChemLabelSvg(sym, flipLeft) {
-    let txt = (flipLeft && LEFT_FLIP[sym]) ? LEFT_FLIP[sym] : sym;
-    return esc(txt).replace(/([A-Za-z)\]])(\d+)/g, '$1<tspan dy="2.8" font-size="8.8">$2</tspan><tspan dy="-2.8"> </tspan>').replace(/<\/tspan> /g, "</tspan>");
+  function formatChemLabelSvg(atom, flipLeft) {
+    const sym = atom.s, group = abbreviation(atom);
+    const subscript = text => esc(text).replace(/(\d+)/g, '<tspan baseline-shift="sub" font-size="8.8">$1</tspan>');
+    const anchor = text => '<tspan data-attachment="1">' + esc(text) + '</tspan>';
+    const label = group?.label;
+    if (label) {
+      if (flipLeft) return subscript(label.left) + anchor(label.attachment);
+      return anchor(label.attachment) + subscript(label.right ?? sym.slice(label.attachment.length));
+    }
+    return !group && ELEM_Z[sym] ? anchor(sym) : subscript(sym);
   }
 
   function updateMetrics() {
@@ -1377,22 +1531,29 @@
       if (b.a < ordSum.length) ordSum[b.a] += o;
       if (b.b < ordSum.length) ordSum[b.b] += o;
     });
-    const counts = {};
+    const counts = {}, isotopeCounts = {};
     let mw = 0, exact = 0;
     g.atoms.forEach((a, i) => {
       if (a.multicenterCenter) return;
-      if (ABBR[a.s]) {
-        Object.entries(ABBR[a.s].f).forEach(([el, n]) => {
+      if (abbreviation(a)) {
+        Object.entries(abbreviation(a).f).forEach(([el, n]) => {
           counts[el] = (counts[el] || 0) + n;
           mw += (MASS[el] || 0) * n;
           exact += (EXACT[el] || MASS[el] || 0) * n;
         });
         return;
       }
-      if (MASS[a.s]) {
+      if (MASS[a.s] || a.iso) {
         counts[a.s] = (counts[a.s] || 0) + 1;
-        mw += a.iso || MASS[a.s];
-        exact += a.iso || EXACT[a.s] || MASS[a.s];
+        if (a.iso) {
+          const mass = ISOTOPE_MASSES[a.iso + a.s];
+          mw += mass; exact += mass;
+          (isotopeCounts[a.s] ||= {})[a.iso] = (isotopeCounts[a.s][a.iso] || 0) + 1;
+        } else {
+          mw += MASS[a.s];
+          exact += EXACT[a.s];
+        }
+        exact -= (a.chg || 0) * 0.00054858;
         const h = implicitH(g, i, ordSum[i]);
         if (h > 0) {
           counts.H = (counts.H || 0) + h;
@@ -1402,7 +1563,15 @@
       }
     });
     const order = ["C", "H", ...Object.keys(counts).filter((k) => k !== "C" && k !== "H").sort()];
-    const fStr = order.filter((k) => counts[k]).map((k) => k + (counts[k] > 1 ? counts[k] : "")).join("") || "—";
+    const symbolCount = (symbol, n) => n ? symbol + (n > 1 ? n : "") : "";
+    const fStr = order.filter(k => counts[k]).map(k => {
+      const labels = Object.entries(isotopeCounts[k] || {});
+      const natural = counts[k] - labels.reduce((sum, [,n]) => sum + n, 0);
+      return symbolCount(k, natural) + labels.map(([mass,n]) => {
+        const symbol = k === "H" && mass === "2" ? "D" : k === "H" && mass === "3" ? "T" : "[" + mass + k + "]";
+        return symbolCount(symbol,n);
+      }).join("");
+    }).join("") || "—";
     const cN = counts.C || 0, hN = (counts.H || 0) + (counts.D || 0) + (counts.T || 0);
     const hal = (counts.F || 0) + (counts.Cl || 0) + (counts.Br || 0) + (counts.I || 0);
     const nN = counts.N || 0;
@@ -1410,11 +1579,11 @@
     const qMode = document.getElementById("cdx-query-mode").value;
     const smi = graphToSmiles(g, qMode === "substructure");
     document.getElementById("cdx-m-formula").textContent = fStr;
-    document.getElementById("cdx-m-exact").textContent = exact.toFixed(4);
-    document.getElementById("cdx-m-mw").textContent = mw.toFixed(2);
+    document.getElementById("cdx-m-exact").textContent = Number.isFinite(exact) ? exact.toFixed(4) : "—";
+    document.getElementById("cdx-m-mw").textContent = Number.isFinite(mw) ? mw.toFixed(2) : "—";
     document.getElementById("cdx-m-dbe").textContent = String(dbe);
-    document.getElementById("cdx-m-smi").textContent = smi || "Empty canvas";
-    document.getElementById("cdx-m-smi").title = smi || "Draw a structure";
+    document.getElementById("cdx-m-smi").textContent = smi || (g.atoms.length ? stereoNotice : "Empty canvas");
+    document.getElementById("cdx-m-smi").title = smi || (g.atoms.length ? stereoNotice : "Draw a structure");
   }
 
   // Main SVG Renderer
@@ -1639,12 +1808,12 @@
         else if (b.b === i && g.atoms[b.a]) dirX += g.atoms[b.a].x - a.x;
       });
       const hc = implicitH(g, i, ordSum[i]);
-      const showH = hc > 0 && (["N","O","S","P","F","Cl","Br","I"].includes(a.s) || deg[i] === 0);
-      const hPart = showH ? "H" + (hc > 1 ? `<tspan dy="2.8" font-size="8.8">${hc}</tspan><tspan dy="-2.8"></tspan>` : "") : "";
+      const showH = hc > 0 && (["N","O","S","P","F","Cl","Br","I"].includes(a.s) || a.iso || deg[i] === 0);
+      const hPart = showH ? "H" + (hc > 1 ? `<tspan baseline-shift="sub" font-size="8.8">${hc}</tspan>` : "") : "";
       const flipLeft = dirX > 7;
-      const coreSvg = formatChemLabelSvg(a.s, flipLeft);
-      const isoSup = a.iso ? `<tspan dy="-4.5" font-size="8.5">${a.iso}</tspan><tspan dy="4.5"></tspan>` : "";
-      const chgSup = a.chg ? `<tspan dy="-4.5" font-size="8.8">${Math.abs(a.chg) > 1 ? Math.abs(a.chg) : ""}${a.chg > 0 ? "+" : "−"}</tspan><tspan dy="4.5"></tspan>` : "";
+      const coreSvg = formatChemLabelSvg(a, flipLeft);
+      const isoSup = a.iso ? `<tspan baseline-shift="super" font-size="8.5">${a.iso}</tspan>` : "";
+      const chgSup = a.chg ? `<tspan baseline-shift="super" font-size="8.8">${Math.abs(a.chg) > 1 ? Math.abs(a.chg) : ""}${a.chg > 0 ? "+" : "−"}</tspan>` : "";
       const labelHtml = (showH && flipLeft) ? (hPart + isoSup + coreSvg + chgSup) : (isoSup + coreSvg + hPart + chgSup);
 
       h += `<circle cx="${a.x}" cy="${a.y}" r="7.5" fill="#ffffff"/>`;
@@ -1652,7 +1821,16 @@
       if (VALENCE[a.s] && ordSum[i] > (VALENCE[a.s] + (a.s === "N" && a.chg === 1 ? 1 : 0)) && !["S","P"].includes(a.s)) {
         h += `<circle cx="${a.x}" cy="${a.y}" r="10.5" fill="none" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="2 2"/>`;
       }
-      h += `<text x="${a.x}" y="${a.y + 4.2}" text-anchor="middle" font-size="12.2" font-weight="600" fill="${col}">${labelHtml}</text>`;
+      const group = abbreviation(a), fixedName = group && !group.label;
+      h += `<text${fixedName ? ' data-nickname="1"' : ''} x="${a.x}" y="${a.y + 4.2}" text-anchor="middle" font-size="12.2" font-weight="600" fill="${col}">${labelHtml}</text>`;
+      if (group?.label?.carbonyl) {
+        // The visible double bond ends on the amide carbon, with the NH2 text on its free side.
+        const upper = neighbors(g,i).reduce((sum,n) => sum + g.atoms[n.to].y - a.y, 0) >= 0;
+        const dy = upper ? -1 : 1, oy = a.y + dy * 24;
+        h += `<g data-carbonyl="1" stroke="${col}" stroke-width="1.5">`;
+        for (const dx of [-1.7,1.7]) h += `<line x1="${a.x+dx}" y1="${a.y+dy*7}" x2="${a.x+dx}" y2="${oy-dy*7}"/>`;
+        h += `<text x="${a.x}" y="${oy+4}" text-anchor="middle" fill="${col}" stroke="none" font-size="11.8" font-weight="600">O</text></g>`;
+      }
       if (a.rad) {
         h += `<circle cx="${a.x + 7.5}" cy="${a.y - 5.5}" r="1.9" fill="${col}"/>`;
         if (a.rad === 2) h += `<circle cx="${a.x + 7.5}" cy="${a.y - 1}" r="1.9" fill="${col}"/>`;
@@ -1706,6 +1884,21 @@
     }
 
     svg.innerHTML = h;
+    // Place the bonded element at its node. Measure all runs before moving the labels.
+    const labels = Array.from(svg.querySelectorAll("tspan[data-attachment]"), run => {
+      const label = run.parentNode, x = Number(label.getAttribute("x"));
+      const bounds = run.getBBox();
+      return [label, 2*x - (bounds.x + bounds.width/2)];
+    });
+    for (const [label, x] of labels) label.setAttribute("x", x);
+    // A fixed nickname labels the whole group. Clip the incoming bond at the word's edge.
+    for (const label of svg.querySelectorAll("text[data-nickname]")) {
+      const bounds = label.getBBox(), mask = document.createElementNS(svg.namespaceURI, "rect");
+      mask.setAttribute("x", bounds.x - 1); mask.setAttribute("y", bounds.y);
+      mask.setAttribute("width", bounds.width + 2); mask.setAttribute("height", bounds.height);
+      mask.setAttribute("fill", "#ffffff");
+      label.parentNode.insertBefore(mask, label.previousElementSibling);
+    }
     updateMetrics();
   }
 
@@ -1722,7 +1915,8 @@
     render();
   }
 
-  function setActiveElem(el, iso = 0, qlock = null) {
+  function setActiveElem(el, iso = 0, qlock = null, stamp = false) {
+    state.stamp = stamp && !!ELEM_Z[el];
     state.elem = el; state.iso = iso; state.qLock = qlock;
     document.querySelectorAll(".cdx-right .cdx-elbtn").forEach((b) => b.classList.toggle("is-active", b.dataset.elem === el && !iso));
     if (state.slot === "select" || state.slot === "erase") selectTool("bond", state.activeSub.bond);
@@ -2031,6 +2225,7 @@
     if (src < 0) {
       src = g.atoms.length;
       const na = {s: state.elem, x: +p.x.toFixed(2), y: +p.y.toFixed(2)};
+      if (state.stamp && na.s === state.elem) na.abbreviation = true;
       if (state.iso) na.iso = state.iso;
       if (state.qLock) na.qlock = state.qLock;
       g.atoms.push(na);
@@ -2172,8 +2367,9 @@
       }
     } else if (d.kind === "bond") {
       // Click on existing atom without dragging -> relabel if non-C element selected, else sprout!
-      if (!d.moved && !d.createdSrc && (state.elem !== "C" || state.iso || state.qLock) && g.atoms[d.src].s !== state.elem) {
+      if (!d.moved && !d.createdSrc && (state.elem !== "C" || state.iso || state.qLock) && (g.atoms[d.src].s !== state.elem || !!g.atoms[d.src].abbreviation !== !!state.stamp)) {
         g.atoms[d.src].s = state.elem;
+        if (state.stamp) g.atoms[d.src].abbreviation = true; else delete g.atoms[d.src].abbreviation;
         if (state.iso) g.atoms[d.src].iso = state.iso; else delete g.atoms[d.src].iso;
         if (state.qLock) g.atoms[d.src].qlock = state.qLock; else delete g.atoms[d.src].qlock;
       } else {
@@ -2181,6 +2377,7 @@
         if (dst < 0) {
           dst = g.atoms.length;
           const na = {s: d.createdSrc ? "C" : state.elem, x: d.x2, y: d.y2};
+          if (!d.createdSrc && state.stamp) na.abbreviation = true;
           if (!d.createdSrc && state.iso) na.iso = state.iso;
           if (!d.createdSrc && state.qLock) na.qlock = state.qLock;
           g.atoms.push(na);
@@ -2284,18 +2481,46 @@
   });
   document.getElementById("cdx-act-expand").addEventListener("click", () => expandAbbreviations(state.graph));
 
-  function transformTargetAtoms(fn) {
-    const g = state.graph;
+  function transformTargetAtoms(fn, mirror = false) {
+    const g = clone(state.graph);
     const idxs = state.selAtoms.size > 0 ? [...state.selAtoms] : g.atoms.map((_, i) => i);
     if (!idxs.length) return;
-    pushUndo();
+    if (mirror) {
+      const chosen = new Set(idxs);
+      const boundary = g.bonds.filter(b => chosen.has(b.a) !== chosen.has(b.b));
+      if (boundary.length) {
+        const queue = boundary.map(b => b.a), partial = new Set(queue);
+        for (const atom of queue) for (const {to} of neighbors(g, atom)) {
+          if (!partial.has(to)) { partial.add(to); queue.push(to); }
+        }
+        if (g.bonds.some(b => partial.has(b.a) && (b.o === 2 || b.o === 4 || b.o === 5))) {
+          setToast("Select the whole bonded structure to flip it while preserving stereochemistry."); return;
+        }
+      }
+      for (const b of g.bonds) {
+        if (chosen.has(b.a) && chosen.has(b.b) && (b.o === 4 || b.o === 5)) b.o = 9-b.o;
+      }
+      if (g.sourceCdxml) {
+        const reflected = new Set(g.reflectedSourceIds || []);
+        for (const i of idxs) {
+          const id = g.atoms[i].sourceId;
+          if (reflected.has(id)) reflected.delete(id); else if (id) reflected.add(id);
+        }
+        g.reflectedSourceIds = [...reflected];
+      }
+    }
     const cx = idxs.reduce((s, i) => s + g.atoms[i].x, 0) / idxs.length;
     const cy = idxs.reduce((s, i) => s + g.atoms[i].y, 0) / idxs.length;
     idxs.forEach((i) => fn(g.atoms[i], cx, cy));
+    if (mirror && g.sourceCdxml) {
+      try { exportStudioSource(g); } catch (error) { setToast(error.message); return; }
+    }
+    pushUndo();
+    state.graph = g;
     render(); syncHostState();
   }
-  document.getElementById("cdx-act-fliph").addEventListener("click", () => transformTargetAtoms((a, cx) => { a.x = +(2 * cx - a.x).toFixed(2); }));
-  document.getElementById("cdx-act-flipv").addEventListener("click", () => transformTargetAtoms((a, _cx, cy) => { a.y = +(2 * cy - a.y).toFixed(2); }));
+  document.getElementById("cdx-act-fliph").addEventListener("click", () => transformTargetAtoms((a, cx) => { a.x = +(2 * cx - a.x).toFixed(2); }, true));
+  document.getElementById("cdx-act-flipv").addEventListener("click", () => transformTargetAtoms((a, _cx, cy) => { a.y = +(2 * cy - a.y).toFixed(2); }, true));
   document.getElementById("cdx-act-rot").addEventListener("click", () => transformTargetAtoms((a, cx, cy) => {
     const rx = a.x - cx, ry = a.y - cy, cs = Math.cos(Math.PI / 6), sn = Math.sin(Math.PI / 6);
     a.x = +(cx + rx * cs - ry * sn).toFixed(2); a.y = +(cy + rx * sn + ry * cs).toFixed(2);
@@ -2334,8 +2559,8 @@
       <div class="cdx-pt-grid">${cells}</div>
       <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">
         <span style="font-size:11px;font-weight:600;color:var(--cdx-muted)">Isotopes:</span>
-        <button type="button" class="cdx-ibtn" data-iso="D:0" style="border:1px solid var(--cdx-border)">D (²H)</button>
-        <button type="button" class="cdx-ibtn" data-iso="T:0" style="border:1px solid var(--cdx-border)">T (³H)</button>
+        <button type="button" class="cdx-ibtn" data-iso="H:2" style="border:1px solid var(--cdx-border)">D (²H)</button>
+        <button type="button" class="cdx-ibtn" data-iso="H:3" style="border:1px solid var(--cdx-border)">T (³H)</button>
         <button type="button" class="cdx-ibtn" data-iso="C:13" style="border:1px solid var(--cdx-border)">¹³C</button>
         <button type="button" class="cdx-ibtn" data-iso="N:15" style="border:1px solid var(--cdx-border)">¹⁵N</button>
         <button type="button" class="cdx-ibtn" data-iso="O:18" style="border:1px solid var(--cdx-border)">¹⁸O</button>
@@ -2411,7 +2636,7 @@
         ${tmplEntries.map(([k, v]) => `<button type="button" class="cdx-ibtn" data-load="${k}" style="justify-content:space-between;border:1px solid var(--cdx-border);padding:4px 8px"><span>${esc(v.name || k)}</span><small style="opacity:0.65">${(v.atoms || []).length}a</small></button>`).join("")}
       </div>`);
     modalEl.querySelectorAll("[data-fg]").forEach((b) => b.addEventListener("click", () => {
-      setActiveElem(b.dataset.fg, 0, null); backdropEl.hidden = true;
+      setActiveElem(b.dataset.fg, 0, null, true); backdropEl.hidden = true;
     }));
     modalEl.querySelectorAll("[data-load]").forEach((b) => b.addEventListener("click", () => {
       const item = CATALOG[b.dataset.load];
@@ -2423,7 +2648,7 @@
   // Import Modal (SMILES / Molfile V2000 / CDXML)
   document.getElementById("cdx-act-import").addEventListener("click", () => {
     openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <strong>Import Structure (SMILES / Reaction SMILES / MDL Molfile V2000)</strong>
+        <strong>Import Structure (CDXML / SMILES / Reaction SMILES / MDL Molfile V2000)</strong>
         <button type="button" class="cdx-ibtn" data-close="1">✕</button>
       </div>
       <textarea id="cdx-imp-txt" class="cdx-code" placeholder="Paste SMILES (e.g. CC(=O)Oc1ccccc1C(=O)O or Brc1ccccc1>>c1ccc(-c2ccccc2)cc1) or MDL Molfile V2000 block..."></textarea>
@@ -2431,11 +2656,15 @@
         <button type="button" class="cdx-cta" id="cdx-imp-go">Load onto Canvas</button>
       </div>`);
     modalEl.querySelector("#cdx-imp-go").addEventListener("click", () => {
-      const txt = modalEl.querySelector("#cdx-imp-txt").value.trim();
+      const txt = modalEl.querySelector("#cdx-imp-txt").value;
       if (!txt) return;
-      const parsed = txt.includes("V2000") ? parseMolfileV2000(txt) : parseSmilesClient(txt);
-      if (parsed && parsed.atoms.length) {
-        pushUndo(); state.graph = parsed; fitZoom(); render(); syncHostState();
+      let parsed;
+      try {
+        parsed = txt.trimStart().startsWith("<") ? normalizeGraph(parseStudioCdxml(txt).graph)
+          : (txt.includes("V2000") ? parseMolfileV2000(txt) : parseSmilesClient(txt));
+      } catch (error) { setToast(error.message); return; }
+      if (parsed && (parsed.sourceCdxml || parsed.atoms.length)) {
+        pushUndo(); state.graph = parsed; state.selAtoms.clear(); fitZoom(); render(); syncHostState();
         backdropEl.hidden = true; setToast("Loaded structure onto canvas");
       } else setToast("Could not parse input");
     });
@@ -2445,6 +2674,9 @@
   function showExportModal(fmt = "mol") {
     const g = state.graph;
     const getBody = (f) => f === "smiles" ? graphToSmiles(g, false) : (f === "smarts" ? graphToSmiles(g, true) : (f === "cdxml" ? toCdxml(g) : (f === "svg" ? svg.outerHTML : toMolfileV2000(g))));
+    let exportText;
+    try { exportText = getBody(fmt); } catch (error) { setToast(error.message); return; }
+    const stereoBlocked = (fmt === "smiles" || fmt === "smarts") && g.atoms.length && !exportText;
     openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
         <div style="display:flex;gap:4px">
           <button type="button" class="cdx-ibtn ${fmt==="smiles"?"is-active":""}" data-ef="smiles">SMILES</button>
@@ -2455,25 +2687,33 @@
         </div>
         <button type="button" class="cdx-ibtn" data-close="1">✕</button>
       </div>
-      <textarea id="cdx-exp-txt" class="cdx-code" readonly>${esc(getBody(fmt))}</textarea>
+      <textarea id="cdx-exp-txt" class="cdx-code" readonly>${esc(exportText)}</textarea>
+      ${stereoBlocked ? '<p role="status">' + esc(stereoNotice) + '</p>' : ''}
       <div style="margin-top:8px;display:flex;justify-content:flex-end;gap:6px">
-        <button type="button" class="cdx-cta" id="cdx-exp-copy">Copy to Clipboard</button>
+        <button type="button" class="cdx-cta" id="cdx-exp-copy" ${stereoBlocked ? "disabled" : ""}>Copy to Clipboard</button>
       </div>`);
     modalEl.querySelectorAll("[data-ef]").forEach((b) => b.addEventListener("click", () => showExportModal(b.dataset.ef)));
-    modalEl.querySelector("#cdx-exp-copy").addEventListener("click", () => {
-      const val = modalEl.querySelector("#cdx-exp-txt").value;
-      if (navigator.clipboard) navigator.clipboard.writeText(val).catch(() => {});
-      setToast("Copied to clipboard");
+    modalEl.querySelector("#cdx-exp-copy").addEventListener("click", async () => {
+      const field = modalEl.querySelector("#cdx-exp-txt");
+      try {
+        await navigator.clipboard.writeText(field.value);
+        setToast("Copied to clipboard");
+      } catch {
+        field.focus(); field.select(); setToast("Text selected. Press Ctrl+C or Command+C to copy.");
+      }
     });
   }
-  document.getElementById("cdx-act-export").addEventListener("click", () => showExportModal("mol"));
+  document.getElementById("cdx-act-export").addEventListener("click", () => showExportModal(state.graph.sourceCdxml ? "cdxml" : "mol"));
 
   function downloadBlob(text, mime, filename) {
     const url = URL.createObjectURL(new Blob([text], {type: mime}));
     const a = document.createElement("a"); a.href = url; a.download = filename; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
-  document.getElementById("cdx-btn-cdxml").addEventListener("click", () => downloadBlob(toCdxml(state.graph), "chemical/x-cdxml", "structure.cdxml"));
+  document.getElementById("cdx-btn-cdxml").addEventListener("click", () => {
+    try { downloadBlob(toCdxml(state.graph), "chemical/x-cdxml", "structure.cdxml"); }
+    catch (error) { setToast(error.message); }
+  });
   document.getElementById("cdx-btn-mol").addEventListener("click", () => downloadBlob(toMolfileV2000(state.graph), "chemical/x-mdl-molfile", "structure.mol"));
 
   // Keyboard Shortcuts (ChemDraw / Reaxys / SciFinder standard)
@@ -2512,20 +2752,29 @@
   // Host bridges: MCP Apps (mcpHost), Apps SDK style globals (hostBridge), live sync server, clipboard
   __MCP_APP_BRIDGE_JS__
   function notifyResize() { mcpHost.reportSize(); }
+  root.exportStudioFormats = () => ({
+    cdxml: toCdxml(state.graph),
+    sourceCdxml: state.graph.sourceCdxml || null,
+    molfile: state.graph.sourceCdxml ? "" : toMolfileV2000(state.graph),
+    smiles: state.graph.sourceCdxml ? "" : graphToSmiles(state.graph, false),
+    smarts: state.graph.sourceCdxml ? "" : graphToSmiles(state.graph, true)
+  });
   function sendToAgent(prompt, title) {
-    if (hostBridge && typeof hostBridge.sendFollowUpMessage === "function") {
+    const bridge = getHostBridge();
+    if (bridge && typeof bridge.sendFollowUpMessage === "function") {
       syncHostState();
-      return Promise.resolve(hostBridge.sendFollowUpMessage({prompt, title}));
+      return Promise.resolve(bridge.sendFollowUpMessage({prompt, title}));
     }
     return mcpHost.sendMessage(prompt);
   }
   function syncHostState() {
     const qMode = document.getElementById("cdx-query-mode").value;
     const smi = graphToSmiles(state.graph, qMode === "substructure");
-    if (hostBridge && typeof hostBridge.setWidgetState === "function") {
+    const bridge = getHostBridge();
+    if (bridge && typeof bridge.setWidgetState === "function") {
       try {
-        hostBridge.setWidgetState({
-          modelContent: {smiles: smi, queryMode: qMode, style: state.style, formula: document.getElementById("cdx-m-formula").textContent},
+        bridge.setWidgetState({
+          modelContent: {smiles: state.graph.sourceCdxml ? null : smi, queryMode: qMode, style: state.style, formula: document.getElementById("cdx-m-formula").textContent},
           privateContent: {graph: state.graph}
         }).catch(() => {});
       } catch (_e) {}
@@ -2546,6 +2795,14 @@
   });
 
   document.getElementById("cdx-btn-3d").addEventListener("click", () => {
+    if (state.graph.sourceCdxml) {
+      const formats = root.exportStudioFormats;
+      try {
+        sendToAgent("Open the following edited CDXML in the 3D viewer:\n" + formats().cdxml, "Open in 3D Mol*")
+          .catch(() => setToast("Download the edited CDXML and open that file in the 3D viewer."));
+      } catch (error) { setToast(error.message); }
+      return;
+    }
     const smi = graphToSmiles(state.graph, false);
     if (!smi) { setToast("Draw a molecule first"); return; }
     sendToAgent(`Show 3D conformer in Mol* for SMILES: ${smi}`, "Open in 3D Mol*")
@@ -2555,19 +2812,22 @@
 
   document.getElementById("cdx-btn-send").addEventListener("click", async () => {
     const qMode = document.getElementById("cdx-query-mode").value;
-    const smi = graphToSmiles(state.graph, false);
-    const smarts = graphToSmiles(state.graph, true);
-    const cdxml = toCdxml(state.graph);
-    const mol = toMolfileV2000(state.graph);
-    const prompt = `Edited 2D structure (${qMode} mode, style=${state.style}): SMILES=${smi || "(custom)"} | SMARTS=${smarts || "(none)"} | Formula=${document.getElementById("cdx-m-formula").textContent}. Render editable ACS 1996 CDXML / run requested analysis.`;
-
+    let formats;
+    try { formats = root.exportStudioFormats(); } catch (error) { setToast(error.message); return; }
+    let prompt = state.graph.sourceCdxml
+      ? "Use the edited CDXML document for the requested analysis."
+      : `Edited 2D structure (${qMode} mode, style=${state.style}): SMILES=${formats.smiles || "(custom)"} | SMARTS=${formats.smarts || "(none)"} | Formula=${document.getElementById("cdx-m-formula").textContent}. Render editable ACS 1996 CDXML / run requested analysis.`;
     if (window.__CDX_LIVE_SYNC_URL__) {
       try {
-        await fetch(window.__CDX_LIVE_SYNC_URL__, {
+        const response = await fetch(window.__CDX_LIVE_SYNC_URL__, {
           method: "POST", headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({smiles: smi, smarts, query_mode: qMode, style: state.style, cdxml, molfile: mol, graph: state.graph})
+          body: JSON.stringify({cdxml:formats.cdxml, smiles:formats.smiles, style:state.style, graph:state.graph})
         });
-      } catch (_e) {}
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        prompt += " Saved CDXML: " + (await response.json()).cdxml_path;
+      } catch (error) { setToast("Could not save edited CDXML: " + error.message); return; }
+    } else if (state.graph.sourceCdxml) {
+      prompt += "\n" + formats.cdxml;
     }
     try {
       await sendToAgent(prompt, "Transfer Structure to Agent");

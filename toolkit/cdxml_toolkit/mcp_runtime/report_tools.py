@@ -19,7 +19,7 @@ from rdkit import Chem, rdBase
 from rdkit.Chem import Descriptors, Lipinski, QED, rdMolDescriptors
 from rdkit.Chem import Crippen
 
-from ..chemistry_semantics import read_fragments
+from ..chemistry_semantics import has_generic_atoms, has_relative_stereo, read_fragments
 from ..reaction_calculator.engine import compute as compute_stoichiometry
 from ..runtime_support import artifact_safety
 from .chemistry_compare import _bridge_factory
@@ -119,11 +119,11 @@ def _members(path):
             return [(ident, mol, None) for ident, mol in read_fragments(path)]
         except ET.ParseError as exc:
             raise ValueError(f'Not a readable CDXML file: {path}') from exc
-    if suffix == '.sdf':
+    if suffix in ('.sd', '.sdf'):
         out = []
         for index, mol in enumerate(Chem.SDMolSupplier(str(path), removeHs=False)):
-            if mol is None:
-                raise ValueError(f'Unreadable SDF record {index + 1} in {path.name}')
+            if mol is None or not mol.GetNumAtoms():
+                raise ValueError(f'Unreadable or empty SDF record {index + 1} in {path.name}')
             out.append((str(index + 1), mol, mol.GetProp('_Name') if mol.HasProp('_Name') and mol.GetProp('_Name') else None))
         return out
     if suffix == '.mol':
@@ -134,13 +134,13 @@ def _members(path):
     if suffix in ('.smi', '.smiles', '.txt'):
         out = []
         for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
-            parts = line.split(None, 1)
-            if not parts or parts[0].startswith('#'):
+            line = line.strip()
+            if not line or line.startswith('#'):
                 continue
-            mol = Chem.MolFromSmiles(parts[0])
+            mol = Chem.MolFromSmiles(line)
             if mol is None:
                 raise ValueError(f'Invalid SMILES on line {number} of {path.name}')
-            out.append((str(number), mol, parts[1].strip() if len(parts) > 1 else None))
+            out.append((str(number), mol, mol.GetProp('_Name') if mol.HasProp('_Name') else None))
         return out
     if suffix == '.cdx':
         raise ValueError('Binary CDX is not read directly; convert it with convert_cdx_cdxml first')
@@ -182,6 +182,8 @@ def _markdown(rows, columns, headings=None):
 
 def _inchi(mol):
     """(InChI, InChIKey), or (None, None) when the structure has none (generic atoms)."""
+    if has_generic_atoms(mol) or has_relative_stereo(mol):
+        return None, None
     with rdBase.BlockLogs():
         inchi = Chem.MolToInchi(mol) or None
     return inchi, (Chem.InchiToInchiKey(inchi) if inchi else None)
@@ -219,11 +221,9 @@ def _adducts(mol, exact):
     charge = Chem.GetFormalCharge(mol)
     if charge:
         z = abs(charge)
-        from ..characterization import atoms_mass
+        from ..characterization import atoms_mass, intact_adduct
         mz = (atoms_mass(mol) - charge * ELECTRON) / z
-        sign = '+' if charge > 0 else '-'
-        name = f'[M]{sign}' if z == 1 else f'[M]{z}{sign}'
-        return [{'name': name, 'mz': round(mz, 5), 'mode': 'positive' if charge > 0 else 'negative'}]
+        return [{'name': intact_adduct(charge), 'mz': round(mz, 5), 'mode': 'positive' if charge > 0 else 'negative'}]
     return [{'name': name, 'mz': round((exact + delta) / abs(z), 5), 'mode': mode}
             for name, z, delta, mode in ADDUCTS]
 
@@ -305,6 +305,9 @@ def molecule_report(molecules: list[dict], output_path: str | None = None) -> di
     for item in _expand(molecules, limit=MAX_STRUCTURES):
         _check_grounded(item['mol'], item['label'])
         row = {'label': item['label'], 'source': item['source'], **_properties(item['mol'])}
+        if has_relative_stereo(item['mol']):
+            warnings.append(f"{row['label']}: Standard InChI and InChIKey omitted; use CXSMILES "
+                            "to retain enhanced AND/OR stereo.")
         if row['components'] > 1:
             warnings.append(f"{row['label']}: {row['components']} components; values describe the whole record, "
                             'not the largest fragment.')
@@ -640,16 +643,22 @@ EXPORT_COLUMNS = ['label', 'fragment_id', 'smiles', 'inchi', 'inchikey', 'formul
 
 def _sdf(rows, mols):
     buffer = io.StringIO()
-    for row, mol in zip(rows, mols):
-        clean = Chem.Mol(mol)
-        clean.SetProp('_Name', row['label'] or '')
-        for key in ('smiles', 'inchikey', 'formula'):
-            if row.get(key):
-                clean.SetProp({'smiles': 'SMILES', 'inchikey': 'InChIKey', 'formula': 'Formula'}[key], row[key])
-        if row.get('inchi'):
-            clean.SetProp('InChI', row['inchi'])
-        buffer.write(Chem.MolToMolBlock(clean) + '\n'.join(f'> <{n}>\n{clean.GetProp(n)}\n' for n in
-                                                          ('SMILES', 'InChIKey', 'Formula', 'InChI') if clean.HasProp(n)) + '\n$$$$\n')
+    with Chem.SDWriter(buffer) as writer:
+        for row, mol in zip(rows, mols):
+            record = Chem.Mol(mol)
+            if has_relative_stereo(mol) or has_generic_atoms(mol):
+                # These standard identifiers may belong to the drawn representative only.
+                for tag in ('InChI', 'InChIKey', 'SMILES'):
+                    record.ClearProp(tag)
+                if has_generic_atoms(mol):
+                    record.ClearProp('Formula')
+            if row['label']:
+                record.SetProp('_Name', row['label'])
+            for key, tag in (('smiles', 'SMILES'), ('inchikey', 'InChIKey'),
+                             ('formula', 'Formula'), ('inchi', 'InChI')):
+                if row.get(key) and not record.HasProp(tag):
+                    record.SetProp(tag, row[key])
+            writer.write(record)
     return buffer.getvalue()
 
 
@@ -657,13 +666,15 @@ def export_structures(source: str | list, options: dict | None = None,
                       output_path: str | None = None) -> dict:
     """Export every structure in a file or list as SMILES, InChI, InChIKey, formula and mass.
 
-    source is a path to a CDXML, MOL, SDF or SMILES (.smi) file, or a list of structure records
+    source is a path to a CDXML, MOL, SDF (.sdf/.sd) or SMILES (.smi/.smiles) file, or a list of structure records
     (smiles, molblock or file; optional label). A CDXML file contributes each top-level fragment
     in document order with its CDXML fragment id; SDF titles and SMILES-file names become
     labels. Binary CDX needs convert_cdx_cdxml first, and Office files need
     extract_cdxml_from_office. Structures with generic atoms (R groups) are listed with their
-    SMILES but without InChI, and the result says so. option include_molblock adds a MOL block per
-    structure. output_path ends in .csv, .json, .smi, .sdf or .md and is never overwritten.
+    query SMILES; their exact mass, formula and InChI are omitted. Enhanced AND/OR stereo
+    is exported in CXSMILES and V3000 SDF, with standard InChI and InChIKey omitted. option include_molblock adds a MOL block per
+    structure. Output formats are .csv, .json, .smi, .sdf/.sd and .md. SDF output preserves public
+    SD properties and explicit H coordinates. Existing source properties take precedence.
     At most 2000 structures. Identity comes from the structure as stored; nothing is recognised or edited.
     """
     options = options or {}
@@ -687,11 +698,17 @@ def export_structures(source: str | list, options: dict | None = None,
                'inchikey': inchikey,
                'formula': rdMolDescriptors.CalcMolFormula(mol), 'mw': round(Descriptors.MolWt(mol), 3),
                'exact_mass': round(Descriptors.ExactMolWt(mol), 5)}
-        if inchi is None:
-            warnings.append(f'Structure {index}: no InChI could be generated (generic atoms or unsupported valence).')
+        if has_generic_atoms(mol):
+            row.update(formula=None, mw=None, exact_mass=None)
+            warnings.append(f'Structure {index}: unresolved generic atoms; formula, mass and InChI are undefined.')
+        elif has_relative_stereo(mol):
+            warnings.append(f'Structure {index}: Standard InChI and InChIKey omitted; use CXSMILES '
+                            'to retain enhanced AND/OR stereo.')
+        elif inchi is None:
+            warnings.append(f'Structure {index}: no InChI could be generated (unsupported valence).')
         if options.get('include_molblock'):
-            row['molblock'] = Chem.MolToMolBlock(mol)
-        mols.append(mol)
+            row['molblock'] = Chem.MolToMolBlock(item['mol'])
+        mols.append(item['mol'])
         rows.append(row)
     result = {'ok': True, 'operation': 'export_structures', 'count': len(rows), 'structures': rows,
               'warnings': warnings}
@@ -700,6 +717,7 @@ def export_structures(source: str | list, options: dict | None = None,
             '.csv': lambda: _csv(rows, EXPORT_COLUMNS),
             '.json': lambda: json.dumps({'structures': rows}, ensure_ascii=False, indent=2),
             '.smi': lambda: ''.join(f"{r['smiles']} {r['label'] or r['index']}\n" for r in rows),
+            '.sd': lambda: _sdf(rows, mols),
             '.sdf': lambda: _sdf(rows, mols),
             '.md': lambda: _markdown(rows, EXPORT_COLUMNS),
         })
@@ -779,7 +797,7 @@ def structure_to_name(molecules: list[dict], options: dict | None = None,
             mol = Chem.RemoveHs(item['mol'])
             row = {'label': item['label'], 'source': item['source'], 'smiles': _smiles(mol),
                    'formula': rdMolDescriptors.CalcMolFormula(mol), 'name': None}
-            if mol.GetStereoGroups():
+            if has_relative_stereo(mol):
                 warnings.append(f"{row['label']}: carries an enhanced stereo group (and/or); the name cannot "
                                 'express it and describes the drawn absolute configuration only.')
             plain = Chem.Mol(mol)
@@ -1033,7 +1051,9 @@ def hrms_line(molecules: list[dict], options: dict | None = None, output_path: s
     decimals (default 4), electron_mass. Supported adducts: [M+H]+, [M+Na]+, [M+K]+, [M+NH4]+,
     [M+Li]+, [M+2H]2+, [M+H-H2O]+, [M-H]-, [M-2H]2-, [M+Cl]-, [M+Br]-, [M+HCOO]-,
     [M+CH3COO]- and the EI molecular ion M+. . Output ends in .txt, .md, .csv or .json and is
-    never overwritten. At most 256 structures. The values are calculated, never measured.
+    never overwritten. At most 256 structures. input_formula describes the entire record and
+    formula describes the parent used for HRMS. For salts, supply a single analyte structure
+    if the carbon-containing component is ambiguous. The values are calculated, never measured.
     """
     from ..characterization import default_adduct, hrms_entry
     options = dict(options or {})
@@ -1062,15 +1082,18 @@ def hrms_line(molecules: list[dict], options: dict | None = None, output_path: s
                 warnings.append(f"{label}: {entry['adduct']} found {entry['found_mz']} is {entry['error_ppm']:+.1f} ppm "
                                 'from the calculated value; check the adduct, the formula and the instrument calibration.')
             entries.append(entry)
+        input_formula = rdMolDescriptors.CalcMolFormula(mol, separateIsotopes=True)
+        formula = entries[0]['molecular_formula']
         if len(Chem.GetMolFrags(mol)) > 1:
-            warnings.append(f'{label}: more than one component; the formula describes the whole record.')
-        results.append({'label': label, 'source': item['source'], 'formula': entries[0]['molecular_formula'],
+            warnings.append(f'{label}: the complete record is {input_formula}. HRMS uses one '
+                            f'carbon-containing component (parent formula {formula}).')
+        results.append({'label': label, 'source': item['source'], 'formula': formula, 'input_formula': input_formula,
                         'entries': entries})
-    rows = [{'label': r['label'], 'formula': r['formula'], **{k: e[k] for k in
+    rows = [{'label': r['label'], 'formula': r['formula'], 'input_formula': r['input_formula'], **{k: e[k] for k in
              ('adduct', 'ion_formula', 'calcd_mz', 'found_mz', 'error_ppm', 'line')}}
             for r in results for e in r['entries']]
     text = ''.join(f"{row['label']}: {row['line']}" + chr(10) for row in rows)
-    columns = ['label', 'formula', 'adduct', 'ion_formula', 'calcd_mz', 'found_mz', 'error_ppm', 'line']
+    columns = ['label', 'formula', 'adduct', 'ion_formula', 'calcd_mz', 'found_mz', 'error_ppm', 'line', 'input_formula']
     result = {'ok': True, 'operation': 'hrms_line', 'count': len(results), 'results': results,
               'text': text, 'warnings': warnings}
     if output_path:
@@ -1660,7 +1683,10 @@ def characterization_text(compounds: list[dict], options: dict | None = None, ou
         if not parts:
             raise ValueError(f'{label}: give at least one of appearance, rf, mp, optical_rotation, ir, nmr or HRMS data')
         if len(Chem.GetMolFrags(mol)) > 1:
-            warnings.append(f'{label}: more than one component; the formula and the NMR checks describe the whole record.')
+            warnings.append(f'{label}: more than one component; the NMR checks describe the whole record.')
+            if found_line:
+                warnings.append(f"{label}: HRMS uses one carbon-containing component "
+                                f"(parent formula {found_line['molecular_formula']}).")
         results.append({'label': label, 'source': item['source'], 'paragraph': '; '.join(parts) + '.',
                         'checks': described['checks'], 'hrms': found_line})
     text = ''.join(f"{r['label']}: {r['paragraph']}\n" for r in results)

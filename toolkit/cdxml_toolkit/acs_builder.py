@@ -19,13 +19,22 @@ from collections.abc import Mapping
 import json
 import math
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
 
 from rdkit import Chem
 from rdkit.Chem import rdDepictor, AllChem
 
+from .cdxml_utils import atom_label_runs, literal_label_display
+from .chemistry_semantics import _elemental_metal, validate_fragment
+
 BL = 14.4
+_ENHANCED_STEREO_NAMES = {
+    Chem.StereoGroupType.STEREO_AND: 'And',
+    Chem.StereoGroupType.STEREO_OR: 'Or',
+    Chem.StereoGroupType.STEREO_ABSOLUTE: 'Absolute',
+}
 SYM_WIDE = {'Si', 'Cl', 'Br', 'Mg', 'Na', 'Li'}
 ELEM = {
     'H': 1, 'Li': 3, 'B': 5, 'C': 6, 'N': 7, 'O': 8, 'F': 9, 'Na': 11, 'Mg': 12,
@@ -247,7 +256,26 @@ class Fig:
             if m is None:
                 raise ValueError(f'Invalid SMILES: {smiles!r}')
         else:
-            m = smiles
+            m = Chem.Mol(smiles)
+        source = Chem.Mol(m)
+        unknown_double_bonds = {
+            stereo.centeredOn for stereo in Chem.FindPotentialStereo(source)
+            if stereo.type == Chem.StereoType.Bond_Double and stereo.specified != Chem.StereoSpecified.Specified
+        }
+        enhanced = {}
+        for number, group in enumerate(source.GetStereoGroups(), 1):
+            group_type = _ENHANCED_STEREO_NAMES[group.GetGroupType()]
+            for atom in group.GetAtoms():
+                enhanced[atom.GetIdx()] = (group_type, number)
+        radical_counts = {
+            atom.GetIdx(): atom.GetNumRadicalElectrons() for atom in source.GetAtoms()
+            if atom.GetNumRadicalElectrons() and not _elemental_metal(atom)
+        }
+        manual_radicals = set(radicals) - radical_counts.keys()
+        for atom_idx in manual_radicals:
+            radical_counts[atom_idx] = 1
+        if any(count > 2 for count in radical_counts.values()):
+            raise ValueError('ACS CDXML supports at most two radical electrons per atom')
         try:
             Chem.Kekulize(m, clearAromaticFlags=True)
         except Exception:
@@ -270,15 +298,19 @@ class Fig:
             if rotate:
                 c, s = math.cos(math.radians(rotate)), math.sin(math.radians(rotate))
                 pts = [(x * c + y * s, -x * s + y * c) for x, y in pts]
-            if wedge and displays is None:
-                for i, (x, y) in enumerate(pts):
-                    conf.SetAtomPosition(i, (x, -y, 0))
-                try:
-                    Chem.WedgeMolBonds(m, conf)
-                except Exception:
-                    pass
         else:
             pts = list(coords)
+            if len(pts) != m.GetNumAtoms():
+                raise ValueError('coords must contain one position per atom')
+        if wedge and not displays:
+            # Wedge the final coordinates, including supplied or reflected layouts.
+            conf = Chem.Conformer(m.GetNumAtoms())
+            conf.Set3D(False)
+            for i, (x, y) in enumerate(pts):
+                conf.SetAtomPosition(i, (x, -y, 0))
+            m.RemoveAllConformers()
+            m.AddConformer(conf, assignId=True)
+            Chem.WedgeMolBonds(m, m.GetConformer())
         if center and pts:
             cx = (min(p[0] for p in pts) + max(p[0] for p in pts)) / 2
             cy = (min(p[1] for p in pts) + max(p[1] for p in pts)) / 2
@@ -353,38 +385,43 @@ class Fig:
             x, y = pts[i]; self._bb(x, y)
             sym = a.GetSymbol()
             attrs = f'id="{ids[i]}" Z="{self._id()}" p="{x:.2f} {y:.2f}"'
-            # direction of neighbours: label H on the side away from bonds
-            dx = sum(pts[j][0] - x for j in nb[i])
-            right = dx > 0.5  # bonds mostly to the right -> label text to the left
+            if i in enhanced:
+                group_type, group_num = enhanced[i]
+                attrs += f' EnhancedStereoType="{group_type}" EnhancedStereoGroupNum="{group_num}" ShowAtomEnhancedStereo="yes"'
+            # Explicit nickname and custom text keep their authored orientation.
             text = None
+            just = literal_label_display([(pts[j][0] - x, pts[j][1] - y) for j in nb[i]])
+            chemical_label = None
             if a.GetAtomicNum() == 0:
                 lab = labels.get(a.GetAtomMapNum(), 'R')
                 attrs += f' NodeType="GenericNickname" GenericNickname={_attr(lab)}'
-                text = formula_markup(lab)
-                if right and re.match(r'C\d', lab):  # reverse formula when bond on the right
-                    parts = re.findall(r'[A-Z][a-z]?\d*', lab)
-                    text = formula_markup(''.join(reversed(parts)))
-                # reversed text "H21C10": the attachment must be the last element
+                # CnHm is the conventional condensed alkyl label supported here. Keep
+                # arbitrary nicknames, punctuation and parenthesized groups intact.
+                alkyl = re.fullmatch(r'(C[0-9]+)(H[0-9]*)', lab)
+                text = alkyl[2] + alkyl[1] if just == "Right" and alkyl else lab
+                if re.fullmatch(r'(?:[A-Z][a-z]?[0-9]*|\(|\)[0-9]*)+', text):
+                    text = formula_markup(text)
             else:
                 chg = a.GetFormalCharge()
                 nh = a.GetTotalNumHs()
-                if sym != 'C' or chg or (label_text and i in label_text):
+                isotope = a.GetIsotope()
+                if isotope:
+                    attrs += f' Isotope="{isotope}"'
+                if i in radical_counts:
+                    radical = 'Doublet' if radical_counts[i] == 1 else 'Triplet'
+                    attrs += f' Radical="{radical}"'
+                if sym != 'C' or chg or isotope or i in radical_counts or (label_text and i in label_text):
                     attrs += f' Element="{ELEM.get(sym, a.GetAtomicNum())}" NumHydrogens="{nh}"'
                     if chg:
                         attrs += f' Charge="{chg}"'
-                    if i in radicals:
-                        attrs += ' Radical="Doublet"'
                     if label_text and i in label_text:
                         text = label_text[i]
-                    elif sym != 'C' or chg:
-                        hpart = '' if nh == 0 else ('H' if nh == 1 else 'H{sub:%d}' % nh)
-                        cs = '' if not chg or hide_charge_label else ('{sup:+}' if chg == 1 else '{sup:\u2212}' if chg == -1 else '{sup:%d%s}' % (abs(chg), '+' if chg > 0 else '\u2212'))
-                        if sym == 'C' and chg:
-                            text = sym + hpart + cs if nh else sym + cs
-                        else:
-                            text = (hpart + sym + cs) if (right and hpart) else (sym + hpart + cs)
-            if text is not None:
-                just = 'Right' if right and (a.GetAtomicNum() == 0 or text.startswith('H')) else 'Left'
+                    elif sym != 'C' or chg or isotope or (i in radical_counts and not nb[i]):
+                        chemical_label = atom_label_runs(sym, nh, isotope, 0 if hide_charge_label else chg)
+            if chemical_label is not None:
+                xml.append(f'<n {attrs}><t p="{x:.2f} {y + 3.5:.2f}" LabelJustification="Auto">{chemical_label}</t></n>')
+            elif text is not None:
+                attrs += f' LabelDisplay="{just}"'
                 xml.append(f'<n {attrs}><t p="{x:.2f} {y + 3.5:.2f}" LabelJustification="{just}" LabelAlignment="{just}">{runs(text)}</t></n>')
             else:
                 xml.append(f'<n {attrs}/>')
@@ -444,6 +481,9 @@ class Fig:
             disp = None
             if displays and b.GetIdx() in displays:
                 disp = displays[b.GetIdx()]
+            elif b.GetIdx() in unknown_double_bonds:
+                # Coordinates alone would give this double bond an E/Z assignment.
+                disp = 'Wavy'
             elif wedge:
                 d = b.GetBondDir()
                 if d == Chem.BondDir.BEGINWEDGE:
@@ -455,15 +495,20 @@ class Fig:
             xml.append(f'<b {attrs}/>')
         xml.extend(ma_bonds_xml)
         xml.append('</fragment>')
-        for i in radicals:
+        fragment = '\n'.join(xml)
+        # Generic nicknames and haptic/explicit radical annotations add chemistry
+        # to the input graph. For literal molecules verify the emitted fragment.
+        if not multi_attachments and not manual_radicals and all(a.GetAtomicNum() for a in source.GetAtoms()):
+            validate_fragment(source, fragment)
+        for i, count in radical_counts.items():
             x, y = pts[i]
             ox, oy = self._free_dir(pts, nb, i)
-            self.text(x + ox * 6 - 1.8, y + oy * 6 + 3.5, '\u2022', size=10, align='Left')
+            self.text(x + ox * 6 - 1.8, y + oy * 6 + 3.5, '\u2022' * count, size=10, align='Left')
         for (i, side) in lone_pairs:
             x, y = pts[i]
             dx, dy, glyph = LONE_PAIR_OFFSETS[side]
             self.text(x + dx, y + dy, glyph, size=10, align='Left')
-        self.items.append('\n'.join(xml))
+        self.items.append(fragment)
         self.last_pts = pts
         self.last_fragment_id = frag_id
         return pts
@@ -611,54 +656,27 @@ class Fig:
         else:
             conf_spec = {'template': str(spec_or_template), **kwargs}
 
-        tmpl = str(conf_spec.get('template') or conf_spec.get('scaffold') or 'chair').strip().lower()
-        at = conf_spec.get('at') or conf_spec.get('center')
-        cx = float(at[0] if isinstance(at, (list, tuple)) and len(at) >= 2 else conf_spec.get('cx', 180.0))
-        cy = float(at[1] if isinstance(at, (list, tuple)) and len(at) >= 2 else conf_spec.get('cy', 160.0))
-
-        if tmpl in ('chair', 'chair_cyclohexane'):
-            res = conformers.chair_cyclohexane(
-                flip=bool(conf_spec.get('flip', False)),
-                substituents=conf_spec.get('substituents'),
-                cx=cx, cy=cy,
-                bond_length=float(conf_spec.get('bond_length', BL)),
-            )
-        elif tmpl in ('newman', 'newman_projection'):
-            res = conformers.newman_projection(
-                conformation=str(conf_spec.get('conformation', 'staggered')),
-                dihedral_offset=(float(conf_spec['dihedral_offset']) if conf_spec.get('dihedral_offset') is not None else None),
-                front=tuple(conf_spec.get('front', ('Me', 'H', 'H'))),
-                rear=tuple(conf_spec.get('rear', ('Br', 'H', 'Me'))),
-                cx=cx, cy=cy,
-                bond_length=float(conf_spec.get('bond_length', 24.0)),
-            )
-        elif tmpl in ('haworth', 'haworth_pyranose'):
-            res = conformers.haworth_pyranose(
-                anomer=str(conf_spec.get('anomer', 'beta')),
-                substituents=conf_spec.get('substituents'),
-                cx=cx, cy=cy,
-                bond_length=float(conf_spec.get('bond_length', 18.0)),
-            )
-        elif tmpl in ('fischer', 'fischer_projection'):
-            res = conformers.fischer_projection(
-                centers=tuple(conf_spec.get('centers', ({'left': 'H', 'right': 'OH'},))),
-                top=str(conf_spec.get('top', 'CHO')),
-                bottom=str(conf_spec.get('bottom', 'CH2OH')),
-                cx=cx,
-                cy=float(at[1] if isinstance(at, (list, tuple)) and len(at) >= 2 else conf_spec.get('cy', 120.0)),
-                bond_length=float(conf_spec.get('bond_length', 18.0)),
-            )
-        elif tmpl in ('norbornane', 'bicyclo_222', 'adamantane', 'bicyclic_cage', 'cage'):
-            scaffold_name = str(conf_spec.get('scaffold', 'norbornane' if tmpl in ('bicyclic_cage', 'cage') else tmpl))
-            res = conformers.bicyclic_cage(
-                scaffold=scaffold_name,
-                substituents=conf_spec.get('substituents'),
-                cx=cx, cy=cy,
-                bond_length=float(conf_spec.get('bond_length', 16.0)),
-            )
-        else:
-            raise ValueError(f'Unknown conformer template {tmpl!r}')
-
+        if not any(conf_spec.get(k) for k in ('template', 'kind', 'scaffold')):
+            conf_spec['template'] = 'chair'
+        res = conformers.conformer_from_spec(conf_spec)
+        # Templates also serve as standalone CDXML documents and thus start at the
+        # same IDs. Allocate figure IDs for both the outer and nested objects.
+        from .layout.scheme_merger import _remap_references
+        root = ET.fromstring(res['cdxml'])
+        page = root.find('page')
+        remap = {}
+        for child in page:
+            for element in child.iter():
+                old = element.get('id')
+                if old is not None:
+                    remap[old] = str(self._id())
+                    element.set('id', remap[old])
+        _remap_references(page, remap)
+        res['fragment_xml'] = ET.tostring(page.find('fragment'), encoding='unicode')
+        res['graphics_xml'] = [ET.tostring(g, encoding='unicode') for g in page.findall('graphic')]
+        if 'graphic_xml' in res:
+            res['graphic_xml'] = res['graphics_xml'][0]
+        res['cdxml'] = ET.tostring(root, encoding='unicode')
         for a in res.get('atoms', ()):
             self._bb(float(a['x']), float(a['y']), 12)
         for g_xml in reversed(res.get('graphics_xml', ())):

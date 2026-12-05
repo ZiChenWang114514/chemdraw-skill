@@ -41,7 +41,7 @@ from .multi_lcms_analyzer import (
 from cdxml_toolkit.constants import MASS_TOLERANCE
 from .mass_resolver import (
     ExpectedSpecies,
-    ADDUCTS, ADDUCT_PRIORITY, MODE_PREFERENCE, adduct_mz,
+    ADDUCT_PRIORITY, MODE_PREFERENCE, M_PLUS_2_SHIFT, adduct_definition, adduct_mz,
     has_heavy_halogens, needs_m_plus_2,
 )
 
@@ -132,21 +132,22 @@ def match_ions_to_species(
         for species in expected:
             adduct_items = dict(species.adducts)
             if needs_m_plus_2(species.smiles):
-                if "[M+2+H]+" not in adduct_items:
+                if "[M+H]+" in adduct_items and "[M+2+H]+" not in adduct_items:
                     adduct_items["[M+2+H]+"] = adduct_mz("[M+2+H]+", species.exact_mass)
-                if "[M+2-H]-" not in adduct_items:
+                if "[M-H]-" in adduct_items and "[M+2-H]-" not in adduct_items:
                     adduct_items["[M+2-H]-"] = adduct_mz("[M+2-H]-", species.exact_mass)
 
             for adduct_name, expected_mz in adduct_items.items():
-                if adduct_name not in ADDUCTS:
+                try:
+                    adduct_mode = adduct_definition(adduct_name)[0]
+                except KeyError:
                     continue
-                adduct_mode = ADDUCTS[adduct_name][0]
                 if obs_mode != adduct_mode:
                     continue
                 delta = abs(obs_mz - expected_mz)
                 if delta < tolerance:
                     candidates.append((
-                        ADDUCT_PRIORITY.get(adduct_name, 2),   # 0=primary, 1=secondary
+                        ADDUCT_PRIORITY.get(adduct_name, 0 if adduct_name.startswith("[M]") else 2),
                         ROLE_PRIORITY.get(species.role, 1),    # 0=SM/DP, 2=byproduct
                         obs_rank,                              # 0=base peak
                         MODE_PREFERENCE.get(obs_mode, 1),      # 0=ES+, 1=ES-
@@ -173,7 +174,10 @@ def verify_halogen_isotope_pattern(
     n_br, n_cl = has_heavy_halogens(species.smiles)
     if n_br < 1 and n_cl < 2:
         return None
-    adduct_mode = ADDUCTS.get(adduct, ("ES+", 0.0))[0]
+    try:
+        adduct_mode, _, _, charge = adduct_definition(adduct)
+    except KeyError:
+        return None
     if adduct == "[M+2+H]+":
         m0_target = species.adducts.get("[M+H]+", matched_mz - 1.997)
         m2_target = matched_mz
@@ -182,7 +186,7 @@ def verify_halogen_isotope_pattern(
         m2_target = matched_mz
     else:
         m0_target = species.adducts.get(adduct, matched_mz)
-        m2_target = m0_target + 1.997
+        m2_target = m0_target + M_PLUS_2_SHIFT / charge
 
     for spec in ms_spectra or []:
         if getattr(spec, "mode", None) != adduct_mode:
@@ -197,7 +201,7 @@ def verify_halogen_isotope_pattern(
             continue
         mz0, int0 = min(m0_candidates, key=lambda p: abs(p[0] - m0_target))
         mz2, int2 = min(m2_candidates, key=lambda p: abs(p[0] - m2_target))
-        if int0 > 0 and int2 > 0 and 1.3 <= (mz2 - mz0) <= 2.7:
+        if int0 > 0 and int2 > 0 and 1.3 <= (mz2 - mz0) * charge <= 2.7:
             ratio = int2 / int0
             if ratio >= 0.40:
                 return f"M/M+2 isotope cluster verified (I(M+2)/I(M)={ratio:.2f} for {n_br}Br,{n_cl}Cl)"

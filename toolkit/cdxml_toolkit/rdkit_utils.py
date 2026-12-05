@@ -78,13 +78,20 @@ def _reader_fragment(frag_elem: ET.Element, atoms: List[dict]) -> ET.Element:
     Abbreviation groups become ``GenericNickname`` placeholder nodes, which
     the CDXML reader returns as dummy atoms, so one node stays one atom.
     """
+    from .chemistry_semantics import unresolved_node_label
+
     reader = ET.Element("fragment", {"id": frag_elem.get("id", "1")})
     kept = set()
     for a in atoms:
         attrs = dict(a["xml"].attrib)
         if a["is_abbrev"]:
-            attrs = {"id": attrs["id"], "p": attrs.get("p", "0 0"),
-                     "NodeType": "GenericNickname", "GenericNickname": "*"}
+            if attrs.get("NodeType") == "Unspecified":
+                attrs = {key: value for key, value in attrs.items()
+                         if key in {"id", "p", "Charge", "Isotope", "AtomMap", "Radical"}}
+                attrs["NodeType"] = "GenericNickname"
+            elif attrs.get("NodeType") != "GenericNickname":
+                attrs = {"id": attrs["id"], "p": attrs.get("p", "0 0"), "NodeType": "GenericNickname"}
+            attrs["GenericNickname"] = unresolved_node_label(a["xml"]) or "*"
         ET.SubElement(reader, "n", attrs)
         kept.add(a["xml"].get("id"))
     for b in frag_elem.findall("b"):
@@ -275,13 +282,13 @@ def frag_to_smiles(frag_elem: ET.Element) -> Optional[str]:
 
     Returns None if conversion fails.
     """
-    from rdkit import Chem
+    from .chemistry_semantics import stereo_smiles
     result = frag_to_mol(frag_elem)
     if result is None or result[0] is None:
         return None
     mol, _ = result
     try:
-        smi = Chem.MolToSmiles(mol)
+        smi = stereo_smiles(mol)
         return smi if smi else None
     except Exception:
         return None
@@ -298,6 +305,7 @@ def frag_to_smiles_resolved(frag_elem: ET.Element) -> Optional[str]:
     Falls back to :func:`frag_to_smiles` if resolution fails.
     """
     from rdkit import Chem
+    from .chemistry_semantics import has_generic_atoms, read_fragment_element, stereo_smiles
 
     result = frag_to_mol(frag_elem)
     if result is None or result[0] is None:
@@ -313,10 +321,19 @@ def frag_to_smiles_resolved(frag_elem: ET.Element) -> Optional[str]:
     if not abbrev_atoms:
         # No abbreviations — standard path
         try:
-            smi = Chem.MolToSmiles(mol)
+            smi = stereo_smiles(mol)
             return smi if smi else None
         except Exception:
             return None
+
+    # The embedded graph carries the original attachment, bond order and stereochemistry.
+    if all(a["xml"].find("fragment") is not None for _, a in abbrev_atoms):
+        try:
+            expanded = read_fragment_element(frag_elem)
+            if len(expanded) == 1 and not has_generic_atoms(expanded[0]):
+                return stereo_smiles(expanded[0])
+        except (ValueError, RuntimeError):
+            pass
 
     # Try to resolve each abbreviation
     try:
@@ -384,7 +401,7 @@ def frag_to_smiles_resolved(frag_elem: ET.Element) -> Optional[str]:
     try:
         resolved = em.GetMol()
         Chem.SanitizeMol(resolved)
-        smi = Chem.MolToSmiles(resolved)
+        smi = stereo_smiles(resolved)
         return smi if smi else frag_to_smiles(frag_elem)
     except Exception:
         return frag_to_smiles(frag_elem)

@@ -223,7 +223,7 @@ def test_export_files_in_each_format(tmp_path):
         ('.csv', lambda text: 'inchikey' in text.splitlines()[0] and 'CCO' in text),
         ('.json', lambda text: len(json.loads(text)['structures']) == 3),
         ('.smi', lambda text: text.splitlines()[1].split()[0] == 'CCO'),
-        ('.sdf', lambda text: text.count('$$$$') == 3 and '> <InChIKey>' in text),
+        ('.sdf', lambda text: text.count('$$$$') == 3 and '<InChIKey>' in text),
         ('.md', lambda text: text.startswith('| #')),
     ):
         out = tmp_path / f'out{suffix}'
@@ -272,3 +272,73 @@ def _ester_yaml():
     return ('layout: linear\nstructures:\n  A: {smiles: "CC(=O)O"}\n  B: {smiles: "OCC"}\n'
             '  P: {smiles: "CC(=O)OCC"}\nsteps:\n  - substrates: [A, B]\n    products: [P]\n'
             '    above_arrow:\n      text: ["H2SO4"]\n')
+
+
+def test_sdf_export_keeps_record_data_and_hydrogen_coordinates(tmp_path):
+    from rdkit import Chem
+    from rdkit.Chem import AllChem
+
+    source = tmp_path / 'source.sdf'
+    first = Chem.AddHs(Chem.MolFromSmiles('CO'))
+    assert AllChem.EmbedMolecule(first, randomSeed=42) == 0
+    first.SetProp('_Name', 'sample one')
+    first.SetProp('Sample_ID', '0007')
+    first.SetProp('Notes', 'line 1\nline 2')
+    first.SetProp('Formula', 'as supplied')
+    second = Chem.MolFromSmiles('[Na+].[Cl-]')
+    second.SetProp('_Name', 'salt')
+    second.SetProp('Batch', 'B9')
+    with Chem.SDWriter(str(source)) as writer:
+        writer.write(first)
+        writer.write(second)
+
+    dest = tmp_path / 'exported.sdf'
+    result = export_structures(str(source), {'include_molblock': True}, str(dest))
+    actual, salt = Chem.SDMolSupplier(str(dest), removeHs=False)
+    assert actual.GetProp('Sample_ID') == '0007'
+    assert actual.GetProp('Notes') == 'line 1\nline 2'
+    assert actual.GetProp('Formula') == 'as supplied'
+    assert result['structures'][0]['formula'] == 'CH4O'
+    assert actual.GetProp('_Name') == 'sample one'
+    original = Chem.SDMolSupplier(str(source), removeHs=False)[0]
+    assert actual.GetConformer().Is3D()
+    assert actual.GetConformer().GetPositions().tolist() == original.GetConformer().GetPositions().tolist()
+    assert Chem.MolFromMolBlock(result['structures'][0]['molblock'], removeHs=False).GetNumAtoms() == original.GetNumAtoms()
+    assert salt.GetProp('Batch') == 'B9' and not salt.HasProp('Notes')
+    assert len(Chem.GetMolFrags(salt)) == 2
+
+
+def test_smiles_file_roundtrips_cx_stereogroup_with_its_record_name(tmp_path):
+    source = tmp_path / 'groups.smi'
+    source.write_text('# comment\n\nF[C@H](Cl)Br |&1:1| lot one\n'
+                      'C\tsecond sample\nF[C@H](Cl)Br |o1:1| lot three\n', encoding='utf-8')
+    dest = tmp_path / 'exported.smi'
+    rows = export_structures(str(source), output_path=str(dest))['structures']
+    assert [row['fragment_id'] for row in rows] == ['3', '4', '5']
+    assert [row['label'] for row in rows] == ['lot one', 'second sample', 'lot three']
+    assert '&1:1' in rows[0]['smiles']
+    assert 'o1:1' in rows[2]['smiles']
+    reread = export_structures(str(dest))['structures']
+    assert [(r['smiles'], r['label']) for r in reread] == [(r['smiles'], r['label']) for r in rows]
+
+
+def test_sdf_empty_record_identifies_index_without_publishing_partial_output(tmp_path):
+    from rdkit import Chem
+
+    source = tmp_path / 'partial.sdf'
+    with Chem.SDWriter(str(source)) as writer:
+        writer.write(Chem.MolFromSmiles('C'))
+        writer.write(Chem.Mol())
+    dest = tmp_path / 'partial.csv'
+    with pytest.raises(ValueError, match='SDF record 2'):
+        export_structures(str(source), output_path=str(dest))
+    assert not dest.exists()
+
+
+def test_sd_alias_reads_and_writes_every_sdf_record(tmp_path):
+    source = tmp_path / 'samples.SD'
+    dest = tmp_path / 'exported.sd'
+    export_structures([{'smiles': 'O', 'label': 'one'}, {'smiles': 'CO', 'label': 'two'}], output_path=str(source))
+    rows = export_structures(str(source), output_path=str(dest))['structures']
+    assert [(row['label'], row['smiles']) for row in rows] == [('one', 'O'), ('two', 'CO')]
+    assert molecule_report([{'file': str(dest), 'fragment_index': 1}])['results'][0]['formula'] == 'CH4O'

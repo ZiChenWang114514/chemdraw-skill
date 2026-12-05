@@ -97,6 +97,8 @@ Module._load = function(req, parent, isMain) {
 };
 const ext = require(process.argv[1]);
 const g1 = ext.parseCdxmlToGraph('<CDXML><page><fragment><n id="1" p="10 10"/><n id="2" p="24.4 10" Element="8"/><b id="9" B="1" E="2" Order="2"/></fragment></page></CDXML>', 'test.cdxml');
+if (!g1.sourceCdxml || !g1.sourceCdxml.includes('id="9"')) throw Error('Opening a file must retain the source XML');
+
 if (g1.atoms.length !== 2 || g1.atoms[1].s !== 'O' || g1.bonds[0].o !== 2) process.exit(2);
 const mol = 'Ethanol\n  test\n\n  3  2  0  0  0  0            999 V2000\n    0.0000    0.0000    0.0000 C   0  0\n    1.5400    0.0000    0.0000 C   0  0\n    3.0800    0.0000    0.0000 O   0  0\n  1  2  1  0\n  2  3  1  1\nM  END\n';
 const g2 = ext.parseMolfileToGraph(mol, 'etoh.mol');

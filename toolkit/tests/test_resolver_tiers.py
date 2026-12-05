@@ -116,3 +116,12 @@ def test_the_offline_switch_wins_over_the_argument(offline):
     offline.setenv("CHEMDRAW_OFFLINE", "1")
     mol_builder.resolve_compound("an unlisted trivial name", use_network=True)
     mol_builder.get_prefix_form("an unlisted trivial name")
+
+
+@pytest.mark.parametrize('name,key', [
+    ('naproxen', 'CMWTZPSULFXXJA-VIFPVBQESA-N'),  # PubChem 156391
+    ('D-Ala-D-Ala', 'DEFJQIDDEAULHB-QWWZWVQMSA-N'),  # PubChem 5460362
+])
+def test_stereospecific_names_resolve_without_external_engines(offline, name, key):
+    match = mol_builder.resolve_compound(name, use_network=False)
+    assert Chem.MolToInchiKey(Chem.MolFromSmiles(match['smiles'])) == key

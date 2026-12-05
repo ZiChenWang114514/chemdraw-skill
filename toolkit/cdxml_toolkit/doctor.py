@@ -65,7 +65,7 @@ def _check_chemscript():
             ChemScriptBridge, _load_config,
         )
         cfg = _load_config()
-        if not cfg.get("python32"):
+        if not cfg.get("python32") and not os.environ.get("CHEMSCRIPT_PYTHON"):
             return False, "not configured (no python32 in config)"
         if not cfg.get("dll_dir"):
             return False, "not configured (no dll_dir in config)"
@@ -222,7 +222,7 @@ def _setup_chemscript(*, assume_yes=False):
                 conda_exe = candidate
                 break
     if not conda_exe:
-        print("  Could not find conda. Install it or add it to PATH.")
+        print("  Set CHEMSCRIPT_PYTHON to a 32-bit Python with pythonnet, or add conda to PATH.")
         return
 
     py32_path = os.path.join(

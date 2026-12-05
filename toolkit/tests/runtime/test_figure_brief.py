@@ -30,3 +30,11 @@ def test_a_scheme_species_may_use_every_key_the_drawer_reads():
                 "color": "#D55E00", "template": True}, {"id": "2", "name": "toluene"}]
     errors = figure_draw._validate({"species": species, "steps": [{"substrates": ["1"], "products": ["2"]}]})
     assert not [error for error in errors if "unknown keys" in error]
+
+
+@pytest.mark.parametrize("cleanup", [True, False, "false", 1, 0, None])
+def test_scheme_cleanup_accepts_only_json_booleans(cleanup):
+    brief = {"species": [{"id": "a", "smiles": "CCO"}, {"id": "b", "smiles": "CC=O"}],
+             "steps": [{"substrates": ["a"], "products": ["b"]}], "cleanup_reaction": cleanup}
+    errors = figure_draw._validate(brief)
+    assert errors == ([] if isinstance(cleanup, bool) else ["cleanup_reaction must be true or false."])

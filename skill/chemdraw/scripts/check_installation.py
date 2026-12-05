@@ -13,7 +13,7 @@ import json
 CACHES = {'__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache'}
 TEXT = {'.md', '.py', '.json', '.ps1', '.cdxml', '.csv', '.yaml', '.yml', '.txt', '.svg', '.toml', '.html', '.js', '.css'}
 MANIFEST = 'manifest.json'
-TOOLKIT_FILES = ('.py', '.json', '.html', '.js')  # what a wheel of the toolkit ships
+TOOLKIT_FILES = ('.py', '.json', '.html', '.js', '.txt')  # what a wheel of the toolkit ships
 
 
 def file_digest(path):

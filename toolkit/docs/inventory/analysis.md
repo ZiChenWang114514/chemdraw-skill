@@ -48,24 +48,25 @@
 - **class**, line 80: `IdentifiedPeak` - A single-report chromatographic peak matched to an expected species.
 - **function**, line 105: `match_ions_to_species(ions: List[Tuple[str, float, int]], expected: List[ExpectedSpecies], tolerance: float = MASS_TOLERANCE) -> Optional[Tuple[ExpectedSpecies, str, float]]` - Match observed ions against expected species adducts.
 - **class**, line 89: `PurifiedAnalysis` - Results of purified product LCMS analysis.
-- **function**, line 558: `run_purified_analysis(exp, expected: List[ExpectedSpecies]) -> PurifiedAnalysis` - Parse and analyze the purified product LCMS file.
-- **function**, line 367: `run_tracking_analysis(exp, expected: List[ExpectedSpecies]) -> TrackingAnalysis` - Analyze tracking LCMS files and identify compounds.
-- **function**, line 508: `run_tracking_from_result(analysis: AnalysisResult, expected: List[ExpectedSpecies]) -> TrackingAnalysis` - Identify compounds in a pre-computed AnalysisResult.
+- **function**, line 562: `run_purified_analysis(exp, expected: List[ExpectedSpecies]) -> PurifiedAnalysis` - Parse and analyze the purified product LCMS file.
+- **function**, line 371: `run_tracking_analysis(exp, expected: List[ExpectedSpecies]) -> TrackingAnalysis` - Analyze tracking LCMS files and identify compounds.
+- **function**, line 512: `run_tracking_from_result(analysis: AnalysisResult, expected: List[ExpectedSpecies]) -> TrackingAnalysis` - Identify compounds in a pre-computed AnalysisResult.
 - **class**, line 72: `TrackingAnalysis` - Results of multi-LCMS tracking analysis with species identification.
-- **function**, line 165: `verify_halogen_isotope_pattern(ms_spectra, species: ExpectedSpecies, adduct: str, matched_mz: float, tolerance: float = MASS_TOLERANCE) -> Optional[str]` - Check ``MassSpectrum.intensities`` for M / M+2 halogen isotope cluster when available.
+- **function**, line 166: `verify_halogen_isotope_pattern(ms_spectra, species: ExpectedSpecies, adduct: str, matched_mz: float, tolerance: float = MASS_TOLERANCE) -> Optional[str]` - Check ``MassSpectrum.intensities`` for M / M+2 halogen isotope cluster when available.
 
 ## `analysis.deterministic.mass_resolver`
 
-- **function**, line 87: `adduct_mz(name: str, exact_mass: float) -> float` - m/z of adduct ``name`` for a neutral monoisotopic mass.
-- **function**, line 214: `build_adducts(exact_mass: float, smiles: str = '', include_isotopologues: Optional[bool] = None) -> Dict[str, float]` - Build expected adduct m/z dict from the neutral exact mass of the organic component.
-- **function**, line 179: `component_charge(smiles: str) -> int` - Charge the organic component keeps after neutralisation (0 for ordinary salts).
-- **function**, line 155: `compute_masses(smiles: str) -> Optional[Tuple[float, float]]` - Compute monoisotopic masses from SMILES.
-- **class**, line 130: `ExpectedSpecies` - A chemical species with predicted LCMS adduct masses.
-- **function**, line 657: `extract_expected_masses(exp, predict_byproducts = False) -> List[ExpectedSpecies]` - Extract expected species masses from CDX/RXN structure files.
-- **function**, line 748: `get_last_flower_predictions() -> List[ExpectedSpecies]` - Return the full FlowER prediction list from the last call to ``extract_expected_masses(predict_byproducts=True)``.
-- **function**, line 193: `has_heavy_halogens(smiles: str) -> Tuple[int, int]` - Return (n_br, n_cl) in the largest fragment of ``smiles``.
-- **function**, line 149: `main_component(mol)` - The organic component of a salt (one rule, in ``characterization.organic_component``).
-- **function**, line 208: `needs_m_plus_2(smiles: str) -> bool` - True when the species contains >= 1 Br or >= 2 Cl (strong M+2 isotopologue peak).
+- **function**, line 88: `adduct_definition(name: str)` - ESI mode, molecule count, offset from neutral atom mass and absolute charge.
+- **function**, line 100: `adduct_mz(name: str, exact_mass: float) -> float` - m/z of adduct ``name`` for a neutral monoisotopic mass.
+- **function**, line 231: `build_adducts(exact_mass: float, smiles: str = '', include_isotopologues: Optional[bool] = None) -> Dict[str, float]` - Build expected adduct m/z dict from the neutral exact mass of the organic component.
+- **function**, line 196: `component_charge(smiles: str) -> int` - Charge the organic component keeps after neutralisation (0 for ordinary salts).
+- **function**, line 168: `compute_masses(smiles: str) -> Optional[Tuple[float, float]]` - Compute monoisotopic masses from SMILES.
+- **class**, line 143: `ExpectedSpecies` - A chemical species with predicted LCMS adduct masses.
+- **function**, line 674: `extract_expected_masses(exp, predict_byproducts = False) -> List[ExpectedSpecies]` - Extract expected species masses from CDX/RXN structure files.
+- **function**, line 765: `get_last_flower_predictions() -> List[ExpectedSpecies]` - Return the full FlowER prediction list from the last call to ``extract_expected_masses(predict_byproducts=True)``.
+- **function**, line 210: `has_heavy_halogens(smiles: str) -> Tuple[int, int]` - Return (n_br, n_cl) in the largest fragment of ``smiles``.
+- **function**, line 162: `main_component(mol)` - The organic component of a salt (one rule, in ``characterization.organic_component``).
+- **function**, line 225: `needs_m_plus_2(smiles: str) -> bool` - True when the species contains >= 1 Br or >= 2 Cl (strong M+2 isotopologue peak).
 
 ## `analysis.deterministic.multi_lcms_analyzer`
 

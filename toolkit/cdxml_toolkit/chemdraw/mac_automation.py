@@ -170,6 +170,7 @@ end findDocument
 #   menu <menu> <item>            run a ChemDraw menu command on the document
 #   menu-nowait <menu> <item>     send a menu command without waiting for its reply
 #                                 (a modal alert would block the reply)
+#   export <new path> <type>      save to a fresh path and wait for its contents
 #   save <path> <type>            save a copy in the given format
 #   save-within <s> <path> <type> save, failing with -1712 after <s> seconds (an
 #                                 alert left by menu-nowait blocks the save)
@@ -184,13 +185,38 @@ on hideApplication()
   end repeat
 end hideApplication
 
+on awaitNewOutput(p)
+  set manager to current application's NSFileManager's defaultManager()
+  set lastSize to 0
+  set steady to 0
+  -- Python bounds the whole operation. Wait for a new nonempty file to settle.
+  repeat
+    set attrs to manager's attributesOfItemAtPath:p |error|:(missing value)
+    if attrs is not missing value then
+      set n to (attrs's fileSize()) as real
+      if n > 0 and n = lastSize then
+        set steady to steady + 1
+        if steady is greater than or equal to 2 then return
+      else
+        set steady to 0
+      end if
+      set lastSize to n
+    end if
+    delay 0.1
+  end repeat
+end awaitNewOutput
+
 on run argv
   set srcPath to item 1 of argv
   set srcFile to POSIX file srcPath
   set answers to {}
   set hideWhenDone to false
   tell application id "@BUNDLE_ID@"
-    open srcFile
+    -- ChemDraw can open the file without returning from the open Apple event.
+    -- The exact staged path below confirms which document is ready before any edits.
+    ignoring application responses
+      open srcFile
+    end ignoring
     set doc to my findDocument(srcPath)
     try
       set i to 2
@@ -216,6 +242,16 @@ on run argv
             save doc in outFile as (item (i + 3) of argv)
           end timeout
           set i to i + 4
+        else if step is "export" then
+          set p to item (i + 1) of argv
+          if ((current application's NSFileManager's defaultManager()'s fileExistsAtPath:p) as boolean) then error "Export destination already exists" number 1002
+          set outFile to my posixFile(p)
+          set fileType to item (i + 2) of argv
+          ignoring application responses
+            save doc in outFile as fileType
+          end ignoring
+          my awaitNewOutput(p)
+          set i to i + 3
         else if step is "save" then
           set outFile to my posixFile(item (i + 1) of argv)
           save doc in outFile as (item (i + 2) of argv)
@@ -237,7 +273,9 @@ on run argv
       if hideWhenDone then my hideApplication()
       error errorMessage number errorNumber
     end try
-    close doc saving no
+    ignoring application responses
+      close doc saving no
+    end ignoring
   end tell
   if hideWhenDone then my hideApplication()
   set AppleScript's text item delimiters to (character id 31)
@@ -411,9 +449,55 @@ def installed_font_families() -> frozenset:
     return frozenset(families)
 
 
+@lru_cache(maxsize=256)
+def _installed_font_face(name: str) -> bool:
+    """Match a full or PostScript face name exactly, excluding CoreText's fallback."""
+    if not is_macos():
+        return False
+    try:
+        ct = ctypes.cdll.LoadLibrary(ctypes.util.find_library("CoreText"))
+        cf = ctypes.cdll.LoadLibrary(ctypes.util.find_library("CoreFoundation"))
+    except (OSError, TypeError):
+        return False
+    pointer = ctypes.c_void_p
+    cf.CFStringCreateWithCString.argtypes = [pointer, ctypes.c_char_p, ctypes.c_uint32]
+    cf.CFStringCreateWithCString.restype = pointer
+    ct.CTFontCreateWithName.argtypes = [pointer, ctypes.c_double, pointer]
+    ct.CTFontCreateWithName.restype = pointer
+    cf.CFStringCompare.argtypes = [pointer, pointer, ctypes.c_ulong]
+    cf.CFStringCompare.restype = ctypes.c_long
+    cf.CFRelease.argtypes = [pointer]
+    requested = cf.CFStringCreateWithCString(None, name.encode("utf-8"), 0x08000100)
+    if not requested:
+        return False
+    font = ct.CTFontCreateWithName(requested, 0, None)
+    try:
+        if font:
+            for copy_name in (ct.CTFontCopyFullName, ct.CTFontCopyPostScriptName):
+                copy_name.argtypes = [pointer]
+                copy_name.restype = pointer
+                actual = copy_name(font)
+                if actual:
+                    try:
+                        if cf.CFStringCompare(requested, actual, 1) == 0:  # case insensitive
+                            return True
+                    finally:
+                        cf.CFRelease(actual)
+        return False
+    finally:
+        if font:
+            cf.CFRelease(font)
+        cf.CFRelease(requested)
+
+
 def _replacement_font(name: str, charset: str, available: frozenset) -> Optional[str]:
     lowered = {family.lower(): family for family in available}
-    if name.lower() in lowered:
+    normalized = name.strip().lower()
+    if normalized in lowered:
+        return None
+    # CDX stores face names such as "Arial Italic" alongside the family. A
+    # family-only inventory would replace that installed face on the next open.
+    if any(normalized.startswith((family + " ", family + "-")) for family in lowered) and _installed_font_face(name):
         return None
     candidates = FONT_EQUIVALENTS.get(name.strip().lower(), ())
     fallbacks = _LATIN_FALLBACKS if charset.strip().lower() in _LATIN_CHARSETS else _CJK_FALLBACKS
@@ -476,7 +560,7 @@ _CDX_FONT_TABLE = 0x0100
 
 
 def _cdx_codec(code_page: int) -> str:
-    return {0: "mac_roman", 65001: "utf-8"}.get(code_page, f"cp{code_page}")
+    return {0: "mac_roman", 10000: "mac_roman", 65001: "utf-8"}.get(code_page, f"cp{code_page}")
 
 
 def _cdx_font_table_span(data: bytes) -> Optional[tuple]:
@@ -899,10 +983,13 @@ class MacChemDrawSession:
                 if destination_path.suffix.lower() == ".emf":
                     svg = Path(workspace) / f"metafile{index}.svg"
                     png = Path(workspace) / f"metafile{index}.png"
-                    steps += ["save", str(svg), SAVE_TYPES[".svg"], "save", str(png), SAVE_TYPES[".png"]]
+                    steps += ["export", str(svg), SAVE_TYPES[".svg"], "export", str(png), SAVE_TYPES[".png"]]
                     metafiles.append((svg, png, destination_path))
                     continue
-                steps += ["save", str(destination_path), save_type_for(destination_path)]
+                # A fresh output can acknowledge the save itself, even when the application
+                # omits its Apple event reply. Never accept an old file as that acknowledgement.
+                verb = "save" if destination_path.exists() else "export"
+                steps += [verb, str(destination_path), save_type_for(destination_path)]
             self.run_steps(source, steps)
             for svg, png, destination_path in metafiles:
                 from ..office.emf_preview import png_to_emf
@@ -913,6 +1000,9 @@ class MacChemDrawSession:
                 except UnsupportedSvg:
                     data = png_to_emf(png)
                 destination_path.write_bytes(data)
+            from ..runtime_support.native_io import validate_native_output
+            for output in outputs:
+                validate_native_output(output)
         return outputs
 
     def analyze(self, source: str | Path) -> dict:
@@ -1092,13 +1182,41 @@ def convert_file(source: str | Path, destination: str | Path, *, timeout_seconds
         return session.export(source, destination)[0]
 
 
-def flatten_png(path: str | Path, dpi: int = NATIVE_PNG_DPI) -> None:
-    """Composite a transparent native PNG onto white and apply the requested DPI.
+def export_high_dpi_png(session: MacChemDrawSession, source: str | Path,
+                        destination: str | Path, dpi: int) -> None:
+    """Rasterize ChemDraw's SVG at the requested DPI, preserving native PNG dimensions in print."""
+    from PIL import Image
 
-    ChemDraw for Windows renders with ``TransparentPNGs = False``; ChemDraw for
-    macOS always exports transparent PNGs at 300 dpi.  This keeps both outputs
-    identical in appearance and resolution.
-    """
+    target = Path(destination)
+    with tempfile.TemporaryDirectory(prefix=".cdx-raster-", dir=target.parent) as directory:
+        workspace = Path(directory)
+        reference = workspace / "size.png"
+        vector = workspace / "drawing.svg"
+        raster = workspace / "result.png"
+        session.export(source, reference, vector)
+        with Image.open(reference) as image:
+            width, height = (max(1, round(n * dpi / NATIVE_PNG_DPI)) for n in image.size)
+        try:
+            subprocess.run(
+                ["/usr/bin/sips", "-s", "format", "png", "-z", str(height), str(width),
+                 str(vector), "--out", str(raster)],
+                check=True, capture_output=True, timeout=session.timeout_seconds,
+            )
+            with Image.open(raster) as image:
+                if image.size != (width, height):
+                    raise ValueError("unexpected raster dimensions")
+            flatten_png(raster, dpi=dpi, source_dpi=dpi)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            raise MacAutomationError(
+                "native_rasterization_failed",
+                "macOS could not rasterize the ChemDraw SVG at the requested size. "
+                "Export SVG to retain vector detail or request a smaller PNG.",
+            ) from exc
+        raster.replace(target)
+
+
+def flatten_png(path: str | Path, dpi: int = NATIVE_PNG_DPI, *, source_dpi: int = NATIVE_PNG_DPI) -> None:
+    """Composite a PNG onto white and set its print resolution."""
     from PIL import Image
 
     target = Path(path)
@@ -1107,8 +1225,14 @@ def flatten_png(path: str | Path, dpi: int = NATIVE_PNG_DPI) -> None:
         rgba = image.convert("RGBA")
     flattened = Image.new("RGB", rgba.size, "white")
     flattened.paste(rgba, mask=rgba.getchannel("A"))
-    if dpi != NATIVE_PNG_DPI and dpi > 0:
-        scale = dpi / NATIVE_PNG_DPI
+    if dpi != source_dpi and dpi > 0:
+        scale = dpi / source_dpi
         size = (max(1, round(flattened.width * scale)), max(1, round(flattened.height * scale)))
         flattened = flattened.resize(size, Image.LANCZOS)
     flattened.save(target, dpi=(dpi, dpi))
+
+
+def export_isolated(source: str | Path, destination: str | Path) -> str:
+    """Export one file in a private ChemDraw process, including native PNG and CDX."""
+    from .mac_isolated import export_isolated as export
+    return export(source, destination)

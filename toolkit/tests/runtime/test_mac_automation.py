@@ -247,13 +247,23 @@ class AutomationHelpersTests(unittest.TestCase):
         self.assertNotEqual(first.name, "input.cdxml")
         self.assertEqual(first.suffix, ".cdxml")
 
+    def test_a_missing_or_truncated_export_cannot_report_success(self):
+        session = mac_automation.MacChemDrawSession()
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "structure.svg"
+            with mock.patch.object(session, "run_steps", return_value=[]), self.assertRaises(native_io.NativeIOError):
+                session.export(Path(directory) / "input.cdxml", output)
+            with mock.patch.object(session, "run_steps", side_effect=lambda *_: output.write_text("<svg>")):
+                with self.assertRaises(native_io.NativeIOError):
+                    session.export(Path(directory) / "input.cdxml", output)
+
     def test_emf_destinations_are_converted_from_chemdraws_svg_export(self):
         svg = ('<svg width="20px" height="10px" xmlns="http://www.w3.org/2000/svg">'
                '<path d="M 1,1 L 19,1 L 19,2 Z"/></svg>')
 
         def run_steps(source, steps, **_kwargs):
             for index, step in enumerate(steps):
-                if step == "save":
+                if step == "export":
                     target = Path(steps[index + 1])
                     if target.suffix == ".svg":
                         target.write_text(svg, encoding="utf-8")
@@ -345,6 +355,39 @@ class MacNativeRendererTests(unittest.TestCase):
         with Image.open(output) as image:
             self.assertEqual(image.mode, "RGB")
             self.assertEqual(image.getpixel((0, 0)), (255, 255, 255))
+
+    def test_high_dpi_png_rasterizes_vector_at_target_size(self):
+        output = self.root / "600.png"
+
+        def render_vector(command, **kwargs):
+            self.assertEqual(command[command.index("-z") + 1:command.index("-z") + 3], ["24", "60"])
+            self.assertEqual(Path(command[command.index("--out") - 1]).suffix, ".svg")
+            raster = Image.new("RGBA", (60, 24), (0, 0, 0, 0))
+            raster.putpixel((20, 12), (200, 20, 10, 255))
+            raster.save(command[command.index("--out") + 1])
+            return mock.Mock(returncode=0)
+
+        with mock.patch.object(mac_automation, "is_macos", return_value=True), mock.patch.object(
+            mac_automation, "MacChemDrawSession", _FakeSession
+        ), mock.patch.object(mac_automation.subprocess, "run", side_effect=render_vector) as rasterize:
+            native_renderer.render_cdxml(self.source, output, dpi=600, timeout_seconds=5)
+        rasterize.assert_called_once()
+        with Image.open(output) as image:
+            self.assertEqual(image.size, (60, 24))
+            self.assertEqual(image.getpixel((20, 12)), (200, 20, 10))
+            self.assertEqual(image.getpixel((0, 0)), (255, 255, 255))
+            self.assertAlmostEqual(image.info["dpi"][0], 600, places=0)
+
+    def test_failed_vector_rasterization_preserves_existing_file(self):
+        output = self.root / "existing.png"
+        output.write_bytes(b"existing")
+        session = _FakeSession(timeout_seconds=5)
+        with mock.patch.object(mac_automation.subprocess, "run", side_effect=OSError("unavailable")):
+            with self.assertRaises(mac_automation.MacAutomationError) as raised:
+                mac_automation.export_high_dpi_png(session, self.source, output, 600)
+        self.assertEqual(raised.exception.error_code, "native_rasterization_failed")
+        self.assertEqual(output.read_bytes(), b"existing")
+        self.assertEqual(list(self.root.glob(".cdx-raster-*")), [])
 
     def test_batch_session_reuses_one_macos_application(self):
         with mock.patch.object(mac_automation, "is_macos", return_value=True), mock.patch.object(
@@ -793,6 +836,7 @@ class FastNameFailureTests(unittest.TestCase):
 
     def test_steps_script_supports_unanswered_menus_and_skips_close_behind_an_alert(self):
         script = mac_automation._steps_script("com.revvity.ChemDraw")
+        self.assertRegex(script, r"ignoring application responses\s+open srcFile\s+end ignoring\s+set doc to my findDocument\(srcPath\)")
         self.assertIn("ignoring application responses", script)
         self.assertIn("with timeout of", script)
         self.assertIn("if errorNumber is not -1712 then close doc saving no", script)

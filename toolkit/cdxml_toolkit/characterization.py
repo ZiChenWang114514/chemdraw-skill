@@ -17,6 +17,8 @@ from collections import Counter
 from rdkit import Chem
 from rdkit.Chem import rdMolDescriptors
 
+from .chemistry_semantics import semantic_key
+
 ELECTRON = 0.00054858
 _TABLE = Chem.GetPeriodicTable()
 
@@ -60,7 +62,8 @@ def _element(symbol: str) -> str:
 def _hill(counts) -> str:
     """Hill order; an isotope label follows its element (C, 13C, H, D, T, then the rest)."""
     def part(symbol):
-        return f'{symbol}{counts[symbol]}' if counts[symbol] > 1 else symbol
+        label = f'[{symbol}]' if symbol[0].isdigit() else symbol
+        return f'{label}{counts[symbol]}' if counts[symbol] > 1 else label
     symbols = [s for s, n in counts.items() if n]
 
     def key(symbol):
@@ -90,16 +93,26 @@ def organic_component(mol):
                                      m.GetNumHeavyAtoms()))
 
 
-def ion_component(mol):
+def ion_component(mol, *, require_unique=False):
     """(component, kept_charge) of a multi-component record: the organic ion of a salt.
 
-    The component is the fragment with most carbons (then most heavy atoms). A charge that a
+    HRMS reports require a unique carbon-containing component. The LCMS resolver uses the
+    fragment with most carbons (then most heavy atoms) for candidate matching. A charge that a
     proton can remove or add (an ammonium or carboxylate) is neutralised; a permanent charge
     (quaternary ammonium) is kept and returned. A single-component molecule is returned as is.
     """
     if len(Chem.GetMolFrags(mol)) == 1:
         return mol, Chem.GetFormalCharge(mol)
-    comp = organic_component(mol)
+    if require_unique:
+        frags = Chem.GetMolFrags(mol, asMols=True)
+        candidates = {semantic_key(frag): frag for frag in frags
+                      if any(atom.GetAtomicNum() == 6 for atom in frag.GetAtoms())}
+        if len(candidates) != 1:
+            raise ValueError('The record has no unique carbon-containing component for HRMS. '
+                             'Supply the intended analyte as a single structure.')
+        comp = next(iter(candidates.values()))
+    else:
+        comp = organic_component(mol)
     if Chem.GetFormalCharge(comp) == 0:
         return comp, 0
     try:
@@ -124,15 +137,20 @@ def atoms_mass(mol) -> float:
 
 
 def default_adduct(mol, mode: str = 'positive', ionization: str = 'ESI') -> str:
-    mol, _charge = ion_component(mol)
-    if Chem.GetFormalCharge(mol):
-        return '[M]+' if Chem.GetFormalCharge(mol) > 0 else '[M]-'
+    _, charge = ion_component(mol, require_unique=True)
+    if charge:
+        return intact_adduct(charge)
     if ionization.upper() == 'EI':
         return 'M+.'
     return DEFAULT[mode]
 
 
-def hrms_entry(mol, adduct: str | None = '[M+H]+', *, ionization: str = 'ESI', decimals: int = 4,
+def intact_adduct(charge: int) -> str:
+    magnitude = '' if abs(charge) == 1 else str(abs(charge))
+    return f'[M]{magnitude}{"+" if charge > 0 else "-"}'
+
+
+def hrms_entry(mol, adduct: str | None = None, *, ionization: str = 'ESI', decimals: int = 4,
                found: float | None = None, electron_mass: bool = True) -> dict:
     """{adduct, ion_formula, charge, calcd_mz, found_mz, error_ppm, line} for one ion of ``mol``."""
     if not IONIZATION.match(ionization or ''):
@@ -142,16 +160,13 @@ def hrms_entry(mol, adduct: str | None = '[M+H]+', *, ionization: str = 'ESI', d
     mol = Chem.RemoveHs(mol)
     if any(a.GetAtomicNum() == 0 for a in mol.GetAtoms()):
         raise ValueError('generic atoms (R groups, *) have no mass; draw a specific structure first')
-    mol, _charge = ion_component(mol)  # a salt is measured as its organic ion
-    charge_of_mol = Chem.GetFormalCharge(mol)
+    mol, charge_of_mol = ion_component(mol, require_unique=True)
     neutral = _counts(mol)
     exact = atoms_mass(mol)
     if charge_of_mol:
-        if adduct not in (None, '[M]+', '[M]-', f'[M]{"+" if charge_of_mol > 0 else "-"}'):
-            raise ValueError('The structure is already charged; its ion is [M]+ or [M]-, adducts do not apply')
-        sign = '+' if charge_of_mol > 0 else '-'
-        z = abs(charge_of_mol)
-        name = f'[M]{sign}' if z == 1 else f'[M]{z}{sign}'
+        name = intact_adduct(charge_of_mol)
+        if adduct not in (None, name):
+            raise ValueError(f'The structure is already charged. Its intact ion is {name}, incompatible with {adduct}.')
         added, charge = {}, charge_of_mol
     else:
         key = ALIASES.get(adduct, adduct) if adduct else '[M+H]+'
@@ -182,5 +197,5 @@ def hrms_entry(mol, adduct: str | None = '[M+H]+', *, ionization: str = 'ESI', d
         entry['error_ppm'] = round((float(found) - mz) / mz * 1e6, 1)
         line += f', found {float(found):.{decimals}f}'
     entry['line'] = line
-    entry['molecular_formula'] = rdMolDescriptors.CalcMolFormula(mol)
+    entry['molecular_formula'] = rdMolDescriptors.CalcMolFormula(mol, separateIsotopes=True)
     return entry

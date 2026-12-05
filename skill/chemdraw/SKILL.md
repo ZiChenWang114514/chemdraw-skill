@@ -43,7 +43,7 @@ Use `cdx.py tools` / `cdx.py sig TOOL` for signatures, `cdx.py render a.cdxml` f
 | Task | Start here (read only the matching page) |
 | --- | --- |
 | Exam, lecture or paper drawings in ACS 1996 style (C10H21, Chinese notes, compound codes) | [ACS 1996 drawings](references/acs1996-drawings.md) |
-| New scheme, route or `catalytic-cycle` | [Scheme drawing](references/scheme-drawing.md) (`cdx.py draw`) |
+| New scheme, route or `catalytic-cycle` | [Scheme drawing](references/scheme-drawing.md) (`cdx.py draw`, single-step cleanup, `--no-cleanup`) |
 | Scope panel, curved-arrow mechanism, molecule grid | [Scope and mechanism figures](references/scope-mechanism-figures.md) |
 | Publication image or reaction screenshot (prefer supplied native objects over OCSR); many structures | [Image reconstruction](references/image-visual-review.md); API details in [DECIMER](references/decimer-api.md) |
 | Multi-engine OCSR, PDF structure extraction, product/retrosynthesis/condition/NMR predictions | [Prediction engines](references/engines.md) |
@@ -67,4 +67,4 @@ Use `cdx.py tools` / `cdx.py sig TOOL` for signatures, `cdx.py render a.cdxml` f
 
 ## Acceptance
 
-Deliver the editable CDXML and native PNG first, then state what was verified (structure, stereo, native render, visual match) and what remains open. Run [saved-file validation](references/figure-validation.md) for bridges, charges or stereo-sensitive edits; report reader stereo disagreements without flipping wedges to force agreement. Check PNGs for clipped labels, arrows, charges and crossings; if native rendering is unavailable, label the CDXML an unrendered draft.
+Link the editable CDXML and native PNG. When copying files, verify their SHA-256 at the delivery path. Report structure, stereo, rendering and visual checks. Run [saved-file validation](references/figure-validation.md) for bridges, charges or stereo-sensitive edits. Report reader disagreements without flipping wedges. Inspect PNGs for clipping, arrows, charges and crossings. Label a CDXML without a native preview an unrendered draft.

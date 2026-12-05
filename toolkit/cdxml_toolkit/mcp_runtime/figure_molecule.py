@@ -570,4 +570,4 @@ def draw_molecule_figure(brief: dict, output_path: str | None, render: bool) -> 
         "notes": notes,
         "warnings": warnings,
     }
-    return artifact_safety.with_artifacts(report, produced)
+    return figure_draw.finish_figure(report, grounded, produced)

@@ -47,9 +47,10 @@ from ..constants import (
     LAYOUT_PLUS_GAP,
     LAYOUT_ROW_GAP,
 )
-from ..cdxml_utils import LABEL_H_WIDTH, drawn_fragment_bbox, hydrogens_lead, text_line_widths
+from ..cdxml_utils import LABEL_H_WIDTH, atom_label_runs, drawn_fragment_bbox, hydrogens_lead, text_line_widths
 from ..text_formatting import build_formatted_s_xml, normalize_condition_text
 
+from . import atom_maps
 from .route_graph import convergent_sections
 from .schema import (
     ArrowContent,
@@ -271,6 +272,8 @@ def _extract_mol_atom_bond_dicts(mol: Any, source_mol: Optional[Any] = None) -> 
         atoms[0]["_source_cxsmiles"] = source_cx
     for i, atom in enumerate(mol.GetAtoms()):
         if i < len(atoms):
+            if atom.GetAtomMapNum():
+                atoms[i]["atom_map"] = atom.GetAtomMapNum()
             n_rad = atom.GetNumRadicalElectrons()
             if n_rad > 0 and not _elemental_metal(atom):
                 atoms[i]["num_radical_electrons"] = n_rad
@@ -572,34 +575,13 @@ def _build_fragment(
             lines.append(
                 f'<t id="{tid}" p="{lx:.2f} {ly:.2f}" '
                 f'BoundingBox="{lbx1:.2f} {lby1:.2f} {lbx2:.2f} {lby2:.2f}" '
-                f'LabelJustification="Left">'
+                f'LabelJustification="Auto">'
             )
-            # Use isotope-specific symbol for display (e.g. D for deuterium)
             if is_variable:
-                display_text = "R"
-            elif sym == "H" and isotope == 2:
-                display_text = "D"
-            elif sym == "H" and isotope == 3:
-                display_text = "T"
+                lines.append(f'<s font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}" '
+                             f'color="0" face="{ACS_LABEL_FACE}">R</s>')
             else:
-                display_text = sym
-                if nh is not None and nh > 0:
-                    display_text += "H" if nh == 1 else f"H{nh}"
-            if isotope and not (sym == 'H' and isotope in (2, 3)):
-                lines.append(
-                    f'<s font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}" '
-                    f'color="0" face="64">{int(isotope)}</s>'
-                )
-            lines.append(
-                f'<s font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}" '
-                f'color="0" face="{ACS_LABEL_FACE}">{xml_escape(display_text)}</s>'
-            )
-            if charge:
-                charge_text = (str(abs(charge)) if abs(charge) > 1 else '') + ('+' if charge > 0 else '-')
-                lines.append(
-                    f'<s font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}" '
-                    f'color="0" face="64">{charge_text}</s>'
-                )
+                lines.append(atom_label_runs(sym, nh, isotope, charge))
             lines.append('</t>')
             lines.append('</n>')
 
@@ -645,6 +627,10 @@ def _build_fragment(
         receipt = validate_fragment(source_cx, fragment_xml)
         collector = _fragment_receipts.get()
         if collector is not None:
+            mapped = [(a['atom_map'], atom_id_map[a['index']], a['atomic_number'], a.get('isotope', 0))
+                      for a in atoms if a.get('atom_map')]
+            if mapped:
+                receipt['mapped_nodes'] = mapped
             collector.append({'fragment_id': frag_id, **receipt})
     return fragment_xml, atom_id_map, frag_id
 
@@ -953,7 +939,8 @@ def _build_vertical_arrow(
     nogo: bool = False,
     kind: Optional[str] = None,
     reserve_top: float = 0.0,
-) -> Tuple[str, int, Optional[int]]:
+    below_lines: Optional[List[str]] = None,
+) -> Tuple[str, int, List[int]]:
     """
     Build a vertical down arrow with optional condition text beside it.
 
@@ -974,13 +961,18 @@ def _build_vertical_arrow(
     reserve_top : float
         Height kept free beside the top of the shaft for structures drawn
         there; the text is centred on the rest of the shaft.
+    below_lines : list of str, optional
+        Lines that belong below the arrow (solvent, yield). They continue the
+        same block under ``condition_lines`` but as their own text object, so
+        the saved step keeps above and below apart.
 
-    Returns (xml_string, arrow_xml_id, text_xml_id or None).
+    Returns (xml_string, arrow_xml_id, [text_xml_ids]): one id per non-empty group.
     """
     arrow_xml, aid = _build_arrow(x, top_y, x, bottom_y, ids, dashed=dashed, nogo=nogo, kind=kind)
 
-    if not condition_lines:
-        return arrow_xml, aid, None
+    groups = [g for g in (condition_lines or [], below_lines or []) if g]
+    if not groups:
+        return arrow_xml, aid, []
 
     # Place condition text beside the arrow
     mid_y = (top_y + reserve_top + bottom_y) / 2.0
@@ -998,14 +990,17 @@ def _build_vertical_arrow(
     #   visual_bottom = p.y + (n-1)*_LINE_ADVANCE + _DESCENT
     #   visual_center = visual_top + text_h/2 = mid_y
     #   → p.y = mid_y - text_h/2 + _CAP_HEIGHT
-    text_h = _estimate_text_height(condition_lines)
+    text_h = _estimate_text_height([line for g in groups for line in g])
     text_y = mid_y - text_h / 2.0 + _CAP_HEIGHT
 
-    txt_xml, tid = _build_text_element(
-        condition_lines, text_x, text_y, ids, justification=justification,
-    )
+    parts, tids = [arrow_xml], []
+    for group in groups:
+        txt_xml, tid = _build_text_element(group, text_x, text_y, ids, justification=justification)
+        parts.append(txt_xml)
+        tids.append(tid)
+        text_y += len(group) * _LINE_ADVANCE
 
-    return arrow_xml + "\n" + txt_xml, aid, tid
+    return "\n".join(parts), aid, tids
 
 
 def _build_run_arrow(
@@ -1679,15 +1674,14 @@ def _layout_serpentine(
                 step_meta["reactant_ids"].append(row_info["last_product_id"])
 
             # Condition text from the transition step
-            cond_lines: List[str] = []
-            if transition.below_arrow and transition.below_arrow.text:
-                cond_lines = transition.below_arrow.text[:]
-            if transition.above_arrow and transition.above_arrow.text:
-                cond_lines = transition.above_arrow.text + cond_lines
-            cond_lines = [normalize_condition_text(t) for t in cond_lines]
+            above_lines = [normalize_condition_text(t) for t in
+                           (transition.above_arrow.text if transition.above_arrow else [])]
+            below_lines = [normalize_condition_text(t) for t in
+                           (transition.below_arrow.text if transition.below_arrow else [])]
             product_yield = _yield_under_product(transition, scheme.rules)
             if transition.yield_ and not product_yield:
-                cond_lines.append(transition.yield_)
+                below_lines.append(transition.yield_)
+            cond_lines = above_lines + below_lines
 
             # Structures beside the shaft, above the text: the step's other
             # substrates (reactants) and the structures given above or below
@@ -1712,9 +1706,10 @@ def _layout_serpentine(
             text_room = _estimate_text_height(cond_lines) + 16.0 if cond_lines else 0.0
             vert_bottom_y = vert_top_y + max(ROW_GAP, reserve + text_room)
 
-            vert_xml, arrow_id, text_id = _build_vertical_arrow(
+            vert_xml, arrow_id, text_ids = _build_vertical_arrow(
                 vert_x, vert_top_y, vert_bottom_y, ids,
-                condition_lines=cond_lines if cond_lines else None,
+                condition_lines=above_lines,
+                below_lines=below_lines,
                 condition_side=cond_side,
                 dashed=(transition.arrow_style == "dashed"),
                 nogo=(transition.arrow_style == "failed"),
@@ -1723,8 +1718,10 @@ def _layout_serpentine(
             )
             xml_parts.append(vert_xml)
             step_meta["arrow_id"] = arrow_id
-            if text_id is not None:
-                step_meta["above_ids"].append(text_id)
+            # Text ids come back in group order: the above group first when it is not empty.
+            if above_lines:
+                step_meta["above_ids"].append(text_ids.pop(0))
+            step_meta["below_ids"].extend(text_ids)
 
             # The product the next row continues from goes under the arrow;
             # any other product follows it with "+" on the side away from the next row.
@@ -3168,31 +3165,9 @@ LAYOUT_RENDERERS = {
 }
 
 
-def _render_impl(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None) -> str:
-    """
-    Render a SchemeDescriptor to a CDXML document string.
-
-    Parameters
-    ----------
-    scheme : SchemeDescriptor
-        Parsed scheme from YAML.
-    yaml_dir : str, optional
-        Directory of the YAML file (for resolving relative source paths).
-
-    Returns
-    -------
-    str
-        Complete CDXML document.
-    """
+def _render_impl(scheme: SchemeDescriptor, source_data: Optional[Dict[str, Dict]]) -> str:
+    """Lay out a scheme with its resolved source lookup."""
     ids = _IDGen(1000)
-
-    # Load source JSON if specified
-    source_data = None
-    if scheme.source:
-        source_path = scheme.source
-        if not os.path.isabs(source_path) and yaml_dir:
-            source_path = os.path.join(yaml_dir, source_path)
-        source_data = _load_source_json(source_path)
 
     # --- Identify product reference Mol for alignment ---
     # The product of the last step is the reference for MCS alignment.
@@ -3277,12 +3252,30 @@ def render_with(build) -> str:
     return _validated(document)
 
 
-def render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None) -> str:
-    """Render a scheme and retain per-fragment output-derived validation receipts."""
-    return _validated(lambda: _render_impl(scheme, yaml_dir))
+def render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None, *, _defer_atom_maps=False) -> str:
+    """Render a scheme with per-fragment validation and native reaction atom pairs."""
+    source = {}
+    if scheme.source:
+        path = os.path.join(yaml_dir, scheme.source) if yaml_dir else scheme.source
+        source = _load_source_json(path)
+
+    expected = None
+    if not _defer_atom_maps:
+        steps = scheme.steps
+        if scheme.layout == 'stacked-rows' and scheme.sections:
+            steps = [step for section in scheme.sections for step in section.steps]
+        sides = [(step.substrates, step.products) for step in steps]
+        smiles_by_id = {}
+        participants = {sid for step in steps for sid in (*step.substrates, *step.products)}
+        for sid in participants:
+            ref = scheme.structures.get(sid) or StructureRef(id=sid)
+            species = source.get(ref.id) or source.get(ref.id.lower(), {})
+            smiles_by_id[sid] = ref.smiles or species.get('smiles')
+        expected = atom_maps.expected_input_maps(smiles_by_id, sides)
+    return _validated(lambda: _render_impl(scheme, source), expected)
 
 
-def _validated(produce) -> str:
+def _validated(produce, expected_maps=None) -> str:
     receipts = []
     token = _fragment_receipts.set(receipts)
     try:
@@ -3294,7 +3287,7 @@ def _validated(produce) -> str:
         result.chemistry_validation = {
             'status': 'preserved' if fragment_ids and fragment_ids == validated_ids else 'unverified',
             'method': 'final_coordinate_fragment_roundtrips', 'fragments': receipts}
-        return result
+        return atom_maps.preserve_input_maps(result, expected_maps, root=root)
     finally:
         _fragment_receipts.reset(token)
 

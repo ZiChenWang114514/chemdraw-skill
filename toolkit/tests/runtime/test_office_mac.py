@@ -205,6 +205,32 @@ class OfficeHelpersOnMacTests(unittest.TestCase):
         with office_objects.com_apartment():
             pass
 
+    def test_word_rejecting_pdf_export_shows_safe_recovery_in_worker(self):
+        from cdxml_toolkit.mcp_runtime import tool_worker
+
+        rejection = mac_automation.MacAutomationError(
+            "native_automation_failed", 'document "private-name.docx" rejected save as (-1708)'
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "doc.docx"
+            source.write_bytes(b"docx")
+            destination = source.with_suffix(".pdf")
+            with mock.patch.object(mac_automation, "run_applescript", side_effect=rejection), \
+                    mock.patch.object(mac_automation, "application_pid", return_value=99), \
+                    self.assertRaises(mac_office.OfficeAutomationError) as caught:
+                mac_office.export_pdf(source, destination)
+            self.assertEqual(source.read_bytes(), b"docx")
+            self.assertFalse(destination.exists())
+
+        with mock.patch.object(tool_worker, "_failure_log", return_value="test-id"):
+            result, status = tool_worker._error_envelope(caught.exception)
+        self.assertNotEqual(status, 0)
+        self.assertEqual(result["error"]["code"], "office_export_failed")
+        message = result["error"]["message"]
+        self.assertIn("--pdf", message)
+        self.assertIn("DOCX", message)
+        self.assertNotIn("private-name", message)
+
     def test_office_stuck_on_a_dialog_is_stopped_and_reported(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "doc.docx"

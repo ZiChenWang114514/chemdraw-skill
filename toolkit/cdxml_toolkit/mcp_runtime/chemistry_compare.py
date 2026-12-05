@@ -107,33 +107,32 @@ def _fingerprint(molecule, kind: str, radius: int, n_bits: int, use_chirality: b
 
 
 def _normalized(info: dict[str, Any], molecule) -> dict[str, Any]:
-    from rdkit import Chem
+    from cdxml_toolkit.chemistry_semantics import has_relative_stereo, stereo_smiles
 
     norm_mol = _normalize_dummy_labels(molecule) if _has_dummy_atoms(molecule) else molecule
     return {
         "formula": info.get("formula"),
-        "inchi": info.get("inchi"),
-        "canonical_smiles": Chem.MolToSmiles(norm_mol, canonical=True, isomericSmiles=True),
+        "inchi": None if has_relative_stereo(molecule) else info.get("inchi"),
+        "canonical_smiles": stereo_smiles(norm_mol),
         "atom_count": info.get("atom_count"),
         "bond_count": info.get("bond_count"),
     }
 
 
-def _enhanced_stereo_keys(raw, molecules):
-    """Identity keys that keep enhanced stereo groups, or None when neither input has any."""
+def _comparison_molecule(text, info, label):
     from rdkit import Chem
+    from cdxml_toolkit.chemistry_semantics import has_generic_atoms, identity_sensitive_drawing
 
-    from cdxml_toolkit.chemistry_semantics import semantic_key
-
-    if not raw:
-        return None
-    parsed = []
-    for text, fallback in zip(raw, molecules):
-        own = Chem.MolFromSmiles(text) if isinstance(text, str) and "|" in text else None
-        parsed.append(own if own is not None else fallback)
-    if not any(mol.GetStereoGroups() for mol in parsed):
-        return None
-    return tuple(semantic_key(mol) for mol in parsed)
+    drawing = identity_sensitive_drawing(text) if text else None
+    if info.get('unresolved_generic') or (drawing is not None and has_generic_atoms(drawing)):
+        raise ValueError(f"{label} contains an unresolved generic group; exact molecular identity is undefined")
+    if drawing is not None:
+        return drawing
+    if text and "|" in text:
+        mol = Chem.MolFromSmiles(text)
+        if mol is not None and mol.GetStereoGroups():
+            return mol
+    return _molecule_from_info(info, label)
 
 
 def _compare_infos(
@@ -147,17 +146,19 @@ def _compare_infos(
 ) -> tuple[dict[str, Any], list[str]]:
     from rdkit import DataStructs
 
-    molecule_a = _molecule_from_info(info_a, "molecule_a")
-    molecule_b = _molecule_from_info(info_b, "molecule_b")
+    from cdxml_toolkit.chemistry_semantics import semantic_key
+
+    source_a, source_b = raw or (None, None)
+    molecule_a = _comparison_molecule(source_a, info_a, "molecule_a")
+    molecule_b = _comparison_molecule(source_b, info_b, "molecule_b")
     canonical_a = _normalized(info_a, molecule_a)
     canonical_b = _normalized(info_b, molecule_b)
-    inchi_a = info_a.get("inchi")
-    inchi_b = info_b.get("inchi")
+    inchi_a, inchi_b = canonical_a["inchi"], canonical_b["inchi"]
     has_dummies = _has_dummy_atoms(molecule_a) or _has_dummy_atoms(molecule_b)
-    enhanced = _enhanced_stereo_keys(raw, (molecule_a, molecule_b))
-    if enhanced is not None:
+    enhanced = bool(molecule_a.GetStereoGroups() or molecule_b.GetStereoGroups())
+    if enhanced:
         # InChI and plain SMILES have no place for or/and stereo groups: (R or S) would equal (R).
-        exact_match = enhanced[0] == enhanced[1]
+        exact_match = semantic_key(molecule_a) == semantic_key(molecule_b)
         identity_basis = "RDKit CXSMILES with enhanced stereo groups"
     elif has_dummies:
         exact_match = canonical_a["canonical_smiles"] == canonical_b["canonical_smiles"]
@@ -178,7 +179,7 @@ def _compare_infos(
         float(DataStructs.TanimotoSimilarity(connectivity_a, connectivity_b)), 6
     )
     warnings = []
-    if not inchi_a or not inchi_b:
+    if not enhanced and (not inchi_a or not inchi_b):
         warnings.append("ChemScript did not return both InChI values; exact identity used canonical isomeric SMILES")
     if not exact_match and connectivity == 1.0:
         warnings.append(

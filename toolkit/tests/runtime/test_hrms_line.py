@@ -102,3 +102,61 @@ def test_tool_is_registered_in_the_full_profile():
 def test_a_charged_molecule_report_uses_one_electron_correction():
     adduct = molecule_report([{'smiles': 'C[N+](C)(C)C'}])['results'][0]['adducts'][0]
     assert adduct['name'] == '[M]+' and adduct['mz'] == pytest.approx(74.0964, abs=1e-4)
+
+
+@pytest.mark.parametrize('smiles, wrong', [
+    ('C[N+](C)(C)C', '[M]-'), ('[Cl-]', '[M]+'), ('[Mg+2]', '[M]+'),
+])
+def test_an_explicit_adduct_must_match_the_intact_charge(smiles, wrong):
+    with pytest.raises(ValueError, match='already charged'):
+        hrms_line([{'smiles': smiles, 'adduct': wrong, 'found_mz': 74.0964}])
+
+
+@pytest.mark.parametrize('smiles, name, expected', [
+    ('[Mg+2]', '[M]2+', 11.99197), ('[O-]S(=O)(=O)[O-]', '[M]2-', 47.97641),
+])
+def test_intact_multiple_charge_and_measurement_use_the_same_adduct(smiles, name, expected):
+    default = hrms_line([{'smiles': smiles, 'found_mz': {name: expected}}])['results'][0]['entries'][0]
+    explicit = hrms_line([{'smiles': smiles, 'adduct': name}])['results'][0]['entries'][0]
+    assert characterization.default_adduct(mol(smiles)) == name
+    assert default['found_mz'] == expected
+    assert explicit['adduct'] == default['adduct'] == name
+    assert explicit['calcd_mz'] == pytest.approx(expected, abs=1e-5)
+
+
+def test_hrms_distinguishes_drawn_salt_parent_and_isotope_labelled_ion(tmp_path):
+    import csv
+    path = tmp_path / 'salt.csv'
+    result = hrms_line([{'smiles': '[13CH3]C(=O)[O-].[Na+]', 'adduct': '[M-H]-'}],
+                       output_path=str(path))
+    row = result['results'][0]
+    assert row['input_formula'] == 'C[13C]H3NaO2'
+    assert row['formula'] == 'C[13C]H4O2'
+    assert row['entries'][0]['ion_formula'] == 'C[13C]H3O2'
+    assert row['entries'][0]['calcd_mz'] == pytest.approx(60.01721, abs=1e-5)
+    assert all(formula in result['warnings'][0] for formula in (row['input_formula'], row['formula']))
+    with path.open() as stream:
+        assert next(csv.DictReader(stream))['input_formula'] == row['input_formula']
+
+
+@pytest.mark.parametrize('smiles', ['C[NH3+].O=C([O-])c1ccccc1', 'CCO.CCOC', '[Na+].[Cl-]'])
+def test_hrms_requires_analyte_for_ambiguous_records(smiles):
+    with pytest.raises(ValueError, match='single structure'):
+        hrms_line([{'smiles': smiles}])
+
+
+def test_identical_organic_ions_in_one_salt_can_still_be_reported_per_ion():
+    row = hrms_line([{'smiles': 'CC(=O)[O-].[Ca+2].[O-]C(C)=O', 'adduct': '[M-H]-'}])['results'][0]
+    assert row['input_formula'] == 'C4H6CaO4'
+    assert row['entries'][0]['calcd_mz'] == pytest.approx(59.01385, abs=1e-5)
+
+
+def test_hrms_distinguishes_and_or_components_with_the_same_mass():
+    with pytest.raises(ValueError, match='single structure'):
+        hrms_line([{'smiles': 'F[C@H](Cl)Br.F[C@H](Cl)Br |&1:1,o2:5|'}])
+
+
+def test_hrms_accepts_equivalent_enhanced_groups_with_different_atom_order_and_group_ids():
+    row = hrms_line([{'smiles': 'F[C@H](Cl)Br.Br[C@@H](Cl)F |&2:1,&9:5|'}])['results'][0]
+    assert row['formula'] == 'CHBrClF'
+    assert row['entries'][0]['calcd_mz'] == pytest.approx(146.90069, abs=1e-5)

@@ -4,22 +4,22 @@
 
 ## `acs_builder`
 
-- **function**, line 691: `build_from_spec(spec_path, output_path = None)` - Build a CDXML from a JSON spec (or dict); coordinates are points, x right, y down.
-- **class**, line 178: `Fig` - No public docstring in the audited version.
-- **method**, line 605: `Fig.add_conformer(spec_or_template, **kwargs)` - Insert a 3D conformer or projection template from cdxml_toolkit.templates.conformers.
-- **method**, line 576: `Fig.add_interaction(p1, p2, style = 'dashed', color = 'jacs_blue', label = None, clip_margin = 3.5)` - Draw an endpoint-clipped dashed line for H-bonds, pi-stacking, or TS partial bonds.
-- **method**, line 552: `Fig.add_orbital(cx, cy, orbital_type = 'pShaded', angle_deg = -90.0, length = 18.0, width = 7.5, color = 'jacs_blue')` - Emit a native CDXML <graphic GraphicType="Orbital"> lobe at (cx, cy).
-- **method**, line 519: `Fig.add_ts_bracket(box, superscript = '‡', bracket_type = 'Square', lip_size = 5.0, object_ids = None)` - Emit left and right Square bracket graphics, <bracketedgroup>, and top-right superscript (e.g. double dagger).
-- **method**, line 497: `Fig.arrow(x1, y1, x2, y2, kind = 'forward')` - No public docstring in the audited version.
-- **method**, line 504: `Fig.box(x1, y1, x2, y2, round_ = True)` - No public docstring in the audited version.
-- **method**, line 509: `Fig.label_box(x, y, markup, w = None)` - bold Arial code in a rounded box centred at (x,y)
-- **method**, line 232: `Fig.mol(smiles, at = (100, 100), labels = None, coords = None, rotate = 0.0, flip = False, scale = BL, displays = None, radicals = (), wedge = True, explicitH = None, center = True, hide_charge_label = False, lone_pairs = (), double_pos = None, label_text = None, ring_fills = None, atom_halos = None, multi_attachments = None)` - smiles may contain [*:n] dummy atoms; labels maps n -> label text (e.g. 'C10H21'). coords: optional list of (x,y) in drawing units (y down) per atom index (overrides layout). displays: dict bond_idx -> CDXML Display (WedgeBegin etc., B = bond begin atom). label_text: dict atom_idx -> explicit label markup. ring_fills: optional list of {'ring_index': 0, 'color': 'pastel_blue', 'style': 'polygon'|'spline', 'inset': 1.0}. atom_halos: optional list of {'atoms': [0, 1], 'color': 'pastel_yellow', 'radius': 8.0}. multi_attachments: optional list of {'metal_atom': 0, 'ligand_atoms': [1..5], 'bond_display': 'Dash', 'bond_order': 'dative'}.
-- **method**, line 195: `Fig.resolve_color(color)` - Resolve a JACS_PALETTE name, #RRGGBB hex string, or integer index into a CDXML colortable index.
-- **method**, line 487: `Fig.text(x, y, markup, size = 10, align = 'Center', bold = False, font = 3, color = None)` - No public docstring in the audited version.
-- **method**, line 669: `Fig.to_cdxml()` - No public docstring in the audited version.
-- **method**, line 683: `Fig.write(path)` - Write the figure to a new file; FileExistsError if ``path`` exists.
-- **function**, line 107: `formula_markup(label)` - C10H21 -> C{sub:10}H{sub:21}; leaves already-marked text alone
-- **function**, line 87: `runs(markup, font = 3, size = 10, base = 0, color = None)` - No public docstring in the audited version.
+- **function**, line 709: `build_from_spec(spec_path, output_path = None)` - Build a CDXML from a JSON spec (or dict); coordinates are points, x right, y down.
+- **class**, line 187: `Fig` - No public docstring in the audited version.
+- **method**, line 650: `Fig.add_conformer(spec_or_template, **kwargs)` - Insert a 3D conformer or projection template from cdxml_toolkit.templates.conformers.
+- **method**, line 621: `Fig.add_interaction(p1, p2, style = 'dashed', color = 'jacs_blue', label = None, clip_margin = 3.5)` - Draw an endpoint-clipped dashed line for H-bonds, pi-stacking, or TS partial bonds.
+- **method**, line 597: `Fig.add_orbital(cx, cy, orbital_type = 'pShaded', angle_deg = -90.0, length = 18.0, width = 7.5, color = 'jacs_blue')` - Emit a native CDXML <graphic GraphicType="Orbital"> lobe at (cx, cy).
+- **method**, line 564: `Fig.add_ts_bracket(box, superscript = '‡', bracket_type = 'Square', lip_size = 5.0, object_ids = None)` - Emit left and right Square bracket graphics, <bracketedgroup>, and top-right superscript (e.g. double dagger).
+- **method**, line 542: `Fig.arrow(x1, y1, x2, y2, kind = 'forward')` - No public docstring in the audited version.
+- **method**, line 549: `Fig.box(x1, y1, x2, y2, round_ = True)` - No public docstring in the audited version.
+- **method**, line 554: `Fig.label_box(x, y, markup, w = None)` - bold Arial code in a rounded box centred at (x,y)
+- **method**, line 241: `Fig.mol(smiles, at = (100, 100), labels = None, coords = None, rotate = 0.0, flip = False, scale = BL, displays = None, radicals = (), wedge = True, explicitH = None, center = True, hide_charge_label = False, lone_pairs = (), double_pos = None, label_text = None, ring_fills = None, atom_halos = None, multi_attachments = None)` - smiles may contain [*:n] dummy atoms; labels maps n -> label text (e.g. 'C10H21'). coords: optional list of (x,y) in drawing units (y down) per atom index (overrides layout). displays: dict bond_idx -> CDXML Display (WedgeBegin etc., B = bond begin atom). label_text: dict atom_idx -> explicit label markup. ring_fills: optional list of {'ring_index': 0, 'color': 'pastel_blue', 'style': 'polygon'|'spline', 'inset': 1.0}. atom_halos: optional list of {'atoms': [0, 1], 'color': 'pastel_yellow', 'radius': 8.0}. multi_attachments: optional list of {'metal_atom': 0, 'ligand_atoms': [1..5], 'bond_display': 'Dash', 'bond_order': 'dative'}.
+- **method**, line 204: `Fig.resolve_color(color)` - Resolve a JACS_PALETTE name, #RRGGBB hex string, or integer index into a CDXML colortable index.
+- **method**, line 532: `Fig.text(x, y, markup, size = 10, align = 'Center', bold = False, font = 3, color = None)` - No public docstring in the audited version.
+- **method**, line 687: `Fig.to_cdxml()` - No public docstring in the audited version.
+- **method**, line 701: `Fig.write(path)` - Write the figure to a new file; FileExistsError if ``path`` exists.
+- **function**, line 116: `formula_markup(label)` - C10H21 -> C{sub:10}H{sub:21}; leaves already-marked text alone
+- **function**, line 96: `runs(markup, font = 3, size = 10, base = 0, color = None)` - No public docstring in the audited version.
 
 ## `atom_mapping`
 
@@ -85,11 +85,12 @@
 
 ## `characterization`
 
-- **function**, line 113: `atoms_mass(mol) -> float` - Sum of the monoisotopic (or labelled-isotope) atom masses, without any electron correction.
-- **function**, line 126: `default_adduct(mol, mode: str = 'positive', ionization: str = 'ESI') -> str` - No public docstring in the audited version.
-- **function**, line 135: `hrms_entry(mol, adduct: str | None = '[M+H]+', *, ionization: str = 'ESI', decimals: int = 4, found: float | None = None, electron_mass: bool = True) -> dict` - {adduct, ion_formula, charge, calcd_mz, found_mz, error_ppm, line} for one ion of ``mol``.
-- **function**, line 93: `ion_component(mol)` - (component, kept_charge) of a multi-component record: the organic ion of a salt.
-- **function**, line 84: `organic_component(mol)` - The fragment with most carbons (then most heavy atoms); the molecule itself if it has one.
+- **function**, line 126: `atoms_mass(mol) -> float` - Sum of the monoisotopic (or labelled-isotope) atom masses, without any electron correction.
+- **function**, line 139: `default_adduct(mol, mode: str = 'positive', ionization: str = 'ESI') -> str` - No public docstring in the audited version.
+- **function**, line 153: `hrms_entry(mol, adduct: str | None = None, *, ionization: str = 'ESI', decimals: int = 4, found: float | None = None, electron_mass: bool = True) -> dict` - {adduct, ion_formula, charge, calcd_mz, found_mz, error_ppm, line} for one ion of ``mol``.
+- **function**, line 148: `intact_adduct(charge: int) -> str` - No public docstring in the audited version.
+- **function**, line 96: `ion_component(mol, *, require_unique = False)` - (component, kept_charge) of a multi-component record: the organic ion of a salt.
+- **function**, line 87: `organic_component(mol)` - The fragment with most carbons (then most heavy atoms); the molecule itself if it has one.
 
 ## `chemistry_diff`
 
@@ -98,14 +99,19 @@
 
 ## `chemistry_semantics`
 
-- **function**, line 140: `document_inventory(path)` - No public docstring in the audited version.
-- **function**, line 68: `read_fragment_element(fragment, *, sanitize = True, remove_hs = True)` - Molecules RDKit reads from one ``<fragment>`` element (a list; may be empty).
-- **function**, line 74: `read_fragments(value)` - Top-level CDXML fragments as ``(fragment_id, mol)`` pairs, in document order.
-- **function**, line 119: `read_molecules(value)` - No public docstring in the audited version.
-- **function**, line 36: `require_supported(mol, *, allow_radicals: bool = False, allow_dative: bool = True, allow_atropisomers: bool = True)` - No public docstring in the audited version.
-- **function**, line 10: `semantic_key(mol)` - No public docstring in the audited version.
-- **function**, line 144: `validate_document_preserved(source, output)` - No public docstring in the audited version.
-- **function**, line 123: `validate_fragment(smiles, xml, *, allow_radicals: bool = True)` - No public docstring in the audited version.
+- **function**, line 225: `document_inventory(path)` - No public docstring in the audited version.
+- **function**, line 29: `has_generic_atoms(mol)` - No public docstring in the audited version.
+- **function**, line 24: `has_relative_stereo(mol)` - No public docstring in the audited version.
+- **function**, line 188: `identity_sensitive_drawing(source)` - Return a drawing's molecular graph when native SMILES could lose groups or queries.
+- **function**, line 103: `read_fragment_element(fragment, *, sanitize = True, remove_hs = True)` - Molecules RDKit reads from one ``<fragment>`` element (a list; may be empty).
+- **function**, line 139: `read_fragments(value)` - Top-level CDXML fragments as ``(fragment_id, mol)`` pairs, in document order.
+- **function**, line 184: `read_molecules(value)` - No public docstring in the audited version.
+- **function**, line 59: `require_supported(mol, *, allow_radicals: bool = False, allow_dative: bool = True, allow_atropisomers: bool = True)` - No public docstring in the audited version.
+- **function**, line 33: `semantic_key(mol)` - No public docstring in the audited version.
+- **function**, line 16: `stereo_smiles(mol)` - No public docstring in the audited version.
+- **function**, line 91: `unresolved_node_label(node)` - Return the authored query label, including ChemDraw's Unspecified save-back form.
+- **function**, line 229: `validate_document_preserved(source, output)` - No public docstring in the audited version.
+- **function**, line 208: `validate_fragment(smiles, xml, *, allow_radicals: bool = True)` - No public docstring in the audited version.
 
 ## `engines.accel`
 
@@ -221,8 +227,8 @@
 
 ## `mcp_runtime.chemistry_compare`
 
-- **function**, line 265: `batch_compare_molecules(pairs: list[dict[str, Any]], fingerprint: str = 'morgan', radius: int = 2, n_bits: int = 2048) -> dict[str, Any]` - Compare up to 256 molecule pairs with one ChemScript bridge session.
-- **function**, line 203: `compare_molecules(molecule_a: str, molecule_b: str, fingerprint: str = 'morgan', radius: int = 2, n_bits: int = 2048) -> dict[str, Any]` - Compare two molecule representations using ChemScript identity and RDKit Tanimoto fingerprints.
+- **function**, line 266: `batch_compare_molecules(pairs: list[dict[str, Any]], fingerprint: str = 'morgan', radius: int = 2, n_bits: int = 2048) -> dict[str, Any]` - Compare up to 256 molecule pairs with one ChemScript bridge session.
+- **function**, line 204: `compare_molecules(molecule_a: str, molecule_b: str, fingerprint: str = 'morgan', radius: int = 2, n_bits: int = 2048) -> dict[str, Any]` - Compare two molecule representations using ChemScript identity and RDKit Tanimoto fingerprints.
 
 ## `mcp_runtime.chemscript_sdk`
 
@@ -321,19 +327,23 @@
 
 ## `mcp_runtime.extended_tools`
 
-- **function**, line 1149: `analyze_lcms_series(files: list[str], output_path: Optional[str] = None, rt_tolerance: float = 0.02, mz_tolerance: float = 0.5, trend_threshold: float = 0.2, ignore_instrument: bool = False, internal_standard_mw: Optional[float] = None, internal_standard_rt: Optional[float] = None, internal_standard_name: str = 'IS') -> dict[str, Any]` - Analyze a time series of standard LCMS data (PDF, .rpt, .daml, report.txt, mzML/mzXML or Waters .raw).
-- **function**, line 1242: `assemble_lab_book(input_dir: str, experiment: Optional[str] = None, tracking_json: Optional[str] = None, output_path: Optional[str] = None) -> dict[str, Any]` - Assemble a deterministic lab-book entry from experiment files.
-- **function**, line 808: `batch_embed_cdxml_in_office(cdxml_paths: list[str], output_path: str, margin_pt: float = 0) -> dict[str, Any]` - Create PPTX or DOCX containing editable ChemDraw OLE objects.
-- **function**, line 460: `clean_scheme_layout(input_path: str, output_path: Optional[str] = None, approach: str = 'chemdraw_mimic', render_preview: bool = True) -> dict[str, Any]` - Clean an existing CDXML reaction layout without changing the source file.
-- **function**, line 1107: `discover_experiment_files(input_dir: str, experiment: Optional[str] = None, output_path: Optional[str] = None) -> dict[str, Any]` - Discover and classify files belonging to one experiment.
-- **function**, line 732: `fill_office_template(template_path: str, manifest_path: str, output_path: Optional[str] = None) -> dict[str, Any]` - Fill PPTX/DOCX text and editable ChemDraw placeholders from a manifest.
-- **function**, line 868: `inspect_chemdraw_objects_in_office(input_path: str, output_dir: Optional[str] = None, render_previews: bool = True) -> dict[str, Any]` - Inventory editable ChemDraw objects and extract numbered CDXML previews.
-- **function**, line 506: `merge_reaction_schemes(input_paths: list[str], output_path: Optional[str] = None, mode: str = 'auto', equiv_mode: str = 'default', reference_cdxml: Optional[str] = None, allow_adjacent: bool = True, render_preview: bool = True, force_sequential: bool = False) -> dict[str, Any]` - Merge parallel, sequential, or unrelated CDXML reaction schemes.
-- **function**, line 1295: `parse_scifinder_rdf(input_path: str, resolve_cas: bool = False, output_path: Optional[str] = None, confirm_pubchem: bool = False) -> dict[str, Any]` - Parse SciFinder RDF and optionally enrich CAS data over the network.
-- **function**, line 593: `polish_reaction_scheme(input_path: str, output_path: Optional[str] = None, merge_conditions: bool = True, approach: str = 'chemdraw_mimic', align_mode: str = 'rdkit', eln_csv: Optional[str] = None, reference_cdxml: Optional[str] = None, render_preview: bool = True) -> dict[str, Any]` - Run the audited deterministic polishing pipeline on a CDXML scheme.
-- **function**, line 625: `render_cdxml_files(input_paths: list[str], output_dir: Optional[str] = None, format: str = 'png', dpi: int = 300) -> dict[str, Any]` - Render one or more CDXML files through native ChemDraw (COM or macOS).
-- **function**, line 974: `replace_chemdraw_objects_in_office(input_path: str, replacements_manifest: str, output_path: Optional[str] = None, render_pdf_preview: bool = False, resize_frames: bool = False) -> dict[str, Any]` - Replace selected ChemDraw OLE contents and previews without moving them.
-- **function**, line 1403: `segment_large_scheme(cdxml_path: str, output_path: Optional[str] = None, verbose: bool = False) -> dict[str, Any]` - Segment a disconnected or multi-panel CDXML scheme into logical regions.
+- **function**, line 1152: `analyze_lcms_series(files: list[str], output_path: Optional[str] = None, rt_tolerance: float = 0.02, mz_tolerance: float = 0.5, trend_threshold: float = 0.2, ignore_instrument: bool = False, internal_standard_mw: Optional[float] = None, internal_standard_rt: Optional[float] = None, internal_standard_name: str = 'IS') -> dict[str, Any]` - Analyze a time series of standard LCMS data (PDF, .rpt, .daml, report.txt, mzML/mzXML or Waters .raw).
+- **function**, line 1245: `assemble_lab_book(input_dir: str, experiment: Optional[str] = None, tracking_json: Optional[str] = None, output_path: Optional[str] = None) -> dict[str, Any]` - Assemble a deterministic lab-book entry from experiment files.
+- **function**, line 811: `batch_embed_cdxml_in_office(cdxml_paths: list[str], output_path: str, margin_pt: float = 0) -> dict[str, Any]` - Create PPTX or DOCX containing editable ChemDraw OLE objects.
+- **function**, line 461: `clean_scheme_layout(input_path: str, output_path: Optional[str] = None, approach: str = 'chemdraw_mimic', render_preview: bool = True) -> dict[str, Any]` - Clean an existing CDXML reaction layout without changing the source file.
+- **function**, line 1110: `discover_experiment_files(input_dir: str, experiment: Optional[str] = None, output_path: Optional[str] = None) -> dict[str, Any]` - Discover and classify files belonging to one experiment.
+- **function**, line 735: `fill_office_template(template_path: str, manifest_path: str, output_path: Optional[str] = None) -> dict[str, Any]` - Fill PPTX/DOCX text and editable ChemDraw placeholders from a manifest.
+- **function**, line 871: `inspect_chemdraw_objects_in_office(input_path: str, output_dir: Optional[str] = None, render_previews: bool = True) -> dict[str, Any]` - Inventory editable ChemDraw objects and extract numbered CDXML previews.
+- **function**, line 507: `merge_reaction_schemes(input_paths: list[str], output_path: Optional[str] = None, mode: str = 'auto', equiv_mode: str = 'default', reference_cdxml: Optional[str] = None, allow_adjacent: bool = True, render_preview: bool = True, force_sequential: bool = False) -> dict[str, Any]` - Merge parallel, sequential, or unrelated CDXML reaction schemes.
+- **function**, line 1298: `parse_scifinder_rdf(input_path: str, resolve_cas: bool = False, output_path: Optional[str] = None, confirm_pubchem: bool = False) -> dict[str, Any]` - Parse SciFinder RDF and optionally enrich CAS data over the network.
+- **function**, line 594: `polish_reaction_scheme(input_path: str, output_path: Optional[str] = None, merge_conditions: bool = True, approach: str = 'chemdraw_mimic', align_mode: str = 'rdkit', eln_csv: Optional[str] = None, reference_cdxml: Optional[str] = None, render_preview: bool = True) -> dict[str, Any]` - Run the audited deterministic polishing pipeline on a CDXML scheme.
+- **function**, line 626: `render_cdxml_files(input_paths: list[str], output_dir: Optional[str] = None, format: str = 'png', dpi: int = 300) -> dict[str, Any]` - Render one or more CDXML files through native ChemDraw (COM or macOS).
+- **function**, line 977: `replace_chemdraw_objects_in_office(input_path: str, replacements_manifest: str, output_path: Optional[str] = None, render_pdf_preview: bool = False, resize_frames: bool = False) -> dict[str, Any]` - Replace selected ChemDraw OLE contents and previews without moving them.
+- **function**, line 1406: `segment_large_scheme(cdxml_path: str, output_path: Optional[str] = None, verbose: bool = False) -> dict[str, Any]` - Segment a disconnected or multi-panel CDXML scheme into logical regions.
+
+## `mcp_runtime.figure_atom_maps`
+
+- **function**, line 5: `preserve_input_maps(cdxml, brief)` - No public docstring in the audited version.
 
 ## `mcp_runtime.figure_brief`
 
@@ -345,16 +355,17 @@
 
 ## `mcp_runtime.figure_draw`
 
-- **function**, line 306: `balance_verdict(steps: list[dict]) -> bool | None` - True when every step balances, False when one does not, None when one could not be checked.
-- **function**, line 730: `bold_arrows(cdxml: Any, slug: str) -> Any` - Arrows at 1.5 times the document's line width (the preset's unless a house style measured it).
-- **function**, line 742: `bold_compound_numbers(cdxml: Any, grounded: list[dict], house: HouseStyle | None) -> tuple[Any, list[str]]` - Compound numbers in bold, as the journal style sheets set them.
-- **function**, line 687: `brief_house(brief: dict) -> HouseStyle | None` - The brief's house style, or None when ``style`` is a measurement preset or absent.
-- **function**, line 695: `brief_style(brief: dict) -> tuple[str, float]` - The brief's preset slug (a house style's base preset) and the factor from ACS geometry to it.
-- **function**, line 902: `draw_figure(brief: dict | str, output_path: str | None = None, render: bool = False) -> dict` - Draw a reaction scheme from a brief and check it, in one call.
-- **function**, line 89: `drawn_species_errors(entry: dict, ident: str) -> list[str]` - What a species drawn as a structure is checked for besides its id and source.
-- **function**, line 144: `offline_structure(name: str) -> str | None` - The SMILES a chemical name resolves to offline with normal confidence, else None.
-- **function**, line 720: `style_report(slug: str, house: HouseStyle | None = None, applied: list[str] | None = None, skipped: list[str] | None = None) -> dict` - No public docstring in the audited version.
-- **function**, line 711: `styled(cdxml: Any, slug: str) -> Any` - Apply a preset to a document laid out at ACS geometry; ACS documents are unchanged.
+- **function**, line 328: `balance_verdict(steps: list[dict]) -> bool | None` - True when every step balances, False when one does not, None when one could not be checked.
+- **function**, line 753: `bold_arrows(cdxml: Any, slug: str) -> Any` - Arrows at 1.5 times the document's line width (the preset's unless a house style measured it).
+- **function**, line 765: `bold_compound_numbers(cdxml: Any, grounded: list[dict], house: HouseStyle | None) -> tuple[Any, list[str]]` - Compound numbers in bold, as the journal style sheets set them.
+- **function**, line 710: `brief_house(brief: dict) -> HouseStyle | None` - The brief's house style, or None when ``style`` is a measurement preset or absent.
+- **function**, line 718: `brief_style(brief: dict) -> tuple[str, float]` - The brief's preset slug (a house style's base preset) and the factor from ACS geometry to it.
+- **function**, line 942: `draw_figure(brief: dict | str, output_path: str | None = None, render: bool = False) -> dict` - Draw a reaction scheme from a brief and check it, in one call.
+- **function**, line 90: `drawn_species_errors(entry: dict, ident: str) -> list[str]` - What a species drawn as a structure is checked for besides its id and source.
+- **function**, line 227: `finish_figure(report: dict, grounded: list[dict], artifacts: list[Path]) -> dict` - Keep name-resolution evidence with the species even when the stored drawing matches its input.
+- **function**, line 147: `offline_structure(name: str) -> str | None` - The SMILES a chemical name resolves to offline with normal confidence, else None.
+- **function**, line 743: `style_report(slug: str, house: HouseStyle | None = None, applied: list[str] | None = None, skipped: list[str] | None = None) -> dict` - No public docstring in the audited version.
+- **function**, line 734: `styled(cdxml: Any, slug: str) -> Any` - Apply a preset to a document laid out at ACS geometry; ACS documents are unchanged.
 
 ## `mcp_runtime.figure_editing`
 
@@ -364,20 +375,21 @@
 ## `mcp_runtime.figure_house`
 
 - **function**, line 79: `add_highlight_fills(brief: dict, grounded: list[dict], house: HouseStyle | None) -> str | None` - Ask the ring_fills decoration for the largest ring of each final product.
-- **function**, line 784: `apply_captions_and_title(cdxml: Any, brief: Mapping, grounded: list[dict]) -> tuple[Any, list[str], list[str]]` - Captions under species, then the panel label and title above the whole figure.
-- **function**, line 281: `apply_figure_type_conventions(cdxml: Any, house: HouseStyle, figure_type: str, slug: str) -> tuple[Any, list[str], list[str]]` - Apply a card's ``figure_types`` section to a styled drawing; (cdxml, applied, skipped).
-- **function**, line 332: `apply_house_conventions(cdxml: Any, brief: Mapping, grounded: list[dict], house: HouseStyle) -> tuple[Any, list[str], list[str], list[str]]` - Edit the drawn scheme; returns (cdxml, applied, skipped reasons, warnings).
-- **function**, line 226: `apply_measured_geometry(cdxml: Any, house: HouseStyle, slug: str) -> tuple[Any, list[str], list[str]]` - Line width, bold width and atom-label size from the card's ``measured`` ratios.
-- **function**, line 871: `apply_scope_conventions(cdxml: Any, brief: Mapping, grounded: list[dict], house: HouseStyle | None, slug: str) -> tuple[Any, list[str], list[str], list[str]]` - A scope page already in its preset: compound-number face and colour, the brief's species colours and abbreviations (the card's abbreviate_groups too), then the measured geometry.
-- **function**, line 825: `apply_species_boxes(cdxml: Any, brief: Mapping, grounded: list[dict]) -> tuple[Any, list[str]]` - A frame (solid, dashed or rounded) and/or a fill behind each species that asks for one.
-- **function**, line 597: `apply_species_styling(cdxml: Any, brief: Mapping, grounded: list[dict], house: HouseStyle | None = None) -> tuple[Any, list[str], list[str]]` - The brief's own colours, abbreviations and condition-text runs; returns (cdxml, applied, warnings).
-- **function**, line 518: `condition_line_errors(line: Any, where: str) -> list[str]` - A condition line is text, a run {text, color?, bold?, italic?} or a list of runs.
-- **function**, line 537: `condition_text(line: Any) -> str` - The plain text of a condition line.
+- **function**, line 786: `apply_captions_and_title(cdxml: Any, brief: Mapping, grounded: list[dict]) -> tuple[Any, list[str], list[str]]` - Captions under species, then the panel label and title above the whole figure.
+- **function**, line 283: `apply_figure_type_conventions(cdxml: Any, house: HouseStyle, figure_type: str, slug: str) -> tuple[Any, list[str], list[str]]` - Apply a card's ``figure_types`` section to a styled drawing; (cdxml, applied, skipped).
+- **function**, line 334: `apply_house_conventions(cdxml: Any, brief: Mapping, grounded: list[dict], house: HouseStyle) -> tuple[Any, list[str], list[str], list[str]]` - Edit the drawn scheme; returns (cdxml, applied, skipped reasons, warnings).
+- **function**, line 246: `apply_measured_geometry(cdxml: Any, house: HouseStyle, slug: str) -> tuple[Any, list[str], list[str]]` - Apply measured widths and label size to the document and its inherited object styles.
+- **function**, line 873: `apply_scope_conventions(cdxml: Any, brief: Mapping, grounded: list[dict], house: HouseStyle | None, slug: str) -> tuple[Any, list[str], list[str], list[str]]` - A scope page already in its preset: compound-number face and colour, the brief's species colours and abbreviations (the card's abbreviate_groups too), then the measured geometry.
+- **function**, line 827: `apply_species_boxes(cdxml: Any, brief: Mapping, grounded: list[dict]) -> tuple[Any, list[str]]` - A frame (solid, dashed or rounded) and/or a fill behind each species that asks for one.
+- **function**, line 599: `apply_species_styling(cdxml: Any, brief: Mapping, grounded: list[dict], house: HouseStyle | None = None) -> tuple[Any, list[str], list[str]]` - The brief's own colours, abbreviations and condition-text runs; returns (cdxml, applied, warnings).
+- **function**, line 520: `condition_line_errors(line: Any, where: str) -> list[str]` - A condition line is text, a run {text, color?, bold?, italic?} or a list of runs.
+- **function**, line 539: `condition_text(line: Any) -> str` - The plain text of a condition line.
 - **function**, line 66: `final_products(brief: Mapping) -> list[str]` - No public docstring in the audited version.
 - **function**, line 37: `format_yield(text: str, template: str | None) -> str` - ``template`` filled with the number of a yield such as "85%"; other text is kept.
 - **function**, line 218: `measured_arrow_bonds(house: HouseStyle | None) -> float | None` - The shortest arrow in bond lengths from the card's measurements, or None.
-- **function**, line 705: `panel_errors(brief: Mapping) -> list[str]` - Problems with the title, panel label, captions and boxes of a brief.
-- **function**, line 483: `species_style_errors(entry: Mapping) -> list[str]` - Problems with a species' colour and abbreviation keys, for the brief check.
+- **function**, line 226: `measured_geometry_settings(house: HouseStyle, bond: float) -> dict[str, str]` - Document attributes set by a house card's measured ratios at a given bond length.
+- **function**, line 707: `panel_errors(brief: Mapping) -> list[str]` - Problems with the title, panel label, captions and boxes of a brief.
+- **function**, line 485: `species_style_errors(entry: Mapping) -> list[str]` - Problems with a species' colour and abbreviation keys, for the brief check.
 - **function**, line 57: `split_conditions(above: list[str], below: list[str], house: HouseStyle | None) -> tuple[list, list]` - No public docstring in the audited version.
 - **function**, line 45: `step_yield(step: Mapping, house: HouseStyle | None) -> str | None` - The yield text the layout places, or None when the house style places it.
 
@@ -405,10 +417,10 @@
 
 ## `mcp_runtime.figure_validation`
 
-- **function**, line 76: `compare_inventories(a, b)` - No public docstring in the audited version.
-- **function**, line 43: `inspect_document(path)` - No public docstring in the audited version.
-- **function**, line 105: `validate_figure(input_path: str, output_dir: str, native: bool = False, cross_reader: bool = False, session = None, render_png: bool = False) -> dict` - Write a diagnostic directory without changing the source. CLI-only operation.
-- **function**, line 160: `validate_figures(input_paths, output_dir: str, native: bool = False, cross_reader: bool = False, session = None, render_png: bool = False) -> dict` - Validate multiple CDXML figures in a batch reusing a shared NativeRenderSession.
+- **function**, line 122: `compare_inventories(a, b)` - No public docstring in the audited version.
+- **function**, line 74: `inspect_document(path)` - No public docstring in the audited version.
+- **function**, line 153: `validate_figure(input_path: str, output_dir: str, native: bool = False, cross_reader: bool = False, session = None, render_png: bool = False) -> dict` - Write a diagnostic directory without changing the source. CLI-only operation.
+- **function**, line 213: `validate_figures(input_paths, output_dir: str, native: bool = False, cross_reader: bool = False, session = None, render_png: bool = False) -> dict` - Validate multiple CDXML figures in a batch reusing a shared NativeRenderSession.
 
 ## `mcp_runtime.generate_reference`
 
@@ -428,7 +440,7 @@
 
 ## `mcp_runtime.live_chemdraw`
 
-- **function**, line 392: `live_chemdraw_session(action: str = 'status', *, cdxml: str = '', smiles: str = '', output_path: str = '') -> dict[str, Any]` - Interact non-destructively with an already-open user-facing desktop ChemDraw window.
+- **function**, line 412: `live_chemdraw_session(action: str = 'status', *, cdxml: str = '', smiles: str = '', output_path: str = '') -> dict[str, Any]` - Interact non-destructively with an already-open user-facing desktop ChemDraw window.
 
 ## `mcp_runtime.markush_tools`
 
@@ -501,28 +513,43 @@
 
 - **function**, line 32: `publication_figure(operation: str, spec_path: str, output_dir: str) -> dict` - Create, update, or check editable substrate-scope and SAR figure projects.
 
+## `mcp_runtime.reaction_cleanup`
+
+- **function**, line 32: `apply_to_staged_drawing(stage: Path, brief: dict, house, max_width: float, preset: str, read_brief: Callable[[Path], dict]) -> dict` - Replace only the unpublished stage and only after saved-file and layout checks.
+
+## `mcp_runtime.reaction_cleanup_validation`
+
+- **function**, line 90: `condition_near_arrow(obj, arrow, side, bond)` - Check the displayed condition against the segment and its requested side.
+- **function**, line 66: `product_yield_binding(objects, step, spellings, bond)` - A unique matching free caption immediately below exactly one product is positional evidence.
+- **function**, line 25: `resolved_arrow(objects, step)` - Resolve one explicit step arrow, including CDXML's legacy graphic reference.
+- **function**, line 363: `validate_reaction_cleanup(source, candidate, *, preset = 'acs1996')` - Compare two saved files without modifying either. A rejected candidate is unsuitable to publish.
+
 ## `mcp_runtime.remote_tools`
 
 - **function**, line 10: `extract_structures_via_decimer_api(image_path: str, hand_drawn: bool = False, output_path: Optional[str] = None, timeout_seconds: int = 600, confirm_upload: bool = False, approved_sha256: Optional[str] = None, approved_origin: Optional[str] = None) -> dict[str, Any]` - Default image-recognition tool: use the remote DECIMER API.
 
 ## `mcp_runtime.report_tools`
 
-- **function**, line 1609: `characterization_text(compounds: list[dict], options: dict | None = None, output_path: str | None = None) -> dict` - ACS-style characterization paragraph per compound, in the order of the ACS Style Guide.
-- **function**, line 592: `check_reaction_balance(reaction: str | dict, options: dict | None = None, output_path: str | None = None) -> dict` - Check that a reaction conserves atoms and charge, and optionally tabulate its stoichiometry.
-- **function**, line 879: `chemdraw_chemical_properties(molecules: list[dict], output_path: str | None = None) -> dict` - Formula, masses, elemental analysis, logP and molar refractivity as ChemDraw computes them.
-- **function**, line 656: `export_structures(source: str | list, options: dict | None = None, output_path: str | None = None) -> dict` - Export every structure in a file or list as SMILES, InChI, InChIKey, formula and mass.
-- **function**, line 1022: `hrms_line(molecules: list[dict], options: dict | None = None, output_path: str | None = None) -> dict` - HRMS characterization lines: "HRMS (ESI) m/z calcd for C9H10O2Na [M+Na]+ 173.0573, found 173.0570".
-- **function**, line 1525: `map_reaction_atoms(reaction: str | dict | list, options: dict | None = None, output_path: str | None = None) -> dict` - Map each product atom to the reactant atom it comes from (atom-to-atom mapping).
+- **function**, line 1632: `characterization_text(compounds: list[dict], options: dict | None = None, output_path: str | None = None) -> dict` - ACS-style characterization paragraph per compound, in the order of the ACS Style Guide.
+- **function**, line 595: `check_reaction_balance(reaction: str | dict, options: dict | None = None, output_path: str | None = None) -> dict` - Check that a reaction conserves atoms and charge, and optionally tabulate its stoichiometry.
+- **function**, line 897: `chemdraw_chemical_properties(molecules: list[dict], output_path: str | None = None) -> dict` - Formula, masses, elemental analysis, logP and molar refractivity as ChemDraw computes them.
+- **function**, line 665: `export_structures(source: str | list, options: dict | None = None, output_path: str | None = None) -> dict` - Export every structure in a file or list as SMILES, InChI, InChIKey, formula and mass.
+- **function**, line 1040: `hrms_line(molecules: list[dict], options: dict | None = None, output_path: str | None = None) -> dict` - HRMS characterization lines: "HRMS (ESI) m/z calcd for C9H10O2Na [M+Na]+ 173.0573, found 173.0570".
+- **function**, line 1548: `map_reaction_atoms(reaction: str | dict | list, options: dict | None = None, output_path: str | None = None) -> dict` - Map each product atom to the reactant atom it comes from (atom-to-atom mapping).
 - **function**, line 291: `molecule_report(molecules: list[dict], output_path: str | None = None) -> dict` - Property sheet for grounded molecules: formula, masses, MS adducts, drug-likeness.
-- **function**, line 1305: `route_summary(steps: list, options: dict | None = None, output_path: str | None = None) -> dict` - Overall yield and cumulative process mass intensity (PMI) of a synthetic route.
-- **function**, line 1169: `si_materials_tables(reactions: list, options: dict | None = None, output_path: str | None = None) -> dict` - Materials tables for a batch of reactions, ready for a Supporting Information file.
-- **function**, line 447: `signs(species)` - No public docstring in the audited version.
-- **function**, line 987: `stoichiometry_grid(source: str, mode: str = 'analyze', output_path: str | None = None, options: dict | None = None) -> dict` - ChemDraw's own stoichiometry grid (Structure > Analyze Stoichiometry), drawn or read back.
-- **function**, line 749: `structure_to_name(molecules: list[dict], options: dict | None = None, output_path: str | None = None) -> dict` - Name grounded structures with ChemDraw's own structure-to-name engine and check each name.
+- **function**, line 1328: `route_summary(steps: list, options: dict | None = None, output_path: str | None = None) -> dict` - Overall yield and cumulative process mass intensity (PMI) of a synthetic route.
+- **function**, line 1192: `si_materials_tables(reactions: list, options: dict | None = None, output_path: str | None = None) -> dict` - Materials tables for a batch of reactions, ready for a Supporting Information file.
+- **function**, line 450: `signs(species)` - No public docstring in the audited version.
+- **function**, line 1005: `stoichiometry_grid(source: str, mode: str = 'analyze', output_path: str | None = None, options: dict | None = None) -> dict` - ChemDraw's own stoichiometry grid (Structure > Analyze Stoichiometry), drawn or read back.
+- **function**, line 767: `structure_to_name(molecules: list[dict], options: dict | None = None, output_path: str | None = None) -> dict` - Name grounded structures with ChemDraw's own structure-to-name engine and check each name.
 
 ## `mcp_runtime.runtime_diagnostics`
 
-- **function**, line 704: `diagnose_runtime(run_native_probe: bool = False, run_office_probe: bool = False, run_chemscript_probe: bool = False) -> dict[str, Any]` - Report local runtime capabilities; native probes are explicit and temporary.
+- **function**, line 699: `diagnose_runtime(run_native_probe: bool = False, run_office_probe: bool = False, run_chemscript_probe: bool = False) -> dict[str, Any]` - Report local runtime capabilities; native probes are explicit and temporary.
+
+## `mcp_runtime.scheme_readback`
+
+- **function**, line 61: `inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yields, preset, house)` - Match each brief step to one saved step by the chemistry of both sides.
 
 ## `mcp_runtime.scientific_tool`
 
@@ -555,10 +582,10 @@
 
 - **function**, line 38: `build_acs_figure(spec: dict[str, Any] | str, output_path: str | None = None, render: bool = False) -> dict[str, Any]` - Build an ACS Document 1996 CDXML figure from an acs_builder JSON spec.
 - **function**, line 376: `build_registry(profile: str | None = None) -> dict[str, ToolSpec]` - No public docstring in the audited version.
-- **function**, line 426: `load_tool(name: str) -> ToolSpec | None` - One tool's spec, importing only the module that defines it.
+- **function**, line 435: `load_tool(name: str) -> ToolSpec | None` - One tool's spec, importing only the module that defines it.
 - **function**, line 286: `normalize_profile(profile: str | None = None) -> str` - Return the canonical profile name; None means CHEMDRAW_MCP_PROFILE or the default.
 - **function**, line 391: `render_manifest() -> str` - The generated tool manifest: where each tool lives, what it accepts and how long it may run.
-- **function**, line 417: `tool_manifest() -> dict[str, dict[str, Any]]` - The committed manifest's tool table; empty when the file is missing or unreadable.
+- **function**, line 421: `tool_manifest() -> dict[str, dict[str, Any]]` - The committed manifest's tool table; empty when the file is missing or unreadable.
 - **class**, line 139: `ToolSpec` - No public docstring in the audited version.
 
 ## `mcp_runtime.tool_worker`
@@ -568,33 +595,33 @@
 
 ## `mcp_runtime.ui_apps`
 
-- **function**, line 947: `open_drawing_studio(template: str = 'blank', *, cdxml_path: str | None = None, smiles: str | None = None, name: str | None = None, style: str = 'acs1996', output_path: str | None = None, fragment_path: str | None = None, launch_browser: bool = False) -> dict[str, Any]` - Open the interactive 2D ChemDraw Studio with ring fusion, drag-bond drawing & templates.
-- **function**, line 703: `render_drawing_studio_app_html(initial_payload: dict[str, Any] | None = None, *, live_sync_url: str | None = None) -> str` - Render the standalone / MCP-App HTML document wrapping the 2D Studio fragment.
-- **function**, line 684: `render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None) -> str` - Render a pure HTML fragment (<div id='cdx-studio-root'>...</div>) with NO document tags.
-- **function**, line 363: `render_molstar_app_html(initial_payload: dict[str, Any] | None = None) -> str` - Render the self-contained Mol* + offline 3D WebGL/Canvas MCP App HTML page.
-- **function**, line 1087: `serve_drawing_studio(*, template: str = 'blank', cdxml_path: str | None = None, smiles: str | None = None, style: str = 'acs1996', sync_dir: str | Path = '.', port: int = 0, open_browser: bool = True) -> tuple[ThreadingHTTPServer, str, Path]` - Start a local loopback HTTP bridge so terminal CLI agents receive live 2D edits.
-- **function**, line 754: `view_molecule_3d(query: str = 'aspirin', *, structure_path: str | None = None, smiles: str | None = None, pdb_id: str | None = None, format: str | None = None, representation: str = 'ball-and-stick', output_path: str | None = None, launch_browser: bool = False) -> dict[str, Any]` - Build an interactive 3D Mol* + offline WebGL/Canvas viewer (MCP App + standalone HTML).
+- **function**, line 1047: `open_drawing_studio(template: str = 'blank', *, cdxml_path: str | None = None, smiles: str | None = None, name: str | None = None, style: str = 'acs1996', output_path: str | None = None, fragment_path: str | None = None, launch_browser: bool = False) -> dict[str, Any]` - Open the interactive 2D ChemDraw Studio with ring fusion, drag-bond drawing & templates.
+- **function**, line 799: `render_drawing_studio_app_html(initial_payload: dict[str, Any] | None = None, *, live_sync_url: str | None = None) -> str` - Render the standalone / MCP-App HTML document wrapping the 2D Studio fragment.
+- **function**, line 773: `render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None, *, embed_stereo_writer: bool = False, writer_filename: str = _STUDIO_WRITER) -> str` - Render a pure HTML fragment (<div id='cdx-studio-root'>...</div>) with NO document tags.
+- **function**, line 372: `render_molstar_app_html(initial_payload: dict[str, Any] | None = None) -> str` - Render the self-contained Mol* + offline 3D WebGL/Canvas MCP App HTML page.
+- **function**, line 1200: `serve_drawing_studio(*, template: str = 'blank', cdxml_path: str | None = None, smiles: str | None = None, style: str = 'acs1996', sync_dir: str | Path = '.', port: int = 0, open_browser: bool = True) -> tuple[ThreadingHTTPServer, str, Path]` - Start a local loopback HTTP bridge so terminal CLI agents receive live 2D edits.
+- **function**, line 850: `view_molecule_3d(query: str = 'aspirin', *, structure_path: str | None = None, smiles: str | None = None, pdb_id: str | None = None, format: str | None = None, representation: str = 'ball-and-stick', output_path: str | None = None, launch_browser: bool = False) -> dict[str, Any]` - Build an interactive 3D Mol* + offline WebGL/Canvas viewer (MCP App + standalone HTML).
 
 ## `model.document`
 
-- **function**, line 48: `catalog_index() -> dict[str, dict[str, dict[str, Any]]]` - Catalog elements as ``{element: {attribute: {kind, values?}}}``.
-- **class**, line 90: `Document` - A parsed CDXML file; ``prologue`` is the text before the root element.
-- **method**, line 254: `Document.add(parent: ET.Element, tag: str, props: Optional[dict[str, Any]] = None, *, children: Optional[list[dict[str, Any]]] = None, text: Optional[str] = None, allow_unknown: bool = False) -> ET.Element` - Append a new element (and nested ``children``) to ``parent``; ids are assigned.
-- **method**, line 172: `Document.check() -> list[dict[str, Any]]` - Structural problems: duplicate ids and references to objects that do not exist.
-- **method**, line 292: `Document.delete(element: ET.Element) -> int` - Remove ``element`` and its subtree; refuse the root and objects other objects point at.
-- **method**, line 155: `Document.describe(element: ET.Element, parents: Optional[dict[int, ET.Element]] = None) -> dict[str, Any]` - No public docstring in the audited version.
-- **method**, line 315: `Document.dump_bytes() -> bytes` - No public docstring in the audited version.
-- **method**, line 308: `Document.dumps() -> str` - No public docstring in the audited version.
-- **method**, line 99: `Document.elements() -> Iterable[ET.Element]` - No public docstring in the audited version.
-- **method**, line 109: `Document.ids() -> set[str]` - No public docstring in the audited version.
-- **method**, line 250: `Document.next_id() -> int` - No public docstring in the audited version.
-- **method**, line 102: `Document.parent_map() -> dict[int, ET.Element]` - ``{id(child): parent}`` for the whole tree; rebuild it after an edit.
-- **method**, line 106: `Document.parent_of(element: ET.Element, parents: Optional[dict[int, ET.Element]] = None) -> Optional[ET.Element]` - No public docstring in the audited version.
-- **method**, line 146: `Document.path_of(element: ET.Element, parents: Optional[dict[int, ET.Element]] = None) -> str` - No public docstring in the audited version.
-- **method**, line 112: `Document.select(selector: str) -> list[ET.Element]` - Elements matching ``step > step ...``; a step is ``tag#id[Attr=value]...``.
-- **method**, line 226: `Document.set_properties(element: ET.Element, props: dict[str, Any], *, allow_unknown: bool = False) -> dict[str, tuple]` - Set, replace or (with ``None``) remove attributes; returns ``{name: (old, new)}``.
-- **function**, line 337: `load(path: str | Path) -> Document` - No public docstring in the audited version.
-- **function**, line 319: `parse(source: str | bytes) -> Document` - Parse CDXML text or bytes; the root must be ``CDXML``.
+- **function**, line 49: `catalog_index() -> dict[str, dict[str, dict[str, Any]]]` - Catalog elements as ``{element: {attribute: {kind, values?}}}``.
+- **class**, line 91: `Document` - A parsed CDXML file; ``prologue`` is the text before the root element.
+- **method**, line 255: `Document.add(parent: ET.Element, tag: str, props: Optional[dict[str, Any]] = None, *, children: Optional[list[dict[str, Any]]] = None, text: Optional[str] = None, allow_unknown: bool = False) -> ET.Element` - Append a new element (and nested ``children``) to ``parent``; ids are assigned.
+- **method**, line 173: `Document.check() -> list[dict[str, Any]]` - Structural problems: duplicate ids and references to objects that do not exist.
+- **method**, line 293: `Document.delete(element: ET.Element) -> int` - Remove ``element`` and its subtree; refuse the root and objects other objects point at.
+- **method**, line 156: `Document.describe(element: ET.Element, parents: Optional[dict[int, ET.Element]] = None) -> dict[str, Any]` - No public docstring in the audited version.
+- **method**, line 316: `Document.dump_bytes() -> bytes` - No public docstring in the audited version.
+- **method**, line 309: `Document.dumps() -> str` - No public docstring in the audited version.
+- **method**, line 100: `Document.elements() -> Iterable[ET.Element]` - No public docstring in the audited version.
+- **method**, line 110: `Document.ids() -> set[str]` - No public docstring in the audited version.
+- **method**, line 251: `Document.next_id() -> int` - No public docstring in the audited version.
+- **method**, line 103: `Document.parent_map() -> dict[int, ET.Element]` - ``{id(child): parent}`` for the whole tree; rebuild it after an edit.
+- **method**, line 107: `Document.parent_of(element: ET.Element, parents: Optional[dict[int, ET.Element]] = None) -> Optional[ET.Element]` - No public docstring in the audited version.
+- **method**, line 147: `Document.path_of(element: ET.Element, parents: Optional[dict[int, ET.Element]] = None) -> str` - No public docstring in the audited version.
+- **method**, line 113: `Document.select(selector: str) -> list[ET.Element]` - Elements matching ``step > step ...``; a step is ``tag#id[Attr=value]...``.
+- **method**, line 227: `Document.set_properties(element: ET.Element, props: dict[str, Any], *, allow_unknown: bool = False) -> dict[str, tuple]` - Set, replace or (with ``None``) remove attributes; returns ``{name: (old, new)}``.
+- **function**, line 338: `load(path: str | Path) -> Document` - No public docstring in the audited version.
+- **function**, line 320: `parse(source: str | bytes) -> Document` - Parse CDXML text or bytes; the root must be ``CDXML``.
 
 ## `postconditions`
 
@@ -745,6 +772,11 @@
 - **function**, line 180: `validate_native_output(path: str | Path, kind: str | None = None) -> Path` - No public docstring in the audited version.
 - **function**, line 437: `write_shadow_manifest(manifest: str | Path, workspace: str | Path) -> tuple[Path, list[Path]]` - No public docstring in the audited version.
 
+## `runtime_support.native_reaction_cleanup`
+
+- **function**, line 96: `clean_reaction_native(source: str | Path, destination: str | Path) -> dict` - Select the staged document's objects, clean once and publish a new CDXML file.
+- **class**, line 14: `NativeCleanupError` - No public docstring in the audited version.
+
 ## `runtime_support.native_renderer`
 
 - **function**, line 83: `acquire_application()` - ``(application, launched)`` from the one shared acquisition path (a private instance).
@@ -752,7 +784,7 @@
 - **class**, line 132: `NativeRenderSession` - Lazily acquire and reuse one ChemDraw application for native exports.
 - **method**, line 175: `NativeRenderSession.com_application()` - The session's private, hidden ChemDraw COM application (Windows only).
 - **method**, line 222: `NativeRenderSession.render(source: str | Path, destination: str | Path, dpi: int = 300) -> str` - No public docstring in the audited version.
-- **function**, line 293: `render_cdxml(source: str | Path, destination: str | Path, *, dpi: int = 300, timeout_seconds: int = 30) -> str` - No public docstring in the audited version.
+- **function**, line 297: `render_cdxml(source: str | Path, destination: str | Path, *, dpi: int = 300, timeout_seconds: int = 30) -> str` - No public docstring in the audited version.
 - **function**, line 32: `renderer_name() -> str` - The native renderer on this platform, as written in render receipts.
 
 ## `runtime_support.resource_lock`
@@ -784,12 +816,13 @@
 
 ## `templates.conformers`
 
-- **function**, line 779: `bicyclic_cage(*, scaffold: str = 'norbornane', substituents: Mapping[int, str] | None = None, cx: float = 180.0, cy: float = 160.0, bond_length: float = 16.0) -> dict[str, Any]` - Generate a 3D perspective bridged cage (norbornane, bicyclo_222, adamantane) with CrossingBonds.
-- **function**, line 949: `build_conformer_cdxml(spec: Mapping[str, Any], output_path: str | Path | None = None) -> str` - Dispatch on ``spec['template']`` and return a complete ACS 1996 CDXML document.
-- **function**, line 255: `chair_cyclohexane(*, flip: bool = False, substituents: Mapping[int, Mapping[str, str]] | None = None, cx: float = 180.0, cy: float = 160.0, bond_length: float = 14.4) -> dict[str, Any]` - Generate a 6-membered chair cyclohexane (chair1 or ring-flipped chair2).
-- **function**, line 662: `fischer_projection(*, centers: Sequence[Mapping[str, str]] = ({'left': 'H', 'right': 'OH'},), top: str = 'CHO', bottom: str = 'CH2OH', cx: float = 180.0, cy: float = 120.0, bond_length: float = 18.0) -> dict[str, Any]` - Generate an orthogonal Fischer projection cross backbone.
-- **function**, line 535: `haworth_pyranose(*, anomer: str = 'beta', substituents: Mapping[int, Mapping[str, str]] | None = None, cx: float = 180.0, cy: float = 160.0, bond_length: float = 18.0) -> dict[str, Any]` - Generate a 6-membered Haworth perspective pyranose ring.
-- **function**, line 386: `newman_projection(*, conformation: str = 'staggered', dihedral_offset: float | None = None, front: Sequence[str] = ('Me', 'H', 'H'), rear: Sequence[str] = ('Br', 'H', 'Me'), cx: float = 180.0, cy: float = 160.0, bond_length: float = 24.0) -> dict[str, Any]` - Generate a Newman projection (staggered or eclipsed) with circle graphic and perimeter-clipped rear spokes.
+- **function**, line 826: `bicyclic_cage(*, scaffold: str = 'norbornane', substituents: Mapping[int, str] | None = None, cx: float = 180.0, cy: float = 160.0, bond_length: float = 16.0) -> dict[str, Any]` - Generate a 3D perspective bridged cage (norbornane, bicyclo_222, adamantane) with CrossingBonds.
+- **function**, line 1056: `build_conformer_cdxml(spec: Mapping[str, Any], output_path: str | Path | None = None) -> str` - Dispatch on the template name and return a complete ACS 1996 CDXML document.
+- **function**, line 279: `chair_cyclohexane(*, flip: bool = False, substituents: Mapping[int, Mapping[str, str]] | None = None, cx: float = 180.0, cy: float = 160.0, bond_length: float = 14.4) -> dict[str, Any]` - Generate a 6-membered chair cyclohexane (chair1 or ring-flipped chair2).
+- **function**, line 996: `conformer_from_spec(spec: Mapping[str, Any]) -> dict[str, Any]` - Generate one projection for either a standalone document or a composed figure.
+- **function**, line 707: `fischer_projection(*, centers: Sequence[Mapping[str, str]] = ({'left': 'H', 'right': 'OH'},), top: str = 'CHO', bottom: str = 'CH2OH', cx: float = 180.0, cy: float = 120.0, bond_length: float = 18.0) -> dict[str, Any]` - Draw an orthogonal Fischer cross with the horizontal bonds toward the viewer.
+- **function**, line 580: `haworth_pyranose(*, anomer: str = 'beta', substituents: Mapping[int, Mapping[str, str]] | None = None, cx: float = 180.0, cy: float = 160.0, bond_length: float = 18.0) -> dict[str, Any]` - Generate a 6-membered Haworth perspective pyranose ring.
+- **function**, line 413: `newman_projection(*, conformation: str = 'staggered', dihedral_offset: float | None = None, front: Sequence[str] = ('Me', 'H', 'H'), rear: Sequence[str] = ('Br', 'H', 'Me'), cx: float = 180.0, cy: float = 160.0, bond_length: float = 24.0) -> dict[str, Any]` - Generate a Newman projection (staggered or eclipsed) with circle graphic and perimeter-clipped rear spokes.
 
 ## `vision.stereo_audit`
 

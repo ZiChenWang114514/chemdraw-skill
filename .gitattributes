@@ -22,3 +22,6 @@
 *.jpg binary
 *.jpeg binary
 *.pdf binary
+
+# Preserve the checksum of the vendor distribution, including upstream whitespace.
+toolkit/cdxml_toolkit/mcp_runtime/resources/openchemlib-minimal-8.21.0.js -text -whitespace

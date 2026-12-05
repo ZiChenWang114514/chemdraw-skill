@@ -90,3 +90,24 @@ def test_auto_layout_leaves_the_rdkit_depictor_setting_alone():
     before = rdDepictor.GetPreferCoordGen()
     auto_layout(build_graph(_example()))
     assert rdDepictor.GetPreferCoordGen() == before
+
+
+def test_hydrogens_stay_with_editable_markush_atom_labels():
+    from xml.etree import ElementTree as ET
+
+    spec = {'version': 1, 'atoms': [{'id': 'c', 'element': 'C'}, {'id': 'n', 'element': 'N'},
+                                   {'id': 'w', 'element': 'O'}], 'bonds': [['c', 'n']]}
+    graph = build_graph(spec)
+    for x in (20, 80):
+        layout = {'coords': {'c': [50, 40], 'n': [x, 40], 'w': [50, 90]}}
+        page = ET.fromstring(write_cdxml(graph, layout)).find('page')
+        for element in ('7', '8'):
+            atom = page.find(f'.//n[@Element="{element}"]')
+            assert atom.get('NumHydrogens') == '2'
+            assert atom.find('t') is None  # ChemDraw lays out the complete chemical label.
+        assert page.findall('t') == []
+
+    # A source figure may explicitly locate a hydrogen away from its atom.
+    layout['h_labels'] = {'n': [20, 25]}
+    page = ET.fromstring(write_cdxml(graph, layout)).find('page')
+    assert [(s.text, s.get('face')) for s in page.findall('t/s')] == [('H', '0'), ('2', '32')]

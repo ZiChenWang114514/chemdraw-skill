@@ -33,6 +33,7 @@ from dataclasses import dataclass, field, asdict
 from typing import Any, Dict, List, Optional, Tuple
 from xml.etree import ElementTree as ET
 
+from ..chemistry_semantics import STEREO_CX_FIELDS, has_generic_atoms, stereo_smiles, unresolved_node_label
 from ..constants import MW_MATCH_TOLERANCE, MASS_TOLERANCE
 
 # ---------------------------------------------------------------------------
@@ -474,7 +475,7 @@ def _resolve_text_label(text: str,
                 from rdkit import Chem
                 mol = Chem.MolFromSmiles(smi)
                 if mol:
-                    return Chem.MolToSmiles(mol)
+                    return stereo_smiles(mol)
             except ImportError:
                 pass
             return smi
@@ -781,17 +782,20 @@ def _extract_from_cdxml(cdxml_path: str,
             smi = _frag_to_smiles_plain(el)
 
         # If still has unresolved abbreviations, try ChemScript
-        if smi is not None and '*' in smi:
+        has_unexpanded_query = any(unresolved_node_label(n) is not None for n in el.iter("n"))
+        if has_unexpanded_query:
+            warnings.append(f"Fragment {eid} contains a generic group; its exact composition is unknown.")
+        if smi is not None and '*' in smi and not has_unexpanded_query:
             cs_smi = _try_chemscript_smiles(el, cdxml_path)
             if cs_smi and '*' not in cs_smi:
                 smi = cs_smi
 
-        if smi is None:
+        if smi is None and not has_unexpanded_query:
             # Try ChemScript fallback for total failures
             smi = _try_chemscript_smiles(el, cdxml_path)
 
         mw = 0.0
-        if _frag_to_mw is not None:
+        if _frag_to_mw is not None and not has_unexpanded_query:
             mw_val = _frag_to_mw(el)
             if mw_val is not None:
                 mw = mw_val
@@ -978,7 +982,7 @@ def _extract_from_rxn(rxn_path: str) -> Tuple[List[SpeciesDescriptor], List[str]
                 Chem.SanitizeMol(mol)
             except Exception:
                 pass
-            smi = Chem.MolToSmiles(mol) if mol else None
+            smi = stereo_smiles(mol) if mol else None
             sp = SpeciesDescriptor(
                 id=f"sp_{sp_idx}",
                 smiles=smi,
@@ -996,7 +1000,7 @@ def _extract_from_rxn(rxn_path: str) -> Tuple[List[SpeciesDescriptor], List[str]
                 Chem.SanitizeMol(mol)
             except Exception:
                 pass
-            smi = Chem.MolToSmiles(mol) if mol else None
+            smi = stereo_smiles(mol) if mol else None
             sp = SpeciesDescriptor(
                 id=f"sp_{sp_idx}",
                 smiles=smi,
@@ -1145,7 +1149,7 @@ def _match_csv_data(species: List[SpeciesDescriptor],
                 text_mw = Descriptors.MolWt(mol)
                 delta = abs(text_mw - rgt.mw)
                 if delta < MW_MATCH_TOLERANCE:
-                    sp.smiles = Chem.MolToSmiles(mol)
+                    sp.smiles = stereo_smiles(mol)
                     sp.mw = text_mw
                     _apply_csv_match(sp, rgt)
                     matched_species.add(si)
@@ -1323,7 +1327,7 @@ def _try_rxn_insight(species: List[SpeciesDescriptor],
         from rdkit import Chem
         def _canon(smi):
             mol = Chem.MolFromSmiles(smi)
-            return Chem.MolToSmiles(mol) if mol else smi
+            return stereo_smiles(mol) if mol else smi
     except ImportError:
         def _canon(smi):
             return smi
@@ -1634,6 +1638,8 @@ def _compute_all_masses(species: List[SpeciesDescriptor]) -> None:
         if mol is None:
             continue
 
+        if has_generic_atoms(mol):
+            continue
         # Full mass (including counterions)
         sp.exact_mass_full = Descriptors.ExactMolWt(mol)
 
@@ -1650,7 +1656,7 @@ def _compute_all_masses(species: List[SpeciesDescriptor]) -> None:
         if len(frags) > 1:
             neutral_mol = max(frags, key=lambda m: m.GetNumHeavyAtoms())
             sp.exact_mass = Descriptors.ExactMolWt(neutral_mol)
-            sp.smiles_neutral = Chem.MolToSmiles(neutral_mol)
+            sp.smiles_neutral = stereo_smiles(neutral_mol)
         else:
             sp.exact_mass = sp.exact_mass_full
             sp.smiles_neutral = sp.smiles
@@ -1691,7 +1697,7 @@ def _deduplicate_species(species: List[SpeciesDescriptor]) -> List[SpeciesDescri
 
         def _canon(smi: str) -> str:
             mol = Chem.MolFromSmiles(smi)
-            return Chem.MolToSmiles(mol) if mol else smi
+            return stereo_smiles(mol) if mol else smi
     except ImportError:
         def _canon(smi: str) -> str:
             return smi
@@ -1839,6 +1845,22 @@ def _build_reaction_smiles(species: List[SpeciesDescriptor]) -> Optional[str]:
 
     if not rhs_parts or not lhs_parts:
         return None
+
+    if any(" |" in part for part in lhs_parts + rhs_parts):
+        # A reaction has one shared atom index space and one CX extension after the products.
+        from rdkit import Chem
+        from rdkit.Chem import rdChemReactions
+
+        reaction = rdChemReactions.ChemicalReaction()
+        for parts, add in ((lhs_parts, reaction.AddReactantTemplate),
+                           (rhs_parts, reaction.AddProductTemplate)):
+            for part in parts:
+                molecule = Chem.MolFromSmiles(part)
+                if molecule is None:
+                    return None
+                add(molecule)
+        flags = STEREO_CX_FIELDS | Chem.CXSmilesFields.CX_ATOM_LABELS
+        return rdChemReactions.ReactionToCXSmiles(reaction, Chem.SmilesWriteParams(), flags)
 
     return ".".join(lhs_parts) + ">>" + ".".join(rhs_parts)
 

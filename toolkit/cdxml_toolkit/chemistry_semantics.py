@@ -2,9 +2,32 @@
 from __future__ import annotations
 
 from collections import Counter
+from copy import deepcopy
+from functools import reduce
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from rdkit import Chem
+
+
+# Leave atom maps and native SMILES bond syntax intact; omit CDXML 2D coordinates.
+STEREO_CX_FIELDS = Chem.CXSmilesFields.CX_ENHANCEDSTEREO | Chem.CXSmilesFields.CX_BOND_ATROPISOMER
+
+
+def stereo_smiles(mol):
+    flags = STEREO_CX_FIELDS
+    if any(a.GetAtomicNum() == 0 and a.HasProp('atomLabel') and a.GetProp('atomLabel') != '*'
+           for a in mol.GetAtoms()):
+        flags |= Chem.CXSmilesFields.CX_ATOM_LABELS
+    return Chem.MolToCXSmiles(mol, Chem.SmilesWriteParams(), flags)
+
+
+def has_relative_stereo(mol):
+    return any(group.GetGroupType() != Chem.StereoGroupType.STEREO_ABSOLUTE
+               for group in mol.GetStereoGroups())
+
+
+def has_generic_atoms(mol):
+    return any(atom.GetAtomicNum() == 0 for atom in mol.GetAtoms())
 
 
 def semantic_key(mol):
@@ -65,10 +88,52 @@ def require_supported(
         raise ValueError('unsupported_stereochemistry: atropisomer needs a native template')
 
 
+def unresolved_node_label(node):
+    """Return the authored query label, including ChemDraw's Unspecified save-back form."""
+    kind = node.get('NodeType')
+    if kind not in ('GenericNickname', 'Unspecified'):
+        return None
+    if kind == 'GenericNickname' and node.find('fragment') is not None:
+        return None
+    caption = node.find('t')
+    text = ''.join(caption.itertext()).strip() if caption is not None else ''
+    return node.get('GenericNickname') or text or ('*' if kind == 'GenericNickname' else None)
+
+
 def read_fragment_element(fragment, *, sanitize=True, remove_hs=True):
     """Molecules RDKit reads from one ``<fragment>`` element (a list; may be empty)."""
+    labels = {}
+    if any(unresolved_node_label(n) is not None for n in fragment.iter('n')):
+        fragment = deepcopy(fragment)
+        for node in fragment.iter('n'):
+            name = unresolved_node_label(node)
+            if name is None:
+                continue
+            if node.get('NodeType') == 'Unspecified':
+                # Native save-back can insert a guessed subgraph under a label it could not resolve.
+                for attempt in node.findall('fragment'):
+                    node.remove(attempt)
+                node.set('NodeType', 'GenericNickname')
+                node.set('GenericNickname', name)
+            # Native query tokens have specific query semantics (including numbered R groups).
+            # A custom nickname otherwise falls back to carbon. Use a wildcard on the
+            # reader copy and restore its label on the parsed atom, even inside a fragment.
+            if name and name not in ('*', 'A', 'a', 'AH', 'Q', 'QH', 'X', 'XH', 'M', 'MH', 'R') \
+                    and not (name.startswith('R') and name[1:].isdigit()):
+                marker = f'R_cdxml_{len(labels)}'
+                labels[marker] = name
+                node.set('GenericNickname', marker)
+                for caption in node.findall('t'):
+                    node.remove(caption)
+            node.set('Element', '0')
     block = '<CDXML><page id="90000000">' + ET.tostring(fragment, encoding='unicode') + '</page></CDXML>'
-    return list(Chem.MolsFromCDXML(block, sanitize=sanitize, removeHs=remove_hs))
+    molecules = list(Chem.MolsFromCDXML(block, sanitize=sanitize, removeHs=remove_hs))
+    if labels:
+        for mol in molecules:
+            for atom in mol.GetAtoms():
+                if atom.HasProp('atomLabel') and atom.GetProp('atomLabel') in labels:
+                    atom.SetProp('atomLabel', labels[atom.GetProp('atomLabel')])
+    return molecules
 
 
 def read_fragments(value):
@@ -118,6 +183,26 @@ def read_fragments(value):
 
 def read_molecules(value):
     return [mol for _, mol in read_fragments(value)]
+
+
+def identity_sensitive_drawing(source):
+    """Return a drawing's molecular graph when native SMILES could lose groups or queries."""
+    if isinstance(source, str) and '<CDXML' in source:
+        text = source
+    elif str(source).lower().endswith('.cdxml') and Path(source).is_file():
+        text = Path(source).read_text(encoding='utf-8-sig')
+    else:
+        return None
+    if not any(marker in text for marker in ('EnhancedStereoType', 'GenericNickname', 'Unspecified')):
+        return None
+    root = ET.fromstring(text)
+    if not any(unresolved_node_label(n) is not None or
+               n.get('EnhancedStereoType', '').lower() in ('or', 'and') for n in root.iter('n')):
+        return None
+    if root.find('.//step') is not None or root.find('.//arrow') is not None:
+        raise ValueError('Drawing has reaction geometry and enhanced stereo or generic atoms. '
+                         'Use parse_reaction for species and roles, or export_structures for individual fragments.')
+    return reduce(Chem.CombineMols, read_molecules(text))
 
 
 def validate_fragment(smiles, xml, *, allow_radicals: bool = True):

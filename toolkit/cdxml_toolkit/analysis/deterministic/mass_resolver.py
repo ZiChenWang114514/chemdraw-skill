@@ -20,6 +20,7 @@ Usage:
 """
 
 import os
+import re
 import sys
 from dataclasses import dataclass, field
 from typing import List, Optional, Dict, Tuple
@@ -84,9 +85,21 @@ ADDUCTS = {name: (mode, offset) for name, (mode, _n, offset, _z) in ADDUCT_DEFIN
 _ALWAYS = ("[M+H]+", "[M-H]-", "[M+Na]+", "[M+formate]-", "[M+NH4]+", "[M+MeCN+H]+", "[M+TFA-H]-")
 
 
+def adduct_definition(name: str):
+    """ESI mode, molecule count, offset from neutral atom mass and absolute charge."""
+    if name in ADDUCT_DEFINITIONS:
+        return ADDUCT_DEFINITIONS[name]
+    intact = re.fullmatch(r"\[M\]([1-9][0-9]*)([+-])", name)
+    if intact:
+        magnitude = int(intact[1])
+        charge = magnitude if intact[2] == "+" else -magnitude
+        return ("ES+" if charge > 0 else "ES-", 1, -charge * ELECTRON_MASS, magnitude)
+    raise KeyError(name)
+
+
 def adduct_mz(name: str, exact_mass: float) -> float:
     """m/z of adduct ``name`` for a neutral monoisotopic mass."""
-    _mode, n_m, offset, z = ADDUCT_DEFINITIONS[name]
+    _mode, n_m, offset, z = adduct_definition(name)
     return (n_m * float(exact_mass) + offset) / z
 
 
@@ -172,8 +185,12 @@ def compute_masses(smiles: str) -> Optional[Tuple[float, float]]:
     full_mass = Descriptors.ExactMolWt(mol)
     if len(Chem.GetMolFrags(mol)) == 1 and Chem.GetFormalCharge(mol) == 0:
         return (full_mass, full_mass)
-    neutral, _charge = _neutral_component(mol)
-    return (Descriptors.ExactMolWt(neutral), full_mass)
+    component, charge = _neutral_component(mol)
+    if charge:
+        from cdxml_toolkit.characterization import atoms_mass, ELECTRON
+        ion_mass = atoms_mass(component) - charge * ELECTRON
+        return ion_mass, ion_mass if len(Chem.GetMolFrags(mol)) == 1 else full_mass
+    return Descriptors.ExactMolWt(component), full_mass
 
 
 def component_charge(smiles: str) -> int:
@@ -219,13 +236,13 @@ def build_adducts(
     """Build expected adduct m/z dict from the neutral exact mass of the organic component.
 
     When ``smiles`` is a salt whose organic component is a permanent ion
-    (for example a quaternary ammonium), the only expected ion is [M]+ or [M]-
-    at the mass of that ion; ``exact_mass`` is then the ion's own mass.
+    (for example a quaternary ammonium), ``exact_mass`` is already the ion's mass.
+    Its m/z is that mass divided by the absolute formal charge.
     """
     charge = component_charge(smiles)
     if charge:
-        name = "[M]+" if charge > 0 else "[M]-"
-        return {name: adduct_mz(name, exact_mass)}
+        from cdxml_toolkit.characterization import intact_adduct
+        return {intact_adduct(charge): exact_mass / abs(charge)}
     names = list(_ALWAYS)
     if exact_mass >= 300.0:
         names.append("[M+2H]2+")

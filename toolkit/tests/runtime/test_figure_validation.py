@@ -119,3 +119,114 @@ def test_stereo_display_change_cannot_pass_as_layout(tmp_path):
     manifest.write_text(json.dumps({'template_path':str(source),'edits':[{'id':b.get('id'),'display':'None'}]}))
     with pytest.raises(ValueError):compose_chemical_figure(str(manifest),str(tmp_path/'changed.cdxml'))
     assert not (tmp_path/'changed.cdxml').exists()
+
+
+@pytest.mark.parametrize('attr', ['ReactionStepProducts', 'ReactionStepArrows', 'ReactionStepObjectsBelowArrow',
+                                  'ReactionStepAtomMapManual'])
+def test_basic_inspection_rejects_dangling_step_references(tmp_path, attr):
+    source = tmp_path / 'step.cdxml'
+    draw_molecule({'smiles': 'CCO'}, str(source))
+    import xml.etree.ElementTree as ET
+    tree = ET.parse(source)
+    scheme = ET.SubElement(tree.getroot().find('page'), 'scheme')
+    ET.SubElement(scheme, 'step', {attr: '917'})
+    tree.write(source, encoding='utf-8')
+    with pytest.raises(ValueError, match=attr):
+        fv.inspect_document(source)
+
+
+@pytest.mark.parametrize('render_ok', [True, False])
+def test_preview_render_and_visual_review_are_separate(tmp_path, render_ok):
+    from PIL import Image
+    source = tmp_path / 'drawing.cdxml'
+    draw_molecule({'smiles': 'CCO'}, str(source))
+    target = tmp_path / 'report'
+
+    def render(source, output):
+        if not render_ok:
+            raise RuntimeError('unavailable')
+        Image.new('RGB', (10, 10), 'white').save(output)
+        return str(output)
+
+    fv.validate_figure(str(source), str(target), render_png=True, session=mock.Mock(render=render))
+    report = json.loads((target / 'report.json').read_text())
+    assert report['render']['status'] == ('rendered' if render_ok else 'failed')
+    assert report['visual_review'] == ('pending' if render_ok else 'not_run')
+    if render_ok:
+        assert Path(report['render']['png_path']).is_file()
+
+
+@pytest.mark.parametrize('references', ['1', '1 9'])
+def test_step_atom_maps_require_atom_pairs(tmp_path, references):
+    source = tmp_path / 'step.cdxml'
+    source.write_text('<CDXML><page><fragment id="9"><n id="1" p="0 0"/></fragment>'
+                      f'<scheme><step ReactionStepAtomMap="{references}"/></scheme></page></CDXML>')
+    with pytest.raises(ValueError, match='ReactionStepAtomMap'):
+        fv.inspect_document(source)
+
+
+@pytest.mark.parametrize(('smiles', 'absolute', 'kind'), [
+    ('N[C@@H](C)C(=O)O', 'S', 'absolute'),
+    ('N[C@H](C)C(=O)O', 'R', 'absolute'),
+    ('N[C@@H](C)C(=O)O |&1:1|', None, 'AND'),
+    ('N[C@@H](C)C(=O)O |o1:1|', None, 'OR'),
+    ('NC(C)C(=O)O', None, 'unspecified'),
+    ('F[C@H]([2H])Cl', 'S', 'absolute'),
+])
+def test_saved_drawing_reports_each_center_configuration(tmp_path, smiles, absolute, kind):
+    path = tmp_path / 'drawing.cdxml'
+    draw_molecule({'smiles': smiles}, str(path))
+    record, = fv.inspect_document(path)['molecules']
+    center, = record['tetrahedral_centers']
+    assert (center['cip'], center['scope']) == (absolute, kind)
+    assert center['representative_cip'] == ('S' if kind in ('AND', 'OR') else None)
+    assert record['smiles_roundtrip'] == 'preserved'
+    assert fv.semantic_key(Chem.MolFromSmiles(record['smiles'])) == record['semantic_key']
+
+
+def test_plain_smiles_cannot_confirm_an_enhanced_stereo_group(tmp_path):
+    path = tmp_path / 'or.cdxml'
+    draw_molecule({'smiles': 'N[C@@H](C)C(=O)O |o1:1|'}, str(path))
+    raw = Chem.MolToSmiles(Chem.MolFromSmiles('N[C@@H](C)C(=O)O'))
+    with mock.patch.object(fv, '_worker', return_value={
+        'ok': True, 'result': {'outputs': {'molecule_a': {'canonical_smiles': raw}}}
+    }):
+        fragment, = fv._cross_reader(path, tmp_path)['fragments']
+    assert fragment['status'] == 'unresolved'
+    assert fragment['reason'] == 'reader_omitted_enhanced_stereo'
+
+
+def test_unknown_substituent_cannot_establish_absolute_priority():
+    mol = Chem.MolFromSmiles('F[C@](Cl)(Br)*')
+    center, = fv._tetrahedral_centers(mol)
+    assert center['specified'] and center['scope'] == 'unresolved_substituent'
+    assert center['cip'] is None
+
+
+@pytest.mark.parametrize('smiles,descriptor,inchikey', [
+    ('C[C@@H](C(=O)O)N', 'S', 'QNAYBMKLOCPYGJ-REOHCLBHSA-N'),  # PubChem 5950
+    ('C[C@H](C(=O)O)N', 'R', 'QNAYBMKLOCPYGJ-UWTATZPHSA-N'),   # PubChem 71080
+    ('C([C@@H](C(=O)O)N)S', 'R', 'XUJNEKJLAYXESH-REOHCLBHSA-N'),  # PubChem 5862
+])
+def test_drawn_amino_acid_exports_match_pubchem(tmp_path, smiles, descriptor, inchikey):
+    from cdxml_toolkit.mcp_runtime.report_tools import export_structures
+
+    drawing = tmp_path / 'amino-acid.cdxml'
+    output = tmp_path / 'amino-acid.smi'
+    draw_molecule({'smiles': smiles}, str(drawing))
+    export_structures(str(drawing), output_path=str(output))
+    exported = Chem.MolFromSmiles(output.read_text().split()[0])
+    assert Chem.MolToInchiKey(exported) == inchikey
+    record, = fv.inspect_document(drawing)['molecules']
+    assert record['smiles_roundtrip'] == 'preserved'
+    center, = record['tetrahedral_centers']
+    assert (center['cip'], center['scope']) == (descriptor, 'absolute')
+
+
+@pytest.mark.parametrize('central_tag,expected', [('@@', 's'), ('@', 'r')])
+def test_pseudoasymmetric_ring_reports_lowercase_cip(tmp_path, central_tag, expected):
+    file = tmp_path / 'trimethylcyclohexane.cdxml'
+    draw_molecule({'smiles': f'C[C{central_tag}H]1[C@H](C)CCC[C@@H]1C'}, str(file))
+    mol, = fv.inspect_document(file)['molecules']
+    assert sorted(site['cip'] for site in mol['tetrahedral_centers']) == ['R', 'S', expected]
+    assert mol['smiles_roundtrip'] == 'preserved'

@@ -157,7 +157,7 @@ def _extract_cdxml_from_objects(objs: Any) -> str:
     return ""
 
 
-def _extract_smiles_from_objects(objs: Any, cdxml_text: str = "") -> str:
+def _native_smiles(objs: Any) -> str:
     if objs is not None:
         data_attr = getattr(objs, "Data", None)
         if callable(data_attr):
@@ -177,17 +177,38 @@ def _extract_smiles_from_objects(objs: Any, cdxml_text: str = "") -> str:
                     return val.strip()
             except Exception:
                 continue
-    if cdxml_text and "<CDXML" in cdxml_text:
-        try:
-            from rdkit import Chem
-
-            mols = [m for m in (Chem.MolsFromCDXML(cdxml_text) or []) if m is not None and m.GetNumAtoms() > 0]
-            smiles_parts = [Chem.MolToSmiles(m) for m in mols if Chem.MolToSmiles(m)]
-            if smiles_parts:
-                return ".".join(smiles_parts)
-        except Exception:
-            pass
     return ""
+
+
+def _extract_smiles_from_objects(objs: Any, cdxml_text: str = "", *, native_smiles: str = "",
+                                 same_scope: bool = True) -> str:
+    native = native_smiles or _native_smiles(objs)
+    if not cdxml_text or "<CDXML" not in cdxml_text:
+        return native
+    try:
+        from functools import reduce
+        from rdkit import Chem
+
+        from ..chemistry_semantics import has_generic_atoms, read_molecules, stereo_smiles
+
+        molecules = read_molecules(cdxml_text)
+        whole = reduce(Chem.CombineMols, molecules)
+        if not native or (same_scope and has_generic_atoms(whole)):
+            return stereo_smiles(whole)
+        if not any(m.GetStereoGroups() or has_generic_atoms(m) for m in molecules):
+            return native
+        selected = Chem.MolFromSmiles(native)
+        if selected is None or selected.GetStereoGroups():
+            return native
+        projection = Chem.MolToSmiles(selected)
+        # macOS exposes the selection's SMILES together with a whole-document XML snapshot.
+        # Upgrade only a matching graph; identical-looking AND/OR candidates are ambiguous.
+        candidates = {stereo_smiles(m) for m in [whole, *molecules] if Chem.MolToSmiles(m) == projection}
+        if len(candidates) == 1:
+            return candidates.pop()
+        return "" if candidates or has_generic_atoms(whole) else native
+    except (ValueError, RuntimeError, TypeError, SyntaxError):
+        return native
 
 
 def _resolve_cdxml_input(cdxml: str, smiles: str) -> str:
@@ -340,8 +361,7 @@ def _macos_session(action: str, *, cdxml: str, smiles: str, output_path: str) ->
         reply = mac_automation.run_applescript(script, timeout_seconds=30)
         doc_name, _, smi = reply.partition("|")
         cdxml_text = snapshot.read_text(encoding="utf-8") if snapshot.is_file() else ""
-        if not smi and cdxml_text:
-            smi = _extract_smiles_from_objects(None, cdxml_text)
+        smi = _extract_smiles_from_objects(None, cdxml_text, native_smiles=smi, same_scope=False)
         saved_path, artifacts = _publish_optional_cdxml(cdxml_text, output_path) if cdxml_text else (None, [])
         return _envelope(
             {
@@ -497,7 +517,8 @@ def live_chemdraw_session(
                 cdxml_text = _extract_cdxml_from_objects(doc_objs)
                 if cdxml_text:
                     scope = "document"
-            smiles_text = _extract_smiles_from_objects(target_objs, cdxml_text)
+            smiles_text = _extract_smiles_from_objects(
+                target_objs, cdxml_text, same_scope=(scope == "selection" or target_objs is doc_objs))
             if not smiles_text and doc_objs is not None:
                 smiles_text = _extract_smiles_from_objects(doc_objs, cdxml_text)
             saved_path, artifacts = (

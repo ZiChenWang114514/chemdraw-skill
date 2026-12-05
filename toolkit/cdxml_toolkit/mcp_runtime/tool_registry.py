@@ -404,7 +404,11 @@ def render_manifest() -> str:
             entry["module"], entry["attribute"] = origin[name]
         if spec.timeout_seconds is not None:
             entry["timeout_seconds"] = spec.timeout_seconds
-        if spec.resource_class is not None:
+        if name in MAC_CHEMDRAW_TOOLS:
+            # The checked-in manifest is shared by all hosts. macOS emulates
+            # ChemScript through ChemDraw, whereas Windows uses its local SDK.
+            entry["resource_class_by_platform"] = {"darwin": _resource_class(name, "darwin")}
+        elif spec.resource_class is not None:
             entry["resource_class"] = spec.resource_class
         parameters = inspect.signature(spec.function).parameters.values()
         entry["parameters"] = [p.name for p in parameters if p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD)]
@@ -420,7 +424,12 @@ def tool_manifest() -> dict[str, dict[str, Any]]:
         tools = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["tools"]
     except (OSError, ValueError, KeyError, TypeError):
         return {}
-    return tools if isinstance(tools, dict) else {}
+    if not isinstance(tools, dict):
+        return {}
+    for entry in tools.values():
+        if isinstance(entry, dict) and sys.platform in entry.get("resource_class_by_platform", {}):
+            entry["resource_class"] = entry["resource_class_by_platform"][sys.platform]
+    return tools
 
 
 def load_tool(name: str) -> ToolSpec | None:

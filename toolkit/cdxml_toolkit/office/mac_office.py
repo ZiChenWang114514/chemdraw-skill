@@ -48,7 +48,14 @@ _WORD_SCRIPT = '''on run argv
 	tell application id "com.microsoft.Word"
 		open srcFile
 ''' + _WAIT_FOR.format(attempts=DOCUMENT_OPEN_SECONDS * 10, collection="document") + '''
-		save as doc file name dst file format format PDF
+		try
+			save as doc file name dst file format format PDF
+		on error errText number errNumber
+			try
+				close doc saving no
+			end try
+			error errText number errNumber
+		end try
 		close doc saving no
 		if item 4 of argv is "quit" then quit saving no
 	end tell
@@ -75,9 +82,10 @@ _SCRIPTS = {".docx": _WORD_SCRIPT, ".pptx": _POWERPOINT_SCRIPT}
 
 
 class OfficeAutomationError(RuntimeError):
-    def __init__(self, error_code: str, message: str):
+    def __init__(self, error_code: str, message: str, *, public_message: str | None = None):
         super().__init__(message)
         self.error_code = error_code
+        self.public_message = public_message
 
 
 def application_path(suffix: str) -> Path | None:
@@ -154,4 +162,13 @@ def _office_error(owner: str, exc: mac_automation.MacAutomationError) -> OfficeA
             f"Microsoft {owner} did not open the document. Start {owner} once, sign in and "
             "activate Microsoft 365, and close any open dialog, then retry",
         )
-    return OfficeAutomationError("office_export_failed", f"Microsoft {owner} PDF export failed: {message}")
+    diagnostic = f"Microsoft {owner} PDF export failed: {message}"
+    if owner == "Word" and message.rstrip().endswith("(-1708)"):
+        return OfficeAutomationError(
+            "office_export_failed", diagnostic,
+            public_message=(
+                "Word for macOS rejected the PDF export command (Apple event -1708). "
+                "To save the edited DOCX, retry without a PDF preview. For office-edit, omit --pdf."
+            ),
+        )
+    return OfficeAutomationError("office_export_failed", diagnostic)

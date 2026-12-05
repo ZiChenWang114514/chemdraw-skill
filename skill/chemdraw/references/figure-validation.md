@@ -7,15 +7,31 @@ Use for the final CDXML, and always for bridges, charge symbols and stereo-sensi
 cdx.py py -m cdxml_toolkit.mcp_runtime.figure_tools validate_figure --arguments check.json
 ```
 
-Arguments: `input_path`, a new `output_dir`, optional `native` (default false) and `cross_reader` (default false; needs `native`). Use absolute paths. The output folder holds `report.json` and the saved native files.
+Arguments: `input_path`, a new `output_dir`, optional `native` (default false) and `cross_reader` (default false; needs `native`). Use absolute paths. The output folder holds `report.json` and the saved native files. Set `render_png=true` to request a native preview. The report records its path, SHA-256 and status under `render`. A successful render leaves `visual_review=pending` until someone inspects the image.
 
-- **Basic:** XML references, molecule inventory, connectivity, formal charge, specified stereo.
+- **Basic:** XML references (including reaction step participants, arrows, annotations and atom maps), molecule inventory, connectivity, formal charge, specified stereo.
 - **Native:** CDXML → CDX → CDXML, then the inventories are compared. The source is untouched.
 - **Cross-reader:** saved fragments read directly by ChemScript and RDKit (no MOL step).
 
 `ok=true` only means the report was written. Read `native.status`, `cross_reader.status` and `source_identity`; the values `not_run`, `failed`, `unavailable`, `unresolved`, `changed` and `preserved` mean different things. The report does not cover appearance: render with `cdx.py render` and look at the PNG.
 
 For structural corrections, `modify_molecule.diff` gives `status`, `atom_changes`, `bond_changes` and `stereo_changes`. Only `completed` supports a "no change" statement; `partial`, `not_completed` or a null mapping do not.
+
+## Check which atom the bond reaches
+
+On the native preview, follow the bond into each terminal label. An alcohol on the left reads **HO–** and an alcohol on the right **–OH**. The oxygen faces the bond in both drawings. The same check applies to H₂N–/–NH₂ and MeO–/–OMe. For a vertical or crowded bond, inspect the attached element and the positions of the surrounding text. Subscripts count the preceding element and isotope masses stay with their element.
+
+ChemDraw can rearrange the tokens of an automatic atom label when opening the file. Its stored formula starts with the attachment element. Rebuild older generated figures from their source brief, then inspect the native render. Preserve the spelling of custom nicknames and captions. [IUPAC graphical recommendations](https://iupac.qmul.ac.uk/drawing/drawing.html#GR21) · [CDXML label justification](https://iupac.github.io/IUPAC-FAIRSpec/cdx_sdk/properties/LabelJustification.htm)
+
+For a custom abbreviation with two or more bonds, supply an expansion with numbered connection points. In the Python CDXML builder, `abbrev_smiles="[*:2]OC[*:1]"` and `abbrev_attachments=[f_index, cl_index]` connect F to the carbon at port 1 and Cl to the oxygen at port 2. Swapping the indices changes the connectivity. Check it again after expanding the label or reopening the CDX.
+
+For a layout-only mirror, select the complete molecule in Drawing Studio. Its horizontal and vertical flip commands preserve the depicted stereochemistry. In desktop ChemDraw, hold Alt (Option on macOS) while opening the Object menu and choose Flip Horizontal or Flip Vertical. Save the result and compare the specified stereocenters and double-bond geometry with the source. [ChemDraw flip behavior](https://support.revvitysignals.com/hc/en-us/articles/4492303691412-ChemDraw-When-the-structure-flips-horizontal-and-vertical-the-stereochemistry-of-structure-also-changes-from-S-to-R-and-vice-versa)
+
+## Verify the SMILES from a drawing
+
+Export the saved drawing using `cdx.py call export_structures -a source=figure.cdxml -a output_path=figure.smi`. Read the resulting isomeric SMILES or CXSMILES back with a chemistry reader. In the figure validation report each molecule records `smiles_roundtrip` and `tetrahedral_centers`. Atom indices refer to the CDXML reader's zero-based order. Atom maps, where present, identify atoms across files. Compare the recovered graph with the intended molecule including isotopes, bond geometry and stereo groups. A round trip checks faithful encoding of the drawing. A known target or a checked projection supplies the independent reference.
+
+Use the per-center `cip` field for absolute tetrahedral descriptors (including lowercase pseudoasymmetric descriptors). An AND or OR group carries `representative_cip` and its group ID, and an unspecified center has no assigned descriptor. Preserve the CXSMILES group suffix. Reordering branches or changing the start atom of a SMILES can exchange `@` and `@@` for the same configuration. For example, `N[C@@H](C)C(=O)O` and `C[C@H](N)C(=O)O` both describe L-alanine. [Daylight SMILES stereochemistry](https://www.daylight.com/dayhtml/doc/theory/theory.smiles.html)
 
 ## Stereo disagreement and native-save hydrogen loss
 

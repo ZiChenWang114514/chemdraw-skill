@@ -49,6 +49,40 @@ def test_salt_ions_come_from_the_organic_component():
     assert neutral == pytest.approx(122.0368, abs=1e-3)
 
 
+@pytest.mark.parametrize('smiles, ion, mode, mz', [
+    ('[Mg+2]', '[M]2+', 'ES+', 11.99197),
+    ('[O-]S(=O)(=O)[O-]', '[M]2-', 'ES-', 47.97641),
+    ('C[N+](C)(C)C.[Br-]', '[M]+', 'ES+', 74.09643),
+    ('[Al+3]', '[M]3+', 'ES+', 8.99330),
+])
+def test_lcms_matches_intact_ions_at_their_ionic_mz(smiles, ion, mode, mz):
+    from cdxml_toolkit.analysis.deterministic.lcms_identifier import match_ions_to_species
+    from cdxml_toolkit.analysis.deterministic.mass_resolver import build_adducts, compute_masses, ExpectedSpecies
+
+    mass, _ = compute_masses(smiles)
+    species = ExpectedSpecies('ion', 'product', mass, smiles, build_adducts(mass, smiles=smiles))
+    assert species.adducts == {ion: pytest.approx(mz, abs=1e-5)}
+    assert match_ions_to_species([(mode, mz, 0)], [species], tolerance=1e-5) == (species, ion, mz)
+    opposite = 'ES-' if mode == 'ES+' else 'ES+'
+    assert match_ions_to_species([(opposite, mz, 0)], [species], tolerance=1e-5) is None
+
+
+def test_brominated_dication_uses_halogen_spacing_per_charge():
+    from cdxml_toolkit.analysis.deterministic.lcms_identifier import match_ions_to_species, verify_halogen_isotope_pattern
+    from cdxml_toolkit.analysis.deterministic.mass_resolver import build_adducts, compute_masses, ExpectedSpecies
+    from cdxml_toolkit.analysis.deterministic.mzml_parser import MassSpectrum
+
+    smiles = 'C[N+](C)(C)CC(Br)C[N+](C)(C)C'
+    mass, _ = compute_masses(smiles)
+    species = ExpectedSpecies('dication', 'product', mass, smiles, build_adducts(mass, smiles=smiles))
+    assert match_ions_to_species([('ES+', mass + 1.997 + 1.007276, 0)], [species], tolerance=0.01) is None
+    mz = mass / 2
+    spectrum = MassSpectrum(mode='ES+', top_ions=[mz, mz + 0.999], intensities=[100.0, 95.0])
+    assert verify_halogen_isotope_pattern([spectrum], species, '[M]2+', mz, tolerance=0.01)
+    spectrum.top_ions[1] = mz + 1.997
+    assert verify_halogen_isotope_pattern([spectrum], species, '[M]2+', mz, tolerance=0.01) is None
+
+
 def test_waters_raw_without_readable_spectra_fails_with_a_conversion_hint(tmp_path):
     from cdxml_toolkit.analysis.parse_analysis_file import parse_analysis_file
 

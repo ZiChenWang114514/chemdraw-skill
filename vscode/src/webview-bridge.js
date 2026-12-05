@@ -84,6 +84,7 @@
       // Trigger export extraction for exact CDXML + Molfile V2000 via hidden export helper
       const snap = collectSnapshot();
       const payloads = extractFormatsFromEditor();
+      if (!payloads) throw new Error("CDXML export blocked.");
       vscode.postMessage({
         type: "transferToAgent",
         prompt,
@@ -95,28 +96,11 @@
   };
 
   function extractFormatsFromEditor() {
-    let cdxml = "", molfile = "", smarts = "", smiles = "";
-    try {
-      const expBtn = document.getElementById("cdx-act-export");
-      const backdrop = document.getElementById("cdx-backdrop");
-      const modal = document.getElementById("cdx-modal");
-      if (expBtn && backdrop && modal) {
-        const wasHidden = backdrop.hidden;
-        expBtn.click();
-        const readFmt = (fmt) => {
-          const b = modal.querySelector(`[data-ef="${fmt}"]`);
-          if (b) b.click();
-          const ta = document.getElementById("cdx-exp-txt");
-          return ta ? ta.value : "";
-        };
-        molfile = readFmt("mol");
-        cdxml = readFmt("cdxml");
-        smiles = readFmt("smiles");
-        smarts = readFmt("smarts");
-        if (wasHidden) backdrop.hidden = true;
-      }
-    } catch (_e) {}
-    return { cdxml, molfile, smarts, smiles };
+    try { return root.exportStudioFormats(); }
+    catch (error) {
+      document.getElementById("cdx-toast").textContent = error.message;
+      return null;
+    }
   }
 
   // Wire 3D Mol* button directly to VS Code 3D Viewer Panel!
@@ -125,7 +109,12 @@
     btn3d.addEventListener("click", (ev) => {
       ev.stopImmediatePropagation();
       const fmts = extractFormatsFromEditor();
-      const smi = fmts.smiles || collectSnapshot().smiles;
+      if (!fmts) return;
+      const smi = fmts.smiles;
+      if (!smi && !fmts.molfile) {
+        document.getElementById("cdx-toast").textContent = "Open the saved CDXML file in the 3D viewer.";
+        return;
+      }
       vscode.postMessage({ type: "open3D", smiles: smi, molfile: fmts.molfile });
     }, true);
   }
@@ -145,19 +134,20 @@
 
     const saveNow = () => {
       const fmts = extractFormatsFromEditor();
+      if (!fmts) return false;
       const content = boot.format === "mol" ? fmts.molfile : fmts.cdxml;
       if (content) {
-        vscode.postMessage({ type: "saveCustomDocument", format: boot.format, content, smiles: fmts.smiles });
+        vscode.postMessage({ type: "saveCustomDocument", format: boot.format, content, sourceCdxml: fmts.sourceCdxml, smiles: fmts.smiles });
         const toast = document.getElementById("cdx-toast");
-        if (toast) toast.textContent = "Saved to " + (boot.fileName || "document");
+        if (toast) toast.textContent = "Save requested";
+        return true;
       }
     };
     document.getElementById("cdx-vs-save").addEventListener("click", saveNow);
     const pngBtn = document.getElementById("cdx-vs-png");
     if (pngBtn) {
       pngBtn.addEventListener("click", () => {
-        saveNow();
-        vscode.postMessage({ type: "renderNativePng" });
+        if (saveNow()) vscode.postMessage({ type: "renderNativePng" });
       });
     }
     document.addEventListener("keydown", (ev) => {

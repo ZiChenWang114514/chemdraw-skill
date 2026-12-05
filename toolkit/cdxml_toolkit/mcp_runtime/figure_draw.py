@@ -23,7 +23,8 @@ import xml.etree.ElementTree as ET
 
 from rdkit import Chem
 
-from ..chemistry_semantics import read_fragments, read_molecules, semantic_key
+from ..chemdraw import mac_automation
+from ..chemistry_semantics import read_fragments, semantic_key
 from ..render import renderer
 from ..render.route_graph import classify_route
 from ..render.schema import (
@@ -39,7 +40,7 @@ from ..chemdraw.style_presets import (
     style_preset_slug,
 )
 from ..publication.house_styles import HouseStyle, resolve_style
-from . import figure_brief, figure_house
+from . import figure_brief, figure_house, scheme_readback
 
 DEFAULT_MAX_WIDTH = 504.0  # a double-column ACS page, 7 in
 RELAYOUT_GAP_SCALE = 1.4
@@ -47,7 +48,7 @@ RELAYOUT_WIDTH_FACTOR = 0.75
 RELAYOUT_MIN_LINE_CHARS = 16
 ARROWS = ("solid", "dashed", "failed", "reversible", "resonance")
 BRIEF_KEYS = {"kind", "species", "steps", "max_width", "title", "panel_label", "style", "layout",
-              "wrap", "steps_per_row"}
+              "cleanup_reaction", "wrap", "steps_per_row"}
 # What one drawn structure may say; a key outside the set is a typo, and it is reported, not ignored.
 SPECIES_KEYS = {
     "id", "smiles", "name", "label", "caption", "orientation", "template",
@@ -99,6 +100,8 @@ def _validate(brief: dict) -> list[str]:
     kind = brief.get("kind", "scheme")
     if kind != "scheme":
         errors.append(f"kind {kind!r} is not supported; choose 'scheme', 'molecule', 'scope' or 'mechanism'.")
+    if not isinstance(brief.get("cleanup_reaction", True), bool):
+        errors.append("cleanup_reaction must be true or false.")
     errors += figure_brief.max_width_errors(brief)
     errors += figure_house.panel_errors(brief)
 
@@ -207,6 +210,8 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
                 )
                 continue
             smiles, source = found["smiles"], str(found.get("source") or "resolved")
+            record["resolution"] = {key: found[key] for key in
+                                    ("source_tier", "confidence", "unspecified_stereocentres") if key in found}
         if Chem.MolFromSmiles(smiles) is None:
             errors.append(f"Species {ident}: {smiles!r} is not a valid SMILES.")
             continue
@@ -217,6 +222,23 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
             smiles = template.smiles
         grounded.append({**record, "smiles": smiles, "source": source})
     return grounded, errors
+
+
+def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path]) -> dict:
+    """Keep name-resolution evidence with the species even when the stored drawing matches its input."""
+    by_id = {entry["id"]: entry["resolution"] for entry in grounded if entry.get("resolution")}
+    for species in report["species"]:
+        resolution = by_id.get(species["id"])
+        if not resolution:
+            continue
+        species["resolution"] = resolution
+        if resolution.get("confidence") == "low":
+            report["checks_passed"] = False
+            report["warnings"].append(
+                f"Species {species['id']} ({species['name']!r}) uses a low-confidence name match. "
+                "Verify its identity against the source or supply the confirmed SMILES."
+            )
+    return artifact_safety.with_artifacts(report, artifacts)
 
 
 ARROW_REAGENT_SPLIT = re.compile(r"\s*[,;]\s*")
@@ -651,8 +673,9 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
                 f'<graphic id="{right_id}" BoundingBox="{bx2:.2f} {by1:.2f} {bx2 - lip:.2f} {by2:.2f}" '
                 f'GraphicType="Bracket" BracketType="{bracket_type}" LipSize="{lip:g}"/>'
             )
+            bracketed_ids = " ".join(node_ids)
             fg_xml.append(
-                f'<bracketedgroup id="{bg_id}" BracketedObjectIDs="{' '.join(node_ids)}" BracketType="{bracket_type}">'
+                f'<bracketedgroup id="{bg_id}" BracketedObjectIDs="{bracketed_ids}" BracketType="{bracket_type}">'
                 f'<bracketattachment id="{att1_id}" GraphicID="{left_id}"/>'
                 f'<bracketattachment id="{att2_id}" GraphicID="{right_id}"/>'
                 f'</bracketedgroup>'
@@ -775,7 +798,9 @@ def _draw(brief: dict, grounded: list[dict], layout_width: float, gap_scale: flo
     """
     slug, scale = brief_style(brief)
     house = brief_house(brief)
-    cdxml = renderer.render(_scheme(brief, grounded, layout_width / scale, gap_scale, line_chars, house))
+    scheme = _scheme(brief, grounded, layout_width / scale, gap_scale, line_chars, house)
+    # Styling may replace mapped nodes. Check the native pairs against the brief after styling.
+    cdxml = renderer.render(scheme, _defer_atom_maps=True)
     cdxml = metal_templates.apply_hapto_templates(cdxml, _hapto_templates(grounded))
     cdxml = _apply_decorations(cdxml, brief, grounded)
     record: dict = {"applied": [], "skipped": [], "warnings": []}
@@ -806,6 +831,9 @@ def _draw(brief: dict, grounded: list[dict], layout_width: float, gap_scale: flo
         cdxml, applied, skipped = figure_house.apply_figure_type_conventions(cdxml, house, "catalytic_cycle", slug)
         record["applied"] += applied
         record["skipped"] += skipped
+    from .figure_atom_maps import preserve_input_maps
+
+    cdxml = preserve_input_maps(cdxml, brief)
     return cdxml, issues, record
 
 
@@ -839,7 +867,7 @@ def _hapto_templates(grounded: list[dict]) -> dict:
     return out
 
 
-def _drawn_inventory(target: Path) -> tuple[Counter, list[str]]:
+def _drawn_inventory(target: Path) -> tuple[dict[str, list[str]], list[str]]:
     """Structure keys in a saved file (eta-n attachments set aside) and metal-connectivity findings."""
     from ..postconditions import check_connected_metal
 
@@ -854,22 +882,25 @@ def _drawn_inventory(target: Path) -> tuple[Counter, list[str]]:
                 problems.append(result.message)
             page.remove(fragment)
             page.insert(k, metal_templates.strip_hapto(fragment))
-    keys = Counter(semantic_key(m) for m in read_molecules(ET.tostring(root, encoding="unicode")))
+    keys: dict[str, list[str]] = {}
+    for ident, mol in read_fragments(ET.tostring(root, encoding="unicode")):
+        keys.setdefault(ident, []).append(semantic_key(mol))
     return keys, problems
 
 
-def _readback(target: Path, grounded: list[dict], used: set[str], fragments: dict) -> dict:
+def _readback(target: Path, grounded: list[dict], used: set[str], fragments: dict, *, brief=None) -> dict:
     wanted: dict[str, list[str]] = {}
     for item in grounded:
         if item["id"] in used:
             key = semantic_key(Chem.MolFromSmiles(item["smiles"]))
             wanted.setdefault(key, []).append(item["id"])
-    found, metal_problems = _drawn_inventory(target)
+    fragment_keys, metal_problems = _drawn_inventory(target)
+    found = Counter(key for keys in fragment_keys.values() for key in keys)
     missing = [i for key, ids in wanted.items() if key not in found for i in ids]
     extra = sum(1 for key in found if key not in wanted)
     # A species is listed once in the brief; drawing it again is a layout choice to report.
     redrawn = [i for key, ids in wanted.items() if found.get(key, 0) > len(ids) for i in ids]
-    return {
+    report = {
         "status": "matched" if not missing and not extra else "mismatch",
         "structures_drawn": sum(found.values()),
         "missing": missing,
@@ -878,6 +909,15 @@ def _readback(target: Path, grounded: list[dict], used: set[str], fragments: dic
         "fragment_roundtrip": (fragments or {}).get("status", "unknown"),
         "metal_connectivity": metal_problems,
     }
+    if brief is not None:
+        house = brief_house(brief)
+        descriptors = _step_descriptors(brief, house=house)
+        layout, _ = _route_layout(descriptors, brief.get("layout"))
+        input_keys = {ident: [key] for key, identifiers in wanted.items() for ident in identifiers}
+        report["scheme"] = scheme_readback.inspect_scheme(
+            target, descriptors, brief, input_keys, fragment_keys, preset=brief_style(brief)[0], house=house,
+            arrow_yields=layout == "catalytic-cycle" or not _layout_rules(brief).yield_under_product)
+    return report
 
 
 def _render_png(cdxml_path: str, png_path: str) -> str:
@@ -959,7 +999,11 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     not depend on it), the layout is measured
     for overlaps, tiny text and width, and one automatic re-layout is tried if that
     fails; the report says what changed and what still fails. The saved file is read back
-    and its structures compared with the brief. render=True also renders a PNG with
+    and its structures compared with the brief. For schemes, cleanup_reaction defaults
+    to true. ChemDraw's Clean Up Reaction is attempted for eligible layouts. Set
+    cleanup_reaction to false to keep the generated layout. reaction_cleanup reports
+    whether the native layout was applied and why the generated layout was kept.
+    render=True also renders a PNG with
     ChemDraw and returns its path; without ChemDraw the report says native: not_run. The
     file is never written over an existing one: without output_path a fresh name is made
     in the temp directory, and an existing output_path is refused.
@@ -1045,19 +1089,45 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     except Exception as exc:
         return _failure([f"The layout failed: {exc}"], warnings=warnings)
 
+    def read_saved_scheme(path):
+        return _readback(path, grounded, used, getattr(cdxml, "chemistry_validation", None), brief=brief)
+
     try:
         target = artifact_safety.resolve_destination(
             source=None, output_path=output_path, tag="figure", suffix=".cdxml")
+        from .reaction_cleanup import apply_to_staged_drawing
+
         with artifact_safety.staging_file(target) as stage:
             stage.write_text(str(cdxml), encoding="utf-8", newline="")
+            # Conditions and captions entered as text must stay text when ChemDraw reopens the drawing.
+            mac_automation.protect_captions(stage)
+            cleanup = apply_to_staged_drawing(stage, brief, house, max_width, brief_style(brief)[0], read_saved_scheme)
             artifact_safety.publish_file(stage, target)
     except ValueError as exc:  # includes OutputExistsError
         return _failure([str(exc)], warnings=warnings)
 
+    if cleanup["status"] == "applied":
+        issues = []  # The published native candidate passed the saved-file lint.
+    elif cleanup["status"] != "skipped":
+        notes.append(f"The initial layout was retained. Native reaction cleanup: {cleanup['reason']}")
     warnings.extend(house_record["warnings"])
     for issue in issues:
         warnings.append(f"Layout check: {issue['message']}")
-    readback = _readback(target, grounded, used, getattr(cdxml, "chemistry_validation", None))
+    readback = read_saved_scheme(target)
+    preset_comparison = readback["scheme"]["geometry"]["preset_comparison"]
+    if preset_comparison["differences"]:
+        warnings.append(f"Saved document settings differ from the {preset_comparison['preset']} preset: "
+                        + ", ".join(preset_comparison["differences"]) + ".")
+    annotation_errors = [row["step"] for row in readback["scheme"]["steps"]
+                         if "mismatch" in (row["conditions_status"], row["yield"]["status"])]
+    if annotation_errors:
+        warnings.append(f"Saved step annotations differ from the brief for steps {annotation_errors}.")
+    unverified = [row["step"] for row in readback["scheme"]["steps"]
+                  if row["yield"]["status"] == "unverified" or
+                  (row["conditions_status"] == "unverified" and any(row["supplied_conditions"].values()))]
+    if unverified:
+        notes.append(f"Check conditions or yields manually for steps {unverified}: "
+                     "their association with a saved arrow was not fully verified.")
     if readback["status"] != "matched":
         warnings.append(f"The saved file does not match the brief: missing {readback['missing']}, "
                         f"{readback['unexpected']} unexpected structure(s).")
@@ -1083,7 +1153,10 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     else:
         png = _png_destination(target)
         try:
-            _render_png(str(target), str(png))
+            if cleanup["status"] != "skipped" and mac_automation.is_macos() and mac_automation.find_application():
+                mac_automation.export_isolated(target, png)
+            else:
+                _render_png(str(target), str(png))
             native = {"status": "rendered", "png_path": str(png)}
             produced.append(png)
         except Exception as exc:
@@ -1098,6 +1171,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         "species": [{k: g[k] for k in ("id", "label", "name", "smiles", "source", "template") if k in g}
                     for g in grounded],
         "steps": balance,
+        "reaction_cleanup": cleanup,
         "style": style_report(brief_style(brief)[0], house,
                               house_record["applied"] + ([highlight] if highlight else []),
                               house_record["skipped"]),
@@ -1105,10 +1179,11 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         "readback": readback,
         "native": native,
         "balanced": balance_verdict(balance),
-        "checks_passed": (not issues and readback["status"] == "matched" and not repeated
+        "checks_passed": (not issues and not annotation_errors and not preset_comparison["differences"]
+                          and readback["status"] == "matched" and not repeated
                           and readback["fragment_roundtrip"] == "preserved"
                           and not readback["metal_connectivity"]),
         "notes": notes,
         "warnings": warnings,
     }
-    return artifact_safety.with_artifacts(report, produced)
+    return finish_figure(report, grounded, produced)

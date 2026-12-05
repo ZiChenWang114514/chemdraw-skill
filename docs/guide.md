@@ -360,7 +360,7 @@ One Suzuki coupling, one brief, six house styles:
 - **47 literature replicas.** 47 published figures were redrawn from briefs and archived with their reference crop, brief and native render. Each `CASE.md` lists what is reproduced and every difference from the paper; no case is a complete match ([style gallery and replica index](../showcase/house-styles/gallery/README.md#literature-replicas)).
 - **Evidence is kept.** Each style folder stores its CC BY evidence crops and source DOIs, and every draw report says which conventions were applied or skipped and why. The styles are measured conventions, not official publisher templates, and copy no source artwork.
 - **One figure, one-off styling.** A brief can set `title`, `panel_label`, per-species colours, abbreviations, orientation, captions and boxes without changing the card. MCP clients read a card at `chemdraw://style-guide/{name}`.
-- **Known ChemDraw limit.** A left-attached abbreviation sits at the right coordinates, but ChemDraw spells some of them right-flowing (`CO2Me`, not `MeO2C`) until **Clean Up Structure** runs.
+- **Abbreviation direction.** A terminal ester reads MeO₂C– on the left and –CO₂Me on the right. Fixed names such as Bpin keep their spelling. Inspect the native rendering, then expand the abbreviation or reopen the CDX to check its connectivity.
 
 <a id="data-driven-publication-figures"></a>
 
