@@ -511,6 +511,10 @@ def _smiles_to_studio_graph(
         chg = int(atom.GetFormalCharge())
         if chg:
             entry["chg"] = chg
+        if atom.GetIsotope():
+            entry["iso"] = atom.GetIsotope()
+        if atom.GetNoImplicit():
+            entry["h"] = atom.GetNumExplicitHs()
         atoms.append(entry)
     bonds = []
     for bond in mol.GetBonds():
@@ -555,7 +559,7 @@ def _cdxml_to_studio_graph(cdxml_path: Path) -> dict[str, Any]:
         x, y = map(float, node.get("p").split())
         index[node.get("id")] = len(atoms)
         atom = {"sourceId": node.get("id"), "s": symbol, "x": x * 2, "y": y * 2}
-        for attr, key in (("Isotope", "iso"), ("Charge", "chg")):
+        for attr, key in (("Isotope", "iso"), ("Charge", "chg"), ("NumHydrogens", "h")):
             if node.get(attr):
                 atom[key] = int(node.get(attr))
         atoms.append(atom)
@@ -687,6 +691,24 @@ def _compute_graph_metrics(graph: dict[str, Any]) -> tuple[str, float, int]:
     return formula, mw, dbe
 
 
+def _studio_isotope_masses(graph: dict[str, Any]) -> dict[str, float]:
+    try:
+        from rdkit import Chem
+    except ImportError:
+        return {}
+    table = Chem.GetPeriodicTable()
+    requested = {(atom.get("s"), atom["iso"]) for atom in graph.get("atoms", []) if atom.get("iso")}
+    requested.update({("H", 2), ("H", 3), ("C", 13), ("N", 15), ("O", 18), ("F", 19)})
+    numbers = {table.GetElementSymbol(z): z for z in range(1, 119)}
+    masses = {}
+    for symbol, isotope in requested:
+        if symbol in numbers and isinstance(isotope, int) and 0 < isotope < 1000:
+            mass = table.GetMassForIsotope(numbers[symbol], isotope)
+            if mass:
+                masses[f"{isotope}{symbol}"] = mass
+    return masses
+
+
 def render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None) -> str:
     """Render a pure HTML fragment (<div id='cdx-studio-root'>...</div>) with NO document tags.
 
@@ -704,7 +726,9 @@ def render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None
         payload = {**payload, "styles": _STYLE_PRESETS}
     initial_json = _html_json(payload)
     catalog_json = _html_json(catalog)
-    return _fill("drawing_studio.html", INITIAL_JSON=initial_json, CATALOG_JSON=catalog_json, STUDIO_CDXML_JS=_resource("studio_cdxml.js"), MCP_APP_BRIDGE_JS=_MCP_APP_BRIDGE_JS)
+    return _fill("drawing_studio.html", INITIAL_JSON=initial_json, CATALOG_JSON=catalog_json,
+                 ISOTOPE_MASSES=_html_json(_studio_isotope_masses(payload["graph"])), STUDIO_CDXML_JS=_resource("studio_cdxml.js"),
+                 MCP_APP_BRIDGE_JS=_MCP_APP_BRIDGE_JS)
 
 def render_drawing_studio_app_html(
     initial_payload: dict[str, Any] | None = None,

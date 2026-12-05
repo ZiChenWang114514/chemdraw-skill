@@ -22,7 +22,7 @@ function parseStudioCdxml(source) {
     const [x, y] = coordinates(node, "p");
     if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("Invalid CDXML atom coordinates.");
     const atom = {sourceId: id, s: symbol, x: x * 2, y: y * 2};
-    for (const [attr, key] of [["Isotope", "iso"], ["Charge", "chg"]]) {
+    for (const [attr, key] of [["Isotope", "iso"], ["Charge", "chg"], ["NumHydrogens", "h"]]) {
       if (node.hasAttribute(attr)) atom[key] = Number(node.getAttribute(attr));
     }
     indices.set(id, atoms.length);
@@ -50,7 +50,7 @@ function parseStudioCdxml(source) {
   return {doc, graph:{atoms, bonds, arrows, texts, sourceCdxml:source}};
 }
 
-function checkStereoLayout(before, after, doc) {
+function checkStereoLayout(before, after, doc, reflected) {
   const adjacency = before.atoms.map(() => []);
   for (const b of before.bonds) {
     adjacency[b.a].push(b.b);
@@ -62,7 +62,8 @@ function checkStereoLayout(before, after, doc) {
     return Math.abs(cross) < 1e-6 ? 0 : Math.sign(cross);
   };
   const verify = (i,j,k) => {
-    if (orientation(before.atoms,i,j,k) !== orientation(after.atoms,i,j,k)) {
+    const mirror = [i,j,k].every(index => reflected.has(before.atoms[index].sourceId));
+    if (orientation(before.atoms,i,j,k) * (mirror ? -1 : 1) !== orientation(after.atoms,i,j,k)) {
       throw new Error("This move changes stereo geometry. Undo it or edit the original in ChemDraw.");
     }
   };
@@ -98,8 +99,11 @@ function exportStudioSource(g) {
     if (!same(g[key], baseline[key])) noMatch();
   }
   const withoutPosition = ({x, y, ...properties}) => properties;
+  const reflected = new Set(g.reflectedSourceIds || []);
+  const bothReflected = b => reflected.has(baseline.atoms[b.a].sourceId) && reflected.has(baseline.atoms[b.b].sourceId);
+  const expectedBonds = baseline.bonds.map(b => bothReflected(b) && (b.o === 4 || b.o === 5) ? {...b, o:9-b.o} : b);
   if (!same(g.atoms.map(withoutPosition), baseline.atoms.map(withoutPosition))
-      || !same(g.bonds, baseline.bonds)) return editSimpleFragment(doc, baseline, g);
+      || !same(g.bonds, expectedBonds)) return editSimpleFragment(doc, baseline, g);
   const nodes = new Map(Array.from(doc.querySelectorAll("fragment > n[id]"), n => [n.getAttribute("id"),n]));
   let changed = false;
   for (let i=0; i<g.atoms.length; i++) {
@@ -117,8 +121,16 @@ function exportStudioSource(g) {
     node.parentElement.removeAttribute("BoundingBox");
     changed = true;
   }
+  const opposite = {WedgeBegin:"WedgedHashBegin", WedgedHashBegin:"WedgeBegin",
+                    WedgeEnd:"WedgedHashEnd", WedgedHashEnd:"WedgeEnd"};
+  for (const bond of doc.querySelectorAll("fragment > b[Display]")) {
+    if (!reflected.has(bond.getAttribute("B")) || !reflected.has(bond.getAttribute("E"))) continue;
+    const display = bond.getAttribute("Display");
+    if (opposite[display]) { bond.setAttribute("Display", opposite[display]); changed = true; }
+    else if (!["Solid", "Wavy"].includes(display)) noMatch();
+  }
   if (!changed) return g.sourceCdxml;
-  checkStereoLayout(baseline, g, doc);
+  checkStereoLayout(baseline, g, doc, reflected);
   return new XMLSerializer().serializeToString(doc);
 }
 
@@ -180,7 +192,7 @@ function editSimpleFragment(doc, before, g) {
       && adjacent[b.b].length > 1 && !inSmallRing(b)))) refuse();
   const ids = [], kept = new Set(), changedValence = new Set();
   for (const a of g.atoms) {
-    if (Object.keys(a).some(k => !["sourceId","s","x","y","chg","iso"].includes(k))
+    if (Object.keys(a).some(k => !["sourceId","s","x","y","chg","iso","h","hEnv"].includes(k))
         || !ELEM_Z[a.s] || !Number.isFinite(a.x) || !Number.isFinite(a.y)) refuse();
     const old = originals.get(a.sourceId);
     const id = old && !kept.has(a.sourceId) ? a.sourceId : freshId();
