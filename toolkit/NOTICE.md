@@ -152,3 +152,12 @@ time and checked against pinned hashes.
 repository states no licence.** Nothing from it is included in or redistributed with this project: it is downloaded
 from the authors' repository, at a pinned commit and checked against a pinned hash, only when the user installs the
 engine, and runs in its own environment. Its dependencies are chemprop (MIT), PyTorch Geometric (MIT), PyTorch and RDKit.
+
+## OpenChemLib (Studio isomeric SMILES)
+
+The Studio includes the unmodified minimal JavaScript distribution of OpenChemLib 8.21.0.
+Copyright (c) 2015–2017, cheminfo. The bundled source and portable Studio outputs carry the
+BSD 3-Clause license. The original JavaScript SHA-256 is
+`a6f135ae1b104100e6f0ed173162c99cb7310353030537120bc13193a5121d70`.
+[Versioned npm distribution](https://registry.npmjs.org/openchemlib/-/openchemlib-8.21.0.tgz)
+and [included license](cdxml_toolkit/mcp_runtime/resources/openchemlib-8.21.0-LICENSE.txt).

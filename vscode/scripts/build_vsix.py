@@ -206,7 +206,7 @@ def build_vsix(output_path: Path | None = None) -> Path:
 
     # Sync live 2D Reaxys/SciFinder Studio fragment & 3D Mol* HTML directly from toolkit/ui_apps.py
     (GEN_DIR / "studio-fragment.html").write_text(
-        ui_apps.render_drawing_studio_fragment(),
+        ui_apps.render_drawing_studio_fragment(embed_stereo_writer=True),
         encoding="utf-8",
         newline="\n",
     )

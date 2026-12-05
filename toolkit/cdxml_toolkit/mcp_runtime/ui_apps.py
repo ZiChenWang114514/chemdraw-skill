@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import functools
+import hashlib
+import html
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 import json
@@ -64,6 +66,16 @@ def _fill(name: str, **values: str) -> str:
 
 
 _MCP_APP_BRIDGE_JS = _resource("mcp_app_bridge.js").replace("__PROTOCOL__", MCP_APPS_PROTOCOL_VERSION)
+_STUDIO_WRITER = "openchemlib-minimal-8.21.0.js"
+
+
+@functools.lru_cache(maxsize=1)
+def _studio_writer_js() -> str:
+    """Pinned OpenChemLib npm distribution, including its license in portable copies."""
+    source = _resource(_STUDIO_WRITER)
+    if hashlib.sha256(source.encode()).hexdigest() != "a6f135ae1b104100e6f0ed173162c99cb7310353030537120bc13193a5121d70":
+        raise ValueError("The packaged Studio stereo writer failed its integrity check.")
+    return "/*" + _resource("openchemlib-8.21.0-LICENSE.txt") + "*/\n" + source
 
 _BUILTIN_SMILES: dict[str, tuple[str, str]] = {
     "aspirin": ("Aspirin", "CC(=O)Oc1ccccc1C(=O)O"),
@@ -476,6 +488,8 @@ def _smiles_to_studio_graph(
     mol = Chem.MolFromSmiles(smiles)
     if mol is None:
         raise ValueError(f"Could not parse SMILES: {smiles!r}")
+    unknown_double = {info.centeredOn for info in Chem.FindPotentialStereo(mol)
+                      if info.type == Chem.StereoType.Bond_Double and info.specified != Chem.StereoSpecified.Specified}
     Chem.Kekulize(mol, clearAromaticFlags=True)
     AllChem.Compute2DCoords(mol)
     conf = mol.GetConformer()
@@ -500,10 +514,16 @@ def _smiles_to_studio_graph(
     cx = (min(xs) + max(xs)) * 0.5
     cy = (min(ys) + max(ys)) * 0.5
 
+    stereo_groups = {
+        atom.GetIdx(): {"stereoGroup": str(group.GetGroupType()).removeprefix("STEREO_").title(),
+                        "stereoGroupNum": number}
+        for number, group in enumerate(mol.GetStereoGroups(), 1) for atom in group.GetAtoms()
+    }
     atoms = []
     for i, atom in enumerate(mol.GetAtoms()):
         rx, ry = raw_coords[i]
         entry: dict[str, Any] = {
+            **stereo_groups.get(i, {}),
             "s": atom.GetSymbol(),
             "x": round(offset_x + (rx - cx) * factor, 2),
             "y": round(offset_y - (ry - cy) * factor, 2),
@@ -525,7 +545,10 @@ def _smiles_to_studio_graph(
             order = 4
         elif bdir == Chem.BondDir.BEGINDASH:
             order = 5
-        bonds.append({"a": int(bond.GetBeginAtomIdx()), "b": int(bond.GetEndAtomIdx()), "o": order})
+        edge = {"a": int(bond.GetBeginAtomIdx()), "b": int(bond.GetEndAtomIdx()), "o": order}
+        if bond.GetIdx() in unknown_double:
+            edge["ez"] = True
+        bonds.append(edge)
     return {"atoms": atoms, "bonds": bonds}
 
 
@@ -574,7 +597,10 @@ def _cdxml_to_studio_graph(cdxml_path: Path) -> dict[str, Any]:
                  "WedgedHashEnd": 5, "Wavy": 6}.get(display)
         if order is None:
             order = {"2": 2, "3": 3}.get(bond.get("Order"), 1)
-        bonds.append({"a": a, "b": b, "o": order})
+        if display == "Wavy" and bond.get("Order") == "2":
+            bonds.append({"a": a, "b": b, "o": 2, "ez": True})
+        else:
+            bonds.append({"a": a, "b": b, "o": order})
     for arrow in tree.xpath(".//arrow[not(ancestor::n)]"):
         if arrow.get("Tail3D") and arrow.get("Head3D"):
             x1, y1 = map(float, arrow.get("Tail3D").split()[:2])
@@ -612,7 +638,7 @@ def _build_studio_graph_for_template(key: str) -> dict[str, Any]:
             g2 = _smiles_to_studio_graph(parts_smi[1], offset_x=112.0, offset_y=192.0, bond_scale=22.0)
             off1 = len(g1["atoms"])
             left_atoms = g1["atoms"] + g2["atoms"]
-            left_bonds = g1["bonds"] + [{"a": b["a"] + off1, "b": b["b"] + off1, "o": b["o"]} for b in g2["bonds"]]
+            left_bonds = g1["bonds"] + [{**b, "a": b["a"] + off1, "b": b["b"] + off1} for b in g2["bonds"]]
             if not graph["pluses"]:
                 graph["pluses"] = [{"x": 112, "y": 145}]
         else:
@@ -622,7 +648,7 @@ def _build_studio_graph_for_template(key: str) -> dict[str, Any]:
         offset = len(left_atoms)
         graph["atoms"] = left_atoms + right["atoms"]
         graph["bonds"] = left_bonds + [
-            {"a": b["a"] + offset, "b": b["b"] + offset, "o": b["o"]} for b in right["bonds"]
+            {**b, "a": b["a"] + offset, "b": b["b"] + offset} for b in right["bonds"]
         ]
         graph["smiles"] = f"{tmpl['smiles']}>>{tmpl['product_smiles']}"
     elif "smiles" in tmpl:
@@ -709,7 +735,36 @@ def _studio_isotope_masses(graph: dict[str, Any]) -> dict[str, float]:
     return masses
 
 
-def render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None) -> str:
+@functools.lru_cache(maxsize=1)
+def _studio_abbreviations_json() -> str:
+    """Give each Studio stamp the same hidden molecular fragment as a publication figure."""
+    from xml.etree import ElementTree as ET
+    from cdxml_toolkit.cdxml_builder import _IDGen
+    from cdxml_toolkit.mcp_runtime.figure_house import _inner_fragment
+
+    groups = json.loads(_resource("studio_abbreviations.json"))
+    for group in groups.values():
+        # The outside atom is one bond length to the left of the attachment atom.
+        fragment = ET.fromstring(_inner_fragment(group["smi"], (0, 0), (-10, 0), _IDGen()))
+        nodes = fragment.findall("n")
+        indices = {node.get("id"): i for i, node in enumerate(nodes)}
+        atoms = []
+        for node in nodes:
+            x, y = (round(float(value)) for value in node.get("p").split())
+            element = 0 if node.get("NodeType") == "ExternalConnectionPoint" else int(node.get("Element", "6"))
+            atom = [element, x, y]
+            if node.get("NumHydrogens") is not None:
+                atom.append(int(node.get("NumHydrogens")))
+            if node.get("Charge"):
+                atom.append(int(node.get("Charge")))
+            atoms.append(atom)
+        bonds = [[indices[b.get("B")], indices[b.get("E")], int(b.get("Order", "1"))] for b in fragment.findall("b")]
+        group["fragment"] = [atoms, bonds]
+    return json.dumps(groups, separators=(",", ":"))
+
+
+def render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None, *, embed_stereo_writer: bool = False,
+                                   writer_filename: str = _STUDIO_WRITER) -> str:
     """Render a pure HTML fragment (<div id='cdx-studio-root'>...</div>) with NO document tags.
 
     Implements a full general-purpose Reaxys / SciFinder-class 2D chemical structure, reaction,
@@ -725,8 +780,12 @@ def render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None
     if "styles" not in payload:
         payload = {**payload, "styles": _STYLE_PRESETS}
     initial_json = _html_json(payload)
-    catalog_json = _html_json(catalog)
+    catalog_json = json.dumps(catalog, separators=(",", ":")).replace("</", "<\\/")
+    writer = ("(function () { const exports = {};\n" + _studio_writer_js() + "\nreturn exports; }).call(window)"
+              if embed_stereo_writer else "window.OCL")
+    writer_tag = "" if embed_stereo_writer else f'<script src="{html.escape(writer_filename, quote=True)}"></script>'
     return _fill("drawing_studio.html", INITIAL_JSON=initial_json, CATALOG_JSON=catalog_json,
+                 STUDIO_WRITER=writer, STUDIO_WRITER_TAG=writer_tag, STUDIO_ABBREVIATIONS=_studio_abbreviations_json(),
                  ISOTOPE_MASSES=_html_json(_studio_isotope_masses(payload["graph"])), STUDIO_CDXML_JS=_resource("studio_cdxml.js"),
                  MCP_APP_BRIDGE_JS=_MCP_APP_BRIDGE_JS)
 
@@ -736,7 +795,7 @@ def render_drawing_studio_app_html(
     live_sync_url: str | None = None,
 ) -> str:
     """Render the standalone / MCP-App HTML document wrapping the 2D Studio fragment."""
-    fragment = render_drawing_studio_fragment(initial_payload)
+    fragment = render_drawing_studio_fragment(initial_payload, embed_stereo_writer=True)
     # Mark standalone theme auto-detection on root element
     fragment = fragment.replace('id="cdx-studio-root"', 'id="cdx-studio-root" data-standalone="1"', 1)
     sync_boot = (
@@ -1022,7 +1081,7 @@ def open_drawing_studio(
                 "category": "Reaction SMILES",
                 "smiles": smiles,
                 "atoms": left["atoms"] + right["atoms"],
-                "bonds": left["bonds"] + [{"a": b["a"] + off, "b": b["b"] + off, "o": b["o"]} for b in right["bonds"]],
+                "bonds": left["bonds"] + [{**b, "a": b["a"] + off, "b": b["b"] + off} for b in right["bonds"]],
                 "arrows": [{"x1": 225, "y1": 145, "x2": 325, "y2": 145, "style": "solid", "above": "", "below": ""}],
             }
         else:
@@ -1072,14 +1131,25 @@ def open_drawing_studio(
     published_files = [html_file]
     frag_file: Path | None = None
     if fragment_path is not None:
-        frag_text = render_drawing_studio_fragment(payload)
+        directory = Path(fragment_path).expanduser().resolve().parent
+        writer = directory / _STUDIO_WRITER
+        code = _studio_writer_js().encode()
+        if not writer.is_file() or writer.read_bytes() != code:
+            writer = artifact_safety.resolve_destination(source=None, output_path=None, tag=writer.stem,
+                                                         suffix=".js", base_dir=directory)
+            try:
+                artifact_safety.stage_validate_publish(writer, lambda staged: staged.write_bytes(code))
+            except artifact_safety.OutputExistsError:
+                if writer.read_bytes() != code:
+                    raise
+        frag_text = render_drawing_studio_fragment(payload, writer_filename=writer.name)
         frag_file = _write_html_artifact(
             frag_text,
             source=source_anchor,
             output_path=fragment_path,
             tag="drawing-studio-fragment",
         )
-        published_files.append(frag_file)
+        published_files.extend([frag_file, writer])
 
     studio_url = html_file.as_uri()
     opened_browser = False

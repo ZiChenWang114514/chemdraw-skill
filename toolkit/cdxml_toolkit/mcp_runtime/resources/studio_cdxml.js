@@ -35,7 +35,8 @@ function parseStudioCdxml(source) {
     if (["WedgeEnd", "WedgedHashEnd"].includes(display)) [a, end] = [end, a];
     const order = {WedgeBegin:4, WedgeEnd:4, WedgedHashBegin:5, WedgedHashEnd:5, Wavy:6}[display]
       || ({"2":2, "3":3}[b.getAttribute("Order")] || 1);
-    bonds.push({a, b:end, o:order});
+    bonds.push(display === "Wavy" && b.getAttribute("Order") === "2"
+      ? {a, b:end, o:2, ez:true} : {a, b:end, o:order});
   }
   for (const ar of doc.querySelectorAll("arrow[Tail3D][Head3D]")) {
     if (ar.closest("n")) continue;
@@ -232,7 +233,7 @@ function editSimpleFragment(doc, before, g) {
       edge = doc.createElement("b"); edge.setAttribute("id", freshId()); fragment.appendChild(edge);
     }
     edge.setAttribute("B", a); edge.setAttribute("E", e); edge.setAttribute("Order", String(order));
-    const display = {4:"WedgeBegin",5:"WedgedHashBegin",6:"Wavy"}[b.o];
+    const display = b.ez ? "Wavy" : {4:"WedgeBegin",5:"WedgedHashBegin",6:"Wavy"}[b.o];
     if (display) edge.setAttribute("Display", display); else edge.removeAttribute("Display");
   }
   for (const [pair, edge] of originalBonds) {

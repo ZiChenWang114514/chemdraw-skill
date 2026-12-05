@@ -251,8 +251,9 @@ def test_browser_stereo_paste_and_copy_keep_the_last_reliable_structure(tmp_path
     assert Chem.MolToSmiles(Chem.MolFromSmiles(initial[0])) == Chem.MolToSmiles(Chem.MolFromSmiles(smiles))
     assert ordinary[0] == after_chiral[0] == after_ez[0] == "CO"
     assert all("CDXML" in error and "SMILES" in error for error in (chiral_error, ez_error))
-    for value, disabled, notice in (edited, blocked, query):
-        assert value == "" and disabled and "stereo" in notice.lower() and "CDXML" in notice
+    for value, disabled, _ in (edited, blocked):
+        assert not disabled and Chem.MolToSmiles(Chem.MolFromSmiles(value)) == Chem.MolToSmiles(Chem.MolFromSmiles(smiles))
+    assert query[0] == "" and query[1] and "CDXML" in query[2]
     parts = Chem.MolsFromCDXML(cdxml[0])
     actual = Chem.MolFromSmiles(".".join(Chem.MolToSmiles(m) for m in parts))
     assert Chem.MolToSmiles(actual) == Chem.MolToSmiles(Chem.MolFromSmiles(smiles))
@@ -359,3 +360,283 @@ def test_ferrocene_uses_supplied_geometry_instead_of_overlapping_components(tmp_
     with pytest.raises(ValueError, match="coordinates"):
         ui_apps.view_molecule_3d("ferrocene", output_path=str(tmp_path / "viewer.html"))
     assert not (tmp_path / "viewer.html").exists()
+
+
+@pytest.mark.parametrize("route", ["standalone", "fragment-sidecar", "vscode-csp"])
+def test_draw_replace_wedge_and_copy_current_canvas(tmp_path, route):
+    full = tmp_path / "studio.html"
+    part = tmp_path / "fragment.html"
+    ui_apps.open_drawing_studio(output_path=str(full), fragment_path=str(part))
+    html = full.read_text()
+    if route == "fragment-sidecar":
+        html = "<html><body>" + part.read_text() + "</body></html>"
+        assert part.stat().st_size < 200_000
+    if route == "vscode-csp":
+        csp = "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-test' 'unsafe-inline'"
+        fragment = ui_apps.render_drawing_studio_fragment(embed_stereo_writer=True)
+        html = (f'<html><head><meta http-equiv="Content-Security-Policy" content="{csp}"></head><body>'
+                + fragment.replace("<script>", '<script nonce="test">', 1) + "</body></html>")
+    script = """
+<script>window.addEventListener("load", async () => {
+  const svg = document.getElementById("cdx-svg"); svg.setPointerCapture = () => {};
+  const click = id => document.getElementById(id).click();
+  const key = key => document.dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true}));
+  function pointer(type,x,y) {
+    const p = new DOMPoint(x,y).matrixTransform(svg.getScreenCTM());
+    svg.dispatchEvent(new PointerEvent(type,{clientX:p.x,clientY:p.y,pointerId:1,bubbles:true,button:0}));
+  }
+  function drag(x,y,u,v) { pointer("pointerdown",x,y); pointer("pointermove",u,v); pointer("pointerup",u,v); }
+  function tap(x,y) { pointer("pointerdown",x,y); pointer("pointerup",x,y); }
+  let clipboard, blob;
+  Object.defineProperty(navigator,"clipboard",{value:{writeText:async value=>{clipboard=value;}}});
+  URL.createObjectURL = value => { blob = value; return "blob:test"; }; HTMLAnchorElement.prototype.click = () => {};
+  async function capture() {
+    clipboard = null; click("cdx-act-export"); document.querySelector('[data-ef="smiles"]').click(); click("cdx-exp-copy");
+    document.querySelector('[data-close="1"]').click(); click("cdx-btn-cdxml");
+    return [clipboard, await blob.text()];
+  }
+  key("1"); drag(260,150,288,150);
+  document.querySelector('[data-elem="O"]').click(); drag(260,150,246,174);
+  document.querySelector('[data-elem="F"]').click(); drag(260,150,246,126);
+  key("w"); tap(274,150); const wedge = await capture();
+  key("h"); tap(274,150); const hash = await capture();
+  click("cdx-act-fliph"); const mirror = await capture();
+  const urls = [...performance.getEntriesByType("resource").map(e=>e.name), ...Array.from(document.scripts,s=>s.src)];
+  const out = document.createElement("pre"); out.id = "browser-result";
+  out.textContent = btoa(encodeURIComponent(JSON.stringify([wedge,hash,mirror,urls]))); document.body.appendChild(out);
+});</script>
+"""
+    if route == "vscode-csp":
+        script = script.replace("<script>", '<script nonce="test">')
+    *copies, urls = _browser_result(tmp_path, html, script)
+    identities = []
+    for copied, downloaded in copies:
+        assert copied and "@" in copied, downloaded
+        expected = Chem.MolToSmiles(Chem.MolsFromCDXML(downloaded)[0])
+        assert Chem.MolToSmiles(Chem.MolFromSmiles(copied)) == expected
+        identities.append(expected)
+    assert set(identities[:2]) == {"C[C@H](O)F", "C[C@@H](O)F"}
+    assert identities[2] == identities[1]
+    assert not any(u.startswith(("http:", "https:")) for u in urls)
+    assert any("openchemlib" in u for u in urls) == (route == "fragment-sidecar")
+
+
+def test_stereo_projection_preserves_neighbour_order_charge_isotopes_and_undefined_geometry(tmp_path):
+    from cdxml_toolkit.cdxml_builder import mol_to_cdxml
+
+    cases = ["C[C@H](Cl)[C@@H](F)O", "[13CH3][C@H](O)F", "[2H][C@H](O)C",
+             "C[C@@H](F)C(=O)[O-]", "F/C=C/F", "F/C=C\\F", "CC=CC"]
+    documents = [mol_to_cdxml(case) for case in cases[:-1]]
+    unknown = ET.fromstring(mol_to_cdxml("C/C=C/C"))
+    unknown.find(".//b[@Order='2']").set("Display", "Wavy")
+    documents.append(ET.tostring(unknown, encoding="unicode"))
+    root = ET.fromstring(documents[0])
+    frag = root.find(".//fragment")
+    frag[:] = list(reversed(list(frag)))
+    atom_only = ET.fromstring(mol_to_cdxml("C[C@H](O)F"))
+    edge = next(e for e in atom_only.findall(".//b") if e.get("Display", "").startswith(("Wedge","WedgedHash")))
+    center = edge.get("B") if edge.get("Display").endswith("Begin") else edge.get("E")
+    atom_only.find(f".//n[@id='{center}']").set("AS", "R")
+    del edge.attrib["Display"]
+    hydrogen_count = ET.fromstring(mol_to_cdxml("C[C@H](O)F"))
+    ET.SubElement(hydrogen_count.find(".//fragment"), "n", id="9000", p="140 160", Element="8", NumHydrogens="1")
+    documents.extend([ET.tostring(root, encoding="unicode"), ET.tostring(atom_only, encoding="unicode"),
+                      ET.tostring(hydrogen_count, encoding="unicode"),
+                      mol_to_cdxml("C[C@H](O)F |&1:1|"), "CC=CC"])
+    script = """
+<script>window.addEventListener("load", () => {
+  const click = id => document.getElementById(id).click();
+  const records = [];
+  for (const input of INPUTS) {
+    click("cdx-act-import"); document.getElementById("cdx-imp-txt").value=input; click("cdx-imp-go");
+    click("cdx-act-export"); document.querySelector('[data-ef="smiles"]').click();
+    const value = document.getElementById("cdx-exp-txt").value, modal = document.getElementById("cdx-modal").textContent;
+    document.querySelector('[data-ef="cdxml"]').click();
+    records.push([value,modal,document.getElementById("cdx-exp-txt").value]); document.querySelector('[data-close="1"]').click();
+  }
+  const out=document.createElement("pre"); out.id="browser-result";
+  out.textContent=btoa(encodeURIComponent(JSON.stringify(records))); document.body.appendChild(out);
+});</script>""".replace("INPUTS", json.dumps(documents))
+    records = _browser_result(tmp_path, ui_apps.render_drawing_studio_app_html(), script)
+    for (copied, message, _), expected in zip(records, [*cases, cases[0], None, None, None, "CC=CC"]):
+        if expected:
+            assert copied, (expected, message)
+            assert Chem.MolToSmiles(Chem.MolFromSmiles(copied)) == Chem.MolToSmiles(Chem.MolFromSmiles(expected)), expected
+        else:
+            assert not copied and "CDXML" in message and "AND/OR" in message
+    assert "EnhancedStereoType" in records[-2][2]
+    assert Chem.MolToSmiles(Chem.MolsFromCDXML(records[-1][2])[0]) == "CC=CC"
+
+
+def test_keeps_enhanced_source_groups_and_rejects_ambiguous_v2000_paste(tmp_path):
+    source = "C[C@H](O)F |&1:1|"
+    mol = Chem.MolFromSmiles("C[C@H](O)F")
+    relative_block = Chem.MolToMolBlock(mol)
+    assert relative_block.splitlines()[3][12:15].strip() == "0"
+    page = tmp_path / "input.html"
+    ui_apps.open_drawing_studio(smiles=source, output_path=str(page))
+    script = """
+<script>window.addEventListener("load", () => {
+  const click = id => document.getElementById(id).click();
+  click("cdx-act-import"); document.getElementById("cdx-imp-txt").value = BLOCK; click("cdx-imp-go");
+  const feedback = document.getElementById("cdx-toast").textContent;
+  if (!document.getElementById("cdx-backdrop").hidden) document.querySelector('[data-close="1"]').click();
+  click("cdx-act-export"); document.querySelector('[data-ef="smiles"]').click();
+  const disabled=document.getElementById("cdx-exp-copy").disabled;
+  document.querySelector('[data-ef="cdxml"]').click(); const cdxml=document.getElementById("cdx-exp-txt").value;
+  const out=document.createElement("pre"); out.id="browser-result";
+  out.textContent=btoa(encodeURIComponent(JSON.stringify([feedback,disabled,cdxml]))); document.body.appendChild(out);
+});</script>""".replace("BLOCK", json.dumps(relative_block))
+    message, disabled, cdxml = _browser_result(tmp_path, page.read_text(), script)
+    assert "chiral flag" in message and disabled
+    observed = Chem.MolsFromCDXML(cdxml)[0]
+    assert Chem.MolToCXSmiles(observed, Chem.SmilesWriteParams(), Chem.CXSmilesFields.CX_ENHANCEDSTEREO) == source
+
+
+def test_detached_fragment_points_to_full_html_and_keeps_editable_cdxml(tmp_path):
+    graph = ui_apps._smiles_to_studio_graph("C[C@H](O)F")
+    html = "<html><body>" + ui_apps.render_drawing_studio_fragment({"graph": graph}) + "</body></html>"
+    script = """
+<script>window.addEventListener("load", () => {
+  document.getElementById("cdx-act-export").click();
+  document.querySelector('[data-ef="smiles"]').click();
+  const message=document.getElementById("cdx-modal").textContent, blocked=document.getElementById("cdx-exp-copy").disabled;
+  document.querySelector('[data-ef="cdxml"]').click();
+  const out=document.createElement("pre"); out.id="browser-result";
+  out.textContent=btoa(encodeURIComponent(JSON.stringify([message,blocked,document.getElementById("cdx-exp-txt").value])));
+  document.body.appendChild(out);
+});</script>"""
+    message, disabled, cdxml = _browser_result(tmp_path, html, script)
+    assert "complete Studio HTML" in message and disabled
+    assert Chem.MolToSmiles(Chem.MolsFromCDXML(cdxml)[0]) == "C[C@H](O)F"
+
+
+def test_all_directional_abbreviations_keep_the_attachment_on_the_bond(tmp_path):
+    # start with each substituent placed to the left of its attached carbon
+    labels = {
+        "COOH": ("C", "HOOC", "COOH"), "CO2H": ("C", "HO2C", "CO2H"),
+        "CO2Me": ("C", "MeO2C", "CO2Me"), "CO2Et": ("C", "EtO2C", "CO2Et"),
+        "CHO": ("C", "OHC", "CHO"), "CN": ("C", "NC", "CN"), "NO2": ("N", "O2N", "NO2"),
+        "OMe": ("O", "MeO", "OMe"), "OEt": ("O", "EtO", "OEt"), "OAc": ("O", "AcO", "OAc"),
+        "OTs": ("O", "TsO", "OTs"), "OTf": ("O", "TfO", "OTf"), "OMs": ("O", "MsO", "OMs"),
+        "OTBS": ("O", "TBSO", "OTBS"), "CF3": ("C", "F3C", "CF3"), "CCl3": ("C", "Cl3C", "CCl3"),
+        "NMe2": ("N", "Me2N", "NMe2"), "NEt2": ("N", "Et2N", "NEt2"), "NHBoc": ("N", "BocHN", "NHBoc"),
+        "SO2Me": ("S", "MeO2S", "SO2Me"), "CONH2": ("C", "H2NC", "CNH2"), "Bpin": (None, "Bpin", "Bpin"),
+        "Cl": ("Cl", "Cl", "Cl"), "Br": ("Br", "Br", "Br"), "Ph": (None, "Ph", "Ph"), "Boc": (None, "Boc", "Boc"),
+    }
+    graph = {"atoms": [], "bonds": []}
+    for i, label in enumerate(labels):
+        graph["atoms"].extend([{"s": label, "x": 160, "y": 35*i + 45}, {"s": "C", "x": 200, "y": 35*i + 45}])
+        graph["bonds"].append({"a": 2*i, "b": 2*i + 1, "o": 1})
+    script = """
+<script>window.addEventListener("load", () => {
+  const svg = document.getElementById("cdx-svg");
+  function read() {
+    const rows = [...svg.querySelectorAll('text[font-size="12.2"]')].map(text=>{
+      const run=text.querySelector("[data-attachment]"), box=run?.getBBox();
+      const x=Number(text.previousElementSibling.getAttribute("cx"));
+      return [text.textContent,run?.textContent||null,box ? box.x+box.width/2-x : null, x];
+    });
+    const oxo=svg.querySelector('[data-carbonyl]');
+    return [rows,oxo ? [oxo.querySelector("text").textContent, ...Array.from(oxo.querySelectorAll("line"),line=>Number(line.getAttribute("x1")))] : []];
+  }
+  const seen=[read()]; document.getElementById("cdx-act-fliph").click(); seen.push(read());
+  const out=document.createElement("pre"); out.id="browser-result";
+  out.textContent=btoa(encodeURIComponent(JSON.stringify(seen))); document.body.appendChild(out);
+});</script>"""
+    sides = _browser_result(tmp_path, ui_apps.render_drawing_studio_app_html({"graph": graph}), script)
+    for index, (rows, oxo) in enumerate(sides):
+        assert len(rows) == len(labels)
+        for (name, (atom, left, right)), (shown, attachment, offset, _) in zip(labels.items(), rows):
+            assert shown == (right if index else left), name
+            assert attachment == atom, name
+            if atom:
+                assert abs(offset) < 1, (name, offset)
+        carbon_x = rows[list(labels).index("CONH2")][3]
+        assert oxo[0] == "O" and len(oxo) == 3
+        assert (oxo[1] + oxo[2]) / 2 == pytest.approx(carbon_x)
+
+
+def test_condensed_amide_expands_to_its_carbonyl_carbon_on_both_sides(tmp_path):
+    graph = {"atoms": [{"s": "CONH2", "x": 140, "y": 80}, {"s": "C", "x": 180, "y": 80}],
+             "bonds": [{"a": 0, "b": 1, "o": 1}]}
+    script = """
+<script>window.addEventListener("load", () => {
+  const click=id=>document.getElementById(id).click();
+  function exportAs(fmt) {
+    click("cdx-act-export"); document.querySelector('[data-ef="'+fmt+'"]').click();
+    const value=document.getElementById("cdx-exp-txt").value;
+    document.querySelector('[data-close="1"]').click(); return value;
+  }
+  const before=exportAs("smiles");click("cdx-act-fliph");const after=exportAs("smiles");
+  click("cdx-act-expand");
+  const out=document.createElement("pre");out.id="browser-result";
+  out.textContent=btoa(encodeURIComponent(JSON.stringify([before, after, exportAs("cdxml")]))); document.body.appendChild(out);
+});</script>"""
+    before, after, expanded = _browser_result(tmp_path, ui_apps.render_drawing_studio_app_html({"graph": graph}), script)
+    expected = Chem.MolToSmiles(Chem.MolFromSmiles("CC(=O)N"))
+    assert all(Chem.MolToSmiles(Chem.MolFromSmiles(s)) == expected for s in [before, after])
+    mol = Chem.MolsFromCDXML(expanded)[0]
+    assert Chem.MolToSmiles(mol) == expected
+    assert len(mol.GetSubstructMatches(Chem.MolFromSmarts("[C;X4]-[C;X3](=[O])-[NH2]"))) == 1
+
+
+@pytest.mark.parametrize("standalone", [True, False], ids=["full", "detached-fragment"])
+def test_all_registered_stamps_download_hidden_structure_and_reopen(tmp_path, standalone):
+    from cdxml_toolkit.publication.house_styles import ABBREVIATIONS
+
+    groups = json.loads(ui_apps._resource("studio_abbreviations.json"))
+    graph = {"atoms": [], "bonds": []}
+    for k, name in enumerate(groups):
+        graph["atoms"].extend([{"s": name, "abbreviation": True, "x": 165, "y": 40*k},
+                               {"s": "C", "x": 195, "y": 40*k}])
+        graph["bonds"].append({"a": 2*k, "b": 2*k+1, "o": 1})
+    extra = ui_apps._smiles_to_studio_graph("[13CH3][C@H](F)O.[Ac]")
+    n = len(graph["atoms"])
+    graph["atoms"].extend(extra["atoms"])
+    graph["bonds"].extend([{**b, "a": b["a"]+n, "b": b["b"]+n} for b in extra["bonds"]])
+    graph["atoms"].append({"s": "LocalGroupZ", "x": 25, "y": 25})
+    page = ui_apps.render_drawing_studio_app_html({"graph": graph}) if standalone else (
+        "<html><body>" + ui_apps.render_drawing_studio_fragment({"graph": graph}) + "</body></html>")
+    script = """
+<script>window.addEventListener("load", async () => {
+  const click=id=>document.getElementById(id).click(), svg=document.getElementById("cdx-svg");
+  let blob; URL.createObjectURL=b=>{blob=b;return "blob:test"}; HTMLAnchorElement.prototype.click=()=>{};
+  const names=()=>Array.from(svg.querySelectorAll('text[font-size="12.2"]'),t=>t.textContent);
+  async function save(){click("cdx-btn-cdxml");return await blob.text();}
+  const left=names(), first=await save();click("cdx-act-fliph");const right=names(), second=await save();
+  click("cdx-act-import");document.getElementById("cdx-imp-txt").value=second;click("cdx-imp-go");
+  const reopened=await save();
+  const out=document.createElement("pre");out.id="browser-result";
+  out.textContent=btoa(encodeURIComponent(JSON.stringify([left,right,first,second,reopened])));document.body.appendChild(out);
+});</script>"""
+    left, right, first, second, reopened = _browser_result(tmp_path, page, script)
+    assert reopened == second
+    for label in sorted(set(groups) & set(ABBREVIATIONS)):
+        i = list(groups).index(label)
+        assert (right[i], left[i]) == ABBREVIATIONS[label][2:], label
+    for out in (first, second):
+        tree = ET.fromstring(out)
+        outer = tree.find("./page/fragment")
+        ids = [node.get("id") for node in tree.iter() if node.get("id")]
+        assert len(ids) == len(set(ids))
+        known = outer.findall("./n[@NodeType='Fragment']")
+        assert len(known) == len(groups)
+        for k, node in enumerate(known):
+            name = node.findtext("./t/s")
+            hidden = node.find("fragment")
+            port = hidden.find("./n[@NodeType='ExternalConnectionPoint']").get("id")
+            edge = next(e for e in hidden.findall("b") if port in (e.get("B"),e.get("E")))
+            attachment = edge.get("E") if edge.get("B") == port else edge.get("B")
+            expected_group = Chem.MolFromSmiles(groups[name]["smi"])
+            assert int(hidden.find(f"./n[@id='{attachment}']").get("Element")) == expected_group.GetAtomWithIdx(0).GetAtomicNum()
+            piece = ET.fromstring("<CDXML><page id='5000'><fragment id='5001'/></page></CDXML>")
+            fragment = piece.find(".//fragment")
+            fragment.extend([node, outer.find(f"./n[@id='{2*k+2}']"), outer.find(f"./b[@id='{1000+k}']")])
+            mol, = Chem.MolsFromCDXML(ET.tostring(piece,encoding="unicode"))
+            expected = Chem.MolFromSmiles("C"+groups[name]["smi"])
+            assert Chem.MolToSmiles(mol) == Chem.MolToSmiles(expected), name
+        assert outer.find("./n[@Element='89']") is not None
+        assert outer.find("./n[@NodeType='Nickname']/t/s").text == "LocalGroupZ"
+        smiles = [Chem.MolToSmiles(m) for m in Chem.MolsFromCDXML(out)]
+        assert any("[13CH3][C@@H](O)F" in m for m in smiles)
