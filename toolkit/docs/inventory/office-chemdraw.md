@@ -98,6 +98,7 @@
 - **function**, line 373: `checked_bundle_id(bundle_id: object) -> str` - ``bundle_id`` if it is a well-formed bundle identifier; MacAutomationError otherwise.
 - **function**, line 1133: `convert_file(source: str | Path, destination: str | Path, *, timeout_seconds: int = 60) -> str` - Convert one file with ChemDraw for macOS (format from the destination extension).
 - **function**, line 1139: `export_high_dpi_png(session: MacChemDrawSession, source: str | Path, destination: str | Path, dpi: int) -> None` - Rasterize ChemDraw's SVG at the requested DPI, preserving native PNG dimensions in print.
+- **function**, line 1189: `export_isolated(source: str | Path, destination: str | Path) -> str` - Export one file in a private ChemDraw process, including native PNG and CDX.
 - **function**, line 320: `find_application() -> Optional[Path]` - Return the ChemDraw ``.app`` bundle, honouring ``CHEMDRAW_EXE``.
 - **function**, line 351: `find_executable() -> Optional[Path]` - No public docstring in the audited version.
 - **function**, line 1172: `flatten_png(path: str | Path, dpi: int = NATIVE_PNG_DPI, *, source_dpi: int = NATIVE_PNG_DPI) -> None` - Composite a PNG onto white and set its print resolution.
@@ -129,6 +130,11 @@
 - **function**, line 464: `substitute_missing_fonts(path: str | Path, available: Optional[frozenset] = None) -> dict` - Rename fonts in a CDXML font table that are not installed on this Mac.
 - **function**, line 701: `terminate_process(pid: Optional[int], grace_seconds: float = 5) -> None` - SIGTERM ``pid``, then SIGKILL it if it is still alive after the grace period.
 - **function**, line 749: `unregister_launch(pid: Optional[int]) -> None` - No public docstring in the audited version.
+
+## `chemdraw.mac_isolated`
+
+- **function**, line 157: `export_isolated(source: str | Path, destination: str | Path) -> str` - No public docstring in the audited version.
+- **function**, line 124: `run_staged(bundle: Path, staged: Path, output: Path, *, clean_reaction: bool = False) -> str` - Open an already private copy, dispatch to our child, and reap only that child.
 
 ## `chemdraw.progid`
 

@@ -270,7 +270,11 @@ drawn, and the report's balanced is false; checks_passed is about the drawing an
 not depend on it), the layout is measured
 for overlaps, tiny text and width, and one automatic re-layout is tried if that
 fails; the report says what changed and what still fails. The saved file is read back
-and its structures compared with the brief. render=True also renders a PNG with
+and its structures compared with the brief. For schemes, cleanup_reaction defaults
+to true. ChemDraw's Clean Up Reaction is attempted for eligible layouts. Set
+cleanup_reaction to false to keep the generated layout. reaction_cleanup reports
+whether the native layout was applied and why the generated layout was kept.
+render=True also renders a PNG with
 ChemDraw and returns its path; without ChemDraw the report says native: not_run. The
 file is never written over an existing one: without output_path a fresh name is made
 in the temp directory, and an existing output_path is refused.

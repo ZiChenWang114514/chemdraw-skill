@@ -355,17 +355,17 @@
 
 ## `mcp_runtime.figure_draw`
 
-- **function**, line 318: `balance_verdict(steps: list[dict]) -> bool | None` - True when every step balances, False when one does not, None when one could not be checked.
-- **function**, line 742: `bold_arrows(cdxml: Any, slug: str) -> Any` - Arrows at 1.5 times the document's line width (the preset's unless a house style measured it).
-- **function**, line 754: `bold_compound_numbers(cdxml: Any, grounded: list[dict], house: HouseStyle | None) -> tuple[Any, list[str]]` - Compound numbers in bold, as the journal style sheets set them.
-- **function**, line 699: `brief_house(brief: dict) -> HouseStyle | None` - The brief's house style, or None when ``style`` is a measurement preset or absent.
-- **function**, line 707: `brief_style(brief: dict) -> tuple[str, float]` - The brief's preset slug (a house style's base preset) and the factor from ACS geometry to it.
-- **function**, line 928: `draw_figure(brief: dict | str, output_path: str | None = None, render: bool = False) -> dict` - Draw a reaction scheme from a brief and check it, in one call.
-- **function**, line 87: `drawn_species_errors(entry: dict, ident: str) -> list[str]` - What a species drawn as a structure is checked for besides its id and source.
-- **function**, line 217: `finish_figure(report: dict, grounded: list[dict], artifacts: list[Path]) -> dict` - Keep name-resolution evidence with the species even when the stored drawing matches its input.
-- **function**, line 137: `offline_structure(name: str) -> str | None` - The SMILES a chemical name resolves to offline with normal confidence, else None.
-- **function**, line 732: `style_report(slug: str, house: HouseStyle | None = None, applied: list[str] | None = None, skipped: list[str] | None = None) -> dict` - No public docstring in the audited version.
-- **function**, line 723: `styled(cdxml: Any, slug: str) -> Any` - Apply a preset to a document laid out at ACS geometry; ACS documents are unchanged.
+- **function**, line 321: `balance_verdict(steps: list[dict]) -> bool | None` - True when every step balances, False when one does not, None when one could not be checked.
+- **function**, line 745: `bold_arrows(cdxml: Any, slug: str) -> Any` - Arrows at 1.5 times the document's line width (the preset's unless a house style measured it).
+- **function**, line 757: `bold_compound_numbers(cdxml: Any, grounded: list[dict], house: HouseStyle | None) -> tuple[Any, list[str]]` - Compound numbers in bold, as the journal style sheets set them.
+- **function**, line 702: `brief_house(brief: dict) -> HouseStyle | None` - The brief's house style, or None when ``style`` is a measurement preset or absent.
+- **function**, line 710: `brief_style(brief: dict) -> tuple[str, float]` - The brief's preset slug (a house style's base preset) and the factor from ACS geometry to it.
+- **function**, line 931: `draw_figure(brief: dict | str, output_path: str | None = None, render: bool = False) -> dict` - Draw a reaction scheme from a brief and check it, in one call.
+- **function**, line 88: `drawn_species_errors(entry: dict, ident: str) -> list[str]` - What a species drawn as a structure is checked for besides its id and source.
+- **function**, line 220: `finish_figure(report: dict, grounded: list[dict], artifacts: list[Path]) -> dict` - Keep name-resolution evidence with the species even when the stored drawing matches its input.
+- **function**, line 140: `offline_structure(name: str) -> str | None` - The SMILES a chemical name resolves to offline with normal confidence, else None.
+- **function**, line 735: `style_report(slug: str, house: HouseStyle | None = None, applied: list[str] | None = None, skipped: list[str] | None = None) -> dict` - No public docstring in the audited version.
+- **function**, line 726: `styled(cdxml: Any, slug: str) -> Any` - Apply a preset to a document laid out at ACS geometry; ACS documents are unchanged.
 
 ## `mcp_runtime.figure_editing`
 
@@ -513,6 +513,17 @@
 
 - **function**, line 32: `publication_figure(operation: str, spec_path: str, output_dir: str) -> dict` - Create, update, or check editable substrate-scope and SAR figure projects.
 
+## `mcp_runtime.reaction_cleanup`
+
+- **function**, line 31: `apply_to_staged_drawing(stage: Path, brief: dict, house, max_width: float, preset: str, read_brief) -> dict` - Replace only the unpublished stage and only after saved-file and layout checks.
+
+## `mcp_runtime.reaction_cleanup_validation`
+
+- **function**, line 90: `condition_near_arrow(obj, arrow, side, bond)` - Check the displayed condition against the segment and its requested side.
+- **function**, line 66: `product_yield_binding(objects, step, spellings, bond)` - A unique matching free caption immediately below exactly one product is positional evidence.
+- **function**, line 25: `resolved_arrow(objects, step)` - Resolve one explicit step arrow, including CDXML's legacy graphic reference.
+- **function**, line 359: `validate_reaction_cleanup(source, candidate, *, preset = 'acs1996')` - Compare two saved files without modifying either. A rejected candidate is unsuitable to publish.
+
 ## `mcp_runtime.remote_tools`
 
 - **function**, line 10: `extract_structures_via_decimer_api(image_path: str, hand_drawn: bool = False, output_path: Optional[str] = None, timeout_seconds: int = 600, confirm_upload: bool = False, approved_sha256: Optional[str] = None, approved_origin: Optional[str] = None) -> dict[str, Any]` - Default image-recognition tool: use the remote DECIMER API.
@@ -538,7 +549,7 @@
 
 ## `mcp_runtime.scheme_readback`
 
-- **function**, line 60: `inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yields, preset, house)` - Match each brief step to one saved step by the chemistry of both sides.
+- **function**, line 61: `inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yields, preset, house)` - Match each brief step to one saved step by the chemistry of both sides.
 
 ## `mcp_runtime.scientific_tool`
 
@@ -760,6 +771,11 @@
 - **function**, line 479: `rewrite_json_paths(path: str | Path, replacements: dict[str, str]) -> None` - No public docstring in the audited version.
 - **function**, line 180: `validate_native_output(path: str | Path, kind: str | None = None) -> Path` - No public docstring in the audited version.
 - **function**, line 437: `write_shadow_manifest(manifest: str | Path, workspace: str | Path) -> tuple[Path, list[Path]]` - No public docstring in the audited version.
+
+## `runtime_support.native_reaction_cleanup`
+
+- **function**, line 98: `clean_reaction_native(source: str | Path, destination: str | Path) -> dict` - Select the staged document's objects, clean once and publish a new CDXML file.
+- **class**, line 14: `NativeCleanupError` - No public docstring in the audited version.
 
 ## `runtime_support.native_renderer`
 
