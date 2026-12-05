@@ -197,3 +197,14 @@ def test_native_unspecified_label_with_failed_expansion_stays_a_named_query(tmp_
     species, warnings, _ = _extract_from_cdxml(str(reaction), use_network=False)
     assert species[0].smiles == smi
     assert any("generic" in warning for warning in warnings)
+
+
+@pytest.mark.parametrize("label", [
+    'NodeType="GenericNickname" GenericNickname="R1" Charge="1"/>',
+    'NodeType="Unspecified" Charge="1"><fragment id="10"/><t><s>R1</s></t></n>',
+])
+def test_named_query_keeps_explicit_charge_in_fragment_reader(label):
+    xml = f'<fragment id="1"><n id="2" p="0 0" {label}<n id="3" p="15 0"/><b id="4" B="2" E="3"/></fragment>'
+    molecule = Chem.MolFromSmiles(frag_to_smiles(ET.fromstring(xml)))
+    query = next(a for a in molecule.GetAtoms() if a.GetAtomicNum() == 0)
+    assert query.GetFormalCharge() == 1 and query.GetProp("atomLabel") == "R1"

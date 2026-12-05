@@ -85,8 +85,13 @@ def _reader_fragment(frag_elem: ET.Element, atoms: List[dict]) -> ET.Element:
     for a in atoms:
         attrs = dict(a["xml"].attrib)
         if a["is_abbrev"]:
-            attrs = {"id": attrs["id"], "p": attrs.get("p", "0 0"),
-                     "NodeType": "GenericNickname", "GenericNickname": unresolved_node_label(a["xml"]) or "*"}
+            if attrs.get("NodeType") == "Unspecified":
+                attrs = {key: value for key, value in attrs.items()
+                         if key in {"id", "p", "Charge", "Isotope", "AtomMap", "Radical"}}
+                attrs["NodeType"] = "GenericNickname"
+            elif attrs.get("NodeType") != "GenericNickname":
+                attrs = {"id": attrs["id"], "p": attrs.get("p", "0 0"), "NodeType": "GenericNickname"}
+            attrs["GenericNickname"] = unresolved_node_label(a["xml"]) or "*"
         ET.SubElement(reader, "n", attrs)
         kept.add(a["xml"].get("id"))
     for b in frag_elem.findall("b"):
