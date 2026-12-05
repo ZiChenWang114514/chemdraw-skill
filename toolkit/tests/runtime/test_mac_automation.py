@@ -247,13 +247,23 @@ class AutomationHelpersTests(unittest.TestCase):
         self.assertNotEqual(first.name, "input.cdxml")
         self.assertEqual(first.suffix, ".cdxml")
 
+    def test_a_missing_or_truncated_export_cannot_report_success(self):
+        session = mac_automation.MacChemDrawSession()
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "structure.svg"
+            with mock.patch.object(session, "run_steps", return_value=[]), self.assertRaises(native_io.NativeIOError):
+                session.export(Path(directory) / "input.cdxml", output)
+            with mock.patch.object(session, "run_steps", side_effect=lambda *_: output.write_text("<svg>")):
+                with self.assertRaises(native_io.NativeIOError):
+                    session.export(Path(directory) / "input.cdxml", output)
+
     def test_emf_destinations_are_converted_from_chemdraws_svg_export(self):
         svg = ('<svg width="20px" height="10px" xmlns="http://www.w3.org/2000/svg">'
                '<path d="M 1,1 L 19,1 L 19,2 Z"/></svg>')
 
         def run_steps(source, steps, **_kwargs):
             for index, step in enumerate(steps):
-                if step == "save":
+                if step == "export":
                     target = Path(steps[index + 1])
                     if target.suffix == ".svg":
                         target.write_text(svg, encoding="utf-8")
@@ -826,6 +836,7 @@ class FastNameFailureTests(unittest.TestCase):
 
     def test_steps_script_supports_unanswered_menus_and_skips_close_behind_an_alert(self):
         script = mac_automation._steps_script("com.revvity.ChemDraw")
+        self.assertRegex(script, r"ignoring application responses\s+open srcFile\s+end ignoring\s+set doc to my findDocument\(srcPath\)")
         self.assertIn("ignoring application responses", script)
         self.assertIn("with timeout of", script)
         self.assertIn("if errorNumber is not -1712 then close doc saving no", script)

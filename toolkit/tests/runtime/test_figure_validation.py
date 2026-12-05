@@ -163,3 +163,41 @@ def test_step_atom_maps_require_atom_pairs(tmp_path, references):
                       f'<scheme><step ReactionStepAtomMap="{references}"/></scheme></page></CDXML>')
     with pytest.raises(ValueError, match='ReactionStepAtomMap'):
         fv.inspect_document(source)
+
+
+@pytest.mark.parametrize(('smiles', 'absolute', 'kind'), [
+    ('N[C@@H](C)C(=O)O', 'S', 'absolute'),
+    ('N[C@H](C)C(=O)O', 'R', 'absolute'),
+    ('N[C@@H](C)C(=O)O |&1:1|', None, 'AND'),
+    ('N[C@@H](C)C(=O)O |o1:1|', None, 'OR'),
+    ('NC(C)C(=O)O', None, 'unspecified'),
+    ('F[C@H]([2H])Cl', 'S', 'absolute'),
+])
+def test_saved_drawing_reports_each_center_configuration(tmp_path, smiles, absolute, kind):
+    path = tmp_path / 'drawing.cdxml'
+    draw_molecule({'smiles': smiles}, str(path))
+    record, = fv.inspect_document(path)['molecules']
+    center, = record['tetrahedral_centers']
+    assert (center['cip'], center['scope']) == (absolute, kind)
+    assert center['representative_cip'] == ('S' if kind in ('AND', 'OR') else None)
+    assert record['smiles_roundtrip'] == 'preserved'
+    assert fv.semantic_key(Chem.MolFromSmiles(record['smiles'])) == record['semantic_key']
+
+
+def test_plain_smiles_cannot_confirm_an_enhanced_stereo_group(tmp_path):
+    path = tmp_path / 'or.cdxml'
+    draw_molecule({'smiles': 'N[C@@H](C)C(=O)O |o1:1|'}, str(path))
+    raw = Chem.MolToSmiles(Chem.MolFromSmiles('N[C@@H](C)C(=O)O'))
+    with mock.patch.object(fv, '_worker', return_value={
+        'ok': True, 'result': {'outputs': {'molecule_a': {'canonical_smiles': raw}}}
+    }):
+        fragment, = fv._cross_reader(path, tmp_path)['fragments']
+    assert fragment['status'] == 'unresolved'
+    assert fragment['reason'] == 'reader_omitted_enhanced_stereo'
+
+
+def test_unknown_substituent_cannot_establish_absolute_priority():
+    mol = Chem.MolFromSmiles('F[C@](Cl)(Br)*')
+    center, = fv._tetrahedral_centers(mol)
+    assert center['specified'] and center['scope'] == 'unresolved_substituent'
+    assert center['cip'] is None

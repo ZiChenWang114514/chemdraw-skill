@@ -8,8 +8,8 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 from rdkit import Chem
-from rdkit.Chem import rdMolDescriptors
-from ..chemistry_semantics import read_molecules, semantic_key
+from rdkit.Chem import rdCIPLabeler, rdMolDescriptors
+from ..chemistry_semantics import has_generic_atoms, has_relative_stereo, read_molecules, semantic_key, stereo_smiles
 from ..chemistry_diff import structural_diff
 from ..runtime_support import artifact_safety, native_io
 from ..runtime_support.native_renderer import NativeRenderSession
@@ -40,6 +40,37 @@ def _get_shared_render_session() -> NativeRenderSession:
     return _shared_render_session
 
 
+def _tetrahedral_centers(molecule):
+    """Describe the centers in the CDXML reader's atom order."""
+    mol = Chem.Mol(molecule)
+    for atom in mol.GetAtoms():
+        atom.SetAtomMapNum(0)  # Reaction bookkeeping is not a CIP priority.
+        atom.ClearProp('_CIPCode')
+    groups = {atom.GetIdx(): group for group in mol.GetStereoGroups() for atom in group.GetAtoms()}
+    unresolved_substituent = has_generic_atoms(mol)
+    if not unresolved_substituent:
+        rdCIPLabeler.AssignCIPLabels(mol)
+    centers = []
+    for site in Chem.FindPotentialStereo(mol):
+        if site.type != Chem.StereoType.Atom_Tetrahedral:
+            continue
+        index = site.centeredOn
+        assigned = site.specified == Chem.StereoSpecified.Specified
+        atom = mol.GetAtomWithIdx(index)
+        descriptor = atom.GetProp('_CIPCode') if assigned and atom.HasProp('_CIPCode') else None
+        group = groups.get(index)
+        scope = 'absolute' if assigned else 'unspecified'
+        if assigned and unresolved_substituent:
+            scope = 'unresolved_substituent'
+        if group is not None and group.GetGroupType() != Chem.StereoGroupType.STEREO_ABSOLUTE:
+            scope = 'AND' if group.GetGroupType() == Chem.StereoGroupType.STEREO_AND else 'OR'
+        centers.append(dict(atom_index=index, atom_map=molecule.GetAtomWithIdx(index).GetAtomMapNum() or None,
+                            specified=assigned, scope=scope, cip=descriptor if scope == 'absolute' else None,
+                            representative_cip=descriptor if scope in ('AND', 'OR') else None,
+                            group_id=group.GetReadId() if scope in ('AND', 'OR') else None))
+    return centers
+
+
 def inspect_document(path):
     path = Path(path)
     root = ET.parse(path).getroot()
@@ -67,17 +98,24 @@ def inspect_document(path):
                 raise ValueError('Bond reference must target an atom')
     molecules = []
     for m in read_molecules(path):
-        molecules.append(dict(smiles=Chem.MolToSmiles(m), cxsmiles=Chem.MolToCXSmiles(m),
+        smiles = stereo_smiles(m)
+        recovered = Chem.MolFromSmiles(smiles)
+        identity = semantic_key(m)
+        centers = _tetrahedral_centers(m)
+        molecules.append(dict(smiles=smiles, cxsmiles=Chem.MolToCXSmiles(m),
+            smiles_roundtrip='preserved' if recovered is not None and semantic_key(recovered) == identity else 'changed',
+            tetrahedral_centers=centers,
             connectivity=Chem.MolToSmiles(m,isomericSmiles=False),
-            semantic_key=semantic_key(m), formula=rdMolDescriptors.CalcMolFormula(m),
+            semantic_key=identity, formula=None if has_generic_atoms(m) else rdMolDescriptors.CalcMolFormula(m),
             formal_charge=Chem.GetFormalCharge(m),
             # H vertices (including isotopes) plus implicit/bracket H counts.
             # includeNeighbors=False avoids counting explicit H vertices twice.
             hydrogen_count=sum(int(a.GetAtomicNum()==1)+a.GetTotalNumHs(includeNeighbors=False)
                                for a in m.GetAtoms()),
             radical_electrons=sum(a.GetNumRadicalElectrons() for a in m.GetAtoms()),
-            assigned_centers=sum(c!='?' for _,c in Chem.FindMolChiralCenters(m,includeUnassigned=True))))
-    return dict(status='passed', sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+            assigned_centers=sum(center['specified'] for center in centers)))
+    status = 'passed' if all(m['smiles_roundtrip'] == 'preserved' for m in molecules) else 'failed'
+    return dict(status=status, sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                 object_count=len(ids), molecule_count=len(molecules), molecules=molecules)
 
 
@@ -87,6 +125,8 @@ def compare_inventories(a,b):
     semantic = Counter(x['semantic_key'] for x in old)==Counter(x['semantic_key'] for x in new)
     composition = Counter((x['formula'],x['formal_charge']) for x in old)==Counter(
         (x['formula'],x['formal_charge']) for x in new)
+    if any(x['formula'] is None for x in old + new):
+        composition = None  # A query placeholder has no determined molecular formula.
     pairs=[];available=list(new)
     for x in old:
         matches=[y for y in available if y['connectivity']==x['connectivity']]
@@ -210,8 +250,18 @@ def _cross_reader(saved,stage):
         smiles=value.get('molecule_a',{}).get('canonical_smiles')
         if not smiles or len(original['molecules'])!=1:
             results.append({'fragment_id':fragment.get('id'),'status':'unresolved'});continue
-        before=original['molecules'][0]['smiles'];diff=structural_diff(before,smiles)
-        identical=diff['status']=='completed' and diff['method']=='canonical_identity'
+        source = original['molecules'][0]
+        before = source['smiles']
+        observed = Chem.MolFromSmiles(smiles)
+        if observed is None:
+            results.append({'fragment_id': fragment.get('id'), 'status': 'unresolved', 'reason': 'invalid_reader_smiles'})
+            continue
+        if any(center['scope'] in ('AND', 'OR') for center in source['tetrahedral_centers']) and not has_relative_stereo(observed):
+            results.append({'fragment_id': fragment.get('id'), 'status': 'unresolved',
+                            'reason': 'reader_omitted_enhanced_stereo', 'rdkit_smiles': before, 'chemscript_smiles': smiles})
+            continue
+        diff = structural_diff(before, smiles)
+        identical = source['semantic_key'] == semantic_key(observed)
         results.append({'fragment_id':fragment.get('id'),'status':'consistent' if identical else 'different',
                         'rdkit_smiles':before,'chemscript_smiles':smiles,'comparison':diff})
     return {'status':'consistent' if results and all(x['status']=='consistent' for x in results) else 'unresolved',

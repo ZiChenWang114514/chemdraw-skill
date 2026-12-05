@@ -25,6 +25,12 @@ ChemDraw can rearrange the tokens of an automatic atom label when opening the fi
 
 For a layout-only mirror, select the complete molecule in Drawing Studio. Its horizontal and vertical flip commands preserve the depicted stereochemistry. In desktop ChemDraw, hold Alt (Option on macOS) while opening the Object menu and choose Flip Horizontal or Flip Vertical. Save the result and compare the specified stereocenters and double-bond geometry with the source. [ChemDraw flip behavior](https://support.revvitysignals.com/hc/en-us/articles/4492303691412-ChemDraw-When-the-structure-flips-horizontal-and-vertical-the-stereochemistry-of-structure-also-changes-from-S-to-R-and-vice-versa)
 
+## Verify the SMILES from a drawing
+
+Export the saved drawing using `cdx.py call export_structures -a source=figure.cdxml -a output_path=figure.smi`. Read the resulting isomeric SMILES or CXSMILES back with a chemistry reader. In the figure validation report each molecule records `smiles_roundtrip` and `tetrahedral_centers`. Atom indices refer to the CDXML reader's zero-based order. Atom maps, where present, identify atoms across files. Compare the recovered graph with the intended molecule including isotopes, bond geometry and stereo groups. A round trip checks faithful encoding of the drawing. A known target or a checked projection supplies the independent reference.
+
+Use the per-center `cip` field for absolute tetrahedral descriptors (including lowercase pseudoasymmetric descriptors). An AND or OR group carries `representative_cip` and its group ID, and an unspecified center has no assigned descriptor. Preserve the CXSMILES group suffix. Reordering branches or changing the start atom of a SMILES can exchange `@` and `@@` for the same configuration. For example, `N[C@@H](C)C(=O)O` and `C[C@H](N)C(=O)O` both describe L-alanine. [Daylight SMILES stereochemistry](https://www.daylight.com/dayhtml/doc/theory/theory.smiles.html)
+
 ## Stereo disagreement and native-save hydrogen loss
 
 Use when perspective bonds, collapsed labels or bridged cages give different stereo in different readers. Nothing here fixes a file automatically.

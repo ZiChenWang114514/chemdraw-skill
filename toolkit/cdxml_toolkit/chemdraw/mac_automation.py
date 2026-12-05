@@ -170,6 +170,7 @@ end findDocument
 #   menu <menu> <item>            run a ChemDraw menu command on the document
 #   menu-nowait <menu> <item>     send a menu command without waiting for its reply
 #                                 (a modal alert would block the reply)
+#   export <new path> <type>      save to a fresh path and wait for its contents
 #   save <path> <type>            save a copy in the given format
 #   save-within <s> <path> <type> save, failing with -1712 after <s> seconds (an
 #                                 alert left by menu-nowait blocks the save)
@@ -184,13 +185,38 @@ on hideApplication()
   end repeat
 end hideApplication
 
+on awaitNewOutput(p)
+  set manager to current application's NSFileManager's defaultManager()
+  set lastSize to 0
+  set steady to 0
+  -- Python bounds the whole operation. Wait for a new nonempty file to settle.
+  repeat
+    set attrs to manager's attributesOfItemAtPath:p |error|:(missing value)
+    if attrs is not missing value then
+      set n to (attrs's fileSize()) as real
+      if n > 0 and n = lastSize then
+        set steady to steady + 1
+        if steady is greater than or equal to 2 then return
+      else
+        set steady to 0
+      end if
+      set lastSize to n
+    end if
+    delay 0.1
+  end repeat
+end awaitNewOutput
+
 on run argv
   set srcPath to item 1 of argv
   set srcFile to POSIX file srcPath
   set answers to {}
   set hideWhenDone to false
   tell application id "@BUNDLE_ID@"
-    open srcFile
+    -- ChemDraw can open the file without returning from the open Apple event.
+    -- The exact staged path below confirms which document is ready before any edits.
+    ignoring application responses
+      open srcFile
+    end ignoring
     set doc to my findDocument(srcPath)
     try
       set i to 2
@@ -216,6 +242,16 @@ on run argv
             save doc in outFile as (item (i + 3) of argv)
           end timeout
           set i to i + 4
+        else if step is "export" then
+          set p to item (i + 1) of argv
+          if ((current application's NSFileManager's defaultManager()'s fileExistsAtPath:p) as boolean) then error "Export destination already exists" number 1002
+          set outFile to my posixFile(p)
+          set fileType to item (i + 2) of argv
+          ignoring application responses
+            save doc in outFile as fileType
+          end ignoring
+          my awaitNewOutput(p)
+          set i to i + 3
         else if step is "save" then
           set outFile to my posixFile(item (i + 1) of argv)
           save doc in outFile as (item (i + 2) of argv)
@@ -237,7 +273,9 @@ on run argv
       if hideWhenDone then my hideApplication()
       error errorMessage number errorNumber
     end try
-    close doc saving no
+    ignoring application responses
+      close doc saving no
+    end ignoring
   end tell
   if hideWhenDone then my hideApplication()
   set AppleScript's text item delimiters to (character id 31)
@@ -899,10 +937,13 @@ class MacChemDrawSession:
                 if destination_path.suffix.lower() == ".emf":
                     svg = Path(workspace) / f"metafile{index}.svg"
                     png = Path(workspace) / f"metafile{index}.png"
-                    steps += ["save", str(svg), SAVE_TYPES[".svg"], "save", str(png), SAVE_TYPES[".png"]]
+                    steps += ["export", str(svg), SAVE_TYPES[".svg"], "export", str(png), SAVE_TYPES[".png"]]
                     metafiles.append((svg, png, destination_path))
                     continue
-                steps += ["save", str(destination_path), save_type_for(destination_path)]
+                # A fresh output can acknowledge the save itself, even when the application
+                # omits its Apple event reply. Never accept an old file as that acknowledgement.
+                verb = "save" if destination_path.exists() else "export"
+                steps += [verb, str(destination_path), save_type_for(destination_path)]
             self.run_steps(source, steps)
             for svg, png, destination_path in metafiles:
                 from ..office.emf_preview import png_to_emf
@@ -913,6 +954,9 @@ class MacChemDrawSession:
                 except UnsupportedSvg:
                     data = png_to_emf(png)
                 destination_path.write_bytes(data)
+            from ..runtime_support.native_io import validate_native_output
+            for output in outputs:
+                validate_native_output(output)
         return outputs
 
     def analyze(self, source: str | Path) -> dict:

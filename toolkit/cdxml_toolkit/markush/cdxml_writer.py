@@ -272,6 +272,15 @@ def write_cdxml(graph: Graph, layout: dict | None = None) -> str:
         vy = sum(p[1] - y for p in pts) / len(pts)
         return ('Right' if vx > 0.8 * math.hypot(vx, vy) else 'Left'), (vx, vy)
 
+    # A source-specified H position or a decorative arc needs an independent caption.
+    # Other hydrogens belong to their atom so the editor can place them after a rotation.
+    hydrogen_positions = layout.get('h_labels') or {}
+    positioned_h = set(hydrogen_positions)
+    for bond in graph.bonds:
+        a, b = bond['a'], bond['b']
+        if a in ring_refs or b in ring_refs or bond.get('display') == 'arc':
+            positioned_h.update((a, b))
+
     # atoms
     for i, info in enumerate(graph.atoms):
         ref = info['ref']
@@ -287,32 +296,32 @@ def write_cdxml(graph: Graph, layout: dict | None = None) -> str:
                                     display=display, toward=toward)
         elif atom.GetAtomicNum() != 6:
             sym = SYMBOL.get(atom.GetAtomicNum(), atom.GetSymbol())
-            node_of[ref] = doc.node(x, y, element=atom.GetAtomicNum(), runs=[(sym, 'normal')],
+            runs = [(sym, 'normal')] if ref in positioned_h and atom.GetTotalNumHs() else None
+            node_of[ref] = doc.node(x, y, element=atom.GetAtomicNum(), runs=runs,
                                     extra=f'NumHydrogens="{atom.GetTotalNumHs()}"')
         else:
             node_of[ref] = doc.node(x, y)
-    # explicit H captions: ChemDraw would put H on the side without bonds, which is wrong next to
-    # a ring arc, so the H is drawn as a caption opposite the drawn neighbours.
-    for i, info in enumerate(graph.atoms):
-        atom = graph.mol.GetAtomWithIdx(i)
-        if info['ref'] not in node_of or atom.GetAtomicNum() in (0, 6) or not atom.GetTotalNumHs():
+    for ref in sorted(positioned_h):
+        if ref not in node_of:
             continue
-        x, y = coords[info['ref']]
+        atom = graph.mol.GetAtomWithIdx(graph.index[ref])
+        if atom.GetAtomicNum() in (0, 6) or not atom.GetTotalNumHs():
+            continue
+        x, y = coords[ref]
         vx = vy = 0.0
         for nbr in atom.GetNeighbors():
-            ref = graph.atoms[nbr.GetIdx()]['ref']
-            if ref in ring_refs:
-                c, _ = circles[ref]
-                p = c
-            else:
-                p = coords[ref]
+            neighbour = graph.atoms[nbr.GetIdx()]['ref']
+            p = circles[neighbour][0] if neighbour in ring_refs else coords[neighbour]
             d = math.hypot(p[0] - x, p[1] - y) or 1
             vx += (p[0] - x) / d
             vy += (p[1] - y) / d
         d = math.hypot(vx, vy) or 1
-        h = 'H' if atom.GetTotalNumHs() == 1 else f'H{atom.GetTotalNumHs()}'
-        hx, hy = (layout.get('h_labels') or {}).get(info['ref']) or             (x - vx / d * 0.95 * style['font_size'], y - vy / d * 0.95 * style['font_size'])
-        doc.text(hx, hy, [(h, 'normal')])
+        hx, hy = hydrogen_positions.get(ref) or (x - vx / d * 0.95 * style['font_size'],
+                                                y - vy / d * 0.95 * style['font_size'])
+        runs = [('H', 'normal')]
+        if atom.GetTotalNumHs() > 1:
+            runs.append((str(atom.GetTotalNumHs()), 'sub'))
+        doc.text(hx, hy, runs)
     # bonds
     perimeter = {}
 
