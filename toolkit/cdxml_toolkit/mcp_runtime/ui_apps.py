@@ -1034,6 +1034,8 @@ def open_drawing_studio(
                 "smiles": smiles,
                 **built,
             }
+        if any(marker in smiles for marker in ("@", "/", "\\")):
+            graph["sourceStereoSmiles"] = smiles
     else:
         norm = (template or "blank").strip().lower().replace("-", "_").replace(" ", "_")
         if norm in _STUDIO_TEMPLATES:

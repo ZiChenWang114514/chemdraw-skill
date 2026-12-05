@@ -134,6 +134,25 @@ function exportStudioSource(g) {
   return new XMLSerializer().serializeToString(doc);
 }
 
+function inSmallRing(adjacent, {a, b}) {
+  // Rings smaller than eight cannot have a separately assigned E/Z double
+  // bond here. Permit ordinary edits to Kekule depictions of aromatic rings.
+  let frontier = [a];
+  const seen = new Set([a]);
+  for (let depth = 0; depth < 6; depth++) {
+    const next = [];
+    for (const u of frontier) {
+      for (const v of adjacent[u]) {
+        if (u === a && v === b) continue;
+        if (v === b) return true;
+        if (!seen.has(v)) { next.push(v); seen.add(v); }
+      }
+    }
+    frontier = next;
+  }
+  return false;
+}
+
 function editSimpleFragment(doc, before, g) {
   const refuse = () => { throw new Error("This edit needs ChemDraw to preserve the original objects. Undo the change or edit the source in ChemDraw."); };
   const fragment = doc.querySelector("page > fragment");
@@ -170,26 +189,8 @@ function editSimpleFragment(doc, before, g) {
   for (const bond of before.bonds) {
     adjacent[bond.a].push(bond.b); adjacent[bond.b].push(bond.a);
   }
-  function inSmallRing({a, b}) {
-    // Rings smaller than eight cannot have a separately assigned E/Z double
-    // bond here. Permit ordinary edits to Kekule depictions of aromatic rings.
-    let frontier = [a];
-    const seen = new Set([a]);
-    for (let depth = 0; depth < 6; depth++) {
-      const next = [];
-      for (const u of frontier) {
-        for (const v of adjacent[u]) {
-          if (u === a && v === b) continue;
-          if (v === b) return true;
-          if (!seen.has(v)) { next.push(v); seen.add(v); }
-        }
-      }
-      frontier = next;
-    }
-    return false;
-  }
   if (before.bonds.some(b => b.o >= 4 || (b.o === 2 && adjacent[b.a].length > 1
-      && adjacent[b.b].length > 1 && !inSmallRing(b)))) refuse();
+      && adjacent[b.b].length > 1 && !inSmallRing(adjacent, b)))) refuse();
   const ids = [], kept = new Set(), changedValence = new Set();
   for (const a of g.atoms) {
     if (Object.keys(a).some(k => !["sourceId","s","x","y","chg","iso","h","hEnv"].includes(k))

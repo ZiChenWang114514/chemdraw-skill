@@ -564,6 +564,10 @@
     drag: null,
     nextMap: 1
   };
+  const stereoNotice = "Use CDXML to preserve stereochemistry. This drawing needs a chemistry-aware writer to generate stereo SMILES or SMARTS.";
+  const geometryKey = g => JSON.stringify([g.atoms, g.bonds, g.arrows]);
+  const initialStereo = INITIAL.graph?.sourceStereoSmiles
+    ? {smiles:INITIAL.graph.sourceStereoSmiles, geometry:geometryKey(state.graph)} : null;
 
   // Restore saved host widget state if present
   try {
@@ -1076,6 +1080,9 @@
 
   function graphToSmiles(g, smartsMode = false) {
     if (!g.atoms.length) return "";
+    if (!smartsMode && initialStereo && g.sourceStereoSmiles === initialStereo.smiles
+        && geometryKey(g) === initialStereo.geometry) return initialStereo.smiles;
+    if (g.bonds.some(b => [4,5,6].includes(b.o) || b.ez)) return "";
     const adj = g.atoms.map(() => []);
     const bmap = new Map();
     const ek = (u, v) => (u < v ? u + ":" + v : v + ":" + u);
@@ -1085,6 +1092,7 @@
         bmap.set(ek(b.a, b.b), b);
       }
     });
+    if (g.bonds.some(b => b.o === 2 && adj[b.a]?.length > 1 && adj[b.b]?.length > 1 && !inSmallRing(adj, b))) return "";
     const seen = new Set(), comps = [];
     for (let i = 0; i < g.atoms.length; i++) {
       if (g.atoms[i].multicenterCenter) continue;
@@ -1282,6 +1290,9 @@
   function parseSmilesClient(smi) {
     const clean = smi.trim();
     if (!clean) return null;
+    if (clean.includes("@") || clean.includes("/") || clean.includes("\\")) {
+      throw new Error("For stereo SMILES, open the SMILES with open_drawing_studio or import stereo CDXML. The canvas was kept.");
+    }
     if (clean.includes(">>")) {
       const [l, r] = clean.split(">>");
       const gl = parseSmilesClient(l) || normalizeGraph({});
@@ -1487,8 +1498,8 @@
     document.getElementById("cdx-m-exact").textContent = Number.isFinite(exact) ? exact.toFixed(4) : "—";
     document.getElementById("cdx-m-mw").textContent = Number.isFinite(mw) ? mw.toFixed(2) : "—";
     document.getElementById("cdx-m-dbe").textContent = String(dbe);
-    document.getElementById("cdx-m-smi").textContent = smi || "Empty canvas";
-    document.getElementById("cdx-m-smi").title = smi || "Draw a structure";
+    document.getElementById("cdx-m-smi").textContent = smi || (g.atoms.length ? stereoNotice : "Empty canvas");
+    document.getElementById("cdx-m-smi").title = smi || (g.atoms.length ? stereoNotice : "Draw a structure");
   }
 
   // Main SVG Renderer
@@ -2560,6 +2571,7 @@
     const getBody = (f) => f === "smiles" ? graphToSmiles(g, false) : (f === "smarts" ? graphToSmiles(g, true) : (f === "cdxml" ? toCdxml(g) : (f === "svg" ? svg.outerHTML : toMolfileV2000(g))));
     let exportText;
     try { exportText = getBody(fmt); } catch (error) { setToast(error.message); return; }
+    const stereoBlocked = (fmt === "smiles" || fmt === "smarts") && g.atoms.length && !exportText;
     openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
         <div style="display:flex;gap:4px">
           <button type="button" class="cdx-ibtn ${fmt==="smiles"?"is-active":""}" data-ef="smiles">SMILES</button>
@@ -2571,8 +2583,9 @@
         <button type="button" class="cdx-ibtn" data-close="1">✕</button>
       </div>
       <textarea id="cdx-exp-txt" class="cdx-code" readonly>${esc(exportText)}</textarea>
+      ${stereoBlocked ? '<p role="status">' + esc(stereoNotice) + '</p>' : ''}
       <div style="margin-top:8px;display:flex;justify-content:flex-end;gap:6px">
-        <button type="button" class="cdx-cta" id="cdx-exp-copy">Copy to Clipboard</button>
+        <button type="button" class="cdx-cta" id="cdx-exp-copy" ${stereoBlocked ? "disabled" : ""}>Copy to Clipboard</button>
       </div>`);
     modalEl.querySelectorAll("[data-ef]").forEach((b) => b.addEventListener("click", () => showExportModal(b.dataset.ef)));
     modalEl.querySelector("#cdx-exp-copy").addEventListener("click", () => {

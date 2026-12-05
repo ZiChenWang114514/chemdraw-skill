@@ -216,6 +216,48 @@ def test_mirroring_a_whole_structure_preserves_tetrahedral_and_double_bond_stere
         previous = coords
 
 
+@pytest.mark.parametrize("smiles", ["C[C@H](O)F", "F/C=C/F"])
+def test_browser_stereo_paste_and_copy_keep_the_last_reliable_structure(tmp_path, smiles):
+    from cdxml_toolkit.cdxml_builder import mol_to_cdxml
+
+    graph = ui_apps.open_drawing_studio(smiles=smiles, output_path=str(tmp_path / "input.html"))["graph"]
+    html = ui_apps.render_drawing_studio_app_html({"graph": graph})
+    script = """
+<script>window.addEventListener("load", () => {
+  const click = id => document.getElementById(id).click();
+  function exportAs(fmt) {
+    click("cdx-act-export"); document.querySelector('[data-ef="' + fmt + '"]').click();
+    const out = [document.getElementById("cdx-exp-txt").value, document.getElementById("cdx-exp-copy").disabled,
+                 document.getElementById("cdx-modal").textContent];
+    document.querySelector('[data-close="1"]').click(); return out;
+  }
+  function paste(value) {
+    click("cdx-act-import"); document.getElementById("cdx-imp-txt").value = value; click("cdx-imp-go");
+    const feedback = document.getElementById("cdx-toast").textContent;
+    if (!document.getElementById("cdx-backdrop").hidden) document.querySelector('[data-close="1"]').click();
+    return feedback;
+  }
+  const results = [exportAs("smiles")];
+  click("cdx-act-fliph");
+  results.push(exportAs("smiles"), paste("CO"), exportAs("smiles"));
+  for (const value of ["C[C@H](O)F", "F/C=C/F"]) results.push(paste(value), exportAs("smiles"));
+  paste(SOURCE);
+  results.push(exportAs("smiles"), exportAs("smarts"), exportAs("cdxml"));
+  const out = document.createElement("pre"); out.id = "browser-result";
+  out.textContent = btoa(encodeURIComponent(JSON.stringify(results))); document.body.appendChild(out);
+});</script>
+""".replace("SOURCE", json.dumps(mol_to_cdxml(smiles)))
+    initial, edited, _, ordinary, chiral_error, after_chiral, ez_error, after_ez, blocked, query, cdxml = _browser_result(tmp_path, html, script)
+    assert Chem.MolToSmiles(Chem.MolFromSmiles(initial[0])) == Chem.MolToSmiles(Chem.MolFromSmiles(smiles))
+    assert ordinary[0] == after_chiral[0] == after_ez[0] == "CO"
+    assert all("CDXML" in error and "SMILES" in error for error in (chiral_error, ez_error))
+    for value, disabled, notice in (edited, blocked, query):
+        assert value == "" and disabled and "stereo" in notice.lower() and "CDXML" in notice
+    parts = Chem.MolsFromCDXML(cdxml[0])
+    actual = Chem.MolFromSmiles(".".join(Chem.MolToSmiles(m) for m in parts))
+    assert Chem.MolToSmiles(actual) == Chem.MolToSmiles(Chem.MolFromSmiles(smiles))
+
+
 @pytest.mark.parametrize("vscode_save", [False, True], ids=["download", "vscode-save"])
 def test_download_preserves_objects_and_moves_only_one_node(tmp_path, vscode_save):
     chrome = shutil.which("google-chrome") or shutil.which("chromium")
