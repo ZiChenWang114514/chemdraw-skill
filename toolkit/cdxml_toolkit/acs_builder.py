@@ -19,13 +19,14 @@ from collections.abc import Mapping
 import json
 import math
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
 
 from rdkit import Chem
 from rdkit.Chem import rdDepictor, AllChem
 
-from .cdxml_utils import atom_label_runs
+from .cdxml_utils import atom_label_runs, literal_label_display
 from .chemistry_semantics import _elemental_metal, validate_fragment
 
 BL = 14.4
@@ -388,9 +389,8 @@ class Fig:
                 group_type, group_num = enhanced[i]
                 attrs += f' EnhancedStereoType="{group_type}" EnhancedStereoGroupNum="{group_num}" ShowAtomEnhancedStereo="yes"'
             # Explicit nickname and custom text keep their authored orientation.
-            dx = sum(pts[j][0] - x for j in nb[i])
-            right = dx > 0.5  # bonds mostly to the right -> label text to the left
             text = None
+            just = literal_label_display([(pts[j][0] - x, pts[j][1] - y) for j in nb[i]])
             chemical_label = None
             if a.GetAtomicNum() == 0:
                 lab = labels.get(a.GetAtomMapNum(), 'R')
@@ -398,7 +398,7 @@ class Fig:
                 # CnHm is the conventional condensed alkyl label supported here. Keep
                 # arbitrary nicknames, punctuation and parenthesized groups intact.
                 alkyl = re.fullmatch(r'(C[0-9]+)(H[0-9]*)', lab)
-                text = alkyl[2] + alkyl[1] if right and alkyl else lab
+                text = alkyl[2] + alkyl[1] if just == "Right" and alkyl else lab
                 if re.fullmatch(r'(?:[A-Z][a-z]?[0-9]*|\(|\)[0-9]*)+', text):
                     text = formula_markup(text)
             else:
@@ -421,7 +421,6 @@ class Fig:
             if chemical_label is not None:
                 xml.append(f'<n {attrs}><t p="{x:.2f} {y + 3.5:.2f}" LabelJustification="Auto">{chemical_label}</t></n>')
             elif text is not None:
-                just = 'Right' if right else 'Left'
                 attrs += f' LabelDisplay="{just}"'
                 xml.append(f'<n {attrs}><t p="{x:.2f} {y + 3.5:.2f}" LabelJustification="{just}" LabelAlignment="{just}">{runs(text)}</t></n>')
             else:
@@ -657,54 +656,27 @@ class Fig:
         else:
             conf_spec = {'template': str(spec_or_template), **kwargs}
 
-        tmpl = str(conf_spec.get('template') or conf_spec.get('scaffold') or 'chair').strip().lower()
-        at = conf_spec.get('at') or conf_spec.get('center')
-        cx = float(at[0] if isinstance(at, (list, tuple)) and len(at) >= 2 else conf_spec.get('cx', 180.0))
-        cy = float(at[1] if isinstance(at, (list, tuple)) and len(at) >= 2 else conf_spec.get('cy', 160.0))
-
-        if tmpl in ('chair', 'chair_cyclohexane'):
-            res = conformers.chair_cyclohexane(
-                flip=bool(conf_spec.get('flip', False)),
-                substituents=conf_spec.get('substituents'),
-                cx=cx, cy=cy,
-                bond_length=float(conf_spec.get('bond_length', BL)),
-            )
-        elif tmpl in ('newman', 'newman_projection'):
-            res = conformers.newman_projection(
-                conformation=str(conf_spec.get('conformation', 'staggered')),
-                dihedral_offset=(float(conf_spec['dihedral_offset']) if conf_spec.get('dihedral_offset') is not None else None),
-                front=tuple(conf_spec.get('front', ('Me', 'H', 'H'))),
-                rear=tuple(conf_spec.get('rear', ('Br', 'H', 'Me'))),
-                cx=cx, cy=cy,
-                bond_length=float(conf_spec.get('bond_length', 24.0)),
-            )
-        elif tmpl in ('haworth', 'haworth_pyranose'):
-            res = conformers.haworth_pyranose(
-                anomer=str(conf_spec.get('anomer', 'beta')),
-                substituents=conf_spec.get('substituents'),
-                cx=cx, cy=cy,
-                bond_length=float(conf_spec.get('bond_length', 18.0)),
-            )
-        elif tmpl in ('fischer', 'fischer_projection'):
-            res = conformers.fischer_projection(
-                centers=tuple(conf_spec.get('centers', ({'left': 'H', 'right': 'OH'},))),
-                top=str(conf_spec.get('top', 'CHO')),
-                bottom=str(conf_spec.get('bottom', 'CH2OH')),
-                cx=cx,
-                cy=float(at[1] if isinstance(at, (list, tuple)) and len(at) >= 2 else conf_spec.get('cy', 120.0)),
-                bond_length=float(conf_spec.get('bond_length', 18.0)),
-            )
-        elif tmpl in ('norbornane', 'bicyclo_222', 'adamantane', 'bicyclic_cage', 'cage'):
-            scaffold_name = str(conf_spec.get('scaffold', 'norbornane' if tmpl in ('bicyclic_cage', 'cage') else tmpl))
-            res = conformers.bicyclic_cage(
-                scaffold=scaffold_name,
-                substituents=conf_spec.get('substituents'),
-                cx=cx, cy=cy,
-                bond_length=float(conf_spec.get('bond_length', 16.0)),
-            )
-        else:
-            raise ValueError(f'Unknown conformer template {tmpl!r}')
-
+        if not any(conf_spec.get(k) for k in ('template', 'kind', 'scaffold')):
+            conf_spec['template'] = 'chair'
+        res = conformers.conformer_from_spec(conf_spec)
+        # Templates also serve as standalone CDXML documents and thus start at the
+        # same IDs. Allocate figure IDs for both the outer and nested objects.
+        from .layout.scheme_merger import _remap_references
+        root = ET.fromstring(res['cdxml'])
+        page = root.find('page')
+        remap = {}
+        for child in page:
+            for element in child.iter():
+                old = element.get('id')
+                if old is not None:
+                    remap[old] = str(self._id())
+                    element.set('id', remap[old])
+        _remap_references(page, remap)
+        res['fragment_xml'] = ET.tostring(page.find('fragment'), encoding='unicode')
+        res['graphics_xml'] = [ET.tostring(g, encoding='unicode') for g in page.findall('graphic')]
+        if 'graphic_xml' in res:
+            res['graphic_xml'] = res['graphics_xml'][0]
+        res['cdxml'] = ET.tostring(root, encoding='unicode')
         for a in res.get('atoms', ()):
             self._bb(float(a['x']), float(a['y']), 12)
         for g_xml in reversed(res.get('graphics_xml', ())):

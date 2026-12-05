@@ -15,11 +15,38 @@ Key design decisions (from docs/agent-reference.md / reaction_cleanup FINDINGS):
 
 from __future__ import annotations
 
+import math
 import xml.etree.ElementTree as ET
 from typing import Dict, Optional, Tuple
 from xml.sax.saxutils import escape
 
 from .constants import ACS_LABEL_FONT, ACS_LABEL_SIZE, LAYOUT_HANGING_LABEL_GAP
+
+
+def incident_vectors(atoms, bonds):
+    """Vectors from each atom to the neighbours bonded to it, in drawing coordinates."""
+    positions = {a["index"]: (a["x"], a["y"]) for a in atoms}
+    vectors = {idx: [] for idx in positions}
+    for bond in bonds:
+        a, b = bond["atom1"], bond["atom2"]
+        dx, dy = positions[b][0] - positions[a][0], positions[b][1] - positions[a][1]
+        vectors[a].append((dx, dy))
+        vectors[b].append((-dx, -dy))
+    return vectors
+
+
+def literal_label_display(vectors):
+    """Anchor a fixed-order label by its end, or its middle for a vertical or bridging bond."""
+    if not vectors:
+        return "Left"
+    # A bond within 15 degrees of vertical can meet the top/bottom of the text.
+    threshold = math.sin(math.radians(15))
+    horizontal = [dx / length for dx, dy in vectors if (length := math.hypot(dx, dy))]
+    left = any(x < -threshold for x in horizontal)
+    right = any(x > threshold for x in horizontal)
+    if left == right:
+        return "Center"
+    return "Left" if left else "Right"
 
 
 def atom_label_runs(symbol: str, hydrogens: int = 0, isotope: int = 0, charge: int = 0) -> str:
@@ -169,6 +196,9 @@ def label_boxes(frag: ET.Element) -> list:
             x = x_by_id.get(node_id, x1)
             adjacent = neighbors.get(node_id, [])
             display = n.get("LabelDisplay", "Auto")
+            if display == "Center":
+                boxes.append((n, (x - text_width / 2, y1, x + text_width / 2, y2)))
+                continue
             if display in ("Left", "Right"):
                 rightwards = display == "Left"
             elif not adjacent:

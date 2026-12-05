@@ -18,6 +18,7 @@ REFERENCES = {
     ("b", "B"): False,
     ("b", "E"): False,
     ("b", "BondCircularOrdering"): True,
+    ("b", "CrossingBonds"): True,
     ("n", "BondOrdering"): True,
     ("n", "Attachments"): True,
     ("fragment", "ConnectionOrder"): True,

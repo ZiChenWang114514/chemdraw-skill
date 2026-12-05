@@ -121,7 +121,8 @@ def test_haworth_fischer_and_bicyclic_cages(tmp_path):
     h_root = ET.fromstring(haw["cdxml"])
     displays = [b.get("Display") for b in h_root.findall(".//fragment/b") if b.get("Display")]
     assert "Bold" in displays
-    assert displays.count("WedgeBegin") == 2
+    assert displays.count("WedgeBegin") == 3
+    assert displays.count("WedgedHashBegin") == 2
 
     fisch = fischer_projection(
         centers=[{"left": "H", "right": "OH"}, {"left": "OH", "right": "H"}],
@@ -292,7 +293,7 @@ def test_newman_projection_is_one_connected_substituted_ethane():
     mols = [m for _, m in read_fragments(res["cdxml"])]
     assert len(mols) == 1
     assert len(Chem.GetMolFrags(mols[0])) == 1
-    assert Chem.MolToSmiles(mols[0]) == Chem.CanonSmiles("CCC(C)Br")
+    assert Chem.MolToSmiles(mols[0]) == Chem.CanonSmiles("CC[C@@H](C)Br")
     root = ET.fromstring(res["cdxml"])
     assert root.find('.//page/graphic[@OvalType="Circle Filled"]') is not None
     assert len(root.findall(".//fragment/b")) == 7  # 6 spokes + the front-rear C-C bond
@@ -379,3 +380,155 @@ def test_cdxml_builder_expands_single_attachment_with_its_hydrogens_and_stereo(e
     ], [{"index": 1, "atom1": 1, "atom2": 2, "order": 1}])
     (_, molecule), = read_fragments(doc)
     assert Chem.MolToSmiles(molecule) == Chem.CanonSmiles(expected)
+
+
+@pytest.mark.parametrize(('left', 'right', 'expected'), [('H', 'OH', 'R'), ('OH', 'H', 'S')])
+def test_fischer_preserves_the_configured_glyceraldehyde_enantiomer(left, right, expected):
+    from rdkit import Chem
+    template = fischer_projection(centers=[{'left': left, 'right': right}])
+    molecule, = Chem.MolsFromCDXML(template['cdxml'])
+    assert [cip for _, cip in Chem.FindMolChiralCenters(molecule, includeUnassigned=True)] == [expected]
+
+
+@pytest.mark.parametrize(('anomer', 'reference'), [
+    ('alpha', 'OC[C@H]1O[C@H](O)[C@H](O)[C@@H](O)[C@@H]1O'),   # PDB CCD GLC
+    ('beta', 'OC[C@H]1O[C@@H](O)[C@H](O)[C@@H](O)[C@@H]1O'),   # PDB CCD BGC
+])
+def test_haworth_glucopyranose_encodes_all_five_centers(anomer, reference):
+    from rdkit import Chem
+    mol, = Chem.MolsFromCDXML(haworth_pyranose(anomer=anomer)['cdxml'])
+    assert Chem.MolToSmiles(mol) == Chem.MolToSmiles(Chem.MolFromSmiles(reference))
+
+
+@pytest.mark.parametrize(("neighbors", "expected"), [
+    ([(19, -2)], "Right"), ([(-8, 4)], "Left"),
+    ([(-8, 4), (70, -5)], "Center"), ([(0, 20)], "Center"),
+])
+def test_literal_nickname_uses_incident_bonds_without_reordering(neighbors, expected):
+    from cdxml_toolkit.cdxml_builder import build_molecule_cdxml
+    label = 'CH2C(OH)2"α"'
+    atoms = [{"index": 1, "x": 0, "y": 0, "is_generic": True, "generic_label": label}]
+    bonds = []
+    for idx, (x, y) in enumerate(neighbors, start=2):
+        atoms.append({"index": idx, "x": x, "y": y, "symbol": "C"})
+        bonds.append({"index": idx, "atom1": 1, "atom2": idx})
+    node = ET.fromstring(build_molecule_cdxml(atoms, bonds)).find('.//n[@NodeType="GenericNickname"]')
+    assert node.get("GenericNickname") == "".join(s.text or "" for s in node.findall("t/s")) == label
+    assert node.get("LabelDisplay") == node.find("t").get("LabelAlignment") == expected
+
+
+def test_generic_label_orientation_in_projection_and_multibond_acs():
+    projection = fischer_projection(centers=[{"left": "CH2C(OH)2", "right": "H"}])
+    node = ET.fromstring(projection["cdxml"]).find('.//n[@NodeType="GenericNickname"]')
+    assert node.get("LabelDisplay") == "Right"
+    fig = acs_builder.Fig()
+    fig.mol("C[*:1]C", at=(50, 50), labels={1: "Linker"}, coords=[(15, 50), (50, 50), (65, 50)])
+    node = ET.fromstring(fig.to_cdxml()).find('.//n[@NodeType="GenericNickname"]')
+    assert node.get("LabelDisplay") == "Center"
+
+
+def test_invalid_multiple_attachment_abbreviation_never_drops_the_entire_molecule():
+    from cdxml_toolkit.cdxml_builder import build_molecule_cdxml
+    atoms = [{"index": 1, "x": 0, "y": 0}, {"index": 2, "x": 15, "y": 0,
+              "is_abbreviation": True, "abbrev_label": "OC", "abbrev_smiles": "OC"},
+             {"index": 3, "x": 30, "y": 0}]
+    bonds = [{"atom1": 1, "atom2": 2}, {"atom1": 2, "atom2": 3}]
+    with pytest.raises(ValueError, match="attachment"):
+        build_molecule_cdxml(atoms, bonds)
+
+
+@pytest.mark.parametrize(("ports", "smiles"), [([1, 3], "FCOCl"), ([3, 1], "FOCCl")])
+def test_bridging_abbreviation_honors_numbered_ports_and_bond_order(ports, smiles):
+    from rdkit import Chem
+    from cdxml_toolkit.cdxml_builder import build_molecule_cdxml
+    atoms = [{"index": 1, "x": 0, "y": 0, "symbol": "F"}, {"index": 2, "x": 15, "y": 0,
+              "is_abbreviation": True, "abbrev_label": "CO", "abbrev_smiles": "[*:2]OC[*:1]",
+              "abbrev_attachments": ports}, {"index": 3, "x": 30, "y": 0, "symbol": "Cl"}]
+    bonds = [{"atom1": 2, "atom2": 3}, {"atom1": 1, "atom2": 2}]
+    xml = build_molecule_cdxml(atoms, bonds)
+    node = ET.fromstring(xml).find('.//n[@NodeType="Fragment"]')
+    assert len(node.get("BondOrdering").split()) == 2
+    assert node.find("fragment").get("ConnectionOrder").split() == [
+        n.get("id") for n in node.findall('./fragment/n[@NodeType="ExternalConnectionPoint"]')]
+    mol, = Chem.MolsFromCDXML(xml)
+    assert Chem.MolToSmiles(mol) == Chem.MolToSmiles(Chem.MolFromSmiles(smiles))
+
+
+@pytest.mark.parametrize("end", [(20, 0), (0, -20), (-15, 15)])
+def test_abbreviation_expands_along_its_actual_attachment(end):
+    from cdxml_toolkit.cdxml_builder import build_molecule_cdxml
+    atoms = [{"index": 1, "x": 0, "y": 0, "is_abbreviation": True,
+              "abbrev_label": "OMe", "abbrev_smiles": "OC"},
+             {"index": 2, "x": end[0], "y": end[1]}]
+    xml = build_molecule_cdxml(atoms, [{"atom1": 2, "atom2": 1}])
+    inner = ET.fromstring(xml).find('.//n[@NodeType="Fragment"]/fragment')
+    point = inner.find('n[@NodeType="ExternalConnectionPoint"]')
+    x, y = map(float, point.get("p").split())
+    assert abs(x * end[1] - y * end[0]) < 0.16
+    assert x * end[0] + y * end[1] > 0
+
+
+def test_outer_abbreviation_bond_order_must_match_the_expansion_port():
+    from cdxml_toolkit.cdxml_builder import build_molecule_cdxml
+    atoms = [{"index": 1, "x": 0, "y": 0, "is_abbreviation": True,
+              "abbrev_label": "X", "abbrev_smiles": "*OC"}, {"index": 2, "x": 20, "y": 0}]
+    with pytest.raises(ValueError, match="bond orders"):
+        build_molecule_cdxml(atoms, [{"atom1": 1, "atom2": 2, "order": 2}])
+
+
+@pytest.mark.parametrize(("first", "second", "expected"), [
+    ("ax", "eq", "Cl[C@@H]1CCCC[C@@H]1Cl"),
+    ("ax", "ax", "Cl[C@@H]1CCCC[C@H]1Cl"),
+    ("eq", "eq", "Cl[C@H]1CCCC[C@@H]1Cl"),
+])
+def test_chair_cis_trans_identity_survives_ring_flip(first, second, expected):
+    from rdkit import Chem
+    for flipped in (False, True):
+        swap = {"ax": "eq", "eq": "ax"} if flipped else {"ax": "ax", "eq": "eq"}
+        chair = chair_cyclohexane(flip=flipped, substituents={1: {swap[first]: "Cl"}, 2: {swap[second]: "Cl"}})
+        mol, = Chem.MolsFromCDXML(chair["cdxml"])
+        assert Chem.MolToSmiles(mol) == Chem.MolToSmiles(Chem.MolFromSmiles(expected))
+
+
+def test_chair_attachment_aliases_refer_to_one_site():
+    chair = chair_cyclohexane(substituents={1: {"ax": "Cl", "axial": "Cl"}})
+    assert len([b for b in chair["bonds"] if b.get("attachment")]) == 1
+    with pytest.raises(ValueError, match="axial"):
+        chair_cyclohexane(substituents={1: {"ax": "F", "axial": "Cl"}})
+
+
+@pytest.mark.parametrize(("front", "rear", "expected"), [
+    (("F", "Cl", "Br"), ("H", "Me", "OH"), "C[C@@H](O)[C@](F)(Cl)Br"),
+    (("Cl", "F", "Br"), ("H", "Me", "OH"), "C[C@@H](O)[C@@](F)(Cl)Br"),
+    (("F", "Cl", "Br"), ("Me", "H", "OH"), "C[C@H](O)[C@](F)(Cl)Br"),
+    (("F", "F", "Br"), ("H", "H", "OH"), "OCC(F)(F)Br"),
+])
+@pytest.mark.parametrize("angle", [0, 14, 60, 150, 271])
+def test_newman_retains_each_center_across_rotations(front, rear, expected, angle):
+    from rdkit import Chem
+    xml = newman_projection(front=front, rear=rear, dihedral_offset=angle)["cdxml"]
+    mol, = Chem.MolsFromCDXML(xml)
+    assert Chem.MolToSmiles(mol) == Chem.MolToSmiles(Chem.MolFromSmiles(expected))
+
+
+def test_documented_newman_spec_uses_back_and_dihedral_and_composes_with_other_structures():
+    from rdkit import Chem
+    spec = {"type": "conformer", "kind": "newman", "at": [35, 40], "front": ["F", "Cl", "Br"],
+            "back": ["H", "Me", "OH"], "dihedral_deg": 15}
+    xml = acs_builder.build_from_spec({"objects": [spec, {"type": "haworth", "at": [160, 40]},
+                                                  {"type": "norbornane", "at": [240, 40]},
+                                                  {"type": "molecule", "smiles": "CCO", "at": [305, 40]}]})
+    page = ET.fromstring(xml).find("page")
+    ids = [node.get("id") for node in page.iter() if node.get("id")]
+    assert len(ids) == len(set(ids))
+    assert page.find('graphic[@OvalType="Circle"]') is not None
+    cage = page.findall("fragment")[2]
+    cage_bonds = {b.get("id") for b in cage.findall("b")}
+    crossings = [i for b in cage.findall("b") for i in b.get("CrossingBonds", "").split()]
+    assert crossings and set(crossings) <= cage_bonds
+    actual = [Chem.MolToSmiles(m) for m in Chem.MolsFromCDXML(xml)]
+    assert len(actual) == 4 and actual[0] == "C[C@@H](O)[C@](F)(Cl)Br"
+    template = ET.fromstring(build_conformer_cdxml(spec)).find("page/fragment")
+    rear = [n for n in template.findall("n") if n.get("Element") == "1"][0]
+    x, y = map(float, rear.get("p").split())
+    assert math.degrees(math.atan2(y - 40, x - 35)) == pytest.approx(-75, abs=0.05)

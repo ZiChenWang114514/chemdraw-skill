@@ -61,7 +61,7 @@ import math
 import sys
 from copy import deepcopy
 from typing import Any, Dict, List, Optional, Tuple
-from xml.sax.saxutils import escape as xml_escape
+from xml.sax.saxutils import escape as xml_escape, quoteattr
 
 
 # ---------------------------------------------------------------------------
@@ -74,7 +74,7 @@ from .constants import (
 )
 # Arrows, condition text and the page come from render.renderer, imported
 # where they are used (the renderer imports this module).
-from .cdxml_utils import atom_label_runs
+from .cdxml_utils import atom_label_runs, incident_vectors, literal_label_display
 
 # Element numbers for all 118 IUPAC elements
 ELEMENT_NUMBERS: Dict[str, int] = {
@@ -197,28 +197,37 @@ def _build_abbrev_inner_fragment(
     anchor_x: float,
     anchor_y: float,
     ids: _IDGen,
+    attachment_orders: tuple = (1,),
+    attachment_vector: tuple = (-1, 0),
 ) -> str:
     """Build inner ``<fragment>`` XML for a ``NodeType="Fragment"`` abbreviation.
 
     Generates 2D coords from *label_smiles*, normalises to ACS bond length,
-    positions the attachment atom at (*anchor_x*, *anchor_y*), and writes an
-    ``ExternalConnectionPoint``. Use the supplied terminal wildcard when present;
-    otherwise the first atom is the attachment atom.
-
-    Returns the ``<fragment>...</fragment>`` XML string, or ``""`` on failure.
+    positions the first attachment atom at (*anchor_x*, *anchor_y*), and writes
+    external connection points in port order. A single bond can use the first
+    real atom as an implicit port. Multi-port groups use [*:1], [*:2], etc.
     """
     from rdkit import Chem
 
     mol = Chem.MolFromSmiles(label_smiles)
     if mol is None or not mol.GetNumAtoms():
-        return ""
+        raise ValueError(f"Invalid abbreviation expansion {label_smiles!r}")
     dummies = [atom for atom in mol.GetAtoms() if atom.GetAtomicNum() == 0]
     if dummies:
-        if len(dummies) != 1 or dummies[0].GetDegree() != 1:
-            raise ValueError("An abbreviation needs one external connection point")
-        dummy_idx = dummies[0].GetIdx()
+        if len(dummies) != len(attachment_orders) or any(a.GetDegree() != 1 for a in dummies):
+            raise ValueError("Each attachment bond needs a terminal wildcard in the abbreviation")
+        if len(dummies) > 1:
+            dummies.sort(key=lambda a: a.GetAtomMapNum())
+            if [a.GetAtomMapNum() for a in dummies] != list(range(1, len(dummies) + 1)):
+                raise ValueError("Number abbreviation attachment points [*:1], [*:2], ...")
+        for dummy, order in zip(dummies, attachment_orders):
+            if dummy.GetBonds()[0].GetBondTypeAsDouble() != order:
+                raise ValueError("Outer and inner abbreviation attachment bond orders must agree")
+        dummy_indices = [a.GetIdx() for a in dummies]
         head_idx = dummies[0].GetNeighbors()[0].GetIdx()
     else:
+        if attachment_orders != (1,):
+            raise ValueError("Use one terminal wildcard per attachment, or draw the expanded group")
         # The first atom supplies the attachment by replacing one H or an open valence.
         mol = Chem.RWMol(mol)
         head_idx = 0
@@ -230,20 +239,25 @@ def _build_abbrev_inner_fragment(
         dummy_idx = mol.AddAtom(Chem.Atom(0))
         mol.AddBond(head_idx, dummy_idx, Chem.BondType.SINGLE)
         Chem.SanitizeMol(mol)
+        dummy_indices = [dummy_idx]
 
     atoms, bonds = mol_to_atom_bond_dicts(mol)
-    head, dummy = atoms[head_idx], atoms[dummy_idx]
+    head, dummy = atoms[head_idx], atoms[dummy_indices[0]]
     hx, hy = head["x"], head["y"]
     dx, dy = dummy["x"] - hx, dummy["y"] - hy
     length = math.hypot(dx, dy)
-    # Rotate the expansion without reflecting its stereochemistry. Its first real
-    # atom sits at the outer node and the external point lies one bond to its left.
-    cos_angle, sin_angle = -dx / length, dy / length
+    # Rotate, never reflect: the first port points towards its actual outer neighbour.
+    vx, vy = attachment_vector
+    norm = length * math.hypot(vx, vy)
+    cos_angle, sin_angle = ((dx * vx + dy * vy) / norm, (dx * vy - dy * vx) / norm) if norm else (1, 0)
     for atom in atoms:
         dx, dy = atom["x"] - hx, atom["y"] - hy
         atom["x"] = anchor_x + cos_angle * dx - sin_angle * dy
         atom["y"] = anchor_y + sin_angle * dx + cos_angle * dy
-    xml, _, _ = _build_fragment(atoms, bonds, ids, external_connection=dummy["index"])
+    ports = {atoms[idx]["index"]: i for i, idx in enumerate(dummy_indices, 1)}
+    # Some readers use the order of the external nodes as their implicit port order.
+    atoms.sort(key=lambda a: ports.get(a["index"], 0))
+    xml, _, _ = _build_fragment(atoms, bonds, ids, external_ports=ports)
     return xml
 
 
@@ -257,7 +271,7 @@ def _build_fragment(
     ids: _IDGen,
     atom_id_map: Optional[Dict[int, int]] = None,  # out-param: atom index → xml id
     *,
-    external_connection: Optional[int] = None,
+    external_ports: Optional[Dict[int, int]] = None,
 ) -> Tuple[str, Dict[int, int], int]:
     """
     Build a <fragment> XML string.
@@ -267,7 +281,8 @@ def _build_fragment(
     * **Normal atoms** — standard CDXML atoms (carbon or heteroatom with label).
     * **Abbreviation atoms** (``is_abbreviation=True``) — rendered as
       ``NodeType="Fragment"`` with an inner ``<fragment>`` and a text label.
-      Requires ``abbrev_label``; ``abbrev_smiles`` used for inner fragment.
+      Use ``abbrev_smiles`` for the expansion. For a bridging group, its [*:1],
+      [*:2], … ports attach to outer neighbour atom indices in ``abbrev_attachments`` order.
     * **Generic group atoms** (``is_generic=True``) — rendered as
       ``NodeType="GenericNickname"`` (or other *node_type*) with a text label.
       Requires ``generic_label``.
@@ -293,6 +308,20 @@ def _build_fragment(
         f'Z="{ids.next()}">'
     )
 
+    vectors = incident_vectors(atoms, bonds)
+    # Port order refers to outer bond IDs, so reserve the IDs of these bonds before
+    # writing the group nodes. Unmapped terminal groups need no BondOrdering.
+    incident = {}
+    reserved_ids = {}
+    groups = {a["index"] for a in atoms if a.get("is_abbreviation")}
+    mapped = {a["index"] for a in atoms if a.get("abbrev_attachments") is not None}
+    for i, b in enumerate(bonds):
+        a1, a2 = b["atom1"], b["atom2"]
+        if a1 in mapped or a2 in mapped:
+            reserved_ids[i] = ids.next()
+        for a, other in ((a1, a2), (a2, a1)):
+            if a in groups:
+                incident.setdefault(a, {})[other] = (i, b.get("order", 1))
     # Atoms
     for a in atoms:
         atom_xml_id = ids.next()
@@ -301,27 +330,39 @@ def _build_fragment(
         ax, ay = a["x"], a["y"]
         z = ids.next()
 
-        if a["index"] == external_connection:
+        if external_ports and a["index"] in external_ports:
             lines.append(f'<n id="{atom_xml_id}" NodeType="ExternalConnectionPoint" '
-                         f'p="{ax:.2f} {ay:.2f}" Z="{z}" ExternalConnectionNum="1"/>')
+                         f'p="{ax:.2f} {ay:.2f}" Z="{z}" ExternalConnectionNum="{external_ports[a["index"]]}"/>')
             continue
 
         # ---- Abbreviation group (NodeType="Fragment") ----
         if a.get("is_abbreviation"):
             label = a.get("abbrev_label", "?")
             label_smiles = a.get("abbrev_smiles")
+            attachments = a.get("abbrev_attachments")
+            ordering = ""
+            outer = incident.get(a["index"], {})
+            ordered = list(outer) if attachments is None else attachments
+            if attachments is not None:
+                if (not label_smiles or not attachments or len(attachments) != len(vectors[a["index"]])
+                        or set(attachments) != set(outer)):
+                    raise ValueError("abbrev_attachments must list every neighbour once for a defined expansion")
+                ordering = ' BondOrdering="' + " ".join(str(reserved_ids[outer[k][0]]) for k in ordered) + '"'
+            elif label_smiles and len(vectors[a["index"]]) != 1:
+                raise ValueError(f"Abbreviation {label!r} needs a numbered wildcard for each attachment "
+                                 "and abbrev_attachments, or draw the expanded atoms and bonds")
 
             lines.append(
                 f'<n id="{atom_xml_id}" NodeType="Fragment" '
-                f'p="{ax:.2f} {ay:.2f}" Z="{z}" AS="N">'
+                f'p="{ax:.2f} {ay:.2f}" Z="{z}" AS="N"{ordering}>'
             )
 
             # Inner fragment from SMILES (optional — ChemDraw needs it)
             if label_smiles:
-                inner_xml = _build_abbrev_inner_fragment(
-                    label_smiles, ax, ay, ids)
-                if inner_xml:
-                    lines.append(inner_xml)
+                attachment_orders = tuple(float(outer[k][1]) for k in ordered)
+                first_vector = vectors[a["index"]][list(outer).index(ordered[0])]
+                lines.append(_build_abbrev_inner_fragment(label_smiles, ax, ay, ids,
+                                                          attachment_orders, first_vector))
 
             # Label text
             lx = ax - 3.25
@@ -352,15 +393,17 @@ def _build_fragment(
             label = a.get("generic_label", "R")
             node_type = a.get("node_type", "GenericNickname")
 
+            display = literal_label_display(vectors[a["index"]])
             attrs = [
                 f'id="{atom_xml_id}"',
                 f'NodeType="{node_type}"',
                 f'p="{ax:.2f} {ay:.2f}"',
                 f'Z="{z}"',
                 f'AS="N"',
+                f'LabelDisplay="{display}"',
             ]
             if node_type == "GenericNickname":
-                attrs.append(f'GenericNickname="{xml_escape(label)}"')
+                attrs.append(f'GenericNickname={quoteattr(label)}')
 
             lines.append(f'<n {" ".join(attrs)}>')
 
@@ -375,7 +418,7 @@ def _build_fragment(
             lines.append(
                 f'<t id="{tid}" p="{lx:.2f} {ly:.2f}" '
                 f'BoundingBox="{lbx1:.2f} {lby1:.2f} {lbx2:.2f} {lby2:.2f}" '
-                f'LabelJustification="Left">'
+                f'LabelJustification="{display}" LabelAlignment="{display}">'
             )
             lines.append(
                 f'<s font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}" '
@@ -433,7 +476,7 @@ def _build_fragment(
         if cfg:
             attrs.append(f'Stereo="{cfg}"')
 
-        if external_connection is not None or (is_carbon and not charge and not a.get("isotope")):
+        if external_ports or (is_carbon and not charge and not a.get("isotope")):
             # The expanded fragment derives labels from its atom properties.
             lines.append(f'<n {" ".join(attrs)}/>')
         else:
@@ -453,8 +496,8 @@ def _build_fragment(
             lines.append("</n>")
 
     # Bonds
-    for b in bonds:
-        bond_xml_id = ids.next()
+    for i, b in enumerate(bonds):
+        bond_xml_id = reserved_ids[i] if i in reserved_ids else ids.next()
         z = ids.next()
         a1_xml = atom_id_map.get(b["atom1"], 0)
         a2_xml = atom_id_map.get(b["atom2"], 0)
@@ -493,9 +536,12 @@ def _build_fragment(
         lines.append(f'<b {" ".join(attrs)}/>')
 
     lines.append("</fragment>")
+    if external_ports and len(external_ports) > 1:
+        order = " ".join(str(atom_id_map[i]) for i in external_ports)
+        lines[0] = lines[0][:-1] + f' ConnectionOrder="{order}">'
     fragment_xml = "\n".join(lines)
     source_cx = atoms[0].get('_source_cxsmiles') if atoms else None
-    if source_cx and external_connection is None:
+    if source_cx and not external_ports:
         from .chemistry_semantics import validate_fragment
         validate_fragment(source_cx, fragment_xml)
     return fragment_xml, atom_id_map, frag_id

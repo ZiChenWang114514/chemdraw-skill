@@ -3,7 +3,7 @@
 Provides exact parametric coordinate and CDXML fragment/graphic builders for:
   - chair_cyclohexane (chair1 and ring-flipped chair2 with vertical axial and parallel equatorial vectors)
   - newman_projection (staggered and eclipsed with circle graphic and perimeter-clipped rear spokes)
-  - haworth_pyranose (alpha/beta 6-membered perspective pyranose ring with Bold and WedgeBegin lower bonds)
+  - haworth_pyranose (alpha/beta 6-membered perspective pyranose ring with a bold front edge)
   - fischer_projection (orthogonal Fischer cross backbone)
   - bicyclic_cage (norbornane, bicyclo_222, and adamantane with CrossingBonds)
   - build_conformer_cdxml (dispatcher to full ACS 1996 CDXML document)
@@ -15,8 +15,9 @@ import math
 import re
 from pathlib import Path
 from typing import Any, Mapping, Sequence
-from xml.sax.saxutils import escape as xml_escape
+from xml.sax.saxutils import escape as xml_escape, quoteattr
 
+from ..cdxml_utils import incident_vectors, literal_label_display
 from ..cdxml_builder import _IDGen, _build_abbrev_inner_fragment
 
 
@@ -122,6 +123,7 @@ def _build_fragment_and_cdxml(
         f'<fragment id="{frag_id}" BoundingBox="{min(xs):.2f} {min(ys):.2f} {max(xs):.2f} {max(ys):.2f}" Z="{next_id()}">'
     ]
 
+    vectors = incident_vectors(atoms, bonds)
     for a in atoms:
         idx = int(a["index"])
         aid = atom_id_map[idx]
@@ -137,6 +139,7 @@ def _build_fragment_and_cdxml(
             continue
 
         inner_xml = ""
+        just = str(a.get("justification", "Left"))
         if not a.get("generic"):
             sym = _ATTACHMENT_FIRST.get(sym, sym)
         if sym in _SIMPLE_ELEMENTS and not a.get("generic"):
@@ -150,12 +153,14 @@ def _build_fragment_and_cdxml(
             attrs.append(f'NumHydrogens="{nh}"')
         elif sym in _ABBREVIATION_SMILES and not a.get("generic"):
             attrs.append('NodeType="Fragment"')
-            inner_xml = _build_abbrev_inner_fragment(_ABBREVIATION_SMILES[sym], ax, ay, ids)
+            inner_xml = _build_abbrev_inner_fragment(_ABBREVIATION_SMILES[sym], ax, ay, ids,
+                                                     attachment_vector=vectors[idx][0])
         else:
             attrs.append('NodeType="GenericNickname"')
-            attrs.append(f'GenericNickname="{xml_escape(sym)}"')
+            attrs.append(f'GenericNickname={quoteattr(sym)}')
+            just = literal_label_display(vectors[idx])
+            attrs.append(f'LabelDisplay="{just}"')
 
-        just = str(a.get("justification", "Left"))
         tid = next_id()
         lx = ax - 3.25
         ly = ay + 3.50
@@ -186,6 +191,8 @@ def _build_fragment_and_cdxml(
         display = b.get("display")
         if display:
             attrs.append(f'Display="{display}"')
+        if b.get("bold_width") is not None:
+            attrs.append(f'BoldWidth="{b["bold_width"]:g}"')
 
         crossing = b.get("crossing_bonds") or []
         if crossing:
@@ -225,6 +232,48 @@ def _build_fragment_and_cdxml(
         + "\n</page></CDXML>\n"
     )
     return fragment_xml, cdxml, atom_id_map, bond_id_map
+
+
+def _wedge_chair_substituents(atoms, bonds, ring, flip):
+    """Encode the ring face while retaining the non-convex chair projection."""
+    from rdkit import Chem
+
+    groups = {}
+    for bond in bonds:
+        if "attachment" in bond:
+            groups.setdefault(bond["atom1"], []).append(bond)
+    for position, substituents in groups.items():
+        k = position - 1
+        # In the order (previous ring atom, next ring atom, substituent, fourth
+        # ligand/H) the face above the chair is clockwise. A flip swaps the
+        # axial/equatorial roles without changing the face of a substituent.
+        axial_up = (position % 2 == 0) != flip
+        first_up = (substituents[0]["attachment"] == "ax") == axial_up
+        neighbours = [ring[(k - 1) % 6], ring[(k + 1) % 6]]
+        for bond in substituents:
+            atom = atoms[bond["atom2"] - 1]
+            neighbours.append((atom["x"], atom["y"]))
+
+        # WedgeBond uses local ligand order and the actual final XY geometry.
+        # The placeholder neighbours are only used for this parity calculation.
+        local = Chem.RWMol()
+        center = Chem.Atom(6)
+        center.SetChiralTag(Chem.ChiralType.CHI_TETRAHEDRAL_CW if first_up
+                           else Chem.ChiralType.CHI_TETRAHEDRAL_CCW)
+        local.AddAtom(center)
+        conf = Chem.Conformer(len(neighbours) + 1)
+        conf.Set3D(False)
+        conf.SetAtomPosition(0, (ring[k][0], -ring[k][1], 0))
+        for x, y in neighbours:
+            idx = local.AddAtom(Chem.Atom(0))
+            local.AddBond(0, idx, Chem.BondType.SINGLE)
+            conf.SetAtomPosition(idx, (x, -y, 0))
+        local.UpdatePropertyCache(strict=False)
+        stereo_bond = local.GetBondBetweenAtoms(0, 3)
+        local.AddConformer(conf)
+        Chem.WedgeBond(stereo_bond, 0, local.GetConformer())
+        wedge = stereo_bond.GetBondDir() == Chem.BondDir.BEGINWEDGE
+        substituents[0]["display"] = "WedgeBegin" if wedge else "WedgedHashBegin"
 
 
 def chair_cyclohexane(
@@ -313,13 +362,14 @@ def chair_cyclohexane(
             if not (1 <= pos <= 6) or not isinstance(sub_map, Mapping):
                 continue
             rx, ry = ring_coords[pos - 1]
-            for key, vec in (("ax", axial_vectors[pos]), ("axial", axial_vectors[pos]),
-                             ("eq", equatorial_vectors[pos]), ("equatorial", equatorial_vectors[pos])):
-                if key not in sub_map or not sub_map[key]:
+            for key, alias, vec in (("ax", "axial", axial_vectors[pos]), ("eq", "equatorial", equatorial_vectors[pos])):
+                labels = {str(sub_map[k]).strip() for k in (key, alias) if sub_map.get(k)}
+                labels.discard("")
+                if not labels:
                     continue
-                label = str(sub_map[key]).strip()
-                if not label:
-                    continue
+                if len(labels) != 1:
+                    raise ValueError(f"Ring position {pos} has conflicting {alias} substituents")
+                label, = labels
                 new_idx = len(atoms) + 1
                 sx, sy = rx + vec[0], ry + vec[1]
                 atoms.append({
@@ -328,7 +378,7 @@ def chair_cyclohexane(
                     "x": sx,
                     "y": sy,
                     "show_label": True,
-                    "attachment": "ax" if key.startswith("ax") else "eq",
+                    "attachment": key,
                     "ring_position": pos,
                 })
                 bonds.append({
@@ -336,8 +386,10 @@ def chair_cyclohexane(
                     "atom1": pos,
                     "atom2": new_idx,
                     "order": 1,
-                    "attachment": "ax" if key.startswith("ax") else "eq",
+                    "attachment": key,
                 })
+
+        _wedge_chair_substituents(atoms, bonds, ring_coords, flip)
 
     fragment_xml, cdxml, _, _ = _build_fragment_and_cdxml(atoms, bonds, bond_length=L)
     return {
@@ -370,9 +422,9 @@ def newman_projection(
 ) -> dict[str, Any]:
     """Generate a Newman projection (staggered or eclipsed) with circle graphic and perimeter-clipped rear spokes.
 
-    The molecule is a connected substituted ethane: the front carbon and one rear carbon share
-    the projection centre and are bonded; rear bonds belong to the rear carbon and sit beneath
-    the filled circle, so they appear to start at its rim. ``conformation="eclipsed"`` uses a
+    The front and rear carbons are bonded. For a stereogenic projection the rear carbon
+    is offset slightly inside the opaque disk to preserve tetrahedral parity on 2D exchange.
+    Rear spokes sit beneath the disk and appear to start at its rim. ``conformation="eclipsed"`` uses a
     14 degree dihedral offset (reported as ``dihedral_offset``) rather than 0, so eclipsed rear
     bonds stay visible beside the front bonds; pass ``dihedral_offset=0`` for exact eclipsing.
     """
@@ -464,6 +516,24 @@ def newman_projection(
             "z": 5 + len(bonds),
         })
 
+    # A zero-length axis cannot carry tetrahedral parity in a 2D structure file.
+    # Offset the hidden rear atom towards its first spoke, keeping the projected
+    # substituents and disk at their specified angles. Rotation about the axis
+    # must preserve both configurations and swapping two ligands must invert one.
+    front_chiral = len(set(front)) == 3
+    rear_chiral = len(set(rear)) == 3
+    if front_chiral or rear_chiral:
+        angle = math.radians(rear_angles[0])
+        atoms[rear_idx - 1]["x"] += L * math.cos(angle) / 24
+        atoms[rear_idx - 1]["y"] += L * math.sin(angle) / 24
+        if front_chiral:
+            bonds[3]["display"] = "WedgedHashBegin"  # Hidden axis points away.
+        if rear_chiral:
+            bonds[4]["display"] = "WedgeBegin"
+            # ChemDraw's wedge tip is 1.5 × BoldWidth. Match the ordinary
+            # 0.6 pt spoke so the visible Newman projection uses a plain line.
+            bonds[4]["bold_width"] = 0.4
+
     circle_graphic = (
         f'<graphic id="950" GraphicType="Oval" OvalType="Circle Filled" color="2" Z="100" '
         f'BoundingBox="{cx - R:.2f} {cy - R:.2f} {cx + R:.2f} {cy + R:.2f}" '
@@ -554,13 +624,12 @@ def haworth_pyranose(
                 "ring_position": pos,
             })
 
-    # Perspective ring bonds:
-    # C2-C3 bottom horizontal with Display="Bold"
-    # Slanted lower bonds C1-C2 and C4-C3 with Display="WedgeBegin"
+    # The bold front edge conveys perspective. A wedge on a ring edge also
+    # assigns a stereocenter, including when that center has no up/down substituent.
     bonds: list[dict[str, Any]] = [
-        {"index": 1, "atom1": 1, "atom2": 2, "order": 1, "display": "WedgeBegin", "is_ring_bond": True},
+        {"index": 1, "atom1": 1, "atom2": 2, "order": 1, "is_ring_bond": True},
         {"index": 2, "atom1": 2, "atom2": 3, "order": 1, "display": "Bold", "is_ring_bond": True},
-        {"index": 3, "atom1": 4, "atom2": 3, "order": 1, "display": "WedgeBegin", "is_ring_bond": True},
+        {"index": 3, "atom1": 4, "atom2": 3, "order": 1, "is_ring_bond": True},
         {"index": 4, "atom1": 4, "atom2": 5, "order": 1, "is_ring_bond": True},
         {"index": 5, "atom1": 5, "atom2": 6, "order": 1, "is_ring_bond": True},
         {"index": 6, "atom1": 6, "atom2": 1, "order": 1, "is_ring_bond": True},
@@ -616,6 +685,7 @@ def haworth_pyranose(
                 "atom2": new_idx,
                 "order": 1,
                 "direction": direction,
+                "display": "WedgeBegin" if direction == "up" else "WedgedHashBegin",
             })
 
     fragment_xml, cdxml, _, _ = _build_fragment_and_cdxml(atoms, bonds, bond_length=L)
@@ -643,7 +713,7 @@ def fischer_projection(
     cy: float = 120.0,
     bond_length: float = 18.0,
 ) -> dict[str, Any]:
-    """Generate an orthogonal Fischer projection cross backbone."""
+    """Draw an orthogonal Fischer cross with the horizontal bonds toward the viewer."""
     if not centers:
         centers = ({"left": "H", "right": "OH"},)
     L = float(bond_length)
@@ -697,6 +767,7 @@ def fischer_projection(
             "atom2": left_idx,
             "order": 1,
             "orientation": "horizontal",
+            "display": "WedgeBegin",
         })
 
         right_idx = len(atoms) + 1
@@ -716,6 +787,7 @@ def fischer_projection(
             "atom2": right_idx,
             "order": 1,
             "orientation": "horizontal",
+            "display": "WedgeBegin",
         })
 
     bot_idx = len(atoms) + 1
@@ -921,14 +993,11 @@ def bicyclic_cage(
     }
 
 
-def build_conformer_cdxml(
-    spec: Mapping[str, Any],
-    output_path: str | Path | None = None,
-) -> str:
-    """Dispatch on ``spec['template']`` and return a complete ACS 1996 CDXML document."""
+def conformer_from_spec(spec: Mapping[str, Any]) -> dict[str, Any]:
+    """Generate one projection for either a standalone document or a composed figure."""
     if not isinstance(spec, Mapping):
         raise ValueError("spec must be a mapping with a 'template' key.")
-    tmpl = str(spec.get("template") or spec.get("scaffold") or "").strip().lower()
+    tmpl = str(spec.get("template") or spec.get("kind") or spec.get("scaffold") or "").strip().lower()
     at = spec.get("at") or spec.get("center")
     cx = float(at[0] if isinstance(at, (list, tuple)) and len(at) >= 2 else spec.get("cx", 180.0))
     cy = float(at[1] if isinstance(at, (list, tuple)) and len(at) >= 2 else spec.get("cy", 160.0))
@@ -942,11 +1011,12 @@ def build_conformer_cdxml(
             bond_length=float(spec.get("bond_length", 14.4)),
         )
     elif tmpl in ("newman", "newman_projection"):
+        angle = spec.get("dihedral_offset", spec.get("dihedral_deg"))
         res = newman_projection(
             conformation=str(spec.get("conformation", "staggered")),
-            dihedral_offset=(float(spec["dihedral_offset"]) if spec.get("dihedral_offset") is not None else None),
+            dihedral_offset=float(angle) if angle is not None else None,
             front=tuple(spec.get("front", ("Me", "H", "H"))),
-            rear=tuple(spec.get("rear", ("Br", "H", "Me"))),
+            rear=tuple(spec.get("rear", spec.get("back", ("Br", "H", "Me")))),
             cx=cx,
             cy=cy,
             bond_length=float(spec.get("bond_length", 24.0)),
@@ -980,7 +1050,15 @@ def build_conformer_cdxml(
     else:
         raise ValueError(f"Unknown conformer template: {tmpl!r}")
 
-    cdxml = str(res["cdxml"])
+    return res
+
+
+def build_conformer_cdxml(
+    spec: Mapping[str, Any],
+    output_path: str | Path | None = None,
+) -> str:
+    """Dispatch on the template name and return a complete ACS 1996 CDXML document."""
+    cdxml = conformer_from_spec(spec)["cdxml"]
     if output_path is not None:
         Path(output_path).write_text(cdxml, encoding="utf-8")
     return cdxml
