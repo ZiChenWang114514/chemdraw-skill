@@ -345,16 +345,16 @@
 
 ## `mcp_runtime.figure_draw`
 
-- **function**, line 299: `balance_verdict(steps: list[dict]) -> bool | None` - True when every step balances, False when one does not, None when one could not be checked.
-- **function**, line 722: `bold_arrows(cdxml: Any, slug: str) -> Any` - Arrows at 1.5 times the document's line width (the preset's unless a house style measured it).
-- **function**, line 734: `bold_compound_numbers(cdxml: Any, grounded: list[dict], house: HouseStyle | None) -> tuple[Any, list[str]]` - Compound numbers in bold, as the journal style sheets set them.
-- **function**, line 679: `brief_house(brief: dict) -> HouseStyle | None` - The brief's house style, or None when ``style`` is a measurement preset or absent.
-- **function**, line 687: `brief_style(brief: dict) -> tuple[str, float]` - The brief's preset slug (a house style's base preset) and the factor from ACS geometry to it.
-- **function**, line 891: `draw_figure(brief: dict | str, output_path: str | None = None, render: bool = False) -> dict` - Draw a reaction scheme from a brief and check it, in one call.
-- **function**, line 87: `drawn_species_errors(entry: dict, ident: str) -> list[str]` - What a species drawn as a structure is checked for besides its id and source.
-- **function**, line 137: `offline_structure(name: str) -> str | None` - The SMILES a chemical name resolves to offline with normal confidence, else None.
-- **function**, line 712: `style_report(slug: str, house: HouseStyle | None = None, applied: list[str] | None = None, skipped: list[str] | None = None) -> dict` - No public docstring in the audited version.
-- **function**, line 703: `styled(cdxml: Any, slug: str) -> Any` - Apply a preset to a document laid out at ACS geometry; ACS documents are unchanged.
+- **function**, line 306: `balance_verdict(steps: list[dict]) -> bool | None` - True when every step balances, False when one does not, None when one could not be checked.
+- **function**, line 730: `bold_arrows(cdxml: Any, slug: str) -> Any` - Arrows at 1.5 times the document's line width (the preset's unless a house style measured it).
+- **function**, line 742: `bold_compound_numbers(cdxml: Any, grounded: list[dict], house: HouseStyle | None) -> tuple[Any, list[str]]` - Compound numbers in bold, as the journal style sheets set them.
+- **function**, line 687: `brief_house(brief: dict) -> HouseStyle | None` - The brief's house style, or None when ``style`` is a measurement preset or absent.
+- **function**, line 695: `brief_style(brief: dict) -> tuple[str, float]` - The brief's preset slug (a house style's base preset) and the factor from ACS geometry to it.
+- **function**, line 902: `draw_figure(brief: dict | str, output_path: str | None = None, render: bool = False) -> dict` - Draw a reaction scheme from a brief and check it, in one call.
+- **function**, line 89: `drawn_species_errors(entry: dict, ident: str) -> list[str]` - What a species drawn as a structure is checked for besides its id and source.
+- **function**, line 144: `offline_structure(name: str) -> str | None` - The SMILES a chemical name resolves to offline with normal confidence, else None.
+- **function**, line 720: `style_report(slug: str, house: HouseStyle | None = None, applied: list[str] | None = None, skipped: list[str] | None = None) -> dict` - No public docstring in the audited version.
+- **function**, line 711: `styled(cdxml: Any, slug: str) -> Any` - Apply a preset to a document laid out at ACS geometry; ACS documents are unchanged.
 
 ## `mcp_runtime.figure_editing`
 
