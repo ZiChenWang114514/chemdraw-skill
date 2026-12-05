@@ -13,6 +13,9 @@ final=Path(sys.argv[1]).resolve()
 if final.exists(): raise FileExistsError(final)
 final.parent.mkdir(parents=True,exist_ok=True)
 cases=json.loads((b/'cases.json').read_text())
+reader_check=json.loads((b/'stereochemistry-check.json').read_text())['compounds']
+opposing={key for key,record in reader_check.items()
+          if any({d['rdkit_CIP'],d['native_CIP']} == {'R','S'} for d in record['differences'])}
 reference_attrs=('B','E','CrossingBonds','SupersededBy','AttachedObjects','BasisObjects','BondOrdering','object','BondCircularOrdering')
 with tempfile.TemporaryDirectory(prefix='.rebuild-',dir=final.parent) as temporary:
  out=Path(temporary)/'validated'
@@ -62,8 +65,11 @@ with tempfile.TemporaryDirectory(prefix='.rebuild-',dir=final.parent) as tempora
   target=out/f'synthesis-{name}.cdxml';E.ElementTree(root).write(str(target),encoding='UTF-8',xml_declaration=True)
   observed=document_inventory(target)
   if observed != expected: raise ValueError(name + ': assembly changed inventory')
-  records[name]={'file':target.name,'components':entries,'molecular_species':sum(expected.values()),'component_inventory_preserved':True,'full_stereo_acceptance':False,'pixel_identical':False}
+  records[name]={'file':target.name,'components':entries,'molecular_species':sum(expected.values()),'component_inventory_preserved':True,'full_stereo_acceptance':False,
+                 'compounds_with_recorded_opposite_assignments':[key for key in files if key in opposing],
+                 'pixel_identical':False}
  (out/'assembly.json').write_text(json.dumps(records,indent=2),encoding='utf-8')
- print(json.dumps({k:{'file':v['file'],'species':v['molecular_species']} for k,v in records.items()}))
+ print(json.dumps({k:{'file':v['file'],'species':v['molecular_species'],'full_stereo_acceptance':v['full_stereo_acceptance'],
+                      'compounds_with_recorded_opposite_assignments':v['compounds_with_recorded_opposite_assignments']} for k,v in records.items()}))
  if final.exists(): raise FileExistsError(final)
  os.rename(out,final)
