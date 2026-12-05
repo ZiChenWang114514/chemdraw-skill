@@ -33,7 +33,7 @@ from dataclasses import dataclass, field, asdict
 from typing import Any, Dict, List, Optional, Tuple
 from xml.etree import ElementTree as ET
 
-from ..chemistry_semantics import STEREO_CX_FIELDS, has_generic_atoms, stereo_smiles
+from ..chemistry_semantics import STEREO_CX_FIELDS, has_generic_atoms, stereo_smiles, unresolved_node_label
 from ..constants import MW_MATCH_TOLERANCE, MASS_TOLERANCE
 
 # ---------------------------------------------------------------------------
@@ -782,8 +782,7 @@ def _extract_from_cdxml(cdxml_path: str,
             smi = _frag_to_smiles_plain(el)
 
         # If still has unresolved abbreviations, try ChemScript
-        has_unexpanded_query = any(n.get("NodeType") == "GenericNickname" and n.find("fragment") is None
-                                   for n in el.iter("n"))
+        has_unexpanded_query = any(unresolved_node_label(n) is not None for n in el.iter("n"))
         if has_unexpanded_query:
             warnings.append(f"Fragment {eid} contains a generic group; its exact composition is unknown.")
         if smi is not None and '*' in smi and not has_unexpanded_query:

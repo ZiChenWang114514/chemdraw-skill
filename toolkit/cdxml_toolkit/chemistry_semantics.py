@@ -88,16 +88,33 @@ def require_supported(
         raise ValueError('unsupported_stereochemistry: atropisomer needs a native template')
 
 
+def unresolved_node_label(node):
+    """Return the authored query label, including ChemDraw's Unspecified save-back form."""
+    kind = node.get('NodeType')
+    if kind not in ('GenericNickname', 'Unspecified'):
+        return None
+    if kind == 'GenericNickname' and node.find('fragment') is not None:
+        return None
+    caption = node.find('t')
+    text = ''.join(caption.itertext()).strip() if caption is not None else ''
+    return node.get('GenericNickname') or text or ('*' if kind == 'GenericNickname' else None)
+
+
 def read_fragment_element(fragment, *, sanitize=True, remove_hs=True):
     """Molecules RDKit reads from one ``<fragment>`` element (a list; may be empty)."""
     labels = {}
-    if any(n.get('NodeType') == 'GenericNickname' and n.find('fragment') is None
-           for n in fragment.iter('n')):
+    if any(unresolved_node_label(n) is not None for n in fragment.iter('n')):
         fragment = deepcopy(fragment)
         for node in fragment.iter('n'):
-            if node.get('NodeType') != 'GenericNickname' or node.find('fragment') is not None:
+            name = unresolved_node_label(node)
+            if name is None:
                 continue
-            name = node.get('GenericNickname') or ''.join(node.itertext()).strip()
+            if node.get('NodeType') == 'Unspecified':
+                # Native save-back can insert a guessed subgraph under a label it could not resolve.
+                for attempt in node.findall('fragment'):
+                    node.remove(attempt)
+                node.set('NodeType', 'GenericNickname')
+                node.set('GenericNickname', name)
             # Native query tokens have specific query semantics (including numbered R groups).
             # A custom nickname otherwise falls back to carbon. Use a wildcard on the
             # reader copy and restore its label on the parsed atom, even inside a fragment.
@@ -176,10 +193,10 @@ def identity_sensitive_drawing(source):
         text = Path(source).read_text(encoding='utf-8-sig')
     else:
         return None
-    if 'EnhancedStereoType' not in text and 'GenericNickname' not in text:
+    if not any(marker in text for marker in ('EnhancedStereoType', 'GenericNickname', 'Unspecified')):
         return None
     root = ET.fromstring(text)
-    if not any((n.get('NodeType') == 'GenericNickname' and n.find('fragment') is None) or
+    if not any(unresolved_node_label(n) is not None or
                n.get('EnhancedStereoType', '').lower() in ('or', 'and') for n in root.iter('n')):
         return None
     if root.find('.//step') is not None or root.find('.//arrow') is not None:

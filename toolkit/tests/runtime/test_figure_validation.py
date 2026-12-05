@@ -221,3 +221,12 @@ def test_drawn_amino_acid_exports_match_pubchem(tmp_path, smiles, descriptor, in
     assert record['smiles_roundtrip'] == 'preserved'
     center, = record['tetrahedral_centers']
     assert (center['cip'], center['scope']) == (descriptor, 'absolute')
+
+
+@pytest.mark.parametrize('central_tag,expected', [('@@', 's'), ('@', 'r')])
+def test_pseudoasymmetric_ring_reports_lowercase_cip(tmp_path, central_tag, expected):
+    file = tmp_path / 'trimethylcyclohexane.cdxml'
+    draw_molecule({'smiles': f'C[C{central_tag}H]1[C@H](C)CCC[C@@H]1C'}, str(file))
+    mol, = fv.inspect_document(file)['molecules']
+    assert sorted(site['cip'] for site in mol['tetrahedral_centers']) == ['R', 'S', expected]
+    assert mol['smiles_roundtrip'] == 'preserved'

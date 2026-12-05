@@ -164,3 +164,36 @@ def test_wedge_end_and_begin_have_the_same_cip_when_endpoints_are_exchanged(tmp_
         rdCIPLabeler.AssignCIPLabels(mol)
     assert sorted(a.GetProp("_CIPCode") for a in actual.GetAtoms() if a.HasProp("_CIPCode")) == [
         a.GetProp("_CIPCode") for a in expected.GetAtoms() if a.HasProp("_CIPCode")]
+
+
+def test_native_unspecified_label_with_failed_expansion_stays_a_named_query(tmp_path, monkeypatch):
+    from cdxml_toolkit.chemdraw.chemscript_bridge import ChemScriptBridge
+    from cdxml_toolkit.perception.reaction_parser import _extract_from_cdxml
+
+    # ChemDraw may change GenericNickname to Unspecified and insert its failed interpretation.
+    # The visible caption belongs to the outer node, not to any atoms in the nested fragment.
+    xml = """<CDXML><page id="1"><fragment id="2">
+      <n id="3" p="0 0" NodeType="Unspecified" Warning="An atom in this label has an invalid valence.">
+        <fragment id="6"><n id="7" p="0 0" Element="8"><t><s>OH</s></t></n></fragment>
+        <t><s>CH2</s><s>C(OH)2</s></t>
+      </n><n id="4" p="15 0"/><b id="5" B="3" E="4"/>
+    </fragment></page></CDXML>"""
+    path = tmp_path / "native.cdxml"
+    path.write_text(xml)
+    export = export_structures(str(path))
+    row = export["structures"][0]
+    assert all(row[k] is None for k in ("formula", "mw", "exact_mass", "inchi", "inchikey"))
+    assert any("generic" in warning for warning in export["warnings"])
+    smi = row["smiles"]
+    assert "*" in smi and "CH2C(OH)2" in smi and "OHCH2" not in smi
+    assert _object_structures(xml)["structures"] == [{"smiles": smi, "formula": None}]
+    fragment = ET.fromstring(xml).find(".//fragment")
+    assert frag_to_smiles_resolved(fragment) == smi
+    bridge = object.__new__(ChemScriptBridge)
+    monkeypatch.setattr(bridge, "_call", lambda *args, **kwargs: pytest.fail("native identity guess"))
+    assert bridge.get_info(str(path))["smiles"] == bridge.write_data(str(path), "smiles") == smi
+    reaction = tmp_path / "scheme.cdxml"
+    reaction.write_text(xml.replace("</page>", '<arrow id="9" Tail3D="30 0 0" Head3D="60 0 0"/></page>'))
+    species, warnings, _ = _extract_from_cdxml(str(reaction), use_network=False)
+    assert species[0].smiles == smi
+    assert any("generic" in warning for warning in warnings)
