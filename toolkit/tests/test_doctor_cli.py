@@ -4,6 +4,8 @@ import json
 import os
 from unittest import mock
 
+import pytest
+
 from cdxml_toolkit import doctor
 
 
@@ -182,3 +184,46 @@ def test_doctor_runs_the_test_suite_only_when_asked():
         tests.assert_not_called()
         assert doctor.main(["--tests"]) == 3
         tests.assert_called_once()
+
+def test_windows_bridge_and_doctor_use_an_existing_non_conda_helper(tmp_path, monkeypatch):
+    from cdxml_toolkit.chemdraw import chemscript_bridge as bridge
+    from cdxml_toolkit.mcp_runtime import chemscript_sdk, runtime_diagnostics
+
+    config = tmp_path / "chem-config.json"
+    default = tmp_path / "default.json"
+    saved_python = tmp_path / "old-python.exe"
+    saved_python.touch()
+    helper = tmp_path / "Python with spaces" / "python.exe"
+    helper.parent.mkdir()
+    helper.touch()
+    dll_dir = tmp_path / "dlls"
+    dll_dir.mkdir()
+    (dll_dir / "ChemScript.dll").touch()
+    (dll_dir / "CambridgeSoft.ChemScript.dll").touch()
+    saved = {"python32": str(saved_python), "dll_dir": str(dll_dir), "bitness": 32}
+    config.write_text(json.dumps(saved), encoding="utf-8")
+    monkeypatch.setattr(bridge, "CONFIG_PATH", default)
+    monkeypatch.setattr(bridge.sys, "platform", "win32")
+    monkeypatch.setattr(bridge.mac_automation, "is_macos", lambda: False)
+    monkeypatch.setattr(bridge, "_find_chemdraw_root", lambda: None)
+    monkeypatch.delenv("CHEMSCRIPT_DLL_DIR", raising=False)
+    monkeypatch.setenv("CHEMSCRIPT_CONFIG_PATH", str(config))
+    monkeypatch.setenv("CHEMSCRIPT_PYTHON", str(helper))
+
+    assert bridge.ChemScriptBridge()._python32 == chemscript_sdk._runtime_python() == str(helper)
+    assert bridge._find_python_for_chemscript(32) == str(helper)
+    assert runtime_diagnostics._has_windows_chemscript_dlls()
+    assert json.loads(config.read_text(encoding="utf-8")) == saved
+    assert not default.exists()
+    monkeypatch.delenv("CHEMSCRIPT_PYTHON")
+    assert bridge.ChemScriptBridge()._python32 == str(saved_python)
+    saved.pop("python32")
+    config.write_text(json.dumps(saved), encoding="utf-8")
+    monkeypatch.setenv("CHEMSCRIPT_PYTHON", str(helper))
+    monkeypatch.setattr(bridge.ChemScriptBridge, "_call", lambda self, command: {"ok": command == "ping"})
+    assert doctor._check_chemscript() == (True, "OK")
+    assert "python32" not in json.loads(config.read_text(encoding="utf-8"))
+
+    helper.unlink()
+    with pytest.raises(RuntimeError, match="CHEMSCRIPT_PYTHON"):
+        bridge.ChemScriptBridge()

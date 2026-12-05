@@ -264,14 +264,18 @@ class NativeRenderSession:
     def _render_macos(self, source_path: Path, destination_path: Path, dpi: int) -> str:
         deadline = time.monotonic() + self.timeout_seconds
         try:
-            self._mac_session.export(source_path, destination_path)
-            if not _wait_until_readable(destination_path, deadline):
-                raise NativeRenderError(
-                    "native_saveas_silent_failure",
-                    "ChemDraw returned from save without creating a valid output",
-                )
-            if destination_path.suffix.lower() == ".png":
-                mac_automation.flatten_png(destination_path, dpi=dpi)
+            png = destination_path.suffix.lower() == ".png"
+            if png and dpi > mac_automation.NATIVE_PNG_DPI:
+                mac_automation.export_high_dpi_png(self._mac_session, source_path, destination_path, dpi)
+            else:
+                self._mac_session.export(source_path, destination_path)
+                if not _wait_until_readable(destination_path, deadline):
+                    raise NativeRenderError(
+                        "native_saveas_silent_failure",
+                        "ChemDraw returned from save without creating a valid output",
+                    )
+                if png:
+                    mac_automation.flatten_png(destination_path, dpi=dpi)
             native_io.validate_native_output(destination_path)
             return str(destination_path)
         except NativeRenderError:

@@ -1092,13 +1092,41 @@ def convert_file(source: str | Path, destination: str | Path, *, timeout_seconds
         return session.export(source, destination)[0]
 
 
-def flatten_png(path: str | Path, dpi: int = NATIVE_PNG_DPI) -> None:
-    """Composite a transparent native PNG onto white and apply the requested DPI.
+def export_high_dpi_png(session: MacChemDrawSession, source: str | Path,
+                        destination: str | Path, dpi: int) -> None:
+    """Rasterize ChemDraw's SVG at the requested DPI, preserving native PNG dimensions in print."""
+    from PIL import Image
 
-    ChemDraw for Windows renders with ``TransparentPNGs = False``; ChemDraw for
-    macOS always exports transparent PNGs at 300 dpi.  This keeps both outputs
-    identical in appearance and resolution.
-    """
+    target = Path(destination)
+    with tempfile.TemporaryDirectory(prefix=".cdx-raster-", dir=target.parent) as directory:
+        workspace = Path(directory)
+        reference = workspace / "size.png"
+        vector = workspace / "drawing.svg"
+        raster = workspace / "result.png"
+        session.export(source, reference, vector)
+        with Image.open(reference) as image:
+            width, height = (max(1, round(n * dpi / NATIVE_PNG_DPI)) for n in image.size)
+        try:
+            subprocess.run(
+                ["/usr/bin/sips", "-s", "format", "png", "-z", str(height), str(width),
+                 str(vector), "--out", str(raster)],
+                check=True, capture_output=True, timeout=session.timeout_seconds,
+            )
+            with Image.open(raster) as image:
+                if image.size != (width, height):
+                    raise ValueError("unexpected raster dimensions")
+            flatten_png(raster, dpi=dpi, source_dpi=dpi)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            raise MacAutomationError(
+                "native_rasterization_failed",
+                "macOS could not rasterize the ChemDraw SVG at the requested size. "
+                "Export SVG to retain vector detail or request a smaller PNG.",
+            ) from exc
+        raster.replace(target)
+
+
+def flatten_png(path: str | Path, dpi: int = NATIVE_PNG_DPI, *, source_dpi: int = NATIVE_PNG_DPI) -> None:
+    """Composite a PNG onto white and set its print resolution."""
     from PIL import Image
 
     target = Path(path)
@@ -1107,8 +1135,8 @@ def flatten_png(path: str | Path, dpi: int = NATIVE_PNG_DPI) -> None:
         rgba = image.convert("RGBA")
     flattened = Image.new("RGB", rgba.size, "white")
     flattened.paste(rgba, mask=rgba.getchannel("A"))
-    if dpi != NATIVE_PNG_DPI and dpi > 0:
-        scale = dpi / NATIVE_PNG_DPI
+    if dpi != source_dpi and dpi > 0:
+        scale = dpi / source_dpi
         size = (max(1, round(flattened.width * scale)), max(1, round(flattened.height * scale)))
         flattened = flattened.resize(size, Image.LANCZOS)
     flattened.save(target, dpi=(dpi, dpi))

@@ -74,8 +74,8 @@ def _mol(record):
             mols = read_molecules(path)
             index = int(record.get('fragment_index', 0))
             mol = mols[index]
-        elif path.suffix.lower() in ('.mol', '.sdf'):
-            if path.suffix.lower() == '.sdf':
+        elif path.suffix.lower() in ('.mol', '.sd', '.sdf'):
+            if path.suffix.lower() in ('.sd', '.sdf'):
                 supplier = Chem.SDMolSupplier(str(path), removeHs=False)
                 mol = supplier[int(record.get('fragment_index', 0))]
             else:

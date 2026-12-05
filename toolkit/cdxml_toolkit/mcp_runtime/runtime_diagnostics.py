@@ -318,14 +318,9 @@ def _has_windows_chemscript_dlls() -> bool:
         env_dir = os.environ.get("CHEMSCRIPT_DLL_DIR")
         if env_dir:
             candidates.append(env_dir)
-        cfg_path = Path.home() / ".chemscript_config.json"
-        if cfg_path.is_file():
-            try:
-                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
-                if cfg.get("dll_dir"):
-                    candidates.append(cfg["dll_dir"])
-            except (OSError, ValueError):
-                pass
+        configured_dir = chemscript_bridge._load_config().get("dll_dir")
+        if configured_dir:
+            candidates.append(configured_dir)
         root = chemscript_bridge._find_chemdraw_root()
         if root:
             candidates.append(root)

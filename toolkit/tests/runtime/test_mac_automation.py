@@ -346,6 +346,39 @@ class MacNativeRendererTests(unittest.TestCase):
             self.assertEqual(image.mode, "RGB")
             self.assertEqual(image.getpixel((0, 0)), (255, 255, 255))
 
+    def test_high_dpi_png_rasterizes_vector_at_target_size(self):
+        output = self.root / "600.png"
+
+        def render_vector(command, **kwargs):
+            self.assertEqual(command[command.index("-z") + 1:command.index("-z") + 3], ["24", "60"])
+            self.assertEqual(Path(command[command.index("--out") - 1]).suffix, ".svg")
+            raster = Image.new("RGBA", (60, 24), (0, 0, 0, 0))
+            raster.putpixel((20, 12), (200, 20, 10, 255))
+            raster.save(command[command.index("--out") + 1])
+            return mock.Mock(returncode=0)
+
+        with mock.patch.object(mac_automation, "is_macos", return_value=True), mock.patch.object(
+            mac_automation, "MacChemDrawSession", _FakeSession
+        ), mock.patch.object(mac_automation.subprocess, "run", side_effect=render_vector) as rasterize:
+            native_renderer.render_cdxml(self.source, output, dpi=600, timeout_seconds=5)
+        rasterize.assert_called_once()
+        with Image.open(output) as image:
+            self.assertEqual(image.size, (60, 24))
+            self.assertEqual(image.getpixel((20, 12)), (200, 20, 10))
+            self.assertEqual(image.getpixel((0, 0)), (255, 255, 255))
+            self.assertAlmostEqual(image.info["dpi"][0], 600, places=0)
+
+    def test_failed_vector_rasterization_preserves_existing_file(self):
+        output = self.root / "existing.png"
+        output.write_bytes(b"existing")
+        session = _FakeSession(timeout_seconds=5)
+        with mock.patch.object(mac_automation.subprocess, "run", side_effect=OSError("unavailable")):
+            with self.assertRaises(mac_automation.MacAutomationError) as raised:
+                mac_automation.export_high_dpi_png(session, self.source, output, 600)
+        self.assertEqual(raised.exception.error_code, "native_rasterization_failed")
+        self.assertEqual(output.read_bytes(), b"existing")
+        self.assertEqual(list(self.root.glob(".cdx-raster-*")), [])
+
     def test_batch_session_reuses_one_macos_application(self):
         with mock.patch.object(mac_automation, "is_macos", return_value=True), mock.patch.object(
             mac_automation, "MacChemDrawSession", _FakeSession

@@ -85,7 +85,9 @@ ChemDraw has its own reaction calculator: **Structure > Analyze Stoichiometry** 
  "options": {"ionization": "ESI"}}
 ```
 
-Per structure the result holds the ion formula, the calculated m/z and the line, for example `HRMS (ESI) m/z calcd for C9H10O2Na [M+Na]+ 173.0573, found 173.0570` (the ion formula is in Hill order with the attached ion last). The m/z is the monoisotopic mass plus the adduct atoms minus the electron mass; `options.electron_mass: false` ignores the electron, as some calculators do, so say which convention a journal expects. Defaults: `[M+H]+` (`[M-H]-` with `mode: "negative"`, the molecular ion for `ionization: "EI"`, a charged structure is its own ion). A measured `found_mz` adds the error in ppm; more than 5 ppm is flagged. `output_path` ends in `.txt`, `.md`, `.csv` or `.json`. The numbers are calculated: never write a "found" value the user did not give.
+Per structure the result holds the ion formula, the calculated m/z and the line, for example `HRMS (ESI) m/z calcd for C9H10O2Na [M+Na]+ 173.0573, found 173.0570` (the ion formula is in Hill order with the attached ion last). The m/z accounts for the adduct atoms, subtracts one electron mass for each positive charge or adds one for each negative charge, then divides by the magnitude of the charge. Setting `options.electron_mass: false` omits the electron correction. Defaults: `[M+H]+` (`[M-H]-` with `mode: "negative"`, the molecular ion for `ionization: "EI"`, a charged structure is its own ion). A measured `found_mz` adds the error in ppm; more than 5 ppm is flagged. `output_path` ends in `.txt`, `.md`, `.csv` or `.json`. The numbers are calculated: never write a "found" value the user did not give.
+
+For a salt, `input_formula` covers the entire drawn record, `formula` describes the parent used for the calculation, and `ion_formula` describes the reported ion. Sodium acetate, for example, has input formula `C2H3NaO2`, parent `C2H4O2`, and ion `C2H3O2` for `[M-H]-`. For a disconnected record with several distinct carbon-containing components or none, give the intended analyte as a single structure. An explicit intact-ion label must match the structure's charge, including its magnitude (for example `[M]2+`).
 
 ## Characterization paragraphs
 
@@ -172,7 +174,9 @@ Three options build on a finished mapping (they also work on each entry of a lis
 {"source": "work/scheme.cdxml", "output_path": "work/structures.csv"}
 ```
 
-`source` is a CDXML, MOL, SDF or `.smi` path, or a list of structure records. CDXML yields each top-level fragment in document order with its fragment id; SDF titles and `.smi` names become labels. Output formats by extension: `.csv`, `.json`, `.smi`, `.sdf` (with SMILES, InChIKey and formula as properties), `.md`. `options.include_molblock` adds a MOL block per structure.
+The source can be a CDXML, MOL, SDF (`.sdf` or `.sd`), SMILES (`.smi` or `.smiles`) file, or a list of structure records. CDXML yields each top-level fragment with its fragment ID in document order. SDF titles and SMILES record names become labels. Names may contain spaces and follow any CXSMILES extension.
+
+Choose `.sdf` or `.sd` to retain the original public SD tags, explicit hydrogen atoms and their coordinates in each record. Existing tags keep their values, including tags named `Formula`, `SMILES`, `InChI` or `InChIKey`. The returned structure table contains newly calculated values. Other output formats are `.csv`, `.json`, `.smi` and `.md`. Set `options.include_molblock` to include each original structure as a MOL block.
 
 Structures with R groups or other generic atoms are listed without an InChI and the result says so. Binary CDX needs `convert_cdx_cdxml`, Office files need `extract_cdxml_from_office`. Because the fragments come from the saved file, this also works as a read-back: export, then compare with the SMILES the drawing was built from.
 

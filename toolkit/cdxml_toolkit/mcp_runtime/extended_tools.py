@@ -19,6 +19,7 @@ import zipfile
 
 from cdxml_toolkit.office import safe_xml
 
+from ..chemdraw import mac_automation
 from ..runtime_support import artifact_safety
 from ..runtime_support import native_io
 from ..runtime_support import native_renderer
@@ -681,6 +682,8 @@ def render_cdxml_files(
         raise
 
     metadata = {"format": format, "dpi": dpi, "renderer": native_renderer.renderer_name()}
+    if format == "png" and mac_automation.is_macos() and dpi > mac_automation.NATIVE_PNG_DPI:
+        metadata["raster_source"] = "ChemDraw SVG"
     if dimensions:
         metadata["dimensions"] = dimensions
     return _contract(

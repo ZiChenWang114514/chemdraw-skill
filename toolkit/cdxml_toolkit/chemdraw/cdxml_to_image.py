@@ -22,7 +22,9 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from cdxml_toolkit.chemdraw.mac_automation import MacChemDrawSession, flatten_png, is_macos
+from cdxml_toolkit.chemdraw.mac_automation import (
+    NATIVE_PNG_DPI, MacChemDrawSession, export_high_dpi_png, flatten_png, is_macos,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -98,6 +100,9 @@ def cdxml_to_image(
 
 def _render_macos(session, cdxml_abs: str, out_abs: str, png_dpi: int) -> str:
     """Export with ChemDraw for macOS; PNGs get the white background COM uses."""
+    if out_abs.lower().endswith(".png") and png_dpi > NATIVE_PNG_DPI:
+        export_high_dpi_png(session, cdxml_abs, out_abs, png_dpi)
+        return out_abs
     session.export(cdxml_abs, out_abs)
     if out_abs.lower().endswith(".png"):
         flatten_png(out_abs, dpi=png_dpi)

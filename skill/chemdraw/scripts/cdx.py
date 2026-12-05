@@ -1126,7 +1126,7 @@ def cmd_inspect(ns):
     if ext == '.cdxml':
         tool, res = _inspect_cdxml(target, objects=getattr(ns, 'objects', False))
         return _emit(tool, res, ns.out, full=full, summary_only=summary_only)
-    if ext in ('.mol', '.sdf', '.smi'):
+    if ext in ('.mol', '.sd', '.sdf', '.smi', '.smiles'):
         return _emit('export_structures', _worker('export_structures', {'source': str(target)}),
                      ns.out, full=full, summary_only=summary_only)
     if ext == '.cdx':
@@ -1173,10 +1173,11 @@ def cmd_inspect(ns):
                              ns.out, full=full, summary_only=summary_only)
             return _emit('parse_analysis_file', res, ns.out, full=full, summary_only=summary_only)
     raise SystemExit(f'inspect: unsupported file type {ext or target.name}; supported: '
-                     '.cdxml, .cdx, .mol, .sdf, .smi, .pptx, .docx, .xlsx, .xls, .pdf, .rpt, .daml, .mzML, .mzXML, .raw')
+                     '.cdxml, .cdx, .mol, .sd, .sdf, .smi, .smiles, .pptx, .docx, .xlsx, .xls, .pdf, .rpt, .daml, .mzML, .mzXML, .raw')
 
 
-_STRUCTURE_FILE_EXTS = {'.cdxml', '.mol', '.sdf', '.smi'}
+_MULTI_STRUCTURE_FILE_EXTS = {'.cdxml', '.sd', '.sdf', '.smi', '.smiles'}
+_STRUCTURE_FILE_EXTS = _MULTI_STRUCTURE_FILE_EXTS | {'.mol'}
 
 
 def _report_molecules(ns):
@@ -1187,7 +1188,7 @@ def _report_molecules(ns):
             if not p.is_file():
                 raise SystemExit(f'report: structure file not found: {p}')
             rec = {'file': str(p.resolve())}
-            if p.suffix.lower() in ('.cdxml', '.sdf'):
+            if p.suffix.lower() in _MULTI_STRUCTURE_FILE_EXTS:
                 rec['all_fragments'] = True
             records.append(rec)
         elif _rdkit_mol(raw) is not None:
@@ -2237,7 +2238,7 @@ def build_parser():
     s.set_defaults(fn=cmd_inspect)
     s = sub.add_parser('report', help='property sheet, HRMS line, reaction balance or atom mapping without writing JSON')
     s.add_argument('targets', nargs='*', metavar='TARGET',
-                   help='structure files (.cdxml/.mol/.sdf/.smi), SMILES strings or compound names')
+                   help='structure files (.cdxml/.mol/.sd/.sdf/.smi/.smiles), SMILES strings or compound names')
     s.add_argument('--smiles', action='append', metavar='SMILES', help='add a SMILES structure (repeatable)')
     s.add_argument('--name', action='append', metavar='NAME', help='resolve and add a compound name (repeatable)')
     s.add_argument('--offline', action='store_true', help='disable PubChem network lookup when resolving names')

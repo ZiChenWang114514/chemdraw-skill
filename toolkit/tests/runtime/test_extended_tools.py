@@ -318,9 +318,10 @@ class ExtendedToolContractTests(unittest.TestCase):
         with mock.patch.object(extended_tools, "_render_cdxml", side_effect=lambda src, dst, dpi: write_png(dst)), \
                 mock.patch.object(extended_tools.native_renderer.mac_automation, "is_macos", return_value=True):
             result = extended_tools.render_cdxml_files(
-                [str(self.source)], output_dir=str(output_dir)
+                [str(self.source)], output_dir=str(output_dir), dpi=600
             )
         self.assertEqual(result["metadata"]["renderer"], "ChemDraw for macOS")
+        self.assertEqual(result["metadata"]["raster_source"], "ChemDraw SVG")
 
     def test_merge_requires_two_inputs(self):
         with self.assertRaisesRegex(ValueError, "at least two"):

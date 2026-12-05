@@ -27,9 +27,13 @@ def test_runtime_and_distribution_versions_match() -> None:
     assert cdxml_toolkit.__version__ == _project_value("version")
 
 
-def test_community_repository_urls_are_present() -> None:
-    assert "ZiChenWang114514/cdxml-toolkit-community" in PYPROJECT
-    assert "leehiufung911/cdxml-toolkit" in PYPROJECT
+def test_wheel_project_urls_point_to_the_active_repository_and_issue_tracker() -> None:
+    urls = tomllib.loads(PYPROJECT)["project"]["urls"]
+    repository = "https://github.com/ZiChenWang114514/chemdraw-skill"
+    assert urls["Homepage"] == repository
+    assert urls["Repository"] == repository
+    assert urls["Issues"] == f"{repository}/issues"
+    assert urls["Upstream"] == "https://github.com/leehiufung911/cdxml-toolkit"
 
 
 def _extras_reached(name: str, extras: dict[str, list[str]]) -> set[str]:

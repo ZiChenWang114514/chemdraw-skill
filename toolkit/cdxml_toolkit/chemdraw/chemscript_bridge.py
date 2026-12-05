@@ -187,12 +187,15 @@ def _find_chemscript_dlls(root: str) -> Optional[Dict[str, str]]:
 def _find_python_for_chemscript(bitness: Optional[int] = None) -> Optional[str]:
     """Locate a Python interpreter suitable for ChemScript.
 
-    Checks saved config first, then scans for conda envs named
-    ``chemscript32`` (for 32-bit DLLs) or ``chemscript`` / current
-    interpreter (for 64-bit DLLs).
+    Use the explicit helper, saved interpreter, or architecture-specific default.
     """
-    cfg = _load_config()
-    saved = cfg.get("python32")
+    explicit = os.environ.get("CHEMSCRIPT_PYTHON")
+    if explicit:
+        path = Path(explicit).expanduser().resolve()
+        if not path.is_file():
+            raise RuntimeError(f"CHEMSCRIPT_PYTHON does not point to a file: {path}")
+        return str(path)
+    saved = _load_config().get("python32")
     if saved and os.path.isfile(saved):
         return saved
 
@@ -217,20 +220,23 @@ def _find_python_for_chemscript(bitness: Optional[int] = None) -> Optional[str]:
     return None
 
 
+def _config_path() -> Path:
+    return Path(os.environ.get("CHEMSCRIPT_CONFIG_PATH") or CONFIG_PATH).expanduser()
+
+
 def _load_config() -> dict:
     """Load saved config (python32 path, DLL path, etc.)."""
-    if CONFIG_PATH.exists():
-        try:
-            return json.loads(CONFIG_PATH.read_text())
-        except (json.JSONDecodeError, OSError):
-            pass
-    return {}
+    try:
+        value = json.loads(_config_path().read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
+    except (ValueError, OSError):
+        return {}
 
 
 def _save_config(cfg: dict):
     """Persist config."""
     try:
-        CONFIG_PATH.write_text(json.dumps(cfg, indent=2))
+        _config_path().write_text(json.dumps(cfg, indent=2), encoding="utf-8")
     except OSError as e:
         print(f"Warning: could not save config: {e}", file=sys.stderr)
 
@@ -345,18 +351,16 @@ class ChemScriptBridge:
                 cfg["assembly"] = dll_info["assembly"]
                 cfg["bitness"] = dll_info["bitness"]
         bitness = cfg.get("bitness")
-        saved_py = cfg.get("python32")
-        valid_saved_py = saved_py if (saved_py and os.path.isfile(saved_py)) else None
-        self._python32 = (python32_path
-                          or valid_saved_py
-                          or _find_python_for_chemscript(bitness))
+        self._python32 = python32_path or _find_python_for_chemscript(bitness)
         if self._python32 is None:
             raise RuntimeError(
                 "Could not find Python for ChemScript.\n"
                 "Run 'cdxml-doctor' for setup instructions,\n"
                 "or specify the path: ChemScriptBridge(python32_path=r'C:\\...\\python.exe')"
             )
-        cfg["python32"] = self._python32
+        # Environment overrides apply only to the current invocation.
+        if python32_path or not os.environ.get("CHEMSCRIPT_PYTHON"):
+            cfg["python32"] = self._python32
         if cfg != orig_cfg:
             _save_config(cfg)
 
@@ -371,7 +375,7 @@ class ChemScriptBridge:
         if self._proc is not None and self._proc.poll() is None:
             return
         cmd = [self._python32, self._server_script]
-        # Pass DLL config from ~/.chemscript_config.json so the server
+        # Pass DLL configuration to the server so it
         # can locate the correct ChemScript DLL (ChemDraw 15 vs 16).
         cfg = _load_config()
         if cfg.get("dll_dir"):
@@ -866,7 +870,7 @@ def _cli_configure(args) -> int:
 
     # --- Detect Python for ChemScript ---
     bitness = dll_info["bitness"] if dll_info else None
-    py = cfg.get("python32") or _find_python_for_chemscript(bitness)
+    py = _find_python_for_chemscript(bitness)
     if py:
         cfg["python32"] = py
         print(f"  Python:         {py}")
@@ -880,7 +884,7 @@ def _cli_configure(args) -> int:
             print("  Run 'cdxml-doctor' for setup instructions.")
 
     _save_config(cfg)
-    print(f"\n  Config saved to: {CONFIG_PATH}")
+    print(f"\n  Config saved to: {_config_path()}")
     return 0
 
 

@@ -1675,3 +1675,14 @@ def test_summary_carries_the_producer_digests_for_delivered_files(tmp_path):
     summary = cdx._summary('draw_figure', {'ok': True, 'result': result})
     assert summary['output_sha256'] == sha256(cdxml.read_bytes()).hexdigest()
     assert summary['png_sha256'] == sha256(png.read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize('extension', ['.sd', '.smi', '.smiles'])
+def test_cli_inspects_and_reports_every_structure_file_record(tmp_path, extension):
+    source = tmp_path / ('library' + extension)
+    source.touch()
+    with mock.patch.object(cdx, '_worker', return_value={'ok': True, 'result': {'ok': True}}) as worker:
+        assert cdx.main(['inspect', str(source)]) == 0
+        assert worker.call_args.args == ('export_structures', {'source': str(source)})
+        assert cdx.main(['report', str(source)]) == 0
+        assert worker.call_args.args == ('molecule_report', {'molecules': [{'file': str(source), 'all_fragments': True}]})

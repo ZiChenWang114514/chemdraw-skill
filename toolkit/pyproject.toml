@@ -94,9 +94,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/ZiChenWang114514/cdxml-toolkit-community"
-Repository = "https://github.com/ZiChenWang114514/cdxml-toolkit-community"
-Issues = "https://github.com/ZiChenWang114514/cdxml-toolkit-community/issues"
+Homepage = "https://github.com/ZiChenWang114514/chemdraw-skill"
+Repository = "https://github.com/ZiChenWang114514/chemdraw-skill"
+Issues = "https://github.com/ZiChenWang114514/chemdraw-skill/issues"
 Upstream = "https://github.com/leehiufung911/cdxml-toolkit"
 
 [project.scripts]
