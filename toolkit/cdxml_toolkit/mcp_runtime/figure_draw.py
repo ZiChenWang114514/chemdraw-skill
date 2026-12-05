@@ -28,7 +28,8 @@ from ..chemistry_semantics import read_fragments, semantic_key
 from ..render import renderer
 from ..render.route_graph import classify_route
 from ..render.schema import (
-    ACS_LAYOUT_RULES, ArrowContent, LayoutRules, SchemeDescriptor, StepDescriptor, StructureRef,
+    ACS_LAYOUT_RULES, DEFAULT_WRAP, VALID_WRAPS, ArrowContent, LayoutRules, SchemeDescriptor,
+    StepDescriptor, StructureRef,
 )
 from ..resolve.network_policy import network_allowed
 from . import figure_lint, metal_templates, official_overrides
@@ -46,7 +47,8 @@ RELAYOUT_GAP_SCALE = 1.4
 RELAYOUT_WIDTH_FACTOR = 0.75
 RELAYOUT_MIN_LINE_CHARS = 16
 ARROWS = ("solid", "dashed", "failed", "reversible", "resonance")
-BRIEF_KEYS = {"kind", "species", "steps", "max_width", "title", "panel_label", "style", "layout", "cleanup_reaction"}
+BRIEF_KEYS = {"kind", "species", "steps", "max_width", "title", "panel_label", "style", "layout",
+              "cleanup_reaction", "wrap", "steps_per_row"}
 # What one drawn structure may say; a key outside the set is a typo, and it is reported, not ignored.
 SPECIES_KEYS = {
     "id", "smiles", "name", "label", "caption", "orientation", "template",
@@ -129,6 +131,11 @@ def _validate(brief: dict) -> list[str]:
         for side in ("above", "below"):
             for line in _as_list(step.get(side)):
                 errors += figure_house.condition_line_errors(line, f"Step {number} {side}")
+    if brief.get("wrap", DEFAULT_WRAP) not in VALID_WRAPS:
+        errors.append(f"wrap must be one of {sorted(VALID_WRAPS)}.")
+    per_row = brief.get("steps_per_row")
+    if per_row is not None and (isinstance(per_row, bool) or not isinstance(per_row, int) or per_row < 1):
+        errors.append("steps_per_row must be a whole number of at least 1.")
     if steps and not errors:
         try:
             _route_layout(_step_descriptors(brief), brief.get("layout"))
@@ -340,6 +347,7 @@ def _scheme(brief: dict, grounded: list[dict], max_width: float | None, gap_scal
     stacked = house is not None and house.convention("substrate_layout") == "stacked_plus"
     return SchemeDescriptor(
         structures=structures, steps=[steps[i] for i in order], layout=layout,
+        wrap=brief.get("wrap", DEFAULT_WRAP), steps_per_row=brief.get("steps_per_row"),
         max_row_width=max_width, gap_scale=gap_scale, title=brief.get("title"),
         substrate_layout="stacked_plus" if stacked else "inline", rules=_layout_rules(brief),
     )
@@ -890,11 +898,14 @@ def _readback(target: Path, grounded: list[dict], used: set[str], fragments: dic
     found = Counter(key for keys in fragment_keys.values() for key in keys)
     missing = [i for key, ids in wanted.items() if key not in found for i in ids]
     extra = sum(1 for key in found if key not in wanted)
+    # A species is listed once in the brief; drawing it again is a layout choice to report.
+    redrawn = [i for key, ids in wanted.items() if found.get(key, 0) > len(ids) for i in ids]
     report = {
         "status": "matched" if not missing and not extra else "mismatch",
         "structures_drawn": sum(found.values()),
         "missing": missing,
         "unexpected": extra,
+        "redrawn": redrawn,
         "fragment_roundtrip": (fragments or {}).get("status", "unknown"),
         "metal_connectivity": metal_problems,
     }
@@ -937,7 +948,9 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     steps [{substrates [ids], products [ids], above [lines], below [lines], yield,
     arrow solid|dashed|failed|reversible|resonance, ts_bracket? (a species id)}], optional layout
     (e.g. "catalytic-cycle"), max_width (points, default 504, the width of a double-column
-    ACS page), title and panel_label (a bold letter before the title, e.g. "a"), both drawn
+    ACS page), wrap (how a route too wide for one row continues: "serpentine", the default,
+    turns down with a vertical arrow so each intermediate is drawn once; "repeat" starts
+    each row by redrawing the last product; "none" keeps one row) and steps_per_row, title and panel_label (a bold letter before the title, e.g. "a"), both drawn
     above the figure at its left edge; kind defaults to "scheme". style names a built-in journal preset
     from ChemDraw's stock style sheets (default "acs1996"; others include "wiley", "rsc",
     "nature"; chemdraw://style-guide/{preset} lists its settings): the scheme is laid out at
@@ -1119,6 +1132,13 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         warnings.append(f"The saved file does not match the brief: missing {readback['missing']}, "
                         f"{readback['unexpected']} unexpected structure(s).")
 
+    layout = _route_layout(_step_descriptors(brief), brief.get("layout"))[0]
+    # Only a linear route promises one drawing per species; "repeat" redraws on purpose.
+    repeated = (readback["redrawn"] if layout == "sequential" and brief.get("wrap", DEFAULT_WRAP) != "repeat"
+                else [])
+    if repeated:
+        warnings.append(f"Species {repeated} are drawn more than once in a linear route; list each "
+                        "intermediate once, as the product of one step and a substrate of the next.")
     for problem in readback["metal_connectivity"]:
         warnings.append(f"Metal complex: {problem}")
     if readback["fragment_roundtrip"] != "preserved":
@@ -1147,7 +1167,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         "ok": True,
         "operation": "draw_figure",
         "output_path": str(target),
-        "layout": _route_layout(_step_descriptors(brief), brief.get("layout"))[0],
+        "layout": layout,
         "species": [{k: g[k] for k in ("id", "label", "name", "smiles", "source", "template") if k in g}
                     for g in grounded],
         "steps": balance,
@@ -1160,7 +1180,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         "native": native,
         "balanced": balance_verdict(balance),
         "checks_passed": (not issues and not annotation_errors and not preset_comparison["differences"]
-                          and readback["status"] == "matched"
+                          and readback["status"] == "matched" and not repeated
                           and readback["fragment_roundtrip"] == "preserved"
                           and not readback["metal_connectivity"]),
         "notes": notes,

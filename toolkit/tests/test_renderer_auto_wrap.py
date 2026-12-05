@@ -79,3 +79,58 @@ def test_compact_text_accepts_the_budget():
     scheme = parse_compact(text)
 
     assert scheme.max_row_width == 400.0
+
+
+def _fragments(root) -> int:
+    return sum(1 for _ in root.iter("fragment"))
+
+
+def test_a_wrapped_route_turns_down_and_draws_each_intermediate_once(tmp_path):
+    root = _render(tmp_path, extra="max_row_width: 420")
+
+    assert _rows(root) > 1
+    assert _fragments(root) == 5
+    # Every arrow, the vertical turns included, is a reaction step ChemDraw knows.
+    steps = list(root.iter("step"))
+    assert len(steps) == 4
+    assert {s.get("ReactionStepArrows") for s in steps} == {a.get("id") for a in root.iter("arrow")}
+
+
+def test_wrap_repeat_still_redraws_the_last_product(tmp_path):
+    root = _render(tmp_path, extra="max_row_width: 420\nwrap: repeat")
+
+    assert _fragments(root) > 5
+
+
+def test_the_default_wrap_is_serpentine_on_every_path():
+    from cdxml_toolkit.render.schema import DEFAULT_WRAP, SchemeDescriptor
+
+    assert DEFAULT_WRAP == "serpentine"
+    assert SchemeDescriptor().wrap == DEFAULT_WRAP
+    assert parse_compact("A{CCO} --> B{CC=O} --> C{CC(=O)O}").wrap == DEFAULT_WRAP
+
+
+def test_an_intermediate_listed_after_a_reagent_is_not_drawn_again(tmp_path):
+    source = tmp_path / "scheme.yaml"
+    source.write_text("""
+layout: sequential
+max_row_width: 300
+structures:
+  A: {smiles: "c1ccccc1C(=O)O", label: "1"}
+  B: {smiles: "c1ccccc1C(=O)Cl", label: "2"}
+  R: {smiles: "CCN"}
+  C: {smiles: "c1ccccc1C(=O)NCC", label: "3"}
+  S: {smiles: "CI"}
+  D: {smiles: "c1ccccc1C(=O)N(C)CC", label: "4"}
+steps:
+  - {substrates: [A], products: [B], above_arrow: {text: ["SOCl2"]}}
+  - {substrates: [R, B], products: [C]}
+  - {substrates: [S, C], products: [D], above_arrow: {text: ["NaH"]}}
+""", encoding="utf-8")
+    cdxml = renderer.render(parse_yaml(str(source)))
+    root = ET.fromstring(cdxml[cdxml.index("<CDXML"):])
+
+    # A, B, C, D once each, plus the two reagents R and S, wherever the steps turn.
+    assert _fragments(root) == 6
+    reactants = [s.get("ReactionStepReactants").split() for s in root.iter("step")]
+    assert [len(r) for r in reactants] == [1, 2, 2]

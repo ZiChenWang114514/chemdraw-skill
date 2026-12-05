@@ -29,7 +29,7 @@ from .schema import (
 )
 
 # Valid layout, wrap and arrow-style keywords (one list each, in the schema)
-from .schema import VALID_ARROW_STYLES, VALID_LAYOUTS, VALID_WRAPS  # noqa: E402
+from .schema import DEFAULT_WRAP, VALID_ARROW_STYLES, VALID_LAYOUTS, VALID_WRAPS  # noqa: E402
 
 # Unambiguous SMILES syntax characters (never appear in plain identifiers)
 _SMILES_SYNTAX_RE = re.compile(r'[=()\[\]#@\\\/]')
@@ -515,7 +515,7 @@ def _parse_scheme(data: Dict[str, Any]) -> SchemeDescriptor:
         )
 
     # --- Wrap ---
-    wrap = str(data.get("wrap", "repeat"))
+    wrap = str(data.get("wrap", DEFAULT_WRAP))
     if wrap not in VALID_WRAPS:
         raise SchemeParseError(
             f"Invalid wrap '{wrap}'. Must be one of: {sorted(VALID_WRAPS)}"

@@ -35,7 +35,7 @@ def test_a_vertical_arrow_condition_does_not_overlap_its_shaft():
     from cdxml_toolkit.mcp_runtime import figure_lint
 
     ids = renderer._IDGen()
-    xml, _ = renderer._build_vertical_arrow(
+    xml, _, _ = renderer._build_vertical_arrow(
         100.0, 300.0, 380.0, ids, condition_lines=["SOCl2; NH3"], condition_side="right"
     )
     cdxml = f'<CDXML><page id="1">{xml}</page></CDXML>'

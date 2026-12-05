@@ -804,6 +804,14 @@ def _rdkit_mol(token):
     return mol
 
 
+def _canonical_smiles(token, mol):
+    """RDKit's canonical SMILES of a parsed token; the token itself without RDKit."""
+    if mol is True:
+        return token
+    from rdkit import Chem
+    return Chem.MolToSmiles(mol)
+
+
 def _split_reaction_side(text):
     side = text.strip()
     if not side:
@@ -861,7 +869,8 @@ def _reaction_brief(reactions, above_vals, below_vals, yield_vals, arrow_style, 
     def add_token(tok):
         mol = _rdkit_mol(tok)
         is_smiles = mol is not None
-        key = ('smiles', tok) if is_smiles else ('name', tok.lower())
+        # One compound written two ways is one species, so a route links through it.
+        key = ('smiles', _canonical_smiles(tok, mol)) if is_smiles else ('name', tok.lower())
         if key in seen:
             return seen[key]
         sid = f's{len(species) + 1}'

@@ -65,6 +65,9 @@ VALID_LAYOUTS = frozenset({
 })
 
 VALID_WRAPS = frozenset({"repeat", "serpentine", "none"})
+# A linear route that wraps continues on the next row with a vertical arrow, so
+# every intermediate is drawn once; "repeat" redraws the last product instead.
+DEFAULT_WRAP = "serpentine"
 
 VALID_ARROW_STYLES = frozenset({"solid", "dashed", "failed", "reversible", "resonance"})
 
@@ -100,7 +103,7 @@ class SchemeDescriptor:
     structures: dict[str, StructureRef] = field(default_factory=dict)
     steps: list[StepDescriptor] = field(default_factory=list)
     layout: str = "linear"           # layout pattern keyword
-    wrap: str = "repeat"             # "repeat", "serpentine", "none"
+    wrap: str = DEFAULT_WRAP         # "repeat", "serpentine", "none"
     steps_per_row: Optional[int] = None  # one row if omitted, unless max_row_width is set
     max_row_width: Optional[float] = None  # pt; picks steps_per_row so each row fits
     gap_scale: float = 1.0           # multiplies the gaps between structures and arrows

@@ -909,6 +909,25 @@ def _build_condition_key(
     return "\n".join(xml_parts), y
 
 
+def _scheme_xml(step_metadata: List[Dict[str, Any]], ids: _IDGen) -> str:
+    """A <scheme> with one <step> per record of drawn reactant, product, arrow and text ids."""
+    scheme_parts = [f'<scheme id="{ids.next()}">']
+    for meta in step_metadata:
+        attrs = [f'id="{ids.next()}"']
+        for key, name in (("reactant_ids", "ReactionStepReactants"),
+                          ("product_ids", "ReactionStepProducts")):
+            if meta[key]:
+                attrs.append(f'{name}="{" ".join(str(x) for x in meta[key])}"')
+        attrs.append(f'ReactionStepArrows="{meta["arrow_id"]}"')
+        for key, name in (("above_ids", "ReactionStepObjectsAboveArrow"),
+                          ("below_ids", "ReactionStepObjectsBelowArrow")):
+            if meta[key]:
+                attrs.append(f'{name}="{" ".join(str(x) for x in meta[key])}"')
+        scheme_parts.append(f'<step {" ".join(attrs)}/>')
+    scheme_parts.append('</scheme>')
+    return "\n".join(scheme_parts)
+
+
 def _build_vertical_arrow(
     x: float,
     top_y: float,
@@ -919,7 +938,8 @@ def _build_vertical_arrow(
     dashed: bool = False,
     nogo: bool = False,
     kind: Optional[str] = None,
-) -> Tuple[str, int]:
+    reserve_top: float = 0.0,
+) -> Tuple[str, int, Optional[int]]:
     """
     Build a vertical down arrow with optional condition text beside it.
 
@@ -937,16 +957,19 @@ def _build_vertical_arrow(
         Which side of the arrow to place condition text.
     nogo : bool
         If True, adds ``NoGo="Cross"`` for failed arrow.
+    reserve_top : float
+        Height kept free beside the top of the shaft for structures drawn
+        there; the text is centred on the rest of the shaft.
 
-    Returns (xml_string, arrow_xml_id).
+    Returns (xml_string, arrow_xml_id, text_xml_id or None).
     """
     arrow_xml, aid = _build_arrow(x, top_y, x, bottom_y, ids, dashed=dashed, nogo=nogo, kind=kind)
 
     if not condition_lines:
-        return arrow_xml, aid
+        return arrow_xml, aid, None
 
     # Place condition text beside the arrow
-    mid_y = (top_y + bottom_y) / 2.0
+    mid_y = (top_y + reserve_top + bottom_y) / 2.0
     text_offset = 12.0  # horizontal gap from arrow shaft
     if condition_side == "right":
         text_x = x + text_offset
@@ -964,11 +987,11 @@ def _build_vertical_arrow(
     text_h = _estimate_text_height(condition_lines)
     text_y = mid_y - text_h / 2.0 + _CAP_HEIGHT
 
-    txt_xml, _ = _build_text_element(
+    txt_xml, tid = _build_text_element(
         condition_lines, text_x, text_y, ids, justification=justification,
     )
 
-    return arrow_xml + "\n" + txt_xml, aid
+    return arrow_xml + "\n" + txt_xml, aid, tid
 
 
 def _build_run_arrow(
@@ -1425,6 +1448,22 @@ def _auto_steps_per_row(
         _fragment_receipts.reset(token)
 
 
+def _carried_intermediate_first(steps: List[StepDescriptor]) -> List[StepDescriptor]:
+    """Move the previous step's product to the front of each step's substrates.
+
+    The row layout draws a step's first substrate once, as the product it
+    continues from; an intermediate listed after a reagent would be drawn again.
+    """
+    out: List[StepDescriptor] = []
+    for i, step in enumerate(steps):
+        carried = steps[i - 1].products[-1] if i and steps[i - 1].products else None
+        if carried in step.substrates[1:]:
+            rest = [s for s in step.substrates if s != carried]
+            step = dataclass_replace(step, substrates=[carried, *rest])
+        out.append(step)
+    return out
+
+
 def _layout_sequential(
     scheme: SchemeDescriptor,
     ids: _IDGen,
@@ -1440,6 +1479,7 @@ def _layout_sequential(
 
     Returns (inner_xml, lowest_y).
     """
+    scheme = dataclass_replace(scheme, steps=_carried_intermediate_first(scheme.steps))
     wrap = scheme.wrap
     steps_per_row = scheme.steps_per_row
     if (steps_per_row is None and scheme.max_row_width
@@ -1616,7 +1656,13 @@ def _layout_serpentine(
             # - head ends with enough room for the next row's product
             last_prod_bottom = row_info["last_product_bottom"]
             vert_top_y = last_prod_bottom + 8.0  # below the last product + label
-            vert_bottom_y = vert_top_y + ROW_GAP  # adequate vertical span
+            # Conditions go on the inner side, into the space between the rows' ends,
+            # so the turn is never wider than the rows: left of a right-edge arrow.
+            cond_side = "left" if direction == "ltr" else "right"
+            step_meta: Dict[str, Any] = {"reactant_ids": [], "product_ids": [], "arrow_id": 0,
+                                         "above_ids": [], "below_ids": []}
+            if row_info["last_product_id"] is not None:
+                step_meta["reactant_ids"].append(row_info["last_product_id"])
 
             # Condition text from the transition step
             cond_lines: List[str] = []
@@ -1629,71 +1675,109 @@ def _layout_serpentine(
             if transition.yield_ and not product_yield:
                 cond_lines.append(transition.yield_)
 
-            # Condition text placement: right side for right-edge arrows,
-            # left side for left-edge arrows
-            if direction == "ltr":
-                cond_side = "right"
-            else:
-                cond_side = "left"
+            # Structures beside the shaft, above the text: the step's other
+            # substrates (reactants) and the structures given above or below
+            # its arrow (reagents), stacked from the top of the shaft.
+            carried = row_steps[-1].products[-1] if row_steps[-1].products else None
+            side = ([(sid, "reactant_ids") for sid in transition.substrates if sid != carried]
+                    + [(sid, "above_ids") for content in (transition.above_arrow, transition.below_arrow)
+                       if content for sid in content.structures])
+            side_y = vert_top_y + 4.0
+            for sid, role in side:
+                frag = _resolve_structure(_get_ref(sid), source_data=source_data,
+                                          reference_mol=reference_mol, straighten=scheme.rules.straighten)
+                edge = vert_x + 12.0 if cond_side == "right" else vert_x - 12.0 - _bbox_width(frag.bbox)
+                _shift_atoms(frag.atoms, edge - frag.bbox[0], side_y - frag.bbox[1])
+                frag.bbox = _fragment_bbox(frag.atoms)
+                frag.cx, frag.cy = _bbox_center(frag.bbox)
+                frag_xml, _, frag_id = _build_fragment(frag.atoms, frag.bonds, ids)
+                xml_parts.append(frag_xml)
+                step_meta[role].append(frag_id)
+                side_y = frag.bbox[3] + 6.0
+            reserve = side_y - vert_top_y if side else 0.0
+            text_room = _estimate_text_height(cond_lines) + 16.0 if cond_lines else 0.0
+            vert_bottom_y = vert_top_y + max(ROW_GAP, reserve + text_room)
 
-            vert_xml, _ = _build_vertical_arrow(
+            vert_xml, arrow_id, text_id = _build_vertical_arrow(
                 vert_x, vert_top_y, vert_bottom_y, ids,
                 condition_lines=cond_lines if cond_lines else None,
                 condition_side=cond_side,
+                dashed=(transition.arrow_style == "dashed"),
+                nogo=(transition.arrow_style == "failed"),
+                kind=_arrow_kind(transition.arrow_style),
+                reserve_top=reserve,
             )
             xml_parts.append(vert_xml)
+            step_meta["arrow_id"] = arrow_id
+            if text_id is not None:
+                step_meta["above_ids"].append(text_id)
 
-            # Place the transition step's product below the vertical
-            # arrow. This becomes the first substrate of the next row.
-            prod_ref = _get_ref(transition.products[0])
-            prod_frag = _resolve_structure(
-                prod_ref,
-                center_x=vert_x,
-                center_y=vert_bottom_y + 25.0,
-                source_data=source_data,
-                reference_mol=reference_mol, straighten=scheme.rules.straighten,
-            )
-            # Shift so product top is below arrowhead with clearance
-            prod_h = _bbox_height(prod_frag.bbox)
-            target_cy = vert_bottom_y + frag_gap * 1.0 + prod_h / 2.0
-            dx = vert_x - prod_frag.cx
-            dy = target_cy - prod_frag.cy
-            _shift_atoms(prod_frag.atoms, dx, dy)
-            prod_frag.bbox = _fragment_bbox(prod_frag.atoms)
-            prod_frag.cx, prod_frag.cy = _bbox_center(prod_frag.bbox)
-
-            frag_xml, _, frag_id = _build_fragment(
-                prod_frag.atoms, prod_frag.bonds, ids,
-            )
-            xml_parts.append(frag_xml)
-
-            # Compound label
-            if prod_frag.ref.label:
-                lbl_xml, _ = _build_label_element(
-                    prod_frag.ref.label, prod_frag.cx,
-                    prod_frag.bbox[3] + 14.0, ids,
+            # The product the next row continues from goes under the arrow;
+            # any other product follows it with "+" on the side away from the next row.
+            next_step = rows[row_idx + 1][0] if row_idx + 1 < len(rows) else None
+            main = next((p for p in transition.products
+                         if next_step and next_step.substrates and p == next_step.substrates[0]),
+                        transition.products[-1])
+            next_direction = "rtl" if direction == "ltr" else "ltr"
+            outward = 1.0 if next_direction == "rtl" else -1.0
+            outer_x: Optional[float] = None
+            main_frag: Optional[ResolvedFragment] = None
+            for k, pid in enumerate([main] + [p for p in transition.products if p != main]):
+                prod_frag = _resolve_structure(
+                    _get_ref(pid), center_x=vert_x, center_y=vert_bottom_y + 25.0,
+                    source_data=source_data,
+                    reference_mol=reference_mol, straighten=scheme.rules.straighten,
                 )
-                xml_parts.append(lbl_xml)
+                prod_h = _bbox_height(prod_frag.bbox)
+                if k == 0:
+                    # Shift so product top is below arrowhead with clearance
+                    target_cx = vert_x
+                    target_cy = vert_bottom_y + frag_gap * 1.0 + prod_h / 2.0
+                else:
+                    plus_x = outer_x + outward * inter_gap / 2.0
+                    plus_xml, _ = _build_text_element(['+'], plus_x, main_frag.cy + 3.5, ids)
+                    xml_parts.append(plus_xml)
+                    target_cx = outer_x + outward * (inter_gap + _bbox_width(prod_frag.bbox) / 2.0)
+                    target_cy = main_frag.cy
+                _shift_atoms(prod_frag.atoms, target_cx - prod_frag.cx, target_cy - prod_frag.cy)
+                prod_frag.bbox = _fragment_bbox(prod_frag.atoms)
+                prod_frag.cx, prod_frag.cy = _bbox_center(prod_frag.bbox)
+                outer_x = prod_frag.bbox[2] if outward > 0 else prod_frag.bbox[0]
 
-            if product_yield:
-                yield_xml, _ = _build_product_yield(product_yield, prod_frag, ids)
-                xml_parts.append(yield_xml)
+                frag_xml, _, frag_id = _build_fragment(
+                    prod_frag.atoms, prod_frag.bonds, ids,
+                )
+                xml_parts.append(frag_xml)
+                step_meta["product_ids"].append(frag_id)
 
-            last_product_frag_id = frag_id
+                # Compound label
+                if prod_frag.ref.label:
+                    lbl_xml, _ = _build_label_element(
+                        prod_frag.ref.label, prod_frag.cx,
+                        prod_frag.bbox[3] + 14.0, ids,
+                    )
+                    xml_parts.append(lbl_xml)
+
+                if product_yield and k == 0:
+                    yield_xml, _ = _build_product_yield(product_yield, prod_frag, ids)
+                    xml_parts.append(yield_xml)
+                if k == 0:
+                    main_frag = prod_frag
+                    last_product_frag_id = frag_id
+
+            xml_parts.append(_scheme_xml([step_meta], ids))
 
             # Compute cursor position for the next row's first step
             # (after the pre-placed substrate).
-            # Next row direction is opposite of current.
-            next_direction = "rtl" if direction == "ltr" else "ltr"
             if next_direction == "rtl":
                 # RTL: cursor is at the LEFT edge of the substrate
-                last_product_cursor_x = prod_frag.bbox[0] - inter_gap
+                last_product_cursor_x = main_frag.bbox[0] - inter_gap
             else:
                 # LTR: cursor is at the RIGHT edge of the substrate
-                last_product_cursor_x = prod_frag.bbox[2] + inter_gap
+                last_product_cursor_x = main_frag.bbox[2] + inter_gap
 
             # Next row's arrow_y = below the transition product
-            arrow_y = prod_frag.cy
+            arrow_y = main_frag.cy
         else:
             last_product_frag_id = None
             last_product_cursor_x = None
@@ -1900,23 +1984,7 @@ def _layout_divergent(
             f'BoundingBox="{tail_x:.2f} {tail_ys[0]:.2f} {tail_x:.2f} {tail_ys[-1]:.2f}"/>')
 
     # --- Build <scheme> ---
-    scheme_id = ids.next()
-    scheme_parts = [f'<scheme id="{scheme_id}">']
-    for meta in step_metadata:
-        step_id = ids.next()
-        attrs = [f'id="{step_id}"']
-        if meta["reactant_ids"]:
-            attrs.append(f'ReactionStepReactants="{" ".join(str(x) for x in meta["reactant_ids"])}"')
-        if meta["product_ids"]:
-            attrs.append(f'ReactionStepProducts="{" ".join(str(x) for x in meta["product_ids"])}"')
-        attrs.append(f'ReactionStepArrows="{meta["arrow_id"]}"')
-        if meta["above_ids"]:
-            attrs.append(f'ReactionStepObjectsAboveArrow="{" ".join(str(x) for x in meta["above_ids"])}"')
-        if meta["below_ids"]:
-            attrs.append(f'ReactionStepObjectsBelowArrow="{" ".join(str(x) for x in meta["below_ids"])}"')
-        scheme_parts.append(f'<step {" ".join(attrs)}/>')
-    scheme_parts.append('</scheme>')
-    xml_parts.append("\n".join(scheme_parts))
+    xml_parts.append(_scheme_xml(step_metadata, ids))
 
     return "\n".join(xml_parts), lowest_y
 
@@ -2261,7 +2329,8 @@ def _layout_steps_row(
         # (b) shared intermediate from the previous step's product.
         start_sub_idx = 0
         if step_idx == 0 and skip_first_substrate_id is not None:
-            start_sub_idx = len(rs.substrates)
+            # Only the carried product is already drawn; the step's other substrates are not.
+            start_sub_idx = 1
             step_meta["reactant_ids"].append(skip_first_substrate_id)
             if skip_first_substrate_cursor_x is not None:
                 cursor_x = skip_first_substrate_cursor_x
@@ -2541,23 +2610,7 @@ def _layout_steps_row(
         step_metadata.append(step_meta)
 
     # --- Phase 4: Build <scheme> with <step> elements ---
-    scheme_id = ids.next()
-    scheme_parts = [f'<scheme id="{scheme_id}">']
-    for meta in step_metadata:
-        step_id = ids.next()
-        attrs = [f'id="{step_id}"']
-        if meta["reactant_ids"]:
-            attrs.append(f'ReactionStepReactants="{" ".join(str(x) for x in meta["reactant_ids"])}"')
-        if meta["product_ids"]:
-            attrs.append(f'ReactionStepProducts="{" ".join(str(x) for x in meta["product_ids"])}"')
-        attrs.append(f'ReactionStepArrows="{meta["arrow_id"]}"')
-        if meta["above_ids"]:
-            attrs.append(f'ReactionStepObjectsAboveArrow="{" ".join(str(x) for x in meta["above_ids"])}"')
-        if meta["below_ids"]:
-            attrs.append(f'ReactionStepObjectsBelowArrow="{" ".join(str(x) for x in meta["below_ids"])}"')
-        scheme_parts.append(f'<step {" ".join(attrs)}/>')
-    scheme_parts.append('</scheme>')
-    xml_parts.append("\n".join(scheme_parts))
+    xml_parts.append(_scheme_xml(step_metadata, ids))
 
     # --- Phase 5: Run arrows ---
     # Compute lowest_y from row content (always needed for return value)
@@ -2638,6 +2691,7 @@ def _layout_steps_row(
     row_edge_x = cursor_x
 
     row_info = {
+        "last_product_id": (step_metadata[-1]["product_ids"] or [None])[-1] if step_metadata else None,
         "last_product_cx": _last_product_cx,
         "last_product_bottom": _last_product_bottom,
         "first_substrate_cx": _first_substrate_cx,

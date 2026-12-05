@@ -79,6 +79,9 @@ def test_each_brief_reports_what_the_corpus_expects(case, tmp_path):
     if "arrows" in expect:
         assert report["arrows"]["count"] == expect["arrows"]
         assert report["arrows"]["crossings"] == []
+    if "structures_drawn" in expect:
+        assert report["readback"]["structures_drawn"] == expect["structures_drawn"]
+        assert report["readback"]["redrawn"] == []
     if "balanced" in expect:
         assert [step["balanced"] for step in report["steps"]] == expect["balanced"]
     for fragment in expect.get("warnings_contain", []):

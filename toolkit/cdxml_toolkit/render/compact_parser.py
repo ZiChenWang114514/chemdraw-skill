@@ -22,6 +22,7 @@ from .schema import (
     StepRunArrows,
     SchemeDescriptor,
     VALID_LAYOUTS,
+    DEFAULT_WRAP,
     VALID_WRAPS,
     VALID_ARROW_STYLES,
 )
@@ -583,7 +584,7 @@ def parse_compact(text: str) -> SchemeDescriptor:
     if layout not in VALID_LAYOUTS:
         raise ParseError(f"Unknown layout: {layout!r}")
 
-    wrap = directives.get('wrap', 'repeat')
+    wrap = directives.get('wrap', DEFAULT_WRAP)
     if wrap not in VALID_WRAPS:
         raise ParseError(f"Unknown wrap: {wrap!r}")
 

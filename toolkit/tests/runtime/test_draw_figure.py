@@ -201,6 +201,31 @@ def test_a_long_route_is_wrapped_to_the_width_budget(tmp_path):
     assert len(arrows) > 1
 
 
+def test_a_wrapped_route_draws_each_species_once_unless_repeat_is_asked(tmp_path):
+    default = draw_figure(_brief(ROUTE, max_width=420), output_path=str(tmp_path / "s.cdxml"))
+    repeat = draw_figure(_brief(ROUTE, max_width=420, wrap="repeat"), output_path=str(tmp_path / "r.cdxml"))
+    fixed = draw_figure(_brief(ROUTE, steps_per_row=1), output_path=str(tmp_path / "f.cdxml"))
+
+    assert default["checks_passed"] is True and default["readback"]["redrawn"] == []
+    assert default["readback"]["structures_drawn"] == len(ROUTE["species"])
+    # Asked-for repeats are reported but do not fail the checks.
+    assert repeat["readback"]["redrawn"] and repeat["checks_passed"] is True
+    assert fixed["readback"]["redrawn"] == [] and len(list(_cdxml(fixed).iter("step"))) == len(ROUTE["steps"])
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"wrap": "zigzag"}, "wrap must be one of"),
+    ({"steps_per_row": 0}, "steps_per_row must be a whole number"),
+    ({"steps_per_row": True}, "steps_per_row must be a whole number"),
+])
+def test_a_bad_wrap_setting_is_refused(tmp_path, change, message):
+    report = draw_figure(_brief(ROUTE, **change), output_path=str(tmp_path / "x.cdxml"))
+
+    assert report["ok"] is False
+    assert any(message in error for error in report["errors"])
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_the_route_shape_is_reported(tmp_path):
     assert draw_figure(ASPIRIN, output_path=str(tmp_path / "a.cdxml"))["layout"] == "linear"
     assert draw_figure(ROUTE, output_path=str(tmp_path / "b.cdxml"))["layout"] == "sequential"

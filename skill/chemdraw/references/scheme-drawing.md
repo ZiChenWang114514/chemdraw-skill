@@ -51,6 +51,27 @@ For full styling (runs, highlights, boxes, atom colours, scope panels, mechanism
   - **Catalytic cycles (`layout: "catalytic-cycle"`):** when `"layout": "catalytic-cycle"` is set (or when the steps form a closed catalytic loop), intermediates are arranged around a circle whose radius grows with the number of steps until the structures no longer overlap (there is no radius option), each step is a straight arrow along the chord between consecutive intermediates, and its `above` / `below` text is placed radially outside / inside that arrow.
   - Put in `above` / `below` only what the user gave: a step without conditions is drawn without them and the report says so.
 - `max_width` is the row budget in points (default 504). A longer route wraps onto more rows.
+- `wrap` says how a wrapped linear route continues. `serpentine` (the default) turns down with a vertical arrow and runs the next row the other way, so every intermediate is drawn once. `repeat` starts each new row by drawing the last product again, and `none` keeps one row. `steps_per_row` fixes the number of steps on a row instead of fitting them to `max_width`.
+- In a route, list each intermediate once in `species` and refer to it by id: as the product of one step and a substrate of the next. A linear route that still draws a species twice is reported in `warnings` and fails `checks_passed`.
+
+A three-step route, one id per compound:
+
+<!-- example: call draw_figure arg=brief output_path=route3.cdxml -->
+```json
+{
+  "species": [
+    {"id": "acid", "smiles": "O=C(O)c1ccc([N+](=O)[O-])cc1", "label": "1"},
+    {"id": "ester", "smiles": "COC(=O)c1ccc([N+](=O)[O-])cc1", "label": "2"},
+    {"id": "amine", "smiles": "COC(=O)c1ccc(N)cc1", "label": "3"},
+    {"id": "amide", "smiles": "COC(=O)c1ccc(NC(C)=O)cc1", "label": "4"}
+  ],
+  "steps": [
+    {"substrates": ["acid"], "products": ["ester"], "above": ["SOCl2"], "below": ["MeOH, reflux"]},
+    {"substrates": ["ester"], "products": ["amine"], "above": ["H2 (1 atm), Pd/C"], "below": ["MeOH"]},
+    {"substrates": ["amine"], "products": ["amide"], "above": ["Ac2O, pyridine"], "below": ["DCM"]}
+  ]
+}
+```
 - `style` names a journal preset (default `acs1996`) or a house style, and a species can carry its own colour, abbreviations, orientation, caption and box: see [figure styles](figure-styles.md).
 
 
@@ -63,7 +84,7 @@ Read the report before you answer:
 | `balanced` | `true` when every step balances, `false` when one does not, `null` when one could not be checked |
 | `layout` | `linear`, `sequential`, `convergent`, `divergent` or `catalytic-cycle`: how the steps were arranged |
 | `lint` | overlaps, text under 6 pt, drawing wider than `max_width`; `lint.relayout` appears when a failed check triggered the one automatic re-layout, with what changed and the original problems |
-| `readback` | the saved file's structures compared with the brief (`matched` or `mismatch`) |
+| `readback` | the saved file's structures compared with the brief (`matched` or `mismatch`); `redrawn` lists species drawn more than once |
 | `readback.scheme.steps` | Brief step number, supplied conditions and yield, and the text actually linked above/below its saved arrow. Matches use the chemical identities on both sides. For a single step, a unique yield directly below its product can be associated by position. The report identifies the evidence used. An ambiguous association stays `unverified`. |
 | `readback.scheme.geometry` | Eight numeric document settings are compared with the requested preset and measured house-style overrides. The report also gives the median bond length measured from saved coordinates. Journal compliance, final publication scaling and transcription of source images require separate review. |
 | `reaction_cleanup` | `applied` means the native menu command ran and its saved result passed the checks. A skipped, unavailable, failed or rejected cleanup retains the initial drawing and records the reason. Literal captions such as EtOH stay plain text when the saved drawing is reopened. Rendering has its own status. |
@@ -123,7 +144,7 @@ When a scheme or figure requires top-journal visual highlights, transition state
 - **`orbital` & `interaction`:** native `<orbital>` lobes (`s`, `p`, `sp3`, `dz2`, `lobe`, shaded/filled/unfilled) and non-covalent H-bond / $\pi$-stacking dashed interaction lines with distance labels (`"2.8 Å"`).
 - **Conformer templates (`chair`, `newman`, `haworth`, `fischer`, `norbornane`):** deterministic 2D coordinate generators for cyclohexane chairs (`substituents` keyed by ring position 1-6, each `{"ax": label, "eq": label}`, for example `{"1": {"eq": "OH"}, "4": {"ax": "Me"}}`; optional `flip`), Newman projections (`front`, `back`, `dihedral_deg`), Haworth pyranose rings, Fischer projections, and bridged bicyclic `[2.2.1]` norbornane skeletons.
 
-A route stays on one row unless told otherwise. Set `@max_row_width 504` (points, the width of a two-column journal page) and the renderer picks the largest number of steps per row that fits; an explicit `@steps_per_row` always wins. In YAML the keys are `max_row_width` and `steps_per_row`.
+A route stays on one row unless told otherwise. Set `@max_row_width 504` (points, the width of a two-column journal page) and the renderer picks the largest number of steps per row that fits; an explicit `@steps_per_row` always wins. In YAML the keys are `max_row_width` and `steps_per_row`. A wrapped route is `@wrap serpentine` unless you say otherwise, as in `draw_figure`.
 
 Condition lines are tidied on every path: `80 C` becomes `80 °C`, `RT` and `room temperature` become `rt`, `12 hrs` becomes `12 h`, formula digits become subscripts and prefixes such as `n-` and `tert-` are italic. Text that is already correct is left alone.
 

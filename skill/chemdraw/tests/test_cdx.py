@@ -1340,6 +1340,15 @@ def test_draw_reaction_and_compact_shorthands(tmp_path):
     assert brief['steps'][1]['above'] == ['NaOH', 'H2O, reflux', 'then H+']
     assert brief['steps'][1]['yield'] == '95%'
 
+    # One compound written two ways in two steps is one species, so the route links through it.
+    linked_out = str(tmp_path / 'linked.cdxml')
+    with mock.patch.object(cdx, '_worker', return_value={'ok': True, 'result': {'ok': True}}) as worker:
+        assert cdx.main(['draw', '--reaction', 'OC(=O)c1ccccc1>>COC(=O)c1ccccc1',
+                         '--reaction', 'c1ccc(cc1)C(=O)OC>>NC(=O)c1ccccc1', linked_out]) == 0
+    linked = worker.call_args.args[1]['brief']
+    assert len(linked['species']) == 3
+    assert linked['steps'][1]['substrates'] == linked['steps'][0]['products']
+
     # Dative bonds (`->`) inside SMILES do not break reaction arrow splitting.
     dative_out = str(tmp_path / 'dative.cdxml')
     with mock.patch.object(cdx, '_worker', return_value={'ok': True, 'result': {'ok': True}}) as worker:
