@@ -6,12 +6,7 @@ const path = require("path");
 const os = require("os");
 const cp = require("child_process");
 
-const Z_TO_SYM = {
-  1: "H", 3: "Li", 5: "B", 6: "C", 7: "N", 8: "O", 9: "F", 11: "Na", 12: "Mg",
-  13: "Al", 14: "Si", 15: "P", 16: "S", 17: "Cl", 19: "K", 20: "Ca", 26: "Fe",
-  27: "Co", 28: "Ni", 29: "Cu", 30: "Zn", 34: "Se", 35: "Br", 44: "Ru", 45: "Rh",
-  46: "Pd", 47: "Ag", 50: "Sn", 53: "I", 78: "Pt", 79: "Au"
-};
+const Z_TO_SYM = "* H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og".split(" ");
 
 /** Locate the shared chemdraw-skill Python runtime if installed on this machine. */
 function findToolkitPython() {
@@ -117,7 +112,7 @@ function parseCdxmlToGraph(xmlText, title) {
     if (!idM || !pM) continue;
     let sym = "C";
     const elM = attrs.match(/\bElement="(\d+)"/);
-    if (elM) sym = Z_TO_SYM[parseInt(elM[1], 10)] || "C";
+    if (elM) sym = Z_TO_SYM[parseInt(elM[1], 10)] || "*";
     const sM = inner.match(/<s\b[^>]*>([^<]+)<\/s>/);
     if (sM && /NodeType="(?:Nickname|Fragment|GenericNickname|Unspecified)"/.test(attrs)) {
       sym = sM[1].trim().slice(0, 10) || sym;
@@ -190,7 +185,7 @@ function parseCdxmlToGraph(xmlText, title) {
     }
   }
 
-  return { name: title || "CDXML Document", template_key: "cdxml", atoms, bonds, arrows };
+  return { name: title || "CDXML Document", template_key: "cdxml", sourceCdxml: xmlText, atoms, bonds, arrows };
 }
 
 /** Fast V2000 Molfile -> Studio Graph parser. */
@@ -294,7 +289,9 @@ function buildStudioWebviewHtml(context, webview, initialGraph, bootOpts = {}) {
     frag = frag.replace(
       /const INITIAL = \{.*?\};\n/,
       () => "const INITIAL = " + JSON.stringify({
-        graph: initialGraph,
+        graph: initialGraph.sourceCdxml
+          ? {sourceCdxml: initialGraph.sourceCdxml, name: initialGraph.name}
+          : initialGraph,
         style: defaultStyle,
         styles: {
           acs1996: { label: "ACS 1996 / JACS", bondLength: 14.4, lineWidth: 0.6 },
@@ -660,6 +657,7 @@ class Structure2DCustomEditorProvider {
       : parseCdxmlToGraph(text, fileName);
 
     let lastSavedText = text;
+    let webviewBase = text;
     webviewPanel.webview.html = buildStudioWebviewHtml(this.context, webviewPanel.webview, graph, {
       isCustomEditor: true,
       format: this.format,
@@ -668,16 +666,26 @@ class Structure2DCustomEditorProvider {
 
     wireStudioMessages(webviewPanel.webview, this.context, {
       saveCustomDocument: async (msg) => {
-        if (!msg.content) return;
+        if (!msg.content || msg.content === document.getText()) return;
+        if (this.format === "cdxml" && msg.sourceCdxml && (msg.sourceCdxml !== webviewBase
+            || document.getText() !== lastSavedText)) {
+          vscode.window.showWarningMessage("The source CDXML changed. Reopen the current file before applying this edit.");
+          return;
+        }
         const lost = this.format === "cdxml" ? cdxmlLossReport(document.getText()) : [];
         if (lost.length) {
-          // The original holds more than the Studio can write back: keep it, save beside it.
-          const copy = vscode.Uri.file(studioCopyPath(document.uri.fsPath));
-          await vscode.workspace.fs.writeFile(copy, Buffer.from(msg.content, "utf8"));
-          vscode.window.showWarningMessage(
-            `${path.basename(document.uri.fsPath)} was left unchanged: the Studio cannot keep its ${lost.join(", ")}. ` +
-            `Your edit was saved as ${path.basename(copy.fsPath)}.`
-          );
+          // Preserve rich source files and earlier edited copies on repeated saves.
+          const first = studioCopyPath(document.uri.fsPath);
+          const parts = path.parse(first);
+          let copy = first;
+          for (let n = 2; ; n++) {
+            try { await fs.promises.writeFile(copy, msg.content, {encoding:"utf8", flag:"wx"}); break; }
+            catch (error) {
+              if (error.code !== "EEXIST") throw error;
+              copy = path.join(parts.dir, parts.name + "-" + n + parts.ext);
+            }
+          }
+          vscode.window.showInformationMessage("Saved the edited CDXML as " + path.basename(copy) + ".");
           return;
         }
         lastSavedText = msg.content;
@@ -699,6 +707,8 @@ class Structure2DCustomEditorProvider {
       if (ev.document.uri.toString() !== document.uri.toString()) return;
       const updated = ev.document.getText();
       if (updated === lastSavedText) return;
+      lastSavedText = updated;
+      webviewBase = updated;
       // External edit (e.g. AI coding agent updated the .cdxml / .mol file on disk!) -> live reload!
       const newGraph = this.format === "mol"
         ? parseMolfileToGraph(updated, fileName)

@@ -89,6 +89,18 @@ def test_the_manifest_lists_each_tool_s_parameters_and_native_lock():
     assert "query" in manifest["resolve_name"]["parameters"]
 
 
+def test_generated_manifest_describes_mac_only_native_locks_on_every_host(monkeypatch):
+    from cdxml_toolkit.mcp_runtime import tool_registry
+
+    record = json.loads(tool_registry.render_manifest())["tools"]["compare_molecules"]
+    assert record.get("resource_class") is None
+    assert record["resource_class_by_platform"] == {"darwin": "chemdraw_com"}
+    for platform in ("win32", "darwin", "linux"):
+        monkeypatch.setattr(sys, "platform", platform)
+        entry = tool_registry.tool_manifest()["compare_molecules"]
+        assert entry.get("resource_class") == tool_registry._resource_class("compare_molecules", platform)
+
+
 def test_importing_the_package_does_not_load_the_resolvers():
     script = (
         "import sys, cdxml_toolkit\n"

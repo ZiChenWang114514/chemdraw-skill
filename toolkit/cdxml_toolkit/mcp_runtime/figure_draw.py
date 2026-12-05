@@ -23,7 +23,7 @@ import xml.etree.ElementTree as ET
 
 from rdkit import Chem
 
-from ..chemistry_semantics import read_fragments, read_molecules, semantic_key
+from ..chemistry_semantics import read_fragments, semantic_key
 from ..render import renderer
 from ..render.route_graph import classify_route
 from ..render.schema import (
@@ -38,7 +38,7 @@ from ..chemdraw.style_presets import (
     style_preset_slug,
 )
 from ..publication.house_styles import HouseStyle, resolve_style
-from . import figure_brief, figure_house
+from . import figure_brief, figure_house, scheme_readback
 
 DEFAULT_MAX_WIDTH = 504.0  # a double-column ACS page, 7 in
 RELAYOUT_GAP_SCALE = 1.4
@@ -200,6 +200,8 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
                 )
                 continue
             smiles, source = found["smiles"], str(found.get("source") or "resolved")
+            record["resolution"] = {key: found[key] for key in
+                                    ("source_tier", "confidence", "unspecified_stereocentres") if key in found}
         if Chem.MolFromSmiles(smiles) is None:
             errors.append(f"Species {ident}: {smiles!r} is not a valid SMILES.")
             continue
@@ -210,6 +212,23 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
             smiles = template.smiles
         grounded.append({**record, "smiles": smiles, "source": source})
     return grounded, errors
+
+
+def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path]) -> dict:
+    """Keep name-resolution evidence with the species even when the stored drawing matches its input."""
+    by_id = {entry["id"]: entry["resolution"] for entry in grounded if entry.get("resolution")}
+    for species in report["species"]:
+        resolution = by_id.get(species["id"])
+        if not resolution:
+            continue
+        species["resolution"] = resolution
+        if resolution.get("confidence") == "low":
+            report["checks_passed"] = False
+            report["warnings"].append(
+                f"Species {species['id']} ({species['name']!r}) uses a low-confidence name match. "
+                "Verify its identity against the source or supply the confirmed SMILES."
+            )
+    return artifact_safety.with_artifacts(report, artifacts)
 
 
 ARROW_REAGENT_SPLIT = re.compile(r"\s*[,;]\s*")
@@ -798,6 +817,9 @@ def _draw(brief: dict, grounded: list[dict], layout_width: float, gap_scale: flo
         cdxml, applied, skipped = figure_house.apply_figure_type_conventions(cdxml, house, "catalytic_cycle", slug)
         record["applied"] += applied
         record["skipped"] += skipped
+    from .figure_atom_maps import preserve_input_maps
+
+    cdxml = preserve_input_maps(cdxml, brief)
     return cdxml, issues, record
 
 
@@ -831,7 +853,7 @@ def _hapto_templates(grounded: list[dict]) -> dict:
     return out
 
 
-def _drawn_inventory(target: Path) -> tuple[Counter, list[str]]:
+def _drawn_inventory(target: Path) -> tuple[dict[str, list[str]], list[str]]:
     """Structure keys in a saved file (eta-n attachments set aside) and metal-connectivity findings."""
     from ..postconditions import check_connected_metal
 
@@ -846,20 +868,23 @@ def _drawn_inventory(target: Path) -> tuple[Counter, list[str]]:
                 problems.append(result.message)
             page.remove(fragment)
             page.insert(k, metal_templates.strip_hapto(fragment))
-    keys = Counter(semantic_key(m) for m in read_molecules(ET.tostring(root, encoding="unicode")))
+    keys: dict[str, list[str]] = {}
+    for ident, mol in read_fragments(ET.tostring(root, encoding="unicode")):
+        keys.setdefault(ident, []).append(semantic_key(mol))
     return keys, problems
 
 
-def _readback(target: Path, grounded: list[dict], used: set[str], fragments: dict) -> dict:
+def _readback(target: Path, grounded: list[dict], used: set[str], fragments: dict, *, brief=None) -> dict:
     wanted: dict[str, list[str]] = {}
     for item in grounded:
         if item["id"] in used:
             key = semantic_key(Chem.MolFromSmiles(item["smiles"]))
             wanted.setdefault(key, []).append(item["id"])
-    found, metal_problems = _drawn_inventory(target)
+    fragment_keys, metal_problems = _drawn_inventory(target)
+    found = Counter(key for keys in fragment_keys.values() for key in keys)
     missing = [i for key, ids in wanted.items() if key not in found for i in ids]
     extra = sum(1 for key in found if key not in wanted)
-    return {
+    report = {
         "status": "matched" if not missing and not extra else "mismatch",
         "structures_drawn": sum(found.values()),
         "missing": missing,
@@ -867,6 +892,15 @@ def _readback(target: Path, grounded: list[dict], used: set[str], fragments: dic
         "fragment_roundtrip": (fragments or {}).get("status", "unknown"),
         "metal_connectivity": metal_problems,
     }
+    if brief is not None:
+        house = brief_house(brief)
+        descriptors = _step_descriptors(brief, house=house)
+        layout, _ = _route_layout(descriptors, brief.get("layout"))
+        input_keys = {ident: [key] for key, identifiers in wanted.items() for ident in identifiers}
+        report["scheme"] = scheme_readback.inspect_scheme(
+            target, descriptors, brief, input_keys, fragment_keys, preset=brief_style(brief)[0], house=house,
+            arrow_yields=layout == "catalytic-cycle" or not _layout_rules(brief).yield_under_product)
+    return report
 
 
 def _render_png(cdxml_path: str, png_path: str) -> str:
@@ -1044,7 +1078,21 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     warnings.extend(house_record["warnings"])
     for issue in issues:
         warnings.append(f"Layout check: {issue['message']}")
-    readback = _readback(target, grounded, used, getattr(cdxml, "chemistry_validation", None))
+    readback = _readback(target, grounded, used, getattr(cdxml, "chemistry_validation", None), brief=brief)
+    preset_comparison = readback["scheme"]["geometry"]["preset_comparison"]
+    if preset_comparison["differences"]:
+        warnings.append(f"Saved document settings differ from the {preset_comparison['preset']} preset: "
+                        + ", ".join(preset_comparison["differences"]) + ".")
+    annotation_errors = [row["step"] for row in readback["scheme"]["steps"]
+                         if "mismatch" in (row["conditions_status"], row["yield"]["status"])]
+    if annotation_errors:
+        warnings.append(f"Saved step annotations differ from the brief for steps {annotation_errors}.")
+    unverified = [row["step"] for row in readback["scheme"]["steps"]
+                  if row["yield"]["status"] == "unverified" or
+                  (row["conditions_status"] == "unverified" and any(row["supplied_conditions"].values()))]
+    if unverified:
+        notes.append(f"Check conditions or yields manually for steps {unverified}: "
+                     "their association with a saved arrow was not fully verified.")
     if readback["status"] != "matched":
         warnings.append(f"The saved file does not match the brief: missing {readback['missing']}, "
                         f"{readback['unexpected']} unexpected structure(s).")
@@ -1085,10 +1133,11 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         "readback": readback,
         "native": native,
         "balanced": balance_verdict(balance),
-        "checks_passed": (not issues and readback["status"] == "matched"
+        "checks_passed": (not issues and not annotation_errors and not preset_comparison["differences"]
+                          and readback["status"] == "matched"
                           and readback["fragment_roundtrip"] == "preserved"
                           and not readback["metal_connectivity"]),
         "notes": notes,
         "warnings": warnings,
     }
-    return artifact_safety.with_artifacts(report, produced)
+    return finish_figure(report, grounded, produced)

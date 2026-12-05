@@ -75,7 +75,10 @@ def test_build_ole_compound_file_large_multi_fat_payload_passes_strict_olefile()
         assert stream_data == payload
 
 
-def test_ole_embedder_batch_convert_uses_dispatchex_not_dispatch(tmp_path):
+def test_ole_embedder_batch_convert_uses_dispatchex_not_dispatch(tmp_path, monkeypatch):
+    from cdxml_toolkit.chemdraw import mac_automation
+
+    monkeypatch.setattr(mac_automation, "is_macos", lambda: False)
     cdxml_path = tmp_path / "sample.cdxml"
     cdxml_path.write_text("<CDXML/>", encoding="utf-8")
 

@@ -67,4 +67,4 @@ Use `cdx.py tools` / `cdx.py sig TOOL` for signatures, `cdx.py render a.cdxml` f
 
 ## Acceptance
 
-Deliver the editable CDXML and native PNG first, then state what was verified (structure, stereo, native render, visual match) and what remains open. Run [saved-file validation](references/figure-validation.md) for bridges, charges or stereo-sensitive edits; report reader stereo disagreements without flipping wedges to force agreement. Check PNGs for clipped labels, arrows, charges and crossings; if native rendering is unavailable, label the CDXML an unrendered draft.
+Link the editable CDXML and native PNG produced by the tool. Verify the SHA-256 when copying them to the delivery location, then state what was verified (structure, stereo, native render, visual match) and what remains open. Run [saved-file validation](references/figure-validation.md) for bridges, charges or stereo-sensitive edits; report reader stereo disagreements without flipping wedges to force agreement. Check PNGs for clipped labels, arrows, charges and crossings; if native rendering is unavailable, label the CDXML an unrendered draft.

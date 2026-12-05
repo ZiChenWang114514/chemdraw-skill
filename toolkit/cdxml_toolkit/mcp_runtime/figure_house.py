@@ -223,47 +223,49 @@ def measured_arrow_bonds(house: HouseStyle | None) -> float | None:
     return min(max(float(value), _ARROW_BONDS_RANGE[0]), _ARROW_BONDS_RANGE[1])
 
 
-def apply_measured_geometry(cdxml: Any, house: HouseStyle, slug: str) -> tuple[Any, list[str], list[str]]:
-    """Line width, bold width and atom-label size from the card's ``measured`` ratios.
+def measured_geometry_settings(house: HouseStyle, bond: float) -> dict[str, str]:
+    """Document attributes set by a house card's measured ratios at a given bond length."""
+    def ratio(key):
+        value = (house.measured or {}).get(key)
+        return value if isinstance(value, (int, float)) and value > 0 else None
 
-    The preset fixes the bond length; the ratios measured on the published figures then set
-    the bond line width, the wedge width and the atom-label size relative to it.
-    """
-    measured = house.measured or {}
-    root = ET.fromstring(str(cdxml).split("?>", 1)[-1])
-    bond = float(root.get("BondLength") or style_preset(slug)["attributes"]["BondLength"])
-    applied: list[str] = []
-    skipped: list[str] = []
-
-    def ratio(key: str) -> float | None:
-        value = measured.get(key)
-        return float(value) if isinstance(value, (int, float)) and value > 0 else None
-
+    settings = {}
     line = ratio("line_width_over_bond_length")
-    if line:
-        width = min(max(line * bond, 0.3), 3.0)
-        old = root.get("LineWidth")
-        root.set("LineWidth", f"{width:.3g}")
-        for el in root.iter():
-            if el is not root and "LineWidth" in el.attrib and el.get("LineWidth") == old:
-                el.set("LineWidth", f"{width:.3g}")
-        applied.append(f"measured.line_width={width:.3g} pt")
     bold = ratio("bold_width_over_bond_length")
-    if bold:
-        root.set("BoldWidth", f"{min(max(bold * bond, 0.8), 6.0):.3g}")
-        applied.append(f"measured.bold_width={root.get('BoldWidth')} pt")
     cap = ratio("bond_length_over_cap_height")
+    if line:
+        settings["LineWidth"] = f"{min(max(line * bond, 0.3), 3.0):.3g}"
+    if bold:
+        settings["BoldWidth"] = f"{min(max(bold * bond, 0.8), 6.0):.3g}"
     if cap:
         size = min(max(bond / cap / _CAP_HEIGHT_EM, _LABEL_SIZE_RANGE[0]), _LABEL_SIZE_RANGE[1])
+        settings["LabelSize"] = f"{size:.3g}"
+    return settings
+
+
+def apply_measured_geometry(cdxml: Any, house: HouseStyle, slug: str) -> tuple[Any, list[str], list[str]]:
+    """Apply measured widths and label size to the document and its inherited object styles."""
+    root = ET.fromstring(str(cdxml).split("?>", 1)[-1])
+    bond = float(root.get("BondLength") or style_preset(slug)["attributes"]["BondLength"])
+    settings = measured_geometry_settings(house, bond)
+    applied: list[str] = []
+    skipped: list[str] = []
+    if "LineWidth" in settings:
+        old = root.get("LineWidth")
+        for el in root.iter():
+            if el is not root and "LineWidth" in el.attrib and el.get("LineWidth") == old:
+                el.set("LineWidth", settings["LineWidth"])
+        applied.append(f"measured.line_width={settings['LineWidth']} pt")
+    if "BoldWidth" in settings:
+        applied.append(f"measured.bold_width={settings['BoldWidth']} pt")
+    if "LabelSize" in settings:
         old_size = root.get("LabelSize")
-        text_size = f"{size:.3g}"
-        root.set("LabelSize", text_size)
-        # Atom labels are the text inside nodes; compound numbers and conditions keep their size.
         for node in root.iter("n"):
             for run in node.iter("s"):
                 if old_size is None or run.get("size") in (None, old_size):
-                    run.set("size", text_size)
-        applied.append(f"measured.atom_label_size={text_size} pt")
+                    run.set("size", settings["LabelSize"])
+        applied.append(f"measured.atom_label_size={settings['LabelSize']} pt")
+    root.attrib.update(settings)
     if measured_arrow_bonds(house):
         applied.append(f"measured.arrow_length>={measured_arrow_bonds(house):.3g} bonds")
     if not applied:

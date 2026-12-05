@@ -21,7 +21,7 @@ from ..text_formatting import normalize_condition_text
 from ..runtime_support import artifact_safety
 from . import figure_brief, figure_house
 from .figure_draw import (
-    _as_list, _failure, _ground, _render_png, brief_house, brief_style, style_report,
+    _as_list, _failure, _ground, _render_png, brief_house, brief_style, finish_figure, style_report,
 )
 from ..chemdraw.style_presets import DEFAULT_STYLE_PRESET, style_preset_as_manifest_style
 
@@ -262,7 +262,7 @@ def draw_scope(brief: dict, output_path: str | None, render: bool) -> dict:
         "notes": notes,
         "warnings": warnings,
     }
-    return artifact_safety.with_artifacts(report, produced)
+    return finish_figure(report, grounded, produced)
 
 
 __all__ = ["SCOPE_KEYS", "draw_scope"]

@@ -244,6 +244,102 @@ def test_render_replace_flag_overrides_the_ownership_check(tmp_path, render_log,
     assert (tmp_path / 'a.png').read_bytes() == b'new'
 
 
+@pytest.mark.parametrize('original,flags', [(None, []), (None, ['--replace']),
+                                             (b'generated', []), (b'user', ['--replace'])])
+def test_render_preserves_png_created_or_changed_by_another_writer(tmp_path, render_log, capsys, original, flags):
+    src, dst = tmp_path / 'scheme.cdxml', tmp_path / 'scheme.png'
+    src.write_text('<CDXML/>')
+    if original is not None:
+        dst.write_bytes(original)
+        if not flags:
+            cdx._record_render(dst, cdx._sha256(dst))
+
+    def competing_write(tool, kwargs, args):
+        dst.write_bytes(b'another writer')
+        return _fake_render(b'rendered preview')(tool, kwargs, args)
+
+    with mock.patch.object(cdx, '_worker', side_effect=competing_write):
+        assert cdx.main(['render', str(src), *flags]) == 1
+    assert dst.read_bytes() == b'another writer'
+    assert json.loads(capsys.readouterr().out)['ok'] is False
+
+
+@pytest.mark.parametrize('dangling', [True, False])
+def test_render_refuses_symlink_targets_even_with_replace(tmp_path, render_log, dangling):
+    src, target = tmp_path / 'scheme.cdxml', tmp_path / 'personal.png'
+    src.write_text('<CDXML/>')
+    if not dangling:
+        target.write_bytes(b'personal')
+    link = tmp_path / 'scheme.png'
+    try:
+        link.symlink_to(target)
+    except OSError:
+        pytest.skip('creating symlinks requires privileges on this host')
+    with mock.patch.object(cdx, '_worker') as worker:
+        assert cdx.main(['render', str(src), '--replace']) == 1
+    worker.assert_not_called()
+    assert link.is_symlink() and target.exists() != dangling
+
+
+def test_render_uses_an_independent_staging_directory(tmp_path, render_log):
+    src = tmp_path / 'a.cdxml'
+    src.write_text('<CDXML/>')
+    directories = []
+
+    def fake(tool, kwargs, args):
+        directory = Path(kwargs['output_path']).parent
+        assert directory.parent == tmp_path and directory != tmp_path
+        directories.append(directory)
+        return _fake_render(b'new')(tool, kwargs, args)
+
+    with mock.patch.object(cdx, '_worker', side_effect=fake):
+        assert cdx.main(['render', str(src)]) == 0
+        assert cdx.main(['render', str(src)]) == 0
+    assert directories[0] != directories[1] and not any(d.exists() for d in directories)
+
+
+def test_render_publishes_new_preview_exclusively(tmp_path, render_log):
+    src, dst = tmp_path / 'a.cdxml', tmp_path / 'a.png'
+    src.write_text('<CDXML/>')
+    publish = cdx._publish_new_png
+
+    def competing_create(staged, png):
+        png.write_bytes(b'concurrent data')
+        return publish(staged, png)
+
+    with mock.patch.object(cdx, '_worker', side_effect=_fake_render(b'preview')), \
+            mock.patch.object(cdx, '_publish_new_png', side_effect=competing_create):
+        assert cdx.main(['render', str(src)]) == 1
+    assert dst.read_bytes() == b'concurrent data'
+
+
+def test_render_logs_the_producer_hash_even_if_the_published_file_is_edited(tmp_path, render_log):
+    src, dst = tmp_path / 'a.cdxml', tmp_path / 'a.png'
+    src.write_text('<CDXML/>')
+    publish = cdx._publish_new_png
+
+    def edit_after_publication(staged, png):
+        publish(staged, png)
+        png.write_bytes(b'user edit')
+
+    with mock.patch.object(cdx, '_worker', side_effect=_fake_render(b'preview')), \
+            mock.patch.object(cdx, '_publish_new_png', side_effect=edit_after_publication):
+        assert cdx.main(['render', str(src)]) == 0
+    with mock.patch.object(cdx, '_worker') as worker:
+        assert cdx.main(['render', str(src)]) == 1
+    worker.assert_not_called()
+    assert dst.read_bytes() == b'user edit'
+
+
+def test_build_rejects_identical_cdxml_and_preview_destinations(tmp_path, render_log):
+    spec, dst = tmp_path / 'input.json', tmp_path / 'output.png'
+    spec.write_text('{"objects":[]}')
+    with mock.patch.object(cdx, '_worker') as worker, pytest.raises(SystemExit, match='(?i)CDXML.*PNG'):
+        cdx.main(['build', str(spec), str(dst), '--render', '--allow-draft'])
+    worker.assert_not_called()
+    assert not dst.exists()
+
+
 def test_render_refuses_two_inputs_with_the_same_png_name(tmp_path, render_log, capsys):
     (tmp_path / 'x').mkdir()
     (tmp_path / 'y').mkdir()
@@ -1522,3 +1618,60 @@ def test_evidence_is_the_name_of_the_json_file_flag_and_out_still_works(tmp_path
         with mock.patch.object(cdx, '_worker', return_value={'ok': True, 'result': {'ok': True}}):
             assert cdx.main(['call', 'resolve_name', '-a', 'query=x', flag, str(target)]) == 0
         assert json.loads(target.read_text(encoding='utf-8'))['ok'] is True
+
+
+@pytest.mark.parametrize('flags', [[], ['--allow-draft']])
+def test_build_render_refuses_existing_preview_before_writing_cdxml(tmp_path, render_log, flags):
+    spec = tmp_path / 'figure.json'
+    spec.write_text('{"objects": []}')
+    target = tmp_path / 'figure.cdxml'
+    preview = target.with_suffix('.png')
+    preview.write_bytes(b'original screenshot')
+    with mock.patch.object(cdx, '_worker') as worker, pytest.raises(SystemExit, match='figure.png'):
+        cdx.main(['build', str(spec), str(target), '--render', *flags])
+    worker.assert_not_called()
+    assert not target.exists()
+    assert preview.read_bytes() == b'original screenshot'
+
+
+def test_build_render_keeps_preview_created_while_rendering(tmp_path, render_log):
+    spec = tmp_path / 'figure.json'
+    spec.write_text('{"objects": []}')
+    target = tmp_path / 'figure.cdxml'
+    preview = target.with_suffix('.png')
+
+    def concurrent_writer(tool, kwargs, args):
+        preview.write_bytes(b'another operation')
+        return _fake_render(b'rendered preview')(tool, kwargs, args)
+
+    with mock.patch.object(cdx, '_worker', side_effect=concurrent_writer), pytest.raises(SystemExit, match='figure.png'):
+        cdx.main(['build', str(spec), str(target), '--render', '--allow-draft'])
+    assert not target.exists()
+    assert preview.read_bytes() == b'another operation'
+
+
+@pytest.mark.parametrize('ok,status', [(False, 'unrendered_draft'), (True, 'rendered')])
+def test_build_allow_draft_distinguishes_missing_render(tmp_path, render_log, capsys, ok, status):
+    spec = tmp_path / 'figure.json'
+    spec.write_text('{"objects": []}')
+    target = tmp_path / 'figure.cdxml'
+    worker = _fake_render(b'rendered preview') if ok else lambda *args: {'ok': False, 'error': 'unavailable'}
+    with mock.patch.object(cdx, '_worker', side_effect=worker):
+        assert cdx.main(['build', str(spec), str(target), '--render', '--allow-draft']) == 0
+    assert json.loads(capsys.readouterr().out)['status'] == status
+    assert target.is_file()
+    assert target.with_suffix('.png').is_file() == ok
+
+
+def test_summary_carries_the_producer_digests_for_delivered_files(tmp_path):
+    from hashlib import sha256
+    from cdxml_toolkit.runtime_support.artifact_safety import with_artifacts
+    cdxml = tmp_path / 'scheme.cdxml'
+    png = tmp_path / 'scheme.png'
+    cdxml.write_text('<CDXML/>')
+    png.write_bytes(b'preview')
+    result = with_artifacts({'ok': True, 'output_path': str(cdxml), 'native': {'png_path': str(png)}},
+                            [cdxml, png])
+    summary = cdx._summary('draw_figure', {'ok': True, 'result': result})
+    assert summary['output_sha256'] == sha256(cdxml.read_bytes()).hexdigest()
+    assert summary['png_sha256'] == sha256(png.read_bytes()).hexdigest()

@@ -119,3 +119,47 @@ def test_stereo_display_change_cannot_pass_as_layout(tmp_path):
     manifest.write_text(json.dumps({'template_path':str(source),'edits':[{'id':b.get('id'),'display':'None'}]}))
     with pytest.raises(ValueError):compose_chemical_figure(str(manifest),str(tmp_path/'changed.cdxml'))
     assert not (tmp_path/'changed.cdxml').exists()
+
+
+@pytest.mark.parametrize('attr', ['ReactionStepProducts', 'ReactionStepArrows', 'ReactionStepObjectsBelowArrow',
+                                  'ReactionStepAtomMapManual'])
+def test_basic_inspection_rejects_dangling_step_references(tmp_path, attr):
+    source = tmp_path / 'step.cdxml'
+    draw_molecule({'smiles': 'CCO'}, str(source))
+    import xml.etree.ElementTree as ET
+    tree = ET.parse(source)
+    scheme = ET.SubElement(tree.getroot().find('page'), 'scheme')
+    ET.SubElement(scheme, 'step', {attr: '917'})
+    tree.write(source, encoding='utf-8')
+    with pytest.raises(ValueError, match=attr):
+        fv.inspect_document(source)
+
+
+@pytest.mark.parametrize('render_ok', [True, False])
+def test_preview_render_and_visual_review_are_separate(tmp_path, render_ok):
+    from PIL import Image
+    source = tmp_path / 'drawing.cdxml'
+    draw_molecule({'smiles': 'CCO'}, str(source))
+    target = tmp_path / 'report'
+
+    def render(source, output):
+        if not render_ok:
+            raise RuntimeError('unavailable')
+        Image.new('RGB', (10, 10), 'white').save(output)
+        return str(output)
+
+    fv.validate_figure(str(source), str(target), render_png=True, session=mock.Mock(render=render))
+    report = json.loads((target / 'report.json').read_text())
+    assert report['render']['status'] == ('rendered' if render_ok else 'failed')
+    assert report['visual_review'] == ('pending' if render_ok else 'not_run')
+    if render_ok:
+        assert Path(report['render']['png_path']).is_file()
+
+
+@pytest.mark.parametrize('references', ['1', '1 9'])
+def test_step_atom_maps_require_atom_pairs(tmp_path, references):
+    source = tmp_path / 'step.cdxml'
+    source.write_text('<CDXML><page><fragment id="9"><n id="1" p="0 0"/></fragment>'
+                      f'<scheme><step ReactionStepAtomMap="{references}"/></scheme></page></CDXML>')
+    with pytest.raises(ValueError, match='ReactionStepAtomMap'):
+        fv.inspect_document(source)

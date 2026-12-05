@@ -1367,5 +1367,32 @@
         ],
         "smiles": "C[Si](C)(C)N[Si](C)(C)C",
         "canonical_smiles": "C[Si](C)(C)N[Si](C)(C)C"
+    },
+    "naproxen": {
+        "display": "Naproxen",
+        "smiles": "C[C@@H](C1=CC2=C(C=C1)C=C(C=C2)OC)C(=O)O",
+        "canonical_smiles": "COc1ccc2cc([C@H](C)C(=O)O)ccc2c1"
+    },
+    "d-ala-d-ala": {
+        "display": "D-Ala-D-Ala",
+        "smiles": "C[C@H](C(=O)N[C@H](C)C(=O)O)N",
+        "canonical_smiles": "C[C@@H](N)C(=O)N[C@H](C)C(=O)O",
+        "aliases": [
+            "D-alanyl-D-alanine"
+        ]
+    },
+    "aspirin": {
+        "display": "Aspirin",
+        "smiles": "CC(=O)OC1=CC=CC=C1C(=O)O",
+        "canonical_smiles": "CC(=O)Oc1ccccc1C(=O)O"
+    },
+    "ac2o": {
+        "display": "Ac2O",
+        "role": "reagent",
+        "smiles": "CC(=O)OC(C)=O",
+        "canonical_smiles": "CC(=O)OC(C)=O",
+        "aliases": [
+            "acetic anhydride"
+        ]
     }
 }

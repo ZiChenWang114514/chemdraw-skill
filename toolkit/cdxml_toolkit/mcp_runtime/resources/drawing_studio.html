@@ -432,7 +432,8 @@
   const EXACT = {H:1.007825,D:2.014102,T:3.016049,Li:7.016004,B:11.009305,C:12.0,N:14.003074,O:15.994915,F:18.998403,Na:22.989769,Mg:23.985042,Al:26.981539,Si:27.976927,P:30.973762,S:31.972071,Cl:34.968853,K:38.963707,Ca:39.962591,Fe:55.934937,Co:58.933195,Ni:57.935343,Cu:62.929597,Zn:63.929142,Se:79.916522,Br:78.918338,Ru:101.904349,Rh:102.905504,Pd:105.903486,Ag:106.905097,Sn:119.902195,I:126.904473,Cs:132.905452,Pt:194.964791,Au:196.966569};
   const VALENCE = {H:1,D:1,T:1,B:3,C:4,N:3,O:2,F:1,Si:4,P:3,S:2,Cl:1,As:3,Se:2,Br:1,Te:2,I:1};
   const CPK = {C:"#0f172a",H:"#475569",N:"#1d4ed8",O:"#dc2626",S:"#b45309",P:"#ea580c",F:"#15803d",Cl:"#15803d",Br:"#9a3412",I:"#6d28d9",B:"#be123c",Si:"#0f766e",Li:"#7c3aed",Na:"#7c3aed",K:"#7c3aed",Mg:"#047857",Fe:"#b45309",Pd:"#0369a1",Cu:"#b45309",Zn:"#475569",A:"#7c3aed",Q:"#7c3aed",X:"#059669",M:"#0369a1","*":"#dc2626"};
-  const ELEM_Z = {H:1,He:2,Li:3,Be:4,B:5,C:6,N:7,O:8,F:9,Ne:10,Na:11,Mg:12,Al:13,Si:14,P:15,S:16,Cl:17,Ar:18,K:19,Ca:20,Sc:21,Ti:22,V:23,Cr:24,Mn:25,Fe:26,Co:27,Ni:28,Cu:29,Zn:30,Ga:31,Ge:32,As:33,Se:34,Br:35,Kr:36,Rb:37,Sr:38,Y:39,Zr:40,Nb:41,Mo:42,Tc:43,Ru:44,Rh:45,Pd:46,Ag:47,Cd:48,In:49,Sn:50,Sb:51,Te:52,I:53,Xe:54,Cs:55,Ba:56,La:57,Ce:58,Pr:59,Nd:60,Sm:62,Eu:63,Gd:64,Tb:65,Dy:66,Yb:70,Lu:71,Hf:72,Ta:73,W:74,Re:75,Os:76,Ir:77,Pt:78,Au:79,Hg:80,Tl:81,Pb:82,Bi:83};
+  const ELEMENT_SYMBOLS = ("* H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og").split(" ");
+  const ELEM_Z = Object.fromEntries(ELEMENT_SYMBOLS.map((s,z) => [s,z]));
   const ABBR = {
     Me:{f:{C:1,H:3},smi:"C"}, Et:{f:{C:2,H:5},smi:"CC"}, nPr:{f:{C:3,H:7},smi:"CCC"}, iPr:{f:{C:3,H:7},smi:"C(C)C"},
     nBu:{f:{C:4,H:9},smi:"CCCC"}, tBu:{f:{C:4,H:9},smi:"C(C)(C)C"}, Cy:{f:{C:6,H:11},smi:"C1CCCCC1"},
@@ -518,6 +519,7 @@
 
   function normalizeGraph(raw) {
     const g = clone(raw || {});
+    if (g.sourceCdxml && !Array.isArray(g.atoms)) Object.assign(g, parseStudioCdxml(g.sourceCdxml).graph);
     g.atoms = Array.isArray(g.atoms) ? g.atoms : [];
     g.bonds = Array.isArray(g.bonds) ? g.bonds : [];
     g.arrows = Array.isArray(g.arrows) ? g.arrows : [];
@@ -556,7 +558,7 @@
   // Restore saved host widget state if present
   try {
     const ws = hostBridge && hostBridge.widgetState;
-    if (ws && ws.privateContent && ws.privateContent.graph) {
+    if (ws?.privateContent?.graph && (!INITIAL.graph?.sourceCdxml || ws.privateContent.graph.sourceCdxml === INITIAL.graph.sourceCdxml)) {
       state.graph = normalizeGraph(ws.privateContent.graph);
     }
   } catch (_e) {}
@@ -568,7 +570,13 @@
     if (k === state.style) opt.selected = true;
     styleSel.appendChild(opt);
   });
-  styleSel.addEventListener("change", () => { state.style = styleSel.value; render(); syncHostState(); });
+  styleSel.addEventListener("change", () => {
+    if (state.graph.sourceCdxml) {
+      styleSel.value = state.style;
+      setToast("Imported CDXML keeps the document's style. Apply a new style in ChemDraw.");
+      return;
+    }
+    state.style = styleSel.value; render(); syncHostState(); });
 
   function setToast(msg) { document.getElementById("cdx-toast").textContent = msg; }
   function pushUndo() {
@@ -1325,7 +1333,10 @@
     return g;
   }
 
+  __STUDIO_CDXML_JS__
+
   function toCdxml(g) {
+    if (g.sourceCdxml) return exportStudioSource(g);
     const st = state.styles[state.style] || {bondLength: 14.4, lineWidth: 0.6};
     let nodes = "", bxml = "";
     g.atoms.forEach((a, i) => {
@@ -2423,7 +2434,7 @@
   // Import Modal (SMILES / Molfile V2000 / CDXML)
   document.getElementById("cdx-act-import").addEventListener("click", () => {
     openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <strong>Import Structure (SMILES / Reaction SMILES / MDL Molfile V2000)</strong>
+        <strong>Import Structure (CDXML / SMILES / Reaction SMILES / MDL Molfile V2000)</strong>
         <button type="button" class="cdx-ibtn" data-close="1">✕</button>
       </div>
       <textarea id="cdx-imp-txt" class="cdx-code" placeholder="Paste SMILES (e.g. CC(=O)Oc1ccccc1C(=O)O or Brc1ccccc1>>c1ccc(-c2ccccc2)cc1) or MDL Molfile V2000 block..."></textarea>
@@ -2431,11 +2442,15 @@
         <button type="button" class="cdx-cta" id="cdx-imp-go">Load onto Canvas</button>
       </div>`);
     modalEl.querySelector("#cdx-imp-go").addEventListener("click", () => {
-      const txt = modalEl.querySelector("#cdx-imp-txt").value.trim();
+      const txt = modalEl.querySelector("#cdx-imp-txt").value;
       if (!txt) return;
-      const parsed = txt.includes("V2000") ? parseMolfileV2000(txt) : parseSmilesClient(txt);
-      if (parsed && parsed.atoms.length) {
-        pushUndo(); state.graph = parsed; fitZoom(); render(); syncHostState();
+      let parsed;
+      try {
+        parsed = txt.trimStart().startsWith("<") ? normalizeGraph(parseStudioCdxml(txt).graph)
+          : (txt.includes("V2000") ? parseMolfileV2000(txt) : parseSmilesClient(txt));
+      } catch (error) { setToast(error.message); return; }
+      if (parsed && (parsed.sourceCdxml || parsed.atoms.length)) {
+        pushUndo(); state.graph = parsed; state.selAtoms.clear(); fitZoom(); render(); syncHostState();
         backdropEl.hidden = true; setToast("Loaded structure onto canvas");
       } else setToast("Could not parse input");
     });
@@ -2445,6 +2460,8 @@
   function showExportModal(fmt = "mol") {
     const g = state.graph;
     const getBody = (f) => f === "smiles" ? graphToSmiles(g, false) : (f === "smarts" ? graphToSmiles(g, true) : (f === "cdxml" ? toCdxml(g) : (f === "svg" ? svg.outerHTML : toMolfileV2000(g))));
+    let exportText;
+    try { exportText = getBody(fmt); } catch (error) { setToast(error.message); return; }
     openModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
         <div style="display:flex;gap:4px">
           <button type="button" class="cdx-ibtn ${fmt==="smiles"?"is-active":""}" data-ef="smiles">SMILES</button>
@@ -2455,7 +2472,7 @@
         </div>
         <button type="button" class="cdx-ibtn" data-close="1">✕</button>
       </div>
-      <textarea id="cdx-exp-txt" class="cdx-code" readonly>${esc(getBody(fmt))}</textarea>
+      <textarea id="cdx-exp-txt" class="cdx-code" readonly>${esc(exportText)}</textarea>
       <div style="margin-top:8px;display:flex;justify-content:flex-end;gap:6px">
         <button type="button" class="cdx-cta" id="cdx-exp-copy">Copy to Clipboard</button>
       </div>`);
@@ -2466,14 +2483,17 @@
       setToast("Copied to clipboard");
     });
   }
-  document.getElementById("cdx-act-export").addEventListener("click", () => showExportModal("mol"));
+  document.getElementById("cdx-act-export").addEventListener("click", () => showExportModal(state.graph.sourceCdxml ? "cdxml" : "mol"));
 
   function downloadBlob(text, mime, filename) {
     const url = URL.createObjectURL(new Blob([text], {type: mime}));
     const a = document.createElement("a"); a.href = url; a.download = filename; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
-  document.getElementById("cdx-btn-cdxml").addEventListener("click", () => downloadBlob(toCdxml(state.graph), "chemical/x-cdxml", "structure.cdxml"));
+  document.getElementById("cdx-btn-cdxml").addEventListener("click", () => {
+    try { downloadBlob(toCdxml(state.graph), "chemical/x-cdxml", "structure.cdxml"); }
+    catch (error) { setToast(error.message); }
+  });
   document.getElementById("cdx-btn-mol").addEventListener("click", () => downloadBlob(toMolfileV2000(state.graph), "chemical/x-mdl-molfile", "structure.mol"));
 
   // Keyboard Shortcuts (ChemDraw / Reaxys / SciFinder standard)
@@ -2512,20 +2532,29 @@
   // Host bridges: MCP Apps (mcpHost), Apps SDK style globals (hostBridge), live sync server, clipboard
   __MCP_APP_BRIDGE_JS__
   function notifyResize() { mcpHost.reportSize(); }
+  root.exportStudioFormats = () => ({
+    cdxml: toCdxml(state.graph),
+    sourceCdxml: state.graph.sourceCdxml || null,
+    molfile: state.graph.sourceCdxml ? "" : toMolfileV2000(state.graph),
+    smiles: state.graph.sourceCdxml ? "" : graphToSmiles(state.graph, false),
+    smarts: state.graph.sourceCdxml ? "" : graphToSmiles(state.graph, true)
+  });
   function sendToAgent(prompt, title) {
-    if (hostBridge && typeof hostBridge.sendFollowUpMessage === "function") {
+    const bridge = window.openai || hostBridge;
+    if (bridge && typeof bridge.sendFollowUpMessage === "function") {
       syncHostState();
-      return Promise.resolve(hostBridge.sendFollowUpMessage({prompt, title}));
+      return Promise.resolve(bridge.sendFollowUpMessage({prompt, title}));
     }
     return mcpHost.sendMessage(prompt);
   }
   function syncHostState() {
     const qMode = document.getElementById("cdx-query-mode").value;
     const smi = graphToSmiles(state.graph, qMode === "substructure");
-    if (hostBridge && typeof hostBridge.setWidgetState === "function") {
+    const bridge = window.openai || hostBridge;
+    if (bridge && typeof bridge.setWidgetState === "function") {
       try {
-        hostBridge.setWidgetState({
-          modelContent: {smiles: smi, queryMode: qMode, style: state.style, formula: document.getElementById("cdx-m-formula").textContent},
+        bridge.setWidgetState({
+          modelContent: {smiles: state.graph.sourceCdxml ? null : smi, queryMode: qMode, style: state.style, formula: document.getElementById("cdx-m-formula").textContent},
           privateContent: {graph: state.graph}
         }).catch(() => {});
       } catch (_e) {}
@@ -2546,6 +2575,14 @@
   });
 
   document.getElementById("cdx-btn-3d").addEventListener("click", () => {
+    if (state.graph.sourceCdxml) {
+      const formats = root.exportStudioFormats;
+      try {
+        sendToAgent("Open the following edited CDXML in the 3D viewer:\n" + formats().cdxml, "Open in 3D Mol*")
+          .catch(() => setToast("Download the edited CDXML and open that file in the 3D viewer."));
+      } catch (error) { setToast(error.message); }
+      return;
+    }
     const smi = graphToSmiles(state.graph, false);
     if (!smi) { setToast("Draw a molecule first"); return; }
     sendToAgent(`Show 3D conformer in Mol* for SMILES: ${smi}`, "Open in 3D Mol*")
@@ -2555,19 +2592,22 @@
 
   document.getElementById("cdx-btn-send").addEventListener("click", async () => {
     const qMode = document.getElementById("cdx-query-mode").value;
-    const smi = graphToSmiles(state.graph, false);
-    const smarts = graphToSmiles(state.graph, true);
-    const cdxml = toCdxml(state.graph);
-    const mol = toMolfileV2000(state.graph);
-    const prompt = `Edited 2D structure (${qMode} mode, style=${state.style}): SMILES=${smi || "(custom)"} | SMARTS=${smarts || "(none)"} | Formula=${document.getElementById("cdx-m-formula").textContent}. Render editable ACS 1996 CDXML / run requested analysis.`;
-
+    let formats;
+    try { formats = root.exportStudioFormats(); } catch (error) { setToast(error.message); return; }
+    let prompt = state.graph.sourceCdxml
+      ? "Use the edited CDXML document for the requested analysis."
+      : `Edited 2D structure (${qMode} mode, style=${state.style}): SMILES=${formats.smiles || "(custom)"} | SMARTS=${formats.smarts || "(none)"} | Formula=${document.getElementById("cdx-m-formula").textContent}. Render editable ACS 1996 CDXML / run requested analysis.`;
     if (window.__CDX_LIVE_SYNC_URL__) {
       try {
-        await fetch(window.__CDX_LIVE_SYNC_URL__, {
+        const response = await fetch(window.__CDX_LIVE_SYNC_URL__, {
           method: "POST", headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({smiles: smi, smarts, query_mode: qMode, style: state.style, cdxml, molfile: mol, graph: state.graph})
+          body: JSON.stringify({cdxml:formats.cdxml, smiles:formats.smiles, style:state.style, graph:state.graph})
         });
-      } catch (_e) {}
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        prompt += " Saved CDXML: " + (await response.json()).cdxml_path;
+      } catch (error) { setToast("Could not save edited CDXML: " + error.message); return; }
+    } else if (state.graph.sourceCdxml) {
+      prompt += "\n" + formats.cdxml;
     }
     try {
       await sendToAgent(prompt, "Transfer Structure to Agent");

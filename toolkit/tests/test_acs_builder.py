@@ -58,3 +58,43 @@ def test_build_acs_figure_uses_the_packaged_module(tmp_path):
     result = tool_registry.build_acs_figure({"objects": [{"type": "text", "at": [10, 10], "text": "a & b"}]},
                                             output_path=str(tmp_path / "f.cdxml"))
     assert result["ok"] is True
+
+
+@pytest.mark.parametrize(("smiles", "options"), [
+    ("[13CH3]CO", {}), ("[2H]OC", {}),
+    ("C[C@H](O)F |&1:1|", {}), ("C[C@H](O)F |o1:1|", {}),
+    ("FC=CF", {}), ("F/C=C/F", {}), ("F/C=C\\F", {}),
+    ("C[C@H](O)F", {"coords": [[0, 0], [15, 0], [20, 10], [20, -10]]}),
+    ("C[C@H](O)F", {"flip": True}),
+    ("[CH2]c1ccccc1", {"radicals": [0]}), ("C[O]", {}),
+])
+def test_acs_build_preserves_saved_molecule(smiles, options, tmp_path):
+    from rdkit import Chem
+    from cdxml_toolkit.chemistry_semantics import semantic_key
+
+    path = tmp_path / "figure.cdxml"
+    acs_builder.build_from_spec({"objects": [{"type": "molecule", "smiles": smiles, **options}]}, path)
+    saved, = Chem.MolsFromCDXMLFile(str(path))
+    assert semantic_key(saved) == semantic_key(Chem.MolFromSmiles(smiles))
+
+
+def test_acs_labels_show_enhanced_stereo_and_isotopes():
+    doc = acs_builder.build_from_spec({'objects': [
+        {'type': 'molecule', 'smiles': 'C[C@H](O)F |&1:1|'},
+        {'type': 'molecule', 'smiles': '[13CH3]CO'},
+        {'type': 'molecule', 'smiles': '[2H]OC'},
+    ]})
+    root = ET.fromstring(doc)
+    group = root.find('.//n[@EnhancedStereoType="And"]')
+    assert group.get('ShowAtomEnhancedStereo', root.get('ShowAtomEnhancedStereo')) == 'yes'
+    assert root.find('.//n[@Isotope="13"]/t/s[@face="64"]').text == '13'
+    assert root.find('.//n[@Isotope="2"]/t/s').text == 'D'
+
+
+def test_acs_refuses_coordinates_that_invert_a_specified_alkene(tmp_path):
+    path = tmp_path / 'conflict.cdxml'
+    spec = {'objects': [{'type': 'molecule', 'smiles': 'F/C=C/F',
+                         'coords': [[-5, 5], [0, 0], [10, 0], [15, 5]]}]}
+    with pytest.raises(ValueError, match='chemical_semantics_changed'):
+        acs_builder.build_from_spec(spec, path)
+    assert not path.exists()

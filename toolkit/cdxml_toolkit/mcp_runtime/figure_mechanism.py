@@ -750,7 +750,7 @@ def draw_mechanism(brief: dict, output_path: str | None, render: bool) -> dict:
         "notes": notes,
         "warnings": warnings,
     }
-    return artifact_safety.with_artifacts(report, produced)
+    return figure_draw.finish_figure(report, grounded, produced)
 
 
 __all__ = ["MECH_KEYS", "draw_mechanism"]

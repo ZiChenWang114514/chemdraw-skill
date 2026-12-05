@@ -11,7 +11,7 @@ from rdkit import Chem
 from rdkit.Chem import rdMolDescriptors
 from ..chemistry_semantics import read_molecules, semantic_key
 from ..chemistry_diff import structural_diff
-from ..runtime_support import artifact_safety
+from ..runtime_support import artifact_safety, native_io
 from ..runtime_support.native_renderer import NativeRenderSession
 
 _shared_render_session = None
@@ -49,11 +49,19 @@ def inspect_document(path):
         if n.get('id'):
             if n.get('id') in ids: raise ValueError('Duplicate object ID')
             ids[n.get('id')] = n
+    refs = ('B', 'E', 'CrossingBonds', 'BondOrdering', 'object')
+    step_refs = ('ReactionStepReactants', 'ReactionStepProducts', 'ReactionStepArrows', 'ReactionStepPlusses',
+                 'ReactionStepObjectsAboveArrow', 'ReactionStepObjectsBelowArrow',
+                 'ReactionStepAtomMap', 'ReactionStepAtomMapManual', 'ReactionStepAtomMapAuto')
     for n in root.iter():
-        for attr in ('B','E','CrossingBonds','BondOrdering','object'):
-            for ref in n.get(attr,'').split():
+        for attr in (refs + step_refs if n.tag == 'step' else refs):
+            references = n.get(attr, '').split()
+            for ref in references:
                 if attr == 'BondOrdering' and ref == '0': continue  # implicit ligand
                 if ref not in ids: raise ValueError(f'Dangling {attr} reference: {ref}')
+            if references and attr.startswith('ReactionStepAtomMap'):
+                if len(references) % 2 or any(ids[ref].tag != 'n' for ref in references):
+                    raise ValueError(f'{attr} must contain pairs of atom IDs')
         if n.tag == 'b':
             if any(ids.get(n.get(k)) is None or ids[n.get(k)].tag != 'n' for k in ('B','E')):
                 raise ValueError('Bond reference must target an atom')
@@ -115,7 +123,8 @@ def validate_figure(input_path: str, output_dir: str, native: bool = False,
     target=artifact_safety.resolve_directory_destination(source=source,output_dir=output_dir,tag='figure-validation')
     initial=inspect_document(source)
     report=dict(source=str(source),basic=initial,source_identity='not_evaluated',
-                native={'status':'not_run'},cross_reader={'status':'not_run'},visual_review='not_run')
+                native={'status':'not_run'},cross_reader={'status':'not_run'},
+                render={'status':'not_run'},visual_review='not_run')
     sess = session if session is not None else (_get_shared_render_session() if (native or render_png) else None)
     with artifact_safety.staging_directory(target) as stage:
         if native:
@@ -145,10 +154,14 @@ def validate_figure(input_path: str, output_dir: str, native: bool = False,
         if render_png and sess is not None:
             try:
                 png_out = stage / 'native.png'
-                render_res = sess.render(str(source), str(png_out))
-                report['visual_review'] = 'completed' if render_res.get('ok') else 'failed'
-            except Exception:
-                report['visual_review'] = 'failed'
+                sess.render(str(source), str(png_out))
+                native_io.validate_native_output(png_out, 'png')
+                report['render'] = {'status': 'rendered', 'png_path': str(target / png_out.name),
+                                    'sha256': hashlib.sha256(png_out.read_bytes()).hexdigest()}
+                report['visual_review'] = 'pending'
+            except Exception as exc:
+                png_out.unlink(missing_ok=True)
+                report['render'] = {'status': 'failed', 'error_type': type(exc).__name__, 'error': str(exc)}
         report['source_unchanged']=hashlib.sha256(source.read_bytes()).hexdigest()==initial['sha256']
         if not report['source_unchanged']: raise ValueError('Source changed during validation')
         (stage/'report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')

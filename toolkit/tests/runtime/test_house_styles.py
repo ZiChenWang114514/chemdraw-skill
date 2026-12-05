@@ -389,6 +389,7 @@ def test_measured_ratios_set_line_width_bold_width_and_label_size(tmp_path, monk
     assert float(next(br.iter("s")).get("size")) == pytest.approx(size, rel=0.01)
     applied = " ".join(report["style"]["applied"])
     assert "measured.line_width" in applied and "measured.atom_label_size" in applied
+    assert report["readback"]["scheme"]["geometry"]["preset_comparison"]["status"] == "matched"
 
 
 def test_measured_values_are_clamped(tmp_path, monkeypatch):

@@ -778,3 +778,21 @@ def test_a_catalytic_cycle_keeps_its_yield_by_the_arrow(tmp_path):
     report = draw_figure(brief, str(tmp_path / "f.cdxml"))
     assert report["layout"] == "catalytic-cycle"
     assert "(90%)" in _page_text(_cdxml(report))
+
+
+@pytest.mark.parametrize('kind', ['molecule', 'scheme'])
+def test_secondary_name_match_is_visible_in_the_saved_figure_report(tmp_path, monkeypatch, kind):
+    from cdxml_toolkit.naming import mol_builder
+    monkeypatch.setattr(mol_builder, 'resolve_compound', lambda *args, **kwargs: {
+        'ok': True, 'smiles': 'CC(O)F', 'source': 'reagent_db',
+        'source_tier': 'secondary', 'confidence': 'low', 'unspecified_stereocentres': 1,
+    })
+    brief = {'kind': kind, 'species': [{'id': 'A', 'name': 'candidate from secondary table'}]}
+    if kind == 'scheme':
+        brief['species'].append({'id': 'B', 'smiles': 'CCO'})
+        brief['steps'] = [{'substrates': ['A'], 'products': ['B']}]
+    report = figure_draw.draw_figure(brief, str(tmp_path / 'drawing.cdxml'))
+    assert report['ok'] and not report['checks_passed']
+    assert report['species'][0]['resolution']['confidence'] == 'low'
+    assert report['species'][0]['resolution']['unspecified_stereocentres'] == 1
+    assert any('candidate from secondary table' in w and 'verify' in w.lower() for w in report['warnings'])

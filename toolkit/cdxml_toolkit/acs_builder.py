@@ -25,7 +25,14 @@ from xml.sax.saxutils import escape, quoteattr
 from rdkit import Chem
 from rdkit.Chem import rdDepictor, AllChem
 
+from .chemistry_semantics import _elemental_metal, validate_fragment
+
 BL = 14.4
+_ENHANCED_STEREO_NAMES = {
+    Chem.StereoGroupType.STEREO_AND: 'And',
+    Chem.StereoGroupType.STEREO_OR: 'Or',
+    Chem.StereoGroupType.STEREO_ABSOLUTE: 'Absolute',
+}
 SYM_WIDE = {'Si', 'Cl', 'Br', 'Mg', 'Na', 'Li'}
 ELEM = {
     'H': 1, 'Li': 3, 'B': 5, 'C': 6, 'N': 7, 'O': 8, 'F': 9, 'Na': 11, 'Mg': 12,
@@ -247,7 +254,26 @@ class Fig:
             if m is None:
                 raise ValueError(f'Invalid SMILES: {smiles!r}')
         else:
-            m = smiles
+            m = Chem.Mol(smiles)
+        source = Chem.Mol(m)
+        unknown_double_bonds = {
+            stereo.centeredOn for stereo in Chem.FindPotentialStereo(source)
+            if stereo.type == Chem.StereoType.Bond_Double and stereo.specified != Chem.StereoSpecified.Specified
+        }
+        enhanced = {}
+        for number, group in enumerate(source.GetStereoGroups(), 1):
+            group_type = _ENHANCED_STEREO_NAMES[group.GetGroupType()]
+            for atom in group.GetAtoms():
+                enhanced[atom.GetIdx()] = (group_type, number)
+        radical_counts = {
+            atom.GetIdx(): atom.GetNumRadicalElectrons() for atom in source.GetAtoms()
+            if atom.GetNumRadicalElectrons() and not _elemental_metal(atom)
+        }
+        manual_radicals = set(radicals) - radical_counts.keys()
+        for atom_idx in manual_radicals:
+            radical_counts[atom_idx] = 1
+        if any(count > 2 for count in radical_counts.values()):
+            raise ValueError('ACS CDXML supports at most two radical electrons per atom')
         try:
             Chem.Kekulize(m, clearAromaticFlags=True)
         except Exception:
@@ -270,15 +296,19 @@ class Fig:
             if rotate:
                 c, s = math.cos(math.radians(rotate)), math.sin(math.radians(rotate))
                 pts = [(x * c + y * s, -x * s + y * c) for x, y in pts]
-            if wedge and displays is None:
-                for i, (x, y) in enumerate(pts):
-                    conf.SetAtomPosition(i, (x, -y, 0))
-                try:
-                    Chem.WedgeMolBonds(m, conf)
-                except Exception:
-                    pass
         else:
             pts = list(coords)
+            if len(pts) != m.GetNumAtoms():
+                raise ValueError('coords must contain one position per atom')
+        if wedge and not displays:
+            # Wedge the final coordinates, including supplied or reflected layouts.
+            conf = Chem.Conformer(m.GetNumAtoms())
+            conf.Set3D(False)
+            for i, (x, y) in enumerate(pts):
+                conf.SetAtomPosition(i, (x, -y, 0))
+            m.RemoveAllConformers()
+            m.AddConformer(conf, assignId=True)
+            Chem.WedgeMolBonds(m, m.GetConformer())
         if center and pts:
             cx = (min(p[0] for p in pts) + max(p[0] for p in pts)) / 2
             cy = (min(p[1] for p in pts) + max(p[1] for p in pts)) / 2
@@ -353,6 +383,9 @@ class Fig:
             x, y = pts[i]; self._bb(x, y)
             sym = a.GetSymbol()
             attrs = f'id="{ids[i]}" Z="{self._id()}" p="{x:.2f} {y:.2f}"'
+            if i in enhanced:
+                group_type, group_num = enhanced[i]
+                attrs += f' EnhancedStereoType="{group_type}" EnhancedStereoGroupNum="{group_num}" ShowAtomEnhancedStereo="yes"'
             # direction of neighbours: label H on the side away from bonds
             dx = sum(pts[j][0] - x for j in nb[i])
             right = dx > 0.5  # bonds mostly to the right -> label text to the left
@@ -368,15 +401,23 @@ class Fig:
             else:
                 chg = a.GetFormalCharge()
                 nh = a.GetTotalNumHs()
-                if sym != 'C' or chg or (label_text and i in label_text):
+                isotope = a.GetIsotope()
+                if isotope:
+                    attrs += f' Isotope="{isotope}"'
+                if i in radical_counts:
+                    radical = 'Doublet' if radical_counts[i] == 1 else 'Triplet'
+                    attrs += f' Radical="{radical}"'
+                if sym != 'C' or chg or isotope or i in radical_counts or (label_text and i in label_text):
                     attrs += f' Element="{ELEM.get(sym, a.GetAtomicNum())}" NumHydrogens="{nh}"'
                     if chg:
                         attrs += f' Charge="{chg}"'
-                    if i in radicals:
-                        attrs += ' Radical="Doublet"'
                     if label_text and i in label_text:
                         text = label_text[i]
-                    elif sym != 'C' or chg:
+                    elif sym != 'C' or chg or isotope or (i in radical_counts and not nb[i]):
+                        if sym == 'H' and isotope in (2, 3):
+                            sym = 'D' if isotope == 2 else 'T'
+                        elif isotope:
+                            sym = '{sup:%d}' % isotope + sym
                         hpart = '' if nh == 0 else ('H' if nh == 1 else 'H{sub:%d}' % nh)
                         cs = '' if not chg or hide_charge_label else ('{sup:+}' if chg == 1 else '{sup:\u2212}' if chg == -1 else '{sup:%d%s}' % (abs(chg), '+' if chg > 0 else '\u2212'))
                         if sym == 'C' and chg:
@@ -444,6 +485,9 @@ class Fig:
             disp = None
             if displays and b.GetIdx() in displays:
                 disp = displays[b.GetIdx()]
+            elif b.GetIdx() in unknown_double_bonds:
+                # Coordinates alone would give this double bond an E/Z assignment.
+                disp = 'Wavy'
             elif wedge:
                 d = b.GetBondDir()
                 if d == Chem.BondDir.BEGINWEDGE:
@@ -455,15 +499,20 @@ class Fig:
             xml.append(f'<b {attrs}/>')
         xml.extend(ma_bonds_xml)
         xml.append('</fragment>')
-        for i in radicals:
+        fragment = '\n'.join(xml)
+        # Generic nicknames and haptic/explicit radical annotations add chemistry
+        # to the input graph. For literal molecules verify the emitted fragment.
+        if not multi_attachments and not manual_radicals and all(a.GetAtomicNum() for a in source.GetAtoms()):
+            validate_fragment(source, fragment)
+        for i, count in radical_counts.items():
             x, y = pts[i]
             ox, oy = self._free_dir(pts, nb, i)
-            self.text(x + ox * 6 - 1.8, y + oy * 6 + 3.5, '\u2022', size=10, align='Left')
+            self.text(x + ox * 6 - 1.8, y + oy * 6 + 3.5, '\u2022' * count, size=10, align='Left')
         for (i, side) in lone_pairs:
             x, y = pts[i]
             dx, dy, glyph = LONE_PAIR_OFFSETS[side]
             self.text(x + dx, y + dy, glyph, size=10, align='Left')
-        self.items.append('\n'.join(xml))
+        self.items.append(fragment)
         self.last_pts = pts
         self.last_fragment_id = frag_id
         return pts

@@ -19,6 +19,8 @@ For Word, PowerPoint and Excel files that hold ChemDraw objects: list, extract, 
 - Create a PPTX/DOCX collection: tool `batch_embed_cdxml_in_office`.
 - Fill a template manifest: tool `fill_office_template`.
 
+When a user needs to keep editing a shared document, verify the object after the final Office save. Reinspect the document, extract the edited object, compare its chemical structure with the intended change, and check the updated preview. Record the Office application and platform used. A package-only probe verifies embedding and relationships; cross-platform editability requires an actual round trip in the target Office hosts.
+
 ## Inputs and outputs
 
 CDXML is the editable interchange format. Native rendering supports PNG and SVG by extension. Office outputs are PPTX/DOCX packages with ChemDraw OLE data and EMF previews. Inspection manifests use `schema_version=1` and record the source SHA-256 plus stable object IDs. A replacement manifest supplies the same source SHA-256 and a `replacements` list whose entries contain an object ID and a relative replacement CDXML path. Template and replacement references are preflighted from the manifest directory; absolute paths and traversal outside that boundary are rejected.

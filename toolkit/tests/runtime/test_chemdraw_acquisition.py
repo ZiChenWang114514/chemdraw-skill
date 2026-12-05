@@ -58,6 +58,7 @@ def users_chemdraw(monkeypatch):
         raise AssertionError("COM entry points must not attach to ChemDraw on their own")
 
     monkeypatch.setattr(mac_automation, "is_macos", lambda: False)
+    monkeypatch.setattr(cdxml_to_image, "is_macos", lambda: False)
     monkeypatch.setattr(native_renderer, "_com_apartment", nullcontext)
     monkeypatch.setattr(native_renderer, "_acquire_application", acquire)
     monkeypatch.setattr(progid, "get_active", attach_to_the_user)

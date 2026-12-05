@@ -62,6 +62,8 @@ Read the report before you answer:
 | `layout` | `linear`, `sequential`, `convergent`, `divergent` or `catalytic-cycle`: how the steps were arranged |
 | `lint` | overlaps, text under 6 pt, drawing wider than `max_width`; `lint.relayout` appears when a failed check triggered the one automatic re-layout, with what changed and the original problems |
 | `readback` | the saved file's structures compared with the brief (`matched` or `mismatch`) |
+| `readback.scheme.steps` | Brief step number, supplied conditions and yield, and the text actually linked above/below its saved arrow. Matches use the chemical identities on both sides. A yield under a product without a step reference or an ambiguous step stays `unverified`. |
+| `readback.scheme.geometry` | Eight numeric document settings are compared with the requested preset and measured house-style overrides. The report also gives the median bond length measured from saved coordinates. Journal compliance, final publication scaling and transcription of source images require separate review. |
 | `native` | `rendered` with `png_path`, or `not_run` with the reason; `not_run` means unrendered draft |
 | `notes`, `warnings` | steps without conditions, unused species, balance and layout problems that remain |
 

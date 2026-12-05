@@ -271,6 +271,8 @@ def _extract_mol_atom_bond_dicts(mol: Any, source_mol: Optional[Any] = None) -> 
         atoms[0]["_source_cxsmiles"] = source_cx
     for i, atom in enumerate(mol.GetAtoms()):
         if i < len(atoms):
+            if atom.GetAtomMapNum():
+                atoms[i]["atom_map"] = atom.GetAtomMapNum()
             n_rad = atom.GetNumRadicalElectrons()
             if n_rad > 0 and not _elemental_metal(atom):
                 atoms[i]["num_radical_electrons"] = n_rad
@@ -645,6 +647,10 @@ def _build_fragment(
         receipt = validate_fragment(source_cx, fragment_xml)
         collector = _fragment_receipts.get()
         if collector is not None:
+            mapped = [(a['atom_map'], atom_id_map[a['index']], a['atomic_number'], a.get('isotope', 0))
+                      for a in atoms if a.get('atom_map')]
+            if mapped:
+                receipt['mapped_nodes'] = mapped
             collector.append({'fragment_id': frag_id, **receipt})
     return fragment_xml, atom_id_map, frag_id
 

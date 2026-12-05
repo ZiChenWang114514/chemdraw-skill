@@ -7,9 +7,9 @@ Use for the final CDXML, and always for bridges, charge symbols and stereo-sensi
 cdx.py py -m cdxml_toolkit.mcp_runtime.figure_tools validate_figure --arguments check.json
 ```
 
-Arguments: `input_path`, a new `output_dir`, optional `native` (default false) and `cross_reader` (default false; needs `native`). Use absolute paths. The output folder holds `report.json` and the saved native files.
+Arguments: `input_path`, a new `output_dir`, optional `native` (default false) and `cross_reader` (default false; needs `native`). Use absolute paths. The output folder holds `report.json` and the saved native files. Set `render_png` to request a native preview. The report records its path, SHA-256 and status under `render`. A successful render leaves `visual_review=pending` until someone inspects the image.
 
-- **Basic:** XML references, molecule inventory, connectivity, formal charge, specified stereo.
+- **Basic:** XML references (including reaction step participants, arrows, annotations and atom maps), molecule inventory, connectivity, formal charge, specified stereo.
 - **Native:** CDXML → CDX → CDXML, then the inventories are compared. The source is untouched.
 - **Cross-reader:** saved fragments read directly by ChemScript and RDKit (no MOL step).
 

@@ -380,6 +380,16 @@ def _summary(tool, result, path=None):
             png_path = payload['native'].get('png_path')
         if _scalar_str(png_path):
             out['png_path'] = png_path
+        for layer in layers:
+            metadata = layer.get('metadata')
+            if not isinstance(metadata, dict):
+                continue
+            for record in metadata.get('artifacts') or []:
+                if not isinstance(record, dict) or not record.get('sha256'):
+                    continue
+                for kind in ('output', 'png'):
+                    if record.get('path') and record['path'] == out.get(kind + '_path'):
+                        out[kind + '_sha256'] = record['sha256']
         if isinstance(payload.get('pages'), list):
             out['page_count'] = len(payload['pages'])
         if 'checks_passed' in payload:
@@ -597,15 +607,76 @@ def _render_log():
     return value if isinstance(value, dict) else {}
 
 
-def _record_render(png):
+def _record_render(png, digest):
     log = _render_log()
     log.pop(str(png), None)
-    log[str(png)] = _sha256(png)
+    log[str(png)] = digest
     path = render_log_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    staged = path.with_name(f'.{path.name}.{os.getpid()}')
-    staged.write_text(json.dumps(dict(list(log.items())[-5000:]), indent=0), encoding='utf-8')
-    os.replace(staged, path)
+    with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+        staged = Path(folder) / path.name
+        staged.write_text(json.dumps(dict(list(log.items())[-5000:]), indent=0), encoding='utf-8')
+        os.replace(staged, path)
+
+
+def _png_snapshot(png):
+    """Identify the particular regular file a render can replace, or an unused name."""
+    import stat
+    try:
+        info = png.lstat()
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError(f'Refusing a PNG destination that is a symlink or not a regular file: {png}')
+    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns, _sha256(png))
+
+
+def _publish_new_png(staged, png):
+    """Publish without replacing a file created while ChemDraw was rendering."""
+    if os.name == 'nt':
+        os.rename(staged, png)  # Windows rename refuses any existing destination.
+        return
+    try:
+        os.link(staged, png)
+    except FileExistsError:
+        raise
+    except OSError:
+        # Some removable and network filesystems do not support hard links.
+        with staged.open('rb') as source, png.open('xb') as output:
+            created = os.fstat(output.fileno())
+            try:
+                shutil.copyfileobj(source, output)
+                output.flush()
+            except OSError:
+                if os.path.samestat(created, png.lstat()):
+                    png.unlink()
+                raise
+
+
+def _render_one_png(source, png, replace):
+    snapshot = _png_snapshot(png)
+    if snapshot is not None and not replace and _render_log().get(str(png)) != snapshot[-1]:
+        raise ValueError(f'{png} exists and was not written by cdx.py render (it may be the source '
+                         'image); choose another folder with --out-dir, or pass --replace if it '
+                         'is safe to overwrite')
+    png.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.render-', dir=png.parent) as folder:
+        staged = Path(folder) / png.name
+        result = _worker('render_to_png', {'output_path': str(staged)}, [str(source)])
+        summary = _summary('render_to_png', result)
+        if not summary['ok']:
+            return summary
+        if staged.is_symlink() or not staged.is_file():
+            raise ValueError('The renderer returned without creating a regular PNG.')
+        digest = _sha256(staged)
+        if snapshot is None:
+            _publish_new_png(staged, png)
+        elif _png_snapshot(png) == snapshot:
+            os.replace(staged, png)
+        else:
+            raise ValueError(f'{png} changed during rendering; the new preview was not published')
+        _record_render(png, digest)
+    return summary
 
 
 def cmd_render(ns):
@@ -625,28 +696,11 @@ def cmd_render(ns):
             print(json.dumps({'source': str(source), 'png': None, 'ok': False, 'error': f'{source} not found'},
                              ensure_ascii=False))
             continue
-        # Replace only a PNG this command wrote and nobody changed since: next to a
-        # reconstructed CDXML, the same name is often the user's source image.
-        if png.exists() and not ns.replace and _render_log().get(str(png)) != _sha256(png):
-            status = 1
-            print(json.dumps({'source': str(source), 'png': None, 'ok': False,
-                              'error': f'{png} exists and was not written by cdx.py render (it may be the source '
-                                       'image); choose another folder with --out-dir, or pass --replace if it '
-                                       'is safe to overwrite'}, ensure_ascii=False))
-            continue
-        out_dir.mkdir(parents=True, exist_ok=True)
-        # The renderer refuses existing outputs: render to a fresh name, then
-        # replace, so a failed render never destroys the previous PNG.
-        staged = out_dir / f'.{source.stem}.{os.getpid()}.rendering.png'
-        staged.unlink(missing_ok=True)
-        result = _worker('render_to_png', {'output_path': str(staged)}, [str(source)])
-        summary = _summary('render_to_png', result)
-        ok = summary['ok'] and staged.is_file()
-        if ok:
-            os.replace(staged, png)
-            _record_render(png)
-        else:
-            staged.unlink(missing_ok=True)
+        try:
+            summary = _render_one_png(source, png, ns.replace)
+        except (OSError, ValueError) as exc:
+            summary = {'ok': False, 'error': str(exc)}
+        ok = summary['ok']
         status |= 0 if ok else 1
         print(json.dumps({'source': str(source), 'png': str(png) if ok else None, 'ok': ok,
                           **({} if ok else {k: summary[k] for k in ('error', 'error_id') if k in summary})},
@@ -657,38 +711,54 @@ def cmd_render(ns):
 def cmd_build(ns):
     sys.path.insert(0, str(Path(__file__).parent))
     import acs_builder
-    if Path(ns.output).exists():
-        resolved = Path(ns.output).resolve()
-        raise SystemExit(f'Refusing to overwrite existing {resolved} '
-                         f'(next available: {_next_free_path(resolved)}); choose a new output name')
-    try:
-        out = acs_builder.build_from_spec(ns.spec, ns.output)
-    except ValueError as exc:
-        raise SystemExit(f'{ns.spec} is not valid JSON: {exc}' if isinstance(exc, json.JSONDecodeError)
-                         else f'{ns.spec}: {exc}') from None
-    except KeyError as exc:
-        raise SystemExit(f'{ns.spec}: an object is missing {exc}') from None
-    if ns.render and getattr(ns, 'allow_draft', False):
-        source = Path(out).resolve()
-        png = source.with_suffix('.png')
-        staged = source.parent / f'.{source.stem}.{os.getpid()}.rendering.png'
-        staged.unlink(missing_ok=True)
-        result = _worker('render_to_png', {'output_path': str(staged)}, [str(source)])
-        summary = _summary('render_to_png', result)
-        ok = summary['ok'] and staged.is_file()
-        if ok:
-            os.replace(staged, png)
-            _record_render(png)
-            print(json.dumps({'cdxml': str(out), 'png': str(png), 'ok': True, 'status': 'rendered'},
-                             ensure_ascii=False))
-        else:
-            staged.unlink(missing_ok=True)
-            print(json.dumps({'cdxml': str(out), 'png': None, 'ok': True, 'status': 'unrendered_draft',
-                              'native_render': 'unavailable'}, ensure_ascii=False))
+    from cdxml_toolkit.runtime_support import artifact_safety
+
+    target = Path(ns.output).absolute()
+    png = target.with_suffix('.png')
+    if ns.render and target.suffix.lower() == '.png':
+        raise SystemExit('The editable CDXML and PNG preview need distinct paths; choose a .cdxml output.')
+    for destination in ([target, png] if ns.render else [target]):
+        if os.path.lexists(destination):
+            raise SystemExit(f'Refusing to overwrite existing {destination} '
+                             f'(next available: {_next_free_path(destination)}); choose a new output name')
+
+    with artifact_safety.staging_file(target) as staged:
+        try:
+            acs_builder.build_from_spec(ns.spec, staged)
+        except ValueError as exc:
+            raise SystemExit(f'{ns.spec} is not valid JSON: {exc}' if isinstance(exc, json.JSONDecodeError)
+                             else f'{ns.spec}: {exc}') from None
+        except KeyError as exc:
+            raise SystemExit(f'{ns.spec}: an object is missing {exc}') from None
+        outputs = [(staged, target)]
+        rendered = False
+        if ns.render:
+            preview = staged.with_suffix('.png')
+            result = _worker('render_to_png', {'output_path': str(preview)}, [str(staged)])
+            summary = _summary('render_to_png', result)
+            rendered = summary['ok'] and preview.is_file()
+            if rendered:
+                digest = _sha256(preview)
+                outputs.append((preview, png))
+        try:
+            artifact_safety.publish_files(outputs)
+        except artifact_safety.OutputExistsError as exc:
+            raise SystemExit(str(exc)) from None
+    if rendered:
+        _record_render(png, digest)
+    if ns.render and ns.allow_draft:
+        report = {'cdxml': str(target), 'png': str(png) if rendered else None, 'ok': True,
+                  'status': 'rendered' if rendered else 'unrendered_draft'}
+        if not rendered:
+            report['native_render'] = 'unavailable'
+        print(json.dumps(report, ensure_ascii=False))
         return 0
-    print(json.dumps({'cdxml': str(out), 'ok': True}))
+    print(json.dumps({'cdxml': str(target), 'ok': True}))
     if ns.render:
-        return cmd_render(argparse.Namespace(files=[str(out)], out_dir=None, replace=False))
+        print(json.dumps({'source': str(target), 'png': str(png) if rendered else None, 'ok': rendered,
+                          **({} if rendered else {k: summary[k] for k in ('error', 'error_id') if k in summary})},
+                         ensure_ascii=False))
+        return 0 if rendered else 1
     return 0
 
 

@@ -37,6 +37,9 @@
         "radius",
         "n_bits"
       ],
+      "resource_class_by_platform": {
+        "darwin": "chemdraw_com"
+      },
       "timeout_seconds": 300
     },
     "batch_embed_cdxml_in_office": {
@@ -88,6 +91,9 @@
         "molecules",
         "output_path"
       ],
+      "resource_class_by_platform": {
+        "darwin": "chemdraw_com"
+      },
       "timeout_seconds": 600
     },
     "chemdraw_com_call": {
@@ -167,6 +173,9 @@
         "radius",
         "n_bits"
       ],
+      "resource_class_by_platform": {
+        "darwin": "chemdraw_com"
+      },
       "timeout_seconds": 120
     },
     "compare_nmr_shifts": {
@@ -261,6 +270,9 @@
         "allow_unsafe_interop",
         "max_items"
       ],
+      "resource_class_by_platform": {
+        "darwin": "chemdraw_com"
+      },
       "timeout_seconds": 300
     },
     "export_structures": {
@@ -375,6 +387,9 @@
         "limit",
         "output_path"
       ],
+      "resource_class_by_platform": {
+        "darwin": "chemdraw_com"
+      },
       "timeout_seconds": 240
     },
     "list_engines": {
@@ -771,6 +786,9 @@
         "options",
         "output_path"
       ],
+      "resource_class_by_platform": {
+        "darwin": "chemdraw_com"
+      },
       "timeout_seconds": 300
     },
     "summarize_reaction": {
