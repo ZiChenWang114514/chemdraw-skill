@@ -201,3 +201,23 @@ def test_unknown_substituent_cannot_establish_absolute_priority():
     center, = fv._tetrahedral_centers(mol)
     assert center['specified'] and center['scope'] == 'unresolved_substituent'
     assert center['cip'] is None
+
+
+@pytest.mark.parametrize('smiles,descriptor,inchikey', [
+    ('C[C@@H](C(=O)O)N', 'S', 'QNAYBMKLOCPYGJ-REOHCLBHSA-N'),  # PubChem 5950
+    ('C[C@H](C(=O)O)N', 'R', 'QNAYBMKLOCPYGJ-UWTATZPHSA-N'),   # PubChem 71080
+    ('C([C@@H](C(=O)O)N)S', 'R', 'XUJNEKJLAYXESH-REOHCLBHSA-N'),  # PubChem 5862
+])
+def test_drawn_amino_acid_exports_match_pubchem(tmp_path, smiles, descriptor, inchikey):
+    from cdxml_toolkit.mcp_runtime.report_tools import export_structures
+
+    drawing = tmp_path / 'amino-acid.cdxml'
+    output = tmp_path / 'amino-acid.smi'
+    draw_molecule({'smiles': smiles}, str(drawing))
+    export_structures(str(drawing), output_path=str(output))
+    exported = Chem.MolFromSmiles(output.read_text().split()[0])
+    assert Chem.MolToInchiKey(exported) == inchikey
+    record, = fv.inspect_document(drawing)['molecules']
+    assert record['smiles_roundtrip'] == 'preserved'
+    center, = record['tetrahedral_centers']
+    assert (center['cip'], center['scope']) == (descriptor, 'absolute')
