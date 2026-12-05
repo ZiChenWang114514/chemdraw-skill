@@ -1086,6 +1086,8 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
 
         with artifact_safety.staging_file(target) as stage:
             stage.write_text(str(cdxml), encoding="utf-8", newline="")
+            # Conditions and captions entered as text must stay text when ChemDraw reopens the drawing.
+            mac_automation.protect_captions(stage)
             cleanup = apply_to_staged_drawing(stage, brief, house, max_width, brief_style(brief)[0], read_saved_scheme)
             artifact_safety.publish_file(stage, target)
     except ValueError as exc:  # includes OutputExistsError

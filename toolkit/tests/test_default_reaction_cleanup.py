@@ -12,6 +12,16 @@ def brief():
                        "below": ["25 \u00b0C"], "yield": "80%"}]}
 
 
+def test_initial_drawing_records_conditions_as_plain_text_on_reopen(tmp_path):
+    target = tmp_path / "scheme.cdxml"
+    figure_draw.draw_figure(dict(brief(), cleanup_reaction=False), str(target))
+    root = ET.parse(target)
+    step = root.find(".//step")
+    solvent = root.find(f".//t[@id='{step.get('ReactionStepObjectsAboveArrow')}']")
+    assert solvent.get("InterpretChemically") == "no"
+    assert all(t.get("InterpretChemically") is None for t in root.findall(".//n/t"))
+
+
 def test_default_publishes_only_the_verified_native_candidate(tmp_path, monkeypatch):
     inputs = []
     def clean(source, destination):

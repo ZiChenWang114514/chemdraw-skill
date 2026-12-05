@@ -66,7 +66,7 @@ Read the report before you answer:
 | `readback` | the saved file's structures compared with the brief (`matched` or `mismatch`) |
 | `readback.scheme.steps` | Brief step number, supplied conditions and yield, and the text actually linked above/below its saved arrow. Matches use the chemical identities on both sides. For a single step, a unique yield directly below its product can be associated by position. The report identifies the evidence used. An ambiguous association stays `unverified`. |
 | `readback.scheme.geometry` | Eight numeric document settings are compared with the requested preset and measured house-style overrides. The report also gives the median bond length measured from saved coordinates. Journal compliance, final publication scaling and transcription of source images require separate review. |
-| `reaction_cleanup` | `applied` means the native menu command ran and its saved result passed the checks. A skipped, unavailable, failed or rejected cleanup retains the initial drawing and records the reason. Rendering has its own status. |
+| `reaction_cleanup` | `applied` means the native menu command ran and its saved result passed the checks. A skipped, unavailable, failed or rejected cleanup retains the initial drawing and records the reason. Literal captions such as EtOH stay plain text when the saved drawing is reopened. Rendering has its own status. |
 | `native` | `rendered` with `png_path`, or `not_run` with the reason; `not_run` means unrendered draft |
 | `notes`, `warnings` | steps without conditions, unused species, balance and layout problems that remain |
 

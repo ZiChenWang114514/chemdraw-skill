@@ -38,6 +38,7 @@ _CAPTION_STYLE = 0x080B
 # Windows code pages in CDX font tables, as CDXML charset names.
 _CHARSETS = {
     0: "x-mac-roman",
+    10000: "x-mac-roman",
     932: "shift_jis",
     936: "gb2312",
     949: "ks_c_5601-1987",

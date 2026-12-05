@@ -449,9 +449,55 @@ def installed_font_families() -> frozenset:
     return frozenset(families)
 
 
+@lru_cache(maxsize=256)
+def _installed_font_face(name: str) -> bool:
+    """Match a full or PostScript face name exactly, excluding CoreText's fallback."""
+    if not is_macos():
+        return False
+    try:
+        ct = ctypes.cdll.LoadLibrary(ctypes.util.find_library("CoreText"))
+        cf = ctypes.cdll.LoadLibrary(ctypes.util.find_library("CoreFoundation"))
+    except (OSError, TypeError):
+        return False
+    pointer = ctypes.c_void_p
+    cf.CFStringCreateWithCString.argtypes = [pointer, ctypes.c_char_p, ctypes.c_uint32]
+    cf.CFStringCreateWithCString.restype = pointer
+    ct.CTFontCreateWithName.argtypes = [pointer, ctypes.c_double, pointer]
+    ct.CTFontCreateWithName.restype = pointer
+    cf.CFStringCompare.argtypes = [pointer, pointer, ctypes.c_ulong]
+    cf.CFStringCompare.restype = ctypes.c_long
+    cf.CFRelease.argtypes = [pointer]
+    requested = cf.CFStringCreateWithCString(None, name.encode("utf-8"), 0x08000100)
+    if not requested:
+        return False
+    font = ct.CTFontCreateWithName(requested, 0, None)
+    try:
+        if font:
+            for copy_name in (ct.CTFontCopyFullName, ct.CTFontCopyPostScriptName):
+                copy_name.argtypes = [pointer]
+                copy_name.restype = pointer
+                actual = copy_name(font)
+                if actual:
+                    try:
+                        if cf.CFStringCompare(requested, actual, 1) == 0:  # case insensitive
+                            return True
+                    finally:
+                        cf.CFRelease(actual)
+        return False
+    finally:
+        if font:
+            cf.CFRelease(font)
+        cf.CFRelease(requested)
+
+
 def _replacement_font(name: str, charset: str, available: frozenset) -> Optional[str]:
     lowered = {family.lower(): family for family in available}
-    if name.lower() in lowered:
+    normalized = name.strip().lower()
+    if normalized in lowered:
+        return None
+    # CDX stores face names such as "Arial Italic" alongside the family. A
+    # family-only inventory would replace that installed face on the next open.
+    if any(normalized.startswith((family + " ", family + "-")) for family in lowered) and _installed_font_face(name):
         return None
     candidates = FONT_EQUIVALENTS.get(name.strip().lower(), ())
     fallbacks = _LATIN_FALLBACKS if charset.strip().lower() in _LATIN_CHARSETS else _CJK_FALLBACKS
@@ -514,7 +560,7 @@ _CDX_FONT_TABLE = 0x0100
 
 
 def _cdx_codec(code_page: int) -> str:
-    return {0: "mac_roman", 65001: "utf-8"}.get(code_page, f"cp{code_page}")
+    return {0: "mac_roman", 10000: "mac_roman", 65001: "utf-8"}.get(code_page, f"cp{code_page}")
 
 
 def _cdx_font_table_span(data: bytes) -> Optional[tuple]:

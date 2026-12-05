@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import shutil
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -28,7 +29,9 @@ def _skip_reason(brief, house):
     return None
 
 
-def apply_to_staged_drawing(stage: Path, brief: dict, house, max_width: float, preset: str, read_brief) -> dict:
+def apply_to_staged_drawing(
+    stage: Path, brief: dict, house, max_width: float, preset: str, read_brief: Callable[[Path], dict],
+) -> dict:
     """Replace only the unpublished stage and only after saved-file and layout checks."""
     reason = _skip_reason(brief, house)
     if reason:

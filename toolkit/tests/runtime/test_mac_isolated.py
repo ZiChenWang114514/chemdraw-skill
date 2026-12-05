@@ -58,3 +58,17 @@ def test_macos_switch_during_enabled_read_never_dispatches_cleanup():
             process.exit(1);
     """.replace("BRANCH", branch)
     subprocess.run([node, "-e", probe], check=True)
+
+
+@pytest.mark.parametrize("name, expected", [("Arial Italic", {}), ("Absent Face", {"Absent Face": "Arial"})])
+def test_binary_mac_roman_font_table_preserves_installed_faces_and_uses_latin_fallback(tmp_path, monkeypatch, name, expected):
+    import struct
+    encoded = name.encode("mac_roman")
+    fonts = (struct.pack("<HH", 1, 1) + struct.pack("<HHH", 151, 10000, len(encoded)) + encoded)
+    binary = b"VjCD0100" + bytes(14) + struct.pack("<HIHH", 0x8000, 1, 0x0100, len(fonts)) + fonts
+    source = tmp_path / "input.cdx"
+    source.write_bytes(binary)
+    monkeypatch.setattr(mac, "_installed_font_face", lambda name: name == "Arial Italic", raising=False)
+    assert mac.substitute_missing_fonts(source, {"Arial", "PingFang SC"}) == expected
+    if not expected:
+        assert source.read_bytes() == binary

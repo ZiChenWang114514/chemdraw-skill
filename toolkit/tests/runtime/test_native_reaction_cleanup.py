@@ -113,3 +113,27 @@ def test_macos_rechecks_exact_staged_path_immediately_before_both_application_co
     assert index > next(i for i, line in enumerate(lines) if 'property(clean, "enbl")' in line)
     assert 'Descriptor.descriptorWithProcessIdentifier(pid)' in native.mac_isolated._PID_SCRIPT
     assert 'descriptorWithBundleIdentifier' not in native.mac_isolated._PID_SCRIPT
+
+
+def test_published_cleanup_keeps_condition_and_yield_as_text_on_next_open(tmp_path, monkeypatch):
+    from xml.etree import ElementTree as ET
+
+    source = tmp_path / "initial.cdxml"
+    source.write_text('<CDXML><page><fragment><n id="1"><t id="2"><s>OH</s></t></n></fragment>'
+                      '<t id="3"><s>EtOH</s></t><t id="4"><s>80%</s></t></page></CDXML>')
+    monkeypatch.setattr(native.mac_automation, "is_macos", lambda: True)
+    monkeypatch.setattr(native.mac_automation, "find_application", lambda: Path("/test/ChemDraw.app"))
+
+    def native_save(bundle, staged, output, *, clean_reaction):
+        contents = staged.read_text()
+        assert contents.count('InterpretChemically="no"') == 2
+        # Simulate a writer that omits one mark and persists the other.
+        output.write_text(contents.replace(' InterpretChemically="no"', '', 1))
+        return "cleanReaction"
+
+    monkeypatch.setattr(native.mac_isolated, "run_staged", native_save)
+    output = tmp_path / "cleaned.cdxml"
+    native.clean_reaction_native(source, output)
+    saved = ET.parse(output)
+    assert [t.get("InterpretChemically") for t in saved.findall(".//page/t")] == ["no", "no"]
+    assert saved.find(".//n/t").get("InterpretChemically") is None

@@ -41,6 +41,18 @@ def _check(tmp_path, change):
     return validate_reaction_cleanup(source, _save(tmp_path / "candidate.cdxml", root))
 
 
+def test_candidate_cannot_reenable_chemical_interpretation_of_a_literal_condition(tmp_path):
+    root = _document()
+    root.set("InterpretChemically", "yes")
+    step = root.find(".//step")
+    condition = root.find(f".//t[@id='{step.get('ReactionStepObjectsAboveArrow')}']")
+    condition.set("InterpretChemically", "no")
+    before = _save(tmp_path / "before.cdxml", root)
+    del condition.attrib["InterpretChemically"]
+    result = validate_reaction_cleanup(before, _save(tmp_path / "after.cdxml", root))
+    assert "literal_caption_protection_lost" in result["reasons"]
+
+
 def test_identical_chemistry_and_legacy_arrow_are_verified(tmp_path):
     def change(root):
         arrow = root.find(".//arrow")

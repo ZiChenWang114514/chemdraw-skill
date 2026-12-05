@@ -88,9 +88,7 @@ def _windows_private_cleanup(staged: Path, output: Path) -> None:
     except Exception as exc:
         raise NativeCleanupError("native_cleanup_unavailable", "Could not verify an isolated ChemDraw COM session") from exc
 
-    captions = mac_automation.protect_captions(staged)
     _windows_command(app, staged, output)
-    mac_automation.release_captions(output, captions)
     # Release our COM reference on return. Quit is application-wide and could close a document
     # opened by the user after the private-session checks, even after the staged file closed.
 
@@ -115,16 +113,18 @@ def clean_reaction_native(source: str | Path, destination: str | Path) -> dict:
     backend = "ChemDraw for macOS" if on_mac else "ChemDraw COM"
 
     def run(staged: Path, output: Path):
+        mac_automation.protect_captions(staged)
         if on_mac:
             mac_automation.substitute_missing_fonts(staged)
-            captions = mac_automation.protect_captions(staged)
             answer = mac_isolated.run_staged(bundle, staged, output, clean_reaction=True)
             if answer != "cleanReaction":
                 raise NativeCleanupError("native_cleanup_failed", "ChemDraw did not acknowledge Clean Up Reaction")
-            mac_automation.release_captions(output, captions)
         else:
             with native_renderer._com_apartment():
                 _windows_private_cleanup(staged, output)
+        # Preserve ordinary captions when the published CDXML is opened again.
+        # Some native writers omit a per-caption flag while retaining its text.
+        mac_automation.protect_captions(output)
 
     try:
         with native_resource_lock("chemdraw_com", 30):

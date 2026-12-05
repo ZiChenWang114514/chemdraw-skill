@@ -343,6 +343,10 @@ def _snapshot(path, preset):
         "conditions": text_roles,
         "fragments": sorted(k for group in keys.values() for k in group),
         "free_captions": sorted(_text(o) for o in loose),
+        "literal_captions": sorted(
+            _text(obj) for obj in objects.values() if obj.tag == "t" and _text(obj) != "+"
+            and obj.get("InterpretChemically", root.get("InterpretChemically", "yes")) == "no"
+        ),
         "product_yields": sorted(yields, key=lambda r: r["text"]),
         "arrow": {
             "head": arrow.get("ArrowheadHead", "Full"),
@@ -380,6 +384,8 @@ def validate_reaction_cleanup(source, candidate, *, preset="acs1996"):
                 reasons.append(key + "_changed")
         if Counter(a["caption_targets"]) - Counter(b["caption_targets"]):
             reasons.append("caption_attachment_changed")
+        if Counter(a["literal_captions"]) - Counter(b["literal_captions"]):
+            reasons.append("literal_caption_protection_lost")
         if b["misplaced_roles"]:
             reasons.append("roles_or_conditions_on_wrong_side_of_arrow")
         if any(r["method"] == "unverified" for r in b["product_yields"]):
