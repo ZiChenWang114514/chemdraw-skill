@@ -515,14 +515,14 @@
 
 ## `mcp_runtime.reaction_cleanup`
 
-- **function**, line 31: `apply_to_staged_drawing(stage: Path, brief: dict, house, max_width: float, preset: str, read_brief) -> dict` - Replace only the unpublished stage and only after saved-file and layout checks.
+- **function**, line 32: `apply_to_staged_drawing(stage: Path, brief: dict, house, max_width: float, preset: str, read_brief: Callable[[Path], dict]) -> dict` - Replace only the unpublished stage and only after saved-file and layout checks.
 
 ## `mcp_runtime.reaction_cleanup_validation`
 
 - **function**, line 90: `condition_near_arrow(obj, arrow, side, bond)` - Check the displayed condition against the segment and its requested side.
 - **function**, line 66: `product_yield_binding(objects, step, spellings, bond)` - A unique matching free caption immediately below exactly one product is positional evidence.
 - **function**, line 25: `resolved_arrow(objects, step)` - Resolve one explicit step arrow, including CDXML's legacy graphic reference.
-- **function**, line 359: `validate_reaction_cleanup(source, candidate, *, preset = 'acs1996')` - Compare two saved files without modifying either. A rejected candidate is unsuitable to publish.
+- **function**, line 363: `validate_reaction_cleanup(source, candidate, *, preset = 'acs1996')` - Compare two saved files without modifying either. A rejected candidate is unsuitable to publish.
 
 ## `mcp_runtime.remote_tools`
 
@@ -774,7 +774,7 @@
 
 ## `runtime_support.native_reaction_cleanup`
 
-- **function**, line 98: `clean_reaction_native(source: str | Path, destination: str | Path) -> dict` - Select the staged document's objects, clean once and publish a new CDXML file.
+- **function**, line 96: `clean_reaction_native(source: str | Path, destination: str | Path) -> dict` - Select the staged document's objects, clean once and publish a new CDXML file.
 - **class**, line 14: `NativeCleanupError` - No public docstring in the audited version.
 
 ## `runtime_support.native_renderer`
