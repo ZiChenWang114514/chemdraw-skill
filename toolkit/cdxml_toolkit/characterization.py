@@ -17,6 +17,8 @@ from collections import Counter
 from rdkit import Chem
 from rdkit.Chem import rdMolDescriptors
 
+from .chemistry_semantics import semantic_key
+
 ELECTRON = 0.00054858
 _TABLE = Chem.GetPeriodicTable()
 
@@ -103,7 +105,7 @@ def ion_component(mol, *, require_unique=False):
         return mol, Chem.GetFormalCharge(mol)
     if require_unique:
         frags = Chem.GetMolFrags(mol, asMols=True)
-        candidates = {Chem.MolToSmiles(frag): frag for frag in frags
+        candidates = {semantic_key(frag): frag for frag in frags
                       if any(atom.GetAtomicNum() == 6 for atom in frag.GetAtoms())}
         if len(candidates) != 1:
             raise ValueError('The record has no unique carbon-containing component for HRMS. '

@@ -149,3 +149,14 @@ def test_identical_organic_ions_in_one_salt_can_still_be_reported_per_ion():
     row = hrms_line([{'smiles': 'CC(=O)[O-].[Ca+2].[O-]C(C)=O', 'adduct': '[M-H]-'}])['results'][0]
     assert row['input_formula'] == 'C4H6CaO4'
     assert row['entries'][0]['calcd_mz'] == pytest.approx(59.01385, abs=1e-5)
+
+
+def test_hrms_distinguishes_and_or_components_with_the_same_mass():
+    with pytest.raises(ValueError, match='single structure'):
+        hrms_line([{'smiles': 'F[C@H](Cl)Br.F[C@H](Cl)Br |&1:1,o2:5|'}])
+
+
+def test_hrms_accepts_equivalent_enhanced_groups_with_different_atom_order_and_group_ids():
+    row = hrms_line([{'smiles': 'F[C@H](Cl)Br.Br[C@@H](Cl)F |&2:1,&9:5|'}])['results'][0]
+    assert row['formula'] == 'CHBrClF'
+    assert row['entries'][0]['calcd_mz'] == pytest.approx(146.90069, abs=1e-5)
