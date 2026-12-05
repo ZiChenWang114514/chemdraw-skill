@@ -314,13 +314,14 @@ Execute a declarative ChemScript SDK program in an isolated Python.NET process.
 
 Export every structure in a file or list as SMILES, InChI, InChIKey, formula and mass.
 
-source is a path to a CDXML, MOL, SDF or SMILES (.smi) file, or a list of structure records
+source is a path to a CDXML, MOL, SDF (.sdf/.sd) or SMILES (.smi/.smiles) file, or a list of structure records
 (smiles, molblock or file; optional label). A CDXML file contributes each top-level fragment
 in document order with its CDXML fragment id; SDF titles and SMILES-file names become
 labels. Binary CDX needs convert_cdx_cdxml first, and Office files need
 extract_cdxml_from_office. Structures with generic atoms (R groups) are listed with their
 SMILES but without InChI, and the result says so. option include_molblock adds a MOL block per
-structure. output_path ends in .csv, .json, .smi, .sdf or .md and is never overwritten.
+structure. Output formats are .csv, .json, .smi, .sdf/.sd and .md. SDF output preserves public
+SD properties and explicit H coordinates. Existing source properties take precedence.
 At most 2000 structures. Identity comes from the structure as stored; nothing is recognised or edited.
 
 ### `extract_structures_from_document(path: str, out_dir: str, pages: Optional[list[int]] = None, engines: str = 'molscribe,molvec', segmenter: str = 'auto', dpi: int = 200, confirm_upload: bool = False, hand_drawn: bool = False) -> dict[str, typing.Any]`
@@ -356,7 +357,9 @@ adducts, mode (positive or negative), ionization (ESI, APCI, EI, ESI-TOF and sim
 decimals (default 4), electron_mass. Supported adducts: [M+H]+, [M+Na]+, [M+K]+, [M+NH4]+,
 [M+Li]+, [M+2H]2+, [M+H-H2O]+, [M-H]-, [M-2H]2-, [M+Cl]-, [M+Br]-, [M+HCOO]-,
 [M+CH3COO]- and the EI molecular ion M+. . Output ends in .txt, .md, .csv or .json and is
-never overwritten. At most 256 structures. The values are calculated, never measured.
+never overwritten. At most 256 structures. input_formula describes the entire record and
+formula describes the parent used for HRMS. For salts, supply a single analyte structure
+if the carbon-containing component is ambiguous. The values are calculated, never measured.
 
 ### `inspect_chemdraw_objects_in_office(input_path: str, output_dir: Optional[str] = None, render_previews: bool = True) -> dict[str, typing.Any]`
 
