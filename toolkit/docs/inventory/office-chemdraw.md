@@ -182,9 +182,9 @@
 
 ## `office.mac_office`
 
-- **function**, line 83: `application_path(suffix: str) -> Path | None` - The installed Word (.docx) or PowerPoint (.pptx) for macOS, if any.
-- **function**, line 92: `export_pdf(source: str | Path, destination: str | Path, *, timeout_seconds: float = PDF_TIMEOUT_SECONDS) -> Path` - Export a .docx (Word) or .pptx (PowerPoint) to PDF with Office for macOS.
-- **class**, line 77: `OfficeAutomationError` - No public docstring in the audited version.
+- **function**, line 91: `application_path(suffix: str) -> Path | None` - The installed Word (.docx) or PowerPoint (.pptx) for macOS, if any.
+- **function**, line 100: `export_pdf(source: str | Path, destination: str | Path, *, timeout_seconds: float = PDF_TIMEOUT_SECONDS) -> Path` - Export a .docx (Word) or .pptx (PowerPoint) to PDF with Office for macOS.
+- **class**, line 84: `OfficeAutomationError` - No public docstring in the audited version.
 
 ## `office.ole_embedder`
 
