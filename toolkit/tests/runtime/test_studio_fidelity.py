@@ -1,6 +1,7 @@
 """Check the source document through the same download button users click."""
 import base64
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -56,13 +57,42 @@ def test_isotopes_survive_smiles_projection_and_both_sides_of_a_reaction(tmp_pat
     assert [(a["s"], a.get("iso")) for a in atoms] == [("H", 2), ("O", None), ("C", 13)] * 2
 
 
-def _browser_result(tmp_path, html, script):
-    chrome = shutil.which("google-chrome") or shutil.which("chromium")
-    if not chrome:
-        chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    if not Path(chrome).is_file():
-        pytest.skip("Chrome or Chromium required for SVG geometry")
+# Chromium --dump-dom can finish before Blob.text() resolves. Capture the text
+# passed to the real Blob constructor and verify its UTF-8 byte length.
+CAPTURE_TEXT_BLOBS = """
+  const NativeBlob = window.Blob;
+  window.Blob = class extends NativeBlob {
+    constructor(parts, options) {
+      super(parts, options);
+      if (!parts.every(part => typeof part === "string")) throw Error("Expected a text download");
+      this.savedText = parts.join("");
+      if (new TextEncoder().encode(this.savedText).length !== this.size) throw Error("Incomplete download");
+    }
+  };
+  let blob;
+  URL.createObjectURL = value => { blob = value; return "blob:test"; };
+  HTMLAnchorElement.prototype.click = () => {};
+"""
 
+
+def _chrome_executable():
+    path = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chrome")
+    if path:
+        return path
+    candidates = [Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")]
+    for variable in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
+        root = os.environ.get(variable)
+        if root:
+            candidates.append(Path(root) / "Google/Chrome/Application/chrome.exe")
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    pytest.skip("Chrome or Chromium required for Studio browser checks")
+
+
+def _browser_result(tmp_path, html, script):
+    chrome = _chrome_executable()
+    script = script.replace("CAPTURE_TEXT_BLOBS", CAPTURE_TEXT_BLOBS)
     page = tmp_path / "labels.html"
     page.write_text(html.replace("</body>", script + "</body>"), encoding="utf-8")
     run = subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu",
@@ -174,9 +204,7 @@ def test_mirroring_a_whole_structure_preserves_tetrahedral_and_double_bond_stere
     html = ui_apps.render_drawing_studio_app_html({"graph": graph})
     script = """
 <script>window.addEventListener("load", async () => {
-  let blob;
-  URL.createObjectURL = value => { blob = value; return 'blob:test'; };
-  HTMLAnchorElement.prototype.click = function () {};
+  CAPTURE_TEXT_BLOBS
   document.querySelector('[data-slot="select"]').click();
   const svg = document.getElementById("cdx-svg"); svg.setPointerCapture = () => {};
   const clickAt = (x,y) => {
@@ -191,7 +219,7 @@ def test_mirroring_a_whole_structure_preserves_tetrahedral_and_double_bond_stere
   for (const op of ["", "fliph", "flipv", "fliph"]) {
     if (op) document.getElementById("cdx-act-" + op).click();
     blob = null; document.getElementById("cdx-btn-cdxml").click();
-    results.push(blob ? await blob.text() : document.getElementById("cdx-toast").textContent);
+    results.push(blob ? blob.savedText : document.getElementById("cdx-toast").textContent);
   }
   const result = document.createElement("pre"); result.id = "browser-result";
   result.textContent = btoa(encodeURIComponent(JSON.stringify([partial,results]))); document.body.appendChild(result);
@@ -261,12 +289,7 @@ def test_browser_stereo_paste_and_copy_keep_the_last_reliable_structure(tmp_path
 
 @pytest.mark.parametrize("vscode_save", [False, True], ids=["download", "vscode-save"])
 def test_download_preserves_objects_and_moves_only_one_node(tmp_path, vscode_save):
-    chrome = shutil.which("google-chrome") or shutil.which("chromium")
-    if not chrome:
-        mac = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
-        if not mac.is_file():
-            pytest.skip("Chrome or Chromium required for browser download test")
-        chrome = str(mac)
+    chrome = _chrome_executable()
     source = tmp_path / "reaction.cdxml"
     source.write_text(SOURCE, encoding="utf-8")
     page = tmp_path / "studio.html"
@@ -277,15 +300,13 @@ def test_download_preserves_objects_and_moves_only_one_node(tmp_path, vscode_sav
 window.addEventListener('load', async () => {
   const outputs = [];
   const vscodeSave = VSCODE_SAVE;
-  let blob;
-  URL.createObjectURL = value => { blob = value; return 'blob:test'; };
-  HTMLAnchorElement.prototype.click = function () {};
+  CAPTURE_TEXT_BLOBS
   const click = id => document.getElementById(id).click();
   async function download() {
     if (vscodeSave) {
       window.saved = null; click('cdx-vs-save'); outputs.push(window.saved);
     } else {
-      blob = null; click('cdx-btn-cdxml'); outputs.push(blob ? await blob.text() : null);
+      blob = null; click('cdx-btn-cdxml'); outputs.push(blob ? blob.savedText : null);
     }
   }
   await download();
@@ -323,6 +344,7 @@ window.addEventListener('load', async () => {
                   "window.acquireVsCodeApi = () => ({getState(){},setState(){},postMessage(msg){"
                   "if(msg.type==='saveCustomDocument') window.saved=msg.content;}});</script>"
                   + "<script>" + bridge.read_text(encoding="utf-8") + "</script>" + script)
+    script = script.replace("CAPTURE_TEXT_BLOBS", CAPTURE_TEXT_BLOBS)
     page.write_text(page.read_text(encoding="utf-8").replace("</body>", script + "</body>"), encoding="utf-8")
     run = subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu",
                           f"--user-data-dir={tmp_path / 'profile'}", "--disable-background-networking",
@@ -367,9 +389,9 @@ def test_draw_replace_wedge_and_copy_current_canvas(tmp_path, route):
     full = tmp_path / "studio.html"
     part = tmp_path / "fragment.html"
     ui_apps.open_drawing_studio(output_path=str(full), fragment_path=str(part))
-    html = full.read_text()
+    html = full.read_text(encoding="utf-8")
     if route == "fragment-sidecar":
-        html = "<html><body>" + part.read_text() + "</body></html>"
+        html = "<html><body>" + part.read_text(encoding="utf-8") + "</body></html>"
         assert part.stat().st_size < 200_000
     if route == "vscode-csp":
         csp = "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-test' 'unsafe-inline'"
@@ -387,13 +409,13 @@ def test_draw_replace_wedge_and_copy_current_canvas(tmp_path, route):
   }
   function drag(x,y,u,v) { pointer("pointerdown",x,y); pointer("pointermove",u,v); pointer("pointerup",u,v); }
   function tap(x,y) { pointer("pointerdown",x,y); pointer("pointerup",x,y); }
-  let clipboard, blob;
+  let clipboard;
   Object.defineProperty(navigator,"clipboard",{value:{writeText:async value=>{clipboard=value;}}});
-  URL.createObjectURL = value => { blob = value; return "blob:test"; }; HTMLAnchorElement.prototype.click = () => {};
+  CAPTURE_TEXT_BLOBS
   async function capture() {
     clipboard = null; click("cdx-act-export"); document.querySelector('[data-ef="smiles"]').click(); click("cdx-exp-copy");
     document.querySelector('[data-close="1"]').click(); click("cdx-btn-cdxml");
-    return [clipboard, await blob.text()];
+    return [clipboard, blob.savedText];
   }
   key("1"); drag(260,150,288,150);
   document.querySelector('[data-elem="O"]').click(); drag(260,150,246,174);
@@ -487,7 +509,7 @@ def test_keeps_enhanced_source_groups_and_rejects_ambiguous_v2000_paste(tmp_path
   const out=document.createElement("pre"); out.id="browser-result";
   out.textContent=btoa(encodeURIComponent(JSON.stringify([feedback,disabled,cdxml]))); document.body.appendChild(out);
 });</script>""".replace("BLOCK", json.dumps(relative_block))
-    message, disabled, cdxml = _browser_result(tmp_path, page.read_text(), script)
+    message, disabled, cdxml = _browser_result(tmp_path, page.read_text(encoding="utf-8"), script)
     assert "chiral flag" in message and disabled
     observed = Chem.MolsFromCDXML(cdxml)[0]
     assert Chem.MolToCXSmiles(observed, Chem.SmilesWriteParams(), Chem.CXSmilesFields.CX_ENHANCEDSTEREO) == source
@@ -601,10 +623,7 @@ def test_all_registered_stamps_download_hidden_structure_and_reopen(tmp_path, st
     script = """
 <script>window.addEventListener("load", () => {
   const click=id=>document.getElementById(id).click(), svg=document.getElementById("cdx-svg");
-  // Capture the actual download payload synchronously, including the aggregate 39-group fixture.
-  const NativeBlob=window.Blob;
-  window.Blob=class extends NativeBlob { constructor(parts,options){super(parts,options);this.savedText=parts.join("");} };
-  let blob; URL.createObjectURL=b=>{blob=b;return "blob:test"}; HTMLAnchorElement.prototype.click=()=>{};
+  CAPTURE_TEXT_BLOBS
   const names=()=>Array.from(svg.querySelectorAll('text[font-size="12.2"]'),t=>t.textContent);
   function save(){click("cdx-btn-cdxml");return blob.savedText;}
   const left=names(), first=save();click("cdx-act-fliph");const right=names(), second=save();
