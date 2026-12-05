@@ -50,6 +50,7 @@ from ..constants import (
 from ..cdxml_utils import LABEL_H_WIDTH, drawn_fragment_bbox, hydrogens_lead, text_line_widths
 from ..text_formatting import build_formatted_s_xml, normalize_condition_text
 
+from . import atom_maps
 from .route_graph import convergent_sections
 from .schema import (
     ArrowContent,
@@ -3120,31 +3121,9 @@ LAYOUT_RENDERERS = {
 }
 
 
-def _render_impl(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None) -> str:
-    """
-    Render a SchemeDescriptor to a CDXML document string.
-
-    Parameters
-    ----------
-    scheme : SchemeDescriptor
-        Parsed scheme from YAML.
-    yaml_dir : str, optional
-        Directory of the YAML file (for resolving relative source paths).
-
-    Returns
-    -------
-    str
-        Complete CDXML document.
-    """
+def _render_impl(scheme: SchemeDescriptor, source_data: Optional[Dict[str, Dict]]) -> str:
+    """Lay out a scheme with its resolved source lookup."""
     ids = _IDGen(1000)
-
-    # Load source JSON if specified
-    source_data = None
-    if scheme.source:
-        source_path = scheme.source
-        if not os.path.isabs(source_path) and yaml_dir:
-            source_path = os.path.join(yaml_dir, source_path)
-        source_data = _load_source_json(source_path)
 
     # --- Identify product reference Mol for alignment ---
     # The product of the last step is the reference for MCS alignment.
@@ -3229,12 +3208,30 @@ def render_with(build) -> str:
     return _validated(document)
 
 
-def render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None) -> str:
-    """Render a scheme and retain per-fragment output-derived validation receipts."""
-    return _validated(lambda: _render_impl(scheme, yaml_dir))
+def render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None, *, _defer_atom_maps=False) -> str:
+    """Render a scheme with per-fragment validation and native reaction atom pairs."""
+    source = {}
+    if scheme.source:
+        path = os.path.join(yaml_dir, scheme.source) if yaml_dir else scheme.source
+        source = _load_source_json(path)
+
+    expected = None
+    if not _defer_atom_maps:
+        steps = scheme.steps
+        if scheme.layout == 'stacked-rows' and scheme.sections:
+            steps = [step for section in scheme.sections for step in section.steps]
+        sides = [(step.substrates, step.products) for step in steps]
+        smiles_by_id = {}
+        participants = {sid for step in steps for sid in (*step.substrates, *step.products)}
+        for sid in participants:
+            ref = scheme.structures.get(sid) or StructureRef(id=sid)
+            species = source.get(ref.id) or source.get(ref.id.lower(), {})
+            smiles_by_id[sid] = ref.smiles or species.get('smiles')
+        expected = atom_maps.expected_input_maps(smiles_by_id, sides)
+    return _validated(lambda: _render_impl(scheme, source), expected)
 
 
-def _validated(produce) -> str:
+def _validated(produce, expected_maps=None) -> str:
     receipts = []
     token = _fragment_receipts.set(receipts)
     try:
@@ -3246,7 +3243,7 @@ def _validated(produce) -> str:
         result.chemistry_validation = {
             'status': 'preserved' if fragment_ids and fragment_ids == validated_ids else 'unverified',
             'method': 'final_coordinate_fragment_roundtrips', 'fragments': receipts}
-        return result
+        return atom_maps.preserve_input_maps(result, expected_maps, root=root)
     finally:
         _fragment_receipts.reset(token)
 

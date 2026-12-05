@@ -662,8 +662,9 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
                 f'<graphic id="{right_id}" BoundingBox="{bx2:.2f} {by1:.2f} {bx2 - lip:.2f} {by2:.2f}" '
                 f'GraphicType="Bracket" BracketType="{bracket_type}" LipSize="{lip:g}"/>'
             )
+            bracketed_ids = " ".join(node_ids)
             fg_xml.append(
-                f'<bracketedgroup id="{bg_id}" BracketedObjectIDs="{' '.join(node_ids)}" BracketType="{bracket_type}">'
+                f'<bracketedgroup id="{bg_id}" BracketedObjectIDs="{bracketed_ids}" BracketType="{bracket_type}">'
                 f'<bracketattachment id="{att1_id}" GraphicID="{left_id}"/>'
                 f'<bracketattachment id="{att2_id}" GraphicID="{right_id}"/>'
                 f'</bracketedgroup>'
@@ -786,7 +787,9 @@ def _draw(brief: dict, grounded: list[dict], layout_width: float, gap_scale: flo
     """
     slug, scale = brief_style(brief)
     house = brief_house(brief)
-    cdxml = renderer.render(_scheme(brief, grounded, layout_width / scale, gap_scale, line_chars, house))
+    scheme = _scheme(brief, grounded, layout_width / scale, gap_scale, line_chars, house)
+    # Styling may replace mapped nodes. Check the native pairs against the brief after styling.
+    cdxml = renderer.render(scheme, _defer_atom_maps=True)
     cdxml = metal_templates.apply_hapto_templates(cdxml, _hapto_templates(grounded))
     cdxml = _apply_decorations(cdxml, brief, grounded)
     record: dict = {"applied": [], "skipped": [], "warnings": []}
