@@ -75,7 +75,7 @@ def _studio_writer_js() -> str:
     source = _resource(_STUDIO_WRITER)
     if hashlib.sha256(source.encode()).hexdigest() != "a6f135ae1b104100e6f0ed173162c99cb7310353030537120bc13193a5121d70":
         raise ValueError("The packaged Studio stereo writer failed its integrity check.")
-    return "/*" + _resource("openchemlib-8.21.0-LICENSE.txt") + "*/\n" + source
+    return "/*" + _resource("openchemlib-8.21.0-LICENSE.txt") + "*/\n" + source + "\n" + _resource("studio_stereo.js")
 
 _BUILTIN_SMILES: dict[str, tuple[str, str]] = {
     "aspirin": ("Aspirin", "CC(=O)Oc1ccccc1C(=O)O"),
@@ -152,8 +152,8 @@ _SUPERATOM_FORMULAS: dict[str, dict[str, int]] = {
 _PDB_CODE_RE = re.compile(r"^[0-9][A-Za-z0-9]{3}$")
 
 
-def _html_json(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=True).replace("</", "<\\/")
+def _html_json(value: Any, *, compact: bool = False) -> str:
+    return json.dumps(value, ensure_ascii=True, separators=(",", ":") if compact else None).replace("</", "<\\/")
 
 
 def _normalize_molecule_key(raw: str) -> str:
@@ -582,6 +582,8 @@ def _cdxml_to_studio_graph(cdxml_path: Path) -> dict[str, Any]:
         x, y = map(float, node.get("p").split())
         index[node.get("id")] = len(atoms)
         atom = {"sourceId": node.get("id"), "s": symbol, "x": x * 2, "y": y * 2}
+        if node.get("NodeType") == "Fragment" and symbol == "Ac":
+            atom["abbreviation"] = True
         for attr, key in (("Isotope", "iso"), ("Charge", "chg"), ("NumHydrogens", "h")):
             if node.get(attr):
                 atom[key] = int(node.get(attr))
@@ -758,7 +760,12 @@ def _studio_abbreviations_json() -> str:
             if node.get("Charge"):
                 atom.append(int(node.get("Charge")))
             atoms.append(atom)
-        bonds = [[indices[b.get("B")], indices[b.get("E")], int(b.get("Order", "1"))] for b in fragment.findall("b")]
+        bonds = []
+        for bond in fragment.findall("b"):
+            edge = [indices[bond.get("B")], indices[bond.get("E")]]
+            if bond.get("Order", "1") != "1":
+                edge.append(int(bond.get("Order")))
+            bonds.append(edge)
         group["fragment"] = [atoms, bonds]
     return json.dumps(groups, separators=(",", ":"))
 
@@ -779,8 +786,8 @@ def render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None
     payload = initial_payload or {"graph": catalog["blank"], "style": "acs1996", "styles": _STYLE_PRESETS}
     if "styles" not in payload:
         payload = {**payload, "styles": _STYLE_PRESETS}
-    initial_json = _html_json(payload)
-    catalog_json = json.dumps(catalog, separators=(",", ":")).replace("</", "<\\/")
+    initial_json = _html_json(payload, compact=True)
+    catalog_json = _html_json(catalog, compact=True)
     writer = ("(function () { const exports = {};\n" + _studio_writer_js() + "\nreturn exports; }).call(window)"
               if embed_stereo_writer else "window.OCL")
     writer_tag = "" if embed_stereo_writer else f'<script src="{html.escape(writer_filename, quote=True)}"></script>'

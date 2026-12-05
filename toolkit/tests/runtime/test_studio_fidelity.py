@@ -599,19 +599,22 @@ def test_all_registered_stamps_download_hidden_structure_and_reopen(tmp_path, st
     page = ui_apps.render_drawing_studio_app_html({"graph": graph}) if standalone else (
         "<html><body>" + ui_apps.render_drawing_studio_fragment({"graph": graph}) + "</body></html>")
     script = """
-<script>window.addEventListener("load", async () => {
+<script>window.addEventListener("load", () => {
   const click=id=>document.getElementById(id).click(), svg=document.getElementById("cdx-svg");
+  // Capture the actual download payload synchronously, including the aggregate 39-group fixture.
+  const NativeBlob=window.Blob;
+  window.Blob=class extends NativeBlob { constructor(parts,options){super(parts,options);this.savedText=parts.join("");} };
   let blob; URL.createObjectURL=b=>{blob=b;return "blob:test"}; HTMLAnchorElement.prototype.click=()=>{};
   const names=()=>Array.from(svg.querySelectorAll('text[font-size="12.2"]'),t=>t.textContent);
-  async function save(){click("cdx-btn-cdxml");return await blob.text();}
-  const left=names(), first=await save();click("cdx-act-fliph");const right=names(), second=await save();
+  function save(){click("cdx-btn-cdxml");return blob.savedText;}
+  const left=names(), first=save();click("cdx-act-fliph");const right=names(), second=save();
   click("cdx-act-import");document.getElementById("cdx-imp-txt").value=second;click("cdx-imp-go");
-  const reopened=await save();
+  const reopened=save()===second;
   const out=document.createElement("pre");out.id="browser-result";
   out.textContent=btoa(encodeURIComponent(JSON.stringify([left,right,first,second,reopened])));document.body.appendChild(out);
 });</script>"""
     left, right, first, second, reopened = _browser_result(tmp_path, page, script)
-    assert reopened == second
+    assert reopened
     for label in sorted(set(groups) & set(ABBREVIATIONS)):
         i = list(groups).index(label)
         assert (right[i], left[i]) == ABBREVIATIONS[label][2:], label
@@ -640,3 +643,40 @@ def test_all_registered_stamps_download_hidden_structure_and_reopen(tmp_path, st
         assert outer.find("./n[@NodeType='Nickname']/t/s").text == "LocalGroupZ"
         smiles = [Chem.MolToSmiles(m) for m in Chem.MolsFromCDXML(out)]
         assert any("[13CH3][C@@H](O)F" in m for m in smiles)
+
+
+@pytest.mark.parametrize("stamp,expansion", [("Ac", "C(=O)C"), ("Bpin", "B1OC(C)(C)C(C)(C)O1")])
+@pytest.mark.parametrize("sidecar", [False, True], ids=["full", "fragment-sidecar"])
+def test_export_stereo_with_real_stamp_on_canvas_and_after_cdxml_import(tmp_path, stamp, expansion, sidecar):
+    graph = ui_apps._smiles_to_studio_graph("[13CH3][C@H](F)Cl")
+    for a in graph["atoms"]:
+        if a["s"] == "Cl":
+            a.update(s=stamp, abbreviation=True)
+    if sidecar:
+        ui_apps.open_drawing_studio(output_path=str(tmp_path / "blank.html"), fragment_path=str(tmp_path / "part.html"))
+        html = "<html><body>" + ui_apps.render_drawing_studio_fragment({"graph": graph}) + "</body></html>"
+    else:
+        html = ui_apps.render_drawing_studio_app_html({"graph": graph})
+    script = """
+<script>window.addEventListener("load", () => {
+  const click=id=>document.getElementById(id).click();
+  function get(fmt){click("cdx-act-export");document.querySelector('[data-ef="'+fmt+'"]').click();
+    const s=document.getElementById("cdx-exp-txt").value;document.querySelector('[data-close="1"]').click();return s;}
+  click("cdx-act-fliph");const first=get("smiles"), xml=get("cdxml");
+  click("cdx-act-import");document.getElementById("cdx-imp-txt").value=xml;click("cdx-imp-go");
+  const reread=get("smiles"), same=get("cdxml");
+  const doc=new DOMParser().parseFromString(xml,"application/xml");
+  const e=doc.querySelector('n[NodeType="Fragment"] fragment n[Element]');
+  e.setAttribute("Element","7"); // the name now disagrees with the actual hidden graph
+  click("cdx-act-import");document.getElementById("cdx-imp-txt").value=new XMLSerializer().serializeToString(doc);
+  click("cdx-imp-go");const conflicting=get("smiles");
+  const out=document.createElement("pre");out.id="browser-result";
+  out.textContent=btoa(encodeURIComponent(JSON.stringify([first,reread,xml,same,conflicting])));document.body.appendChild(out);
+});</script>"""
+    first, reread, xml, same, conflicting = _browser_result(tmp_path, html, script)
+    expected = Chem.MolToSmiles(Chem.MolFromSmiles("[13CH3][C@H](F)" + expansion))
+    assert first and reread and not conflicting
+    for smiles in [first, reread]:
+        assert Chem.MolToSmiles(Chem.MolFromSmiles(smiles)) == expected
+    assert Chem.MolToSmiles(Chem.MolsFromCDXML(xml)[0]) == expected
+    assert xml == same and ET.fromstring(xml).find(".//n[@NodeType='Fragment']/t/s").text == stamp

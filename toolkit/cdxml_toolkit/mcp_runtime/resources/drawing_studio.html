@@ -1074,14 +1074,14 @@ __STUDIO_WRITER_TAG__
     if (!g.sourceCdxml) return false;
     if (lastSourceCheck?.source === g.sourceCdxml) return lastSourceCheck.unsupported;
     const doc = new DOMParser().parseFromString(g.sourceCdxml, "application/xml");
-    const bonds = Array.from(doc.querySelectorAll("fragment > b"));
+    const bonds = Array.from(doc.querySelectorAll("fragment > b")).filter(b => !b.closest("n"));
     const wedgedCenters = new Set(bonds.flatMap(b => {
       const display = b.getAttribute("Display") || "";
       if (!["WedgeBegin","WedgeEnd","WedgedHashBegin","WedgedHashEnd"].includes(display)) return [];
       return [b.getAttribute(display.endsWith("Begin") ? "B" : "E")];
     }));
-    const unsupported = Array.from(doc.querySelectorAll("fragment > n")).some(n =>
-      !["Element","Unspecified"].includes(n.getAttribute("NodeType") || "Element") ||
+    const unsupported = Array.from(doc.querySelectorAll("fragment > n")).filter(n => !n.parentElement.closest("n")).some(n =>
+      (!["Element","Unspecified"].includes(n.getAttribute("NodeType") || "Element") && !stereoWriter?.matchesStudioStamp?.(n, ABBR)) ||
       !["","Absolute","Abs"].includes(n.getAttribute("EnhancedStereoType") || "") ||
       (/^[RS]$/i.test(n.getAttribute("AS") || "") && !wedgedCenters.has(n.getAttribute("id"))) ||
       n.hasAttribute("Radical") || n.hasAttribute("AtomMap")) ||
@@ -1093,11 +1093,13 @@ __STUDIO_WRITER_TAG__
   }
 
   function writeStereoSmiles(g) {
-    if (stereoWriter?.version !== "8.21.0" || g.arrows.length || g.atoms.length > 999 || g.bonds.length > 999 ||
-        g.atoms.some(a => !ELEM_Z[a.s] || a.map || a.qlock || a.multicenterCenter || a.rad) ||
-        g.bonds.some(b => b.q || b.multicenter || b.o === 6)) return "";
+    if (stereoWriter?.version !== "8.21.0" || g.arrows.length) return "";
     const key = geometryKey(g);
     if (lastStereoWrite?.key === key) return lastStereoWrite.smiles;
+    if (g.atoms.some(abbreviation)) g = stereoWriter.expandStudioStamps?.(g, abbreviation, neighbors, ELEMENT_SYMBOLS, normalizeGraph, stampPosition);
+    if (!g || g.atoms.length > 999 || g.bonds.length > 999 ||
+        g.atoms.some(a => abbreviation(a) || !ELEM_Z[a.s] || a.map || a.qlock || a.multicenterCenter || a.rad) ||
+        g.bonds.some(b => b.q || b.multicenter || b.o === 6)) return "";
     let smiles = "";
     try {
       const molecule = stereoWriter.Molecule.fromMolfile(toMolfileV2000(g, true, true));
@@ -1441,6 +1443,11 @@ __STUDIO_WRITER_TAG__
 
   __STUDIO_CDXML_JS__
 
+  function stampPosition(at, outside, tx, ty) {
+    const dx=(at.x-outside.x)/10, dy=(at.y-outside.y)/10;
+    return {x:at.x+tx*dx-ty*dy, y:at.y+tx*dy+ty*dx};
+  }
+
   function toCdxml(g) {
     if (g.sourceCdxml) return exportStudioSource(g);
     const st = state.styles[state.style] || {bondLength: 14.4, lineWidth: 0.6};
@@ -1448,13 +1455,12 @@ __STUDIO_WRITER_TAG__
     function innerFragment(group, a, outside) {
       const [atoms,bonds] = group.fragment, ids = atoms.map(() => nextId++);
       // The template root is at (0,0) and its external connection point is at (-10,0).
-      const dx = (a.x - outside.x)/10, dy = (a.y - outside.y)/10;
       const innerNodes = atoms.map(([z,x,y,h,charge], k) => {
-        const point = (a.x + x*dx - y*dy).toFixed(2) + " " + (a.y + x*dy + y*dx).toFixed(2);
+        const p = stampPosition(a,outside,x,y), point = p.x.toFixed(2) + " " + p.y.toFixed(2);
         const kind = z ? ` Element="${z}"` : ' NodeType="ExternalConnectionPoint"';
         return `<n id="${ids[k]}" p="${point}"${kind}${h == null ? "" : ` NumHydrogens="${h}"`}${charge ? ` Charge="${charge}"` : ""}/>`;
       });
-      const innerBonds = bonds.map(([u,v,o]) => `<b id="${nextId++}" B="${ids[u]}" E="${ids[v]}" Order="${o}"/>`);
+      const innerBonds = bonds.map(([u,v,o=1]) => `<b id="${nextId++}" B="${ids[u]}" E="${ids[v]}" Order="${o}"/>`);
       return `<fragment id="${nextId++}">${innerNodes.join("")}${innerBonds.join("")}</fragment>`;
     }
     let nodes = "", bxml = "";

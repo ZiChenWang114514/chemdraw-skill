@@ -22,6 +22,7 @@ function parseStudioCdxml(source) {
     const [x, y] = coordinates(node, "p");
     if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("Invalid CDXML atom coordinates.");
     const atom = {sourceId: id, s: symbol, x: x * 2, y: y * 2};
+    if (type === "Fragment" && ELEM_Z[symbol] && Object.hasOwn(ABBR,symbol)) atom.abbreviation = true;
     for (const [attr, key] of [["Isotope", "iso"], ["Charge", "chg"], ["NumHydrogens", "h"]]) {
       if (node.hasAttribute(attr)) atom[key] = Number(node.getAttribute(attr));
     }
