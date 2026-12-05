@@ -23,6 +23,8 @@ On the native preview, follow the bond into each terminal label. An alcohol on t
 
 ChemDraw can rearrange the tokens of an automatic atom label when opening the file. Its stored formula starts with the attachment element. Rebuild older generated figures from their source brief, then inspect the native render. Preserve the spelling of custom nicknames and captions. [IUPAC graphical recommendations](https://iupac.qmul.ac.uk/drawing/drawing.html#GR21) · [CDXML label justification](https://iupac.github.io/IUPAC-FAIRSpec/cdx_sdk/properties/LabelJustification.htm)
 
+For a custom abbreviation with two or more bonds, supply an expansion with numbered connection points. In the Python CDXML builder, `abbrev_smiles="[*:2]OC[*:1]"` and `abbrev_attachments=[f_index, cl_index]` connect F to the carbon at port 1 and Cl to the oxygen at port 2. Swapping the indices changes the connectivity. Check it again after expanding the label or reopening the CDX.
+
 For a layout-only mirror, select the complete molecule in Drawing Studio. Its horizontal and vertical flip commands preserve the depicted stereochemistry. In desktop ChemDraw, hold Alt (Option on macOS) while opening the Object menu and choose Flip Horizontal or Flip Vertical. Save the result and compare the specified stereocenters and double-bond geometry with the source. [ChemDraw flip behavior](https://support.revvitysignals.com/hc/en-us/articles/4492303691412-ChemDraw-When-the-structure-flips-horizontal-and-vertical-the-stereochemistry-of-structure-also-changes-from-S-to-R-and-vice-versa)
 
 ## Verify the SMILES from a drawing

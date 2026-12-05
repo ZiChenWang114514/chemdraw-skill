@@ -31,7 +31,7 @@ This build spec is not the figure manifest of [publication figures](publication-
 | Object | Fields |
 | --- | --- |
 | `molecule` | `smiles`; `at` (centre); `labels` map from dummy-atom map number to abbreviation; optional `rotate` (degrees), `flip`, `displays` (bond index → `WedgeBegin`/`WedgedHashBegin`/`Bold`/…), `radicals` (atom indices), `lone_pairs` (`[atom, "left"|"right"|"up"|"down"]`), `hide_charge_label`, `ring_fills`, `atom_halos`, `multi_attachments` |
-| `conformer` | `"type": "conformer"`, `kind` (`"chair"`, `"newman"`, `"haworth"`, `"fischer"`, `"norbornane"`), `at`, plus template parameters (`substituents`, `flip`, `front`, `back`, `dihedral_deg`, `ring_size`, `anomeric`, `top`, `bottom`, `chiral_centers`, `bridge`) |
+| `conformer` | `"type": "conformer"`, `kind` (`"chair"`, `"newman"`, `"haworth"`, `"fischer"`, `"norbornane"`), `at`, plus template parameters (`substituents`, `flip`, `front`, `back`, `dihedral_deg`, `anomer`, `top`, `bottom`, `centers`, `scaffold`) |
 | `ts_bracket` | `from`, `to` corners (or `bbox`), optional `charge` / `label` (renders square brackets `[...]‡` with superscript double-dagger `\u2021`) |
 | `orbital` | `at`, `kind` (`"p"`, `"sp3"`, `"s"`, `"dz2"`, `"lobe"`), `angle`, `size`, `shaded` (`"filled"`/`"shaded"`/`"unfilled"`), `color` |
 | `interaction` | `from`, `to`, optional `label` (e.g. `"2.8 Å"`), `color`, `style` (dashed non-covalent H-bond / $\pi$-stacking line) |
@@ -48,6 +48,8 @@ This build spec is not the figure manifest of [publication figures](publication-
 - **`multi_attachments` ($\eta^n$ hapticity):** connect a metal atom to a haptic ring centroid (`"multi_attachments": [{"metal_atom": 0, "ring_atoms": [1,2,3,4,5], "style": "dash"}]`) using native CDXML `NodeType="MultiAttachment"`.
 - **`ts_bracket`, `orbital`, and `interaction`:** draw transition-state brackets `[...]‡`, frontier molecular orbital lobes (`HOMO`/`LUMO`), and non-covalent interaction distances.
 - **`"type": "conformer"`:** generate deterministic 2D coordinates for `chair` (cyclohexane axial/equatorial), `newman` (staggered/eclipsed dihedral), `haworth` (sugar rings), `fischer` (stereocenters), and `norbornane` (`[2.2.1]` bicyclic exo/endo).
+
+For a Fischer projection, list `centers` from top to bottom with `left` and `right` substituents as viewed. For Haworth D-glucopyranose, choose `"anomer": "alpha"` or `"beta"`. For Newman, list three substituents on each carbon in the template's front and rear order and use `dihedral_deg` for rotation about the C–C axis. Check a saved projection against the intended stereoisomer using the [SMILES readback procedure](figure-validation.md#verify-the-smiles-from-a-drawing).
 
 ## Rules that matter
 
