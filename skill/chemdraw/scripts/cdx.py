@@ -396,6 +396,11 @@ def _summary(tool, result, path=None):
             out['checks_passed'] = payload['checks_passed']
         if isinstance(payload.get('readback'), dict) and 'status' in payload['readback']:
             out['readback'] = payload['readback']['status']
+        cleanup = payload.get('reaction_cleanup')
+        if isinstance(cleanup, dict) and _scalar_str(cleanup.get('status')):
+            out['reaction_cleanup'] = {'status': cleanup['status']}
+            if isinstance(cleanup.get('reason'), str):
+                out['reaction_cleanup']['reason'] = cleanup['reason'][:300]
         if _scalar_str(payload.get('smiles')):
             out['smiles'] = payload['smiles']
         if isinstance(payload.get('comparison'), dict) and _scalar_str(payload['comparison'].get('agreed_smiles')):
@@ -1036,6 +1041,8 @@ def cmd_draw(ns):
             if properties:
                 brief['properties'] = True
         output_path = ns.output
+    if getattr(ns, 'no_cleanup', False) and isinstance(brief, dict) and brief.get('kind', 'scheme') == 'scheme':
+        brief['cleanup_reaction'] = False
     if getattr(ns, 'style', None):
         if not isinstance(brief, dict):
             raise SystemExit('--style needs a brief that is a JSON object')
@@ -2193,6 +2200,8 @@ def build_parser():
                    help='SMILES to draw without a brief file (repeatable)')
     s.add_argument('--reaction', action='append', metavar='RXN',
                    help='reaction string "R1.R2>agents>P" or "R1>>P" without a brief file (repeatable)')
+    s.add_argument('--no-cleanup', '--no-cleanup-reaction', action='store_true',
+                   help='skip the default ChemDraw Clean Up Reaction pass for --reaction or a scheme JSON brief')
     s.add_argument('--above', action='append', metavar='TEXT',
                    help='condition line above arrow for --reaction (repeatable; use "; " per step for multi-step)')
     s.add_argument('--below', action='append', metavar='TEXT',

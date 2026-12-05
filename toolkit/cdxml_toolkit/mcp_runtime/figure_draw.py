@@ -23,6 +23,7 @@ import xml.etree.ElementTree as ET
 
 from rdkit import Chem
 
+from ..chemdraw import mac_automation
 from ..chemistry_semantics import read_fragments, semantic_key
 from ..render import renderer
 from ..render.route_graph import classify_route
@@ -45,7 +46,7 @@ RELAYOUT_GAP_SCALE = 1.4
 RELAYOUT_WIDTH_FACTOR = 0.75
 RELAYOUT_MIN_LINE_CHARS = 16
 ARROWS = ("solid", "dashed", "failed", "reversible", "resonance")
-BRIEF_KEYS = {"kind", "species", "steps", "max_width", "title", "panel_label", "style", "layout"}
+BRIEF_KEYS = {"kind", "species", "steps", "max_width", "title", "panel_label", "style", "layout", "cleanup_reaction"}
 # What one drawn structure may say; a key outside the set is a typo, and it is reported, not ignored.
 SPECIES_KEYS = {
     "id", "smiles", "name", "label", "caption", "orientation", "template",
@@ -97,6 +98,8 @@ def _validate(brief: dict) -> list[str]:
     kind = brief.get("kind", "scheme")
     if kind != "scheme":
         errors.append(f"kind {kind!r} is not supported; choose 'scheme', 'molecule', 'scope' or 'mechanism'.")
+    if not isinstance(brief.get("cleanup_reaction", True), bool):
+        errors.append("cleanup_reaction must be true or false.")
     errors += figure_brief.max_width_errors(brief)
     errors += figure_house.panel_errors(brief)
 
@@ -983,7 +986,11 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     not depend on it), the layout is measured
     for overlaps, tiny text and width, and one automatic re-layout is tried if that
     fails; the report says what changed and what still fails. The saved file is read back
-    and its structures compared with the brief. render=True also renders a PNG with
+    and its structures compared with the brief. For schemes, cleanup_reaction defaults
+    to true. ChemDraw's Clean Up Reaction is attempted for eligible layouts. Set
+    cleanup_reaction to false to keep the generated layout. reaction_cleanup reports
+    whether the native layout was applied and why the generated layout was kept.
+    render=True also renders a PNG with
     ChemDraw and returns its path; without ChemDraw the report says native: not_run. The
     file is never written over an existing one: without output_path a fresh name is made
     in the temp directory, and an existing output_path is refused.
@@ -1069,19 +1076,29 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     except Exception as exc:
         return _failure([f"The layout failed: {exc}"], warnings=warnings)
 
+    def read_saved_scheme(path):
+        return _readback(path, grounded, used, getattr(cdxml, "chemistry_validation", None), brief=brief)
+
     try:
         target = artifact_safety.resolve_destination(
             source=None, output_path=output_path, tag="figure", suffix=".cdxml")
+        from .reaction_cleanup import apply_to_staged_drawing
+
         with artifact_safety.staging_file(target) as stage:
             stage.write_text(str(cdxml), encoding="utf-8", newline="")
+            cleanup = apply_to_staged_drawing(stage, brief, house, max_width, brief_style(brief)[0], read_saved_scheme)
             artifact_safety.publish_file(stage, target)
     except ValueError as exc:  # includes OutputExistsError
         return _failure([str(exc)], warnings=warnings)
 
+    if cleanup["status"] == "applied":
+        issues = []  # The published native candidate passed the saved-file lint.
+    elif cleanup["status"] != "skipped":
+        notes.append(f"The initial layout was retained. Native reaction cleanup: {cleanup['reason']}")
     warnings.extend(house_record["warnings"])
     for issue in issues:
         warnings.append(f"Layout check: {issue['message']}")
-    readback = _readback(target, grounded, used, getattr(cdxml, "chemistry_validation", None), brief=brief)
+    readback = read_saved_scheme(target)
     preset_comparison = readback["scheme"]["geometry"]["preset_comparison"]
     if preset_comparison["differences"]:
         warnings.append(f"Saved document settings differ from the {preset_comparison['preset']} preset: "
@@ -1114,7 +1131,10 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     else:
         png = _png_destination(target)
         try:
-            _render_png(str(target), str(png))
+            if cleanup["status"] != "skipped" and mac_automation.is_macos() and mac_automation.find_application():
+                mac_automation.export_isolated(target, png)
+            else:
+                _render_png(str(target), str(png))
             native = {"status": "rendered", "png_path": str(png)}
             produced.append(png)
         except Exception as exc:
@@ -1129,6 +1149,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         "species": [{k: g[k] for k in ("id", "label", "name", "smiles", "source", "template") if k in g}
                     for g in grounded],
         "steps": balance,
+        "reaction_cleanup": cleanup,
         "style": style_report(brief_style(brief)[0], house,
                               house_record["applied"] + ([highlight] if highlight else []),
                               house_record["skipped"]),

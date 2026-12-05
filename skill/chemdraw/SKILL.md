@@ -43,7 +43,7 @@ Use `cdx.py tools` / `cdx.py sig TOOL` for signatures, `cdx.py render a.cdxml` f
 | Task | Start here (read only the matching page) |
 | --- | --- |
 | Exam, lecture or paper drawings in ACS 1996 style (C10H21, Chinese notes, compound codes) | [ACS 1996 drawings](references/acs1996-drawings.md) |
-| New scheme, route or `catalytic-cycle` | [Scheme drawing](references/scheme-drawing.md) (`cdx.py draw`) |
+| New scheme, route or `catalytic-cycle` | [Scheme drawing](references/scheme-drawing.md) (`cdx.py draw`, single-step cleanup, `--no-cleanup`) |
 | Scope panel, curved-arrow mechanism, molecule grid | [Scope and mechanism figures](references/scope-mechanism-figures.md) |
 | Publication image or reaction screenshot (prefer supplied native objects over OCSR); many structures | [Image reconstruction](references/image-visual-review.md); API details in [DECIMER](references/decimer-api.md) |
 | Multi-engine OCSR, PDF structure extraction, product/retrosynthesis/condition/NMR predictions | [Prediction engines](references/engines.md) |

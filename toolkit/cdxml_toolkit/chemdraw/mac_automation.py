@@ -1184,3 +1184,9 @@ def flatten_png(path: str | Path, dpi: int = NATIVE_PNG_DPI, *, source_dpi: int 
         size = (max(1, round(flattened.width * scale)), max(1, round(flattened.height * scale)))
         flattened = flattened.resize(size, Image.LANCZOS)
     flattened.save(target, dpi=(dpi, dpi))
+
+
+def export_isolated(source: str | Path, destination: str | Path) -> str:
+    """Export one file in a private ChemDraw process, including native PNG and CDX."""
+    from .mac_isolated import export_isolated as export
+    return export(source, destination)

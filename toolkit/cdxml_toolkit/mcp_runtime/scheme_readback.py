@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 from ..chemdraw.style_presets import STYLE_PRESETS
 from ..text_formatting import normalize_condition_text
 from . import figure_house, figure_lint
+from .reaction_cleanup_validation import condition_near_arrow, product_yield_binding, resolved_arrow
 
 
 def _geometry(root, preset, house):
@@ -65,11 +66,15 @@ def inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yi
     """
     root = ET.parse(path).getroot()
     objects = {obj.get("id"): obj for page in root.iter("page") for obj in figure_lint._page_objects(page)}
-    arrows = {key for key, obj in objects.items() if obj.tag == "arrow"}
+    bond = float(root.get("BondLength", 14.4))
+    steps = list(root.iter("step"))
+    single_step = len(descriptors) == len(steps) == 1
     saved = defaultdict(list)
     arrow_uses = Counter()
-    for step in root.iter("step"):
-        arrow_uses.update(step.get("ReactionStepArrows", "").split())
+    for step in steps:
+        arrow = resolved_arrow(objects, step)
+        if arrow is not None:
+            arrow_uses[arrow.get("id")] += 1
         sides = [step.get(attr, "").split() for attr in ("ReactionStepReactants", "ReactionStepProducts")]
         if all(ids and all(ident in fragment_keys for ident in ids) for ids in sides):
             saved[tuple(_side_keys(ids, fragment_keys) for ids in sides)].append(step)
@@ -90,14 +95,20 @@ def inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yi
         if counts[signature] != 1 or len(saved[signature]) != 1:
             continue
         step = saved[signature][0]
-        arrow = step.get("ReactionStepArrows", "")
-        if arrow not in arrows or arrow_uses[arrow] != 1:
+        arrow = resolved_arrow(objects, step)
+        if arrow is None or arrow_uses[arrow.get("id")] != 1:
             continue
-        row["arrow_id"] = arrow
+        row["arrow_id"] = arrow.get("id")
         above = row["above"] = _linked_lines(step, "ReactionStepObjectsAboveArrow", objects)
         below = row["below"] = _linked_lines(step, "ReactionStepObjectsBelowArrow", objects)
         if above is None or below is None:
             continue
+        near_arrow = {"above": True, "below": True}
+        if single_step:
+            for side, attr in (("above", "ReactionStepObjectsAboveArrow"),
+                               ("below", "ReactionStepObjectsBelowArrow")):
+                near_arrow[side] = all(condition_near_arrow(objects[i], arrow, side, bond)
+                                       for i in step.get(attr, "").split())
         wanted_above = [normalize_condition_text(t) for t in desc.above_arrow.text] if desc.above_arrow else []
         wanted_below = [normalize_condition_text(t) for t in desc.below_arrow.text] if desc.below_arrow else []
         condition_lines = below
@@ -106,10 +117,35 @@ def inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yi
             if below and _text_key(below[:-1]) == _text_key(wanted_below):
                 condition_lines = below[:-1]
                 row["yield"]["status"] = (
-                    "verified" if below[-1] in (desc.yield_, f"({desc.yield_})") else "mismatch")
+                    "verified" if near_arrow["below"] and below[-1] in (desc.yield_, f"({desc.yield_})") else "mismatch")
             elif _text_key(below) == _text_key(wanted_below):
                 row["yield"]["status"] = "mismatch"
-        if _text_key(above) == _text_key(wanted_above) and _text_key(condition_lines) == _text_key(wanted_below):
+            if row["yield"]["status"] == "verified":
+                row["yield_evidence"] = {"method": "explicit_step_below_arrow", "arrow_id": arrow.get("id")}
+        if has_yield and row["yield"]["status"] == "unverified" and single_step:
+            # A diagram may put the yield beside the product without an explicit CDXML link.
+            # Match only the displayed spelling for this product, never a substring in a condition.
+            value = figure_house.format_yield(str(supplied_yield), house.convention("yield_format") if house else None)
+            spellings = {value, f"({value})"}
+            if house and desc.products:
+                labels = {s["id"]: s.get("label") for s in brief.get("species", [])}
+                label = labels.get(desc.products[0])
+                if label:
+                    if house.convention("yield_placement") == "after_product_label":
+                        spellings.add(str(label) + house.convention("yield_separator", ", ") + value)
+                    elif house.convention("yield_placement") == "after_product_label_parenthesised":
+                        spellings.add(f"{label} ({value})")
+            evidence = product_yield_binding(objects, step, spellings, bond)
+            # The brief renderer puts this yield on its first product. XML IDs and
+            # ordering can change on save, so use an unambiguous chemical match.
+            target_keys = sorted(input_keys[desc.products[0]])
+            matching = [ident for ident in step.get("ReactionStepProducts", "").split()
+                        if sorted(fragment_keys[ident]) == target_keys]
+            if evidence and matching == [evidence["product_fragment_id"]]:
+                row["yield"]["status"] = evidence.pop("status")
+                row["yield_evidence"] = evidence
+        if (all(near_arrow.values()) and _text_key(above) == _text_key(wanted_above)
+                and _text_key(condition_lines) == _text_key(wanted_below)):
             row["conditions_status"] = "verified" if wanted_above or wanted_below else "not_supplied"
         else:
             row["conditions_status"] = "mismatch"

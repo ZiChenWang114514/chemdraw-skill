@@ -779,6 +779,43 @@ def test_draw_hands_the_brief_and_options_to_draw_figure(tmp_path, capsys):
     assert kwargs == {'brief': brief, 'output_path': str(tmp_path / 'out.cdxml'), 'render': True}
 
 
+@pytest.mark.parametrize('option', ['--no-cleanup', '--no-cleanup-reaction'])
+def test_draw_reaction_can_skip_cleanup(option):
+    with mock.patch.object(cdx, '_worker', return_value={'ok': True}) as worker:
+        assert cdx.main(['draw', '--reaction', 'CCO>>CC=O', option]) == 0
+    assert worker.call_args.args[1]['brief']['cleanup_reaction'] is False
+
+
+def test_draw_cleanup_preserves_the_brief_unless_overridden(tmp_path):
+    path = tmp_path / 'scheme.json'
+    with mock.patch.object(cdx, '_worker', return_value={'ok': True}) as worker:
+        for original in [True, False]:
+            path.write_text(json.dumps({'cleanup_reaction': original}), encoding='utf-8')
+            assert cdx.main(['draw', str(path)]) == 0
+            assert worker.call_args.args[1]['brief']['cleanup_reaction'] is original
+            assert cdx.main(['draw', str(path), '--no-cleanup']) == 0
+            assert worker.call_args.args[1]['brief']['cleanup_reaction'] is False
+            assert json.loads(path.read_text())['cleanup_reaction'] is original
+
+
+def test_draw_cleanup_opt_out_does_not_change_molecule_inputs():
+    with mock.patch.object(cdx, '_worker', return_value={'ok': True}) as worker:
+        assert cdx.main(['draw', '--smiles', 'CCO', '--no-cleanup']) == 0
+    assert worker.call_args.args[1]['brief'] == {'kind': 'molecule', 'species': [{'id': 's1', 'smiles': 'CCO'}]}
+
+
+@pytest.mark.parametrize('cleanup', [
+    {'status': 'applied'},
+    {'status': 'rejected', 'reason': 'a step lost its product'},
+    {'status': 'unavailable', 'reason': 'ChemDraw is unavailable'},
+])
+def test_draw_summary_reports_reaction_cleanup(cleanup, tmp_path, capsys):
+    result = {'ok': True, 'result': {'ok': True, 'reaction_cleanup': {**cleanup, 'details': ['extra evidence']}}}
+    with mock.patch.object(cdx, '_worker', return_value=result):
+        assert cdx.main(['draw', '--reaction', 'CCO>>CC=O', '--summary', '--out', str(tmp_path / 'report.json')]) == 0
+    assert json.loads(capsys.readouterr().out)['reaction_cleanup'] == cleanup
+
+
 def test_draw_without_an_output_lets_the_tool_choose_a_fresh_name(tmp_path):
     path = tmp_path / 'brief.json'
     path.write_text('{}', encoding='utf-8')
