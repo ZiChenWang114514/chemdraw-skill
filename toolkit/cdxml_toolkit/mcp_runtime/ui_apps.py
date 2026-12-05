@@ -842,7 +842,7 @@ def _write_html_artifact(
     )
     _, published = artifact_safety.stage_validate_publish(
         destination,
-        lambda staged: staged.write_text(html_text, encoding="utf-8"),
+        lambda staged: staged.write_text(html_text, encoding="utf-8", newline="\n"),
     )
     return published
 

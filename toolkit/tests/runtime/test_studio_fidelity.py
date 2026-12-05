@@ -291,7 +291,7 @@ def test_browser_stereo_paste_and_copy_keep_the_last_reliable_structure(tmp_path
 def test_download_preserves_objects_and_moves_only_one_node(tmp_path, vscode_save):
     chrome = _chrome_executable()
     source = tmp_path / "reaction.cdxml"
-    source.write_text(SOURCE, encoding="utf-8")
+    source.write_bytes(SOURCE.replace("\n", "\r\n").encode("utf-8"))
     page = tmp_path / "studio.html"
     result = ui_apps.open_drawing_studio(cdxml_path=str(source), output_path=str(page))
     atom = result["graph"]["atoms"][0]
@@ -353,7 +353,8 @@ window.addEventListener('load', async () => {
     payload = re.search(rb'<pre id="result">([A-Za-z0-9+/=]+)</pre>', run.stdout)
     assert payload is not None, run.stderr[-300:]
     first, pasted, moved, refused, message, simple = json.loads(base64.b64decode(payload[1]))
-    assert first == pasted == source.read_text(encoding="utf-8") == SOURCE
+    assert first.encode("utf-8") == source.read_bytes()
+    assert pasted == SOURCE
     before, after = ET.fromstring(SOURCE), ET.fromstring(moved)
     original, changed = (root.find(".//n[@id='3']") for root in (before, after))
     assert original.get("p") != changed.get("p")
@@ -393,6 +394,7 @@ def test_draw_replace_wedge_and_copy_current_canvas(tmp_path, route):
     if route == "fragment-sidecar":
         html = "<html><body>" + part.read_text(encoding="utf-8") + "</body></html>"
         assert part.stat().st_size < 200_000
+        assert b"\r\n" not in part.read_bytes()
     if route == "vscode-csp":
         csp = "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-test' 'unsafe-inline'"
         fragment = ui_apps.render_drawing_studio_fragment(embed_stereo_writer=True)
