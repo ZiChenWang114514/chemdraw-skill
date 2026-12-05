@@ -19,7 +19,7 @@ from rdkit import Chem, rdBase
 from rdkit.Chem import Descriptors, Lipinski, QED, rdMolDescriptors
 from rdkit.Chem import Crippen
 
-from ..chemistry_semantics import read_fragments
+from ..chemistry_semantics import has_generic_atoms, has_relative_stereo, read_fragments
 from ..reaction_calculator.engine import compute as compute_stoichiometry
 from ..runtime_support import artifact_safety
 from .chemistry_compare import _bridge_factory
@@ -182,6 +182,8 @@ def _markdown(rows, columns, headings=None):
 
 def _inchi(mol):
     """(InChI, InChIKey), or (None, None) when the structure has none (generic atoms)."""
+    if has_generic_atoms(mol) or has_relative_stereo(mol):
+        return None, None
     with rdBase.BlockLogs():
         inchi = Chem.MolToInchi(mol) or None
     return inchi, (Chem.InchiToInchiKey(inchi) if inchi else None)
@@ -303,6 +305,9 @@ def molecule_report(molecules: list[dict], output_path: str | None = None) -> di
     for item in _expand(molecules, limit=MAX_STRUCTURES):
         _check_grounded(item['mol'], item['label'])
         row = {'label': item['label'], 'source': item['source'], **_properties(item['mol'])}
+        if has_relative_stereo(item['mol']):
+            warnings.append(f"{row['label']}: Standard InChI and InChIKey omitted; use CXSMILES "
+                            "to retain enhanced AND/OR stereo.")
         if row['components'] > 1:
             warnings.append(f"{row['label']}: {row['components']} components; values describe the whole record, "
                             'not the largest fragment.')
@@ -641,6 +646,12 @@ def _sdf(rows, mols):
     with Chem.SDWriter(buffer) as writer:
         for row, mol in zip(rows, mols):
             record = Chem.Mol(mol)
+            if has_relative_stereo(mol) or has_generic_atoms(mol):
+                # These standard identifiers may belong to the drawn representative only.
+                for tag in ('InChI', 'InChIKey', 'SMILES'):
+                    record.ClearProp(tag)
+                if has_generic_atoms(mol):
+                    record.ClearProp('Formula')
             if row['label']:
                 record.SetProp('_Name', row['label'])
             for key, tag in (('smiles', 'SMILES'), ('inchikey', 'InChIKey'),
@@ -660,7 +671,8 @@ def export_structures(source: str | list, options: dict | None = None,
     in document order with its CDXML fragment id; SDF titles and SMILES-file names become
     labels. Binary CDX needs convert_cdx_cdxml first, and Office files need
     extract_cdxml_from_office. Structures with generic atoms (R groups) are listed with their
-    SMILES but without InChI, and the result says so. option include_molblock adds a MOL block per
+    query SMILES; their exact mass, formula and InChI are omitted. Enhanced AND/OR stereo
+    is exported in CXSMILES and V3000 SDF, with standard InChI and InChIKey omitted. option include_molblock adds a MOL block per
     structure. Output formats are .csv, .json, .smi, .sdf/.sd and .md. SDF output preserves public
     SD properties and explicit H coordinates. Existing source properties take precedence.
     At most 2000 structures. Identity comes from the structure as stored; nothing is recognised or edited.
@@ -686,8 +698,14 @@ def export_structures(source: str | list, options: dict | None = None,
                'inchikey': inchikey,
                'formula': rdMolDescriptors.CalcMolFormula(mol), 'mw': round(Descriptors.MolWt(mol), 3),
                'exact_mass': round(Descriptors.ExactMolWt(mol), 5)}
-        if inchi is None:
-            warnings.append(f'Structure {index}: no InChI could be generated (generic atoms or unsupported valence).')
+        if has_generic_atoms(mol):
+            row.update(formula=None, mw=None, exact_mass=None)
+            warnings.append(f'Structure {index}: unresolved generic atoms; formula, mass and InChI are undefined.')
+        elif has_relative_stereo(mol):
+            warnings.append(f'Structure {index}: Standard InChI and InChIKey omitted; use CXSMILES '
+                            'to retain enhanced AND/OR stereo.')
+        elif inchi is None:
+            warnings.append(f'Structure {index}: no InChI could be generated (unsupported valence).')
         if options.get('include_molblock'):
             row['molblock'] = Chem.MolToMolBlock(item['mol'])
         mols.append(item['mol'])
@@ -779,7 +797,7 @@ def structure_to_name(molecules: list[dict], options: dict | None = None,
             mol = Chem.RemoveHs(item['mol'])
             row = {'label': item['label'], 'source': item['source'], 'smiles': _smiles(mol),
                    'formula': rdMolDescriptors.CalcMolFormula(mol), 'name': None}
-            if mol.GetStereoGroups():
+            if has_relative_stereo(mol):
                 warnings.append(f"{row['label']}: carries an enhanced stereo group (and/or); the name cannot "
                                 'express it and describes the drawn absolute configuration only.')
             plain = Chem.Mol(mol)

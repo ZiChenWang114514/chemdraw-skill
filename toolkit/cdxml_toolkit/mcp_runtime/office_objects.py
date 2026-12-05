@@ -249,14 +249,14 @@ def _docx_context(
 def _object_structures(cdxml_text: str) -> dict[str, Any]:
     """What an embedded drawing holds, so a caller need not open each extracted file."""
     try:
-        from rdkit import Chem
         from rdkit.Chem.rdMolDescriptors import CalcMolFormula
 
-        from cdxml_toolkit.chemistry_semantics import read_molecules
+        from cdxml_toolkit.chemistry_semantics import has_generic_atoms, read_molecules, stereo_smiles
 
         molecules = read_molecules(cdxml_text)
         return {"structures": [
-            {"smiles": Chem.MolToSmiles(molecule), "formula": CalcMolFormula(molecule)}
+            {"smiles": stereo_smiles(molecule),
+             "formula": None if has_generic_atoms(molecule) else CalcMolFormula(molecule)}
             for molecule in molecules
         ]}
     except Exception as exc:  # the object is still listed; its structures were not read

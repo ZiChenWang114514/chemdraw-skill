@@ -473,6 +473,25 @@ class ChemScriptBridge:
     # Public API
     # -----------------------------------------------------------------------
 
+    def _identity_sensitive_molecule(self, source):
+        from cdxml_toolkit.chemistry_semantics import identity_sensitive_drawing
+
+        if str(source).lower().endswith('.cdx') and os.path.isfile(source):
+            # Binary CDX may carry AND/OR or a generic label that a native SMILES query flattens.
+            # Use the native binary-to-XML conversion, preserving per-atom properties.
+            import tempfile
+            with tempfile.TemporaryDirectory() as tmp:
+                snapshot = str(Path(tmp) / 'drawing.cdxml')
+                if sys.platform == 'darwin':
+                    from .cdx_converter import convert_file
+                    convert_file(source, snapshot, method='applescript')
+                else:
+                    converted = self._call("convert", input=os.path.abspath(source), output=snapshot)
+                    if not converted.get("ok"):
+                        raise ValueError(converted.get("error") or "Cannot read binary CDX as CDXML.")
+                return identity_sensitive_drawing(snapshot)
+        return identity_sensitive_drawing(source)
+
     def convert_file(self, input_path: str, output_path: str) -> dict:
         """
         Convert a chemistry file between formats.
@@ -480,6 +499,15 @@ class ChemScriptBridge:
         Supported: CDX, CDXML, MOL, SDF, RXN, SMILES.
         Format determined by file extension.
         """
+        if Path(output_path).suffix.lower() in ('.smi', '.smiles'):
+            mol = self._identity_sensitive_molecule(input_path)
+            if mol is not None:
+                from rdkit.Chem.rdMolDescriptors import CalcMolFormula
+                from cdxml_toolkit.chemistry_semantics import has_generic_atoms, stereo_smiles
+
+                Path(output_path).write_text(stereo_smiles(mol) + '\n', encoding='utf-8')
+                return {'ok': True, 'type': 'structure',
+                        'formula': None if has_generic_atoms(mol) else CalcMolFormula(mol)}
         result = self._call("convert", input=os.path.abspath(input_path),
                             output=os.path.abspath(output_path))
         if not result.get("ok"):
@@ -579,6 +607,15 @@ class ChemScriptBridge:
         args = {"source": source}
         if os.path.isfile(source):
             args["source"] = os.path.abspath(source)
+        mol = self._identity_sensitive_molecule(source)
+        if mol is not None:
+            from rdkit.Chem.rdMolDescriptors import CalcMolFormula
+            from cdxml_toolkit.chemistry_semantics import has_generic_atoms, stereo_smiles
+
+            return {'ok': True, 'type': 'structure', 'name': None, 'smiles': stereo_smiles(mol),
+                    'formula': None if has_generic_atoms(mol) else CalcMolFormula(mol), 'inchi': None,
+                    'atom_count': mol.GetNumAtoms(), 'bond_count': mol.GetNumBonds(),
+                    'unresolved_generic': has_generic_atoms(mol)}
         result = self._call("get_info", **args)
         if not result.get("ok"):
             raise RuntimeError(result.get("error", "Info lookup failed"))
@@ -798,6 +835,16 @@ class ChemScriptBridge:
         Returns:
             Data string in target format.
         """
+        kind = target_format.lower()
+        if kind in ('smiles', 'smi', 'chemical/x-daylight-smiles', 'inchi', 'inchikey',
+                    'chemical/x-inchi', 'chemical/x-inchikey'):
+            mol = self._identity_sensitive_molecule(source)
+            if mol is not None:
+                if kind in ('smiles', 'smi', 'chemical/x-daylight-smiles'):
+                    from cdxml_toolkit.chemistry_semantics import stereo_smiles
+
+                    return stereo_smiles(mol)
+                raise ValueError("Standard InChI does not represent this drawing's enhanced stereo or generic atoms; use CXSMILES.")
         args = {"target_format": target_format}
         if os.path.isfile(source):
             args["source"] = os.path.abspath(source)
