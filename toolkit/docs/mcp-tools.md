@@ -221,7 +221,9 @@ atom_colors?, bond_colors?, abbreviate?, orientation?, caption?, box?}],
 steps [{substrates [ids], products [ids], above [lines], below [lines], yield,
 arrow solid|dashed|failed|reversible|resonance, ts_bracket? (a species id)}], optional layout
 (e.g. "catalytic-cycle"), max_width (points, default 504, the width of a double-column
-ACS page), title and panel_label (a bold letter before the title, e.g. "a"), both drawn
+ACS page), wrap (how a route too wide for one row continues: "serpentine", the default,
+turns down with a vertical arrow so each intermediate is drawn once; "repeat" starts
+each row by redrawing the last product; "none" keeps one row) and steps_per_row, title and panel_label (a bold letter before the title, e.g. "a"), both drawn
 above the figure at its left edge; kind defaults to "scheme". style names a built-in journal preset
 from ChemDraw's stock style sheets (default "acs1996"; others include "wiley", "rsc",
 "nature"; chemdraw://style-guide/{preset} lists its settings): the scheme is laid out at

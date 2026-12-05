@@ -1,0 +1,25 @@
+{
+ "id": "22-route-reagent-first",
+ "sentence": "A three-step route on a 400 pt wide figure, one step per row, where the later steps list their reagent structure before the intermediate.",
+ "brief": {
+  "species": [
+   {"id": "acid", "smiles": "O=C(O)c1ccc([N+](=O)[O-])cc1", "label": "1"},
+   {"id": "ester", "smiles": "COC(=O)c1ccc([N+](=O)[O-])cc1", "label": "2"},
+   {"id": "amine", "smiles": "COC(=O)c1ccc(N)cc1", "label": "3"},
+   {"id": "AcCl", "smiles": "CC(=O)Cl"},
+   {"id": "amide", "smiles": "COC(=O)c1ccc(NC(C)=O)cc1", "label": "4"}
+  ],
+  "steps": [
+   {"substrates": ["acid"], "products": ["ester"], "above": ["SOCl2"], "below": ["MeOH, reflux"], "yield": "95%"},
+   {"substrates": ["ester"], "products": ["amine"], "above": ["H2, Pd/C"], "below": ["MeOH"], "yield": "98%"},
+   {"substrates": ["AcCl", "amine"], "products": ["amide"], "above": ["Et3N"], "below": ["DCM"], "yield": "90%"}
+  ],
+  "max_width": 400
+ },
+ "expect": {
+  "ok": true,
+  "species": 5,
+  "layout": "sequential",
+  "structures_drawn": 5
+ }
+}

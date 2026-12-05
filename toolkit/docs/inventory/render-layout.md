@@ -85,9 +85,9 @@
 
 ## `render.compact_parser`
 
-- **function**, line 294: `parse_compact(text: str) -> SchemeDescriptor` - Parse compact syntax text into a :class:`SchemeDescriptor`.
-- **function**, line 644: `parse_compact_file(path: str) -> SchemeDescriptor` - Read a file and parse it as compact syntax.
-- **class**, line 32: `ParseError` - Syntax or semantic error with optional line number.
+- **function**, line 295: `parse_compact(text: str) -> SchemeDescriptor` - Parse compact syntax text into a :class:`SchemeDescriptor`.
+- **function**, line 645: `parse_compact_file(path: str) -> SchemeDescriptor` - Read a file and parse it as compact syntax.
+- **class**, line 33: `ParseError` - Syntax or semantic error with optional line number.
 
 ## `render.parser`
 
@@ -99,13 +99,13 @@
 
 - **function**, line 738: `above_arrow_baseline(arrow_y: float, n_lines: int) -> float` - First-line baseline of an above-arrow text block whose lines stack upward.
 - **function**, line 747: `below_arrow_baseline(arrow_y: float) -> float` - First-line baseline of a below-arrow text block (its top LAYOUT_BELOW_GAP under the shaft).
-- **function**, line 3174: `content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]]` - ``(x1, y1, x2, y2)`` over every point and bounding box in *inner_xml*, or None.
-- **function**, line 3226: `render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None) -> str` - Render a scheme and retain per-fragment output-derived validation receipts.
-- **function**, line 3248: `render_to_file(scheme: SchemeDescriptor, output_path: str, yaml_dir: Optional[str] = None) -> None` - Render and write to a file.
-- **function**, line 3214: `render_with(build) -> str` - Build page content with ``build(ids) -> inner_xml`` and wrap it like a rendered scheme.
+- **function**, line 3228: `content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]]` - ``(x1, y1, x2, y2)`` over every point and bounding box in *inner_xml*, or None.
+- **function**, line 3280: `render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None) -> str` - Render a scheme and retain per-fragment output-derived validation receipts.
+- **function**, line 3302: `render_to_file(scheme: SchemeDescriptor, output_path: str, yaml_dir: Optional[str] = None) -> None` - Render and write to a file.
+- **function**, line 3268: `render_with(build) -> str` - Build page content with ``build(ids) -> inner_xml`` and wrap it like a rendered scheme.
 - **class**, line 141: `ResolvedFragment` - A structure that has been resolved to atom/bond data + XML.
 - **class**, line 156: `ResolvedStep` - A step with all structures resolved and laid out.
-- **function**, line 3190: `wrap_page(inner_xml: str, page_id: int) -> str` - A complete ACS-style CDXML document whose page fits *inner_xml* plus PAGE_MARGIN.
+- **function**, line 3244: `wrap_page(inner_xml: str, page_id: int) -> str` - A complete ACS-style CDXML document whose page fits *inner_xml* plus PAGE_MARGIN.
 
 ## `render.route_graph`
 
@@ -116,10 +116,10 @@
 ## `render.schema`
 
 - **class**, line 27: `ArrowContent` - Content placed above or below an arrow.
-- **class**, line 81: `LayoutRules` - How a reaction layout draws arrows, fresh structures and yields.
+- **class**, line 84: `LayoutRules` - How a reaction layout draws arrows, fresh structures and yields.
 - **class**, line 47: `RunArrowEntry` - A single run (one scale) of a reaction step.
-- **class**, line 97: `SchemeDescriptor` - Complete scheme description.
-- **class**, line 73: `SectionDescriptor` - A section in a stacked-rows layout.
+- **class**, line 100: `SchemeDescriptor` - Complete scheme description.
+- **class**, line 76: `SectionDescriptor` - A section in a stacked-rows layout.
 - **class**, line 34: `StepDescriptor` - A single reaction step.
 - **class**, line 55: `StepRunArrows` - Run arrows for a specific step (may have multiple scales).
 - **class**, line 15: `StructureRef` - Reference to a chemical structure — resolved later by the renderer.
