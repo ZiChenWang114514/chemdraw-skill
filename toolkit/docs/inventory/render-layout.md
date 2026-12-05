@@ -83,6 +83,11 @@
 - **class**, line 63: `RunArrowData` - Data extracted from one run arrow (mass/yield for one run).
 - **function**, line 1451: `sequential_merge(schemes: List[ParsedScheme], *, ref_cdxml: str = None, log = None) -> ET.ElementTree` - Merge schemes where step N product = step N+1 starting material.
 
+## `render.atom_maps`
+
+- **function**, line 6: `expected_input_maps(smiles_by_id, step_sides)` - Count the labelled atoms expected on each side, including explicit hydrogen.
+- **function**, line 63: `preserve_input_maps(cdxml, expected, *, root = None)` - Write native ID pairs after checking the input labels against the final nodes.
+
 ## `render.compact_parser`
 
 - **function**, line 294: `parse_compact(text: str) -> SchemeDescriptor` - Parse compact syntax text into a :class:`SchemeDescriptor`.
@@ -97,15 +102,15 @@
 
 ## `render.renderer`
 
-- **function**, line 738: `above_arrow_baseline(arrow_y: float, n_lines: int) -> float` - First-line baseline of an above-arrow text block whose lines stack upward.
-- **function**, line 747: `below_arrow_baseline(arrow_y: float) -> float` - First-line baseline of a below-arrow text block (its top LAYOUT_BELOW_GAP under the shaft).
-- **function**, line 3174: `content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]]` - ``(x1, y1, x2, y2)`` over every point and bounding box in *inner_xml*, or None.
-- **function**, line 3226: `render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None) -> str` - Render a scheme and retain per-fragment output-derived validation receipts.
-- **function**, line 3248: `render_to_file(scheme: SchemeDescriptor, output_path: str, yaml_dir: Optional[str] = None) -> None` - Render and write to a file.
-- **function**, line 3214: `render_with(build) -> str` - Build page content with ``build(ids) -> inner_xml`` and wrap it like a rendered scheme.
-- **class**, line 141: `ResolvedFragment` - A structure that has been resolved to atom/bond data + XML.
-- **class**, line 156: `ResolvedStep` - A step with all structures resolved and laid out.
-- **function**, line 3190: `wrap_page(inner_xml: str, page_id: int) -> str` - A complete ACS-style CDXML document whose page fits *inner_xml* plus PAGE_MARGIN.
+- **function**, line 745: `above_arrow_baseline(arrow_y: float, n_lines: int) -> float` - First-line baseline of an above-arrow text block whose lines stack upward.
+- **function**, line 754: `below_arrow_baseline(arrow_y: float) -> float` - First-line baseline of a below-arrow text block (its top LAYOUT_BELOW_GAP under the shaft).
+- **function**, line 3159: `content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]]` - ``(x1, y1, x2, y2)`` over every point and bounding box in *inner_xml*, or None.
+- **function**, line 3211: `render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None, *, _defer_atom_maps = False) -> str` - Render a scheme with per-fragment validation and native reaction atom pairs.
+- **function**, line 3251: `render_to_file(scheme: SchemeDescriptor, output_path: str, yaml_dir: Optional[str] = None) -> None` - Render and write to a file.
+- **function**, line 3199: `render_with(build) -> str` - Build page content with ``build(ids) -> inner_xml`` and wrap it like a rendered scheme.
+- **class**, line 142: `ResolvedFragment` - A structure that has been resolved to atom/bond data + XML.
+- **class**, line 157: `ResolvedStep` - A step with all structures resolved and laid out.
+- **function**, line 3175: `wrap_page(inner_xml: str, page_id: int) -> str` - A complete ACS-style CDXML document whose page fits *inner_xml* plus PAGE_MARGIN.
 
 ## `render.route_graph`
 
