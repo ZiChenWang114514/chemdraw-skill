@@ -51,7 +51,7 @@ This build spec is not the figure manifest of [publication figures](publication-
 
 ## Rules that matter
 
-- **Abbreviations.** Write the substituent as a dummy atom `[*:n]` and map `n` to the label. The node is saved as a real `GenericNickname`, so the label stays editable chemistry. Digits become subscripts automatically. When the bond leaves to the right, the label is reversed (H21C10) so that the attachment atom touches the bond.
+- **Abbreviations.** Map a dummy atom `[*:n]` to its editable nickname. A condensed alkyl label such as C₁₀H₂₁ displays as H₂₁C₁₀– on the left and –C₁₀H₂₁ on the right. Give custom identifiers such as `C12-linker` as written. Draw a hydroxyl as oxygen with its hydrogen count, then [check the attached element in the native preview](figure-validation.md#check-which-atom-the-bond-reaches).
 - **Markup.** `{i:x}` italic, `{b:x}` bold, `{bi:x}` bold italic, `{sub:x}`, `{sup:x}`. Use the true minus sign `−` in charges.
 - **Chinese text.** CJK characters and full-width punctuation are written in SimSun (font 5); Latin text, digits and symbols in the same string stay in Arial. Without the separate font entry ChemDraw renders boxes. In JSON specs, CJK text may be written directly or as `\uXXXX` escapes.
 - **Unknown-species codes.** Exam convention: codes such as A, B, X, L in bold Arial. Use `label_box` or `{b:...}`.

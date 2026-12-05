@@ -311,21 +311,18 @@ def test_renderer_smiles_to_fragment_data_memoization():
     assert atoms3[0]["x"] == pytest.approx(atoms1[0]["x"])
 
 
-def test_cdxml_builder_binary_hydride_labels_not_reversed():
-    # Single-atom neutral water, HCl, H2S should format as H2O, HCl, H2S (not OH2, ClH, SH2)
-    for sym, nh, expected in [
-        ("O", 2, "H2O"),
-        ("Cl", 1, "HCl"),
-        ("S", 2, "H2S"),
-        ("F", 1, "HF"),
-        ("Br", 1, "HBr"),
-        ("I", 1, "HI"),
+def test_cdxml_builder_binary_hydrides_use_the_element_as_the_formula_anchor():
+    # ChemDraw displays these automatically as H2O, HCl, H2S, HF, HBr and HI.
+    for symbol, nh, stored in [
+        ("O", 2, "OH2"), ("Cl", 1, "ClH"), ("S", 2, "SH2"),
+        ("F", 1, "FH"), ("Br", 1, "BrH"), ("I", 1, "IH"),
     ]:
-        atoms = [{"index": 1, "symbol": sym, "x": 200.0, "y": 300.0, "num_hydrogens": nh}]
-        xml_str = cdxml_builder.build_molecule_cdxml(atoms, [])
-        root = ET.fromstring(xml_str)
-        texts = "".join(s.text or "" for s in root.iter("s"))
-        assert texts == expected, f"Expected {expected} for {sym} with {nh} H, got {texts}"
+        atoms = [{"index": 1, "symbol": symbol, "x": 200.0, "y": 300.0, "num_hydrogens": nh}]
+        root = ET.fromstring(cdxml_builder.build_molecule_cdxml(atoms, []))
+        node = root.find(".//n")
+        assert node.get("NumHydrogens") == str(nh)
+        assert node.find("t").get("LabelJustification") == "Auto"
+        assert node.find('t/s[@face="96"]').text == stored
 
 
 # ---------------------------------------------------------------------------

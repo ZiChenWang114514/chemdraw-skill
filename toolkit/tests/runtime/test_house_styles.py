@@ -173,6 +173,24 @@ def test_abbreviated_groups_read_back_as_the_same_molecule(tmp_path, monkeypatch
     assert "abbreviate_groups (4 contracted)" in report["style"]["applied"]
 
 
+def test_automatic_group_labels_store_the_attachment_first_on_both_sides(tmp_path, monkeypatch):
+    _card(tmp_path, monkeypatch, abbreviate_groups=["CO2Me", "OMe"])
+    _, root = _draw(tmp_path, SUZUKI)
+    labels = [n.find("t") for n in root.iter("n") if n.get("NodeType") == "Fragment"]
+    assert {_text(t) for t in labels} == {"CO2Me", "OMe"}
+    assert all(t.get("LabelAlignment", "Auto") == "Auto" for t in labels)
+
+
+def test_suggested_abbreviation_keeps_labelled_methyl_in_the_structure(tmp_path, monkeypatch):
+    _card(tmp_path, monkeypatch, abbreviate_groups=["OMe"])
+    brief = {"species": [{"id": "ether", "smiles": "[13CH3]Oc1ccccc1"}],
+             "kind": "molecule"}
+    report, root = _draw(tmp_path, brief)
+    assert report["readback"]["status"] == "matched"
+    assert any(n.get("Isotope") == "13" for n in root.iter("n"))
+    assert not any(n.get("NodeType") == "Fragment" for n in root.iter("n"))
+
+
 def _colour_index(root: ET.Element, hex_color: str) -> str:
     rgb = tuple(round(int(hex_color[i:i + 2], 16) / 255.0, 4) for i in (1, 3, 5))
     for k, c in enumerate(root.find("colortable").findall("color")):

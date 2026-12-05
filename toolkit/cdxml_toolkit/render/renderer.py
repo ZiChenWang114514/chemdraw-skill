@@ -47,7 +47,7 @@ from ..constants import (
     LAYOUT_PLUS_GAP,
     LAYOUT_ROW_GAP,
 )
-from ..cdxml_utils import LABEL_H_WIDTH, drawn_fragment_bbox, hydrogens_lead, text_line_widths
+from ..cdxml_utils import LABEL_H_WIDTH, atom_label_runs, drawn_fragment_bbox, hydrogens_lead, text_line_widths
 from ..text_formatting import build_formatted_s_xml, normalize_condition_text
 
 from . import atom_maps
@@ -575,34 +575,13 @@ def _build_fragment(
             lines.append(
                 f'<t id="{tid}" p="{lx:.2f} {ly:.2f}" '
                 f'BoundingBox="{lbx1:.2f} {lby1:.2f} {lbx2:.2f} {lby2:.2f}" '
-                f'LabelJustification="Left">'
+                f'LabelJustification="Auto">'
             )
-            # Use isotope-specific symbol for display (e.g. D for deuterium)
             if is_variable:
-                display_text = "R"
-            elif sym == "H" and isotope == 2:
-                display_text = "D"
-            elif sym == "H" and isotope == 3:
-                display_text = "T"
+                lines.append(f'<s font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}" '
+                             f'color="0" face="{ACS_LABEL_FACE}">R</s>')
             else:
-                display_text = sym
-                if nh is not None and nh > 0:
-                    display_text += "H" if nh == 1 else f"H{nh}"
-            if isotope and not (sym == 'H' and isotope in (2, 3)):
-                lines.append(
-                    f'<s font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}" '
-                    f'color="0" face="64">{int(isotope)}</s>'
-                )
-            lines.append(
-                f'<s font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}" '
-                f'color="0" face="{ACS_LABEL_FACE}">{xml_escape(display_text)}</s>'
-            )
-            if charge:
-                charge_text = (str(abs(charge)) if abs(charge) > 1 else '') + ('+' if charge > 0 else '-')
-                lines.append(
-                    f'<s font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}" '
-                    f'color="0" face="64">{charge_text}</s>'
-                )
+                lines.append(atom_label_runs(sym, nh, isotope, charge))
             lines.append('</t>')
             lines.append('</n>')
 

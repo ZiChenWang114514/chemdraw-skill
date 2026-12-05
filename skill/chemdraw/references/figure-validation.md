@@ -17,6 +17,12 @@ Arguments: `input_path`, a new `output_dir`, optional `native` (default false) a
 
 For structural corrections, `modify_molecule.diff` gives `status`, `atom_changes`, `bond_changes` and `stereo_changes`. Only `completed` supports a "no change" statement; `partial`, `not_completed` or a null mapping do not.
 
+## Check which atom the bond reaches
+
+On the native preview, follow the bond into each terminal label. An alcohol on the left reads **HO–** and an alcohol on the right **–OH**. The oxygen faces the bond in both drawings. The same check applies to H₂N–/–NH₂ and MeO–/–OMe. For a vertical or crowded bond, inspect the attached element and the positions of the surrounding text. Subscripts count the preceding element and isotope masses stay with their element.
+
+ChemDraw can rearrange the tokens of an automatic atom label when opening the file. Its stored formula starts with the attachment element. Rebuild older generated figures from their source brief, then inspect the native render. Preserve the spelling of custom nicknames and captions. Check a reflected chiral drawing against the source stereochemistry after saving. [IUPAC graphical recommendations](https://iupac.qmul.ac.uk/drawing/drawing.html#GR21) · [CDXML label justification](https://iupac.github.io/IUPAC-FAIRSpec/cdx_sdk/properties/LabelJustification.htm)
+
 ## Stereo disagreement and native-save hydrogen loss
 
 Use when perspective bonds, collapsed labels or bridged cages give different stereo in different readers. Nothing here fixes a file automatically.

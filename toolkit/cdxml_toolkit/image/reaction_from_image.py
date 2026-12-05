@@ -72,6 +72,7 @@ from xml.sax.saxutils import escape as xml_escape
 
 from ..resolve.reagent_db import get_reagent_db
 from ..text_formatting import needs_subscript, build_formatted_s_xml
+from ..cdxml_utils import atom_label_runs
 from ..constants import (
     ACS_BOND_LENGTH, EXPAND_SCALE_BOND,
     CDXML_HEADER, CDXML_FOOTER,
@@ -491,18 +492,21 @@ def _build_fragment(
         z = ids.next()
         attrs = [f'id="{aid}"', f'p="{ax:.2f} {ay:.2f}"', f'Z="{z}"']
 
-        is_carbon = (sym == "C")
         charge = a.get("charge", 0)
+        isotope = a.get("isotope", 0)
+        nh = a.get("num_hydrogens", 0)
+        is_carbon = sym == "C" and not (charge or isotope)
 
         if not is_carbon:
             el_num = a.get("atomic_number") or ELEMENT_NUMBERS.get(sym, 0)
             if el_num:
                 attrs.append(f'Element="{el_num}"')
-            nh = a.get("num_hydrogens", 0)
             attrs.append(f'NumHydrogens="{nh}"')
             attrs.append('NeedsClean="yes"')
             attrs.append('AS="N"')
 
+        if isotope:
+            attrs.append(f'Isotope="{isotope}"')
         if charge:
             attrs.append(f'Charge="{charge}"')
 
@@ -516,18 +520,9 @@ def _build_fragment(
             lx = ax - 3.25
             ly = ay + 3.52
             bbox = _label_bbox(ax, ay, sym)
-            label_text = xml_escape(sym)
-            label_align = ""
-            if sym in WIDE_SYMBOLS:
-                label_align = ' LabelAlignment="Left"'
             lines.append(f'<n {" ".join(attrs)}>')
-            lines.append(
-                f'<t p="{lx:.2f} {ly:.2f}" BoundingBox="{bbox}" '
-                f'LabelJustification="Left"{label_align}>'
-            )
-            lines.append(
-                f'<s font="3" size="10" color="0" face="96">{label_text}</s>'
-            )
+            lines.append(f'<t p="{lx:.2f} {ly:.2f}" BoundingBox="{bbox}" LabelJustification="Auto">')
+            lines.append(atom_label_runs(sym, nh, isotope, charge))
             lines.append("</t>")
             lines.append("</n>")
 

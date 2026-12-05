@@ -17,8 +17,28 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 from typing import Dict, Optional, Tuple
+from xml.sax.saxutils import escape
 
-from .constants import LAYOUT_HANGING_LABEL_GAP
+from .constants import ACS_LABEL_FONT, ACS_LABEL_SIZE, LAYOUT_HANGING_LABEL_GAP
+
+
+def atom_label_runs(symbol: str, hydrogens: int = 0, isotope: int = 0, charge: int = 0) -> str:
+    """Store the attachment element first. ChemDraw positions H from the incident bonds."""
+    formula = symbol
+    if symbol == "H" and isotope in (2, 3):
+        formula, isotope = ("D" if isotope == 2 else "T"), 0
+    if hydrogens:
+        formula += "H" + (str(hydrogens) if hydrogens > 1 else "")
+    style = f'font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}"'
+    runs = [f'<s {style} face="64">{isotope}</s>'] if isotope else []
+    # Chemical formula face: ChemDraw subscripts counts and can place H above or below
+    # a two-connected atom. Superscript isotope and charge runs remain distinct.
+    runs.append(f'<s {style} face="96">{escape(formula)}</s>')
+    if charge:
+        magnitude = str(abs(charge)) if abs(charge) > 1 else ""
+        sign = "+" if charge > 0 else "-"
+        runs.append(f'<s {style} face="64">{magnitude}{sign}</s>')
+    return "".join(runs)
 
 
 # ---------------------------------------------------------------------------
@@ -122,16 +142,20 @@ def label_boxes(frag: ET.Element) -> list:
     """``(atom, box)`` for every atom label of a <fragment>, as drawn.
 
     A label box often covers only its first letter, and ChemDraw writes the rest
-    (the H of OH, the r of Br) away from the bonds: on the far side of the
-    structure, or for an atom with no bonds (an ion of a salt) on the side
-    ChemDraw puts its hydrogens.
+    of a terminal group away from its bond. An isolated atom follows ChemDraw's
+    conventional hydrogen placement.
     """
     atoms = [n for n in frag.findall("n") if n.get("NodeType") != "ExternalConnectionPoint"]
-    xs = [float(n.get("p").split()[0]) for n in atoms if len(n.get("p", "").split()) >= 2]
-    if not xs:
+    x_by_id = {n.get("id"): float(n.get("p").split()[0]) for n in atoms
+               if len(n.get("p", "").split()) >= 2}
+    if not x_by_id:
         return []
-    middle = (min(xs) + max(xs)) / 2.0
-    bonded = {end for b in frag.findall("b") for end in (b.get("B"), b.get("E"))}
+    middle = (min(x_by_id.values()) + max(x_by_id.values())) / 2.0
+    neighbors = {}
+    for b in frag.findall("b"):
+        begin, end = b.get("B"), b.get("E")
+        neighbors.setdefault(begin, []).append(end)
+        neighbors.setdefault(end, []).append(begin)
     boxes = []
     for n in atoms:
         for t in n.findall("t"):
@@ -141,19 +165,26 @@ def label_boxes(frag: ET.Element) -> list:
             x1, y1, x2, y2 = (float(v) for v in vals[:4])
             extra = _label_reach(t)
             text_width = LABEL_CHAR_WIDTH + extra
+            node_id = n.get("id")
+            x = x_by_id.get(node_id, x1)
+            adjacent = neighbors.get(node_id, [])
+            display = n.get("LabelDisplay", "Auto")
+            if display in ("Left", "Right"):
+                rightwards = display == "Left"
+            elif not adjacent:
+                rightwards = not hydrogens_lead(n.get("Element", "6"), n.get("NumHydrogens"))
+            elif len(adjacent) == 1 and adjacent[0] in x_by_id:
+                rightwards = x >= x_by_id[adjacent[0]]
+            else:
+                rightwards = x >= middle
             if x2 - x1 > 2.0 * text_width + 6.0:
                 # A stale box, far wider than its text: measure the label from its atom.
-                x = float(n.get("p", f"{x1} 0").split()[0])
-                if t.get("LabelJustification") == "Right":
+                if t.get("LabelJustification") == "Right" or not rightwards:
                     x1, x2 = x + LABEL_CHAR_WIDTH / 2.0 - text_width, x + LABEL_CHAR_WIDTH / 2.0
                 else:
                     x1, x2 = x - LABEL_CHAR_WIDTH / 2.0, x - LABEL_CHAR_WIDTH / 2.0 + text_width
                 boxes.append((n, (x1, y1, x2, y2)))
                 continue
-            if n.get("id") not in bonded:
-                rightwards = not hydrogens_lead(n.get("Element", "6"), n.get("NumHydrogens"))
-            else:
-                rightwards = float(n.get("p", f"{middle} 0").split()[0]) >= middle
             if rightwards:
                 x2 = max(x2, x1 + LABEL_CHAR_WIDTH + extra)
             else:

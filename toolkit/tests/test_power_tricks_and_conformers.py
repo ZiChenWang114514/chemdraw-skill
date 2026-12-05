@@ -78,7 +78,7 @@ def test_chair_cyclohexane_chair1_and_chair2_geometry():
         assert c2["axial_vectors"][pos] == (0.0, 14.4)
 
     root = ET.fromstring(c1["cdxml"])
-    labels = ["".join(n.itertext()) for n in root.findall(".//fragment/n") if list(n)]
+    labels = ["".join(t.itertext()) for t in root.findall("./page/fragment/n/t")]
     assert "OH" in labels and "Me" in labels and "tBu" in labels
 
 
@@ -130,7 +130,7 @@ def test_haworth_fischer_and_bicyclic_cages(tmp_path):
         bond_length=18.0,
     )
     f_root = ET.fromstring(fisch["cdxml"])
-    f_texts = ["".join(n.itertext()) for n in f_root.findall(".//fragment/n") if list(n)]
+    f_texts = ["".join(t.itertext()) for t in f_root.findall("./page/fragment/n/t")]
     assert "CHO" in f_texts and "CH2OH" in f_texts and f_texts.count("OH") == 2
 
     for scaf in ("norbornane", "bicyclo_222", "adamantane"):
@@ -326,3 +326,56 @@ def test_haworth_lower_up_labels_sit_outside_the_ring():
     for a in ups:
         assert not inside(a["x"], a["y"])
         assert a["y"] < haw["ring_coords"][a["ring_position"]][1]
+
+
+@pytest.mark.parametrize(("reverse", "canonical"), [
+    ("HO", "OH"), ("H2N", "NH2"), ("HS", "SH"), ("H3C", "CH3"),
+    ("HOCH2", "CH2OH"), ("OHC", "CHO"), ("HOOC", "COOH"), ("MeO2C", "CO2Me"),
+    ("MeO", "OMe"), ("AcO", "OAc"), ("AcHN", "NHAc"), ("NC", "CN"), ("BnO", "OBn"),
+])
+def test_fischer_stores_known_aliases_from_the_attachment_atom_outward(reverse, canonical):
+    def projection(label):
+        return fischer_projection(centers=[{"left": label, "right": label}])
+
+    drawing = projection(reverse)
+    assert drawing["cdxml"] == projection(canonical)["cdxml"]
+    assert [a["symbol"] for a in drawing["atoms"] if a.get("role") in ("left", "right")] == [reverse] * 2
+
+
+@pytest.mark.parametrize(("label", "smiles"), [
+    ("MeO", "O=CC(OC)CO"), ("AcO", "O=CC(OC(C)=O)CO"),
+    ("AcHN", "O=CC(NC(C)=O)CO"), ("BnO", "O=CC(OCc1ccccc1)CO"),
+])
+def test_fischer_condensed_substituents_account_for_the_external_bond(label, smiles):
+    from rdkit import Chem
+    from cdxml_toolkit.chemistry_semantics import read_fragments
+
+    drawing = fischer_projection(centers=[{"left": label, "right": "H"}])
+    (_, molecule), = read_fragments(drawing["cdxml"])
+    assert Chem.MolToSmiles(molecule, isomericSmiles=False) == Chem.CanonSmiles(smiles)
+
+
+def test_template_preserves_custom_nicknames_and_explicit_methyl_abbreviation():
+    drawing = fischer_projection(centers=[{"left": "His249", "right": "Me"}])
+    nodes = ET.fromstring(drawing["cdxml"]).findall("./page/fragment/n")
+    nickname, = [n for n in nodes if n.get("NodeType") == "GenericNickname"]
+    assert nickname.get("GenericNickname") == "".join(nickname.find("t").itertext()) == "His249"
+    assert any(n.get("Element") == "6" and "".join(n.find("t").itertext()) == "Me"
+               for n in nodes if n.find("t") is not None)
+
+
+@pytest.mark.parametrize(("expansion", "expected"), [
+    ("OC", "COC"), ("NC(C)=O", "CNC(C)=O"), ("O[C@H](F)Cl", "CO[C@H](F)Cl"),
+    ("[15NH2+](C)C", "C[15NH+](C)C"), ("[13CH3]O[*:1]", "CO[13CH3]"),
+])
+def test_cdxml_builder_expands_single_attachment_with_its_hydrogens_and_stereo(expansion, expected):
+    from cdxml_toolkit.cdxml_builder import build_molecule_cdxml
+    from cdxml_toolkit.chemistry_semantics import read_fragments
+    from rdkit import Chem
+
+    doc = build_molecule_cdxml([
+        {"index": 1, "symbol": "C", "x": 0, "y": 0},
+        {"index": 2, "x": 14.4, "y": 0, "is_abbreviation": True, "abbrev_label": "G", "abbrev_smiles": expansion},
+    ], [{"index": 1, "atom1": 1, "atom2": 2, "order": 1}])
+    (_, molecule), = read_fragments(doc)
+    assert Chem.MolToSmiles(molecule) == Chem.CanonSmiles(expected)

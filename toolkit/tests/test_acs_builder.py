@@ -98,3 +98,53 @@ def test_acs_refuses_coordinates_that_invert_a_specified_alkene(tmp_path):
     with pytest.raises(ValueError, match='chemical_semantics_changed'):
         acs_builder.build_from_spec(spec, path)
     assert not path.exists()
+
+
+@pytest.mark.parametrize(('smiles', 'coords', 'formula', 'element', 'isotope', 'charge'), [
+    ('OC', [(0, 0), (20, 0)], 'OH', 8, 0, 0),
+    ('CO', [(0, 0), (20, 0)], 'OH', 8, 0, 0),
+    ('NC', [(0, 0), (20, 0)], 'NH2', 7, 0, 0),
+    ('CNC', [(-15, 10), (0, 0), (15, 10)], 'NH', 7, 0, 0),
+    ('CNC', [(-15, -10), (0, 0), (15, -10)], 'NH', 7, 0, 0),
+    ('[15NH3+]C', [(0, 0), (20, 0)], '15NH3+', 7, 15, 1),
+    ('[13CH3]C', [(0, 0), (20, 0)], '13CH3', 6, 13, 0),
+    ('O', [(0, 0)], 'OH2', 8, 0, 0),
+])
+def test_chemical_atom_labels_use_connection_order_and_automatic_alignment(
+        smiles, coords, formula, element, isotope, charge):
+    from cdxml_toolkit.cdxml_builder import build_molecule_cdxml
+    from cdxml_toolkit.image.reaction_from_image import _build_fragment as reaction_fragment
+    from cdxml_toolkit.image.structure_from_image import smiles_to_coords
+    from cdxml_toolkit.render import renderer
+
+    fig = acs_builder.Fig()
+    fig.mol(smiles, at=(100, 100), coords=coords)
+    data = smiles_to_coords(smiles)
+    for atom, (x, y) in zip(data['atoms'], coords, strict=True):
+        atom.update(x=x, y=y)
+    docs = [fig.to_cdxml(), build_molecule_cdxml(data['atoms'], data['bonds']),
+            renderer._build_fragment(data['atoms'], data['bonds'], renderer._IDGen())[0],
+            reaction_fragment(data['atoms'], data['bonds'], renderer._IDGen())[0]]
+    for doc in docs:
+        node = ET.fromstring(doc).find(f'.//n[@Element="{element}"]')
+        assert node is not None and int(node.get('Isotope', 0)) == isotope
+        assert int(node.get('Charge', 0)) == charge
+        text = node.find('t')
+        assert ''.join(s.text for s in text.findall('s')) == formula
+        assert text.get('LabelJustification') == 'Auto'
+        assert text.get('LabelAlignment') is None and node.get('LabelDisplay') is None
+        assert any(run.get('face') == '96' for run in text.findall('s'))
+
+
+@pytest.mark.parametrize('name', ['C12-linker', 'C2H4(OH)2', 'ABC', 'R1', 'C10H21'])
+@pytest.mark.parametrize('bond_x', [-20, 20])
+def test_generic_names_retain_all_authored_groups(name, bond_x):
+    fig = acs_builder.Fig()
+    fig.mol('[*:1]C', at=(100, 100), coords=[(0, 0), (bond_x, 0)], labels={1: name})
+    node = ET.fromstring(fig.to_cdxml()).find('.//n[@NodeType="GenericNickname"]')
+    assert node.get('GenericNickname') == name
+    assert node.get('LabelDisplay') == ('Right' if bond_x > 0 else 'Left')
+    actual = ''.join(s.text or '' for s in node.findall('t/s'))
+    assert actual == ('H21C10' if name == 'C10H21' and bond_x > 0 else name)
+    if name == 'C12-linker':
+        assert node.find('t/s').text == name

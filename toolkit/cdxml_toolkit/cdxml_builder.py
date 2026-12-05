@@ -74,7 +74,7 @@ from .constants import (
 )
 # Arrows, condition text and the page come from render.renderer, imported
 # where they are used (the renderer imports this module).
-from .cdxml_utils import hydrogens_lead
+from .cdxml_utils import atom_label_runs
 
 # Element numbers for all 118 IUPAC elements
 ELEMENT_NUMBERS: Dict[str, int] = {
@@ -201,82 +201,50 @@ def _build_abbrev_inner_fragment(
     """Build inner ``<fragment>`` XML for a ``NodeType="Fragment"`` abbreviation.
 
     Generates 2D coords from *label_smiles*, normalises to ACS bond length,
-    positions near (*anchor_x*, *anchor_y*), and adds an
-    ``ExternalConnectionPoint`` on the first atom (the attachment point).
+    positions the attachment atom at (*anchor_x*, *anchor_y*), and writes an
+    ``ExternalConnectionPoint``. Use the supplied terminal wildcard when present;
+    otherwise the first atom is the attachment atom.
 
     Returns the ``<fragment>...</fragment>`` XML string, or ``""`` on failure.
     """
-    try:
-        from .image.structure_from_image import smiles_to_coords
-        from .coord_normalizer import normalize_coords
-    except ImportError:
+    from rdkit import Chem
+
+    mol = Chem.MolFromSmiles(label_smiles)
+    if mol is None or not mol.GetNumAtoms():
         return ""
+    dummies = [atom for atom in mol.GetAtoms() if atom.GetAtomicNum() == 0]
+    if dummies:
+        if len(dummies) != 1 or dummies[0].GetDegree() != 1:
+            raise ValueError("An abbreviation needs one external connection point")
+        dummy_idx = dummies[0].GetIdx()
+        head_idx = dummies[0].GetNeighbors()[0].GetIdx()
+    else:
+        # The first atom supplies the attachment by replacing one H or an open valence.
+        mol = Chem.RWMol(mol)
+        head_idx = 0
+        head = mol.GetAtomWithIdx(head_idx)
+        if head.GetNumRadicalElectrons():
+            head.SetNumRadicalElectrons(head.GetNumRadicalElectrons() - 1)
+        elif not head.GetNumImplicitHs() and head.GetNumExplicitHs():
+            head.SetNumExplicitHs(head.GetNumExplicitHs() - 1)
+        dummy_idx = mol.AddAtom(Chem.Atom(0))
+        mol.AddBond(head_idx, dummy_idx, Chem.BondType.SINGLE)
+        Chem.SanitizeMol(mol)
 
-    mol_data = smiles_to_coords(label_smiles, offset_index=0)
-    if not mol_data or not mol_data.get("atoms"):
-        return ""
-
-    atoms, bonds = normalize_coords(
-        mol_data["atoms"], mol_data["bonds"],
-        center_x=anchor_x, center_y=anchor_y,
-        flip_y=True,
-    )
-    if not atoms:
-        return ""
-
-    frag_id = ids.next()
-    lines: List[str] = [f'<fragment id="{frag_id}">']
-
-    inner_map: Dict[int, int] = {}
-    for a in atoms:
-        aid = ids.next()
-        inner_map[a["index"]] = aid
-        sym = a.get("symbol", "C")
-        ax, ay = a["x"], a["y"]
-        z = ids.next()
-        attrs = [f'id="{aid}"', f'p="{ax:.2f} {ay:.2f}"', f'Z="{z}"']
-        if sym != "C":
-            el_num = element_number(sym)
-            if el_num:
-                attrs.append(f'Element="{el_num}"')
-            nh = a.get("num_hydrogens", 0)
-            attrs.append(f'NumHydrogens="{nh}"')
-            attrs.append('NeedsClean="yes"')
-        lines.append(f'<n {" ".join(attrs)}/>')
-
-    for b in bonds:
-        bid = ids.next()
-        z = ids.next()
-        a1 = inner_map.get(b["atom1"], 0)
-        a2 = inner_map.get(b["atom2"], 0)
-        order = b.get("order", 1)
-        attrs = [f'id="{bid}"', f'Z="{z}"', f'B="{a1}"', f'E="{a2}"']
-        order_attr = BOND_ORDER_ATTR.get(order)
-        if order_attr:
-            attrs.append(f'Order="{order_attr}"')
-        lines.append(f'<b {" ".join(attrs)}/>')
-
-    # ExternalConnectionPoint — bonded to first atom (attachment point)
-    ecp_id = ids.next()
-    ecp_z = ids.next()
-    first_atom = atoms[0]
-    ecp_x = first_atom["x"] - 14.4
-    ecp_y = first_atom["y"]
-    first_inner_id = inner_map.get(first_atom["index"], 0)
-    lines.append(
-        f'<n id="{ecp_id}" NodeType="ExternalConnectionPoint" '
-        f'p="{ecp_x:.2f} {ecp_y:.2f}" Z="{ecp_z}" '
-        f'ExternalConnectionNum="1"/>'
-    )
-    ecp_bond_id = ids.next()
-    ecp_bond_z = ids.next()
-    lines.append(
-        f'<b id="{ecp_bond_id}" Z="{ecp_bond_z}" '
-        f'B="{ecp_id}" E="{first_inner_id}"/>'
-    )
-
-    lines.append('</fragment>')
-    return "\n".join(lines)
+    atoms, bonds = mol_to_atom_bond_dicts(mol)
+    head, dummy = atoms[head_idx], atoms[dummy_idx]
+    hx, hy = head["x"], head["y"]
+    dx, dy = dummy["x"] - hx, dummy["y"] - hy
+    length = math.hypot(dx, dy)
+    # Rotate the expansion without reflecting its stereochemistry. Its first real
+    # atom sits at the outer node and the external point lies one bond to its left.
+    cos_angle, sin_angle = -dx / length, dy / length
+    for atom in atoms:
+        dx, dy = atom["x"] - hx, atom["y"] - hy
+        atom["x"] = anchor_x + cos_angle * dx - sin_angle * dy
+        atom["y"] = anchor_y + sin_angle * dx + cos_angle * dy
+    xml, _, _ = _build_fragment(atoms, bonds, ids, external_connection=dummy["index"])
+    return xml
 
 
 # ---------------------------------------------------------------------------
@@ -288,6 +256,8 @@ def _build_fragment(
     bonds: List[Dict],
     ids: _IDGen,
     atom_id_map: Optional[Dict[int, int]] = None,  # out-param: atom index → xml id
+    *,
+    external_connection: Optional[int] = None,
 ) -> Tuple[str, Dict[int, int], int]:
     """
     Build a <fragment> XML string.
@@ -330,6 +300,11 @@ def _build_fragment(
 
         ax, ay = a["x"], a["y"]
         z = ids.next()
+
+        if a["index"] == external_connection:
+            lines.append(f'<n id="{atom_xml_id}" NodeType="ExternalConnectionPoint" '
+                         f'p="{ax:.2f} {ay:.2f}" Z="{z}" ExternalConnectionNum="1"/>')
+            continue
 
         # ---- Abbreviation group (NodeType="Fragment") ----
         if a.get("is_abbreviation"):
@@ -432,7 +407,7 @@ def _build_fragment(
             elif n_rad >= 2:
                 rad_attr_val = "Triplet"
 
-        if not is_carbon:
+        if not is_carbon or a.get("isotope"):
             el_num = element_number(sym)
             if el_num:
                 attrs.append(f'Element="{el_num}"')
@@ -458,8 +433,8 @@ def _build_fragment(
         if cfg:
             attrs.append(f'Stereo="{cfg}"')
 
-        if is_carbon and not charge:
-            # Carbon: no Element, no label
+        if external_connection is not None or (is_carbon and not charge and not a.get("isotope")):
+            # The expanded fragment derives labels from its atom properties.
             lines.append(f'<n {" ".join(attrs)}/>')
         else:
             # Heteroatom: needs <t> child label
@@ -468,34 +443,12 @@ def _build_fragment(
             ly = ay + 3.52
             bbox = _label_bbox(ax, ay, sym)
 
-            # Build label text including hydrogens: "N" -> "NH", "O" -> "OH",
-            # standalone binary hydrides: "H2O", "HCl", "H2S", "HF", "HBr", "HI"
-            nh = a.get("num_hydrogens", 0)
-            is_unbonded = not any(
-                b.get("atom1") == a["index"] or b.get("atom2") == a["index"]
-                for b in bonds
-            )
-            if not charge and is_unbonded and hydrogens_lead(sym, nh):
-                label_text = ("H" if nh == 1 else f"H{nh}") + xml_escape(sym)
-            elif nh == 1:
-                label_text = xml_escape(sym) + "H"
-            elif nh > 1:
-                label_text = xml_escape(sym) + "H" + str(nh)
-            else:
-                label_text = xml_escape(sym)
-            label_align = ""
-            if sym in WIDE_SYMBOLS:
-                label_align = ' LabelAlignment="Left"'
-
+            label = atom_label_runs(sym, a.get("num_hydrogens", 0), a.get("isotope", 0), charge)
             lines.append(f'<n {" ".join(attrs)}>')
             lines.append(
-                f'<t p="{lx:.2f} {ly:.2f}" BoundingBox="{bbox}" '
-                f'LabelJustification="Left">'
+                f'<t p="{lx:.2f} {ly:.2f}" BoundingBox="{bbox}" LabelJustification="Auto">'
             )
-            lines.append(
-                f'<s font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}" '
-                f'color="0" face="{ACS_LABEL_FACE}">{label_text}</s>'
-            )
+            lines.append(label)
             lines.append("</t>")
             lines.append("</n>")
 
@@ -542,7 +495,7 @@ def _build_fragment(
     lines.append("</fragment>")
     fragment_xml = "\n".join(lines)
     source_cx = atoms[0].get('_source_cxsmiles') if atoms else None
-    if source_cx:
+    if source_cx and external_connection is None:
         from .chemistry_semantics import validate_fragment
         validate_fragment(source_cx, fragment_xml)
     return fragment_xml, atom_id_map, frag_id

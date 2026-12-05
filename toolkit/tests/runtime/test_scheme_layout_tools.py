@@ -3,6 +3,8 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import pytest
+
 from cdxml_toolkit.cdxml_utils import drawn_fragment_bbox
 from cdxml_toolkit.mcp_runtime import extended_tools as tools
 from cdxml_toolkit.mcp_runtime import figure_lint
@@ -342,6 +344,22 @@ def test_a_lone_atom_label_reaches_the_side_chemdraw_draws_it_on():
     assert acid[0] == -3.0 - 6.0 - 7.0 and acid[2] == 3.0
     ammonia = drawn_fragment_bbox(_lone_atom(7, 3, "NH3"))
     assert ammonia[0] == -3.0 and ammonia[2] == 3.0 + 7.0 + 4.0
+
+
+@pytest.mark.parametrize("neighbor_x,far_x,expected", [
+    (0, 90, (11, 24)), (28, -90, (4, 17)), (14, 90, (11, 24)),
+])
+def test_terminal_oh_label_bounds_follow_its_own_bond(neighbor_x, far_x, expected):
+    from cdxml_toolkit.cdxml_utils import label_boxes
+
+    frag = ET.fromstring(
+        '<fragment><n id="1" p="14 0" Element="8" NumHydrogens="1">'
+        '<t BoundingBox="11 -4 17 4"><s face="96">OH</s></t></n>'
+        f'<n id="2" p="{neighbor_x} 12"/><n id="3" p="{far_x} 20"/>'
+        '<b B="1" E="2"/><b B="2" E="3"/></fragment>'
+    )
+    (_, (x1, _, x2, _)), = label_boxes(frag)
+    assert (x1, x2) == expected
 
 
 def test_the_renderer_reserves_label_room_on_the_side_it_is_drawn():

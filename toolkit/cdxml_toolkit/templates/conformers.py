@@ -17,6 +17,8 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 from xml.sax.saxutils import escape as xml_escape
 
+from ..cdxml_builder import _IDGen, _build_abbrev_inner_fragment
+
 
 _SIMPLE_ELEMENTS: dict[str, int] = {
     "H": 1,
@@ -52,49 +54,24 @@ def _runs_xml(label: str, font: int = 3, size: int = 10) -> str:
 
 # Labels that are one heavy atom plus hydrogens: written as a plain element node.
 _HYDRIDE_LABELS: dict[str, tuple[int, int]] = {
-    "OH": (8, 1), "HO": (8, 1), "NH2": (7, 2), "H2N": (7, 2), "SH": (16, 1), "HS": (16, 1),
-    "Me": (6, 3), "CH3": (6, 3), "H3C": (6, 3), "NH": (7, 1),
+    "OH": (8, 1), "NH2": (7, 2), "SH": (16, 1), "Me": (6, 3), "CH3": (6, 3), "NH": (7, 1),
 }
 
-# Multi-atom labels: written as ChemDraw abbreviations (NodeType="Fragment" with the expansion);
-# the first SMILES atom is the attachment atom.
+# Every expansion starts at the atom bonded to the rest of the projection.
 _ABBREVIATION_SMILES: dict[str, str] = {
-    "CH2OH": "CO", "HOCH2": "CO", "CHO": "C=O", "OHC": "C=O", "COOH": "C(=O)O", "CO2H": "C(=O)O",
-    "HOOC": "C(=O)O", "CO2Me": "C(=O)OC", "MeO2C": "C(=O)OC", "OMe": "OC", "MeO": "OC",
-    "OAc": "OC(C)=O", "AcO": "OC(C)=O", "NHAc": "NC(C)=O", "AcHN": "NC(C)=O", "Et": "CC",
-    "iPr": "C(C)C", "tBu": "C(C)(C)C", "Ph": "c1ccccc1", "CN": "C#N", "NC": "C#N",
-    "CH2OAc": "COC(C)=O", "CH2NH2": "CN", "OBn": "OCc1ccccc1", "BnO": "OCc1ccccc1",
+    "CH2OH": "CO", "CHO": "C=O", "COOH": "C(=O)O", "CO2H": "C(=O)O",
+    "CO2Me": "C(=O)OC", "OMe": "OC", "OAc": "OC(C)=O", "NHAc": "NC(C)=O",
+    "Et": "CC", "iPr": "C(C)C", "tBu": "C(C)(C)C", "Ph": "c1ccccc1", "CN": "C#N",
+    "CH2OAc": "COC(C)=O", "CH2NH2": "CN", "OBn": "OCc1ccccc1",
 }
 
-
-def _abbreviation_inner_fragment(smiles: str, ax: float, ay: float, next_id) -> str:
-    """Inner <fragment> expansion of an abbreviation, attached through an ExternalConnectionPoint."""
-    from rdkit import Chem
-    from rdkit.Chem import rdDepictor
-
-    mol = Chem.MolFromSmiles(smiles)
-    rdDepictor.Compute2DCoords(mol)
-    conf = mol.GetConformer()
-    p0 = conf.GetAtomPosition(0)
-    scale = 14.4 / 1.5
-    ids = {a.GetIdx(): next_id() for a in mol.GetAtoms()}
-    lines = [f'<fragment id="{next_id()}">']
-    for atom in mol.GetAtoms():
-        pos = conf.GetAtomPosition(atom.GetIdx())
-        x, y = ax + (pos.x - p0.x) * scale, ay - (pos.y - p0.y) * scale
-        extra = ""
-        if atom.GetAtomicNum() != 6:
-            extra = f' Element="{atom.GetAtomicNum()}" NumHydrogens="{atom.GetTotalNumHs()}"'
-        lines.append(f'<n id="{ids[atom.GetIdx()]}" p="{x:.2f} {y:.2f}"{extra}/>')
-    for bond in mol.GetBonds():
-        order = {Chem.BondType.DOUBLE: ' Order="2"', Chem.BondType.TRIPLE: ' Order="3"',
-                 Chem.BondType.AROMATIC: ' Order="1.5"'}.get(bond.GetBondType(), "")
-        lines.append(f'<b id="{next_id()}" B="{ids[bond.GetBeginAtomIdx()]}" E="{ids[bond.GetEndAtomIdx()]}"{order}/>')
-    ecp = next_id()
-    lines.append(f'<n id="{ecp}" NodeType="ExternalConnectionPoint" p="{ax - 14.4:.2f} {ay:.2f}" ExternalConnectionNum="1"/>')
-    lines.append(f'<b id="{next_id()}" B="{ecp}" E="{ids[0]}"/>')
-    lines.append("</fragment>")
-    return "".join(lines)
+# ChemDraw lays these tokens out from their attachment atom. Accept the displayed
+# spelling of a known template substituent as input without reordering arbitrary nicknames.
+_ATTACHMENT_FIRST = {
+    "HO": "OH", "H2N": "NH2", "HS": "SH", "H3C": "CH3", "HOCH2": "CH2OH",
+    "OHC": "CHO", "HOOC": "COOH", "MeO2C": "CO2Me", "MeO": "OMe",
+    "AcO": "OAc", "AcHN": "NHAc", "NC": "CN", "BnO": "OBn",
+}
 
 
 def _segments_intersect(
@@ -123,12 +100,8 @@ def _build_fragment_and_cdxml(
     start_id: int = 1000,
 ) -> tuple[str, str, dict[int, int], dict[int, int]]:
     """Build `<fragment>` XML and full ACS 1996 `<CDXML>` document from atom/bond dicts."""
-    nid = start_id
-
-    def next_id() -> int:
-        nonlocal nid
-        nid += 1
-        return nid
+    ids = _IDGen(start_id + 1)
+    next_id = ids.next
 
     frag_id = next_id()
     xs = [float(a["x"]) for a in atoms] if atoms else [0.0]
@@ -164,6 +137,8 @@ def _build_fragment_and_cdxml(
             continue
 
         inner_xml = ""
+        if not a.get("generic"):
+            sym = _ATTACHMENT_FIRST.get(sym, sym)
         if sym in _SIMPLE_ELEMENTS and not a.get("generic"):
             el_num = _SIMPLE_ELEMENTS[sym]
             nh = int(a.get("num_hydrogens", 0))
@@ -175,7 +150,7 @@ def _build_fragment_and_cdxml(
             attrs.append(f'NumHydrogens="{nh}"')
         elif sym in _ABBREVIATION_SMILES and not a.get("generic"):
             attrs.append('NodeType="Fragment"')
-            inner_xml = _abbreviation_inner_fragment(_ABBREVIATION_SMILES[sym], ax, ay, next_id)
+            inner_xml = _build_abbrev_inner_fragment(_ABBREVIATION_SMILES[sym], ax, ay, ids)
         else:
             attrs.append('NodeType="GenericNickname"')
             attrs.append(f'GenericNickname="{xml_escape(sym)}"')

@@ -25,6 +25,7 @@ from xml.sax.saxutils import escape, quoteattr
 from rdkit import Chem
 from rdkit.Chem import rdDepictor, AllChem
 
+from .cdxml_utils import atom_label_runs
 from .chemistry_semantics import _elemental_metal, validate_fragment
 
 BL = 14.4
@@ -386,18 +387,20 @@ class Fig:
             if i in enhanced:
                 group_type, group_num = enhanced[i]
                 attrs += f' EnhancedStereoType="{group_type}" EnhancedStereoGroupNum="{group_num}" ShowAtomEnhancedStereo="yes"'
-            # direction of neighbours: label H on the side away from bonds
+            # Explicit nickname and custom text keep their authored orientation.
             dx = sum(pts[j][0] - x for j in nb[i])
             right = dx > 0.5  # bonds mostly to the right -> label text to the left
             text = None
+            chemical_label = None
             if a.GetAtomicNum() == 0:
                 lab = labels.get(a.GetAtomMapNum(), 'R')
                 attrs += f' NodeType="GenericNickname" GenericNickname={_attr(lab)}'
-                text = formula_markup(lab)
-                if right and re.match(r'C\d', lab):  # reverse formula when bond on the right
-                    parts = re.findall(r'[A-Z][a-z]?\d*', lab)
-                    text = formula_markup(''.join(reversed(parts)))
-                # reversed text "H21C10": the attachment must be the last element
+                # CnHm is the conventional condensed alkyl label supported here. Keep
+                # arbitrary nicknames, punctuation and parenthesized groups intact.
+                alkyl = re.fullmatch(r'(C[0-9]+)(H[0-9]*)', lab)
+                text = alkyl[2] + alkyl[1] if right and alkyl else lab
+                if re.fullmatch(r'(?:[A-Z][a-z]?[0-9]*|\(|\)[0-9]*)+', text):
+                    text = formula_markup(text)
             else:
                 chg = a.GetFormalCharge()
                 nh = a.GetTotalNumHs()
@@ -414,18 +417,12 @@ class Fig:
                     if label_text and i in label_text:
                         text = label_text[i]
                     elif sym != 'C' or chg or isotope or (i in radical_counts and not nb[i]):
-                        if sym == 'H' and isotope in (2, 3):
-                            sym = 'D' if isotope == 2 else 'T'
-                        elif isotope:
-                            sym = '{sup:%d}' % isotope + sym
-                        hpart = '' if nh == 0 else ('H' if nh == 1 else 'H{sub:%d}' % nh)
-                        cs = '' if not chg or hide_charge_label else ('{sup:+}' if chg == 1 else '{sup:\u2212}' if chg == -1 else '{sup:%d%s}' % (abs(chg), '+' if chg > 0 else '\u2212'))
-                        if sym == 'C' and chg:
-                            text = sym + hpart + cs if nh else sym + cs
-                        else:
-                            text = (hpart + sym + cs) if (right and hpart) else (sym + hpart + cs)
-            if text is not None:
-                just = 'Right' if right and (a.GetAtomicNum() == 0 or text.startswith('H')) else 'Left'
+                        chemical_label = atom_label_runs(sym, nh, isotope, 0 if hide_charge_label else chg)
+            if chemical_label is not None:
+                xml.append(f'<n {attrs}><t p="{x:.2f} {y + 3.5:.2f}" LabelJustification="Auto">{chemical_label}</t></n>')
+            elif text is not None:
+                just = 'Right' if right else 'Left'
+                attrs += f' LabelDisplay="{just}"'
                 xml.append(f'<n {attrs}><t p="{x:.2f} {y + 3.5:.2f}" LabelJustification="{just}" LabelAlignment="{just}">{runs(text)}</t></n>')
             else:
                 xml.append(f'<n {attrs}/>')
