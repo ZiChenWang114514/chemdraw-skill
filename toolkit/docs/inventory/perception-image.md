@@ -107,21 +107,21 @@
 
 ## `perception.reaction_parser`
 
-- **function**, line 419: `extract_conditions_from_text(text: str) -> List[str]` - Extract condition tokens (temperature, time, atmosphere) from text.
-- **function**, line 1850: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, experiment: Optional[str] = None, use_rxnmapper: bool = False, use_rxn_insight: bool = True, use_network: bool = True, verbose: bool = False) -> ReactionDescriptor` - Parse reaction from ELN files and return a ReactionDescriptor.
-- **function**, line 285: `reaction_summary(json_path: str, species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Load a reaction JSON and return a slim summary for LLM context.
-- **class**, line 109: `ReactionDescriptor` - Complete parsed reaction description.
-- **method**, line 143: `ReactionDescriptor.from_dict(d: dict) -> 'ReactionDescriptor'` - No public docstring in the audited version.
-- **method**, line 171: `ReactionDescriptor.from_json(path: str) -> 'ReactionDescriptor'` - No public docstring in the audited version.
-- **method**, line 182: `ReactionDescriptor.get_dp() -> Optional[SpeciesDescriptor]` - Return the desired product species, or None.
-- **method**, line 189: `ReactionDescriptor.get_expected_species() -> List[dict]` - Return ExpectedSpecies-compatible dicts for LCMS matching.
-- **method**, line 175: `ReactionDescriptor.get_sm() -> Optional[SpeciesDescriptor]` - Return the starting material species, or None.
-- **method**, line 228: `ReactionDescriptor.summary(species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Return a slim summary dict for LLM context.
-- **method**, line 125: `ReactionDescriptor.to_dict() -> dict` - No public docstring in the audited version.
-- **method**, line 165: `ReactionDescriptor.to_json(path: str, pretty: bool = True) -> None` - No public docstring in the audited version.
-- **class**, line 54: `SpeciesDescriptor` - A single chemical species in the reaction.
-- **method**, line 102: `SpeciesDescriptor.to_dict() -> dict` - No public docstring in the audited version.
-- **function**, line 367: `split_condition_text(text: str) -> List[str]` - Split a merged condition text block into individual chemical tokens.
+- **function**, line 420: `extract_conditions_from_text(text: str) -> List[str]` - Extract condition tokens (temperature, time, atmosphere) from text.
+- **function**, line 1873: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, experiment: Optional[str] = None, use_rxnmapper: bool = False, use_rxn_insight: bool = True, use_network: bool = True, verbose: bool = False) -> ReactionDescriptor` - Parse reaction from ELN files and return a ReactionDescriptor.
+- **function**, line 286: `reaction_summary(json_path: str, species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Load a reaction JSON and return a slim summary for LLM context.
+- **class**, line 110: `ReactionDescriptor` - Complete parsed reaction description.
+- **method**, line 144: `ReactionDescriptor.from_dict(d: dict) -> 'ReactionDescriptor'` - No public docstring in the audited version.
+- **method**, line 172: `ReactionDescriptor.from_json(path: str) -> 'ReactionDescriptor'` - No public docstring in the audited version.
+- **method**, line 183: `ReactionDescriptor.get_dp() -> Optional[SpeciesDescriptor]` - Return the desired product species, or None.
+- **method**, line 190: `ReactionDescriptor.get_expected_species() -> List[dict]` - Return ExpectedSpecies-compatible dicts for LCMS matching.
+- **method**, line 176: `ReactionDescriptor.get_sm() -> Optional[SpeciesDescriptor]` - Return the starting material species, or None.
+- **method**, line 229: `ReactionDescriptor.summary(species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Return a slim summary dict for LLM context.
+- **method**, line 126: `ReactionDescriptor.to_dict() -> dict` - No public docstring in the audited version.
+- **method**, line 166: `ReactionDescriptor.to_json(path: str, pretty: bool = True) -> None` - No public docstring in the audited version.
+- **class**, line 55: `SpeciesDescriptor` - A single chemical species in the reaction.
+- **method**, line 103: `SpeciesDescriptor.to_dict() -> dict` - No public docstring in the audited version.
+- **function**, line 368: `split_condition_text(text: str) -> List[str]` - Split a merged condition text block into individual chemical tokens.
 
 ## `perception.scheme_reader`
 

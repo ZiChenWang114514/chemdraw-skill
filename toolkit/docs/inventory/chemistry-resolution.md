@@ -63,18 +63,18 @@
 
 ## `rdkit_utils`
 
-- **function**, line 723: `avg_bond_length_from_atoms(atoms_data: List[dict], mol) -> float` - Average bond length computed from CDXML atom coordinates.
-- **function**, line 534: `cleanup_fragment_rdkit(frag_elem: ET.Element, verbose: bool = False) -> bool` - Clean up a single fragment's 2D geometry using RDKit.
+- **function**, line 733: `avg_bond_length_from_atoms(atoms_data: List[dict], mol) -> float` - Average bond length computed from CDXML atom coordinates.
+- **function**, line 544: `cleanup_fragment_rdkit(frag_elem: ET.Element, verbose: bool = False) -> bool` - Clean up a single fragment's 2D geometry using RDKit.
 - **function**, line 111: `frag_to_mol(frag_elem: ET.Element)` - Convert a CDXML <fragment> to an RDKit Mol with atom metadata.
-- **function**, line 508: `frag_to_molblock(frag_elem: ET.Element) -> Optional[str]` - Convert a CDXML <fragment> to a MOL block string (with CDXML coords).
-- **function**, line 452: `frag_to_mw(frag_elem: ET.Element) -> Optional[float]` - Compute molecular weight from a CDXML <fragment>.
+- **function**, line 518: `frag_to_molblock(frag_elem: ET.Element) -> Optional[str]` - Convert a CDXML <fragment> to a MOL block string (with CDXML coords).
+- **function**, line 462: `frag_to_mw(frag_elem: ET.Element) -> Optional[float]` - Compute molecular weight from a CDXML <fragment>.
 - **function**, line 273: `frag_to_smiles(frag_elem: ET.Element) -> Optional[str]` - Convert a CDXML <fragment> to a canonical SMILES string.
-- **function**, line 393: `frag_to_smiles_chemscript(frag_elem: ET.Element) -> Optional[str]` - Convert a CDXML ``<fragment>`` to SMILES using ChemScript.
+- **function**, line 403: `frag_to_smiles_chemscript(frag_elem: ET.Element) -> Optional[str]` - Convert a CDXML ``<fragment>`` to SMILES using ChemScript.
 - **function**, line 290: `frag_to_smiles_resolved(frag_elem: ET.Element) -> Optional[str]` - Convert a CDXML <fragment> to SMILES, resolving abbreviation groups.
 - **function**, line 253: `keep_stereo_or_restore(frag_elem: ET.Element, snapshot, mol, atoms_data: List[dict]) -> bool` - After atoms of *frag_elem* moved, redraw its wedges and compare the molecule with *mol* (read before the move).  If the chemistry changed, restore the attributes in *snapshot* (taken before the move) and return False: the re-layout is abandoned.
-- **function**, line 708: `rdkit_default_bond_length() -> float` - RDKit's default 2D depiction bond length (cached).
+- **function**, line 718: `rdkit_default_bond_length() -> float` - RDKit's default 2D depiction bond length (cached).
 - **function**, line 209: `rewrite_wedges(frag_elem: ET.Element, mol, atoms_data: List[dict]) -> None` - Redraw wedge and hash bonds of *frag_elem* from *mol*'s stereo.
-- **function**, line 728: `set_cdxml_conformer(mol, atoms_data: List[dict], scale: float = 1.0)` - Set conformer from CDXML coordinates (y-flipped, scaled to RDKit space).
+- **function**, line 738: `set_cdxml_conformer(mol, atoms_data: List[dict], scale: float = 1.0)` - Set conformer from CDXML coordinates (y-flipped, scaled to RDKit space).
 - **function**, line 248: `snapshot_attributes(frag_elem: ET.Element) -> List[Tuple[ET.Element, Dict[str, str]]]` - Attributes of every element under *frag_elem*, for :func:`keep_stereo_or_restore`.
 
 ## `resolve.cas_resolver`

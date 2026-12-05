@@ -44,23 +44,23 @@
 ## `chemdraw.chemscript_bridge`
 
 - **class**, line 320: `ChemScriptBridge` - High-level Python interface to ChemScript via a 32-bit subprocess server.
-- **method**, line 532: `ChemScriptBridge.cleanup(input_path: str, output: str = None) -> str` - Clean up a structure file — normalize coordinates, bond lengths, etc.
+- **method**, line 560: `ChemScriptBridge.cleanup(input_path: str, output: str = None) -> str` - Clean up a structure file — normalize coordinates, bond lengths, etc.
 - **method**, line 450: `ChemScriptBridge.close()` - Shut down the server.
-- **method**, line 587: `ChemScriptBridge.contains_substructure(target: str, query: str) -> bool` - Check if target contains query as a substructure.
-- **method**, line 476: `ChemScriptBridge.convert_file(input_path: str, output_path: str) -> dict` - Convert a chemistry file between formats.
-- **method**, line 563: `ChemScriptBridge.get_formula(source: str) -> str` - Get molecular formula for a structure file or SMILES string.
-- **method**, line 573: `ChemScriptBridge.get_info(source: str) -> dict` - Get full chemical info: name, formula, SMILES, InChI, atom/bond count.
-- **method**, line 553: `ChemScriptBridge.get_name(source: str) -> str` - Get IUPAC name for a structure file or SMILES string.
-- **method**, line 642: `ChemScriptBridge.largest_common_substructure(mol1: str, mol2: str) -> dict` - Find the largest common substructure between two molecules.
-- **method**, line 621: `ChemScriptBridge.load_reaction(source: str, include_cdxml: bool = False) -> dict` - Load a reaction file and return component information.
-- **method**, line 813: `ChemScriptBridge.mimetypes() -> List[str]` - List all supported mimetypes.
-- **method**, line 492: `ChemScriptBridge.name_to_cdxml(name: str, output: str = None) -> str` - Convert a chemical name to CDXML string.
-- **method**, line 663: `ChemScriptBridge.overlay(source: str, target: str, source_format: str = None, target_format: str = None) -> Tuple[str, bool]` - Overlay (2D-align) a molecule onto a reference molecule.
-- **method**, line 512: `ChemScriptBridge.smiles_to_cdxml(smiles: str, output: str = None) -> str` - Convert a SMILES string to CDXML.
-- **method**, line 691: `ChemScriptBridge.substructure_align(query: str, target: str, query_format: str = None, target_format: str = None) -> Optional[List]` - Align a small molecule (query) to its substructure match in a larger molecule (target).
-- **method**, line 604: `ChemScriptBridge.substructure_search(target: str, query: str) -> dict` - Perform atom-by-atom substructure search.
-- **method**, line 788: `ChemScriptBridge.write_data(source: str, target_format: str, source_format: str = None) -> str` - Convert a structure to a specific format string.
-- **function**, line 1114: `shared_bridge()` - The one bridge the naming code shares in this process.
+- **method**, line 624: `ChemScriptBridge.contains_substructure(target: str, query: str) -> bool` - Check if target contains query as a substructure.
+- **method**, line 495: `ChemScriptBridge.convert_file(input_path: str, output_path: str) -> dict` - Convert a chemistry file between formats.
+- **method**, line 591: `ChemScriptBridge.get_formula(source: str) -> str` - Get molecular formula for a structure file or SMILES string.
+- **method**, line 601: `ChemScriptBridge.get_info(source: str) -> dict` - Get full chemical info: name, formula, SMILES, InChI, atom/bond count.
+- **method**, line 581: `ChemScriptBridge.get_name(source: str) -> str` - Get IUPAC name for a structure file or SMILES string.
+- **method**, line 679: `ChemScriptBridge.largest_common_substructure(mol1: str, mol2: str) -> dict` - Find the largest common substructure between two molecules.
+- **method**, line 658: `ChemScriptBridge.load_reaction(source: str, include_cdxml: bool = False) -> dict` - Load a reaction file and return component information.
+- **method**, line 860: `ChemScriptBridge.mimetypes() -> List[str]` - List all supported mimetypes.
+- **method**, line 520: `ChemScriptBridge.name_to_cdxml(name: str, output: str = None) -> str` - Convert a chemical name to CDXML string.
+- **method**, line 700: `ChemScriptBridge.overlay(source: str, target: str, source_format: str = None, target_format: str = None) -> Tuple[str, bool]` - Overlay (2D-align) a molecule onto a reference molecule.
+- **method**, line 540: `ChemScriptBridge.smiles_to_cdxml(smiles: str, output: str = None) -> str` - Convert a SMILES string to CDXML.
+- **method**, line 728: `ChemScriptBridge.substructure_align(query: str, target: str, query_format: str = None, target_format: str = None) -> Optional[List]` - Align a small molecule (query) to its substructure match in a larger molecule (target).
+- **method**, line 641: `ChemScriptBridge.substructure_search(target: str, query: str) -> dict` - Perform atom-by-atom substructure search.
+- **method**, line 825: `ChemScriptBridge.write_data(source: str, target_format: str, source_format: str = None) -> str` - Convert a structure to a specific format string.
+- **function**, line 1161: `shared_bridge()` - The one bridge the naming code shares in this process.
 
 ## `chemdraw.chemscript_mac`
 
@@ -92,43 +92,43 @@
 
 ## `chemdraw.mac_automation`
 
-- **function**, line 322: `application_info(bundle: Path) -> dict` - No public docstring in the audited version.
-- **function**, line 648: `application_pid(bundle_id: str) -> Optional[int]` - Process id of the running application, read without Apple events.
-- **function**, line 342: `bundle_identifier(bundle: Optional[Path] = None) -> str` - No public docstring in the audited version.
-- **function**, line 335: `checked_bundle_id(bundle_id: object) -> str` - ``bundle_id`` if it is a well-formed bundle identifier; MacAutomationError otherwise.
-- **function**, line 1089: `convert_file(source: str | Path, destination: str | Path, *, timeout_seconds: int = 60) -> str` - Convert one file with ChemDraw for macOS (format from the destination extension).
-- **function**, line 1095: `export_high_dpi_png(session: MacChemDrawSession, source: str | Path, destination: str | Path, dpi: int) -> None` - Rasterize ChemDraw's SVG at the requested DPI, preserving native PNG dimensions in print.
-- **function**, line 282: `find_application() -> Optional[Path]` - Return the ChemDraw ``.app`` bundle, honouring ``CHEMDRAW_EXE``.
-- **function**, line 313: `find_executable() -> Optional[Path]` - No public docstring in the audited version.
-- **function**, line 1128: `flatten_png(path: str | Path, dpi: int = NATIVE_PNG_DPI, *, source_dpi: int = NATIVE_PNG_DPI) -> None` - Composite a PNG onto white and set its print resolution.
-- **function**, line 380: `installed_font_families() -> frozenset` - Font family names installed on this Mac, read through CoreText.
-- **function**, line 263: `is_macos() -> bool` - No public docstring in the audited version.
-- **function**, line 640: `is_running(bundle_id: str) -> bool` - No public docstring in the audited version.
-- **function**, line 737: `launch_hidden(bundle_id: str, *, timeout_seconds: float = 60) -> Optional[int]` - Launch an application in the background and hidden; record and return its pid.
-- **function**, line 719: `launched_instances() -> dict[int, dict]` - Recorded launches whose process is still alive (stale records are dropped).
-- **class**, line 254: `MacAutomationError` - ChemDraw for macOS automation failure with a stable public error code.
-- **class**, line 780: `MacChemDrawSession` - Launch ChemDraw once (hidden, in the background) and reuse it for exports.
-- **method**, line 918: `MacChemDrawSession.analyze(source: str | Path) -> dict` - ChemDraw's own reading of every structure in ``source``.
-- **method**, line 940: `MacChemDrawSession.apply_menu(source: str | Path, destination: str | Path, *commands: tuple[str, str], select_all: bool = True) -> str` - Run ChemDraw menu ``commands`` (``(menu, item)`` pairs) and save the result.
-- **method**, line 964: `MacChemDrawSession.clean(source: str | Path, destination: str | Path, *, reaction: bool = False) -> str` - ChemDraw Structure > Clean Up Structure (or Clean Up Reaction).
-- **method**, line 1021: `MacChemDrawSession.close() -> None` - No public docstring in the audited version.
-- **method**, line 885: `MacChemDrawSession.export(source: str | Path, *destinations: str | Path) -> list[str]` - Open ``source`` and save it to every destination (format from extension).
-- **method**, line 979: `MacChemDrawSession.name_to_structure(name: str, destination: str | Path) -> str` - ChemDraw Structure > Convert Name to Structure for one chemical name, as CDXML.
-- **method**, line 856: `MacChemDrawSession.run_steps(source: str | Path, steps: Iterable[str], *, timeout_seconds: Optional[float] = None, protect_captions: bool = False) -> list[str]` - Open ``source`` and run ChemDraw steps on it (see ``_STEPS_SCRIPT``).
-- **method**, line 936: `MacChemDrawSession.smiles(source: str | Path) -> str` - Return ChemDraw's own SMILES for every structure in ``source``.
-- **method**, line 799: `MacChemDrawSession.start() -> None` - No public docstring in the audited version.
-- **method**, line 969: `MacChemDrawSession.structure_names(source: str | Path) -> list[str]` - Names from ChemDraw Structure > Convert Structure to Name, in document order.
-- **function**, line 1066: `new_captions(source: str | Path, named: str | Path) -> list[str]` - Captions present in ``named`` but not in ``source`` (the names ChemDraw added).
-- **function**, line 575: `protect_captions(path: str | Path) -> list[str]` - Mark free captions in a CDXML file as plain text; return their ids.
-- **function**, line 274: `query_number(text: str) -> Optional[float]` - A weight or mass from the ``query`` step (AppleScript writes the locale's decimal comma).
-- **function**, line 753: `reap_orphans() -> list[int]` - Stop applications the toolkit launched for a process that no longer exists.
-- **function**, line 702: `register_launch(pid: int, bundle_id: str, *, owner_pid: Optional[int] = None) -> None` - No public docstring in the audited version.
-- **function**, line 602: `release_captions(path: str | Path, ids: Iterable[str]) -> None` - Remove the marks ``protect_captions`` added from a saved CDXML file.
-- **function**, line 621: `run_applescript(script: str, args: Iterable[str] = (), *, timeout_seconds: float = 60) -> str` - Run an AppleScript through ``osascript`` and return its stdout.
-- **function**, line 770: `save_type_for(path: Path) -> str` - No public docstring in the audited version.
-- **function**, line 426: `substitute_missing_fonts(path: str | Path, available: Optional[frozenset] = None) -> dict` - Rename fonts in a CDXML font table that are not installed on this Mac.
-- **function**, line 663: `terminate_process(pid: Optional[int], grace_seconds: float = 5) -> None` - SIGTERM ``pid``, then SIGKILL it if it is still alive after the grace period.
-- **function**, line 711: `unregister_launch(pid: Optional[int]) -> None` - No public docstring in the audited version.
+- **function**, line 360: `application_info(bundle: Path) -> dict` - No public docstring in the audited version.
+- **function**, line 686: `application_pid(bundle_id: str) -> Optional[int]` - Process id of the running application, read without Apple events.
+- **function**, line 380: `bundle_identifier(bundle: Optional[Path] = None) -> str` - No public docstring in the audited version.
+- **function**, line 373: `checked_bundle_id(bundle_id: object) -> str` - ``bundle_id`` if it is a well-formed bundle identifier; MacAutomationError otherwise.
+- **function**, line 1133: `convert_file(source: str | Path, destination: str | Path, *, timeout_seconds: int = 60) -> str` - Convert one file with ChemDraw for macOS (format from the destination extension).
+- **function**, line 1139: `export_high_dpi_png(session: MacChemDrawSession, source: str | Path, destination: str | Path, dpi: int) -> None` - Rasterize ChemDraw's SVG at the requested DPI, preserving native PNG dimensions in print.
+- **function**, line 320: `find_application() -> Optional[Path]` - Return the ChemDraw ``.app`` bundle, honouring ``CHEMDRAW_EXE``.
+- **function**, line 351: `find_executable() -> Optional[Path]` - No public docstring in the audited version.
+- **function**, line 1172: `flatten_png(path: str | Path, dpi: int = NATIVE_PNG_DPI, *, source_dpi: int = NATIVE_PNG_DPI) -> None` - Composite a PNG onto white and set its print resolution.
+- **function**, line 418: `installed_font_families() -> frozenset` - Font family names installed on this Mac, read through CoreText.
+- **function**, line 301: `is_macos() -> bool` - No public docstring in the audited version.
+- **function**, line 678: `is_running(bundle_id: str) -> bool` - No public docstring in the audited version.
+- **function**, line 775: `launch_hidden(bundle_id: str, *, timeout_seconds: float = 60) -> Optional[int]` - Launch an application in the background and hidden; record and return its pid.
+- **function**, line 757: `launched_instances() -> dict[int, dict]` - Recorded launches whose process is still alive (stale records are dropped).
+- **class**, line 292: `MacAutomationError` - ChemDraw for macOS automation failure with a stable public error code.
+- **class**, line 818: `MacChemDrawSession` - Launch ChemDraw once (hidden, in the background) and reuse it for exports.
+- **method**, line 962: `MacChemDrawSession.analyze(source: str | Path) -> dict` - ChemDraw's own reading of every structure in ``source``.
+- **method**, line 984: `MacChemDrawSession.apply_menu(source: str | Path, destination: str | Path, *commands: tuple[str, str], select_all: bool = True) -> str` - Run ChemDraw menu ``commands`` (``(menu, item)`` pairs) and save the result.
+- **method**, line 1008: `MacChemDrawSession.clean(source: str | Path, destination: str | Path, *, reaction: bool = False) -> str` - ChemDraw Structure > Clean Up Structure (or Clean Up Reaction).
+- **method**, line 1065: `MacChemDrawSession.close() -> None` - No public docstring in the audited version.
+- **method**, line 923: `MacChemDrawSession.export(source: str | Path, *destinations: str | Path) -> list[str]` - Open ``source`` and save it to every destination (format from extension).
+- **method**, line 1023: `MacChemDrawSession.name_to_structure(name: str, destination: str | Path) -> str` - ChemDraw Structure > Convert Name to Structure for one chemical name, as CDXML.
+- **method**, line 894: `MacChemDrawSession.run_steps(source: str | Path, steps: Iterable[str], *, timeout_seconds: Optional[float] = None, protect_captions: bool = False) -> list[str]` - Open ``source`` and run ChemDraw steps on it (see ``_STEPS_SCRIPT``).
+- **method**, line 980: `MacChemDrawSession.smiles(source: str | Path) -> str` - Return ChemDraw's own SMILES for every structure in ``source``.
+- **method**, line 837: `MacChemDrawSession.start() -> None` - No public docstring in the audited version.
+- **method**, line 1013: `MacChemDrawSession.structure_names(source: str | Path) -> list[str]` - Names from ChemDraw Structure > Convert Structure to Name, in document order.
+- **function**, line 1110: `new_captions(source: str | Path, named: str | Path) -> list[str]` - Captions present in ``named`` but not in ``source`` (the names ChemDraw added).
+- **function**, line 613: `protect_captions(path: str | Path) -> list[str]` - Mark free captions in a CDXML file as plain text; return their ids.
+- **function**, line 312: `query_number(text: str) -> Optional[float]` - A weight or mass from the ``query`` step (AppleScript writes the locale's decimal comma).
+- **function**, line 791: `reap_orphans() -> list[int]` - Stop applications the toolkit launched for a process that no longer exists.
+- **function**, line 740: `register_launch(pid: int, bundle_id: str, *, owner_pid: Optional[int] = None) -> None` - No public docstring in the audited version.
+- **function**, line 640: `release_captions(path: str | Path, ids: Iterable[str]) -> None` - Remove the marks ``protect_captions`` added from a saved CDXML file.
+- **function**, line 659: `run_applescript(script: str, args: Iterable[str] = (), *, timeout_seconds: float = 60) -> str` - Run an AppleScript through ``osascript`` and return its stdout.
+- **function**, line 808: `save_type_for(path: Path) -> str` - No public docstring in the audited version.
+- **function**, line 464: `substitute_missing_fonts(path: str | Path, available: Optional[frozenset] = None) -> dict` - Rename fonts in a CDXML font table that are not installed on this Mac.
+- **function**, line 701: `terminate_process(pid: Optional[int], grace_seconds: float = 5) -> None` - SIGTERM ``pid``, then SIGKILL it if it is still alive after the grace period.
+- **function**, line 749: `unregister_launch(pid: Optional[int]) -> None` - No public docstring in the audited version.
 
 ## `chemdraw.progid`
 

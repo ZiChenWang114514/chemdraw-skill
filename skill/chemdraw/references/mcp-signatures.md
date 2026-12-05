@@ -319,7 +319,8 @@ source is a path to a CDXML, MOL, SDF (.sdf/.sd) or SMILES (.smi/.smiles) file, 
 in document order with its CDXML fragment id; SDF titles and SMILES-file names become
 labels. Binary CDX needs convert_cdx_cdxml first, and Office files need
 extract_cdxml_from_office. Structures with generic atoms (R groups) are listed with their
-SMILES but without InChI, and the result says so. option include_molblock adds a MOL block per
+query SMILES; their exact mass, formula and InChI are omitted. Enhanced AND/OR stereo
+is exported in CXSMILES and V3000 SDF, with standard InChI and InChIKey omitted. option include_molblock adds a MOL block per
 structure. Output formats are .csv, .json, .smi, .sdf/.sd and .md. SDF output preserves public
 SD properties and explicit H coordinates. Existing source properties take precedence.
 At most 2000 structures. Identity comes from the structure as stored; nothing is recognised or edited.
