@@ -85,12 +85,12 @@
 
 ## `characterization`
 
-- **function**, line 124: `atoms_mass(mol) -> float` - Sum of the monoisotopic (or labelled-isotope) atom masses, without any electron correction.
-- **function**, line 137: `default_adduct(mol, mode: str = 'positive', ionization: str = 'ESI') -> str` - No public docstring in the audited version.
-- **function**, line 151: `hrms_entry(mol, adduct: str | None = None, *, ionization: str = 'ESI', decimals: int = 4, found: float | None = None, electron_mass: bool = True) -> dict` - {adduct, ion_formula, charge, calcd_mz, found_mz, error_ppm, line} for one ion of ``mol``.
-- **function**, line 146: `intact_adduct(charge: int) -> str` - No public docstring in the audited version.
-- **function**, line 94: `ion_component(mol, *, require_unique = False)` - (component, kept_charge) of a multi-component record: the organic ion of a salt.
-- **function**, line 85: `organic_component(mol)` - The fragment with most carbons (then most heavy atoms); the molecule itself if it has one.
+- **function**, line 126: `atoms_mass(mol) -> float` - Sum of the monoisotopic (or labelled-isotope) atom masses, without any electron correction.
+- **function**, line 139: `default_adduct(mol, mode: str = 'positive', ionization: str = 'ESI') -> str` - No public docstring in the audited version.
+- **function**, line 153: `hrms_entry(mol, adduct: str | None = None, *, ionization: str = 'ESI', decimals: int = 4, found: float | None = None, electron_mass: bool = True) -> dict` - {adduct, ion_formula, charge, calcd_mz, found_mz, error_ppm, line} for one ion of ``mol``.
+- **function**, line 148: `intact_adduct(charge: int) -> str` - No public docstring in the audited version.
+- **function**, line 96: `ion_component(mol, *, require_unique = False)` - (component, kept_charge) of a multi-component record: the organic ion of a salt.
+- **function**, line 87: `organic_component(mol)` - The fragment with most carbons (then most heavy atoms); the molecule itself if it has one.
 
 ## `chemistry_diff`
 
