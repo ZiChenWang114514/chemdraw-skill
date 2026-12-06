@@ -49,7 +49,7 @@ def build(out: Path) -> Path:
         "description": skill_description(),
         "homepage": repository,
         "repository": repository,
-        "license": "LicenseRef-PolyForm-Strict-1.0.0 AND CC-BY-NC-ND-4.0",
+        "license": "AGPL-3.0-only AND CC-BY-SA-4.0",
     }, indent=2) + "\n", encoding="utf-8", newline="\n")
     files = {
         path.relative_to(out).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()

@@ -23,14 +23,19 @@ def file_digest(path):
     return hashlib.sha256(data).hexdigest()
 
 
-def file_hashes(root):
+def file_hashes(root, skip=None):
+    """SHA-256 of each file under `root`, keyed by relative path. `skip(rel)` leaves a file unread."""
     root = Path(root)
     if not root.is_dir():
         raise FileNotFoundError(root)
-    return {p.relative_to(root).as_posix(): file_digest(p)
-            for p in root.rglob('*') if p.is_file()
-            and not CACHES.intersection(p.relative_to(root).parts)
-            and p.suffix not in {'.pyc', '.pyo'} and p.relative_to(root).as_posix() != MANIFEST}
+    hashes = {}
+    for p in root.rglob('*'):
+        rel = p.relative_to(root)
+        key = rel.as_posix()
+        if (p.is_file() and not CACHES.intersection(rel.parts) and p.suffix not in {'.pyc', '.pyo'}
+                and key != MANIFEST and not (skip and skip(key))):
+            hashes[key] = file_digest(p)
+    return hashes
 
 
 def toolkit_fingerprint(package_dir):

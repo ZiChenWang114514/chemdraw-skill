@@ -12,7 +12,7 @@
   <a href="https://zichenwang114514.github.io/chemdraw-skill/"><img src="https://img.shields.io/badge/website-Showcase%20%26%20Molecule%20Lab-007c83?style=flat" height="20" alt="官网与分子实验室"></a>
   <img src="https://img.shields.io/badge/python-3.10--3.13-3776AB?style=flat&amp;logo=python&amp;logoColor=white" height="20" alt="Python 3.10 至 3.13">
   <img src="https://img.shields.io/badge/runtime-Windows%20%7C%20macOS%20%7C%20Linux-007c83?style=flat" height="20" alt="可移植运行时支持 Windows、macOS 与 Linux">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Noncommercial%20(PolyForm%20Strict%20%2B%20CC%20BY--NC--ND%204.0)-C83E37?style=flat" height="20" alt="非商业许可：PolyForm Strict 1.0.0 + CC BY-NC-ND 4.0"></a>
+  <a href="LICENSING"><img src="https://img.shields.io/badge/license-AGPL--3.0%20%2B%20CC%20BY--SA%204.0-C83E37?style=flat" height="20" alt="许可：AGPL-3.0-only + CC BY-SA 4.0"></a>
 </p>
 
 <p align="center">
@@ -176,7 +176,7 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>C
 
 ## 许可证
 
-本仓库中由 ZiChenWang114514 编写的代码和脚本以 **PolyForm Strict License 1.0.0** 授权，仅限非商业使用；提示词、画法风格卡片、文档和网站内容以 **CC BY-NC-ND 4.0** 授权；完整条款和商业咨询见 [LICENSE](LICENSE)。[`toolkit/`](toolkit) 中 Hiu Fung Kevin Lee 编写的上游 `cdxml-toolkit` 原始代码保留其 [MIT 许可](toolkit/LICENSE)，社区新增部分采用 [PolyForm Strict 1.0.0](toolkit/LICENSE-POLYFORM-STRICT.txt)，另见[第三方声明](toolkit/NOTICE.md)。ChemDraw、Microsoft Office、各 Agent 客户端、MCP Python SDK、RDKit、DECIMER 及其依赖各自保留原有的许可和使用条款。
+本仓库中由 ZiChenWang114514 编写的代码和脚本以 **GNU AGPL-3.0-only** 开源（[LICENSE](LICENSE)），提示词、画法风格卡片、文档和网站内容以 **CC BY-SA 4.0** 授权（[LICENSE-CC-BY-SA-4.0.txt](LICENSE-CC-BY-SA-4.0.txt)）；各文件适用哪种许可见 [LICENSING](LICENSING)。两者都是著佐权许可：修改后的版本，包括以网络服务形式提供的版本，必须以相同条款公开。[`toolkit/`](toolkit) 中 Hiu Fung Kevin Lee 编写的上游 `cdxml-toolkit` 原始代码保留其 [MIT 许可](toolkit/LICENSE)，社区新增部分采用 [AGPL-3.0-only](toolkit/LICENSE-AGPL-3.0.txt)，另见[第三方声明](toolkit/NOTICE.md)。ChemDraw、Microsoft Office、各 Agent 客户端、MCP Python SDK、RDKit、DECIMER 及其依赖各自保留原有的许可和使用条款。
 
 这是一个独立的社区项目，与 Revvity、Anthropic、OpenAI、Google、GitHub、Microsoft、Anysphere、OpenCode 维护者，以及上游 `cdxml-toolkit`、MCP Python SDK、RDKit 和 DECIMER 的维护者均无隶属或背书关系。
 

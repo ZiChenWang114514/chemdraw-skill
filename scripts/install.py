@@ -155,9 +155,13 @@ def log(message):
     print(message, file=sys.stderr, flush=True)
 
 
+def _not_fingerprinted(rel):
+    return rel == 'runtime.local.json' or rel.startswith('tests/')
+
+
 def fingerprint(root):
-    hashes = {k: v for k, v in check_installation.file_hashes(root).items()
-              if k != 'runtime.local.json' and not k.startswith('tests/')}
+    # Excluded files are never read: on Windows each open is scanned, and tests/ is half the Skill.
+    hashes = check_installation.file_hashes(root, skip=_not_fingerprinted)
     return hashlib.sha256(json.dumps(hashes, sort_keys=True).encode('utf-8')).hexdigest()
 
 
@@ -1038,18 +1042,14 @@ def main(argv=None):
         print(json.dumps(record, indent=2))
         return 0
 
+    # install_one raises unless the swapped-in copy matches, so its print is the source's.
     for item, target in zip(record['installations'], targets):
-        if _is_link_to_source(target, source_resolved):
-            item.update(backup=None, installed_fingerprint=source_print)
-        else:
-            backup = install_one(target, source_print, backups)
-            item.update(backup=str(backup) if backup else None, installed_fingerprint=fingerprint(target))
+        backup = None if _is_link_to_source(target, source_resolved) else install_one(target, source_print, backups)
+        item.update(backup=str(backup) if backup else None, installed_fingerprint=source_print)
     for item, (source, target) in zip(record['companion_installations'], companions):
-        if _is_link_to_source(target, source=source):
-            item.update(backup=None, installed_fingerprint=companion_prints[source])
-        else:
-            backup = install_one(target, companion_prints[source], backups, source)
-            item.update(backup=str(backup) if backup else None, installed_fingerprint=fingerprint(target))
+        backup = (None if _is_link_to_source(target, source=source)
+                  else install_one(target, companion_prints[source], backups, source))
+        item.update(backup=str(backup) if backup else None, installed_fingerprint=companion_prints[source])
     record['status'] = 'installed'
 
     # A failed runtime install leaves usable Skill copies (docs, diagnostics) and is reported.

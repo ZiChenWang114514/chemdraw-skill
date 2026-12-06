@@ -1,0 +1,80 @@
+ChemDraw Skill - Licensing
+Copyright (c) 2026 ZiChenWang114514
+
+ChemDraw Skill is open-source software. Code is licensed under the GNU Affero
+General Public License, version 3 only (AGPL-3.0-only); prompts, style cards,
+documentation and website content are licensed under Creative Commons
+Attribution-ShareAlike 4.0 International (CC BY-SA 4.0). Both are copyleft:
+modified versions must be released under the same license, and anyone who runs
+a modified version as a network service must offer its source to the users of
+that service.
+
+===============================================================================
+Part I - Original Code and Scripts (AGPL-3.0-only)
+===============================================================================
+
+Applies to:
+  - skill/chemdraw/scripts/
+  - skill/chemdraw/tests/
+  - scripts/
+  - evals/
+  - site/*.js
+  - tests/
+  - vscode/ (extension source, build scripts and tests)
+  - Replay scripts (replay.py) under showcase/
+  - Community-authored additions and modifications in toolkit/ (see also
+    toolkit/LICENSE-AGPL-3.0.txt)
+
+Copyright (c) 2026 ZiChenWang114514
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, version 3 of the License only.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
+
+The full license text is in LICENSE.
+
+===============================================================================
+Part II - Prompts, Style Cards, Documentation, and Website Content
+          (CC BY-SA 4.0)
+===============================================================================
+
+Applies to:
+  - skill/chemdraw/SKILL.md
+  - skill/chemdraw/references/
+  - skill/chemdraw/assets/ (templates, example drawings and their notes)
+  - showcase/ (style gallery, style documentation, replica case notes and the
+    drawings rendered for them; literature excerpts kept there as evidence
+    are third-party material under Part III)
+  - assets/ (README figures and their sources; third-party excerpts as
+    recorded in the provenance files are under Part III)
+  - docs/
+  - README.md and README.zh-cn.md
+  - site/*.html and site/*.css
+
+Copyright (c) 2026 ZiChenWang114514
+
+Licensed under the Creative Commons Attribution-ShareAlike 4.0 International
+License (CC BY-SA 4.0). The full legal code is in LICENSE-CC-BY-SA-4.0.txt.
+
+===============================================================================
+Part III - Upstream and Third-Party Material
+===============================================================================
+
+- Upstream cdxml-toolkit code in toolkit/ by Hiu Fung Kevin Lee retains its
+  original MIT License in toolkit/LICENSE.
+- Third-party data sources, chemical lookup services, and optional external
+  prediction/recognition engines retain their own licenses as documented in
+  toolkit/NOTICE.md.
+- Published paper figure excerpts and reconstructed scientific artwork linked
+  from README/docs/assets remain subject to their original publishers' or
+  rightsholders' terms (such as CC BY 4.0 where explicitly attributed, or
+  excluded third-party material as noted in provenance files).
+- Web font subsets in site/fonts/ are licensed under the SIL Open Font License
+  1.1 (see site/fonts/OFL-source-serif-4.txt and
+  site/fonts/OFL-noto-serif-sc.txt).
+- ChemDraw, Microsoft Office, MCP Python SDK, RDKit, and other external
+  software remain governed by their own licenses and terms of use.

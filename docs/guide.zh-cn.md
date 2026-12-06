@@ -93,7 +93,7 @@ python scripts/ci_local.py                      # PR 会跑的全部检查（por
 python scripts/ci_local.py skill                # 只跑一个阶段
 ```
 
-请把最终结构回读与视觉比对分开验证。只阅读相关的[工作流](../skill/chemdraw/SKILL.md)；精确接口以[生成的签名](../skill/chemdraw/references/mcp-signatures.md)为准。不要把化学数据、源文件和凭据写进日志或公开仓库。仓库内容采用非商业许可（[PolyForm Strict 1.0.0 与 CC BY-NC-ND 4.0](../LICENSE)，上游工具包代码保留 [MIT](../toolkit/LICENSE)）；依赖与桌面软件保留各自的条款。
+请把最终结构回读与视觉比对分开验证。只阅读相关的[工作流](../skill/chemdraw/SKILL.md)；精确接口以[生成的签名](../skill/chemdraw/references/mcp-signatures.md)为准。不要把化学数据、源文件和凭据写进日志或公开仓库。仓库内容开源（[AGPL-3.0-only 与 CC BY-SA 4.0](../LICENSING)，上游工具包代码保留 [MIT](../toolkit/LICENSE)）；依赖与桌面软件保留各自的条款。
 
 ## `cdx.py` 命令速查
 

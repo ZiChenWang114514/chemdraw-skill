@@ -93,7 +93,7 @@ python scripts/ci_local.py                      # every check a pull request run
 python scripts/ci_local.py skill                # one stage only
 ```
 
-Validate final structure readback separately from visual comparison. Read only the relevant [workflow](../skill/chemdraw/SKILL.md); exact interfaces live in the [generated signatures](../skill/chemdraw/references/mcp-signatures.md). Keep chemistry, source files and credentials out of logs and public repositories. Repository content is licensed for noncommercial use under [PolyForm Strict 1.0.0 and CC BY-NC-ND 4.0](../LICENSE) (upstream toolkit code retains [MIT](../toolkit/LICENSE)); dependencies and desktop software retain their own terms.
+Validate final structure readback separately from visual comparison. Read only the relevant [workflow](../skill/chemdraw/SKILL.md); exact interfaces live in the [generated signatures](../skill/chemdraw/references/mcp-signatures.md). Keep chemistry, source files and credentials out of logs and public repositories. Repository content is open source under [AGPL-3.0-only and CC BY-SA 4.0](../LICENSING) (upstream toolkit code retains [MIT](../toolkit/LICENSE)); dependencies and desktop software retain their own terms.
 
 ## `cdx.py` command cheat sheet
 
