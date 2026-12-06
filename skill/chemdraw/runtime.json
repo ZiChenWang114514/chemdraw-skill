@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/ZiChenWang114514/chemdraw-skill.git",
   "subdirectory": "toolkit",
-  "commit": "0c2d0274cc74641c227ecb1d9147d284bd8fc7aa",
+  "commit": "a9e7dcde273e11aa10fd55c29a1a1cd3d905c7f7",
   "toolkit_version": "0.8.0",
-  "toolkit_fingerprint": "463fcbf06ee446d930eebf71d015c43d79bd2caef0a6628eebd3fd8466a4bc4d"
+  "toolkit_fingerprint": "cc1f69f03f073b66133aece19ce88406e0c243164d923df8411049d1308d71cc"
 }

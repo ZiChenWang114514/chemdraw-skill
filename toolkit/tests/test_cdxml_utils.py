@@ -245,3 +245,17 @@ class TestFragmentBboxWithLabelExtension:
         frag = _make_three_atom_fragment()
         bbox = fragment_bbox_with_label_extension(frag)
         assert bbox == fragment_bbox(frag)
+
+
+@pytest.mark.parametrize("bonds, side", [
+    ([], "right"),                          # a lone OH reads rightwards
+    ([(14.4, 0)], "left"),                  # HO- before a bond to the right
+    ([(-14.4, 0)], "right"),                # -OH after a bond to the left
+    ([(-12.5, 7.2), (-12.5, -7.2)], "right"),
+    ([(12.5, 7.2), (-12.5, 7.2)], "above"),  # NH between two bonds pointing down
+    ([(12.5, -7.2), (-12.5, -7.2)], "below"),
+])
+def test_hydrogen_side(bonds, side):
+    from cdxml_toolkit.cdxml_utils import hydrogen_side
+
+    assert hydrogen_side("O" if len(bonds) < 2 else "N", 1, bonds) == side

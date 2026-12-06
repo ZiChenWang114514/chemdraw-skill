@@ -71,7 +71,9 @@ def _run_file_tool(destination: Path, call, *, validator=_validate_generated) ->
         )
 
 
-def draw_molecule(mol_json: dict, output_path: Optional[str] = None) -> dict:
+def draw_molecule(mol_json: dict, output_path: Optional[str] = None,
+                  layout_from: Optional[str] = None,
+                  layout_atom_map: Optional[list] = None) -> dict:
     """Draw a molecule through a validated no-overwrite staging file."""
     from cdxml_toolkit.mcp_server.server import draw_molecule as upstream
 
@@ -87,9 +89,10 @@ def draw_molecule(mol_json: dict, output_path: Optional[str] = None) -> dict:
     if not mol_json or not smiles:
         return upstream(mol_json, output_path=output_path)
     destination = _destination(None, output_path, tag="molecule", suffix=".cdxml")
+    layout = {"layout_from": layout_from, "layout_atom_map": layout_atom_map} if layout_from else {}
 
     def draw_and_validate(staged: Path):
-        result = upstream(mol_json, output_path=str(staged))
+        result = upstream(mol_json, output_path=str(staged), **layout)
         if isinstance(result, dict) and result.get("ok"):
             from .structure_fidelity import repair_and_validate_drawn_cdxml
 

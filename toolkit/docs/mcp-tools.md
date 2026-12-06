@@ -747,7 +747,7 @@ Returns:
 
 Safety override: Convert CDX/CDXML through a validated no-overwrite staging file.
 
-### `draw_molecule(mol_json: dict, output_path: Optional[str] = None) -> dict`
+### `draw_molecule(mol_json: dict, output_path: Optional[str] = None, layout_from: Optional[str] = None, layout_atom_map: Optional[list] = None) -> dict`
 
 Render a single molecule to a standalone CDXML document.
 
@@ -767,6 +767,14 @@ Args:
               fields: "label" (used verbatim), "name", "iupac_name".
               Should come from another tool's output, not hand-constructed.
     output_path: If given, also write CDXML to this file path.
+    layout_from: A .cdxml file holding one earlier drawing of a related
+              structure (for example the input of modify_molecule). The
+              atoms the two share keep their places and orientation, and
+              only the changed part is laid out anew; the file is only read.
+              Without it the structure is laid out afresh and turned,
+              flipped or redrawn until no atom labels run into each other.
+    layout_atom_map: With layout_from, when the shared core maps more than
+              one way: [[old_atom, new_atom], ...] zero-based pairs.
 
 Returns:
     Dict with keys: ok, cdxml (CDXML document string), and output_path if

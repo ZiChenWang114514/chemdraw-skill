@@ -95,6 +95,7 @@
 ## `chemistry_diff`
 
 - **function**, line 12: `core_mappings(a, b, query, limit: int = MAX_CORE_MAPPINGS)` - Every mapping of *query* matches in *a* onto those in *b*, or None past *limit*.
+- **function**, line 142: `matched_depiction(old_fragment, new_smiles, atom_map = None)` - Lay ``new_smiles`` out so the core it shares with a drawn ``<fragment>`` keeps its place.
 - **function**, line 93: `structural_diff(before: str, after: str, timeout: int = 5) -> dict` - No public docstring in the audited version.
 
 ## `chemistry_semantics`
@@ -395,7 +396,7 @@
 
 ## `mcp_runtime.figure_lint`
 
-- **function**, line 363: `lint_cdxml(cdxml_text: str, max_width: Optional[float] = None) -> List[Dict[str, Any]]` - Return a list of issues; an empty list means the geometry checks passed.
+- **function**, line 338: `lint_cdxml(cdxml_text: str, max_width: Optional[float] = None) -> List[Dict[str, Any]]` - Return a list of issues; an empty list means the geometry checks passed.
 
 ## `mcp_runtime.figure_mechanism`
 
@@ -491,16 +492,16 @@
 
 ## `mcp_runtime.official_overrides`
 
-- **function**, line 234: `convert_cdx_cdxml(input_path: str, output_path: Optional[str] = None) -> dict` - Convert CDX/CDXML through a validated no-overwrite staging file.
-- **function**, line 74: `draw_molecule(mol_json: dict, output_path: Optional[str] = None) -> dict` - Draw a molecule through a validated no-overwrite staging file.
-- **function**, line 408: `embed_cdxml_in_office(cdxml_path: str, office_path: str, output_path: str | None = None) -> dict` - Create a new validated PPTX or DOCX and reject all existing targets.
-- **function**, line 299: `extract_cdxml_from_office(file_path: str, output_dir: Optional[str] = None) -> dict` - Extract every object transactionally; publish nothing on partial failure.
-- **function**, line 281: `format_lab_entry(entries_json: Union[list[dict], dict, str], output_path: Optional[str] = None) -> dict` - Format a lab entry and atomically publish verified text.
-- **function**, line 263: `parse_analysis_file(pdf_path: str, output_path: Optional[str] = None) -> dict` - Parse an analysis file and atomically publish verified JSON.
-- **function**, line 142: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, output_path: Optional[str] = None) -> dict` - Parse a reaction and atomically publish its JSON descriptor.
-- **function**, line 219: `parse_scheme(cdxml_path: str, output_path: Optional[str] = None) -> dict` - Parse a scheme and atomically publish its JSON descriptor.
-- **function**, line 108: `render_scheme(yaml_text: Optional[str] = None, compact_text: Optional[str] = None, json_path: Optional[str] = None, layout: str = 'auto', output_path: Optional[str] = None) -> str` - Render a scheme (yaml_text, compact_text with @layout/-->/..>/X>/run[1], or json_path) through a validated no-overwrite staging file.
-- **function**, line 453: `render_to_png(cdxml_path: str, output_path: Optional[str] = None) -> dict` - Render CDXML to a validated PNG through a staging file.
+- **function**, line 237: `convert_cdx_cdxml(input_path: str, output_path: Optional[str] = None) -> dict` - Convert CDX/CDXML through a validated no-overwrite staging file.
+- **function**, line 74: `draw_molecule(mol_json: dict, output_path: Optional[str] = None, layout_from: Optional[str] = None, layout_atom_map: Optional[list] = None) -> dict` - Draw a molecule through a validated no-overwrite staging file.
+- **function**, line 411: `embed_cdxml_in_office(cdxml_path: str, office_path: str, output_path: str | None = None) -> dict` - Create a new validated PPTX or DOCX and reject all existing targets.
+- **function**, line 302: `extract_cdxml_from_office(file_path: str, output_dir: Optional[str] = None) -> dict` - Extract every object transactionally; publish nothing on partial failure.
+- **function**, line 284: `format_lab_entry(entries_json: Union[list[dict], dict, str], output_path: Optional[str] = None) -> dict` - Format a lab entry and atomically publish verified text.
+- **function**, line 266: `parse_analysis_file(pdf_path: str, output_path: Optional[str] = None) -> dict` - Parse an analysis file and atomically publish verified JSON.
+- **function**, line 145: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, output_path: Optional[str] = None) -> dict` - Parse a reaction and atomically publish its JSON descriptor.
+- **function**, line 222: `parse_scheme(cdxml_path: str, output_path: Optional[str] = None) -> dict` - Parse a scheme and atomically publish its JSON descriptor.
+- **function**, line 111: `render_scheme(yaml_text: Optional[str] = None, compact_text: Optional[str] = None, json_path: Optional[str] = None, layout: str = 'auto', output_path: Optional[str] = None) -> str` - Render a scheme (yaml_text, compact_text with @layout/-->/..>/X>/run[1], or json_path) through a validated no-overwrite staging file.
+- **function**, line 456: `render_to_png(cdxml_path: str, output_path: Optional[str] = None) -> dict` - Render CDXML to a validated PNG through a staging file.
 
 ## `mcp_runtime.process_control`
 
@@ -681,11 +682,11 @@
 
 ## `publication.update`
 
-- **function**, line 38: `match_objects(group, record)` - No public docstring in the audited version.
-- **function**, line 17: `matching_group(root, record)` - No public docstring in the audited version.
-- **function**, line 57: `replace_text(node, old, new)` - Preserve unchanged rich runs; single-run labels retain all their style.
-- **function**, line 87: `replacement_fragment(old_fragment, new_smiles, atom_map, stage, root, cid)` - No public docstring in the audited version.
-- **function**, line 152: `update_pages(base_project, base_dir, records, spec, spec_dir, stage)` - No public docstring in the audited version.
+- **function**, line 34: `match_objects(group, record)` - No public docstring in the audited version.
+- **function**, line 13: `matching_group(root, record)` - No public docstring in the audited version.
+- **function**, line 53: `replace_text(node, old, new)` - Preserve unchanged rich runs; single-run labels retain all their style.
+- **function**, line 83: `replacement_fragment(old_fragment, new_smiles, atom_map, stage, root, cid)` - No public docstring in the audited version.
+- **function**, line 108: `update_pages(base_project, base_dir, records, spec, spec_dir, stage)` - No public docstring in the audited version.
 
 ## `reaction_calculator.annotate`
 

@@ -1,13 +1,9 @@
 """Three-way updates preserving native objects; ambiguous edits become conflicts."""
 from copy import deepcopy
 from pathlib import Path
-import math
-import statistics
 import tempfile
 from xml.etree import ElementTree as ET
-from rdkit import Chem
-from rdkit.Chem import rdDepictor, rdFMCS
-from ..chemistry_diff import core_mappings
+from ..chemistry_diff import matched_depiction
 from ..chemistry_semantics import semantic_key
 from ..mcp_runtime.figure_tools import compose_chemical_figure
 from .data import field_text, local_path, write_json
@@ -85,47 +81,7 @@ def replace_text(node, old, new):
 
 
 def replacement_fragment(old_fragment,new_smiles,atom_map,stage,root,cid):
-    old=fragment_mol(old_fragment);new=Chem.MolFromSmiles(new_smiles)
-    mcs=rdFMCS.FindMCS([old,new],timeout=5,ringMatchesRingOnly=True,completeRingsOnly=True)
-    if mcs.canceled or mcs.numAtoms<3: raise ValueError('No usable core; supply a new layout explicitly')
-    query=Chem.MolFromSmarts(mcs.smartsString)
-    if atom_map is None:
-        # Mappings that send each old atom to the same symmetry class of the
-        # new structure draw the same picture; only distinct ones are a choice.
-        mappings=core_mappings(old,new,query)
-        if not mappings or len(mappings)!=1:
-            raise ValueError('Symmetric core mapping; supply atom_maps[compound_id] as old/new zero-based pairs')
-        pairs=list(mappings[0].items())
-    else:
-        pairs=[tuple(map(int,p)) for p in atom_map]
-        if len(pairs)<3 or len({a for a,b in pairs})!=len(pairs) or len({b for a,b in pairs})!=len(pairs):
-            raise ValueError('atom_map must contain at least three unique pairs')
-        for a,b in pairs:
-            if a<0 or a>=old.GetNumAtoms() or b<0 or b>=new.GetNumAtoms() or old.GetAtomWithIdx(a).GetAtomicNum()!=new.GetAtomWithIdx(b).GetAtomicNum():
-                raise ValueError('atom_map has invalid indices or element mismatch')
-        for a,b in pairs:
-            for c,d in pairs:
-                left,right=old.GetBondBetweenAtoms(a,c),new.GetBondBetweenAtoms(b,d)
-                if (left is None)!=(right is None) or (left and left.GetBondType()!=right.GetBondType()):
-                    raise ValueError('atom_map does not preserve core bonds')
-    # RDKit's CDXML reader can expose fixed-point rather than point units.
-    # Recover a uniform transform and validate EVERY coordinate against the file.
-    native=[list(map(float,n.get('p').split()))[:2] for n in old_fragment.iter('n') if n.get('p')]
-    conf=old.GetConformer()
-    parsed=[(conf.GetAtomPosition(i).x,-conf.GetAtomPosition(i).y) for i in range(old.GetNumAtoms())]
-    spans=[max(p[i] for p in parsed)-min(p[i] for p in parsed) for i in (0,1)]
-    axis=spans.index(max(spans))
-    if spans[axis]<1e-8:raise ValueError('Degenerate core coordinates')
-    scale=(max(p[axis] for p in native)-min(p[axis] for p in native))/spans[axis]
-    offset=[min(p[i] for p in native)-scale*min(p[i] for p in parsed) for i in (0,1)]
-    points=[[scale*p[i]+offset[i] for i in (0,1)] for p in parsed]
-    if any(not any(math.dist(p,n)<.03 for n in native) for p in points):
-        raise ValueError('Cannot verify CDXML coordinate transform for this structure')
-    lengths=[math.dist(points[b.GetBeginAtomIdx()],points[b.GetEndAtomIdx()]) for b in old.GetBonds()]
-    bond_scale=statistics.median(lengths)/1.5
-    if bond_scale<1e-6:raise ValueError('Degenerate bond lengths')
-    for i,(x,y) in enumerate(points):conf.SetAtomPosition(i,(x/bond_scale,-y/bond_scale,0))
-    rdDepictor.GenerateDepictionMatching2DStructure(new,old,atomMap=pairs)
+    old,new,pairs,bond_scale=matched_depiction(old_fragment,new_smiles,atom_map)
     conf=new.GetConformer()
     coords=[[conf.GetAtomPosition(i).x*bond_scale,-conf.GetAtomPosition(i).y*bond_scale] for i in range(new.GetNumAtoms())]
     manifest=Path(stage)/'replacement.json'; target=Path(stage)/'replacement.cdxml'

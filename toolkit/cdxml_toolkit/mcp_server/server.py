@@ -384,8 +384,23 @@ def modify_molecule(
 # Tool 3: draw_molecule
 # ---------------------------------------------------------------------------
 
+def _layout_following(path: str, smiles: str, atom_map: Optional[list]):
+    """``smiles`` laid out to follow the one structure drawn in the CDXML file at ``path``."""
+    import xml.etree.ElementTree as ET
+
+    from cdxml_toolkit.chemistry_diff import matched_depiction
+
+    root = ET.parse(path).getroot()
+    fragments = [f for page in root.iter("page") for f in page.findall("fragment") if f.find("n") is not None]
+    if len(fragments) != 1:
+        raise ValueError(f"expected one drawn structure, found {len(fragments)}")
+    return matched_depiction(fragments[0], smiles, atom_map)[1]
+
+
 @mcp.tool()
-def draw_molecule(mol_json: dict, output_path: Optional[str] = None) -> dict:
+def draw_molecule(mol_json: dict, output_path: Optional[str] = None,
+                  layout_from: Optional[str] = None,
+                  layout_atom_map: Optional[list] = None) -> dict:
     """Render a single molecule to a standalone CDXML document.
 
     Takes a molecule dict (at minimum {"smiles": "..."}) and generates a
@@ -404,6 +419,14 @@ def draw_molecule(mol_json: dict, output_path: Optional[str] = None) -> dict:
                   fields: "label" (used verbatim), "name", "iupac_name".
                   Should come from another tool's output, not hand-constructed.
         output_path: If given, also write CDXML to this file path.
+        layout_from: A .cdxml file holding one earlier drawing of a related
+                  structure (for example the input of modify_molecule). The
+                  atoms the two share keep their places and orientation, and
+                  only the changed part is laid out anew; the file is only read.
+                  Without it the structure is laid out afresh and turned,
+                  flipped or redrawn until no atom labels run into each other.
+        layout_atom_map: With layout_from, when the shared core maps more than
+                  one way: [[old_atom, new_atom], ...] zero-based pairs.
 
     Returns:
         Dict with keys: ok, cdxml (CDXML document string), and output_path if
@@ -424,7 +447,15 @@ def draw_molecule(mol_json: dict, output_path: Optional[str] = None) -> dict:
 
     from cdxml_toolkit.naming.mol_builder import draw_molecule as _draw
 
-    result = _draw(mol_json)  # the file is written once, below, without replacing an existing one
+    layout_mol = None
+    if layout_from:
+        from xml.etree.ElementTree import ParseError
+        try:
+            layout_mol = _layout_following(layout_from, mol_json["smiles"], layout_atom_map)
+        except (OSError, ValueError, ParseError) as exc:
+            return {"ok": False, "error": f"layout_from: {exc}"}
+
+    result = _draw(mol_json, layout_mol=layout_mol)  # written once, below, never over an existing file
 
     # Always write to file — don't return large CDXML inline
     if isinstance(result, dict) and result.get("ok") and "cdxml" in result:
