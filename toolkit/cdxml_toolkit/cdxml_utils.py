@@ -16,6 +16,7 @@ Key design decisions (from docs/agent-reference.md / reaction_cleanup FINDINGS):
 from __future__ import annotations
 
 import math
+from itertools import combinations
 import xml.etree.ElementTree as ET
 from typing import Dict, Optional, Tuple
 from xml.sax.saxutils import escape
@@ -113,6 +114,9 @@ def fragment_bbox(
 LABEL_CHAR_WIDTH = 6.0
 LABEL_SCRIPT_WIDTH = 4.0  # a subscript count or superscript charge
 LABEL_H_WIDTH = 7.0  # H is wider than the average label letter
+# A 10 pt label letter reaches this far above and below its atom (baseline 3.52 below).
+LABEL_ASCENT = 4.0
+LABEL_DESCENT = 3.52
 
 # Width of other text per point of font size: rough Arial character widths.
 TEXT_CHAR_WIDTH = 0.55
@@ -151,6 +155,38 @@ def hydrogens_lead(symbol, hydrogens) -> bool:
     return least is not None and int(hydrogens or 0) >= least
 
 
+# A bond closer than this to the horizontal (degrees) takes that side from the
+# hydrogens of an atom with two or more bonds. Fitted to ChemDraw 23 on 50 labels:
+# 45 degrees still blocks a side, 55 degrees leaves it free.
+HYDROGEN_BLOCK_ANGLE = 50.0
+
+
+def hydrogen_side(symbol, hydrogens, bonds) -> str:
+    """Where ChemDraw draws an "Auto" label's hydrogens: right, left, above or below.
+
+    ``bonds`` are (dx, dy) vectors from the atom to its neighbours, y down.
+    A terminal atom writes its hydrogens away from its bond (HO-, -OH). With
+    two or more bonds they go right, else left, when no bond lies within
+    HYDROGEN_BLOCK_ANGLE of that horizontal; otherwise above or below the
+    symbol, away from the bonds (an NH between two ring bonds pointing up
+    gets its H underneath).
+    """
+    if not bonds:
+        return "left" if hydrogens_lead(symbol, hydrogens) else "right"
+    if len(bonds) == 1:
+        return "left" if bonds[0][0] > 0 else "right"
+    limit = math.cos(math.radians(HYDROGEN_BLOCK_ANGLE))
+
+    def free(sign: int) -> bool:
+        return all(sign * dx <= limit * math.hypot(dx, dy) for dx, dy in bonds)
+
+    if free(1):
+        return "right"
+    if free(-1):
+        return "left"
+    return "above" if sum(dy for _, dy in bonds) > 0 else "below"
+
+
 def _label_reach(t: ET.Element) -> float:
     """Width a label draws beyond its first letter."""
     runs = t.findall("s") or [t]
@@ -165,16 +201,22 @@ def _label_reach(t: ET.Element) -> float:
     return sum(widths[1:])
 
 
-def label_boxes(frag: ET.Element) -> list:
+def label_boxes(frag: ET.Element, glyph: bool = False) -> list:
     """``(atom, box)`` for every atom label of a <fragment>, as drawn.
 
-    A label box often covers only its first letter, and ChemDraw writes the rest
-    of a terminal group away from its bond. An isolated atom follows ChemDraw's
-    conventional hydrogen placement.
+    A label box often covers only its first letter. The rest goes where ChemDraw
+    puts it: an "Auto" label with hydrogens follows :func:`hydrogen_side`, which
+    can stack the H above or below the symbol; a box ChemDraw already saved that
+    way (taller than wide) is kept as it is.
+
+    With ``glyph`` the first letter is measured from its atom instead of the
+    saved box. The toolkit writes that box above the atom and ChemDraw pads
+    it, so only measured boxes compare alike across both kinds of file.
     """
     atoms = [n for n in frag.findall("n") if n.get("NodeType") != "ExternalConnectionPoint"]
-    x_by_id = {n.get("id"): float(n.get("p").split()[0]) for n in atoms
-               if len(n.get("p", "").split()) >= 2}
+    xy_by_id = {n.get("id"): tuple(float(v) for v in n.get("p").split()[:2]) for n in atoms
+                if len(n.get("p", "").split()) >= 2}
+    x_by_id = {key: xy[0] for key, xy in xy_by_id.items()}
     if not x_by_id:
         return []
     middle = (min(x_by_id.values()) + max(x_by_id.values())) / 2.0
@@ -190,6 +232,15 @@ def label_boxes(frag: ET.Element) -> list:
             if len(vals) < 4:
                 continue
             x1, y1, x2, y2 = (float(v) for v in vals[:4])
+            stacked = y2 - y1 > 1.5 * (x2 - x1)
+            if glyph and n.get("id") in xy_by_id:
+                ax, ay = xy_by_id[n.get("id")]
+                x1, x2 = ax - LABEL_CHAR_WIDTH / 2.0, ax + LABEL_CHAR_WIDTH / 2.0
+                y1, y2 = ay - LABEL_ASCENT, ay + LABEL_DESCENT
+                if stacked:  # the saved box shows which way ChemDraw stacked the H
+                    line = y2 - y1
+                    above = float(vals[1]) + float(vals[3]) < 2 * ay
+                    y1, y2 = (y1 - line, y2) if above else (y1, y2 + line)
             extra = _label_reach(t)
             text_width = LABEL_CHAR_WIDTH + extra
             node_id = n.get("id")
@@ -199,8 +250,27 @@ def label_boxes(frag: ET.Element) -> list:
             if display == "Center":
                 boxes.append((n, (x - text_width / 2, y1, x + text_width / 2, y2)))
                 continue
+            hydrogens = int(n.get("NumHydrogens") or 0)
+            symbol = "".join("".join(t.itertext()).split())
             if display in ("Left", "Right"):
                 rightwards = display == "Left"
+            elif not hydrogens and len(adjacent) >= 2 and len(symbol) >= 2 and symbol.isalpha():
+                # ChemDraw centres a bare element symbol such as Pd or Si between its bonds.
+                boxes.append((n, (x - text_width / 2, y1, x + text_width / 2, y2)))
+                continue
+            elif hydrogens and stacked:
+                boxes.append((n, (x1, y1, x2, y2)))  # saved with the H stacked on the symbol
+                continue
+            elif hydrogens and node_id in xy_by_id and all(m in xy_by_id for m in adjacent):
+                ax, ay = xy_by_id[node_id]
+                side = hydrogen_side(n.get("Element", "6"), hydrogens,
+                                     [(xy_by_id[m][0] - ax, xy_by_id[m][1] - ay) for m in adjacent])
+                if side in ("above", "below"):
+                    # One more line of the same height, on the symbol's column.
+                    line = y2 - y1
+                    boxes.append((n, (x1, y1 - line, x2, y2) if side == "above" else (x1, y1, x2, y2 + line)))
+                    continue
+                rightwards = side == "right"
             elif not adjacent:
                 rightwards = not hydrogens_lead(n.get("Element", "6"), n.get("NumHydrogens"))
             elif len(adjacent) == 1 and adjacent[0] in x_by_id:
@@ -221,6 +291,74 @@ def label_boxes(frag: ET.Element) -> list:
                 x1 = min(x1, x2 - LABEL_CHAR_WIDTH - extra)
             boxes.append((n, (x1, y1, x2, y2)))
     return boxes
+
+
+# Two atom labels of one structure clash when their boxes come closer than
+# this in both directions (pt): side by side, or corner to corner as an "HN"
+# drawn leftwards reaches into a carbonyl O below it. The boxes are measured
+# from the atoms (label_boxes with glyph=True) and hug the letters; labels in
+# a clean drawing stay about 6 pt apart, and under 2 pt they look jammed.
+LABEL_CLEARANCE = 2.0
+# A label clashes with a bond of its own structure (one not drawn to it) that
+# passes deeper than this inside its box (pt).
+LABEL_BOND_INSET = 1.0
+
+
+def pad_box(box, by: float):
+    return (box[0] - by, box[1] - by, box[2] + by, box[3] + by)
+
+
+def segment_hits_box(a, b, box) -> bool:
+    """Whether the segment a-b passes through ``box`` (Liang-Barsky clipping)."""
+    t0, t1 = 0.0, 1.0
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    for p, q in ((-dx, a[0] - box[0]), (dx, box[2] - a[0]), (-dy, a[1] - box[1]), (dy, box[3] - a[1])):
+        if p == 0:
+            if q < 0:
+                return False
+            continue
+        t = q / p
+        if p < 0:
+            t0 = max(t0, t)
+        else:
+            t1 = min(t1, t)
+        if t0 > t1:
+            return False
+    return True
+
+
+def label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list:
+    """Atom labels of one structure that run into each other or into its bonds."""
+    fragment_id = fragment_id if fragment_id is not None else fragment.get("id")
+    labelled = label_boxes(fragment, glyph=True)
+    issues: list = []
+    for (first, a), (second, b) in combinations(labelled, 2):
+        if (max(a[0], b[0]) - min(a[2], b[2]) < LABEL_CLEARANCE
+                and max(a[1], b[1]) - min(a[3], b[3]) < LABEL_CLEARANCE):
+            issues.append({
+                "kind": "label_clash",
+                "ids": [fragment_id],
+                "atoms": [first.get("id"), second.get("id")],
+                "message": f"Two atom labels of fragment {fragment_id} run into each other.",
+            })
+    points = {n.get("id"): (float(p[0]), float(p[1])) for n in fragment.findall("n")
+              if len(p := n.get("p", "").split()) >= 2}
+    bonds = [(b.get("id"), b.get("B"), b.get("E")) for b in fragment.findall("b")
+             if b.get("B") in points and b.get("E") in points]
+    for atom, box in labelled:
+        inner = pad_box(box, -LABEL_BOND_INSET)
+        if inner[0] >= inner[2] or inner[1] >= inner[3]:
+            continue
+        for bond_id, begin, end in bonds:
+            if atom.get("id") not in (begin, end) and segment_hits_box(points[begin], points[end], inner):
+                issues.append({
+                    "kind": "label_bond_clash",
+                    "ids": [fragment_id],
+                    "atoms": [atom.get("id")],
+                    "bond": bond_id,
+                    "message": f"An atom label of fragment {fragment_id} sits on one of its bonds.",
+                })
+    return issues
 
 
 def drawn_fragment_bbox(

@@ -294,3 +294,31 @@ def test_an_arrowhead_is_as_wide_as_the_arrow_says():
              'HeadSize="1000" ArrowheadWidth="250" LineWidth="0.6"/>')
 
     assert figure_lint.lint_cdxml(_page(arrow, _text("2", 102, 285, 160, 298, body="HC(OMe)3"))) == []
+
+
+def _labelled(atoms, bonds=(), pad=0.0):
+    """One fragment of (id, x, y, symbol) atoms, each label box as ChemDraw saves it, ``pad`` pt wider."""
+    nodes = "".join(
+        f'<n id="{i}" p="{x} {y}" Element="{ {"O": 8, "N": 7, "F": 9}.get(s, 6)}" NumHydrogens="0">'
+        f'<t id="{i}t" p="{x - 3} {y + 3.52}" BoundingBox="{x - 3 - pad} {y - 7.52 - pad} {x + 3 + pad} {y + pad}">'
+        f'<s size="10">{s}</s></t></n>' if s else f'<n id="{i}" p="{x} {y}"/>'
+        for i, x, y, s in atoms)
+    links = "".join(f'<b id="b{a}{b}" B="{a}" E="{b}"/>' for a, b in bonds)
+    return _page(f'<fragment id="1" BoundingBox="0 0 400 400">{nodes}{links}</fragment>')
+
+
+def test_labels_that_touch_diagonally_are_reported():
+    issues = figure_lint.lint_cdxml(_labelled([("2", 100, 100, "F"), ("3", 105, 106, "F")]))
+    assert _kinds(issues) == ["label_clash"]
+
+
+def test_a_label_sitting_on_another_bond_is_reported():
+    cdxml = _labelled([("2", 90, 100, ""), ("3", 110, 100, ""), ("4", 100, 101, "O"), ("5", 100, 120, "")],
+                      bonds=[("2", "3"), ("4", "5")])
+    assert _kinds(figure_lint.lint_cdxml(cdxml)) == ["label_bond_clash"]
+
+
+def test_the_padding_chemdraw_saves_around_a_label_is_not_a_clash():
+    # 9 pt apart the letters stand 3 pt clear; the saved boxes, 0.8 pt wider, would be 1.4 pt apart.
+    for pad in (0.0, 0.8):
+        assert figure_lint.lint_cdxml(_labelled([("2", 100, 100, "F"), ("3", 109, 100, "F")], pad=pad)) == []
