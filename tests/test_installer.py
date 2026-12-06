@@ -193,6 +193,23 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in skills.iterdir()), ["chemdraw", "chemdraw-figures"])
             self.assertFalse((skills / "chemdraw-figures" / "runtime.local.json").exists())
 
+    def test_the_fingerprint_never_reads_the_files_it_leaves_out(self) -> None:
+        install = self._module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests").mkdir()
+            (root / "SKILL.md").write_text("skill", encoding="ascii")
+            (root / "tests" / "test_a.py").write_text("x = 1", encoding="ascii")
+            (root / "runtime.local.json").write_text("{}", encoding="ascii")
+            before = install.fingerprint(root)
+            real = install.check_installation.file_digest
+            read = []
+            with mock.patch.object(install.check_installation, "file_digest",
+                                   side_effect=lambda p: read.append(Path(p).relative_to(root).as_posix()) or real(p)):
+                (root / "tests" / "test_a.py").write_text("x = 2", encoding="ascii")
+                self.assertEqual(install.fingerprint(root), before)
+            self.assertEqual(read, ["SKILL.md"])
+
     def test_reinstall_backs_up_an_old_companion_copy(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp).resolve()
