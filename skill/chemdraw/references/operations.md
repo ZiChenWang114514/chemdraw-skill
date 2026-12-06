@@ -2,7 +2,7 @@
 
 ## When To Load
 
-Load for installation, upgrade, worker timeout, ChemDraw COM, ChemDraw for macOS, ChemScript, DECIMER, or path problems. Agent setup and the command reference are in [agent integration](agent-integration.md).
+Load for installation, upgrade, a tool failure, choosing between two overlapping tools, worker timeout, ChemDraw COM, ChemDraw for macOS, ChemScript, DECIMER, or path problems. Agent setup and the command reference are in [agent integration](agent-integration.md).
 
 ## Health check
 
@@ -148,6 +148,17 @@ HTTP 502/503/504 from the remote API indicates a gateway or service failure, not
 - ChemScript failure: `cdx.py doctor --chemscript`; for one file `cdx.py chemscript-info FILE`. Do not call the private bridge server protocol.
 - macOS failures (`chemdraw_automation_not_authorized`, `chemdraw_in_use`, `office_not_ready`, ...): see [macOS](#macos).
 - Rendered PNG unchanged after an edit: an old PNG with the same name blocked the write. `cdx.py render` replaces a PNG only when it wrote that exact PNG before (it keeps a render log beside the shared runtime folder); any other existing PNG is refused with its path, and only an explicit `--replace` overrides that. Use `--out-dir NEW_DIR` to keep earlier images. Other routes must write a new name.
+
+- Other worker failures: `tool_cancelled` (the request was cancelled and its processes ended), `worker_output_limit` (output over `CHEMDRAW_MCP_WORKER_OUTPUT_BYTES`; read the log rather than raising the limit), `worker_out_of_memory` (retry once memory is free, same input), `worker_crashed` and `worker_protocol_error` (a runtime defect, not a chemistry result; run `cdx.py doctor`). A native render failure leaves the CDXML for diagnosis, never a validated result. Several OCSR candidates are all reported; the first is not assumed correct.
+
+## Which tool when two overlap
+
+- Structure image: `cdx.py ocsr` or `cdx.py decimer`; `extract_structures_from_image` only to find structures in an uncropped image; `extract_structures_from_document` for a PDF or a whole page.
+- Render: `cdx.py render` (one ChemDraw session for many files) over `render_to_png`.
+- Figure: `draw_figure` from a brief; `publication_figure` for a scope or SAR project kept in a folder; `compose_chemical_figure` only for coordinates you supply; `render_scheme` for compact text.
+- Compare: `compare_molecules` for a pair, `batch_compare_molecules` for many.
+- Office: `embed_cdxml_in_office` for one new file with one object, `batch_embed_cdxml_in_office` for more.
+- Console scripts (`cdxml-*`) skip the worker's timeout and overwrite refusal; use the tool through `cdx.py call`.
 
 ## macOS
 

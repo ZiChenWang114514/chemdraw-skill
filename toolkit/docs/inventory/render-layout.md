@@ -1,6 +1,6 @@
 # Render Layout Public Symbols
 
-> Generated from cdxml-toolkit 0.8.0. Curated guidance: [existing-schemes.md](../../../skill/chemdraw/references/existing-schemes.md).
+> Generated from cdxml-toolkit 0.8.0. Curated guidance: [scheme-drawing.md](../../../skill/chemdraw/references/scheme-drawing.md).
 
 ## `cdxml_builder`
 

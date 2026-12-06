@@ -165,12 +165,4 @@ OCSR returns candidate SMILES plus validation metadata; segmentation and candida
 
 Local OCSR fails without model weights. Remote OCSR rejects undecodable images, oversized data, unconfirmed upload, invalid endpoint/limits, timeout, and unusable responses. Treat multiple candidates as unresolved. `reaction_image_to_cdxml` remains unregistered because candidate-to-role mapping is not reliably supported.
 
-Python modules behind the tools:
-
-- `image.structure_from_image`: image loading, segmentation, labels, and mass enrichment.
-- `image.reaction_from_image`: descriptor-driven assembly when local recognition is verified.
-- `perception.rdf_parser`: V3000 parsing, reaction serialization, optional CAS resolution.
-- `perception.spatial_assignment`: arrow vectors, layout classification, and element assignment.
-- `perception.reactant_heuristic`: curated/MCS role classification for grounded SMILES.
-
 Do not infer atom connectivity with general vision. Do not use LLM refinement as chemical truth. Do not publish developer audit/report generators as ordinary tools.

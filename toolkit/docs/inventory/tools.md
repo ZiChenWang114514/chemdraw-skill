@@ -1,6 +1,6 @@
 # Tools Public Symbols
 
-> Generated from cdxml-toolkit 0.8.0. Curated guidance: [tool-decisions.md](../../../skill/chemdraw/references/tool-decisions.md).
+> Generated from cdxml-toolkit 0.8.0. Curated guidance: [operations.md](../../../skill/chemdraw/references/operations.md).
 
 ## `mcp_server._compat`
 
