@@ -225,8 +225,12 @@ def _declash(mol: Any, straighten: bool = False) -> Optional[str]:
 
     alternatives = [("not straightened", lambda m: _compute_coords(m, False))] if straighten else []
     alternatives.append(("coordgen", rdCoordGen.AddCoords))
-    return declash(mol, lambda m: _build_fragment(*_mol_fragment_data(m, 0.0, 0.0), _IDGen(1000))[0],
-                   alternatives)
+    token = _fragment_receipts.set(None)  # trial drawings are not part of the drawing
+    try:
+        return declash(mol, lambda m: _build_fragment(*_mol_fragment_data(m, 0.0, 0.0), _IDGen(1000))[0],
+                       alternatives)
+    finally:
+        _fragment_receipts.reset(token)
 
 
 def _smiles_to_fragment_data(
