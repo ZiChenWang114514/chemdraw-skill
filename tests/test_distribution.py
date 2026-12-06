@@ -415,7 +415,7 @@ class DistributionTests(unittest.TestCase):
         self.assertIn("python scripts/ci_local.py portable skill --setup", fast)
         self.assertIn('python-version: "3.12"', fast)
         self.assertIn('skill/chemdraw/scripts/install_runtime.py', script)
-        self.assertIn("'pytest', 'skill/chemdraw/tests'", script)
+        self.assertIn("*PYTEST, 'skill/chemdraw/tests'", script)
         import json
         baseline = json.loads((SKILL / 'runtime.json').read_text(encoding='utf-8'))
         self.assertRegex(baseline['commit'], r'^[0-9a-f]{40}$')

@@ -11,12 +11,14 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skill" / "chemdraw"
+# Folders that hold caches, local state or build output, not source.
+NOT_SOURCE = {"__pycache__", ".git", ".local", ".pytest_cache", ".ruff_cache", "node_modules", "build", "dist"}
 
 
 def validate_python_syntax() -> list[str]:
     errors: list[str] = []
     for path in ROOT.rglob("*.py"):
-        if any(part == "__pycache__" for part in path.parts):
+        if NOT_SOURCE.intersection(path.relative_to(ROOT).parts):
             continue
         try:
             ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
@@ -56,11 +58,13 @@ def run_distribution_tests() -> bool:
     return unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    # --checks-only: syntax and metadata; scripts/ci_local.py runs each test file on its own.
+    checks_only = "--checks-only" in (sys.argv[1:] if argv is None else argv)
     errors = [*validate_python_syntax(), *validate_skill_metadata()]
     for error in errors:
         print(f"ERROR: {error}", file=sys.stderr)
-    tests_ok = run_distribution_tests()
+    tests_ok = checks_only or run_distribution_tests()
     if errors or not tests_ok:
         return 1
     print("Distribution validation passed.")
