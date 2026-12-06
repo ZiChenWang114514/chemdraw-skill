@@ -13,7 +13,7 @@ from typing import Any
 
 # The inventory is written to toolkit/docs; this is the Skill's reference folder seen from there.
 SKILL_REFERENCES = "../../skill/chemdraw/references/"
-RENDER = ("render-layout", "existing-schemes.md")
+RENDER = ("render-layout", "scheme-drawing.md")
 RESOLVE = ("chemistry-resolution", "molecules.md")
 IMAGE = ("perception-image", "image-visual-review.md")
 OFFICE = ("office-chemdraw", "office.md")
@@ -27,7 +27,7 @@ DOMAINS = {
     "image": IMAGE,
     "layout": RENDER,
     "markush": ("markush", "markush.md"),
-    "mcp_server": ("tools", "tool-decisions.md"),
+    "mcp_server": ("tools", "operations.md"),
     "naming": RESOLVE,
     "office": OFFICE,
     "perception": IMAGE,

@@ -5,9 +5,8 @@ For ChemDraw's own interfaces (ChemScript, COM, CDXML elements, menu commands), 
 | Need | Authority |
 | --- | --- |
 | Exact live tool names and parameters | [mcp-signatures.md](mcp-signatures.md) or `cdx.py sig NAME` |
-| Which of two tools to take, and what a failure means | [tool-decisions.md](tool-decisions.md) |
-| Python modules behind the tools | the last sections of [molecules](molecules.md), [existing schemes](existing-schemes.md), [office](office.md), [lab analysis](lab-analysis.md) and [image reconstruction](image-visual-review.md) |
-| Runtime and installation | [operations.md](operations.md) |
+| Python modules behind the tools | `toolkit/docs/public-inventory.md` (repository only) |
+| Runtime, installation, failures, and which of two tools to take | [operations.md](operations.md) |
 | Every public Python symbol (repository only) | `toolkit/docs/public-inventory.md`, then one shard |
 | ChemScript SDK types and members | [interface-chemscript.md](interface-chemscript.md), then `cdx.py catalog chemscript TYPE` |
 | ChemDraw COM objects (`Application`, `Document`, `Objects`, ...) | [interface-com.md](interface-com.md), then `cdx.py catalog com TYPE` |

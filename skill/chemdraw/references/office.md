@@ -1,6 +1,6 @@
 # ChemDraw objects in Office files
 
-For Word, PowerPoint and Excel files that hold ChemDraw objects: list, extract, replace in place, embed, fill a template. Conversion and rendering of the extracted CDXML are in [existing schemes](existing-schemes.md); ChemScript is in [molecules](molecules.md#compare-molecules-or-use-chemscript). Exact signatures: `cdx.py sig TOOL`.
+For Word, PowerPoint and Excel files that hold ChemDraw objects: list, extract, replace in place, embed, fill a template. Conversion and rendering of the extracted CDXML are in [scheme drawing](scheme-drawing.md#a-scheme-file-that-already-exists); ChemScript is in [molecules](molecules.md#compare-molecules-or-use-chemscript). Exact signatures: `cdx.py sig TOOL`.
 
 ## Steps
 
@@ -30,14 +30,6 @@ All ChemDraw, Word, and PowerPoint automation runs through an ASCII-only native 
 ## Failure modes
 
 ChemDraw COM may fail when registration is missing, documents are locked, unsupported CDXML is opened, or Python bitness selects a different registered automation server than the interactive installation. Office conversion must fail if any required input is missing or if generated OLE data, package relationships, or requested object counts are incomplete. Selective replacement also rejects source-hash drift, duplicate or unknown IDs, missing preview relationships, unsafe paths, existing outputs, and failed Office PDF export; staged outputs are rolled back together. Never replace editable OLE with a flat image without explicit permission.
-
-## Python modules behind the tools
-
-- `chemdraw.chemscript_bridge.ChemScriptBridge`: properties, conversion, cleanup, MCS, overlay, and reaction loading.
-- `office.ole_extractor.extract_from_office`: batch OOXML extraction.
-- `office.ole_embedder`: batch conversion, content sizing, compound-file construction, PPTX/DOCX builders.
-- `office.doc_from_template`: manifest loading and two-pass text/OLE replacement.
-- `chemdraw.cdxml_to_image_rdkit`: simple-molecule diagnostic fallback only.
 
 ## Do not use directly
 

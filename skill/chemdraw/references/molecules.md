@@ -55,13 +55,6 @@ Comparison first resolves each representation or supported structure file throug
 
 Names may be ambiguous, network resolvers may disagree, and abbreviations may be context dependent. Return alternatives and provenance rather than selecting silently. Reject direct string edits that bypass molecular graph validation. Treat `stereochemistry_not_preserved` and `structure_fidelity_mismatch` as hard failures; do not publish or render the rejected CDXML.
 
-## Python modules behind the tools
-
-- `rdkit_utils`: canonicalization, formula/MW, molecule validation, and graph helpers.
-- `naming.reagent_database`: known labels and display names.
-- `naming.name_decomposer`: R-group decomposition and aligned naming support.
-- `resolve.cas_resolver`: optional network-backed CAS/name lookups.
-
 ## Do not use directly
 
 Do not construct chemistry from raw atom/bond JSON, invent SMILES from memory, or treat a generated systematic name as stronger evidence than the validated molecular graph and source record.

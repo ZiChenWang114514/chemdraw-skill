@@ -1,6 +1,6 @@
-# Drawing a new reaction scheme
+# Reaction schemes
 
-Use this when the structures are known and the figure does not exist yet: a reaction, a multi-step route, conditions and yields. For a figure to copy from an image, see [image reconstruction](image-visual-review.md).
+Use this for a reaction, a multi-step route, conditions and yields: a new figure from known structures, or a scheme file that already exists. For a figure to copy from an image, see [image reconstruction](image-visual-review.md).
 
 ## Which tool
 
@@ -147,6 +147,10 @@ When a scheme or figure requires top-journal visual highlights, transition state
 A route stays on one row unless told otherwise. Set `@max_row_width 504` (points, the width of a two-column journal page) and the renderer picks the largest number of steps per row that fits; an explicit `@steps_per_row` always wins. In YAML the keys are `max_row_width` and `steps_per_row`. A wrapped route is `@wrap serpentine` unless you say otherwise, as in `draw_figure`.
 
 Condition lines are tidied on every path: `80 C` becomes `80 °C`, `RT` and `room temperature` become `rt`, `12 hrs` becomes `12 h`, formula digits become subscripts and prefixes such as `n-` and `tert-` are italic. Text that is already correct is left alone.
+
+## A scheme file that already exists
+
+Read it with `parse_scheme` (ordered steps) or `parse_reaction` (species, roles and SMILES, also from ELN files); `route_summary` gives overall yield and PMI. Tidy it with `clean_scheme_layout`, combine files with `merge_reaction_schemes` (modes auto, parallel, sequential, adjacent; `force_sequential=true` needs a manual review), or normalize everything with `polish_reaction_scheme`. These keep the molecules but still need a look at the render. Convert binary CDX with `convert_cdx_cdxml` and edit the CDXML. Render with `cdx.py render A.cdxml [B.cdxml ...]` (`--help` for `--out-dir` and `--replace`), or `render_cdxml_files` for SVG.
 
 ## Change one group in a scheme that exists
 

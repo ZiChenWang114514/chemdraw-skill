@@ -42,12 +42,7 @@ This build spec is not the figure manifest of [publication figures](publication-
 
 ## JACS / Angew palette, organometallics & 3D conformers
 
-`acs_builder.py` (and the MCP tool `build_acs_figure`) includes `JACS_PALETTE` pastel colors (`blue`, `red`, `green`, `amber`, `purple`, `teal`, `rose`, `slate`) and top-journal primitives:
-
-- **`ring_fills` & `atom_halos`:** shade aromatic or aliphatic rings (`"ring_fills": [{"atoms": [0,1,2,3,4,5], "color": "blue"}]` or `"ring_index": 0`) and highlight pharmacophore atoms (`"atom_halos": [{"atom": 3, "color": "amber", "radius": 6.5}]`) behind the molecular graph.
-- **`multi_attachments` ($\eta^n$ hapticity):** connect a metal atom to a haptic ring centroid (`"multi_attachments": [{"metal_atom": 0, "ring_atoms": [1,2,3,4,5], "style": "dash"}]`) using native CDXML `NodeType="MultiAttachment"`.
-- **`ts_bracket`, `orbital`, and `interaction`:** draw transition-state brackets `[...]‡`, frontier molecular orbital lobes (`HOMO`/`LUMO`), and non-covalent interaction distances.
-- **`"type": "conformer"`:** generate deterministic 2D coordinates for `chair` (cyclohexane axial/equatorial), `newman` (staggered/eclipsed dihedral), `haworth` (sugar rings), `fischer` (stereocenters), and `norbornane` (`[2.2.1]` bicyclic exo/endo).
+`build_acs_figure` takes the same `JACS_PALETTE`, `ring_fills`, `atom_halos`, `multi_attachments`, `ts_bracket`, `orbital`, `interaction` and conformer primitives as `draw_figure`; see [scheme drawing](scheme-drawing.md#jacs--angew-publication-styling--3d-conformers).
 
 For a Fischer projection, list `centers` from top to bottom with `left` and `right` substituents as viewed. For Haworth D-glucopyranose, choose `"anomer": "alpha"` or `"beta"`. For Newman, list three substituents on each carbon in the template's front and rear order and use `dihedral_deg` for rotation about the C–C axis. Check a saved projection against the intended stereoisomer using the [SMILES readback procedure](figure-validation.md#verify-the-smiles-from-a-drawing).
 

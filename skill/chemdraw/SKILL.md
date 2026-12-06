@@ -43,12 +43,11 @@ Use `cdx.py tools` / `cdx.py sig TOOL` for signatures, `cdx.py render a.cdxml` f
 | Task | Start here (read only the matching page) |
 | --- | --- |
 | Exam, lecture or paper drawings in ACS 1996 style (C10H21, Chinese notes, compound codes) | [ACS 1996 drawings](references/acs1996-drawings.md) |
-| New scheme, route or `catalytic-cycle` | [Scheme drawing](references/scheme-drawing.md) (`cdx.py draw`, single-step cleanup, `--no-cleanup`) |
+| New or existing scheme, route or `catalytic-cycle`: draw, parse, clean up, merge, convert, render | [Scheme drawing](references/scheme-drawing.md) (`cdx.py draw`, single-step cleanup, `--no-cleanup`) |
 | Scope panel, curved-arrow mechanism, molecule grid | [Scope and mechanism figures](references/scope-mechanism-figures.md) |
 | Publication image or reaction screenshot (prefer supplied native objects over OCSR); many structures | [Image reconstruction](references/image-visual-review.md); API details in [DECIMER](references/decimer-api.md) |
 | Multi-engine OCSR, PDF structure extraction, product/retrosynthesis/condition/NMR predictions | [Prediction engines](references/engines.md) |
 | One molecule: resolve a name, draw, modify, compare | [Molecules](references/molecules.md) |
-| Existing scheme: parse, clean up, merge, polish; convert or render files | [Existing schemes](references/existing-schemes.md) |
 | Exact coordinates, native template edits, arrows, crossings | [Figure manifest](references/publication-figures.md) |
 | Journal or group style: ChemDraw style sheets (Wiley, RSC, Nature) and house styles (bold numbers, yields, abbreviations) | `cdx.py styles`, then [Figure styles](references/figure-styles.md); published figures to follow and measured presets: companion Skill `chemdraw-figures` |
 | Saved-file and cross-reader validation; reader stereo disagreement, native-save H loss | [Figure validation](references/figure-validation.md) |
@@ -61,8 +60,7 @@ Use `cdx.py tools` / `cdx.py sig TOOL` for signatures, `cdx.py render a.cdxml` f
 | Atom indices, CIP, MCS or stereo enumeration | [RDKit workbench](references/rdkit-workbench.md) |
 | Formula, masses, logP, balance, stoichiometry grid, HRMS, SI tables, mapping, export, naming | [Chemistry reports](references/chemistry-reports.md) |
 | ChemDraw interfaces (ChemScript, COM, menus), verified recipes; other CDXML objects (text, shapes, tables, bioshapes, attributes) | [Interface catalog](references/interface-catalog.md), `cdx.py catalog` |
-| Which of two tools to take; what a failure means | [Tool decisions](references/tool-decisions.md) |
-| Install, upgrade, or runtime failure | [Operations](references/operations.md) |
+| Install, upgrade, a tool or runtime failure; which of two tools to take | [Operations](references/operations.md) |
 | Inline 2D studio / 3D Mol* | `open_drawing_studio` (`cdx.py studio --fragment`), `view_molecule_3d` |
 
 ## Acceptance

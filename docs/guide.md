@@ -1,6 +1,6 @@
 # ChemDraw Skill setup and operations
 
-The Skill works with any agent that can read local instructions and run shell commands. Everything runs through one entry point, `skill/chemdraw/scripts/cdx.py`. See [agent integration](../skill/chemdraw/references/agent-integration.md) for per-agent Skill folders, runtime discovery, command allowlisting and the command reference.
+The Skill works with any agent that can read local instructions and run shell commands. Everything runs through one entry point, `skill/chemdraw/scripts/cdx.py`. See [agent integration](../skill/chemdraw/references/agent-integration.md) for per-agent Skill folders, runtime discovery and command allowlisting; `cdx.py COMMAND --help` is the command reference.
 
 ## First-time setup
 

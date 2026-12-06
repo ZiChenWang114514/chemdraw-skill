@@ -97,7 +97,7 @@ class InterfaceAuditTests(unittest.TestCase):
         ]
         rendered = auditor.render_inventory("0.5.17", symbols)
         self.assertIn("cdxml-toolkit 0.5.17", rendered)
-        self.assertIn("Curated guidance: `existing-schemes.md`", rendered)
+        self.assertIn("Curated guidance: `scheme-drawing.md`", rendered)
         self.assertIn("`run_cleanup(input_path: str)`", rendered)
         self.assertIn("Clean a scheme.", rendered)
 
@@ -112,8 +112,8 @@ class InterfaceAuditTests(unittest.TestCase):
         ]
         index, shards = auditor.render_inventory_shards("0.5.17", symbols)
         self.assertIn("| [inventory/render-layout.md](inventory/render-layout.md) | 1 | "
-                      "[existing-schemes.md](../../skill/chemdraw/references/existing-schemes.md) |", index)
-        self.assertIn("[existing-schemes.md](../../../skill/chemdraw/references/existing-schemes.md)",
+                      "[scheme-drawing.md](../../skill/chemdraw/references/scheme-drawing.md) |", index)
+        self.assertIn("[scheme-drawing.md](../../../skill/chemdraw/references/scheme-drawing.md)",
                       shards["render-layout.md"])
         self.assertIn("`run_cleanup(path: str)`", shards["render-layout.md"])
 
