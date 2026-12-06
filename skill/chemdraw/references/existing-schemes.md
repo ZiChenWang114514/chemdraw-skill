@@ -13,7 +13,7 @@ For a reaction file that already exists (CDXML, CDX, RXN, ELN export) and for co
 ## Convert or render
 
 1. Convert CDX with `convert_cdx_cdxml`; edit CDXML, not binary CDX.
-2. Render with `cdx.py render A.cdxml [B.cdxml ...]` (PNG next to each file; `--out-dir` and `--replace` are described in [agent integration](agent-integration.md#command-reference)); use the `render_cdxml_files` tool for SVG or a collection. Batch rendering reuses one ChemDraw application session and stops on the first failed export.
+2. Render with `cdx.py render A.cdxml [B.cdxml ...]` (PNG next to each file; `cdx.py render --help` for `--out-dir` and `--replace`); use the `render_cdxml_files` tool for SVG or a collection. Batch rendering reuses one ChemDraw application session and stops on the first failed export.
 3. Require native ChemDraw output for reaction and Office fidelity checks.
 
 ## Entry points
@@ -36,14 +36,6 @@ Use grounded structures or parser-produced reaction JSON. Cleanup and merge acce
 ## Failure modes
 
 Reject missing inputs, unsupported modes, accidental overwrite, unlinked sequential steps, disconnected schemes when adjacency is disallowed, and native-render failures. Cleanup, merge, polish, and preview files are staged together so a failed preview leaves no final CDXML. Alignment may fail when products share no usable MCS; preserve the unaligned output only as diagnostic evidence.
-
-## Python modules behind the tools
-
-- `layout.alignment`: product-reference, RDKit/MCS, Kabsch, and optional RXNMapper alignment.
-- `render.scheme_yaml_writer`: inspectable intermediate YAML and merged-plan construction.
-- `cdxml_utils`: safe parse/write, bounding boxes, centroids, arrows, IDs, and text bounds.
-- `coord_normalizer`: ACS bond length and trusted parsed coordinate normalization.
-- `text_formatting`: subscript and stereochemical text runs.
 
 ## Do not use directly
 

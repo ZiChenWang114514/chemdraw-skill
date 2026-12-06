@@ -1,6 +1,6 @@
 # ChemDraw Skill 安装与运维
 
-本 Skill 适用于任何能读取本地说明文件并执行 shell 命令的 agent。所有操作都经由同一个入口 `skill/chemdraw/scripts/cdx.py`。各 agent 的 Skill 目录、运行时发现顺序、命令白名单和命令参考见 [agent 集成](../skill/chemdraw/references/agent-integration.md)。
+本 Skill 适用于任何能读取本地说明文件并执行 shell 命令的 agent。所有操作都经由同一个入口 `skill/chemdraw/scripts/cdx.py`。各 agent 的 Skill 目录、运行时发现顺序、命令白名单见 [agent 集成](../skill/chemdraw/references/agent-integration.md)；命令参考就是 `cdx.py COMMAND --help`。
 
 ## 首次安装
 

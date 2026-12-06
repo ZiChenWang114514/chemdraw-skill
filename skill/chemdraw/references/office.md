@@ -31,14 +31,6 @@ All ChemDraw, Word, and PowerPoint automation runs through an ASCII-only native 
 
 ChemDraw COM may fail when registration is missing, documents are locked, unsupported CDXML is opened, or Python bitness selects a different registered automation server than the interactive installation. Office conversion must fail if any required input is missing or if generated OLE data, package relationships, or requested object counts are incomplete. Selective replacement also rejects source-hash drift, duplicate or unknown IDs, missing preview relationships, unsafe paths, existing outputs, and failed Office PDF export; staged outputs are rolled back together. Never replace editable OLE with a flat image without explicit permission.
 
-## Python modules behind the tools
-
-- `chemdraw.chemscript_bridge.ChemScriptBridge`: properties, conversion, cleanup, MCS, overlay, and reaction loading.
-- `office.ole_extractor.extract_from_office`: batch OOXML extraction.
-- `office.ole_embedder`: batch conversion, content sizing, compound-file construction, PPTX/DOCX builders.
-- `office.doc_from_template`: manifest loading and two-pass text/OLE replacement.
-- `chemdraw.cdxml_to_image_rdkit`: simple-molecule diagnostic fallback only.
-
 ## Do not use directly
 
 Do not call `_chemscript_server` commands, construct CFB/OLE bytes ad hoc, or claim full GUI automation. Do not use RDKit fallback as the final fidelity check for reactions or Office output. Catalog coverage does not mean that every SDK overload has been chemically validated with every possible input; inspect outputs and test representative examples for the intended operation.

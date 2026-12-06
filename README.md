@@ -137,7 +137,7 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>C
 - **One runtime for every copy.** `python scripts/install.py --runtime-only --apply` upgrades it in place and rolls back if the upgrade fails.
 - **Claude Code plugin.** Each release carries the Skill as a plugin archive with `SHA256SUMS` (built by `scripts/build_plugin.py`). The plugin holds the Skill only, so run the installer once with `--runtime-only --apply` for the runtime.
 - **Editors.** `python vscode/scripts/build_vsix.py --install-all` installs the companion extension for VS Code, Cursor, Windsurf, Qoder, Trae, Kiro, Cline and Roo Code: visual editors for `.cdxml` and `.mol`, a 2D structure and substructure query pad, and a 3D Mol* viewer.
-- **Agents that do not discover `SKILL.md`** need one line in their instruction file that points to it. MCP setup and the full command reference are in [agent integration](skill/chemdraw/references/agent-integration.md).
+- **Agents that do not discover `SKILL.md`** need one line in their instruction file that points to it. MCP setup is in [agent integration](skill/chemdraw/references/agent-integration.md).
 
 </details>
 
@@ -170,8 +170,8 @@ The [platform table, per-goal requirements and macOS notes](docs/guide.md#platfo
 - [Installation, troubleshooting and operations](docs/guide.md), with the gallery, workflows, engine results, FAQ and upgrade notes
 - [Quick start in Chinese](docs/zh-cn.md) and the [Chinese guide](docs/guide.zh-cn.md)
 - [Skill entry point and routing by intent](skill/chemdraw/SKILL.md) (the Skill itself lives in [`skill/chemdraw`](skill/chemdraw))
-- [Agent integration and `cdx.py` command reference](skill/chemdraw/references/agent-integration.md), and the [command cheat sheet](docs/guide.md#cdxpy-command-cheat-sheet)
-- [Toolkit README](toolkit/README.md) for the `cdxml_toolkit` Python package, and the [developer reference](toolkit/docs/agent-reference.md)
+- [Agent integration](skill/chemdraw/references/agent-integration.md), and the [command cheat sheet](docs/guide.md#cdxpy-command-cheat-sheet)
+- [Toolkit README](toolkit/README.md) for the `cdxml_toolkit` Python package, and the generated [tool reference](toolkit/docs/mcp-tools.md)
 - [Contributing guide](.github/contributing.md), [security policy](.github/SECURITY.md), [website source](docs/website.md)
 
 ## License

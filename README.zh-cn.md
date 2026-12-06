@@ -137,7 +137,7 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>C
 - **所有副本共用一个运行时。** `python scripts/install.py --runtime-only --apply` 原地升级，升级失败会自动回滚。
 - **Claude Code 插件。** 每个发行版都附带 Skill 的插件包和 `SHA256SUMS`（由 `scripts/build_plugin.py` 生成）。插件只含 Skill，所以还要用 `--runtime-only --apply` 运行一次安装脚本来装运行时。
 - **编辑器。** `python vscode/scripts/build_vsix.py --install-all` 为 VS Code、Cursor、Windsurf、Qoder、Trae、Kiro、Cline 和 Roo Code 安装配套扩展：`.cdxml` 与 `.mol` 的可视化编辑器、二维结构与子结构检索面板、三维 Mol* 查看器。
-- **不会自动发现 `SKILL.md` 的 Agent** 需要在它的指令文件里加一行指向 `SKILL.md`。MCP 配置和完整命令参考见 [Agent 集成](skill/chemdraw/references/agent-integration.md)。
+- **不会自动发现 `SKILL.md` 的 Agent** 需要在它的指令文件里加一行指向 `SKILL.md`。MCP 配置见 [Agent 集成](skill/chemdraw/references/agent-integration.md)。
 
 </details>
 
@@ -170,8 +170,8 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>C
 - [安装、排错与运行说明](docs/guide.zh-cn.md)，含作品展示、各类工作流、引擎结果、常见问题和升级说明
 - [中文快速开始](docs/zh-cn.md)和[英文安装指南](docs/guide.md)
 - [Skill 入口与按意图路由](skill/chemdraw/SKILL.md)（Skill 本体在 [`skill/chemdraw`](skill/chemdraw)）
-- [Agent 集成与 `cdx.py` 命令参考](skill/chemdraw/references/agent-integration.md)，以及[命令速查](docs/guide.zh-cn.md#cdxpy-命令速查)
-- [Toolkit 说明](toolkit/README.md)（`cdxml_toolkit` Python 包）和[开发者参考](toolkit/docs/agent-reference.md)
+- [Agent 集成](skill/chemdraw/references/agent-integration.md)，以及[命令速查](docs/guide.zh-cn.md#cdxpy-命令速查)
+- [Toolkit 说明](toolkit/README.md)（`cdxml_toolkit` Python 包）和自动生成的[工具参考](toolkit/docs/mcp-tools.md)
 - [贡献指南](.github/contributing.md)、[安全策略](.github/SECURITY.md)、[网站源码](docs/website.md)
 
 ## 许可证

@@ -18,12 +18,7 @@ See the [project guide](../docs/guide.md#development-validation) for native Chem
 
 ## Change Rules
 
-- Keep `skill/chemdraw/SKILL.md` a compact task router; put detailed guidance in the existing reference hierarchy.
-- Preserve public tool names, `cdx.py` commands and response contracts unless the change is intentionally breaking and documented in the pull request.
-- Add a failing test before implementing a bug fix or new behavior.
-- Use runtime discovery instead of machine-specific usernames or installation paths.
-- Do not commit credentials, proprietary binaries, ChemDraw installers, Office files containing private data, DECIMER or other engine model weights, or environments created by `cdx.py install-engines`.
-- Keep repository documentation consolidated. Do not add a standalone document when an existing section is the authoritative home.
+`AGENTS.md` lists the rules for every change; the rest are tests, and `python scripts/ci_local.py` runs them all before you push. In short: add a failing test before a fix or a new behaviour, keep public tool names, `cdx.py` commands and response contracts unless the pull request documents a breaking change, and do not commit credentials, proprietary binaries, ChemDraw installers, Office files with private data, model weights or engine environments.
 
 ## Toolkit (`toolkit/`)
 
@@ -35,11 +30,7 @@ python -m pip install -e ".[dev,windows,office,analysis,image,scientific]"
 python -m pytest -m "not network" -q
 ```
 
-- Preserve stereochemistry, isotopes, formal charges, atom mapping and CDXML document validity.
-- Mark tests that need the network with `@pytest.mark.network`; keep native tests separate from portable tests and report skipped applications.
-- When changing the version, update `toolkit/pyproject.toml`, `toolkit/cdxml_toolkit/__init__.py` and `skill/chemdraw/runtime.json` together.
-- After changing the tool registry or public toolkit interfaces, the ChemDraw interface catalogs or `classification.json`, run `python skill/chemdraw/scripts/cdx.py sync` (after updating the runtime). It regenerates `mcp-signatures.md`, `engines.md`, the interface pages, `toolkit/docs/mcp-tools.md`, `toolkit/docs/mcp-schema.json` and the inventory shards, and pins `runtime.json` (`--check` verifies zero drift). Before pushing, run `python scripts/ci_local.py`: it runs the checks the pull request will run.
-- Keep the import package `cdxml_toolkit`, its public tool names and the shared ChemDraw COM mutex name stable.
+Preserve stereochemistry, isotopes, formal charges, atom mapping and CDXML document validity. Mark tests that need the network with `@pytest.mark.network`, and keep native tests separate from portable ones. After changing the tool registry, public interfaces or the interface catalogs, run `python skill/chemdraw/scripts/cdx.py sync` (after updating the runtime); `sync --check` fails on any drift.
 
 ## Issues and Pull Requests
 

@@ -28,17 +28,6 @@ Single-file parsing supports recognized Waters/manual LCMS PDFs, OpenLynx `.rpt`
 
 Reject unsupported PDFs, XML that is not a Shimadzu `.daml`, and text that is neither an OpenLynx `.rpt` nor an Agilent ChemStation `report.txt`, missing experiment identity, nonpositive tolerances, ambiguous acquisition order presented as certain, and inferred peaks or integrations. Expected-mass matches are not confirmed identities. Byproducts from FlowER (a reaction-outcome prediction model, enabled with `predict_byproducts=True`) are predictions: label them so and never enable them silently.
 
-## Python modules behind the tools
-
-- `analysis.lcms_analyzer`: report detection, parsing (`parse_report` for one sample, `parse_reports` for every sample of a PDF, `.rpt`, `.daml`, or Agilent `report.txt`), tables, annotations, and peak matching.
-- `analysis.openlynx_rpt`: the OpenLynx `.rpt` parser. Experiment discovery takes single-sample `.rpt` files and skips batch exports with a warning; `format_lab_entry` LCMS entries take `sample` to pick one sample of a batch `.rpt`.
-- `analysis.shimadzu_daml`: the Shimadzu LabSolutions `.daml` XML parser (UV/PDA peaks, MS1 ESI+/ESI- spectra, and PDA UV maxima).
-- `analysis.agilent_txt`: the Agilent ChemStation `report.txt` parser (single-signal and multi-signal UV/DAD peak tables, including `.D/report.txt` folders).
-- `lcms_file_categorizer`: batch classification and order calibration.
-- `lcms_identifier`: match tracked ions to expected adducts.
-- `procedure_writer`: file discovery and NMR extraction.
-- `lab_book_formatter`: procedure, characterization, notes, and final assembly sections.
-
 ## Do not use directly
 
 Do not expose per-peak matching, ion clustering, or trend internals as standalone MCP tools. Do not infer absent analytical values or suppress source and exclusion warnings.
