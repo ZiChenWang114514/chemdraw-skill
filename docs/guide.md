@@ -89,8 +89,9 @@ The command line covers every tool, so no server is required. Clients that prefe
 
 ```powershell
 python skill/chemdraw/scripts/cdx.py sync       # after a toolkit change: generated files and runtime.json (--check verifies)
-python scripts/ci_local.py                      # every check a pull request runs (portable, skill, toolkit)
-python scripts/ci_local.py skill                # one stage only
+python scripts/ci_local.py                      # the checks a pull request runs whose inputs changed since they passed
+python scripts/ci_local.py skill                # one stage only (portable, skill, toolkit)
+python scripts/ci_local.py --all                # every check, whatever changed
 ```
 
 Validate final structure readback separately from visual comparison. Read only the relevant [workflow](../skill/chemdraw/SKILL.md); exact interfaces live in the [generated signatures](../skill/chemdraw/references/mcp-signatures.md). Keep chemistry, source files and credentials out of logs and public repositories. Repository content is open source under [AGPL-3.0-only and CC BY-SA 4.0](../LICENSING) (upstream toolkit code retains [MIT](../toolkit/LICENSE)); dependencies and desktop software retain their own terms.
