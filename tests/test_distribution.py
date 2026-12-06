@@ -60,7 +60,9 @@ class DistributionTests(unittest.TestCase):
             "README.zh-cn.md",
             "LICENSE",
             "toolkit/LICENSE",
-            "toolkit/LICENSE-POLYFORM-STRICT.txt",
+            "toolkit/LICENSE-AGPL-3.0.txt",
+            "LICENSING",
+            "LICENSE-CC-BY-SA-4.0.txt",
             "AGENTS.md",
             ".gitignore",
             ".gitattributes",
@@ -124,14 +126,14 @@ class DistributionTests(unittest.TestCase):
         self.assertFalse((toolkit / ".github").exists())
         self.assertTrue(
             (toolkit / "LICENSE").is_file()
-            and (toolkit / "LICENSE-POLYFORM-STRICT.txt").is_file()
+            and (toolkit / "LICENSE-AGPL-3.0.txt").is_file()
             and (toolkit / "NOTICE.md").is_file()
         )
 
     def test_license_scope_names_every_tracked_directory(self) -> None:
         import subprocess
 
-        scope = (ROOT / "LICENSE").read_text(encoding="utf-8")
+        scope = (ROOT / "LICENSING").read_text(encoding="utf-8")
         tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout.splitlines()
         if not any(tracked):
             self.skipTest("not a Git checkout")
@@ -142,22 +144,26 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(sorted(folder for folder in folders if f"  - {folder}" not in scope
                                 and f" {folder} " not in scope and f" in {folder}" not in scope), [])
 
-    def test_noncommercial_dual_license_notices_are_consistent(self) -> None:
+    def test_open_source_license_notices_are_consistent(self) -> None:
         root_license = (ROOT / "LICENSE").read_text(encoding="utf-8")
-        self.assertIn("PolyForm Strict License 1.0.0", root_license)
-        self.assertIn("CC BY-NC-ND 4.0", root_license)
-        self.assertIn("Copyright (c) 2026 ZiChenWang114514", root_license)
+        self.assertIn("GNU AFFERO GENERAL PUBLIC LICENSE", root_license)
+        self.assertIn("Attribution-ShareAlike 4.0 International",
+                      (ROOT / "LICENSE-CC-BY-SA-4.0.txt").read_text(encoding="utf-8"))
+        licensing = (ROOT / "LICENSING").read_text(encoding="utf-8")
+        self.assertIn("AGPL-3.0-only", licensing)
+        self.assertIn("CC BY-SA 4.0", licensing)
+        self.assertIn("Copyright (c) 2026 ZiChenWang114514", licensing)
 
         upstream_license = (ROOT / "toolkit" / "LICENSE").read_text(encoding="utf-8")
         self.assertIn("MIT License", upstream_license)
         self.assertIn("Hiu Fung Kevin Lee", upstream_license)
 
-        toolkit_strict = (ROOT / "toolkit" / "LICENSE-POLYFORM-STRICT.txt").read_text(encoding="utf-8")
-        self.assertIn("PolyForm Strict License 1.0.0", toolkit_strict)
-        self.assertIn("ZiChenWang114514", toolkit_strict)
+        toolkit_agpl = (ROOT / "toolkit" / "LICENSE-AGPL-3.0.txt").read_text(encoding="utf-8")
+        self.assertIn("GNU AFFERO GENERAL PUBLIC LICENSE", toolkit_agpl)
+        self.assertIn("ZiChenWang114514", toolkit_agpl)
 
         pyproject = (ROOT / "toolkit" / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('license = "MIT AND LicenseRef-PolyForm-Strict-1.0.0"', pyproject)
+        self.assertIn('license = "MIT AND AGPL-3.0-only"', pyproject)
 
         for rel in (
             "README.md",
