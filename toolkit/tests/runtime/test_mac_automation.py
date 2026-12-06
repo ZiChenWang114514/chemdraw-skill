@@ -189,6 +189,15 @@ class CdxFontSubstitutionTests(unittest.TestCase):
 
 
 class AutomationHelpersTests(unittest.TestCase):
+    def test_font_families_are_empty_without_core_text(self):
+        # On Linux find_library returns None, and LoadLibrary(None) opens the running program.
+        mac_automation.installed_font_families.cache_clear()
+        self.addCleanup(mac_automation.installed_font_families.cache_clear)
+        with mock.patch.object(mac_automation, "is_macos", return_value=True), \
+                mock.patch.object(mac_automation.ctypes.util, "find_library", return_value=None), \
+                mock.patch.object(mac_automation.ctypes.cdll, "LoadLibrary", return_value=object()):
+            self.assertEqual(mac_automation.installed_font_families(), frozenset())
+
     def test_process_probes_never_signal_on_windows(self):
         # On Windows os.kill(pid, 0) terminates the process instead of probing it.
         refused = mock.Mock(side_effect=AssertionError("os.kill on Windows"))

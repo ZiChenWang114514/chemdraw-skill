@@ -419,9 +419,11 @@ def installed_font_families() -> frozenset:
     """Font family names installed on this Mac, read through CoreText."""
     if not is_macos():
         return frozenset()
+    paths = [ctypes.util.find_library(name) for name in ("CoreText", "CoreFoundation")]
+    if not all(paths):  # LoadLibrary(None) would open the running program, not fail
+        return frozenset()
     try:
-        core_text = ctypes.cdll.LoadLibrary(ctypes.util.find_library("CoreText"))
-        core_foundation = ctypes.cdll.LoadLibrary(ctypes.util.find_library("CoreFoundation"))
+        core_text, core_foundation = (ctypes.cdll.LoadLibrary(path) for path in paths)
     except (OSError, TypeError):
         return frozenset()
     core_text.CTFontManagerCopyAvailableFontFamilyNames.restype = ctypes.c_void_p
