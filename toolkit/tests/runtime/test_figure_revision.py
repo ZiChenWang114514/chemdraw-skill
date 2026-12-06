@@ -10,7 +10,9 @@ from cdxml_toolkit.mcp_runtime import capabilities, figure_tools, tool_registry
 def test_real_diagnostics_envelope_and_summary():
     diagnostic = {'ok': True, 'outputs': {'capabilities': {'python': {'status': 'available'}}},
                   'warnings': ['optional native unavailable']}
-    with mock.patch('cdxml_toolkit.mcp_runtime.runtime_diagnostics.diagnose_runtime', return_value=diagnostic):
+    # autospec: the stand-in has the function's name, which the tool table reads if this first imports it.
+    with mock.patch('cdxml_toolkit.mcp_runtime.runtime_diagnostics.diagnose_runtime', return_value=diagnostic,
+                    autospec=True):
         full = capabilities.get_toolkit_capabilities()
         summary = capabilities.get_toolkit_capabilities(detail='summary')
     assert full['outputs']['capabilities'] == diagnostic['outputs']['capabilities']

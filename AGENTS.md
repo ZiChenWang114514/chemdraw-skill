@@ -34,11 +34,12 @@ python .\skill\chemdraw\scripts\cdx.py sync
 Before pushing, run the checks a pull request runs. CI calls the same script, one stage per job:
 
 ```powershell
-python .\scripts\ci_local.py            # portable, skill and toolkit stages
+python .\scripts\ci_local.py            # what changed since it last passed, in all three stages
 python .\scripts\ci_local.py portable   # repository checks only; needs no runtime
+python .\scripts\ci_local.py --all      # every check, whatever changed
 ```
 
-The stages use the toolkit runtime `cdx.py` selects. That runtime has more installed than a CI runner (ChemDraw, engines, extras), so a test that passes only because of those still fails in CI. The individual commands follow.
+Checks run four processes at a time (`CI_LOCAL_JOBS`); test files share pytest processes, and a long one runs in parts side by side. A check is skipped while nothing it used has changed since it passed: the files and folders its processes read or listed, and the Python code that ran, down to the function, so editing a function reruns only the checks that ran it and comments or layout rerun nothing. A new interpreter or package version runs everything again. The cache lives in `.local/ci-cache/`. The stages use the toolkit runtime `cdx.py` selects. That runtime has more installed than a CI runner (ChemDraw, engines, extras), so a test that passes only because of those still fails in CI. The individual commands follow.
 
 ```powershell
 python .\scripts\validate_distribution.py
