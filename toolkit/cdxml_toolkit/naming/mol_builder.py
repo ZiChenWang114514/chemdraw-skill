@@ -2265,6 +2265,7 @@ def deprotect(smiles: str) -> Dict[str, Any]:
 def draw_molecule(
     mol_json: Dict[str, Any],
     output_path: Optional[str] = None,
+    layout_mol: Any = None,
 ) -> Dict[str, Any]:
     """Render a single molecule to a standalone CDXML document.
 
@@ -2283,6 +2284,9 @@ def draw_molecule(
             Any other fields are ignored.
         output_path: If given, the CDXML string is also written to this file
             path.
+        layout_mol: An RDKit molecule of the same SMILES that already has 2D
+            coordinates (see ``chemistry_diff.matched_depiction``); drawn as laid
+            out instead of with fresh coordinates.
 
     Returns:
         Dict with keys:
@@ -2317,6 +2321,8 @@ def draw_molecule(
     try:
         from cdxml_toolkit.render.renderer import (
             _IDGen,
+            _mol_fragment_data,
+            _separate_components,
             _smiles_to_fragment_data,
             _build_fragment,
             _build_text_element,
@@ -2346,7 +2352,11 @@ def draw_molecule(
     # --- Generate 2D coordinates ---
     CENTER_X, CENTER_Y = 200.0, 200.0
 
-    result = _smiles_to_fragment_data(smiles, CENTER_X, CENTER_Y)
+    if layout_mol is not None:
+        result = _mol_fragment_data(layout_mol, CENTER_X, CENTER_Y)
+        _separate_components(*result)
+    else:
+        result = _smiles_to_fragment_data(smiles, CENTER_X, CENTER_Y)
     if result is None:
         return {
             "ok": False,

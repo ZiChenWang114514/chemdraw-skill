@@ -200,6 +200,39 @@ def _compute_coords(mol: Any, straighten: bool = False) -> None:
         rdDepictor.StraightenDepiction(mol)
 
 
+def _mol_fragment_data(mol: Any, center_x: float, center_y: float) -> Tuple[List[Dict], List[Dict]]:
+    """Atom/bond dicts in CDXML points for a molecule that has 2D coordinates."""
+    from rdkit import Chem
+    from ..image.structure_from_image import normalize_for_cdxml
+
+    source_mol = Chem.Mol(mol)
+    # Kekulize a copy for explicit single/double bonds: clearAromaticFlags=True
+    # corrupts the mol on failure. Without it, AROMATIC falls back to order 2.
+    mol_kek = Chem.RWMol(mol)
+    try:
+        Chem.Kekulize(mol_kek, clearAromaticFlags=True)
+        mol = mol_kek
+    except Exception:
+        pass
+    atoms, bonds = _extract_mol_atom_bond_dicts(mol, source_mol=source_mol)
+    return normalize_for_cdxml(atoms, bonds, center_x, center_y)
+
+
+def _declash(mol: Any, straighten: bool = False) -> Optional[str]:
+    """Turn, flip or lay out afresh coordinates whose atom labels clash (see :mod:`.declash`)."""
+    from rdkit.Chem import rdCoordGen
+    from .declash import declash
+
+    alternatives = [("not straightened", lambda m: _compute_coords(m, False))] if straighten else []
+    alternatives.append(("coordgen", rdCoordGen.AddCoords))
+    token = _fragment_receipts.set(None)  # trial drawings are not part of the drawing
+    try:
+        return declash(mol, lambda m: _build_fragment(*_mol_fragment_data(m, 0.0, 0.0), _IDGen(1000))[0],
+                       alternatives)
+    finally:
+        _fragment_receipts.reset(token)
+
+
 def _smiles_to_fragment_data(
     smiles: str,
     center_x: float = 200.0,
@@ -226,26 +259,8 @@ def _smiles_to_fragment_data(
         return None
 
     _compute_coords(mol, straighten)
-
-    source_mol = Chem.Mol(mol)
-
-    # Kekulize for explicit single/double bonds.
-    # Use a copy because clearAromaticFlags=True corrupts the mol on failure.
-    mol_kek = Chem.RWMol(mol)
-    try:
-        Chem.Kekulize(mol_kek, clearAromaticFlags=True)
-        mol = mol_kek
-    except Exception:
-        # Kekulization failed -- use original mol with aromatic bonds.
-        # _rdkit_mol_to_atom_bond_dicts handles AROMATIC -> order 2 fallback.
-        pass
-
-    # Extract atom/bond dicts
-    atoms, bonds = _extract_mol_atom_bond_dicts(mol, source_mol=source_mol)
-
-    # Normalize to CDXML coordinate space (scale + flip y + center)
-    from ..image.structure_from_image import normalize_for_cdxml
-    atoms, bonds = normalize_for_cdxml(atoms, bonds, center_x, center_y)
+    _declash(mol, straighten)
+    atoms, bonds = _mol_fragment_data(mol, center_x, center_y)
     _separate_components(atoms, bonds)
 
     _cache_put(cache_key, atoms, bonds)
@@ -423,23 +438,9 @@ def _align_mol_to_reference(
     except Exception:
         # Alignment failed — fall back to standard coords
         _compute_coords(target_mol, straighten)
-
-    source_mol = Chem.Mol(target_mol)
-
-    # Kekulize for explicit bonds
-    mol_kek = Chem.RWMol(target_mol)
-    try:
-        Chem.Kekulize(mol_kek, clearAromaticFlags=True)
-        target_mol = mol_kek
-    except Exception:
-        pass
-
-    # Extract atom/bond dicts
-    atoms, bonds = _extract_mol_atom_bond_dicts(target_mol, source_mol=source_mol)
-
-    # Normalize to CDXML coordinate space
-    from ..image.structure_from_image import normalize_for_cdxml
-    atoms, bonds = normalize_for_cdxml(atoms, bonds, center_x, center_y)
+    # Clear labels matter more than matching the reference's orientation.
+    _declash(target_mol, straighten)
+    atoms, bonds = _mol_fragment_data(target_mol, center_x, center_y)
 
     if cache_key is not None:
         _cache_put(cache_key, atoms, bonds)
@@ -2795,6 +2796,7 @@ def _product_mol_for_steps(
         return None
 
     _compute_coords(mol, straighten)
+    _declash(mol, straighten)
     return mol
 
 

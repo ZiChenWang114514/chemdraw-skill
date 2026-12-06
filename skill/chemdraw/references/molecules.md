@@ -12,7 +12,7 @@ When using explicit lower-level steps:
 2. Verify identity, formula, molecular weight, and ambiguity. A figure grounded by name includes the resolver tier, confidence and count of unspecified stereocentres under the species’ `resolution`. A low-confidence candidate needs a trusted source or a confirmed SMILES before its identity can be accepted.
 3. If no structural change is requested, do not call `modify_molecule(operation="analyze")` merely to authorize drawing; complex naming analysis may be expensive and is limited to 90 seconds.
 4. For actual changes, call `modify_molecule` and inspect the MCS diff. For an explicit R/S assignment, `rdkit_workbench(operation="set_stereo")` provides a connectivity-preserving CIP diff; inspect it before drawing.
-5. Call `draw_molecule` and require `metadata.chemistry_validation.status=preserved`. Compare source/roundtrip structure signatures and enhanced stereo groups, in addition to E/Z, isotopes and charges.
+5. Call `draw_molecule` and require `metadata.chemistry_validation.status=preserved`. A fresh drawing is turned, mirrored, has a side chain flipped or is laid out again until no atom label runs into another label or a bond. To redraw a changed structure in the orientation of an earlier drawing, pass that file as `layout_from`: shared atoms keep their places and only the changed part is laid out anew (`layout_atom_map` settles a core that maps more than one way). Compare source/roundtrip structure signatures and enhanced stereo groups, in addition to E/Z, isotopes and charges.
 6. Run `cdx.py render FILE.cdxml` (the `render_to_png` tool) for native compatibility and visual inspection. A successful PNG does not independently prove molecular identity.
 
 ## Compare molecules or use ChemScript

@@ -247,7 +247,9 @@
       "group": "official",
       "parameters": [
         "mol_json",
-        "output_path"
+        "output_path",
+        "layout_from",
+        "layout_atom_map"
       ]
     },
     "embed_cdxml_in_office": {

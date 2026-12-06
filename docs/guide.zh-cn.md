@@ -89,8 +89,9 @@ python <skill>/scripts/cdx.py doctor --log latest # 查看最近一次 cdx.py �
 
 ```powershell
 python skill/chemdraw/scripts/cdx.py sync       # toolkit 改动后执行：重新生成全部生成文件并更新 runtime.json（--check 仅检查）
-python scripts/ci_local.py                      # PR 会跑的全部检查（portable、skill、toolkit）
-python scripts/ci_local.py skill                # 只跑一个阶段
+python scripts/ci_local.py                      # PR 会跑的检查中，输入自上次通过后有改动的那些
+python scripts/ci_local.py skill                # 只跑一个阶段（portable、skill、toolkit）
+python scripts/ci_local.py --all                # 不管有没有改动，全部检查都跑
 ```
 
 请把最终结构回读与视觉比对分开验证。只阅读相关的[工作流](../skill/chemdraw/SKILL.md)；精确接口以[生成的签名](../skill/chemdraw/references/mcp-signatures.md)为准。不要把化学数据、源文件和凭据写进日志或公开仓库。仓库内容开源（[AGPL-3.0-only 与 CC BY-SA 4.0](../LICENSING)，上游工具包代码保留 [MIT](../toolkit/LICENSE)）；依赖与桌面软件保留各自的条款。

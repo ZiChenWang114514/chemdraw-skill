@@ -18,7 +18,7 @@ See the [project guide](../docs/guide.md#development-validation) for native Chem
 
 ## Change Rules
 
-`AGENTS.md` lists the rules for every change; the rest are tests, and `python scripts/ci_local.py` runs them all before you push. In short: add a failing test before a fix or a new behaviour, keep public tool names, `cdx.py` commands and response contracts unless the pull request documents a breaking change, and do not commit credentials, proprietary binaries, ChemDraw installers, Office files with private data, model weights or engine environments.
+`AGENTS.md` lists the rules for every change; the rest are tests, and `python scripts/ci_local.py` runs those whose inputs changed before you push (`--all` runs every one). In short: add a failing test before a fix or a new behaviour, keep public tool names, `cdx.py` commands and response contracts unless the pull request documents a breaking change, and do not commit credentials, proprietary binaries, ChemDraw installers, Office files with private data, model weights or engine environments.
 
 ## Toolkit (`toolkit/`)
 

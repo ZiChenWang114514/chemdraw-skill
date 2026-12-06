@@ -2,7 +2,7 @@
 
 `skill/chemdraw/` is the deployable agent Skill and the source of truth for its behaviour; `skill/chemdraw/scripts/cdx.py` is its only entry point (`--help` is the command reference). `toolkit/` is the `cdxml_toolkit` package it runs, imported with `git subtree` (`toolkit/docs/maintenance.md`).
 
-Rules that a program can check are tests, not prose here: `python scripts/ci_local.py` runs every check a pull request runs (`portable` needs no runtime). When you find a new rule that can be checked, add the check. This file keeps only what the checks cannot see.
+Rules that a program can check are tests, not prose here: `python scripts/ci_local.py` runs the checks a pull request runs, skipping those whose inputs have not changed since they last passed (`--all` runs every one; `portable` needs no runtime). When you find a new rule that can be checked, add the check. This file keeps only what the checks cannot see.
 
 ## Changes
 

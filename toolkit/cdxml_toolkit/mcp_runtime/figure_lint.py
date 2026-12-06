@@ -22,18 +22,16 @@ import xml.etree.ElementTree as ET
 from itertools import combinations
 from typing import Any, Dict, List, Optional, Tuple
 
-from ..cdxml_utils import drawn_fragment_bbox, label_boxes, text_line_widths
+from ..cdxml_utils import (  # noqa: F401  (label_issues is part of this module's checks)
+    drawn_fragment_bbox, label_boxes, label_issues, pad_box as _pad,
+    segment_hits_box as _segment_hits_box, text_line_widths,
+)
 
 MIN_FONT_SIZE = 6.0
 # A "+" between two species: at least this much white space on each side,
 # and no further than this from either (three ACS bond lengths).
 PLUS_MIN_CLEARANCE = 3.0  # the renderer leaves about 3.5 pt
 PLUS_MAX_GAP = 43.2
-# Two atom labels of one structure clash when they share a line (their boxes,
-# which include line spacing, overlap this much in height) and run into each
-# other by more than LABEL_CLASH_X (pt).
-LABEL_CLASH_Y = 3.0
-LABEL_CLASH_X = 1.0
 # Half a bond's line width and a little white space: ink closer than this touches.
 INK_CLEARANCE = 1.0
 # Half the width of an arrowhead whose size the arrow does not give.
@@ -72,29 +70,6 @@ def _union(boxes: List[Box]) -> Box:
 
 def _overlaps(a: Box, b: Box) -> bool:
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
-
-
-def _pad(box: Box, by: float) -> Box:
-    return (box[0] - by, box[1] - by, box[2] + by, box[3] + by)
-
-
-def _segment_hits_box(a: Point, b: Point, box: Box) -> bool:
-    """Whether the segment a-b passes through ``box`` (Liang-Barsky clipping)."""
-    t0, t1 = 0.0, 1.0
-    dx, dy = b[0] - a[0], b[1] - a[1]
-    for p, q in ((-dx, a[0] - box[0]), (dx, box[2] - a[0]), (-dy, a[1] - box[1]), (dy, box[3] - a[1])):
-        if p == 0:
-            if q < 0:
-                return False
-            continue
-        t = q / p
-        if p < 0:
-            t0 = max(t0, t)
-        else:
-            t1 = min(t1, t)
-        if t0 > t1:
-            return False
-    return True
 
 
 def _segment_distance(a: Point, b: Point, c: Point, d: Point) -> float:
@@ -395,17 +370,8 @@ def lint_cdxml(cdxml_text: str, max_width: Optional[float] = None) -> List[Dict[
                 break
 
     for obj in objects:
-        if obj["tag"] != "fragment":
-            continue
-        for (first, a), (second, b) in combinations(label_boxes(obj["node"]), 2):
-            if (min(a[2], b[2]) - max(a[0], b[0]) > LABEL_CLASH_X
-                    and min(a[3], b[3]) - max(a[1], b[1]) > LABEL_CLASH_Y):
-                issues.append({
-                    "kind": "label_clash",
-                    "ids": [obj["id"]],
-                    "atoms": [first.get("id"), second.get("id")],
-                    "message": f"Two atom labels of fragment {obj['id']} run into each other.",
-                })
+        if obj["tag"] == "fragment":
+            issues.extend(label_issues(obj["node"], obj["id"]))
 
     issues.extend(_plus_issues(objects))
     issues.extend(_curve_issues(page, objects))
