@@ -23,11 +23,18 @@
 
 **ChemDraw Skill** 让 AI 编程 Agent 直接产出原生可编辑的 ChemDraw 文档（`.cdxml` 与 `.cdx`）和 Word、PowerPoint 里可继续编辑的对象，不给无法修改的图片，也不凭记忆写 SMILES。它适用于 **Claude Code**、**Codex**、**Gemini CLI**、**GitHub Copilot**、**Cursor**、**OpenCode**，以及任何能运行命令行或支持 MCP 的 Agent。
 
-你给它一句反应描述、一张 CSV 或 Excel 底物表、一张文献反应式截图，或一段专利马库什（Markush）权利要求。它按 **28 种实测的期刊与课题组画法风格**（*JACS*、*Angew. Chem.*、*Nature*、*Science*、*ACS Document 1996*、Baran、MacMillan、Studer 等）返回核对过的图。它还能运行 ChemDraw 自带的**化学计量表**，写 **ACS 格式的表征文字**，并调用 **15 个按需安装的本地引擎**做结构识别（OCSR）、逆合成和核磁预测。
+| 环节 | 内容 |
+| --- | --- |
+| **你给它** | 一句反应描述、一份 JSON 简报、一张 CSV 或 Excel 底物表、一张文献反应式截图，或一段专利马库什（Markush）权利要求 |
+| **你得到** | 按 **28 种实测的期刊与课题组画法风格**（*JACS*、*Angew. Chem.*、*Nature*、*Science*、*ACS Document 1996*、Baran、MacMillan、Studer 等）画好的原生 ChemDraw 图，或 Word、PowerPoint 里可编辑的对象 |
+| **还能做** | ChemDraw 自带的**化学计量表**、**ACS 格式的表征文字**，以及 **15 个按需安装的本地引擎**，用于结构识别（OCSR）、逆合成和核磁预测 |
+| **怎么核对** | 每个结构都来自名称解析、文件解析或你给的文件，保存后的文档再用 RDKit 和 ChemScript 读回核对 |
 
-> **前提：** 64 位 Python 3.10 至 3.13。桌面版 ChemDraw 可选：没有它仍可得到可编辑的 CDXML、结构核对和报告；原生 PNG 渲染、`.cdx` 文件和 Office 对象需要它。
->
-> **为什么不让大模型直接写 SMILES，再用 RDKit 画图？** 凭记忆写出的 SMILES 常常是另一个化合物（少了抗衡离子、丢了手性中心），RDKit 画出的图片也无法在 ChemDraw 或 Word 里继续编辑。这里每个结构都来自名称解析、文件解析或你给的文件，画完后再读回核对，产物是原生 ChemDraw 文档。
+> [!NOTE]
+> **桌面版 ChemDraw 可选。** 需要 64 位 Python 3.10 至 3.13。没有 ChemDraw 仍可得到可编辑的 CDXML、结构核对和报告；原生 PNG 渲染、`.cdx` 文件和 Office 对象需要它。
+
+> [!TIP]
+> **为什么不让大模型直接写 SMILES，再用 RDKit 画图？** 凭记忆写出的 SMILES 常常是另一个化合物（少了抗衡离子、丢了手性中心），RDKit 画出的图片也无法在 ChemDraw 或 Word 里继续编辑。
 
 ## 作品展示
 
@@ -176,7 +183,13 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>C
 
 ## 许可证
 
-本仓库中由 ZiChenWang114514 编写的代码和脚本以 **GNU AGPL-3.0-only** 开源（[LICENSE](LICENSE)），提示词、画法风格卡片、文档和网站内容以 **CC BY-SA 4.0** 授权（[LICENSE-CC-BY-SA-4.0.txt](LICENSE-CC-BY-SA-4.0.txt)）；各文件适用哪种许可见 [LICENSING](LICENSING)。两者都是著佐权许可：修改后的版本，包括以网络服务形式提供的版本，必须以相同条款公开。[`toolkit/`](toolkit) 中 Hiu Fung Kevin Lee 编写的上游 `cdxml-toolkit` 原始代码保留其 [MIT 许可](toolkit/LICENSE)，社区新增部分采用 [AGPL-3.0-only](toolkit/LICENSE-AGPL-3.0.txt)，另见[第三方声明](toolkit/NOTICE.md)。ChemDraw、Microsoft Office、各 Agent 客户端、MCP Python SDK、RDKit、DECIMER 及其依赖各自保留原有的许可和使用条款。
+| 内容 | 许可 |
+| --- | --- |
+| 本仓库中由 ZiChenWang114514 编写的代码和脚本 | **GNU AGPL-3.0-only**（[LICENSE](LICENSE)） |
+| 提示词、画法风格卡片、文档和网站内容 | **CC BY-SA 4.0**（[LICENSE-CC-BY-SA-4.0.txt](LICENSE-CC-BY-SA-4.0.txt)） |
+| [`toolkit/`](toolkit) 中 Hiu Fung Kevin Lee 编写的上游 `cdxml-toolkit` 原始代码 | [MIT 许可](toolkit/LICENSE)；其中社区新增部分采用 [AGPL-3.0-only](toolkit/LICENSE-AGPL-3.0.txt) |
+
+各文件适用哪种许可见 [LICENSING](LICENSING)，工具包所依托的第三方作品见[第三方声明](toolkit/NOTICE.md)。两种仓库许可都是著佐权许可：修改后的版本，包括以网络服务形式提供的版本，必须以相同条款公开。ChemDraw、Microsoft Office、各 Agent 客户端、MCP Python SDK、RDKit、DECIMER 及其依赖各自保留原有的许可和使用条款。
 
 这是一个独立的社区项目，与 Revvity、Anthropic、OpenAI、Google、GitHub、Microsoft、Anysphere、OpenCode 维护者，以及上游 `cdxml-toolkit`、MCP Python SDK、RDKit 和 DECIMER 的维护者均无隶属或背书关系。
 

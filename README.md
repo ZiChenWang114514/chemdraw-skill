@@ -21,13 +21,20 @@
   <a href="#quick-start"><b>Quick start</b></a>, <a href="#gallery">Gallery</a>, <a href="#what-you-can-ask-for">Capabilities</a>, <a href="#requirements">Requirements</a>, <a href="docs/guide.md">Guide</a>, <a href="https://zichenwang114514.github.io/chemdraw-skill/en/"><b>Website</b></a>
 </p>
 
-**ChemDraw Skill** lets an AI coding agent produce editable native ChemDraw documents (`.cdxml` and `.cdx`) and live Word or PowerPoint objects, not static images or guessed SMILES. It works with **Claude Code**, **Codex**, **Gemini CLI**, **GitHub Copilot**, **Cursor**, **OpenCode** and any other agent that runs shell commands or speaks MCP.
+**ChemDraw Skill** lets an AI coding agent produce editable native ChemDraw documents (`.cdxml` and `.cdx`) and live Word or PowerPoint objects, not static images or SMILES recalled from memory. It works with **Claude Code**, **Codex**, **Gemini CLI**, **GitHub Copilot**, **Cursor**, **OpenCode** and any other agent that runs shell commands or speaks MCP.
 
-Give it a reaction in plain words, a CSV or Excel substrate table, a crop of a published scheme or a patent Markush claim. It returns a checked figure in one of **28 empirical journal and research-group house styles** (*JACS*, *Angew. Chem.*, *Nature*, *Science*, *ACS Document 1996*, Baran, MacMillan, Studer and more). It also runs ChemDraw's **stoichiometry calculator**, writes **ACS characterization text**, and can call **15 opt-in local engines** for structure recognition (OCSR), retrosynthesis and NMR prediction.
+| Step | What happens |
+| --- | --- |
+| **You give** | A reaction in plain words, a JSON brief, a CSV or Excel substrate table, a crop of a published scheme, or a patent Markush claim |
+| **You get** | A native ChemDraw figure in one of **28 measured journal and research-group house styles** (*JACS*, *Angew. Chem.*, *Nature*, *Science*, *ACS Document 1996*, Baran, MacMillan, Studer and more), or a live Word or PowerPoint object |
+| **Also** | ChemDraw's **stoichiometry calculator**, **ACS characterization text**, and **15 opt-in local engines** for structure recognition (OCSR), retrosynthesis and NMR prediction |
+| **Checked by** | Every structure comes from a resolver, a parser or your file, and the saved document is read back with RDKit and ChemScript |
 
-> **What you need:** 64-bit Python 3.10 to 3.13. Desktop ChemDraw is optional: without it you still get editable CDXML, structure checks and reports; native PNG rendering, `.cdx` files and Office objects need it.
->
-> **Why not let the model write SMILES and draw them with RDKit?** A SMILES recalled from memory is often a different compound (a missing counter-ion, a lost stereocentre), and an RDKit picture cannot be edited in ChemDraw or Word. Here every structure comes from a resolver, a parser or your file and is read back after drawing, and the result is a native ChemDraw document.
+> [!NOTE]
+> **Desktop ChemDraw is optional.** You need 64-bit Python 3.10 to 3.13. Without ChemDraw you still get editable CDXML, structure checks and reports; native PNG rendering, `.cdx` files and Office objects need it.
+
+> [!TIP]
+> **Why not let the model write SMILES and draw them with RDKit?** A SMILES recalled from memory is often a different compound (a missing counter-ion, a lost stereocentre), and an RDKit picture cannot be edited in ChemDraw or Word.
 
 ## Gallery
 
@@ -176,7 +183,13 @@ The [platform table, per-goal requirements and macOS notes](docs/guide.md#platfo
 
 ## License
 
-Repository-authored code and scripts by ZiChenWang114514 are open source under the **GNU AGPL-3.0-only** ([LICENSE](LICENSE)), and prompts, house-style cards, documentation and website content are licensed under **CC BY-SA 4.0** ([LICENSE-CC-BY-SA-4.0.txt](LICENSE-CC-BY-SA-4.0.txt)); [LICENSING](LICENSING) lists which files fall under which license. Both are copyleft: modified versions, including ones offered as a network service, must be released under the same terms. Original upstream `cdxml-toolkit` code in [`toolkit/`](toolkit) by Hiu Fung Kevin Lee retains its [MIT License](toolkit/LICENSE), alongside community additions under [AGPL-3.0-only](toolkit/LICENSE-AGPL-3.0.txt) and [third-party notices](toolkit/NOTICE.md). ChemDraw, Microsoft Office, agent clients, the MCP Python SDK, RDKit, DECIMER and their dependencies retain their respective licenses and usage terms.
+| Part | License |
+| --- | --- |
+| Code and scripts written for this repository by ZiChenWang114514 | **GNU AGPL-3.0-only** ([LICENSE](LICENSE)) |
+| Prompts, house-style cards, documentation and website content | **CC BY-SA 4.0** ([LICENSE-CC-BY-SA-4.0.txt](LICENSE-CC-BY-SA-4.0.txt)) |
+| Original upstream `cdxml-toolkit` code in [`toolkit/`](toolkit) by Hiu Fung Kevin Lee | [MIT License](toolkit/LICENSE); community additions there are [AGPL-3.0-only](toolkit/LICENSE-AGPL-3.0.txt) |
+
+[LICENSING](LICENSING) lists which files fall under which license, and the [third-party notices](toolkit/NOTICE.md) cover the work the toolkit builds on. Both repository licenses are copyleft: modified versions, including ones offered as a network service, must be released under the same terms. ChemDraw, Microsoft Office, agent clients, the MCP Python SDK, RDKit, DECIMER and their dependencies retain their respective licenses and usage terms.
 
 This is an independent community project. It is not affiliated with or endorsed by Revvity, Anthropic, OpenAI, Google, GitHub, Microsoft, Anysphere, the OpenCode maintainers, or the maintainers of the upstream `cdxml-toolkit`, the MCP Python SDK, RDKit or DECIMER.
 
