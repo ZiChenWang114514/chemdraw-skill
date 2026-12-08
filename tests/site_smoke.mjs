@@ -266,8 +266,8 @@ async function main() {
   check("capability search shows empty state", await run(`!document.querySelector(".cap-empty").hidden`));
   await typeCap("");
   check("clearing capability search restores all 19 cards", (await count(".caps > div:not([hidden])")) === 19 && await run(`document.querySelector(".cap-empty").hidden`));
-  await click('[data-copy="#q3"]');
-  check("step-3 prompt copies with one click", await until(`navigator.clipboard.readText().then((t) => t === document.querySelector("#q3").textContent.trim())`) && await run(`document.querySelector('[data-copy="#q3"]').hasAttribute("data-done")`));
+  await click('[data-copy="#agent-line"]');
+  check("the agent install line copies with one click", await until(`navigator.clipboard.readText().then((t) => t === document.querySelector("#agent-line").textContent.trim())`) && await run(`document.querySelector('[data-copy="#agent-line"]').hasAttribute("data-done")`));
 
   // The pointer: each tool shows its own cursor, and a preview is exactly what the click does
   await open("lab/#free");
@@ -755,25 +755,21 @@ async function main() {
   check("titles scroll with the page on a phone", await run(`["#how", "#faq", "#start", "#gallery"].every((id) => getComputedStyle(document.querySelector(id + " .head")).position !== "sticky")`));
   await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
 
-  // Type: serif headings whose Latin and Chinese come from one lineage, a sans for text, and the
-  // Chinese face first for Chinese so its quotes and dashes keep full width
+  // Type: Anthropic Sans for headings and interface text, Anthropic Serif for English prose, the
+  // Chinese sans for every Chinese character, and no font is downloaded
   for (const [page, zh] of [["", true], ["en/", false]]) {
     await open(page);
     await run(`document.fonts.ready.then(() => true)`);
-    const got = await run(`(() => {
-      const w = (text, family) => { const s = document.createElement("span"); s.style.cssText = "position:absolute;visibility:hidden;white-space:pre;font:600 100px " + family; s.textContent = text; document.body.append(s); const width = s.getBoundingClientRect().width; s.remove(); return Math.round(width); };
-      const css = getComputedStyle(document.documentElement);
-      return {
-        h1: getComputedStyle(document.querySelector("h1")).fontFamily, h2: getComputedStyle(document.querySelector("h2")).fontFamily,
-        sans: css.getPropertyValue("--sans").trim().slice(0, 18), quote: w("\u201c", "var(--display)"), han: w("\u672a", "var(--display)"),
-        loaded: [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/"/g, "")),
-      };
-    })()`);
-    check(`${page || "home"}: headings are set in a serif`, /^("?Noto Serif SC"?|"?Skill Serif"?)/.test(got.h1) && got.h2 === got.h1 && /serif$/.test(await run(`getComputedStyle(document.documentElement).getPropertyValue("--display").trim()`)), got);
-    check(`${page || "home"}: the serif Latin face loads`, got.loaded.includes("Skill Serif"), got.loaded);
-    check(`${page || "home"}: ${zh ? "the Chinese serif loads, leads, and gives quotes their full width" : "English pages do not fetch the Chinese serif and keep narrow quotes"}`,
-      zh ? got.loaded.includes("Noto Serif SC") && got.h1.startsWith('"Noto Serif SC"') && got.quote >= 90 && got.han >= 95
-         : !got.loaded.includes("Noto Serif SC") && got.h1.startsWith('"Skill Serif"') && got.quote < 60, got);
+    const got = await run(`(() => ({
+      h1: getComputedStyle(document.querySelector("h1")).fontFamily, h2: getComputedStyle(document.querySelector("h2")).fontFamily,
+      prose: getComputedStyle(document.querySelector("main section p:not([class])")).fontFamily,
+      sans: getComputedStyle(document.documentElement).getPropertyValue("--sans").trim().slice(0, 18),
+      fetched: performance.getEntriesByType("resource").map((r) => r.name).filter((n) => /\\.(woff2?|ttf|otf)(\\?|$)/.test(n)),
+    }))()`);
+    const sansFirst = zh ? /^"CJK punctuation", "Anthropic Sans Text"/ : /^"Anthropic Sans Text"/;
+    check(`${page || "home"}: headings are Anthropic Sans`, sansFirst.test(got.h1) && got.h2 === got.h1 && got.h1.endsWith("sans-serif"), got);
+    check(`${page || "home"}: ${zh ? "Chinese prose is the sans" : "English prose is Anthropic Serif"}`, zh ? got.prose === got.h1 : got.prose.startsWith('"Anthropic Serif Text"'), got);
+    check(`${page || "home"}: fonts are named, none downloaded`, got.fetched.length === 0, got.fetched);
     check(`${page || "home"}: ${zh ? "Chinese text puts the Chinese punctuation face first" : "English text does not"}`, zh === got.sans.startsWith('"CJK punctuation"'), got.sans);
   }
 
