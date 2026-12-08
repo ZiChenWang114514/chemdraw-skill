@@ -25,10 +25,10 @@
 
 | | |
 | --- | --- |
-| 📥 **You give** | A reaction in plain words, a JSON brief, a CSV or Excel substrate table, a crop of a published scheme, or a patent Markush claim |
-| 🎁 **You get** | A native ChemDraw figure in one of **28 measured journal and research-group house styles** (*JACS*, *Angew. Chem.*, *Nature*, *Science*, *ACS Document 1996*, Baran, MacMillan, Studer and more), or a live Word or PowerPoint object |
-| ➕ **Also** | ChemDraw's **stoichiometry calculator**, **ACS characterization text**, and **15 opt-in local engines** for structure recognition (OCSR), retrosynthesis and NMR prediction |
-| 🔍 **Checked by** | Every structure comes from a resolver, a parser or your file, and the saved document is read back with RDKit and ChemScript |
+| 📥&nbsp;**You&nbsp;give** | A reaction in plain words, a JSON brief, a CSV or Excel substrate table, a crop of a published scheme, or a patent Markush claim |
+| 🎁&nbsp;**You&nbsp;get** | A native ChemDraw figure in one of **28 measured journal and research-group house styles** (*JACS*, *Angew. Chem.*, *Nature*, *Science*, *ACS Document 1996*, Baran, MacMillan, Studer and more), or a live Word or PowerPoint object |
+| ➕&nbsp;**Also** | ChemDraw's **stoichiometry calculator**, **ACS characterization text**, and **15 opt-in local engines** for structure recognition (OCSR), retrosynthesis and NMR prediction |
+| 🔍&nbsp;**Checked&nbsp;by** | Every structure comes from a resolver, a parser or your file, and the saved document is read back with RDKit and ChemScript |
 
 > [!NOTE]
 > **Desktop ChemDraw is optional.** You need 64-bit Python 3.10 to 3.13. Without ChemDraw you still get editable CDXML, structure checks and reports; native PNG rendering, `.cdx` files and Office objects need it.

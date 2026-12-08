@@ -25,10 +25,10 @@
 
 | | |
 | --- | --- |
-| 📥 **你给它** | 一句反应描述、一份 JSON 简报、一张 CSV 或 Excel 底物表、一张文献反应式截图，或一段专利马库什（Markush）权利要求 |
-| 🎁 **你得到** | 按 **28 种实测的期刊与课题组画法风格**（*JACS*、*Angew. Chem.*、*Nature*、*Science*、*ACS Document 1996*、Baran、MacMillan、Studer 等）画好的原生 ChemDraw 图，或 Word、PowerPoint 里可编辑的对象 |
-| ➕ **还能做** | ChemDraw 自带的**化学计量表**、**ACS 格式的表征文字**，以及 **15 个按需安装的本地引擎**，用于结构识别（OCSR）、逆合成和核磁预测 |
-| 🔍 **怎么核对** | 每个结构都来自名称解析、文件解析或你给的文件，保存后的文档再用 RDKit 和 ChemScript 读回核对 |
+| 📥&nbsp;**你给它** | 一句反应描述、一份 JSON 简报、一张 CSV 或 Excel 底物表、一张文献反应式截图，或一段专利马库什（Markush）权利要求 |
+| 🎁&nbsp;**你得到** | 按 **28 种实测的期刊与课题组画法风格**（*JACS*、*Angew. Chem.*、*Nature*、*Science*、*ACS Document 1996*、Baran、MacMillan、Studer 等）画好的原生 ChemDraw 图，或 Word、PowerPoint 里可编辑的对象 |
+| ➕&nbsp;**还能做** | ChemDraw 自带的**化学计量表**、**ACS 格式的表征文字**，以及 **15 个按需安装的本地引擎**，用于结构识别（OCSR）、逆合成和核磁预测 |
+| 🔍&nbsp;**怎么核对** | 每个结构都来自名称解析、文件解析或你给的文件，保存后的文档再用 RDKit 和 ChemScript 读回核对 |
 
 > [!NOTE]
 > **桌面版 ChemDraw 可选。** 需要 64 位 Python 3.10 至 3.13。没有 ChemDraw 仍可得到可编辑的 CDXML、结构核对和报告；原生 PNG 渲染、`.cdx` 文件和 Office 对象需要它。
