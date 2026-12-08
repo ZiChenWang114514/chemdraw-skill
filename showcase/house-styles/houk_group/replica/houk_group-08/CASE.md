@@ -1,5 +1,16 @@
 # 📄 Houk group (Nat. Commun. 2022): Rh-catalysed cyclisation of an N-allyl bicyclobutane amine (Fig. 1, reaction scheme)
 
+[![Rhodium-catalysed cyclisation of a bicyclobutane amine, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Chen, Wipf, Houk et al., "How mono- and diphosphine ligands alter regioselectivity of the Rh-catalyzed annulative cleavage of bicyclo[1.1.0]butanes", *Nat. Commun.* **2022**. DOI: [10.1038/s41467-022-34837-x](https://doi.org/10.1038/s41467-022-34837-x).
 
 Licence: CC BY 4.0 (from the house-style card). Reference crop reproduced under that licence.
@@ -29,7 +40,7 @@ The step is a 1 to (2 + 3) product mixture. draw_figure reports `Step 1 does not
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py draw skill/chemdraw/assets/house-styles/houk_group/replica/houk_group-08/brief.json NEW_DIR/figure.cdxml --render
+python skill/chemdraw/scripts/cdx.py draw showcase/house-styles/houk_group/replica/houk_group-08/brief.json NEW_DIR/figure.cdxml --render
 ```
 
 `replay.py` in this folder runs `draw_figure` on `brief.json` offline and writes `figure.cdxml` and `validation.json` to a new folder. Compare the PNG with `reference.png`; `rendered.png` is the ChemDraw rendering from the first attempt.

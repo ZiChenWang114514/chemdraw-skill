@@ -1,4 +1,15 @@
-# 📄 lipshutz_group, Figure 3 (amination scope), top reaction: replica
+# 📄 Amination scope in the Lipshutz group style (Figure 3, top reaction)
+
+[![Palladium-catalysed amination scope, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
 
 ## <a id="source"></a>📚 Source
 
@@ -25,7 +36,7 @@ The BippyPhos grey box, the dashed separator and the scope row are not drawn (se
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/lipshutz_group/replica/lipshutz_group-01/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/lipshutz_group/replica/lipshutz_group-01/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

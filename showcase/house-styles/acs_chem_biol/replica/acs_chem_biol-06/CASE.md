@@ -1,5 +1,16 @@
 # 📄 ACS Chem. Biol.: CuAAC click assembly of LIMK PROTACs (Figure 1C, left part)
 
+[![Click assembly of LIMK degraders, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Azeez et al., "Discovery and development of a potent LIMK2 isoform-specific degrader", *ACS Chem. Biol.* 2026. DOI: [10.1021/acschembio.6c00137](https://doi.org/10.1021/acschembio.6c00137). Licence: CC BY 4.0 (from the house-style card). The reference crop is `reference.png`, reproduced under that licence. The full panel was read from the paper's Figure 1 image (`cb6c00137_0001.jpg`) to resolve the structures.
 
 Drawing style: the `acs_chem_biol` house style (card `toolkit/cdxml_toolkit/publication/house_styles/acs_chem_biol.json`, base preset ACS Document 1996), figure types `reaction_scheme` and `biomolecule`.

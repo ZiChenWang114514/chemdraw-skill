@@ -1,5 +1,16 @@
 # 📄 Science / Sci. Adv. house style: arene bromination (Fig. 3, Zhao et al.)
 
+[![Arene bromination in Figure 3, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Zhao et al., *Sci. Adv.* **2024**, *10*, eadq0028, DOI [10.1126/sciadv.adq0028](https://doi.org/10.1126/sciadv.adq0028). Licence: CC BY 4.0. The reference image `reference.png` shows the header box and the two scope rows (2a to 2l) of Fig. 3, reproduced under that licence.
 
 Card: `toolkit/cdxml_toolkit/publication/house_styles/science_aaas.json` (base preset `nature`), evidence entry `science_aaas-03`. The card has no `figure_types` section, so the checks below use its top-level conventions and the observations recorded for this crop.

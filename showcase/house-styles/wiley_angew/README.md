@@ -2,10 +2,19 @@
 
 How reaction schemes are drawn in Angewandte Chemie, Chemistry - A European Journal and related Wiley-VCH journals, measured from open-access figures. It adds drawing conventions on top of the Wiley style sheet (`wiley`).
 
+[![Suzuki coupling drawn in the Wiley-VCH chemistry journals (Angewandte Chemie, Chemistry - A European Journal) house style](../gallery/house-wiley_angew.png)](../gallery/house-wiley_angew.png)
+
+[Style gallery](../gallery/README.md) / [`wiley_angew` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/wiley_angew.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Reaction scheme in Rowett et al., Figure 2B](replica/wiley_angew-02/CASE.md)
+- [Hydrogenation of vinylarenes](replica/wiley_angew-03/CASE.md)
+
 ## <a id="sources-all-cc-by-40"></a>📚 Sources (all CC BY 4.0)
 
-1. Rowett, Sweeting, Heard and Lennox, Angew. Chem. Int. Ed. 2024, 63, e202400570, DOI 10.1002/anie.202400570 (crops 01, 02)
-2. Zobernig et al., Chem. Eur. J. 2024, 30, e202302455, DOI 10.1002/chem.202302455 (crop 03)
+1. Rowett, Sweeting, Heard and Lennox, Angew. Chem. Int. Ed. 2024, 63, e202400570, DOI [10.1002/anie.202400570](https://doi.org/10.1002/anie.202400570) (crops 01, 02)
+2. Zobernig et al., Chem. Eur. J. 2024, 30, e202302455, DOI [10.1002/chem.202302455](https://doi.org/10.1002/chem.202302455) (crop 03)
 
 ## <a id="conventions"></a>📐 Conventions
 

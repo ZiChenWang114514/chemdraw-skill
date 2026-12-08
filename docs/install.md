@@ -1,59 +1,72 @@
-# 🤖 Install ChemDraw Skill (instructions for an AI agent)
+# 🤖 Install ChemDraw Skill for your agent
 
-You are an AI agent, and the user has asked you to install ChemDraw Skill. Follow these steps in order without asking the user anything unless a step says so. Report to the user in the language they wrote to you in.
+Install the Skill in your own agent's Skill folder, then run its diagnostic command and report the result in the user's language. Follow the five steps in order. Ask the user only when a step calls for their input.
 
-What gets installed: a copy of the Skill in your own Skill folder, plus one shared Python runtime (about 760 MB, under the user's local application data folder). Nothing needs administrator rights, and desktop ChemDraw is optional. Running these steps again updates an existing installation in place.
+The installer writes two adjacent Skill folders, `chemdraw` and the data-only `chemdraw-figures`, plus one shared Python runtime of about 760 MB in the user's local application data folder. It runs with ordinary user permissions. Desktop ChemDraw is optional. Running the installer again upgrades an existing installation.
 
 ## <a id="1-get-the-source"></a>📥 1. Get the source
 
-Clone the repository into a new temporary folder. You can delete it after step 4.
+From a new temporary folder, run the following commands. Keep the checkout until step 4 is complete.
 
 ```bash
 git clone --depth 1 https://github.com/ZiChenWang114514/chemdraw-skill.git chemdraw-skill
 cd chemdraw-skill
 ```
 
-Without `git`, download and unpack `https://github.com/ZiChenWang114514/chemdraw-skill/archive/refs/heads/main.zip` instead.
+If Git is unavailable, download the [source ZIP](https://github.com/ZiChenWang114514/chemdraw-skill/archive/refs/heads/main.zip), unpack it and enter the extracted repository directory.
 
 ## <a id="2-pick-the-python-command"></a>🐍 2. Pick the Python command
 
-Use `python` on Windows (or `py -3` when `python` is missing) and `python3` on macOS and Linux. Any Python 3.9 or newer runs the installer; it finds a 64-bit Python 3.10 to 3.13 for the runtime by itself. If the only Python on the machine is 3.14 or newer, install 3.12 first (for example `uv python install 3.12`) and add `--python <that interpreter>` to the command in step 3.
+| Host | Command to use in the following steps |
+| --- | --- |
+| Windows | `python`, or `py -3` if `python` is missing |
+| macOS / Linux | `python3` |
+
+Python 3.9 or newer can launch the installer. It looks for a **64-bit Python 3.10–3.13** for the shared runtime. If the machine has only Python 3.14 or newer, install 3.12 first (for example with `uv python install 3.12`) and pass its interpreter path to step 3 with `--python`.
 
 ## <a id="3-install"></a>🚀 3. Install
 
-Replace `<you>` with your own installer name: `claude` for Claude Code, `codex` for Codex, `gemini`, `copilot`, `cursor`, `opencode`, `kimi`, `qwen`, `trae`, `windsurf`, `cline`, `kiro` and so on. `python scripts/install.py --help` lists every name. If you are not sure which one is yours, use `auto`.
+Replace `<you>` with your installer name. Options include `claude` for Claude Code, `codex` for Codex, `gemini`, `copilot`, `cursor`, `opencode`, `kimi`, `qwen`, `trae`, `windsurf`, `cline` and `kiro`. Run `python scripts/install.py --help` for the full list. Use `auto` if you cannot identify your installer name.
 
 ```bash
 python scripts/install.py --agent <you> --runtime --apply
 ```
 
-This downloads several hundred MB and usually takes 3 to 10 minutes. Run it with a long timeout (at least 15 minutes) or in the background, and wait for it to finish. It prints a JSON summary: each `destination` under `installations` is a Skill folder you installed into (the companion style library `chemdraw-figures` is installed beside it).
-
-Add `--mcp` only if the user asked for the MCP server, and `--opsin` only if they asked for offline IUPAC name parsing.
+- **Download.** Allow at least 15 minutes, or run the command in the background and wait for completion. The download is several hundred MB and usually takes 3–10 minutes.
+- **Result.** Read each `destination` under `installations` in the JSON summary. Use the installed directory ending in `chemdraw` in step 4.
+- **Requested options.** Add `--mcp` only if the user requested the MCP server, and `--opsin` only if they requested offline IUPAC name parsing.
 
 ## <a id="4-check-the-machine"></a>🩺 4. Check the machine
 
-Run the doctor from the installed Skill folder (the folder from step 3, which ends in `chemdraw`):
+Replace the placeholder below with the installed Skill directory, keeping the quotes around the path.
 
 ```bash
-python <installed skill folder>/scripts/cdx.py doctor
+python "<installed skill folder>/scripts/cdx.py" doctor
 ```
 
-It reports whether desktop ChemDraw, Office, the Python extras and the optional engines are available. Missing ChemDraw is normal on Linux and on machines without a licence: the Skill still builds, edits and checks `.cdxml` files.
+The `cdx.py doctor` report covers desktop ChemDraw, Office, Python extras and optional engines. On Linux or a computer without a ChemDraw licence, the Skill can still create, edit and check CDXML files. Mention the available capabilities in the handoff.
 
 ## <a id="5-tell-the-user"></a>💬 5. Tell the user
 
-Reply with three short points:
+Reply with three short points.
 
-1. Where the Skill was installed, and what the doctor found (ChemDraw present or not).
-2. That they may need to start a new session before the Skill shows up.
-3. One request they can try, for example: "Use ChemDraw Skill to draw aspirin as editable CDXML and show me the PNG."
+1. Give the installed Skill path and whether the diagnostic found desktop ChemDraw.
+2. Mention that the agent may need a fresh session to discover the Skill.
+3. Give one request the user can try, such as “Use ChemDraw Skill to draw aspirin as editable CDXML. If desktop ChemDraw is available, show me its PNG.”
 
 ## <a id="if-something-fails"></a>🆘 If something fails
 
-- **No Python 3.10 to 3.13 found.** Install Python 3.12 and rerun step 3 with `--python <path to it>`.
-- **Network or proxy errors during the download.** Rerun step 3; finished parts are reused.
-- **Your Skill folder is not where the installer put it.** Rerun step 3 with `--destination <your skills folder>/chemdraw` instead of `--agent`.
-- **You do not discover Skills at all.** Install with `--destination <any folder>/chemdraw`, then add this line to your instruction file (`AGENTS.md`, `GEMINI.md`, a rules file or the system prompt): `For chemical structures, reactions, ChemDraw/CDXML files or chemistry figures, read <that folder>/SKILL.md first and follow it.`
+| What happened | How to continue |
+| --- | --- |
+| The installer found no compatible Python | Install Python 3.12 and repeat step 3 with `--python <path to it>`. |
+| A network or proxy error interrupted the download | Repeat step 3. The installer reuses completed downloads. |
+| The agent reads Skills from a different directory | Replace `--agent` with `--destination "<your skills folder>/chemdraw"`. |
+| The agent has no Skill discovery | Install with `--destination "<any folder>/chemdraw"` and add the instruction below to the agent's instructions. |
 
-Project-scoped installs, the plugin archive, MCP registration and the full list of Skill folders are in [agent integration](https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/skill/chemdraw/references/agent-integration.md).
+For the last case, put this line in `AGENTS.md`, `GEMINI.md`, a rules file or the system prompt, replacing the path with the installed directory.
+
+```text
+For chemical structures, reactions, ChemDraw/CDXML files or chemistry figures, read <that folder>/SKILL.md first and follow it.
+```
+
+[Project installs, plugin archives and MCP registration](https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/skill/chemdraw/references/agent-integration.md)

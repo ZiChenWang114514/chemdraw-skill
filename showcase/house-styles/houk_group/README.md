@@ -1,11 +1,21 @@
-# 🎨 houk_group
+# 🎨 Houk group (UCLA), computational organic chemistry
 
 Figure house style of Houk group (UCLA), computational organic chemistry, measured from open-access figures. Base preset: acs1996.
 
+[![Suzuki coupling drawn in the Houk group (UCLA), computational organic chemistry house style](../gallery/house-houk_group.png)](../gallery/house-houk_group.png)
+
+[Style gallery](../gallery/README.md) / [`houk_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/houk_group.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Competing transition states in Figure 6](replica/houk_group-05/CASE.md)
+- [Oxidation of 1,1-dimethylcyclohexane](replica/houk_group-07/CASE.md)
+- [Rhodium-catalysed cyclisation of a bicyclobutane amine](replica/houk_group-08/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- Galeotti, Houk, Bietti et al., J. Am. Chem. Soc. 2023 (Radical and cationic pathways in C(sp3)-H bond oxygenation by dioxiranes). DOI 10.1021/jacs.3c07163. Licence CC BY 4.0.
-- Chen, Wipf, Houk et al., Nat. Commun. 2022 (How mono- and diphosphine ligands alter regioselectivity of the Rh-catalyzed annulative cleavage of bicyclo[1.1.0]butanes). DOI 10.1038/s41467-022-34837-x. Licence CC BY 4.0.
+- Galeotti, Houk, Bietti et al., J. Am. Chem. Soc. 2023 (Radical and cationic pathways in C(sp3)-H bond oxygenation by dioxiranes). DOI [10.1021/jacs.3c07163](https://doi.org/10.1021/jacs.3c07163). Licence CC BY 4.0.
+- Chen, Wipf, Houk et al., Nat. Commun. 2022 (How mono- and diphosphine ligands alter regioselectivity of the Rh-catalyzed annulative cleavage of bicyclo[1.1.0]butanes). DOI [10.1038/s41467-022-34837-x](https://doi.org/10.1038/s41467-022-34837-x). Licence CC BY 4.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -73,7 +83,7 @@ Signature features:
 - double slash breaks on long descending connectors
 - stage names in bold upright, not italic, between double-headed arrows along the bottom (crop 03)
 
-Crops: evidence/houk_group-01.png, evidence/houk_group-02.png, evidence/houk_group-03.png
+Crops: [Crop 01](evidence/houk_group-01.png), [Crop 02](evidence/houk_group-02.png), [Crop 03](evidence/houk_group-03.png)
 
 Notes: energy_unit and energy_label rest on crop 03 alone, where the axis title reads ΔGsol (kcal mol-1). Crops 01 and 02 print bare energy numbers with no unit or delta-G label, which is an absence rather than a different unit. Blue in pathway_colors is the flat fill of crop 01 (#3A4694); crop 02 is darker (#202A67). ts_marker null: brackets with double dagger in crop 03 only, while crops 01 and 02 name TS without brackets. Labels are bold numbers or TS5 in crop 03 and bold italic names (S8-TS1ax) in crops 01 and 02.
 
@@ -97,7 +107,7 @@ Signature features:
 - bold roman intermediate labels I to XII
 - step names in bold black along the arcs, path letters in bold italic (path A)
 
-Crops: evidence/houk_group-04.png
+Crops: [Crop 04](evidence/houk_group-04.png)
 
 Notes: one crop; arrow colour varies by pathway so cycle_arrow_color is null
 
@@ -116,7 +126,7 @@ Signature features:
 - bold TS label (TS5, TS5*) with ΔΔG‡ = x.x kcal mol-1 underneath
 - key distances in Å on thin leader lines
 
-Crops: evidence/houk_group-05.png
+Crops: [Crop 05](evidence/houk_group-05.png)
 
 Notes: one crop
 
@@ -138,7 +148,7 @@ Signature features:
 - radicals drawn as dots, no curved arrows
 - charges circled (crops 01, 02)
 
-Crops: evidence/houk_group-06.png, evidence/houk_group-01.png, evidence/houk_group-02.png
+Crops: [Crop 06](evidence/houk_group-06.png), [Crop 01](evidence/houk_group-01.png), [Crop 02](evidence/houk_group-02.png)
 
 Notes: Pill fills from crop 06 only: HAT pill pale cyan (about #DAFFF7), OH rebound pill pale green (#E0FFC3). Two pill colours cannot share one highlight_fill, so it is null; crop 02 has no pills. Circled charges from crops 01 and 02.
 
@@ -158,17 +168,17 @@ Signature features:
 - new oxygen in dark red #861212 and reaction time in green #4E9845 (crop 07)
 - results as rows under the products, % conv. in grey and % yield in black (crop 07)
 
-Crops: evidence/houk_group-07.png, evidence/houk_group-08.png
+Crops: [Crop 07](evidence/houk_group-07.png), [Crop 08](evidence/houk_group-08.png)
 
 Notes: variation_color rests on crop 07 alone, where the new carbonyl oxygen atoms are dark red. Crop 08 has no structure reagent and no step numbers. The red new atom is in crop 07 only.
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/houk_group-01.png: Figure 7 (energy profile for S8), Galeotti, Houk, Bietti et al., J. Am. Chem. Soc. 2023
-- evidence/houk_group-02.png: Figure 5 (energy profile for S3), Galeotti, Houk, Bietti et al., J. Am. Chem. Soc. 2023
-- evidence/houk_group-03.png: Fig. 4, Chen, Wipf, Houk et al., Nat. Commun. 2022
-- evidence/houk_group-04.png: Fig. 2, Chen, Wipf, Houk et al., Nat. Commun. 2022
-- evidence/houk_group-05.png: Fig. 6, Chen, Wipf, Houk et al., Nat. Commun. 2022
-- evidence/houk_group-06.png: Scheme 2, Galeotti, Houk, Bietti et al., J. Am. Chem. Soc. 2023
-- evidence/houk_group-07.png: Scheme 4, Galeotti, Houk, Bietti et al., J. Am. Chem. Soc. 2023
-- evidence/houk_group-08.png: Fig. 1, Chen, Wipf, Houk et al., Nat. Commun. 2022
+- [Crop 01](evidence/houk_group-01.png): Figure 7 (energy profile for S8), Galeotti, Houk, Bietti et al., J. Am. Chem. Soc. 2023
+- [Crop 02](evidence/houk_group-02.png): Figure 5 (energy profile for S3), Galeotti, Houk, Bietti et al., J. Am. Chem. Soc. 2023
+- [Crop 03](evidence/houk_group-03.png): Fig. 4, Chen, Wipf, Houk et al., Nat. Commun. 2022
+- [Crop 04](evidence/houk_group-04.png): Fig. 2, Chen, Wipf, Houk et al., Nat. Commun. 2022
+- [Crop 05](evidence/houk_group-05.png): Fig. 6, Chen, Wipf, Houk et al., Nat. Commun. 2022
+- [Crop 06](evidence/houk_group-06.png): Scheme 2, Galeotti, Houk, Bietti et al., J. Am. Chem. Soc. 2023
+- [Crop 07](evidence/houk_group-07.png): Scheme 4, Galeotti, Houk, Bietti et al., J. Am. Chem. Soc. 2023
+- [Crop 08](evidence/houk_group-08.png): Fig. 1, Chen, Wipf, Houk et al., Nat. Commun. 2022

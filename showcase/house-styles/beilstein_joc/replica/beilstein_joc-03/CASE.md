@@ -1,5 +1,16 @@
 # 📄 Beilstein JOC: Pd catalytic cycle for C1 nitration of carbazole (Figure 2)
 
+[![Catalytic cycle for carbazole nitration, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Gandeepan et al., "Palladium-catalyzed regioselective C1-selective nitration of carbazoles", *Beilstein J. Org. Chem.* **2025**, *21*, 190. DOI: [10.3762/bjoc.21.190](https://doi.org/10.3762/bjoc.21.190). Figure 2 (catalytic cycle). Licence: CC BY 4.0, reference crop reproduced under that licence.
 
 Drawing style: the `beilstein_joc` house style (card `toolkit/cdxml_toolkit/publication/house_styles/beilstein_joc.json`, base preset `nature`), figure type `catalytic_cycle`. Tool: `cdx.py draw` with `layout: "catalytic-cycle"`.
@@ -72,7 +83,7 @@ Counts: matched 7 after audit (the replicator claimed 9; see Audit).
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/beilstein_joc/replica/beilstein_joc-03/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/beilstein_joc/replica/beilstein_joc-03/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

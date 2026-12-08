@@ -1,5 +1,16 @@
 # 📄 MacMillan group: oxyalkylation of a vinyl ether by triple radical sorting (top scheme of the scope figure)
 
+[![Vinyl ether oxyalkylation by triple radical sorting, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: MacMillan et al., *J. Am. Chem. Soc.* **2026** (Oxyalkylation of alkenes via triple radical sorting). DOI: [10.1021/jacs.6c03814](https://doi.org/10.1021/jacs.6c03814). Licence: CC BY 4.0. The crop is `evidence/macmillan_group-02.png` (top scheme of the scope figure).
 
 Drawing style: the `macmillan_group` house style (card in `toolkit/cdxml_toolkit/publication/house_styles/macmillan_group.json`, base preset `acs1996`). Figure type: `reaction_scheme`.
@@ -18,7 +29,7 @@ The scope rows (compounds 6 to 10, with bold numbers and yields) are not reprodu
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/macmillan_group/replica/macmillan_group-02/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/macmillan_group/replica/macmillan_group-02/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

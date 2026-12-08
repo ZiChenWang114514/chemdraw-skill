@@ -1,6 +1,14 @@
-# 🎨 openstax_chemistry
+# 🎨 OpenStax Chemistry textbooks (CC BY editions)
 
 House style of the OpenStax Chemistry textbooks, measured from the CC BY 4.0 first editions of Chemistry (Flowers et al., 2015). Base preset: chemdraw_slide.
+
+[![Suzuki coupling drawn in the OpenStax Chemistry textbooks (CC BY editions) house style](../gallery/house-openstax_chemistry.png)](../gallery/house-openstax_chemistry.png)
+
+[Style gallery](../gallery/README.md) / [`openstax_chemistry` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/openstax_chemistry.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Cis and trans isomers of a cobalt complex](replica/openstax_chemistry-04/CASE.md)
 
 ## <a id="sources"></a>📚 Sources
 
@@ -64,7 +72,7 @@ Signature features:
 - reacting atoms (OH, H), lost H2O and the new peptide bond in dark red #901800 (crop 09)
 - process name (Condensation reaction) beside a vertical arrow (crop 09)
 
-Crops: evidence/openstax_chemistry-09.png
+Crops: [Crop 09](evidence/openstax_chemistry-09.png)
 
 Notes: rests on crop 09 alone and is unambiguous there: the changed atoms, the new bond and the lost H2O are all #901800; crop 03 is a mechanism with CPK ball models and is listed under mechanism
 
@@ -88,7 +96,7 @@ Signature features:
 - a thin reference line at the reactant energy and a double-headed ΔH arrow labelled ΔH < 0 exothermic (crop 01 only)
 - the catalysed curve has darker blue (#4D68AF) flat ends at the reactant and product levels (crop 01 only)
 
-Crops: evidence/openstax_chemistry-01.png, evidence/openstax_chemistry-02.png
+Crops: [Crop 01](evidence/openstax_chemistry-01.png), [Crop 02](evidence/openstax_chemistry-02.png)
 
 Notes: no units or energy values on either crop; the red/blue pairing agrees but the exact shades differ between figures; Ea arrows and the Transition state label are in crop 01 only; top-level substrate_layout and show_plus_sign describe reaction schemes and are not applied here, since crop 01 stacks its reactant formulas (H2C=CH2 over H2) with no plus sign
 
@@ -109,7 +117,7 @@ Signature features:
 - elementary steps drawn with space-filling ball models in CPK colours (O red, N blue, C dark grey) with white element letters
 - activated complex labelled Transition state in small plain text, no brackets or double dagger
 
-Crops: evidence/openstax_chemistry-03.png
+Crops: [Crop 03](evidence/openstax_chemistry-03.png)
 
 Notes: rests on one crop; the CC BY Chemistry book has no curved-arrow mechanism figures (arrow pushing is in OpenStax Organic Chemistry, which is CC BY-NC-SA and was not used)
 
@@ -128,7 +136,7 @@ Signature features:
 - complex ion in square brackets with the charge as a plain superscript at the top right (crop 04); the neutral EDTA chelate in crop 06 has no brackets
 - in the EDTA figure the metal and its six donor bonds are red-brown #983820, ligand black
 
-Crops: evidence/openstax_chemistry-04.png, evidence/openstax_chemistry-06.png
+Crops: [Crop 04](evidence/openstax_chemistry-04.png), [Crop 06](evidence/openstax_chemistry-06.png)
 
 Notes: metal_color null: black in crop 04, red-brown in crop 06; the square-bracket rule is from crop 04 only
 
@@ -149,7 +157,7 @@ Signature features:
 - line formula stacked over ball-and-stick and space-filling models of the same molecule (crop 08)
 - the groups whose arrangement differs coloured red-brown #983820 (crop 08)
 
-Crops: evidence/openstax_chemistry-04.png, evidence/openstax_chemistry-05.png, evidence/openstax_chemistry-08.png
+Crops: [Crop 04](evidence/openstax_chemistry-04.png), [Crop 05](evidence/openstax_chemistry-05.png), [Crop 08](evidence/openstax_chemistry-08.png)
 
 Notes: model_style null: crops 04 and 05 are flat projections with plain lines, bold and hashed wedges, which no listed style covers; only crop 08 shows ball-and-stick and space-filling models, so perspective_3d would rest on one crop against two. No chair or Newman projections in the CC BY editions' figures checked (chapters 12, 19, 20); variation_color from crop 08 only
 
@@ -166,18 +174,18 @@ Signature features:
 - one molecule shown in several notations side by side (expanded, condensed, skeletal), each captioned underneath in plain Arial (crop 07)
 - expanded formulas with every C and H written and bonds at 90 degrees (crop 07)
 
-Crops: evidence/openstax_chemistry-07.png
+Crops: [Crop 07](evidence/openstax_chemistry-07.png)
 
 Notes: rests on crop 07 alone. variation_color null: all black in crop 07. Crop 08 shows three different butenes (1-butene, cis- and trans-2-butene), so it is listed under stereo_model and not here
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/openstax_chemistry-01.png: Figure 12.21, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
-- evidence/openstax_chemistry-02.png: Figure 12.22, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
-- evidence/openstax_chemistry-03.png: Figure 12.19, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
-- evidence/openstax_chemistry-04.png: Figure 19.21, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
-- evidence/openstax_chemistry-05.png: Figure 19.23, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
-- evidence/openstax_chemistry-06.png: Figure 19.30, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
-- evidence/openstax_chemistry-07.png: Figure 20.3, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
-- evidence/openstax_chemistry-08.png: Figure 20.10, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
-- evidence/openstax_chemistry-09.png: Figure 20.20, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
+- [Crop 01](evidence/openstax_chemistry-01.png): Figure 12.21, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
+- [Crop 02](evidence/openstax_chemistry-02.png): Figure 12.22, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
+- [Crop 03](evidence/openstax_chemistry-03.png): Figure 12.19, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
+- [Crop 04](evidence/openstax_chemistry-04.png): Figure 19.21, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
+- [Crop 05](evidence/openstax_chemistry-05.png): Figure 19.23, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
+- [Crop 06](evidence/openstax_chemistry-06.png): Figure 19.30, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
+- [Crop 07](evidence/openstax_chemistry-07.png): Figure 20.3, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
+- [Crop 08](evidence/openstax_chemistry-08.png): Figure 20.10, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
+- [Crop 09](evidence/openstax_chemistry-09.png): Figure 20.20, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015

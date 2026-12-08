@@ -1,6 +1,6 @@
 # 🧪 Native laboratory drawings
 
-Use ChemDraw's native representations for TLC, laboratory apparatus and instruments. TLC uses `tlcplate`, `tlclane` and `tlcspot`; equipment uses editable objects copied from installed ChemDraw templates. Retain template curves, groups, colors and object references. Do not silently replace equipment with generated bitmap images or approximate outlines.
+Build [editable equipment drawings](#apparatus-and-instruments) from installed ChemDraw templates, retaining their curves, groups, colors and object references. [TLC plates](#tlc) use native `tlcplate`, `tlclane` and `tlcspot` objects. If an equipment template is missing, report the gap or use a native template supplied by the user.
 
 These commands require the toolkit's `cdxml_toolkit.scientific` module. Native conversion and preview also require an activated ChemDraw installation. If `cdx.py py -m cdxml_toolkit.scientific --help` fails, the runtime is older than this Skill: report it with the rebuild step from `cdx.py doctor` (`runtime_hint`) and change the runtime only when the user asks for installation.
 

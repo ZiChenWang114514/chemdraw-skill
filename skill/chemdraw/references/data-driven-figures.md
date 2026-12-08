@@ -1,8 +1,6 @@
 # 📊 Data-driven publication figures
 
-Use for substrate-scope panels, full-structure SAR panels, or updating a generated
-figure after editing it in ChemDraw. The runtime must include `publication_figure`.
-Use the existing figure composer for arbitrary schemes and mechanisms instead.
+Build a [substrate-scope panel](#substrate-scope) or [full-structure SAR panel](#full-structure-sar) from a table and trusted structures. Use the [update workflow](#chemdraw-editing-and-incremental-updates) to carry later ChemDraw edits into the next revision. These operations require `publication_figure`. For arbitrary schemes or mechanisms, use the [figure composer](publication-figures.md).
 
 ## <a id="start-from-structures-and-a-table"></a>📊 Start from structures and a table
 

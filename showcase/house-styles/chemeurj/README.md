@@ -1,12 +1,21 @@
-# 🎨 chemeurj
+# 🎨 Chemistry - A European Journal (Wiley-VCH)
 
 Reaction-scheme house style of Chemistry - A European Journal (Wiley-VCH), measured from open-access figures. Base preset: wiley.
 
+[![Suzuki coupling drawn in the Chemistry - A European Journal (Wiley-VCH) house style](../gallery/house-chemeurj.png)](../gallery/house-chemeurj.png)
+
+[Style gallery](../gallery/README.md) / [`chemeurj` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/chemeurj.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Gold-catalysed oxy-arylation of an alkenol](replica/chemeurj-02/CASE.md)
+- [Gold(I)/gold(III) catalytic cycle](replica/chemeurj-07/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- Anderson et al., Chem. Eur. J. 2023 (Gold-catalyzed cyclization of yndiamides with isoxazoles via alpha-imino gold Fischer carbenes). DOI 10.1002/chem.202302821. Licence CC BY 4.0.
-- Bourissou et al., Chem. Eur. J. 2022 (Mechanistic insights about the ligand-enabled oxy-arylation/vinylation of alkenes via Au(I)/Au(III) catalysis). DOI 10.1002/chem.202202110. Licence CC BY 4.0.
-- Maes et al., Chem. Eur. J. 2023 (Iron-catalysed carbene transfer to isocyanides as a platform for heterocycle synthesis). DOI 10.1002/chem.202203074. Licence CC BY 4.0.
+- Anderson et al., Chem. Eur. J. 2023 (Gold-catalyzed cyclization of yndiamides with isoxazoles via alpha-imino gold Fischer carbenes). DOI [10.1002/chem.202302821](https://doi.org/10.1002/chem.202302821). Licence CC BY 4.0.
+- Bourissou et al., Chem. Eur. J. 2022 (Mechanistic insights about the ligand-enabled oxy-arylation/vinylation of alkenes via Au(I)/Au(III) catalysis). DOI [10.1002/chem.202202110](https://doi.org/10.1002/chem.202202110). Licence CC BY 4.0.
+- Maes et al., Chem. Eur. J. 2023 (Iron-catalysed carbene transfer to isocyanides as a platform for heterocycle synthesis). DOI [10.1002/chem.202203074](https://doi.org/10.1002/chem.202203074). Licence CC BY 4.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -57,7 +66,7 @@ Signature features:
 - substrate fragments colour-coded and the colours kept in the product
 - grey #E6E6E6 box behind the panel b products in crop 01 (panel a has none)
 
-Crops: evidence/chemeurj-01.png, evidence/chemeurj-02.png.
+Crops: [Crop 01](evidence/chemeurj-01.png), [Crop 02](evidence/chemeurj-02.png).
 
 Notes: highlight_fill rests on crop 01 only: grey boxes behind the two panel b products (2 and 3); panel a and crop 02 have no fill. yield_format is null because neither reaction-scheme crop (01, 02) prints a yield; the {value}% format comes from the scope crops 03 and 04 at top level.
 
@@ -79,7 +88,7 @@ Signature features:
 - footnote letters in square brackets or superscript after yields
 - section titles on light grey #F5F5F5 tabs (crop 03)
 
-Crops: evidence/chemeurj-03.png, evidence/chemeurj-04.png.
+Crops: [Crop 03](evidence/chemeurj-03.png), [Crop 04](evidence/chemeurj-04.png).
 
 Notes: variation colour differs and stays null: crop 03 draws the varied R1 and R2 groups black, with the sulfonamide nitrogens blue (scaffold atoms, not the varied part); crop 04 draws the varied amine part maroon (about #6C0000 to #800000 on the stroke).
 
@@ -103,7 +112,7 @@ Signature features:
 - framed legend or catalyst box with black outline, in crop 06 with a grey drop shadow
 - grey #E6E6E6 tabs behind transition-state labels and product boxes (crop 05)
 
-Crops: evidence/chemeurj-05.png, evidence/chemeurj-06.png, evidence/chemeurj-07.png.
+Crops: [Crop 05](evidence/chemeurj-05.png), [Crop 06](evidence/chemeurj-06.png), [Crop 07](evidence/chemeurj-07.png).
 
 Notes: intermediate labels differ and stay null: Int1 to Int8 in bold (crop 05), grey bold capital letters A to D (crop 06), bold compound numbers 2 and 2v (crop 07). Catalyst colour differs and stays null: Au orange in crop 05, black in crops 06 and 07. Cycle shape differs and stays null: crop 05 is an open loop, crops 06 and 07 are circles. Step names: plain black beside the arrows in crop 07 only (crops 05 and 06 have none). Grey #E6E6E6 fill: crop 05 only (transition-state tabs and product boxes); crops 06 and 07 have no fill (crop 06 has grey drop shadows on its pathway boxes). The catalyst sits centred in a black-framed box in crop 07 only.
 
@@ -125,18 +134,18 @@ Signature features:
 - vertical axis arrow at left with DeltaG label in kcal mol-1
 - second pathway in a contrasting colour: blue #0080BF vs maroon #800000 (crop 08), grey #808080 vs black (crop 09)
 
-Crops: evidence/chemeurj-08.png, evidence/chemeurj-09.png.
+Crops: [Crop 08](evidence/chemeurj-08.png), [Crop 09](evidence/chemeurj-09.png).
 
 Notes: transition states carry no double dagger: crop 08 TS1minor, TS2minor, TS1major, TS2major and TS_Interconv; crop 09 TS1, TS2 and TS1'. Crop 08 reads DeltaG_sol (solvation-corrected) on the axis and crop 09 reads DeltaG298 with DeltaE in parentheses; delta_G is the nearest value. Pathway colours differ between the two crops (crop 08 blue minor and maroon major; crop 09 grey competing and black main), so pathway_colors is null.
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/chemeurj-01.png: Scheme 1a-b, Anderson et al., Chem. Eur. J. 2023
-- evidence/chemeurj-02.png: Scheme 2, Bourissou et al., Chem. Eur. J. 2022
-- evidence/chemeurj-03.png: Figure 1, Anderson et al., Chem. Eur. J. 2023
-- evidence/chemeurj-04.png: Scheme 2, Maes et al., Chem. Eur. J. 2023
-- evidence/chemeurj-05.png: Scheme 3a, Anderson et al., Chem. Eur. J. 2023
-- evidence/chemeurj-06.png: Scheme 5, Maes et al., Chem. Eur. J. 2023
-- evidence/chemeurj-07.png: Scheme 1, Bourissou et al., Chem. Eur. J. 2022
-- evidence/chemeurj-08.png: Scheme 3b, Anderson et al., Chem. Eur. J. 2023
-- evidence/chemeurj-09.png: Figure 1, Maes et al., Chem. Eur. J. 2023
+- [Crop 01](evidence/chemeurj-01.png): Scheme 1a-b, Anderson et al., Chem. Eur. J. 2023
+- [Crop 02](evidence/chemeurj-02.png): Scheme 2, Bourissou et al., Chem. Eur. J. 2022
+- [Crop 03](evidence/chemeurj-03.png): Figure 1, Anderson et al., Chem. Eur. J. 2023
+- [Crop 04](evidence/chemeurj-04.png): Scheme 2, Maes et al., Chem. Eur. J. 2023
+- [Crop 05](evidence/chemeurj-05.png): Scheme 3a, Anderson et al., Chem. Eur. J. 2023
+- [Crop 06](evidence/chemeurj-06.png): Scheme 5, Maes et al., Chem. Eur. J. 2023
+- [Crop 07](evidence/chemeurj-07.png): Scheme 1, Bourissou et al., Chem. Eur. J. 2022
+- [Crop 08](evidence/chemeurj-08.png): Scheme 3b, Anderson et al., Chem. Eur. J. 2023
+- [Crop 09](evidence/chemeurj-09.png): Figure 1, Maes et al., Chem. Eur. J. 2023

@@ -1,5 +1,16 @@
 # 📄 Nat. Prod. Rep. 2024: 3'-O-glucosyl metabolite to nucleocidin (NucGS step, Fig. 6)
 
+[![The NucGS step in nucleocidin biosynthesis, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: J. Miller et al., "Purine nucleoside antibiotics: recent synthetic advances harnessing chemistry and biology", *Natural Product Reports* **2024**. DOI: [10.1039/d3np00051f](https://doi.org/10.1039/d3np00051f).
 
 Licence: CC BY 3.0 (from the house-style card); reference crop reproduced under that licence.
@@ -24,7 +35,7 @@ Not reproduced: the blue glucose and its colour, the title line, the compound-na
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/natural_product_reports/replica/natural_product_reports-03/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/natural_product_reports/replica/natural_product_reports-03/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

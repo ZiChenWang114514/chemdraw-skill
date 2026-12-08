@@ -1,11 +1,19 @@
-# 🎨 jmed_chem
+# 🎨 Journal of Medicinal Chemistry (ACS)
 
 Figure house style of Journal of Medicinal Chemistry (ACS), measured from open-access figures. Base preset: acs1996.
 
+[![Suzuki coupling drawn in the Journal of Medicinal Chemistry (ACS) house style](../gallery/house-jmed_chem.png)](../gallery/house-jmed_chem.png)
+
+[Style gallery](../gallery/README.md) / [`jmed_chem` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/jmed_chem.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Final fragment coupling in the synthesis of TNG462](replica/jmed_chem-03/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- Baldwin, Ward et al., J. Med. Chem. 2025 (Discovery of MDI-114215: a potent and selective LIMK inhibitor to treat fragile X syndrome). DOI 10.1021/acs.jmedchem.4c02694. Licence CC BY 4.0.
-- Cottrell et al., J. Med. Chem. 2025 (Discovery of TNG462: a highly potent and selective MTA-cooperative PRMT5 inhibitor). DOI 10.1021/acs.jmedchem.4c03067. Licence CC BY 4.0.
+- Baldwin, Ward et al., J. Med. Chem. 2025 (Discovery of MDI-114215: a potent and selective LIMK inhibitor to treat fragile X syndrome). DOI [10.1021/acs.jmedchem.4c02694](https://doi.org/10.1021/acs.jmedchem.4c02694). Licence CC BY 4.0.
+- Cottrell et al., J. Med. Chem. 2025 (Discovery of TNG462: a highly potent and selective MTA-cooperative PRMT5 inhibitor). DOI [10.1021/acs.jmedchem.4c03067](https://doi.org/10.1021/acs.jmedchem.4c03067). Licence CC BY 4.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -57,7 +65,7 @@ Signature features:
 - bold compound number under each structure; series written as 87a: R1 = H, A = C under the generic structure
 - black only
 
-Crops: evidence/jmed_chem-01.png, evidence/jmed_chem-02.png
+Crops: [Crop 01](evidence/jmed_chem-01.png), [Crop 02](evidence/jmed_chem-02.png)
 
 Notes: crops 01 and 02 carry no yields or conditions on the drawing; the footnote text that could carry them lies outside both crops and is not verified. Crop 01 has bold numbers on both branches (14 and 10 on the lower branch).
 
@@ -77,7 +85,7 @@ Signature features:
 - reagents and yields not drawn on the scheme
 - final compound labelled with its code name in bold (TNG462)
 
-Crops: evidence/jmed_chem-03.png
+Crops: [Crop 03](evidence/jmed_chem-03.png)
 
 Notes: one crop, greyscale throughout; fragment 88 is black like the rest of the scheme, so no variation colour is shown and the earlier navy #1F1F5C value is withdrawn. Step letters sit above the arrows, as in crops 01 and 02; the footnote key lies outside the crop.
 
@@ -95,7 +103,7 @@ Signature features:
 - caption under each structure as plain name, with the compound number bold in parentheses, e.g. LX7101 (3)
 - clinical compounds named in plain text larger than atom labels (AMG 193, TNG908)
 
-Crops: evidence/jmed_chem-04.png, evidence/jmed_chem-05.png
+Crops: [Crop 04](evidence/jmed_chem-04.png), [Crop 05](evidence/jmed_chem-05.png)
 
 Notes: neither panel highlights the changed region. Crop 04 captions carry no compound numbers; the bold numbers come from crop 05, where only the first row of captions is inside the crop (row 2 captions lie below it). Crop 04 writes CF3 on AMG 193 and the nitrile of BMS-986504 as NC. intermediate_label_style null because labels are names with an optional bold number.
 
@@ -115,16 +123,16 @@ Signature features:
 - bold compound numbers in the first column; R groups drawn as small fragments with a dashed attachment bond
 - text values such as Rapid and nd mixed with numbers
 
-Crops: evidence/jmed_chem-06.png, evidence/jmed_chem-07.png
+Crops: [Crop 06](evidence/jmed_chem-06.png), [Crop 07](evidence/jmed_chem-07.png)
 
 Notes: one paper; in PMC most J. Med. Chem. tables are HTML text and only the core is an image (as in the TNG462 paper). The core with its R and A labels is in crop 07 only (crop 06 shows the table alone). The grid style and the pIC50 format rest on crop 06 alone, since crop 07 shows only the core.
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/jmed_chem-01.png: Scheme 1, Baldwin, Ward et al., J. Med. Chem. 2025
-- evidence/jmed_chem-02.png: Scheme 5, top two rows, Baldwin, Ward et al., J. Med. Chem. 2025
-- evidence/jmed_chem-03.png: Scheme 8 (synthesis of TNG462), Cottrell et al., J. Med. Chem. 2025
-- evidence/jmed_chem-04.png: Figure 1, Cottrell et al., J. Med. Chem. 2025
-- evidence/jmed_chem-05.png: Figure 1A, Baldwin, Ward et al., J. Med. Chem. 2025
-- evidence/jmed_chem-06.png: Table 1 (image version, upper part), Baldwin, Ward et al., J. Med. Chem. 2025
-- evidence/jmed_chem-07.png: Table 1 core structure, Baldwin, Ward et al., J. Med. Chem. 2025
+- [Crop 01](evidence/jmed_chem-01.png): Scheme 1, Baldwin, Ward et al., J. Med. Chem. 2025
+- [Crop 02](evidence/jmed_chem-02.png): Scheme 5, top two rows, Baldwin, Ward et al., J. Med. Chem. 2025
+- [Crop 03](evidence/jmed_chem-03.png): Scheme 8 (synthesis of TNG462), Cottrell et al., J. Med. Chem. 2025
+- [Crop 04](evidence/jmed_chem-04.png): Figure 1, Cottrell et al., J. Med. Chem. 2025
+- [Crop 05](evidence/jmed_chem-05.png): Figure 1A, Baldwin, Ward et al., J. Med. Chem. 2025
+- [Crop 06](evidence/jmed_chem-06.png): Table 1 (image version, upper part), Baldwin, Ward et al., J. Med. Chem. 2025
+- [Crop 07](evidence/jmed_chem-07.png): Table 1 core structure, Baldwin, Ward et al., J. Med. Chem. 2025

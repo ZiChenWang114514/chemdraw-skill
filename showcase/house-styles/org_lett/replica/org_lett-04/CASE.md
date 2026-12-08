@@ -1,4 +1,15 @@
-# 📄 Org. Lett. concept panel: Pictet-Spengler routes to CF3-tetrahydro-beta-carbolines (crop org_lett-04)
+# 📄 Pictet–Spengler routes to CF3-tetrahydro-beta-carbolines (Organic Letters, concept panel)
+
+[![Pictet–Spengler routes to trifluoromethylated β-carbolines, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
 
 Source: Akiyama et al., *Org. Lett.* **2025**, *27*, 6204, "Chiral phosphoric acid-catalyzed enantioselective Pictet-Spengler reaction for CF3-substituted tetrahydro-beta-carbolines". DOI: [10.1021/acs.orglett.5c01864](https://doi.org/10.1021/acs.orglett.5c01864). Licence: CC BY 4.0 (from the house-style card). Reference crop: Scheme 1, `evidence/org_lett-04.png`, copied here as `reference.png`.
 
@@ -23,7 +34,7 @@ The product descriptors come from the wedge reading of the crop; the paper text 
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/org_lett/replica/org_lett-04/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/org_lett/replica/org_lett-04/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

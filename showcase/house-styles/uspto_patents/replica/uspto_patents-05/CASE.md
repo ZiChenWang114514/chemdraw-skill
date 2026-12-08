@@ -1,4 +1,15 @@
-# 📄 uspto_patents crop 05: Scheme I (Hadida-Ruah et al., US 9,732,080 B2)
+# 📄 Scheme I of US patent 9,732,080 B2 (Hadida-Ruah et al.)
+
+[![Scheme I of US patent 9,732,080, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
 
 Source: Hadida-Ruah et al. (Vertex), "Modulators of ATP-binding cassette transporters", US 9,732,080 B2, 2017, Scheme I. US patent, no DOI. Licence: public domain (US patent), as recorded in the house-style card.
 
@@ -21,7 +32,7 @@ Structures are concrete stand-ins for the paper's generic formula. The phenyl ri
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/uspto_patents/replica/uspto_patents-05/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/uspto_patents/replica/uspto_patents-05/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

@@ -1,8 +1,19 @@
 # 📄 Chem. Eur. J. 2022: Au-catalysed oxy-arylation of an alkenol, Scheme 2 (house style `chemeurj`)
 
+[![Gold-catalysed oxy-arylation of an alkenol, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Bourissou et al., "Mechanistic insights about the ligand-enabled oxy-arylation/vinylation of alkenes via Au(I)/Au(III) catalysis", *Chem. Eur. J.* **2022**. DOI: [10.1002/chem.202202110](https://doi.org/10.1002/chem.202202110). Scheme 2. Licence: CC BY 4.0 (as recorded on the house-style card). The reference crop is reproduced under that licence.
 
-Drawing style: the `chemeurj` house-style card (base preset `wiley`), `reaction_scheme` section. Card: `skill/chemdraw/assets/house-styles/chemeurj/`. Cards were not edited.
+Drawing style: the `chemeurj` house-style card (base preset `wiley`), `reaction_scheme` section. Style card: [measured conventions](../../README.md). Cards were not edited.
 
 ## <a id="what-is-reproduced"></a>🎯 What is reproduced
 

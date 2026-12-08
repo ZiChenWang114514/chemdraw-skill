@@ -1,6 +1,6 @@
 # 🔄 Scope Panels, Mechanisms and Structure Grids
 
-The other kinds of `draw_figure` brief. They share the species, styling, checks and report of a reaction brief, described in [scheme drawing](scheme-drawing.md) and [figure styles](figure-styles.md).
+Choose a brief for a [substrate-scope panel](#substrate-scope-panel), a [mechanism with explicit electron moves](#mechanism) or a [grid of structures](#standalone-molecules-and-structure-grids). These `draw_figure` briefs share species definitions, checks and reports with [reaction schemes](scheme-drawing.md). See [figure styles](figure-styles.md) for styling keys.
 
 ## <a id="substrate-scope-panel"></a>📊 Substrate-scope panel
 

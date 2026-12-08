@@ -1,5 +1,16 @@
 # 📄 Studer group: radical probe with Fe-H hydrogen atom transfer, Fig. 3B
 
+[![Iron hydride transfer in a radical probe, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Studer et al., *Nat. Commun.* **2024**, "Iron-catalyzed radical Markovnikov hydrohalogenation and hydroazidation of alkenes". DOI: [10.1038/s41467-024-51706-x](https://doi.org/10.1038/s41467-024-51706-x).
 
 Licence: CC BY 4.0. The reference crop (`reference.png`) is reproduced under that licence.
@@ -21,7 +32,7 @@ Brief tries: v1 used the bare label `2a`; v2 used a dummy atom `[*]` for X; v3 (
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/studer_group/replica/studer_group-06/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/studer_group/replica/studer_group-06/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

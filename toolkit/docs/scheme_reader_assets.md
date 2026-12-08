@@ -1,7 +1,6 @@
 # 📖 Scheme Reader Assets — Reference for Downstream Consumers
 
-This document describes the `scheme_reader` ecosystem in `cdxml-toolkit` and what assets
-are available for reuse by other tools (e.g. IUPAC name alignment, molecule matching).
+Parse a CDXML scheme and reuse its [species, reaction steps and topology](#2-data-model) in downstream tools. Start with the [Python example](#1-quick-start--parse-any-cdxml-scheme), then look up [reagent names and roles](#4-reagent-database--namesmiles-resolution--role-classification), [RDKit helpers](#6-rdkit-utilities-for-smilesstructure-work) or [worked parsing patterns](#11-common-patterns).
 
 ---
 

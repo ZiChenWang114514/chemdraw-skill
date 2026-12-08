@@ -2,10 +2,19 @@
 
 How reaction schemes are drawn in Nature Portfolio chemistry journals (Nature, Nature Chemistry, Nature Communications, Nature Synthesis, Nature Catalysis), measured from open-access figures. Machine-readable card: `toolkit/cdxml_toolkit/publication/house_styles/nature_portfolio.json` (base preset `nature`).
 
+[![Suzuki coupling drawn in the Nature Portfolio house style](../gallery/house-nature_portfolio.png)](../gallery/house-nature_portfolio.png)
+
+[Style gallery](../gallery/README.md) / [`nature_portfolio` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/nature_portfolio.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Electrochemical nickel-catalysed cross-coupling](replica/nature_portfolio-01/CASE.md)
+- [Hydroxylation of an aryl ketone](replica/nature_portfolio-03/CASE.md)
+
 ## <a id="sources-cc-by-40"></a>📚 Sources (CC BY 4.0)
 
-- Wang et al., Nat. Commun. 2025, 16, 1108, DOI 10.1038/s41467-025-56377-w: Table 1 scheme (`evidence/nature_portfolio-01.png`), Fig. 2 scope header and first row (`-02`).
-- Zhao, Jia and Wang, Nat. Commun. 2024, 15, 2415, DOI 10.1038/s41467-024-46576-2: Fig. 2 scheme with X-ray panels and the top of scope row a (`-03`).
+- Wang et al., Nat. Commun. 2025, 16, 1108, DOI [10.1038/s41467-025-56377-w](https://doi.org/10.1038/s41467-025-56377-w): Table 1 scheme ([Crop 01](evidence/nature_portfolio-01.png)), Fig. 2 scope header and first row (`-02`).
+- Zhao, Jia and Wang, Nat. Commun. 2024, 15, 2415, DOI [10.1038/s41467-024-46576-2](https://doi.org/10.1038/s41467-024-46576-2): Fig. 2 scheme with X-ray panels and the top of scope row a (`-03`).
 
 ## <a id="measurements-means-of-the-evidence-crops-300-dpi-page-renders"></a>📏 Measurements (means of the evidence crops, 300 dpi page renders)
 

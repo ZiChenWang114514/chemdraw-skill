@@ -1,12 +1,13 @@
 # 📄 Twenty-structure reconstruction: appearance and stereo interoperability
 
-[Editable CDXML](reconstruction.cdxml) | [Native ChemDraw preview](native.png) | [Per-compound verification and hashes](verification.json)
+This case reconstructs a user-provided synthesis figure from Ning and Maimone, [JACS, DOI 10.1021/jacs.5c17047](https://doi.org/10.1021/jacs.5c17047). It contains 20 editable molecular structures, editable conditions/arrows/labels, and one embedded X-ray crop. The X-ray panel was cropped from the supplied image, not redrawn or interpreted as a new structural model.
 
-[Source-oriented CDXML](source-oriented.cdxml) | [Source-oriented native preview](source-oriented.png) | [Incremental workflow evidence](incremental-verification.json)
+| Drawing | Files | Verification |
+| --- | --- | --- |
+| Stereo interoperability revision | [Editable CDXML](reconstruction.cdxml) / [Native PNG](native.png) | [Per-compound checks and hashes](verification.json) |
+| Source-oriented revision | [Editable CDXML](source-oriented.cdxml) / [Native PNG](source-oriented.png) | [Incremental workflow evidence](incremental-verification.json) |
 
 ![Native ChemDraw reconstruction of a twenty-structure synthesis scheme](native.png)
-
-This case reconstructs a user-provided synthesis figure from Ning and Maimone, [JACS, DOI 10.1021/jacs.5c17047](https://doi.org/10.1021/jacs.5c17047). It contains 20 editable molecular structures, editable conditions/arrows/labels, and one embedded X-ray crop. The X-ray panel was cropped from the supplied image, not redrawn or interpreted as a new structural model.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -55,7 +56,7 @@ The toolkit now exposes per-molecule hydrogen and radical-electron counts and an
 
 The CLI `python -m cdxml_toolkit.mcp_runtime.reconstruction --arguments operation.json` now implements linked native-object/chemical records, content-verified candidate caching, conservative local check scheduling, a two-failure retry bound, same-scale overlays, frozen targets and dual delivery. It preserves native trees rather than repeatedly converting through SMILES layouts.
 
-The companion [Skill workflow](https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/skill/chemdraw/references/image-visual-review.md#repeated-structures-and-local-repairs) documents every operation and its inputs. [Replay the reviewed fixture](../../../examples/paper-reconstructions/replay_incremental.py) with an authorized original screenshot; its hash must match the fixture. Native operations remain under the existing shared lock. The finalization gate requires explicit source/visual review tied to the exact native previews and validation hashes.
+The companion [Skill workflow](../../../../skill/chemdraw/references/image-visual-review.md#repeated-structures-and-local-repairs) documents every operation and its inputs. [Replay the reviewed fixture](../../../examples/paper-reconstructions/replay_incremental.py) with an authorized original screenshot; its hash must match the fixture. Native operations remain under the existing shared lock. The finalization gate requires explicit source/visual review tied to the exact native previews and validation hashes.
 
 The first source-oriented import failed semantic preservation: native normalization added RDKit-readable stereo metadata, changing specified-center count from 0 to 74. It was not accepted as a harmless layout change. The separately retained, normalized source document then passed another native save and matched the reviewed ChemScript target. The compatibility document matches the target in both readers for all 20 structures. Both variants were inspected visually.
 

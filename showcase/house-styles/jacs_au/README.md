@@ -1,13 +1,22 @@
-# 🎨 jacs_au
+# 🎨 JACS Au (ACS)
 
 House style of JACS Au (ACS), measured from open-access (CC BY 4.0) figures. Base preset: acs1996.
 
+[![Suzuki coupling drawn in the JACS Au (ACS) house style](../gallery/house-jacs_au.png)](../gallery/house-jacs_au.png)
+
+[Style gallery](../gallery/README.md) / [`jacs_au` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/jacs_au.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Photocatalytic aldehyde decarbonylation](replica/jacs_au-02/CASE.md)
+- [Photochemical dimerisation in continuous flow](replica/jacs_au-05/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- Gilmour et al., JACS Au 2025 (Chloroalkylation of unactivated alkenes via a cobalt-mediated radical ligand transfer). DOI 10.1021/jacsau.5c01211. Licence CC BY 4.0.
-- Ravelli et al., JACS Au 2025 (A decarbonylative strategy to enhance efficiency and regioselectivity in photocatalyzed HAT). DOI 10.1021/jacsau.5c00530. Licence CC BY 4.0.
-- Steffen et al., JACS Au 2025 (Photoactive neutral three-coordinate Cu(I) complexes of anionic N-heterocyclic carbenes). DOI 10.1021/jacsau.5c00357. Licence CC BY 4.0.
-- Landfester et al., JACS Au 2025 (Photoactive PFA coating through fluorophilic interactions for continuous flow photochemistry). DOI 10.1021/jacsau.5c00804. Licence CC BY 4.0.
+- Gilmour et al., JACS Au 2025 (Chloroalkylation of unactivated alkenes via a cobalt-mediated radical ligand transfer). DOI [10.1021/jacsau.5c01211](https://doi.org/10.1021/jacsau.5c01211). Licence CC BY 4.0.
+- Ravelli et al., JACS Au 2025 (A decarbonylative strategy to enhance efficiency and regioselectivity in photocatalyzed HAT). DOI [10.1021/jacsau.5c00530](https://doi.org/10.1021/jacsau.5c00530). Licence CC BY 4.0.
+- Steffen et al., JACS Au 2025 (Photoactive neutral three-coordinate Cu(I) complexes of anionic N-heterocyclic carbenes). DOI [10.1021/jacsau.5c00357](https://doi.org/10.1021/jacsau.5c00357). Licence CC BY 4.0.
+- Landfester et al., JACS Au 2025 (Photoactive PFA coating through fluorophilic interactions for continuous flow photochemistry). DOI [10.1021/jacsau.5c00804](https://doi.org/10.1021/jacsau.5c00804). Licence CC BY 4.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -39,16 +48,16 @@ Notes: The crops are concept, mechanism and diagram figures; no scope figure was
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/jacs_au-01.png: Figure 1 (A)-(C), Gilmour et al., JACS Au 2025
-- evidence/jacs_au-02.png: Figure 1 (A-E), Ravelli et al., JACS Au 2025
-- evidence/jacs_au-03.png: Figure 7, Steffen et al., JACS Au 2025
-- evidence/jacs_au-04.png: Figure 5 (lower part), Steffen et al., JACS Au 2025
-- evidence/jacs_au-05.png: Figure 4, Landfester et al., JACS Au 2025
-- evidence/jacs_au-06.png: Figure 1, Landfester et al., JACS Au 2025
-- evidence/jacs_au-07.png: Figure 5D (computed mechanism), Gilmour et al., JACS Au 2025
-- evidence/jacs_au-08.png: Figure 5A-C, Gilmour et al., JACS Au 2025
-- evidence/jacs_au-09.png: Graphical abstract (TOC), Ravelli et al., JACS Au 2025
-- evidence/jacs_au-10.png: Graphical abstract (TOC), Gilmour et al., JACS Au 2025
+- [Crop 01](evidence/jacs_au-01.png): Figure 1 (A)-(C), Gilmour et al., JACS Au 2025
+- [Crop 02](evidence/jacs_au-02.png): Figure 1 (A-E), Ravelli et al., JACS Au 2025
+- [Crop 03](evidence/jacs_au-03.png): Figure 7, Steffen et al., JACS Au 2025
+- [Crop 04](evidence/jacs_au-04.png): Figure 5 (lower part), Steffen et al., JACS Au 2025
+- [Crop 05](evidence/jacs_au-05.png): Figure 4, Landfester et al., JACS Au 2025
+- [Crop 06](evidence/jacs_au-06.png): Figure 1, Landfester et al., JACS Au 2025
+- [Crop 07](evidence/jacs_au-07.png): Figure 5D (computed mechanism), Gilmour et al., JACS Au 2025
+- [Crop 08](evidence/jacs_au-08.png): Figure 5A-C, Gilmour et al., JACS Au 2025
+- [Crop 09](evidence/jacs_au-09.png): Graphical abstract (TOC), Ravelli et al., JACS Au 2025
+- [Crop 10](evidence/jacs_au-10.png): Graphical abstract (TOC), Gilmour et al., JACS Au 2025
 
 ## <a id="figure-types"></a>🖼️ Figure types
 
@@ -72,7 +81,7 @@ Signature features:
 - the transferred H atom in red #FE0000 (crop 02)
 - radicals drawn as blue orbital lobes on the radical carbon (crop 01)
 
-Crops: evidence/jacs_au-01.png, evidence/jacs_au-02.png
+Crops: [Crop 01](evidence/jacs_au-01.png), [Crop 02](evidence/jacs_au-02.png)
 
 Notes: panel_label_style null: bold (A) in crop 01, bare bold A in crop 02, neither enum value fits. background_fill is white in crops 01 and 02; the #DEE2E3 grey only fills boxes inside the panels (the TAG bullet box and the photocatalyst box in crop 02).
 
@@ -90,7 +99,7 @@ Signature features:
 - each compound as a vertical bar capped by filled discs, navy #213570; the new compound highlighted in green #369134 with a bold green label
 - orbital energies as coloured dots per compound in boxed panels with an 'Energy / eV' axis (crop 04)
 
-Crops: evidence/jacs_au-03.png, evidence/jacs_au-04.png
+Crops: [Crop 03](evidence/jacs_au-03.png), [Crop 04](evidence/jacs_au-04.png)
 
 Notes: No Jablonski diagram was found in the CC BY JACS Au papers checked; both crops are energy-level diagrams from one paper. level_style null: neither bars with connectors nor a curve. pathway_colors are the crop 03 bar and highlight colours; crop 04 colours orbital dots per complex by series (red, orange, green, navy), which is not a pathway palette, so crop 03 alone sets this value.
 
@@ -109,7 +118,7 @@ Signature features:
 - sub-panel letters bold lowercase with a closing parenthesis, a) to e)
 - grey bold 'PFA tubing' label, blue bold polymer formula and bold figure heading (crop 06)
 
-Crops: evidence/jacs_au-05.png, evidence/jacs_au-06.png
+Crops: [Crop 05](evidence/jacs_au-05.png), [Crop 06](evidence/jacs_au-06.png)
 
 Notes: Both crops from one paper; highlight_fill rests on crop 06 only, where the PFA tubing bars and the photocatalyst disc are filled #FE0000 and the coil is outlined; crop 05 has no highlight. No electrochemical cell figure was cropped.
 
@@ -130,7 +139,7 @@ Signature features:
 - catalysts as interlocking circular arrows, halogens as coloured discs (crop 10)
 - R groups as coloured discs, light blue #7CBEF0 and orange #FFAA73, a green #26A83E activating-group flag, and thick light grey block arrows for activation and fragmentation (crop 09)
 
-Crops: evidence/jacs_au-09.png, evidence/jacs_au-10.png
+Crops: [Crop 09](evidence/jacs_au-09.png), [Crop 10](evidence/jacs_au-10.png)
 
 Notes: highlight_fill from crop 09 only: the grey claims bar. Crop 10 has no grey fill, which matches this note.
 
@@ -154,7 +163,7 @@ Signature features:
 - species drawn along the curve, halogens as pink #CC6AE5 and blue #4F8EDB discs; photoexcitation as a dashed vertical arrow from a navy bulb disc
 - blue omega annotations beside the radical species (ω 2.63 eV and 1.07 eV) and a boxed ΔrG = -4.9 side reaction with a 3D structure inset (crop 07)
 
-Crops: evidence/jacs_au-07.png
+Crops: [Crop 07](evidence/jacs_au-07.png)
 
 Notes: One crop, unambiguous. Only one intermediate is named (bold Int-III), so intermediate_label_style is null.
 
@@ -179,6 +188,6 @@ Signature features:
 - light step marked by a navy disc with a bulb and blue bold italic 'Blue LEDs'
 - grey arc for the competing radical chain; step name RLT bold italic maroon
 
-Crops: evidence/jacs_au-08.png
+Crops: [Crop 08](evidence/jacs_au-08.png)
 
 Notes: Bonus type; one crop. cycle_arrow_color is the photoredox arc colour (black). The cobalt-cycle arcs are dark maroon (about #200008 at the darkest pixels) and the radical-chain arc is grey, so curved_arrow_color stays null.

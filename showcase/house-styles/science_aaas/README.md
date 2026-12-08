@@ -2,10 +2,19 @@
 
 How reaction schemes are drawn in Science and Science Advances, measured from open-access figures. Machine-readable card: `toolkit/cdxml_toolkit/publication/house_styles/science_aaas.json` (base preset `nature`; the journal uses similar small sans-serif labels).
 
+[![Suzuki coupling drawn in the Science / Science Advances (AAAS) house style](../gallery/house-science_aaas.png)](../gallery/house-science_aaas.png)
+
+[Style gallery](../gallery/README.md) / [`science_aaas` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/science_aaas.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Amide formation in phosphate-buffered saline and ethanol](replica/science_aaas-01/CASE.md)
+- [Arene bromination in Figure 3](replica/science_aaas-03/CASE.md)
+
 ## <a id="sources-cc-by-40"></a>📚 Sources (CC BY 4.0)
 
-- Choudhary, Zhang and Lin, Sci. Adv. 2024, 10, eadp7544, DOI 10.1126/sciadv.adp7544: Fig. 3 (`evidence/science_aaas-01.png`) and Fig. 4 (`evidence/science_aaas-02.png`).
-- Zhao et al., Sci. Adv. 2024, 10, eadq0028, DOI 10.1126/sciadv.adq0028: Fig. 3 (`evidence/science_aaas-03.png`).
+- Choudhary, Zhang and Lin, Sci. Adv. 2024, 10, eadp7544, DOI [10.1126/sciadv.adp7544](https://doi.org/10.1126/sciadv.adp7544): Fig. 3 ([Crop 01](evidence/science_aaas-01.png)) and Fig. 4 ([Crop 02](evidence/science_aaas-02.png)).
+- Zhao et al., Sci. Adv. 2024, 10, eadq0028, DOI [10.1126/sciadv.adq0028](https://doi.org/10.1126/sciadv.adq0028): Fig. 3 ([Crop 03](evidence/science_aaas-03.png)).
 
 All three crops are substrate-scope figures: a core reaction header above a grid of scope products. The card records them as the `substrate_scope` figure type.
 

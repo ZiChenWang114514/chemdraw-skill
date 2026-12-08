@@ -1,10 +1,27 @@
 # 📘 ChemDraw Skill setup and operations
 
-The Skill works with any agent that can read local instructions and run shell commands. Everything runs through one entry point, `skill/chemdraw/scripts/cdx.py`. See [agent integration](../skill/chemdraw/references/agent-integration.md) for per-agent Skill folders, runtime discovery and command allowlisting; `cdx.py COMMAND --help` is the command reference.
+Use this guide to install the Skill, draw an editable structure and check what was saved. An agent that can read local instructions and run shell commands uses the same `cdx.py` entry point as a person at the terminal.
+
+[Project overview](../README.md) / [Chinese guide](guide.zh-cn.md)
+
+| What do you have? | Where to start |
+| --- | --- |
+| A new installation | [Set up the runtime](#first-time-setup) and [check this machine](#check-the-installation). |
+| A compound name, SMILES or reaction | [Draw an editable figure](#draw-and-style-new-figures) or find a [command example](#cdxpy-command-cheat-sheet). |
+| A published figure | [Rebuild it from the source image](#reproduce-a-paper-figure) and compare the saved structures and layout. |
+| Reagent amounts or analytical data | [Calculate and report](#reaction-calculator-and-chemistry-reports) or inspect [measured examples and model predictions](#prediction-and-analysis-engines). |
+
+For Skill folders, runtime discovery and command permissions, see [agent integration](../skill/chemdraw/references/agent-integration.md). Run `cdx.py COMMAND --help` for individual flags.
 
 ## <a id="first-time-setup"></a>🚀 First-time setup
 
-The quickest way is to let your agent do it: paste the line from the README into the agent, and it follows the [agent install guide](install.md). The manual steps below are the same.
+Send this line to your agent to install the Skill and run its diagnostics:
+
+```text
+Install ChemDraw Skill by following https://zichenwang114514.github.io/chemdraw-skill/install.md
+```
+
+To install by hand, use the commands below. The [agent installation instructions](install.md) cover the same workflow.
 
 You need a 64-bit Python 3.10–3.13 to build the runtime (3.12 is the tested version); the installer itself runs on any Python 3.9+. Python 3.14 and newer are not supported by the bundled toolkit yet: if that is your only Python, install 3.12 first (for example `uv python install 3.12`) or pass `--python <interpreter>`. Portable CDXML/RDKit work needs no desktop application and runs on Windows, macOS and Linux. Native output requires activated desktop ChemDraw (Windows, or ChemDraw for macOS); Office and ChemScript are needed only for their workflows.
 
@@ -16,9 +33,20 @@ python scripts/install.py --agent claude agents --runtime            # preview
 python scripts/install.py --agent claude agents --runtime --apply    # install Skill copies + shared runtime
 ```
 
-`--agent` takes `auto` (detects which agent folders already exist on the machine), one or more of the primary targets `claude`, `agents` (the shared `~/.agents/skills` folder read by most agents), `gemini`, `copilot`, `cursor`, `opencode`, `kimi` and `pi`, or the harness aliases `codex`, `antigravity`, `windsurf`, `cline`, `roo`, `goose`, `trae`, `kiro`, `aider`, `amp`, `qwen`, `continue`, `zed` and `openhands` (pass `--mcp` with `--apply` to register `cdxml-toolkit` MCP configs automatically); `--project <repo>` installs project-scoped copies instead, `--destination <folder>` installs anywhere, and `--runtime-only --apply` upgrades the shared runtime from this checkout without copying Skill folders. `--python <interpreter>` picks the base interpreter when auto-detection finds none, `--extras` chooses toolkit extras (default: every extra that applies to the OS), and `--runtime-dir` moves the shared venv. The report names the toolkit commit the runtime is built from (`runtime.toolkit_source`) and warns when that toolkit is behind the remote default branch as of the last fetch. If the venv no longer starts, for example after its base interpreter was removed, `--rebuild-runtime` recreates it.
+The installer reports the destination of each Skill copy. Run `doctor` from the installed `chemdraw` folder, shown as `<skill>` in the commands below.
 
-Beside each `chemdraw` folder the installer also installs the data-only companion Skill `chemdraw-figures` (published-figure templates and style presets, no runtime), with the same staging, backup and link handling. The installer stages and verifies each copy, moves an existing installation to the shared backup folder (outside every Skill folder), restores it on failure, installs the runtime once for all copies, and writes `manifest.json` so later drift can be detected. Re-running it upgrades the Skill and reuses the venv. When `cdx.py` would not pick this venv by itself (it sits in a custom location, or an older `chemdraw-venv` beside the Skill folder comes first), the installer writes `runtime.local.json` into each copy and into the repository checkout (ignored by Git), so `cdx.py` also uses it from the checkout; a leftover `runtime.local.json` that is no longer needed is removed.
+<details>
+<summary>Agent names, installation paths and upgrades</summary>
+
+- **Agent.** `--agent auto` detects existing folders. The primary targets are `claude`, `agents` (the shared `~/.agents/skills` folder), `gemini`, `copilot`, `cursor`, `opencode`, `kimi` and `pi`. You can pass several together.
+- **Aliases.** The installer also accepts `codex`, `antigravity`, `windsurf`, `cline`, `roo`, `goose`, `trae`, `kiro`, `aider`, `amp`, `qwen`, `continue`, `zed` and `openhands`. Add `--mcp --apply` to register the toolkit in supported MCP configurations.
+- **Destination.** Use `--project <repo>` for project-scoped copies or `--destination <folder>` for a specific Skill path. `--runtime-only --apply` updates just the shared runtime.
+- **Runtime.** Choose a base interpreter with `--python <interpreter>`, a virtual environment location with `--runtime-dir`, and dependency groups with `--extras`. The default includes all extras applicable to the operating system. If the base interpreter was removed, `--rebuild-runtime` recreates the environment.
+- **Upgrade record.** The report gives the toolkit commit in `runtime.toolkit_source` and warns if it trails the remote default branch as of the last fetch.
+
+The installer stages and verifies both `chemdraw` and the data-only `chemdraw-figures` companion. It backs up existing copies outside all Skill folders, restores them on failure and writes `manifest.json` for later drift checks. All copies share one runtime, reused on upgrade. If a custom location or an older adjacent `chemdraw-venv` affects discovery, it records the intended runtime in `runtime.local.json` in each copy and the checkout. Git ignores this file, and the installer removes it once ordinary discovery works.
+
+</details>
 
 ### macOS
 
@@ -58,11 +86,25 @@ For confidential or offline work set `CHEMDRAW_OFFLINE=1`: PubChem lookups, the 
 
 ## <a id="optional-prediction-engines"></a>📦 Optional prediction engines
 
-`cdx.py engines` lists the engines that can read structure images with more than one model, find the structures in a PDF, and predict products, precursors, routes, reaction conditions and 1H/13C shifts. `cdx.py engines --recommend ocsr` says what is worth installing for a need and what it costs, without downloading anything. `cdx.py install-engines --bundle ocsr-standard` (or engine names, or `--task ocsr`; `--dry-run` first for sizes) installs each one in its own environment, only after you agree, and `cdx.py remove-engines NAME --yes` deletes one again; model files are downloaded once, checked against a pinned hash, and every later run is offline. An engine takes from 2 MB up to about 8.5 GB (RetroChimera, which also needs about 14 GB of free memory to run); the sizes of the Windows installs include the CUDA build of PyTorch, and a CPU install is smaller. `decimer-local` runs the DECIMER model on this computer and installs into the toolkit runtime itself. The engines use an NVIDIA GPU when one is present, and `CHEMDRAW_ENGINE_DEVICE=cpu` turns that off. A one-off call is a clean process; a batch of inputs or a multi-step search (or `--accel on`, `CHEMDRAW_ACCEL`) keeps the model in a loopback-only resident worker for the next call, and `cdx.py stop-daemons` ends it. Every reply records `execution.device`. In the scientific and analytical workflows (which need no engine), 1D NMR loads native Bruker `1r`/`fid`, JCAMP-DX `.jdx`/`.dx`, JEOL `.jdf` and Varian/Agilent `.fid` via `nmrglue` alongside CSV/FT, and LCMS workflows parse Waters PDF, OpenLynx `.rpt`, Waters `.raw`, Shimadzu `.daml`, Agilent `report.txt` and open `mzML`/`mzXML` with Cl/Br `M+2` isotope checks and internal-standard (`IS`) normalization. `CHEMDRAW_ENGINE_HOME` moves the engines to another disk and must stay set afterwards. Results are labelled model predictions. Engines that disagree about an image are shown side by side and never merged. MolParser's weights may not be used commercially, RetroChimera is released for research use, and Reacon's authors state no licence, so it is downloaded from their repository only when you ask for it. Details, limits and the engines that were considered and left out: [engines](../skill/chemdraw/references/engines.md).
+Use `cdx.py engines --recommend ocsr` for a recommendation and estimated download size. Run `cdx.py engines` to list readers, PDF segmentation and predictors for products, precursors, routes, conditions and NMR shifts. [Compare engines and recorded outcomes](#prediction-and-analysis-engines)
+
+- **Install.** After the user agrees, run `cdx.py install-engines --bundle ocsr-standard`, name individual engines, or select `--task ocsr`. Add `--dry-run` to preview size. Remove an installed engine with `cdx.py remove-engines NAME --yes`.
+- **Storage.** Downloads are pinned by hash. Engines usually have isolated environments. `decimer-local` uses the toolkit runtime. Installations range from 2 MB to about 8.5 GB on Windows with CUDA PyTorch. CPU installs are smaller. RetroChimera needs about 14 GB free memory. To move the files to another drive, set `CHEMDRAW_ENGINE_HOME` before installation and keep it set.
+- **Execution.** Installed local models run offline. Supported engines use NVIDIA GPUs when available. Set `CHEMDRAW_ENGINE_DEVICE=cpu` to use the CPU. Each reply records `execution.device`. Individual calls use fresh processes. Batch jobs, multi-step searches and `--accel on` or `CHEMDRAW_ACCEL` can reuse a loopback-only worker. Stop it with `cdx.py stop-daemons`.
+- **Interpretation and licences.** Outputs are labelled predictions. Image readers that disagree are shown side by side. MolParser weights are non-commercial. RetroChimera is for research use. Reacon's authors state no licence, and it is downloaded from their repository only on request. [Engine details and exclusions](../skill/chemdraw/references/engines.md)
+
+### Instrument data without an engine
+
+The 1D NMR workflow reads Bruker `1r`/`fid`, JCAMP-DX `.jdx`/`.dx`, JEOL `.jdf`, Varian/Agilent `.fid` and CSV/FT data, including native formats via `nmrglue`. LCMS accepts Waters PDF, OpenLynx `.rpt`, Waters `.raw`, Shimadzu `.daml`, Agilent `report.txt` and open `mzML`/`mzXML` formats. The workflow supports Cl/Br `M+2` isotope checks and internal-standard (`IS`) normalization.
 
 ## <a id="drawing-styles"></a>🎨 Drawing styles
 
-Every figure takes a `style` name, in a draw, scope or mechanism brief, a compose manifest or a `cdx.py build` spec, or as `cdx.py draw --style NAME` (including direct single-molecule, reaction-SMILES, or grid flags such as `cdx.py draw --name aspirin out.cdxml --style acs_jacs --render`, `cdx.py draw --reaction ... --compact`, or `--number --properties mw,formula`). `cdx.py styles` lists the sixteen measurement presets read from ChemDraw's stock style sheets (bond length, line widths, fonts; `acs1996` by default) and the 28 house styles (journals, publishers, patents, textbooks and research groups) that add, on top of a preset, how each draws 23 kinds of figure, measured from 179 crops of openly licensed figures; a brief can also set a title, panel letter, captions, boxes and colours for one figure; `cdx.py styles NAME` prints one card with its evidence, and MCP clients read it from `chemdraw://style-guide/{name}`. See [journal and group house styles](#journal-and-group-house-styles) and the [style gallery](../showcase/house-styles/gallery/README.md), which also indexes 47 published figures redrawn in their own style.
+Pick a measurement preset for bond lengths, line widths and fonts, or a house style for conventions such as label placement and figure composition. By default the Skill uses the `acs1996` preset.
+
+- **Find a style.** `cdx.py styles` lists 16 stock ChemDraw presets and 28 house styles. The house-style cards cover 23 figure types measured from 179 openly licensed figure crops. Inspect a card and its sources with `cdx.py styles NAME` or the MCP resource `chemdraw://style-guide/{name}`.
+- **Apply it.** Pass `--style NAME` to `cdx.py draw`, or set `style` in a draw, scope or mechanism brief, compose manifest or `cdx.py build` spec. A brief can set titles, panel letters, captions, boxes and colours. Direct draw options include `--reaction` with `--compact` and `--number --properties mw,formula`.
+
+Browse the [journal and group conventions](#journal-and-group-house-styles) and the [gallery of cards and redrawn figures](../showcase/house-styles/gallery/README.md).
 
 ## <a id="chemdraw-interface-coverage"></a>🧩 ChemDraw interface coverage
 
@@ -549,6 +591,9 @@ Fifteen opt-in engines read structure images, cut structures out of PDFs, and pr
 
 ### The fifteen engines
 
+<details>
+<summary>Compare engine sizes, licences and GPU support</summary>
+
 | Engine | Does | Disk | Licence | GPU |
 | --- | --- | --- | --- | --- |
 | `decimer-api` | image to structure, remote service | none | MIT | no |
@@ -566,6 +611,8 @@ Fifteen opt-in engines read structure images, cut structures out of PDFs, and pr
 | `magnet` | 1H and 13C shifts | 5.4 GB | MIT | yes |
 | `nmrnet-pp` | 1H and 13C shifts, second model | 4.5 GB | code MIT, weights CC BY 4.0 | yes |
 | `reacon` | catalyst, solvent and reagent sets | 3.6 GB | none stated by the authors | yes |
+
+</details>
 
 Sizes are for Windows with CUDA PyTorch; CPU installs are smaller ([full registry](../skill/chemdraw/references/engines.md)). The cases below ran on a Windows laptop (RTX 5090) against reviewed structures, lab-book entries or measured spectra, and every miss is kept ([results and provenance](../assets/readme/engines/provenance.json)). Times include model loading; `--accel on` keeps a resident worker, which cut a repeated `predict products` call from 13.7 s to 0.6 s.
 

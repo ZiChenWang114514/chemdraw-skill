@@ -1,5 +1,16 @@
 # 📄 Sarpong group, JACS 2023: flavin photocatalytic cycle (Figure 2B, proposed mechanism)
 
+[![Proposed flavin photocatalytic cycle, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Sarpong et al., *J. Am. Chem. Soc.* **2023** (Photo- and metal-mediated deconstructive approaches to cyclic aliphatic amine diversification). DOI: [10.1021/jacs.3c01318](https://doi.org/10.1021/jacs.3c01318).
 
 Licence: CC BY 4.0, as recorded in the `sarpong_group` card. Reference crop: `evidence/sarpong_group-04.png` (copied here as `reference.png`).
@@ -25,7 +36,7 @@ Side species, not drawn as structures: `1a` (N-pivaloyl piperidine), `1a_ox` (it
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/sarpong_group/replica/sarpong_group-04/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/sarpong_group/replica/sarpong_group-04/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

@@ -1,11 +1,19 @@
 # 🎨 Royal Society of Chemistry house style
 
-How reaction schemes are drawn in RSC journals (Chemical Science, Chemical Communications, Organic & Biomolecular Chemistry, Green Chemistry), measured from open-access figures. Machine-readable card: `toolkit/cdxml_toolkit/publication/house_styles/rsc_journals.json` (style slug `rsc_journals`, base preset `rsc`).
+How reaction schemes are drawn in RSC journals (Chemical Science, Chemical Communications, Organic & Biomolecular Chemistry, Green Chemistry), measured from open-access figures. The `rsc_journals` style uses the `rsc` base preset.
+
+[![Suzuki coupling drawn in the Royal Society of Chemistry house style](../gallery/house-rsc_journals.png)](../gallery/house-rsc_journals.png)
+
+[Style gallery](../gallery/README.md) / [`rsc_journals` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/rsc_journals.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Palladium-catalysed annulation with an alkyne](replica/rsc_journals-01/CASE.md)
 
 ## <a id="sources-cc-by-30"></a>📚 Sources (CC BY 3.0)
 
-- Cen et al., Chem. Sci. 2024, DOI 10.1039/d4sc05429f: Table 2 scope of carboxylic acids and alkynes (`evidence/rsc_journals-01.png`).
-- Freiberg et al., Chem. Sci. 2023, 14, 3462, DOI 10.1039/d3sc00198a: Scheme 1, formation of DPDTC (`evidence/rsc_journals-02.png`), and Scheme 6, representative drug amides (`evidence/rsc_journals-03.png`).
+- Cen et al., Chem. Sci. 2024, DOI [10.1039/d4sc05429f](https://doi.org/10.1039/d4sc05429f): Table 2 scope of carboxylic acids and alkynes ([Crop 01](evidence/rsc_journals-01.png)).
+- Freiberg et al., Chem. Sci. 2023, 14, 3462, DOI [10.1039/d3sc00198a](https://doi.org/10.1039/d3sc00198a): Scheme 1, formation of DPDTC ([Crop 02](evidence/rsc_journals-02.png)), and Scheme 6, representative drug amides ([Crop 03](evidence/rsc_journals-03.png)).
 
 ## <a id="measurements-means-of-three-crops"></a>📏 Measurements (means of three crops)
 

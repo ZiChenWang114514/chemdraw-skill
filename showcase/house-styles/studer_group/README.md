@@ -1,12 +1,20 @@
-# 🎨 studer_group
+# 🎨 Studer group (University of Münster)
 
 Figure house style of the Studer group (University of Münster), radical chemistry, measured from open-access figures. Base preset: nature.
 
+[![Suzuki coupling drawn in the Studer group (University of Münster) house style](../gallery/house-studer_group.png)](../gallery/house-studer_group.png)
+
+[Style gallery](../gallery/README.md) / [`studer_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/studer_group.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Iron hydride transfer in a radical probe](replica/studer_group-06/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- Studer et al., Nature 2023 (Photocatalytic phosphine-mediated water activation for radical hydrogenation). DOI 10.1038/s41586-023-06141-1. Licence CC BY 4.0.
-- Studer et al., Nat. Commun. 2024 (Iron-catalyzed radical Markovnikov hydrohalogenation and hydroazidation of alkenes). DOI 10.1038/s41467-024-51706-x. Licence CC BY 4.0.
-- Studer et al., Nat. Commun. 2022 (Decatungstate-catalyzed radical disulfuration through direct C-H functionalization). DOI 10.1038/s41467-022-31617-5. Licence CC BY 4.0.
+- Studer et al., Nature 2023 (Photocatalytic phosphine-mediated water activation for radical hydrogenation). DOI [10.1038/s41586-023-06141-1](https://doi.org/10.1038/s41586-023-06141-1). Licence CC BY 4.0.
+- Studer et al., Nat. Commun. 2024 (Iron-catalyzed radical Markovnikov hydrohalogenation and hydroazidation of alkenes). DOI [10.1038/s41467-024-51706-x](https://doi.org/10.1038/s41467-024-51706-x). Licence CC BY 4.0.
+- Studer et al., Nat. Commun. 2022 (Decatungstate-catalyzed radical disulfuration through direct C-H functionalization). DOI [10.1038/s41467-022-31617-5](https://doi.org/10.1038/s41467-022-31617-5). Licence CC BY 4.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -70,7 +78,7 @@ Signature features:
 - catalyst code PC1 in bold inside the conditions (crop 01); catalyst formula Fe(acac)3 in plain text (crop 06)
 - gas evolution shown as + H2 followed by an upward arrow (crop 01)
 
-Crops: evidence/studer_group-01.png, evidence/studer_group-06.png.
+Crops: [Crop 01](evidence/studer_group-01.png), [Crop 06](evidence/studer_group-06.png).
 
 Notes: blue variation colour and the blue X / red H signatures rest on crop 06 (the only scheme with coloured bonds) and the scope crop 04; crop 01 is greyscale, so it supports only the scheme type, the catalyst code, the yield and the gas features
 
@@ -91,7 +99,7 @@ Signature features:
 - one structure with a generic X stands for several products, listed below it as up to four lines, one per X (3a, 80% (X = Br); 5a, 72% (X = I); 7a, 62% (X = Cl); 8a, 48% (X = N3))
 - new C-H bond and H in pure red #FF0000, new C-X bond and X in pure blue #0000FF on every product
 
-Crops: evidence/studer_group-04.png.
+Crops: [Crop 04](evidence/studer_group-04.png).
 
 Notes: one crop; conditions are in the figure caption, not drawn; no bold blue wedge is drawn (the only blue pixels are the X letters and thin C-X bonds) and no X-ray row is shown
 
@@ -114,7 +122,7 @@ Signature features:
 - radicals as a single dot on the carbon; transferred H in red #FF0000
 - intermediates labelled with bold capital letters A, B, C
 
-Crops: evidence/studer_group-02.png, evidence/studer_group-03.png.
+Crops: [Crop 02](evidence/studer_group-02.png), [Crop 03](evidence/studer_group-03.png).
 
 Notes: curved arrows are black and as thin as bonds in both crops; bold letters A, B, C in crop 03 only, crop 02 has no intermediate letters, so the letter style rests on one crop (unambiguous)
 
@@ -138,15 +146,15 @@ Signature features:
 - photoexcitation as an orange lightning bolt #FF9C38 with a wavy arrow (crop 05)
 - substituent R inside orange #FF8000 discs and sulfur atoms in dark red #800000 (crop 05)
 
-Crops: evidence/studer_group-03.png, evidence/studer_group-05.png.
+Crops: [Crop 03](evidence/studer_group-03.png), [Crop 05](evidence/studer_group-05.png).
 
 Notes: step-name colour differs between the two papers; intermediates bold letters in crop 03, bold numbers in crop 05, so the label style is not set; catalyst_color is not set because crop 03 draws the Fe catalyst black and crop 05 draws the photocatalyst label *[W10O32]4- and 1* navy bold while H[W10O32]4- is black; highlight_fill comes from the lavender halo on the reacting C-H of 2a and on the ring carbon of 4 in crop 05 only
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/studer_group-01.png: Fig. 2a, Studer et al., Nature 2023
-- evidence/studer_group-02.png: Fig. 2b, Studer et al., Nature 2023
-- evidence/studer_group-03.png: Fig. 3D, Studer et al., Nat. Commun. 2024
-- evidence/studer_group-04.png: Fig. 2 top, Studer et al., Nat. Commun. 2024
-- evidence/studer_group-05.png: Fig. 3, Studer et al., Nat. Commun. 2022
-- evidence/studer_group-06.png: Fig. 3B, Studer et al., Nat. Commun. 2024
+- [Crop 01](evidence/studer_group-01.png): Fig. 2a, Studer et al., Nature 2023
+- [Crop 02](evidence/studer_group-02.png): Fig. 2b, Studer et al., Nature 2023
+- [Crop 03](evidence/studer_group-03.png): Fig. 3D, Studer et al., Nat. Commun. 2024
+- [Crop 04](evidence/studer_group-04.png): Fig. 2 top, Studer et al., Nat. Commun. 2024
+- [Crop 05](evidence/studer_group-05.png): Fig. 3, Studer et al., Nat. Commun. 2022
+- [Crop 06](evidence/studer_group-06.png): Fig. 3B, Studer et al., Nat. Commun. 2024

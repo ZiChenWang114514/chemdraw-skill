@@ -1,4 +1,15 @@
-# 📄 cell_press_chem-01: CuAAC step of Scheme 1, Goldup et al., Chem 2020
+# 📄 CuAAC step of Scheme 1 (Goldup et al., Chem, 2020)
+
+[![Cycloaddition in a rotaxane synthesis, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
 
 Source: M. Goldup et al., "Synthesis of a mechanically planar chiral rotaxane ligand for enantioselective catalysis", *Chem* 2020. DOI: [10.1016/j.chempr.2020.02.006](https://doi.org/10.1016/j.chempr.2020.02.006).
 
@@ -75,7 +86,7 @@ Measured on rendered.png (see Audit): bond over cap height about 2.0 to 2.1 agai
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/cell_press_chem/replica/cell_press_chem-01/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/cell_press_chem/replica/cell_press_chem-01/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

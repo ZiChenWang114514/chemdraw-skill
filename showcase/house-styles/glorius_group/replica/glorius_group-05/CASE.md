@@ -1,5 +1,16 @@
 # 📄 Wenger, Glorius et al., JACS 2025: photocatalytic cycle of a phenothiazine sulfoxide (Figure 4A, panel "A Proposed Mechanism")
 
+[![Phenothiazine sulfoxide photocatalytic cycle, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Wenger, Glorius et al., *J. Am. Chem. Soc.* 2025 (Phenothiazine sulfoxides as active photocatalysts for the synthesis of gamma-lactones), Figure 4A. DOI: [10.1021/jacs.5c01988](https://doi.org/10.1021/jacs.5c01988).
 
 Licence: CC BY 4.0 (from the house-style card; reference crop reproduced under that licence).
@@ -34,8 +45,8 @@ Try 1 (brief with the title, and 2a only as a substrate of the SET step): ChemDr
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/glorius_group/replica/glorius_group-05/replay.py NEW_DIR
-python skill/chemdraw/scripts/cdx.py draw skill/chemdraw/assets/house-styles/glorius_group/replica/glorius_group-05/brief.json NEW_DIR/figure.cdxml --render
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/glorius_group/replica/glorius_group-05/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py draw showcase/house-styles/glorius_group/replica/glorius_group-05/brief.json NEW_DIR/figure.cdxml --render
 ```
 
 `replay.py` draws `brief.json` offline into `NEW_DIR` (`figure.cdxml`, `validation.json`); it was run once to check this. `rendered.png` is the desktop ChemDraw render of the same brief (native status `rendered`). Its report shows `checks_passed: false` (readback mismatch and the step 2 balance warning); see below.

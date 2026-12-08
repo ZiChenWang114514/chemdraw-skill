@@ -1,4 +1,15 @@
-# 📄 Nature Portfolio card replica: nature_portfolio-03 (reaction scheme)
+# 📄 Hydroxylation of an aryl ketone (Nature Communications, Figure 2)
+
+[![Hydroxylation of an aryl ketone, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
 
 Source: Zhao, Jia and Wang, *Nature Communications* 2024, 15, 2415, DOI [10.1038/s41467-024-46576-2](https://doi.org/10.1038/s41467-024-46576-2). Licence: CC BY 4.0. Crop: `evidence/nature_portfolio-03.png` (Fig. 2 header of the paper; the crop also holds two X-ray structures, 2k and 8a, and the top of scope row a).
 
@@ -20,10 +31,10 @@ The paper's R is a generic aryl group (box "R = aryl"). The replica uses phenyl 
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py draw skill/chemdraw/assets/house-styles/nature_portfolio/replica/nature_portfolio-03/brief.json NEW_DIR/figure.cdxml --render
+python skill/chemdraw/scripts/cdx.py draw showcase/house-styles/nature_portfolio/replica/nature_portfolio-03/brief.json NEW_DIR/figure.cdxml --render
 ```
 
-`replay.py` runs the same brief through `draw_figure` offline (`python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/nature_portfolio/replica/nature_portfolio-03/replay.py NEW_DIR`). It was not executed in this pass; the draw above is the one that produced `rendered.png`.
+`replay.py` runs the same brief through `draw_figure` offline (`python skill/chemdraw/scripts/cdx.py py showcase/house-styles/nature_portfolio/replica/nature_portfolio-03/replay.py NEW_DIR`). It was not executed in this pass; the draw above is the one that produced `rendered.png`.
 
 ## <a id="comparison"></a>✅ Comparison
 

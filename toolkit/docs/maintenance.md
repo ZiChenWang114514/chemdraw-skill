@@ -1,7 +1,6 @@
 # 🛠️ Maintenance Guide
 
-This document defines how the bundled toolkit in `toolkit/` tracks upstream, tests
-changes, and prepares releases.
+Maintain the bundled chemistry runtime in `toolkit/`. Follow [upstream synchronization](#upstream-synchronization) when importing changes, [re-pin the runtime](#re-pinning-the-runtime) after a package change and use the [release procedure](#release-procedure) to prepare distributions.
 
 ## <a id="repository-model"></a>🛠️ Repository model
 

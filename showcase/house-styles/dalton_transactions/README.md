@@ -1,12 +1,21 @@
-# 🎨 dalton_transactions
+# 🎨 Dalton Transactions (RSC)
 
 Figure house style of Dalton Transactions (RSC), measured from CC BY figures. Base preset: rsc.
 
+[![Suzuki coupling drawn in the Dalton Transactions (RSC) house style](../gallery/house-dalton_transactions.png)](../gallery/house-dalton_transactions.png)
+
+[Style gallery](../gallery/README.md) / [`dalton_transactions` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/dalton_transactions.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Manganese-catalysed alcohol oxidation](replica/dalton_transactions-05/CASE.md)
+- [Ligand and ruthenium(II) complex synthesis](replica/dalton_transactions-06/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- Martins et al., Dalton Trans. 2025 (Borane-functionalized heteroscorpionate copper complexes as catalysts for azide-alkyne cycloaddition). DOI 10.1039/d5dt01595b. Licence CC BY 3.0.
-- Albrecht et al., Dalton Trans. 2023 (Manganese(III) complexes stabilized with N-heterocyclic carbene ligands for alcohol oxidation catalysis). DOI 10.1039/d3dt01013a. Licence CC BY 3.0.
-- Albrecht et al., Dalton Trans. 2025 (Ligand modification for tuning activity and selectivity in chemoselective transfer hydrogenation). DOI 10.1039/d5dt01348h. Licence CC BY 3.0.
+- Martins et al., Dalton Trans. 2025 (Borane-functionalized heteroscorpionate copper complexes as catalysts for azide-alkyne cycloaddition). DOI [10.1039/d5dt01595b](https://doi.org/10.1039/d5dt01595b). Licence CC BY 3.0.
+- Albrecht et al., Dalton Trans. 2023 (Manganese(III) complexes stabilized with N-heterocyclic carbene ligands for alcohol oxidation catalysis). DOI [10.1039/d3dt01013a](https://doi.org/10.1039/d3dt01013a). Licence CC BY 3.0.
+- Albrecht et al., Dalton Trans. 2025 (Ligand modification for tuning activity and selectivity in chemoselective transfer hydrogenation). DOI [10.1039/d5dt01348h](https://doi.org/10.1039/d5dt01348h). Licence CC BY 3.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -59,7 +68,7 @@ Signature features:
 - arene and Cp ligands bonded to the metal by a single line to the ring (crops 01, 06); Cp* drawn with an inner circle (crop 01)
 - cationic complexes as a closing half bracket with the counterion at the upper right (crop 06) or a plain + on the metal (crops 02, 03)
 
-Crops: evidence/dalton_transactions-01.png, evidence/dalton_transactions-02.png, evidence/dalton_transactions-03.png, evidence/dalton_transactions-04.png, evidence/dalton_transactions-05.png, evidence/dalton_transactions-06.png. metal_color null: no single metal colour holds across the crops. Cu brown in crops 02 and 03 (sampled #814200 to #833E00, near #804000); Mn purple in crop 04 (near #800080); Cu black in crop 01 and Ru black in crop 06
+Crops: [Crop 01](evidence/dalton_transactions-01.png), [Crop 02](evidence/dalton_transactions-02.png), [Crop 03](evidence/dalton_transactions-03.png), [Crop 04](evidence/dalton_transactions-04.png), [Crop 05](evidence/dalton_transactions-05.png), [Crop 06](evidence/dalton_transactions-06.png). metal_color null: no single metal colour holds across the crops. Cu brown in crops 02 and 03 (sampled #814200 to #833E00, near #804000); Mn purple in crop 04 (near #800080); Cu black in crop 01 and Ru black in crop 06
 
 ### reaction_scheme
 
@@ -76,7 +85,7 @@ Signature features:
 - isolated yields in parentheses after the bold label (crop 04)
 - variable groups R and Ar in green #4C7A2C (crop 06)
 
-Crops: evidence/dalton_transactions-02.png, evidence/dalton_transactions-04.png, evidence/dalton_transactions-06.png. variation_color rests on crop 06 only
+Crops: [Crop 02](evidence/dalton_transactions-02.png), [Crop 04](evidence/dalton_transactions-04.png), [Crop 06](evidence/dalton_transactions-06.png). variation_color rests on crop 06 only
 
 ### catalytic_cycle
 
@@ -98,7 +107,7 @@ Signature features:
 - product boxed in a rounded grey frame with shadow (crop 03)
 - secondary interactions as blue dashed lines #0000F8 with a blue text label (crop 03)
 
-Crops: evidence/dalton_transactions-03.png, evidence/dalton_transactions-05.png. intermediate labels are bold roman (I+, II) in crop 03 and bold letters (B, C, D) in crop 05, so null
+Crops: [Crop 03](evidence/dalton_transactions-03.png), [Crop 05](evidence/dalton_transactions-05.png). intermediate labels are bold roman (I+, II) in crop 03 and bold letters (B, C, D) in crop 05, so null
 
 ### structure_panel
 
@@ -114,13 +123,13 @@ Signature features:
 - panel A structures annotated in italics with a TOF (950 h-1, 313 h-1, 1920 h-1, 28 h-1) and a reference such as (Refs. 16-18) or (Ref. 20) (crop 01); panel B structures carry a reference only, such as (Ref. 28) (crop 01)
 - Our work and This work in italics under the authors' own complexes (crop 01)
 
-Crops: evidence/dalton_transactions-01.png. one crop
+Crops: [Crop 01](evidence/dalton_transactions-01.png). one crop
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/dalton_transactions-01.png: Chart 1, Martins et al., Dalton Trans. 2025
-- evidence/dalton_transactions-02.png: Scheme 1, Martins et al., Dalton Trans. 2025
-- evidence/dalton_transactions-03.png: Scheme 4, Martins et al., Dalton Trans. 2025
-- evidence/dalton_transactions-04.png: Scheme 1, Albrecht et al., Dalton Trans. 2023
-- evidence/dalton_transactions-05.png: Scheme 4, Albrecht et al., Dalton Trans. 2023
-- evidence/dalton_transactions-06.png: Scheme 1, Albrecht et al., Dalton Trans. 2025
+- [Crop 01](evidence/dalton_transactions-01.png): Chart 1, Martins et al., Dalton Trans. 2025
+- [Crop 02](evidence/dalton_transactions-02.png): Scheme 1, Martins et al., Dalton Trans. 2025
+- [Crop 03](evidence/dalton_transactions-03.png): Scheme 4, Martins et al., Dalton Trans. 2025
+- [Crop 04](evidence/dalton_transactions-04.png): Scheme 1, Albrecht et al., Dalton Trans. 2023
+- [Crop 05](evidence/dalton_transactions-05.png): Scheme 4, Albrecht et al., Dalton Trans. 2023
+- [Crop 06](evidence/dalton_transactions-06.png): Scheme 1, Albrecht et al., Dalton Trans. 2025

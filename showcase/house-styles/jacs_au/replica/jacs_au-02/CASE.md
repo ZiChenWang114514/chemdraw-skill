@@ -1,5 +1,16 @@
 # 📄 JACS Au house style: panel D of Ravelli et al. 2025 (aldehyde decarbonylation)
 
+[![Photocatalytic aldehyde decarbonylation, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Ravelli et al., "A decarbonylative strategy to enhance efficiency and regioselectivity in photocatalyzed HAT", *JACS Au* **2025**. DOI: [10.1021/jacsau.5c00530](https://doi.org/10.1021/jacsau.5c00530). Licence: CC BY 4.0 (as recorded on the `jacs_au` card). Crop: `evidence/jacs_au-02.png`, Figure 1 (A-E).
 
 Figure type: `concept_panel` (card section). Reference copy: `reference.png`. Final brief: `brief.json`. Rendered output: `rendered.png` (desktop ChemDraw, `draw_figure` with `style: jacs_au`).
@@ -95,7 +106,7 @@ Tool gaps the replicator did not list:
 
 ## <a id="replay"></a>▶️ Replay
 
-    python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/jacs_au/replica/jacs_au-02/replay.py NEW_DIR
+    python skill/chemdraw/scripts/cdx.py py showcase/house-styles/jacs_au/replica/jacs_au-02/replay.py NEW_DIR
     python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 
 `replay.py` runs `draw_figure` on `brief.json` and writes `figure.cdxml` and `validation.json` to a new folder.

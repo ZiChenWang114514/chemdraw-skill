@@ -1,8 +1,19 @@
 # 🧰 Bundled toolkit (`cdxml_toolkit`)
 
-This folder is the chemistry runtime of the [ChemDraw Skill](../README.md): the `cdxml_toolkit` Python package with its MCP service, isolated tool workers, ChemDraw/ChemScript/Office automation, tests and generated tool reference. The Skill's single entry point, `skill/chemdraw/scripts/cdx.py`, runs every tool from this package.
+`cdxml_toolkit` is the chemistry runtime behind the [ChemDraw Skill](../README.md). It draws and reads editable structures, runs native ChemDraw and Office operations through isolated workers, and exposes them to agents through the command line and MCP.
 
-Users do not install this folder by hand. `python scripts/install.py --runtime --apply` at the repository root builds the shared runtime from it. Start with the [repository README](../README.md) and the [setup guide](../docs/guide.md).
+[Set up the Skill](../docs/guide.md) / [Find a command](#command-line) / [Browse MCP tool profiles](#tool-profiles)
+
+From the repository root, build the shared runtime and check it through the Skill’s entry point.
+
+```bash
+python scripts/install.py --runtime --apply
+python skill/chemdraw/scripts/cdx.py doctor --text
+```
+
+![Single-step Buchwald coupling with a reagent drawn above the reaction arrow](experiments/scheme_dsl/showcase/01_buchwald_linear.png)
+
+[Edit this reaction in ChemDraw](experiments/scheme_dsl/showcase/01_buchwald_linear.cdxml) / [Read its YAML source](experiments/scheme_dsl/showcase/01_buchwald_linear.yaml) / [Compare other layouts](experiments/scheme_dsl/showcase/INDEX.md)
 
 ## <a id="what-it-provides"></a>✨ What it provides
 
@@ -52,7 +63,12 @@ Users do not install this folder by hand. `python scripts/install.py --runtime -
 | `cdxml-lcms` / `cdxml-nmr` | Parse instrument reports |
 | `cdxml-mcp-docs` | Regenerate the Markdown and JSON tool references |
 
-Inside the Skill, prefer `cdx.py call TOOL` or `cdx.py py -m MODULE`; both select the runtime interpreter. The scheme renderer accepts YAML, reaction JSON and a compact text syntax described in the [showcase catalog](experiments/scheme_dsl/showcase/INDEX.md). The generated [tool reference](docs/mcp-tools.md) and [public inventory](docs/public-inventory.md) describe every tool and module. The [scheme reader reference](docs/scheme_reader_assets.md) lists what `read_scheme` returns for reuse by other tools, and the [scientific drawing guide](docs/scientific-workflows.md) runs the TLC, apparatus, NMR, plot and mechanism examples from `docs/examples/scientific`. The [reviewed exclusions](docs/reviewed-exclusions.md) say which public Python symbols are deliberately not exposed as tools.
+Inside the Skill, `cdx.py call TOOL` and `cdx.py py -m MODULE` both select the runtime interpreter.
+
+- **Draw a scheme.** Start with the [rendered examples](experiments/scheme_dsl/showcase/INDEX.md). The renderer accepts YAML, reaction JSON and compact text.
+- **Read a scheme.** Find the structures and steps returned by `read_scheme` in the [scheme reader reference](docs/scheme_reader_assets.md).
+- **Work with measurements.** The [scientific drawing guide](docs/scientific-workflows.md) runs the TLC, apparatus, NMR, plot and mechanism examples from `docs/examples/scientific`.
+- **Find an interface.** Browse the [tool signatures](docs/mcp-tools.md), [Python inventory](docs/public-inventory.md) or [reviewed exclusions](docs/reviewed-exclusions.md) for symbols without a public tool.
 
 ## <a id="streamable-http"></a>🌐 Streamable HTTP
 

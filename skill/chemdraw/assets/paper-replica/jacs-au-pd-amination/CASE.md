@@ -1,5 +1,16 @@
 # 📄 JACS Au: Pd-catalyzed amination in water (Scheme 5, recycling reaction)
 
+[![Palladium-catalysed amination in Scheme 5, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [Rebuild editable CDXML](#replay)
+
 Source: K. S. Iyer, R. D. Kavthe, R. M. Lammert, J. R. Yirak, B. H. Lipshutz, "Ligated Pd-Catalyzed Aminations of Aryl/Heteroaryl Halides with Aliphatic Amines under Sustainable Aqueous Micellar Conditions", *JACS Au* **2024**, *4*, 680-689. DOI: [10.1021/jacsau.3c00742](https://doi.org/10.1021/jacsau.3c00742).
 
 Licence: CC BY 4.0, © the authors 2024; reference crop reproduced under that licence.

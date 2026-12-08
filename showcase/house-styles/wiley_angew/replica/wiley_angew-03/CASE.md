@@ -1,4 +1,15 @@
-# 📄 Zobernig et al.: hydrogenation of vinylarenes (Table 2 scheme), wiley_angew replica
+# 📄 Hydrogenation of vinylarenes (Zobernig et al., Table 2)
+
+[![Hydrogenation of vinylarenes, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
 
 Source: Zobernig et al., *Chem. Eur. J.* **2024**, *30*, e202302455. DOI: [10.1002/chem.202302455](https://doi.org/10.1002/chem.202302455).
 
@@ -63,7 +74,7 @@ Count: 4 of 11 claimed conventions match after audit (the replicator claimed 7).
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/wiley_angew/replica/wiley_angew-03/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/wiley_angew/replica/wiley_angew-03/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

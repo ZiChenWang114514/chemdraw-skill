@@ -1,5 +1,16 @@
 # 📄 Natural Product Reports 2024: Dragmacidin B route (Scheme 25, top)
 
+[![Route to dragmacidin B, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Tepe et al., "Advances in the total synthesis of bis- and tris-indole alkaloids containing N-heterocyclic linker moieties", *Nat. Prod. Rep.* **2024**. DOI: [10.1039/d4np00012a](https://doi.org/10.1039/d4np00012a).
 
 Licence: CC BY 3.0 (from the `natural_product_reports` card). The reference crop `reference.png` is reproduced under that licence.
@@ -65,7 +76,7 @@ Claimed: 15 card conventions (figure type total_synthesis plus the top level). M
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/natural_product_reports/replica/natural_product_reports-06/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/natural_product_reports/replica/natural_product_reports-06/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

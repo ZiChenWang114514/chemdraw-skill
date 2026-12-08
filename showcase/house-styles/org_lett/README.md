@@ -1,13 +1,22 @@
-# 🎨 org_lett
+# 🎨 Organic Letters (ACS)
 
 House style of Organic Letters (ACS), measured from open-access (CC BY 4.0) figures. Base preset: acs1996.
 
+[![Suzuki coupling drawn in the Organic Letters (ACS) house style](../gallery/house-org_lett.png)](../gallery/house-org_lett.png)
+
+[Style gallery](../gallery/README.md) / [`org_lett` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/org_lett.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Pictet–Spengler routes to trifluoromethylated β-carbolines](replica/org_lett-04/CASE.md)
+- [Derivatisation of compound 4ac](replica/org_lett-09/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- Oestreich et al., Org. Lett. 2025, 27, 3686 (One-pot sequential alcohol activation and nickel-catalyzed cross-electrophile coupling with chlorosilanes). DOI 10.1021/acs.orglett.5c00830. Licence CC BY 4.0.
-- Ma et al., Org. Lett. 2025, 27, 4732 (Transition-metal free photocatalytic synthesis of acylsulfonamides). DOI 10.1021/acs.orglett.5c01129. Licence CC BY 4.0.
-- Akiyama et al., Org. Lett. 2025, 27, 6204 (Chiral phosphoric acid-catalyzed enantioselective Pictet-Spengler reaction for CF3-substituted tetrahydro-beta-carbolines). DOI 10.1021/acs.orglett.5c01864. Licence CC BY 4.0.
-- Dell'Amico et al., Org. Lett. 2025 (Enantioselective organophotocatalytic alpha-functionalization of aldehydes with N-lactam radicals). DOI 10.1021/acs.orglett.5c02365. Licence CC BY 4.0.
+- Oestreich et al., Org. Lett. 2025, 27, 3686 (One-pot sequential alcohol activation and nickel-catalyzed cross-electrophile coupling with chlorosilanes). DOI [10.1021/acs.orglett.5c00830](https://doi.org/10.1021/acs.orglett.5c00830). Licence CC BY 4.0.
+- Ma et al., Org. Lett. 2025, 27, 4732 (Transition-metal free photocatalytic synthesis of acylsulfonamides). DOI [10.1021/acs.orglett.5c01129](https://doi.org/10.1021/acs.orglett.5c01129). Licence CC BY 4.0.
+- Akiyama et al., Org. Lett. 2025, 27, 6204 (Chiral phosphoric acid-catalyzed enantioselective Pictet-Spengler reaction for CF3-substituted tetrahydro-beta-carbolines). DOI [10.1021/acs.orglett.5c01864](https://doi.org/10.1021/acs.orglett.5c01864). Licence CC BY 4.0.
+- Dell'Amico et al., Org. Lett. 2025 (Enantioselective organophotocatalytic alpha-functionalization of aldehydes with N-lactam radicals). DOI [10.1021/acs.orglett.5c02365](https://doi.org/10.1021/acs.orglett.5c02365). Licence CC BY 4.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -53,16 +62,16 @@ Notes on the top-level conventions (where crops disagree, the value kept is the 
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/org_lett-01.png: Table 1 (PDF page 2, 300 dpi), Oestreich et al., Org. Lett. 2025, 27, 3686
-- evidence/org_lett-02.png: Table 1 (PDF page 1, 300 dpi), Ma et al., Org. Lett. 2025, 27, 4732
-- evidence/org_lett-03.png: Scheme 1, Oestreich et al., Org. Lett. 2025, 27, 3686
-- evidence/org_lett-04.png: Scheme 1, Akiyama et al., Org. Lett. 2025, 27, 6204
-- evidence/org_lett-05.png: Graphical abstract (TOC), Dell'Amico et al., Org. Lett. 2025
-- evidence/org_lett-06.png: Abstract graphic (PDF page 1, 300 dpi), Oestreich et al., Org. Lett. 2025, 27, 3686
-- evidence/org_lett-07.png: Scheme 4 (top rows), Oestreich et al., Org. Lett. 2025, 27, 3686
-- evidence/org_lett-08.png: Figure 3 (reaction scope), Dell'Amico et al., Org. Lett. 2025
-- evidence/org_lett-09.png: Scheme 3 (derivatization of 4ac), Akiyama et al., Org. Lett. 2025, 27, 6204
-- evidence/org_lett-10.png: Figure 5 (telescoped flow synthesis), Dell'Amico et al., Org. Lett. 2025
+- [Crop 01](evidence/org_lett-01.png): Table 1 (PDF page 2, 300 dpi), Oestreich et al., Org. Lett. 2025, 27, 3686
+- [Crop 02](evidence/org_lett-02.png): Table 1 (PDF page 1, 300 dpi), Ma et al., Org. Lett. 2025, 27, 4732
+- [Crop 03](evidence/org_lett-03.png): Scheme 1, Oestreich et al., Org. Lett. 2025, 27, 3686
+- [Crop 04](evidence/org_lett-04.png): Scheme 1, Akiyama et al., Org. Lett. 2025, 27, 6204
+- [Crop 05](evidence/org_lett-05.png): Graphical abstract (TOC), Dell'Amico et al., Org. Lett. 2025
+- [Crop 06](evidence/org_lett-06.png): Abstract graphic (PDF page 1, 300 dpi), Oestreich et al., Org. Lett. 2025, 27, 3686
+- [Crop 07](evidence/org_lett-07.png): Scheme 4 (top rows), Oestreich et al., Org. Lett. 2025, 27, 3686
+- [Crop 08](evidence/org_lett-08.png): Figure 3 (reaction scope), Dell'Amico et al., Org. Lett. 2025
+- [Crop 09](evidence/org_lett-09.png): Scheme 3 (derivatization of 4ac), Akiyama et al., Org. Lett. 2025, 27, 6204
+- [Crop 10](evidence/org_lett-10.png): Figure 5 (telescoped flow synthesis), Dell'Amico et al., Org. Lett. 2025
 
 ## <a id="figure-types"></a>🖼️ Figure types
 
@@ -85,7 +94,7 @@ Signature features:
 - the best entry is not bold, shaded or boxed in either table; in crop 01 it is entry 1 'none' of a variation-from-standard table
 - in crop 01 reagent structures sit in a grey box #F1F2F1 between scheme and table
 
-Crops: evidence/org_lett-01.png, evidence/org_lett-02.png
+Crops: [Crop 01](evidence/org_lett-01.png), [Crop 02](evidence/org_lett-02.png)
 
 Notes: Crops 01 and 02 agree: no highlighted best entry, no rules, header row filled #E6E6E6. table_style is none because the value set has no band option. selectivity_format null: no ee column in these crops. Org. Lett. tables are typeset text, so they were cropped from the article PDF.
 
@@ -107,7 +116,7 @@ Signature features:
 - panel letters in parentheses (a), (b), (c) at the right end of each row in crop 04; crop 03 uses bold italic sub-panel titles instead
 - sub-panels separated by a thin black full-width rule (crop 03)
 
-Crops: evidence/org_lett-03.png, evidence/org_lett-04.png
+Crops: [Crop 03](evidence/org_lett-03.png), [Crop 04](evidence/org_lett-04.png)
 
 Notes: panel_label_style rests on crop 04. this_work_color null: black in crop 04, the method's blue silyl colour in crop 03. Crop 04 writes yield and ee directly under each structure as '81%, 86% ee'. This section takes no yield or selectivity convention, so that format is recorded in the top-level notes (yield_format, yield_separator).
 
@@ -128,7 +137,7 @@ Signature features:
 - check-mark bullets with bold dark green #066A34 claims (crop 05)
 - crop 06: a one-line scheme with the reacting group red #FF0000 and the introduced group blue #0080FF, '48 examples, up to 98% yield' under the product
 
-Crops: evidence/org_lett-05.png, evidence/org_lett-06.png
+Crops: [Crop 05](evidence/org_lett-05.png), [Crop 06](evidence/org_lett-06.png)
 
 Notes: Two TOC styles: free-form graphic (crop 05) and a single scheme (crop 06). highlight_fill rests on crop 05 only. The blue band in crop 06 is the journal's abstract box, not part of the graphic. draw_figure reads only the top-level highlight_fill, so the lilac ring is reproduced per species rather than from this section.
 
@@ -150,7 +159,7 @@ Signature features:
 - crop 07: generic substrate as a dark green #036500 pill with red #FF0305 OH, introduced group blue #0336FF, italic 'from Drug' line above each label
 - footnote marker as an asterisk with its explanation centred under the grid (crop 08)
 
-Crops: evidence/org_lett-07.png, evidence/org_lett-08.png
+Crops: [Crop 07](evidence/org_lett-07.png), [Crop 08](evidence/org_lett-08.png)
 
 Notes: variation_color null: blue in crop 07, black structures in crop 08. selectivity_format from crop 08. conditions_position: crop 08 has one arrow with the conditions above and below it and 1 + 2 reactants; the reactant row is not recorded in this card.
 
@@ -170,7 +179,7 @@ Signature features:
 - bold compound number with 'yield, ee' below every derivative, (2 steps) in parentheses
 - all black, no colour or boxes
 
-Crops: evidence/org_lett-09.png
+Crops: [Crop 09](evidence/org_lett-09.png)
 
 Notes: One crop (Akiyama et al., Scheme 3). Radial kept: the arrows fan out from 7, the middle hub.
 
@@ -187,6 +196,6 @@ Signature features:
 - coil reactors drawn as stacked rings with residence time and temperature in bold italic
 - reagent feeds in dashed boxes joining the line at small T-pieces
 
-Crops: evidence/org_lett-10.png
+Crops: [Crop 10](evidence/org_lett-10.png)
 
 Notes: Bonus type; one crop; background_fill is the first band.

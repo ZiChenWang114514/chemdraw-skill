@@ -1,6 +1,6 @@
 # ✏️ Molecules: resolve, draw, modify, compare
 
-For one molecule or a small panel, name resolution, a structural change, or a comparison of two structures. Exact signatures: `cdx.py sig TOOL`.
+[Draw or modify](#draw-or-modify-a-molecule) a single molecule or small panel from a resolved name or supplied structure. To check how two structures differ, use [molecule comparison](#compare-molecules-or-use-chemscript). For exact parameters, run `cdx.py sig TOOL`.
 
 ## <a id="draw-or-modify-a-molecule"></a>⚛️ Draw or modify a molecule
 

@@ -1,6 +1,6 @@
 # 🧫 LCMS, NMR and lab-book files
 
-For instrument reports, a folder of experiment files, reaction exports (ELN, SciFinder RDF) and lab-book entries. Processed spectra and plots are in [scientific workflows](scientific-workflows.md). Exact signatures: `cdx.py sig TOOL`.
+Turn instrument reports, experiment folders and reaction exports (ELN or SciFinder RDF) into structured lab-book entries. Check the [supported inputs and outputs](#inputs-and-outputs) or [choose a parser](#entry-points). For spectral processing and plotting, see [scientific workflows](scientific-workflows.md). Run `cdx.py sig TOOL` for a signature.
 
 ## <a id="steps"></a>🧭 Steps
 
@@ -22,7 +22,11 @@ For instrument reports, a folder of experiment files, reaction exports (ELN, Sci
 
 ## <a id="inputs-and-outputs"></a>🔌 Inputs and outputs
 
-Single-file parsing supports recognized Waters/manual LCMS PDFs, OpenLynx `.rpt` exports, Shimadzu `.daml` exports, Agilent ChemStation `report.txt` UV/DAD area-percent reports and MestReNova NMR reports. An `.rpt` is a text batch export with one `[SAMPLE]` per injection: `parse_analysis_file` returns the same report dict as for a PDF when it holds one sample, otherwise `{source_format, sample_count, samples: [...]}`. Each sample carries `sample_name`, `sample_id`, `well`, peaks with RT, area and area %, ESI+/ESI- ions (up to five, at least 20 % of the base peak, with `intensities`; empty on UV-only Agilent `report.txt`) and UV maxima; when the file has no DAD total-absorbance trace the MS TIC areas are used and `detector` says `MS TIC`. Series analysis requires at least two standard LCMS reports (PDF, `.daml`, or Agilent `report.txt`), or one `.rpt` with at least two samples (each sample is a timepoint), and emits one validated JSON object or list of result groups with warnings. Discovery returns classified CSV/CDX/RXN/LCMS/NMR paths (including `report.txt` inside `.D` directories). Lab-book assembly writes source-grounded text.
+**File formats.** Single-file parsing supports recognized Waters/manual LCMS PDFs, OpenLynx `.rpt` exports, Shimadzu `.daml` exports, Agilent ChemStation `report.txt` UV/DAD area-percent reports and MestReNova NMR reports.
+
+**OpenLynx samples.** An `.rpt` is a text batch export with one `[SAMPLE]` per injection: `parse_analysis_file` returns the same report dict as for a PDF when it holds one sample, otherwise `{source_format, sample_count, samples: [...]}`. Each sample carries `sample_name`, `sample_id`, `well`, peaks with RT, area and area %, ESI+/ESI- ions (up to five, at least 20 % of the base peak, with `intensities`; empty on UV-only Agilent `report.txt`) and UV maxima; when the file has no DAD total-absorbance trace the MS TIC areas are used and `detector` says `MS TIC`.
+
+**Series and experiment folders.** Series analysis requires at least two standard LCMS reports (PDF, `.daml`, or Agilent `report.txt`), or one `.rpt` with at least two samples (each sample is a timepoint), and emits one validated JSON object or list of result groups with warnings. Discovery returns classified CSV/CDX/RXN/LCMS/NMR paths (including `report.txt` inside `.D` directories). Lab-book assembly writes source-grounded text.
 
 ## <a id="failure-modes"></a>🆘 Failure modes
 

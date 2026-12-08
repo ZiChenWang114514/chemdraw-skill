@@ -6,7 +6,9 @@ Load before exposing another Python symbol or when a public-looking function app
 
 ## <a id="preferred-entry-points"></a>🧰 Preferred Entry Points
 
-Start with the Skill's route table (`skill/chemdraw/SKILL.md`), then search one shard of the [public inventory](public-inventory.md); symbols no Skill page covers are listed in [inventory/reviewed-exclusions.md](inventory/reviewed-exclusions.md). `cdx.py sync` writes the inventory. Prefer an existing MCP/CLI/Python-direct workflow over a new wrapper.
+1. Check the [Skill’s task index](../../skill/chemdraw/SKILL.md) for a supported operation.
+2. Open the relevant topic in the [public inventory](public-inventory.md). The [reviewed exclusions list](inventory/reviewed-exclusions.md) records symbols with no corresponding Skill page. `cdx.py sync` writes the inventory.
+3. Look for an existing MCP, CLI or Python workflow before proposing a wrapper.
 
 ## <a id="inputs-and-outputs"></a>🔌 Inputs And Outputs
 

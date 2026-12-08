@@ -1,6 +1,6 @@
 # 🔍 DECIMER 2 API Reference
 
-Verified against the live service and official sources on 2026-07-11.
+Choose the [local Python API or hosted service](#two-different-apis) for a structure image. The [response examples](#response-handling) show how to extract the returned candidate, and the [diagnostic steps](#diagnosing-failed-requests) cover failed requests. The API details were verified against the live service and official sources on 2026-07-11.
 
 ## <a id="two-different-apis"></a>🧰 Two Different APIs
 

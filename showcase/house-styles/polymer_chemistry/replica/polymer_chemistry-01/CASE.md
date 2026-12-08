@@ -1,5 +1,16 @@
 # 📄 Besenius et al.: organocatalytic ROP of N-acylated 1,4-oxazepan-7-ones (Scheme 1)
 
+[![Ring-opening polymerisation of N-acylated oxazepanones, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Besenius et al., "1,4-Oxazepan-7-one trifluoroacetate: a modular monomer precursor for functional and biodegradable poly(amino esters)", *Polym. Chem.* **2025**. DOI: [10.1039/d5py00522a](https://doi.org/10.1039/d5py00522a).
 
 Licence: CC BY 3.0 (from the house-style card); the reference crop is reproduced under that licence.
@@ -26,7 +37,7 @@ The drawing reads back as the same two structures (readback `matched`). The step
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/polymer_chemistry/replica/polymer_chemistry-01/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/polymer_chemistry/replica/polymer_chemistry-01/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

@@ -1,6 +1,6 @@
 # 📄 Editable publication figures and reference replication
 
-For a paper screenshot, start with [image reconstruction](image-visual-review.md). For exam or lecture figures in ACS 1996 style, use [ACS 1996 drawings](acs1996-drawings.md). This page is the optional field reference for fixed layout and drawing objects; do not load it in full before image segmentation or recognition.
+Use the [figure manifest](#manifest-v1) when a figure needs exact coordinates, drawing objects or a preserved native template. For a paper screenshot, start with [image reconstruction](image-visual-review.md) and complete segmentation and recognition before looking up placement fields here. For lecture or exam material, see [ACS 1996 drawings](acs1996-drawings.md).
 
 Use `compose_chemical_figure(manifest_path, output_path)` for exact placement, mechanism graphics, compound grids, and preservation of a native template. Use `render_scheme` for ordinary automatic reaction layout. Use `compare_figure_images` after native rendering to quantify reference differences.
 

@@ -1,26 +1,38 @@
-# 🧩 ChemDraw 2D Studio & Mol* 3D Workbench for VS Code-Family IDEs
+# 🖌️ ChemDraw 2D Studio and Mol* 3D Workbench
 
-Universal Reaxys / SciFinder-style 2D chemical structure, reaction, mechanism, and substructure-query editor plus offline/online 3D Mol* conformer viewer for **VS Code**, **Cursor**, **Windsurf**, **Cline**, **Roo Code**, **Continue**, **Trae**, **Kiro**, **Qoder**, and **Antigravity**.
+Open a structure file in a VS Code-family editor to edit its 2D drawing or inspect its 3D model. From the drawing canvas, **Transfer to Agent** saves an editable structure and copies a prompt for the active chat.
 
-## <a id="key-features"></a>✨ Key Features
+## <a id="building--installing-the-vsix"></a>🛠️ Building & installing the `.vsix`
 
-- **Reaxys / SciFinder 4-Edge Docked 2D Editor (`Ctrl+Alt+M`)**:
-  - Dynamic ghost ring fusion & spiro preview across 18 vector ring & chair/bicyclo templates
-  - 30-degree angle-snapped bond drawing, steric-aware 120-degree sprouting, linear 180-degree `sp` alkynes, and zigzag alkane chain drawing (`C2`-`C24`)
-  - Lasso, rectangle, and whole-molecule selection with free-rotation bounding-box handle
-  - Full 118-element IUPAC Periodic Table + isotopes (`D`, `T`, `13C`, `15N`, `18O`, `19F`)
-  - Substructure query generics (`A`, `Q`, `X`, `M`, `*`, `R1`-`R3`, atom lists `[N,O,S]`, and open-site/ring locks `s*`, `R0`, `R`) and query bonds (`Any`, `1/2`, `1/a`, `2/a`, `Aromatic`, `Coordination`)
-  - Reaction arrows, atom-to-atom mapping `[1]`, 1e-/2e- curved electron-pushing arrows, polymer brackets `[ ]n`, and variable ring-position Markush bonds
-  - Clean 2D coordinate optimizer, Kekule / Thiele circle toggle, and superatom abbreviation expansion (`Boc`, `CO2Et`, `CF3`, `Ph`, `CN`, `NO2`, `TMS`)
-- **Native Visual Custom Editors**:
-  - Click any `.cdxml`, `.mol`, or `.sdf` file in Explorer to edit it directly on the 2D chemical canvas (`Ctrl+S` writes lossless ACS 1996 CDXML or MDL Molfile V2000).
-  - Click any `.pdb`, `.cif`, `.mmcif`, or `.xyz` file to inspect it in the 3D Mol* / WebGL ball-and-stick & macromolecule viewer.
-- **Universal AI Coding Agent Bridge (`Transfer to Agent`)**:
-  - Saves `.chemdraw/studio-live.cdxml`, `.chemdraw/studio-live.mol`, and `.chemdraw/studio-live.json` in your workspace, copies the structured SMILES / SMARTS / file prompt to the clipboard, and focuses/prefills your active IDE AI chat (Copilot Chat, Cursor, Windsurf, Cline, Roo Code, Continue, Trae, Kiro).
-  - Live `FileSystemWatcher` automatically syncs structures written by CLI or GUI coding agents onto the canvas.
+From the repository root, build the extension package.
 
-## <a id="building--installing-the-vsix"></a>🛠️ Building & Installing the `.vsix`
+```bash
+python vscode/scripts/build_vsix.py
+```
+
+The JSON result includes the package location as `vsix_path`. Choose **Extensions → Install from VSIX…** in your editor and select that file. To build and install into all detected VS Code-family IDEs, run the following command instead.
 
 ```bash
 python vscode/scripts/build_vsix.py --install-all
 ```
+
+Open a workspace folder. Press **Ctrl+Alt+M** (**Cmd+Option+M** on macOS) for the 2D Studio. Draw a structure, then use **Transfer to Agent** to save its working files under `.chemdraw/`.
+
+## <a id="key-features"></a>✨ Key features
+
+| Starting point | What opens |
+| --- | --- |
+| A `.cdxml`, `.mol` or `.sdf` file | A 2D canvas for editing structures. When rich CDXML features need protection, the editor saves changes to a separate copy. |
+| A `.pdb`, `.cif`, `.mmcif` or `.xyz` file | A read-only 3D viewer for structures and macromolecules. Open the standalone viewer with **Ctrl+Alt+3** (**Cmd+Option+3** on macOS). |
+| A canvas drawing for an agent | **Transfer to Agent** writes the available CDXML and MOL plus a JSON record. It copies the SMILES or SMARTS and the editable file path, then opens a supported chat or leaves the prompt on the clipboard. |
+
+### Draw and query structures
+
+- **Build.** Place elements and isotopes, select from 18 ring and conformation templates, preview fused and spiro rings, or draw a C2–C24 alkane chain. Bond drawing supports 30° snapping and 120° or 180° growth.
+- **Edit.** Use rectangle, lasso or whole-molecule selection, rotate a selection and clean up the 2D coordinates. Switch between Kekulé and circle depictions. Expand common abbreviations such as Boc, CF3 and Ph.
+- **Describe a query.** Use variable atoms and atom lists, R groups, ring and substitution constraints, and query bonds including aromatic or coordination bonds.
+- **Annotate.** Add reaction arrows, atom mapping, one- or two-electron curved arrows, polymer brackets and variable ring-position Markush bonds.
+
+### Exchange structures with an agent
+
+In an open workspace the transfer writes `.chemdraw/studio-live.cdxml`, `.chemdraw/studio-live.mol` and `.chemdraw/studio-live.json` for a drawing with both exports. A file watcher can load updates written by the agent. Chat focus and prefilling depend on the commands provided by the editor or chat extension. Supported integrations include VS Code, Cursor, Windsurf, Cline, Roo Code, Continue, Trae, Kiro, Qoder and Antigravity. Set `chemdraw.preferredChatTarget` to `clipboardOnly` to keep focus in the canvas.

@@ -2,11 +2,20 @@
 
 How reaction schemes are drawn in J. Am. Chem. Soc., Org. Lett., J. Org. Chem. and JACS Au, measured from open-access figures. It adds drawing conventions on top of the ACS Document 1996 style sheet (`acs1996`).
 
+[![Suzuki coupling drawn in the ACS organic journals (JACS, Org. Lett., J. Org. Chem., JACS Au) house style](../gallery/house-acs_jacs.png)](../gallery/house-acs_jacs.png)
+
+[Style gallery](../gallery/README.md) / [`acs_jacs` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/acs_jacs.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Isotope labelling in Scheme 3](replica/acs_jacs-03/CASE.md)
+- [Palladium-catalysed amination in water](replica/acs_jacs-04/CASE.md)
+
 ## <a id="sources-all-cc-by-40"></a>📚 Sources (all CC BY 4.0)
 
-1. Zhao, Gu and Wu, Org. Lett. 2024, 26, 10702, DOI 10.1021/acs.orglett.4c03519 (crop 01)
-2. Qing et al., Org. Lett. 2024, 26, 9215, DOI 10.1021/acs.orglett.4c03212 (crops 02, 03)
-3. Iyer et al., JACS Au 2024, 4, 680, DOI 10.1021/jacsau.3c00742 (crop 04; a web figure image of unknown print scale, so its ratios are approximate)
+1. Zhao, Gu and Wu, Org. Lett. 2024, 26, 10702, DOI [10.1021/acs.orglett.4c03519](https://doi.org/10.1021/acs.orglett.4c03519) (crop 01)
+2. Qing et al., Org. Lett. 2024, 26, 9215, DOI [10.1021/acs.orglett.4c03212](https://doi.org/10.1021/acs.orglett.4c03212) (crops 02, 03)
+3. Iyer et al., JACS Au 2024, 4, 680, DOI [10.1021/jacsau.3c00742](https://doi.org/10.1021/jacsau.3c00742) (crop 04; a web figure image of unknown print scale, so its ratios are approximate)
 
 ## <a id="conventions"></a>📐 Conventions
 

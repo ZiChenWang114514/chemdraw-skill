@@ -1,4 +1,15 @@
-# 📄 acs_chem_biol replica: crop 05 (Bridge et al., ACS Chem. Biol. 2026, Figure 1)
+# 📄 Late-stage bromination of a tryptophan residue (Bridge et al., Figure 1)
+
+[![Late-stage bromination of a tryptophan residue, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
 
 ## <a id="source"></a>📚 Source
 

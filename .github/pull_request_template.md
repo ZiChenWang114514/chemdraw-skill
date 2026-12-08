@@ -1,11 +1,15 @@
 ## <a id="summary"></a>📊 Summary
 
+<!-- What changes for someone using the Skill? Link the issue or a shareable example when relevant. -->
+
 ## <a id="validation"></a>✅ Validation
 
-- [ ] `python scripts/validate_distribution.py` passes
-- [ ] Skill tests pass: `python skill/chemdraw/scripts/cdx.py py -m pytest skill/chemdraw/tests -q`
-- [ ] Toolkit tests pass when `toolkit/` changed: `python -m pytest -m "not network" -q` in `toolkit/`
-- [ ] New or changed behavior has focused tests
+<!-- Mark the checks you ran. For a skipped check, give the reason and the environment you did verify. -->
+
+- [ ] Distribution passes with `python scripts/validate_distribution.py`
+- [ ] Skill tests pass with `python skill/chemdraw/scripts/cdx.py py -m pytest skill/chemdraw/tests -q`
+- [ ] Toolkit changes pass `python -m pytest -m "not network" -q` in `toolkit/`
+- [ ] Focused tests cover new or changed behaviour
 - [ ] Chemistry semantics were checked
-- [ ] Native ChemDraw, ChemScript or Office checks are reported when applicable (skipped checks are listed as skipped)
-- [ ] No credentials, private chemistry, licensed binaries or generated caches are included
+- [ ] Native ChemDraw, ChemScript and Office results or skips are reported where applicable
+- [ ] The diff is free of credentials, private chemistry, licensed binaries and generated caches

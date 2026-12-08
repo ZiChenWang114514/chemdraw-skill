@@ -1,6 +1,6 @@
 # 📎 ChemDraw objects in Office files
 
-For Word, PowerPoint and Excel files that hold ChemDraw objects: list, extract, replace in place, embed, fill a template. Conversion and rendering of the extracted CDXML are in [scheme drawing](scheme-drawing.md#a-scheme-file-that-already-exists); ChemScript is in [molecules](molecules.md#compare-molecules-or-use-chemscript). Exact signatures: `cdx.py sig TOOL`.
+[Inspect or extract](#steps) the ChemDraw objects in a Word, PowerPoint or Excel file, then choose the matching [replacement, embedding or template tool](#entry-points). See [scheme conversion and rendering](scheme-drawing.md#a-scheme-file-that-already-exists) for the extracted CDXML and [molecule comparison](molecules.md#compare-molecules-or-use-chemscript) for ChemScript. Run `cdx.py sig TOOL` for exact parameters.
 
 ## <a id="steps"></a>🧭 Steps
 

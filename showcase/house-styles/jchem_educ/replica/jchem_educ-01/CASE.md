@@ -1,5 +1,16 @@
 # 📄 J. Chem. Educ. 2024: Deuteration of watermelon ketone 1 (Figure 3, top reaction)
 
+[![Deuteration of watermelon ketone, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Deufel, van Gemmeren et al., "Deuteration of Arenes via Pd-Catalyzed C-H Activation: A Lesson in Nondirected C-H Activation, Isotopic Labeling, and NMR Characterization", *J. Chem. Educ.* **2024**, *101*, 3410-3417. DOI: [10.1021/acs.jchemed.4c00270](https://doi.org/10.1021/acs.jchemed.4c00270).
 
 Licence: CC BY 4.0. The reference crop (`reference.png`) is the house-style evidence crop `evidence/jchem_educ-01.png` reproduced under that licence.
@@ -19,7 +30,7 @@ The structures were read by eye from the crop and checked with RDKit; OCSR was n
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/jchem_educ/replica/jchem_educ-01/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/jchem_educ/replica/jchem_educ-01/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

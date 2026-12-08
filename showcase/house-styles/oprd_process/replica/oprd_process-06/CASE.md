@@ -1,5 +1,16 @@
 # 📄 Amodiaquine three-step telescoped process (Scheme 3, Gohain, Malan et al.)
 
+[![Three-step telescoped amodiaquine process, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Gohain, Malan et al., "Process development for the manufacture of the antimalarial amodiaquine dihydrochloride dihydrate", *Organic Process Research & Development* **2023**. DOI: [10.1021/acs.oprd.3c00205](https://doi.org/10.1021/acs.oprd.3c00205).
 
 Licence: CC BY 4.0 (from the house-style card). Reference crop: `evidence/oprd_process-06.png`, copied here as `reference.png`.
@@ -31,7 +42,7 @@ The `ts_bracket` setting with an empty `superscript` is a workaround. It draws t
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/oprd_process/replica/oprd_process-06/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/oprd_process/replica/oprd_process-06/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

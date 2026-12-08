@@ -1,6 +1,6 @@
 # 🗂️ Scheme YAML Syntax Reference
 
-The YAML format is the primary input for `cdxml-render`. It describes a reaction scheme declaratively: you specify structures (as SMILES), reaction steps, conditions, and layout — the renderer handles all spatial positioning.
+Describe structures, steps, conditions and layout in YAML and let `cdxml-render` place them in an editable reaction scheme. Start with the [minimal example](#minimal-example), choose a [layout](#layout-patterns) and compare it with the [rendered examples](showcase/INDEX.md). For plain-text input, see the [compact syntax](COMPACT_SYNTAX.md).
 
 ## <a id="minimal-example"></a>💡 Minimal Example
 
@@ -302,4 +302,4 @@ No special markup needed — just write plain text.
 
 ## <a id="more-examples"></a>💡 More Examples
 
-See `experiments/scheme_dsl/showcase/` for 30 working examples covering all layout patterns, arrow styles, run arrows, compound labels, and wrapping modes.
+See the [reaction scheme gallery](showcase/INDEX.md) for 30 working examples covering all layout patterns, arrow styles, run arrows, compound labels, and wrapping modes.
