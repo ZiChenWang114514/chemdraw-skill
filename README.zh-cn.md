@@ -1,76 +1,5 @@
 <a id="top"></a>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/hero-dark.svg">
-    <img src="./assets/readme/hero.svg" width="100%" alt="ChemDraw Skill 把自然语言描述、数据表格或文献截图变成原生可编辑的 ChemDraw CDXML 与 CDX 文件，支持 28 种期刊与课题组画法风格，并由 RDKit 与 ChemScript 读回核对。">
-  </picture>
-</p>
-
-<p align="center">
-  <a href="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml"><img src="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml/badge.svg?style=flat" height="20" alt="Validate 工作流状态"></a>
-  <a href="https://zichenwang114514.github.io/chemdraw-skill/"><img src="https://img.shields.io/badge/website-Showcase%20%26%20Molecule%20Lab-007c83?style=flat" height="20" alt="官网与分子实验室"></a>
-  <img src="https://img.shields.io/badge/python-3.10--3.13-3776AB?style=flat&amp;logo=python&amp;logoColor=white" height="20" alt="Python 3.10 至 3.13">
-  <img src="https://img.shields.io/badge/runtime-Windows%20%7C%20macOS%20%7C%20Linux-007c83?style=flat" height="20" alt="可移植运行时支持 Windows、macOS 与 Linux">
-  <a href="LICENSING"><img src="https://img.shields.io/badge/license-AGPL--3.0%20%2B%20CC%20BY--SA%204.0-C83E37?style=flat" height="20" alt="许可：AGPL-3.0-only + CC BY-SA 4.0"></a>
-</p>
-
-<p align="center">
-  <a href="README.md">English</a> &nbsp;/&nbsp; <b>简体中文</b>
-  <br>
-  <a href="#快速开始"><b>快速开始</b></a> &nbsp;/&nbsp; <a href="#作品展示">作品展示</a> &nbsp;/&nbsp; <a href="#可以让它做什么">支持的工作</a> &nbsp;/&nbsp; <a href="#运行要求">运行要求</a> &nbsp;/&nbsp; <a href="docs/guide.zh-cn.md">指南</a> &nbsp;/&nbsp; <a href="https://zichenwang114514.github.io/chemdraw-skill/"><b>官网</b></a>
-</p>
-
-**ChemDraw Skill** 让 AI 编程 Agent 直接产出原生可编辑的 ChemDraw 文档（`.cdxml` 与 `.cdx`）和 Word、PowerPoint 里可继续编辑的对象，不给无法修改的图片，也不凭记忆写 SMILES。它适用于 **Claude Code**、**Codex**、**Gemini CLI**、**GitHub Copilot**、**Cursor**、**OpenCode**，以及任何能运行命令行或支持 MCP 的 Agent。
-
-| | |
-| --- | --- |
-| 📥&nbsp;**你给它** | 一句反应描述、一份 JSON 简报、一张 CSV 或 Excel 底物表、一张文献反应式截图，或一段专利马库什（Markush）权利要求 |
-| 🎁&nbsp;**你得到** | 按 **28 种实测的期刊与课题组画法风格**（*JACS*、*Angew. Chem.*、*Nature*、*Science*、*ACS Document 1996*、Baran、MacMillan、Studer 等）画好的原生 ChemDraw 图，或 Word、PowerPoint 里可编辑的对象 |
-| ➕&nbsp;**还能做** | ChemDraw 自带的**化学计量表**、**ACS 格式的表征文字**，以及 **15 个按需安装的本地引擎**，用于结构识别（OCSR）、逆合成和核磁预测 |
-| 🔍&nbsp;**怎么核对** | 每个结构都来自名称解析、文件解析或你给的文件，保存后的文档再用 RDKit 和 ChemScript 读回核对 |
-
-> [!NOTE]
-> **桌面版 ChemDraw 可选。** 需要 64 位 Python 3.10 至 3.13。没有 ChemDraw 仍可得到可编辑的 CDXML、结构核对和报告；原生 PNG 渲染、`.cdx` 文件和 Office 对象需要它。
-
-> [!TIP]
-> **为什么不让大模型直接写 SMILES，再用 RDKit 画图？** 凭记忆写出的 SMILES 常常是另一个化合物（少了抗衡离子、丢了手性中心），RDKit 画出的图片也无法在 ChemDraw 或 Word 里继续编辑。
-
-## <a id="作品展示"></a>🖼️ 作品展示
-
-每张卡片都是本仓库里某个可编辑 `.cdxml` 文件的 ChemDraw 原生渲染。点击卡片可在[指南](docs/guide.zh-cn.md#作品展示)里查看它的流程、源数据和核对记录。
-
-<table>
-  <tr>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/guide.zh-cn.md#期刊与课题组画法风格"><img src="assets/readme/gallery/house-style-chemdraw.png" alt="按 Studer 课题组画法风格重画的一张已发表自由基探针反应式，新生成的键为红色"></a>
-      <br>🎨 <b>28 种画法风格</b><br><sub>量自 179 张开放许可插图；47 个文献复刻案例</sub>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/guide.zh-cn.md#paper-scheme-demo"><img src="assets/readme/gallery/paper-scheme-chemdraw.png" alt="已发表的反应路线重建为可编辑的 ChemDraw 文档"></a>
-      <br>📄 <b>论文反应路线到 ChemDraw</b><br><sub>从图片重建结构、反应条件、收率和化合物编号</sub>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/guide.zh-cn.md#markush-demo"><img src="assets/readme/markush/comparison.png" alt="专利 Markush 附图与可编辑的 ChemDraw 重建并排"></a>
-      <br>📜 <b>专利 Markush 通式</b><br><sub>专利附图（左）与原生重建（右）</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/guide.zh-cn.md#mechanism-demo"><img src="assets/readme/gallery/mechanism.png" alt="sceptrin 反应机理的 ChemDraw 原生重建"></a>
-      <br>⚗️ <b>反应机理</b><br><sub>电子箭头、电荷和抗衡离子</sub>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/guide.zh-cn.md#acs1996-drawings"><img src="assets/readme/gallery/acs1996.png" alt="由 JSON 规格生成的 ACS Document 1996 氢化反应图"></a>
-      <br>🎓 <b>试卷与讲义插图</b><br><sub>用紧凑的 JSON 规格画 ACS Document 1996 格式</sub>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/guide.zh-cn.md#scientific-drawings-demo"><img src="assets/readme/gallery/tlc-apparatus.png" alt="原生 TLC 板与回流装置"></a>
-      <br>🧫 <b>TLC 与装置图</b><br><sub>原生薄层板、Rf 值和 ChemDraw 模板</sub>
-    </td>
-  </tr>
-</table>
-
 ## <a id="快速开始"></a>🚀 快速开始
 
 👉 **把这一行贴给你的 Agent。** 几分钟内它会装好 Skill 和运行时，自检本机，再把结果告诉你。
@@ -151,6 +80,77 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py doctor
 - **不会自动发现 `SKILL.md` 的 Agent** 需要在它的指令文件里加一行指向 `SKILL.md`。MCP 配置见 [Agent 集成](skill/chemdraw/references/agent-integration.md)。
 
 </details>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/hero-dark.svg">
+    <img src="./assets/readme/hero.svg" width="100%" alt="ChemDraw Skill 把自然语言描述、数据表格或文献截图变成原生可编辑的 ChemDraw CDXML 与 CDX 文件，支持 28 种期刊与课题组画法风格，并由 RDKit 与 ChemScript 读回核对。">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml"><img src="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml/badge.svg?style=flat" height="20" alt="Validate 工作流状态"></a>
+  <a href="https://zichenwang114514.github.io/chemdraw-skill/"><img src="https://img.shields.io/badge/website-Showcase%20%26%20Molecule%20Lab-007c83?style=flat" height="20" alt="官网与分子实验室"></a>
+  <img src="https://img.shields.io/badge/python-3.10--3.13-3776AB?style=flat&amp;logo=python&amp;logoColor=white" height="20" alt="Python 3.10 至 3.13">
+  <img src="https://img.shields.io/badge/runtime-Windows%20%7C%20macOS%20%7C%20Linux-007c83?style=flat" height="20" alt="可移植运行时支持 Windows、macOS 与 Linux">
+  <a href="LICENSING"><img src="https://img.shields.io/badge/license-AGPL--3.0%20%2B%20CC%20BY--SA%204.0-C83E37?style=flat" height="20" alt="许可：AGPL-3.0-only + CC BY-SA 4.0"></a>
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> &nbsp;/&nbsp; <b>简体中文</b>
+  <br>
+  <a href="#快速开始"><b>快速开始</b></a> &nbsp;/&nbsp; <a href="#作品展示">作品展示</a> &nbsp;/&nbsp; <a href="#可以让它做什么">支持的工作</a> &nbsp;/&nbsp; <a href="#运行要求">运行要求</a> &nbsp;/&nbsp; <a href="docs/guide.zh-cn.md">指南</a> &nbsp;/&nbsp; <a href="https://zichenwang114514.github.io/chemdraw-skill/"><b>官网</b></a>
+</p>
+
+**ChemDraw Skill** 让 AI 编程 Agent 直接产出原生可编辑的 ChemDraw 文档（`.cdxml` 与 `.cdx`）和 Word、PowerPoint 里可继续编辑的对象，不给无法修改的图片，也不凭记忆写 SMILES。它适用于 **Claude Code**、**Codex**、**Gemini CLI**、**GitHub Copilot**、**Cursor**、**OpenCode**，以及任何能运行命令行或支持 MCP 的 Agent。
+
+| | |
+| --- | --- |
+| 📥&nbsp;**你给它** | 一句反应描述、一份 JSON 简报、一张 CSV 或 Excel 底物表、一张文献反应式截图，或一段专利马库什（Markush）权利要求 |
+| 🎁&nbsp;**你得到** | 按 **28 种实测的期刊与课题组画法风格**（*JACS*、*Angew. Chem.*、*Nature*、*Science*、*ACS Document 1996*、Baran、MacMillan、Studer 等）画好的原生 ChemDraw 图，或 Word、PowerPoint 里可编辑的对象 |
+| ➕&nbsp;**还能做** | ChemDraw 自带的**化学计量表**、**ACS 格式的表征文字**，以及 **15 个按需安装的本地引擎**，用于结构识别（OCSR）、逆合成和核磁预测 |
+| 🔍&nbsp;**怎么核对** | 每个结构都来自名称解析、文件解析或你给的文件，保存后的文档再用 RDKit 和 ChemScript 读回核对 |
+
+> [!NOTE]
+> **桌面版 ChemDraw 可选。** 需要 64 位 Python 3.10 至 3.13。没有 ChemDraw 仍可得到可编辑的 CDXML、结构核对和报告；原生 PNG 渲染、`.cdx` 文件和 Office 对象需要它。
+
+> [!TIP]
+> **为什么不让大模型直接写 SMILES，再用 RDKit 画图？** 凭记忆写出的 SMILES 常常是另一个化合物（少了抗衡离子、丢了手性中心），RDKit 画出的图片也无法在 ChemDraw 或 Word 里继续编辑。
+
+## <a id="作品展示"></a>🖼️ 作品展示
+
+每张卡片都是本仓库里某个可编辑 `.cdxml` 文件的 ChemDraw 原生渲染。点击卡片可在[指南](docs/guide.zh-cn.md#作品展示)里查看它的流程、源数据和核对记录。
+
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/guide.zh-cn.md#期刊与课题组画法风格"><img src="assets/readme/gallery/house-style-chemdraw.png" alt="按 Studer 课题组画法风格重画的一张已发表自由基探针反应式，新生成的键为红色"></a>
+      <br>🎨 <b>28 种画法风格</b><br><sub>量自 179 张开放许可插图；47 个文献复刻案例</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/guide.zh-cn.md#paper-scheme-demo"><img src="assets/readme/gallery/paper-scheme-chemdraw.png" alt="已发表的反应路线重建为可编辑的 ChemDraw 文档"></a>
+      <br>📄 <b>论文反应路线到 ChemDraw</b><br><sub>从图片重建结构、反应条件、收率和化合物编号</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/guide.zh-cn.md#markush-demo"><img src="assets/readme/markush/comparison.png" alt="专利 Markush 附图与可编辑的 ChemDraw 重建并排"></a>
+      <br>📜 <b>专利 Markush 通式</b><br><sub>专利附图（左）与原生重建（右）</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/guide.zh-cn.md#mechanism-demo"><img src="assets/readme/gallery/mechanism.png" alt="sceptrin 反应机理的 ChemDraw 原生重建"></a>
+      <br>⚗️ <b>反应机理</b><br><sub>电子箭头、电荷和抗衡离子</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/guide.zh-cn.md#acs1996-drawings"><img src="assets/readme/gallery/acs1996.png" alt="由 JSON 规格生成的 ACS Document 1996 氢化反应图"></a>
+      <br>🎓 <b>试卷与讲义插图</b><br><sub>用紧凑的 JSON 规格画 ACS Document 1996 格式</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/guide.zh-cn.md#scientific-drawings-demo"><img src="assets/readme/gallery/tlc-apparatus.png" alt="原生 TLC 板与回流装置"></a>
+      <br>🧫 <b>TLC 与装置图</b><br><sub>原生薄层板、Rf 值和 ChemDraw 模板</sub>
+    </td>
+  </tr>
+</table>
 
 ## <a id="可以让它做什么"></a>🧪 可以让它做什么
 
