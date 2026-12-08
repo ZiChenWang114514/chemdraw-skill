@@ -318,6 +318,22 @@ def test_a_label_sitting_on_another_bond_is_reported():
     assert _kinds(figure_lint.lint_cdxml(cdxml)) == ["label_bond_clash"]
 
 
+def test_labels_without_a_stored_box_are_measured_from_their_atoms():
+    # The toolkit writes atom labels with no BoundingBox (ChemDraw adds one on open).
+    def bare(cdxml):
+        return re.sub(r'(<t id="\w+t"[^>]*?) BoundingBox="[^"]*"', r"\1", cdxml)
+
+    touching = bare(_labelled([("2", 100, 100, "F"), ("3", 105, 106, "F")]))
+    apart = bare(_labelled([("2", 100, 100, "F"), ("3", 109, 100, "F")]))
+    on_bond = bare(_labelled([("2", 90, 100, ""), ("3", 110, 100, ""), ("4", 100, 101, "O"), ("5", 100, 120, "")],
+                             bonds=[("2", "3"), ("4", "5")]))
+
+    assert "BoundingBox" not in touching.split("<n ", 1)[1]
+    assert _kinds(figure_lint.lint_cdxml(touching)) == ["label_clash"]
+    assert figure_lint.lint_cdxml(apart) == []
+    assert _kinds(figure_lint.lint_cdxml(on_bond)) == ["label_bond_clash"]
+
+
 def test_the_padding_chemdraw_saves_around_a_label_is_not_a_clash():
     # 9 pt apart the letters stand 3 pt clear; the saved boxes, 0.8 pt wider, would be 1.4 pt apart.
     for pad in (0.0, 0.8):

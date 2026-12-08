@@ -212,6 +212,8 @@ def label_boxes(frag: ET.Element, glyph: bool = False) -> list:
     With ``glyph`` the first letter is measured from its atom instead of the
     saved box. The toolkit writes that box above the atom and ChemDraw pads
     it, so only measured boxes compare alike across both kinds of file.
+    A label saved with no box (ChemDraw adds one on open) is always measured
+    from its atom.
     """
     atoms = [n for n in frag.findall("n") if n.get("NodeType") != "ExternalConnectionPoint"]
     xy_by_id = {n.get("id"): tuple(float(v) for v in n.get("p").split()[:2]) for n in atoms
@@ -230,7 +232,11 @@ def label_boxes(frag: ET.Element, glyph: bool = False) -> list:
         for t in n.findall("t"):
             vals = t.get("BoundingBox", "").split()
             if len(vals) < 4:
-                continue
+                if n.get("id") not in xy_by_id:
+                    continue
+                ax, ay = xy_by_id[n.get("id")]
+                vals = [str(v) for v in (ax - LABEL_CHAR_WIDTH / 2.0, ay - LABEL_ASCENT,
+                                         ax + LABEL_CHAR_WIDTH / 2.0, ay + LABEL_DESCENT)]
             x1, y1, x2, y2 = (float(v) for v in vals[:4])
             stacked = y2 - y1 > 1.5 * (x2 - x1)
             if glyph and n.get("id") in xy_by_id:
