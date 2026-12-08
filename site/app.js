@@ -8,8 +8,28 @@ const words = globalThis.ChemWords || null;
 const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
 
 // The one confirmation of a copy: a tick in the button for a moment, at the button's own size.
+// A button with a [data-copy-note] line after its box also says what to do next, or what went
+// wrong; that line is the live region, so it is emptied, never hidden.
 const flashes = new WeakMap();
-function flashDone(btn, said) {
+const notes = new WeakMap();
+let lastNote = "";
+function noteFor(btn) {
+  const next = btn.closest(".install, .say-wrap")?.nextElementSibling;
+  return next?.matches("[data-copy-note]") ? next : null;
+}
+function say(note, text, failed) {
+  clearTimeout(notes.get(note));
+  if (text === lastNote) text += " "; // VoiceOver skips a message equal to the last one
+  lastNote = text;
+  note.textContent = "";
+  note.toggleAttribute("data-failed", failed);
+  requestAnimationFrame(() => { note.textContent = text; });
+  notes.set(note, setTimeout(() => { note.textContent = ""; }, 8000));
+}
+function flashDone(btn, said, failed = false) {
+  const note = words?.copyNote && noteFor(btn);
+  if (note) say(note, failed ? words.copyNote.failed : words.copyNote[btn.dataset.copyNote] || words.copyNote.done, failed);
+  if (failed) return;
   clearTimeout(flashes.get(btn));
   btn.dataset.done = "";
   if (said) btn.setAttribute("aria-label", said);
@@ -23,24 +43,18 @@ async function copyText(text, btn, done) {
   try {
     await navigator.clipboard.writeText(text);
   } catch {
+    flashDone(btn, done, true);
     return false;
   }
   flashDone(btn, done);
   return true;
 }
 
+// A copy that the browser refuses leaves the text selected, ready for Ctrl+C.
 document.querySelectorAll("[data-copy]").forEach((btn) => {
   btn.addEventListener("click", async () => {
-    const text = document.querySelector(btn.dataset.copy).textContent;
-    try {
-      await navigator.clipboard.writeText(text);
-      flashDone(btn, btn.dataset.doneLabel);
-    } catch {
-      const range = document.createRange();
-      range.selectNodeContents(document.querySelector(btn.dataset.copy));
-      getSelection().removeAllRanges();
-      getSelection().addRange(range);
-    }
+    const target = document.querySelector(btn.dataset.copy);
+    if (!(await copyText(target.textContent.trim(), btn, btn.dataset.doneLabel))) getSelection().selectAllChildren(target);
   });
 });
 

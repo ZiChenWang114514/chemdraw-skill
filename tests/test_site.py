@@ -975,7 +975,8 @@ class CopyFeedbackTests(unittest.TestCase):
     def test_every_copy_goes_through_one_tick(self) -> None:
         app = (SITE / "app.js").read_text(encoding="utf-8")
         self.assertEqual(app.count("function flashDone("), 1)
-        self.assertIn("1500", app[app.index("function flashDone("):app.index("function flashDone(") + 400])
+        start = app.index("function flashDone(")
+        self.assertIn("1500", app[start:app.index("\n}\n", start)])
         self.assertNotIn("1600);", app)
         self.assertIn("flashDone(", (SITE / "editor.js").read_text(encoding="utf-8"))
         self.assertIn("flashDone(", (SITE / "lab.js").read_text(encoding="utf-8"))

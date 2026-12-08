@@ -185,7 +185,7 @@ body {
 body:lang(zh) { line-height: 1.8; }
 /* Running text. English prose is set in the serif; in Chinese --text is the sans. Inline code
    and any Chinese inside English prose are scaled to the serif's x-height (font-size-adjust). */
-main :is(p, li, figcaption, blockquote, td):not(.eyebrow, .agents, .log *) { font-family: var(--text); }
+main :is(p, li, figcaption, blockquote, td):not(.eyebrow, .agents, .copy-note, .log *) { font-family: var(--text); }
 html:lang(en) main :is(p, li, figcaption, blockquote, td) { font-size-adjust: from-font; }
 
 img { max-width: 100%; height: auto; display: block; }
@@ -378,6 +378,17 @@ button { font: inherit; color: inherit; }
 .install.agent code { grid-column: 1; padding: 6px 16px 13px; white-space: normal; overflow-wrap: anywhere; line-height: 1.6; }
 .install.agent code::before { content: none; }
 .install.agent .copy { grid-column: 2; grid-row: 1 / span 2; }
+/* One click on the line selects all of it, for a copy by hand. */
+.install.agent code { -webkit-user-select: all; user-select: all; }
+/* After a copy, the next step in words. It is the live region, so it fades instead of hiding,
+   and it keeps one line of room so the page does not move when it appears. */
+.copy-note {
+  max-width: 40rem; min-height: 1.5em; min-height: 1lh; margin: 8px 0 0;
+  font: 500 var(--fs-sm)/1.5 var(--sans); color: var(--teal-ink);
+  opacity: 0; transition: opacity var(--t-med) var(--ease);
+}
+.copy-note:not(:empty) { opacity: 1; }
+.copy-note[data-failed] { color: var(--ink); }
 .copy {
   position: relative; font-family: var(--sans); font-size: var(--fs-sm);
   border: 0; border-left: 1px solid var(--code-line); background: transparent; color: var(--code-ink);
@@ -1197,6 +1208,8 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
 @media (max-width: 700px) { footer .wrap { grid-template-columns: minmax(0, 1fr); } }
 
 .brand, .nav a { white-space: nowrap; }
+/* On the narrowest phones the mark stands for the name (the link keeps its aria-label), so the bar never scrolls sideways. */
+@media (max-width: 400px) { .brand { font-size: 0; gap: 0; } }
 @media (max-width: 520px) {
   .top .wrap { gap: 12px; }
   .nav { gap: 12px; font-size: var(--fs-sm); }

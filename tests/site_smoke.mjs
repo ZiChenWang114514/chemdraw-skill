@@ -268,6 +268,7 @@ async function main() {
   check("clearing capability search restores all 19 cards", (await count(".caps > div:not([hidden])")) === 19 && await run(`document.querySelector(".cap-empty").hidden`));
   await click('[data-copy="#agent-line"]');
   check("the agent install line copies with one click", await until(`navigator.clipboard.readText().then((t) => t === document.querySelector("#agent-line").textContent.trim())`) && await run(`document.querySelector('[data-copy="#agent-line"]').hasAttribute("data-done")`));
+  check("the copy says what to do next, in the live region", await until(`document.querySelector('#agent-line').closest('.install').nextElementSibling.textContent.trim() === ChemWords.copyNote.agent`));
 
   // The pointer: each tool shows its own cursor, and a preview is exactly what the click does
   await open("lab/#free");
