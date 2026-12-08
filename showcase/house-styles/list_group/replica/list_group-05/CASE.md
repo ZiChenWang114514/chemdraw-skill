@@ -1,16 +1,16 @@
-# List group Figure 4e (crop 05): cationic-shift catalytic cycle, top half
+# 📄 List group Figure 4e (crop 05): cationic-shift catalytic cycle, top half
 
 Source: List et al., *Nature* 2024, "Catalytic asymmetric cationic shifts of aliphatic hydrocarbons", DOI [10.1038/s41586-023-06826-7](https://doi.org/10.1038/s41586-023-06826-7). Figure 4e. Licence CC BY 4.0 (from the `list_group` card). Reference crop: `reference.png` (copy of `evidence/list_group-05.png`).
 
 Drawing style: the `list_group` house style (base preset `nature`), figure type `catalytic_cycle`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 A four-node part of the cycle in the paper's arrangement: 1a′ at the top, I on the right, II at the bottom, IV on the left. The steps are protonation of 1a′ to I, ring expansion I to II, a [1,2]-n-hexyl shift between II and IV (reversible), and deprotonation from IV, each with its step name in plain text.
 
 Not reproduced: the IDPi/HX catalyst, the released product 3a″ and its −HX arrow, the H+ that leaves, the square brackets around intermediates, the curved cycle arcs, the side branches (III, 3a′, 4a′, 5a′, 6a′), the red 13C labels and the coloured carbon markers.
 
-## Structures
+## <a id="structures"></a>⚛️ Structures
 
 Read from the crop, which is low resolution. SMILES are in `brief.json`:
 
@@ -18,11 +18,11 @@ Read from the crop, which is low resolution. SMILES are in `brief.json`:
 - I `[13CH3][C+](CCCCCC)C1CCCC1C`, II `[13CH3]C1(CCCCCC)CCC[CH+]C1C`, IV `[13CH3][C+]1CCCCC1(C)CCCCCC`. The ring positions of the methyl groups and the hexyl migration are inferred from the crop and are approximate.
 - RDKit (via `cdx.py py`): 1a′ is C14H26, I, II and IV are C14H27+ (so I is 1a′ + H+, and II and IV are isomers of I), and 3a″ `[13CH3]C1=CCCCC1(C)CCCCCC` is C14H26 (IV − H+).
 
-## Result
+## <a id="result"></a>📊 Result
 
 The `draw_figure` run wrote a file, but the readback did not match the brief (`checks_passed` false): the saved file lacks the catalyst and product structures. `rendered.png` is therefore an incomplete drawing of the cycle, not a full replica.
 
-## Convention table
+## <a id="convention-table"></a>📋 Convention table
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ The `draw_figure` run wrote a file, but the readback did not match the brief (`c
 
 Matched: 6 of the 12 convention rows (compound_label_face, compound_label_color, reagent_text_color, cycle_arrow_color, center_label, step_names). arrow_style is not verified and is not counted. Signature features: 1 of 4 card features (plain step names). The earlier "7 of 11" and "1 of 3" did not match the earlier table, which had 8 "yes" rows.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - The top node is 1a′, where the paper has the IDPi catalyst (2d = HX). The Deprotonation arrow therefore ends on 1a′, the substrate, where brief.json has 3a″ and H+ (see Audit).
 - The cycle is a quadrilateral of straight arrows, not open arcs.
@@ -54,7 +54,7 @@ Matched: 6 of the 12 convention rows (compound_label_face, compound_label_color,
 - The 13C labels are black, not red. The carbon markers are absent.
 - The arrows are longer than in the crop, relative to the structures. This was judged by eye, not measured.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - The `catalytic-cycle` layout drew straight segments between intermediates, not the curved arcs along the circumference that `scheme-drawing.md` describes (`figure_try2.png`).
 - No catalyst node. A species with no SMILES cannot be given. A bare `[H+]` and a phosphoric-acid stand-in were both dropped from the saved file (readback reports them missing).
@@ -66,14 +66,14 @@ Matched: 6 of the 12 convention rows (compound_label_face, compound_label_color,
 - There is no per-atom colour for 13C labels or carbon markers. `atom_halos` could approximate the dots; not tried here.
 - ChemDraw: the first run stopped with `resource_busy` after 295 s. A retry hit `tool_timeout` at 300 s, so a fourth draft was never produced.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
     python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/list_group/replica/list_group-05/replay.py NEW_DIR
     python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 
 `replay.py` redraws `brief.json` offline. It does not change the readback result above.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Second-pass audit of the table above, checked against reference.png, rendered.png, brief.json, the list_group card and the toolkit code.
 

@@ -1,10 +1,10 @@
-# Data-driven publication figures
+# 📊 Data-driven publication figures
 
 Use for substrate-scope panels, full-structure SAR panels, or updating a generated
 figure after editing it in ChemDraw. The runtime must include `publication_figure`.
 Use the existing figure composer for arbitrary schemes and mechanisms instead.
 
-## Start from structures and a table
+## <a id="start-from-structures-and-a-table"></a>📊 Start from structures and a table
 
 Ask for the table, trusted structure source and desired display fields when these
 are not already supplied. CSV is portable; XLSX requires the runtime's
@@ -50,13 +50,13 @@ Structure alternatives:
 Other specification paths are relative to the specification file. Duplicate IDs,
 invalid structures and missing or ambiguous SDF matches are errors with row context.
 
-## Substrate scope
+## <a id="substrate-scope"></a>📊 Substrate scope
 
 Use `mode: "scope"`. Select yields, ee/dr, conditions and footnotes from the actual
 data. Rows are grouped in first-occurrence order; order within a group follows the
 table. Labels and measurements remain tied to IDs during pagination.
 
-## Full-structure SAR
+## <a id="full-structure-sar"></a>📊 Full-structure SAR
 
 Use `mode: "sar"` with fields such as `{"column":"IC50","label":"IC50","unit":"nM"}`.
 All compounds retain their complete structures. R-group decomposition tables and
@@ -64,7 +64,7 @@ inferred potency/selectivity are outside this workflow. `core_by_group` maps a
 group name to a reference compound ID; otherwise the first structure is used.
 Groups without a usable common core carry a warning and independent depictions.
 
-## Layout
+## <a id="layout"></a>📐 Layout
 
 `style` accepts `width_mm`, `height_mm`, `font_size`, `bond_length`, and `font`.
 Defaults are 180 by 240 mm, 8 pt Arial text and 14.4 pt bonds: design defaults,
@@ -73,7 +73,7 @@ sizes. Each page is a separate native editable CDXML. An oversized structure is
 reported rather than silently shrunk. Native exports may crop surrounding whitespace;
 assess final reproduction size when inserting them into a manuscript.
 
-## ChemDraw editing and incremental updates
+## <a id="chemdraw-editing-and-incremental-updates"></a>✏️ ChemDraw editing and incremental updates
 
 Keep the generated project directory unchanged. Save hand-edited pages separately,
 then supply them through `edited_pages`; keys are **zero-based page indices**.
@@ -110,7 +110,7 @@ an explicit atom map, then rerun against the original baseline into a new direct
 Conflict output contains `conflicts.json` and viewable `draft/` pages, not an accepted
 new `project.json`. Do not use a draft as a completed revision.
 
-## Execute and inspect
+## <a id="execute-and-inspect"></a>✅ Execute and inspect
 
 The tool is `publication_figure` (`cdx.py sig publication_figure`). The equivalent CLI is:
 
@@ -137,7 +137,7 @@ The [runnable examples](../assets/publication/run_examples.py) create both 48-ro
 layouts. Structures are sourced from existing editable examples and intentionally
 reused; all measurements are illustrative, not experimental findings.
 
-## Reconstructing a real literature panel
+## <a id="reconstructing-a-real-literature-panel"></a>🎯 Reconstructing a real literature panel
 
 Read the article figure and its caption together with the supporting data. For
 spreadsheets with merged or multiple header rows, prepare a flat import table and

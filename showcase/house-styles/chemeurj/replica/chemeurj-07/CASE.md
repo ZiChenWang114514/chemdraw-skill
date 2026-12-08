@@ -1,4 +1,4 @@
-# chemeurj-07: Au(I)/Au(III) catalytic cycle, Scheme 1 (Bourissou et al. 2022)
+# 📄 chemeurj-07: Au(I)/Au(III) catalytic cycle, Scheme 1 (Bourissou et al. 2022)
 
 Source: Bourissou et al., *Chem. Eur. J.* 2022, "Mechanistic insights about the ligand-enabled oxy-arylation/vinylation of alkenes via Au(I)/Au(III) catalysis". DOI [10.1002/chem.202202110](https://doi.org/10.1002/chem.202202110). Scheme 1, evidence crop `evidence/chemeurj-07.png`. Licence: CC BY 4.0 (from the house-style card).
 
@@ -6,7 +6,7 @@ Figure type: `catalytic_cycle` (house style `chemeurj`, base preset `wiley`).
 
 Drawing style: the `chemeurj` house style in `brief.json`, with `"layout": "catalytic-cycle"`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The five-step cycle for R = Ph (compound **2**) with pent-4-en-1-ol:
 
@@ -20,13 +20,13 @@ Step names are drawn as plain black text beside the arrows. The R = vinyl varian
 
 Tries: two. Try 1 gave the cycle without reagent text. Try 2 adds `PhI`, `Ag+`, `alkenol` and the product name as text on the steps, because the tool does not draw the radial species. `rendered.png` is the try 2 render. Both tries have readback `mismatch` (four species missing) and `checks_passed: false`.
 
-## Structures
+## <a id="structures"></a>⚛️ Structures
 
 Read by eye from the crop (OCSR not run). The ligand is 2-(di-1-adamantylphosphino)-N,N-dimethylaniline, drawn as P and N chelating Au. The crop writes it as `Ad2P` and `(P,N)`. Alkenol is pent-4-en-1-ol: the chain and the five-membered ring product in the crop both fit this. The crop's generic R is replaced by Ph, the compound-2 case. Byproducts AgI and H+ are not drawn, as in the crop. The brief's warnings name them.
 
 Per-step atom balance (tool report): step 1 and step 3 and step 5 balance; step 2 lacks AgI and step 4 lacks H, both expected.
 
-## Convention table
+## <a id="convention-table"></a>📋 Convention table
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ Per-step atom balance (tool report): step 1 and step 3 and step 5 balance; step 
 
 Counts: the first pass claimed 10 of the 15 counted rows matched. The audit gives 7 of 15: `curved_arrow_color`, `reagent_text_color` and the label font are now no. The 15 counted rows are the non-null card values for this figure type and the visible top-level conventions (cycle shape, cycle and curved arrow colour, intermediate label, three catalytic-cycle signature features, compound label face and colour, font, kekule rings, highlight fill, arrow style, reagent text colour, palette). Rows with a null card value (`catalyst_color`, `center_label`, `new_bond_color`, `substrate_colors`) and rows marked n/a (`abbreviate_groups`, `show_plus_sign`) are listed for completeness and not counted.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Layout: the paper draws a circle with arc arrows. The replica draws a pentagon with straight chords.
 - Nodes: the paper uses `(P,N)Au+` labels, with the ligand only in the centre box. The replica draws the full ligand on every node, which dominates the figure.
@@ -67,7 +67,7 @@ Counts: the first pass claimed 10 of the 15 counted rows matched. The audit give
 - Step names: the crop places oxidative addition, coordination, π-activation and reductive elimination inside the circle, and alkenol outside it (read from the crop). The replica places the first four outside and alkenol inside, so coordination and alkenol are swapped relative to the paper. The cause is the brief assignment (see Tool gaps).
 - Compound 2v and the R = vinyl series are not drawn.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - Second substrates (PhI, Ag+, alkenol) and the non-ring product (2-benzyltetrahydrofuran) are never drawn. `_layout_catalytic_cycle` in `toolkit/cdxml_toolkit/render/renderer.py` takes only `step.substrates[0]` of each step as a ring node. Each step's first product appears as the next ring node, so only the non-ring product is missing. Readback reports the missing species. `references/scheme-drawing.md` (line 40) describes curved arrows along the circumference, radial in and out arrows and a `cycle_radius` option. None of these are implemented: no `cycle_radius` key is read anywhere in the toolkit.
 - Cycle arrows are straight chords between node boxes. Arc arrows along the circumference are not available. `kind: "mechanism"` has curved arrows, but they are electron-pushing moves between atoms of substrates in rows, not free arcs, so it cannot draw the cycle.
@@ -81,16 +81,16 @@ Counts: the first pass claimed 10 of the 15 counted rows matched. The audit give
 - Lint: `figure_lint.lint_cdxml` checks each fragment, with its labels in its box, against the other objects. It does not check labels against each other inside one fragment, so the Ph and Au overlaps inside each node pass. No text-on-structure check exists for cycle nodes.
 - Timing: `draw_figure` takes about 160 s without a render. A `--render` call did not finish within a 300 s foreground call and succeeded when run in the background (about 5 min). Not re-measured in the audit.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/chemeurj/replica/chemeurj-07/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` without network access. The brief is the try 2 brief. It was run through `cdx.py draw` with `--render`, not through `replay.py`.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Audited on 2026-11-07 from reference.png, rendered.png, brief.json, the chemeurj card and the toolkit code named above. Only this file was changed.
 

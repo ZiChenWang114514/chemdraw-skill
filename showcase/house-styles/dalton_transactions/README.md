@@ -1,21 +1,21 @@
-# dalton_transactions
+# 🎨 dalton_transactions
 
 Figure house style of Dalton Transactions (RSC), measured from CC BY figures. Base preset: rsc.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Martins et al., Dalton Trans. 2025 (Borane-functionalized heteroscorpionate copper complexes as catalysts for azide-alkyne cycloaddition). DOI 10.1039/d5dt01595b. Licence CC BY 3.0.
 - Albrecht et al., Dalton Trans. 2023 (Manganese(III) complexes stabilized with N-heterocyclic carbene ligands for alcohol oxidation catalysis). DOI 10.1039/d3dt01013a. Licence CC BY 3.0.
 - Albrecht et al., Dalton Trans. 2025 (Ligand modification for tuning activity and selectivity in chemoselective transfer hydrogenation). DOI 10.1039/d5dt01348h. Licence CC BY 3.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.3
 - Line width / bond length: 0.07
 - Bold wedge width / bond length: None
 - Arrow length / bond length: 6.9
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: bold
 - compound_label_color: #000000
@@ -33,14 +33,14 @@ Figure house style of Dalton Transactions (RSC), measured from CC BY figures. Ba
 - arrow_style: plain
 - show_plus_sign: None (no two-component scheme in the sample)
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - metal precursor written above the arrow as a formula ([Cu(NCMe)4]BF4, [Mn(acac)3]), solvent and temperature below (crops 02, 04)
 - heteroatoms coloured by element: donor N blue #0080F8 or #0000F8, B pink #F80080, Cl green, metal coloured (crops 02, 03, 04)
 - bold compound numbers with bold letters (2a,b, 1a,b) under each complex (crops 02, 04, 06)
 - substituent key in a rounded grey-outlined box (crops 02, 06)
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### coordination_complex
 
@@ -116,7 +116,7 @@ Signature features:
 
 Crops: evidence/dalton_transactions-01.png. one crop
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/dalton_transactions-01.png: Chart 1, Martins et al., Dalton Trans. 2025
 - evidence/dalton_transactions-02.png: Scheme 1, Martins et al., Dalton Trans. 2025

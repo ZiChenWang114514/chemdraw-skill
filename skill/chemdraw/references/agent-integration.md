@@ -1,8 +1,8 @@
-# Agent integration
+# 🔌 Agent integration
 
 The Skill follows the open Agent Skills layout (a folder with `SKILL.md`, `references/`, `scripts/`, `assets/`) and needs only two things from an agent: it can read the files and run shell commands. Image reconstruction also needs vision (or a human reviewer). Native ChemDraw output needs licensed desktop ChemDraw: COM on Windows, or ChemDraw for macOS through AppleScript (the first call asks for the macOS Automation permission; see [operations](operations.md#macos)).
 
-## Install for an agent
+## <a id="install-for-an-agent"></a>🚀 Install for an agent
 
 From a repository checkout, `scripts/install.py` copies the Skill into each agent's Skill folder and can build the shared toolkit runtime. It prints a JSON proposal first; add `--apply` to install.
 
@@ -56,7 +56,7 @@ Discovery folders change between agent releases; check your agent's documentatio
 For chemical structures, reactions, ChemDraw/CDXML files or chemistry figures, read <skill>/SKILL.md first and follow it.
 ```
 
-## Runtime
+## <a id="runtime"></a>🐍 Runtime
 
 All copies share one toolkit venv: `%LOCALAPPDATA%\chemdraw-skill\venv` on Windows, `$XDG_DATA_HOME/chemdraw-skill/venv` (default `~/.local/share/...`) elsewhere. `--runtime-dir` puts it somewhere else. Whenever the search below would not pick the venv the installer just built (a custom `--runtime-dir`, or an older `chemdraw-venv` beside the Skill folder that would win), the installer writes `runtime.local.json` into each copy, and into the repository checkout it was run from, so the Skill uses the new venv; when the search already picks it, a leftover `runtime.local.json` is removed instead. A set `CHEMDRAW_MCP_PYTHON` still comes first, and the installer's report says so. Replaced installations are moved to `chemdraw-skill/backups/` in the same data folder, outside every Skill folder, with a `BACKUP_ORIGIN.txt` naming where they came from.
 
@@ -68,7 +68,7 @@ All copies share one toolkit venv: `%LOCALAPPDATA%\chemdraw-skill\venv` on Windo
 4. the shared venv above
 5. a conda environment named `cdxml` (from `~/.conda/environments.txt`)
 
-## Command permissions
+## <a id="command-permissions"></a>🔐 Command permissions
 
 Every Skill action is one command prefix, so a single allowlist entry stops repeated approval prompts. Allow `python <skill>/scripts/cdx.py` in your agent's command allowlist (use the interpreter name you actually run: `python3`, `python` or `py`). For example, in Claude Code `settings.json`:
 
@@ -79,7 +79,7 @@ Every Skill action is one command prefix, so a single allowlist entry stops repe
 
 This entry also allows `cdx.py py`, which runs any Python script or `-c` code in the runtime, so it grants as much as allowing that Python interpreter. Where that is too broad, allow the specific subcommands instead (`cdx.py call:*`, `cdx.py render:*`, `cdx.py doctor:*`, ...) and approve `cdx.py py` calls one at a time.
 
-## Why the command line instead of MCP
+## <a id="why-the-command-line-instead-of-mcp"></a>⌨️ Why the command line instead of MCP
 
 - `cdx.py call` runs every registered tool through the same isolated worker an MCP server would use: worker timeout, native ChemDraw lock, input/output limits and the JSON result envelope are unchanged.
 - Large results go to a file and only a summary is printed, so tool output does not flood the conversation.
@@ -102,15 +102,15 @@ args = ["-m", "cdxml_toolkit.mcp_runtime"]
 
 Command-line registration, for example `claude mcp add --scope user cdxml-toolkit -- <runtime-python> -m cdxml_toolkit.mcp_runtime`. For a remote Windows host, see the HTTP section of [operations](operations.md).
 
-## Shell quoting
+## <a id="shell-quoting"></a>💲 Shell quoting
 
 On PowerShell or `cmd.exe`, prefer `cdx.py resolve`, `cdx.py inspect`, `cdx.py report`, `cdx.py draw --reaction`, or `-a KEY=VALUE` on `cdx.py call` to avoid JSON quoting; for complex nested dicts, put them in a file and pass `--args`. `cdx.py COMMAND --help` lists every flag.
 
-## Subagents
+## <a id="subagents"></a>👥 Subagents
 
 Subagents load the same Skill. Give them the `cdx.py` command form, never a guessed interpreter path. Native work is serialized by the ChemDraw lock however many agents run.
 
-## Inline 2D Studio across coding agents
+## <a id="inline-2d-studio-across-coding-agents"></a>🖌️ Inline 2D Studio across coding agents
 
 Every coding agent renders interactive tools through one of five host surfaces; `open_drawing_studio` and `cdx.py studio` emit the artifacts for all five from one shared HTML fragment core:
 
@@ -124,7 +124,7 @@ When you open an existing CDXML in the 2D Studio or paste it into **Import**, it
 
 Mol* resolves its named examples offline. For ferrocene, provide an SDF, MOL, PDB or XYZ file with the metal and ring coordinates. The disconnected components in its PubChem SMILES do not define the sandwich geometry.
 
-## Agent notes
+## <a id="agent-notes"></a>📝 Agent notes
 
 Codex's Windows sandbox needs Python 3.12's temp-folder workaround that the runtime applies itself (see [operations](operations.md#failure-modes)); pi needs `--approve` to load a project-level Skill.
 

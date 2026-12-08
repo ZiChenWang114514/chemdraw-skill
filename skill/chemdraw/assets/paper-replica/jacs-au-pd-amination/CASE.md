@@ -1,4 +1,4 @@
-# JACS Au: Pd-catalyzed amination in water (Scheme 5, recycling reaction)
+# 📄 JACS Au: Pd-catalyzed amination in water (Scheme 5, recycling reaction)
 
 Source: K. S. Iyer, R. D. Kavthe, R. M. Lammert, J. R. Yirak, B. H. Lipshutz, "Ligated Pd-Catalyzed Aminations of Aryl/Heteroaryl Halides with Aliphatic Amines under Sustainable Aqueous Micellar Conditions", *JACS Au* **2024**, *4*, 680-689. DOI: [10.1021/jacsau.3c00742](https://doi.org/10.1021/jacsau.3c00742).
 
@@ -6,7 +6,7 @@ Licence: CC BY 4.0, © the authors 2024; reference crop reproduced under that li
 
 Drawing style: the `lipshutz_group` house style in `brief.json` (bold labels, yield under the label, reagents above and surfactant/water below; base preset ACS Document 1996); see `cdx.py styles`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The reaction at the top of Scheme 5 (recycling studies): 1-[bis(4-fluorophenyl)methyl]piperazine (25b) and 1-bromo-3-nitrobenzene (25a) give 1-[bis(4-fluorophenyl)methyl]-4-(3-nitrophenyl)piperazine (25). Conditions are copied from the scheme; the yield is the cycle 0 value (99%) from the table under the scheme. The recycling table and the grey "initial reaction + 3 recycles" box are not drawn.
 
@@ -18,16 +18,16 @@ The reaction at the top of Scheme 5 (recycling studies): 1-[bis(4-fluorophenyl)m
 
 The structures follow the compound names and the drawing in the paper; 25 is the C-N coupling product of 25a and 25b.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/paper-replica/jacs-au-pd-amination/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` without network access and writes `figure.cdxml` and `validation.json`. Compare the PNG with `reference.png`; `rendered.png` is the expected ChemDraw rendering.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Layout: the paper stacks 25b above 25a with a "+" between them; the brief draws the two substrates side by side on one row.
 - Nitro groups are drawn as charged N+/O- bonds, where the paper uses an NO2 label.

@@ -1,13 +1,13 @@
-# macmillan_group
+# 🎨 macmillan_group
 
 Reaction-scheme house style of the MacMillan group (Princeton University), measured from open-access figures. Base preset: acs1996. The card's measured values are recorded for reference; the drawing code uses the acs1996 preset and does not read them.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - MacMillan et al., J. Am. Chem. Soc. 2026 (A general photoredox platform for the hydroarylation of olefins). DOI 10.1021/jacs.6c14333. Licence CC BY 4.0.
 - MacMillan et al., J. Am. Chem. Soc. 2026 (Oxyalkylation of alkenes via triple radical sorting). DOI 10.1021/jacs.6c03814. Licence CC BY 4.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.25 (crop 01 2.30, crop 02 2.22)
 - Line width / bond length: 0.055 (crop 01 0.054, crop 02 0.060)
@@ -15,7 +15,7 @@ Reaction-scheme house style of the MacMillan group (Princeton University), measu
 - Arrow length / bond length: 5.2 (crop 02 about 5.25; crop 03 arrow measures 132 px, its bond not re-measured)
 - Label font: Helvetica (near-identical face to Arial; informational, the drawing code uses the preset's Arial)
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: bold
 - compound_label_color: #000000
@@ -33,19 +33,19 @@ Reaction-scheme house style of the MacMillan group (Princeton University), measu
 - arrow_style: plain
 - show_plus_sign: False
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - yield line such as 6, 76% yield with bold number, comma and the word yield (crops 01, 02)
 - new C-O bond and transferred D drawn in dark blue; the new C-Me bond from the methyl radical source is purple (crops 02, 03; transferred D in crop 01)
 - substrates placed side by side with no plus sign (crops 01, 02, 03)
 - italic descriptor text under starting materials (crops 01, 02)
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 - reaction_scheme (crops 02, 03): catalyst icons (Ir, light bulb, Ni discs) above the arrow in the gram-scale scheme (crop 03 only; crop 02 names the catalysts in text)
 - substrate_scope (crops 01, 02): grid layout; substrate pairs joined by a light-blue curved double-headed arrow (crop 01 only)
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/macmillan_group-01.png: Scope figure, unactivated alkenes rows, MacMillan et al., J. Am. Chem. Soc. 2026 (substrate_scope)
 - evidence/macmillan_group-02.png: Scope figure, top scheme, MacMillan et al., J. Am. Chem. Soc. 2026 (reaction_scheme and substrate_scope)

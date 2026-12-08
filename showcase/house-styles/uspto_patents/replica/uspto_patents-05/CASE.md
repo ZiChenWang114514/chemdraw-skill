@@ -1,4 +1,4 @@
-# uspto_patents crop 05: Scheme I (Hadida-Ruah et al., US 9,732,080 B2)
+# 📄 uspto_patents crop 05: Scheme I (Hadida-Ruah et al., US 9,732,080 B2)
 
 Source: Hadida-Ruah et al. (Vertex), "Modulators of ATP-binding cassette transporters", US 9,732,080 B2, 2017, Scheme I. US patent, no DOI. Licence: public domain (US patent), as recorded in the house-style card.
 
@@ -6,7 +6,7 @@ Drawing style: the `uspto_patents` house style (`style` in `brief.json`, base pr
 
 Figure type: `reaction_scheme`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The three-arrow scheme from the crop, reduced to what `draw_figure` can express:
 
@@ -18,16 +18,16 @@ Arrow b (HNR^NAr^1, pyr., from the acid chloride to I) is not drawn; see Tool ga
 
 Structures are concrete stand-ins for the paper's generic formula. The phenyl ring carries no (R^XX)_X substituents, ring A is a plain cyclopentane, and the amide nitrogen carries a methyl in place of R^N with a phenyl in place of Ar1. Both structures were read from the crop by eye; no OCSR was run.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/uspto_patents/replica/uspto_patents-05/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` without network access and writes `figure.cdxml` and `validation.json`. `rendered.png` is the desktop ChemDraw rendering (downscaled to 1200 px wide); compare with `reference.png`.
 
-## Convention check
+## <a id="convention-check"></a>📋 Convention check
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -52,7 +52,7 @@ python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 
 Matched 8 of 18 rows (see the Audit note).
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Structures: the paper's generic formula (R^XX substituents on the phenyl, ring A as an open loop, R^N and Ar1 on the amide N) is replaced by concrete stand-ins. The acid chloride is drawn as a concrete structure; the paper draws it generic and unlabelled.
 - Arrow b is missing. The paper draws it as a short diagonal arrow with no drawn start; the replica cannot draw a product from two steps (see Tool gaps).
@@ -62,7 +62,7 @@ Matched 8 of 18 rows (see the Audit note).
 - Bond length: the replica uses the j_mol_mod preset bond length; the card's measured proportion of bond to label height is not applied, so labels look large by comparison.
 - The N-methyl bond of product I runs into the upper phenyl ring (visible in rendered.png). The lint step did not flag it because it does not test a molecule's bonds against its own rings (see Tool gaps).
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - Scheme title: the `title` key is stored on the scheme descriptor, but no drawing code under `render/` reads it, so no layout draws it (the render has no "Scheme I"). No underline option for titles.
 - Footnote line: a reaction scheme has no footnote field (only scope panels take `footnotes`), so a letter-keyed footnote under the scheme cannot be drawn.
@@ -78,7 +78,7 @@ Matched 8 of 18 rows (see the Audit note).
 - Step and product labels: a step's `above` and `below` lists are the only text placement, so a letter cannot sit beside a short vertical arrow, and there is no position field for a product label.
 - Arrow style and size: the card's `arrow_style` is not read (only `bold` has a code path), and arrowhead size and line width cannot be set from the brief.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked against `reference.png`, `rendered.png`, `brief.json`, the card and the code paths named above. Corrections made in this pass:
 

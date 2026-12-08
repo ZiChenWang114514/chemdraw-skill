@@ -13,8 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "assets" / "readme" / "engines"
 GUIDES = {"en": ROOT / "docs" / "guide.md", "zh": ROOT / "docs" / "guide.zh-cn.md"}
-SECTION = {"en": "## Prediction and analysis engines", "zh": "## \u9884\u6d4b\u4e0e\u5206\u6790\u5f15\u64ce"}
-NEXT_SECTION = {"en": "## Platform support", "zh": "## \u5e73\u53f0\u652f\u6301"}
+SECTION = {"en": "\U0001f52e Prediction and analysis engines", "zh": "\U0001f52e \u9884\u6d4b\u4e0e\u5206\u6790\u5f15\u64ce"}
+NEXT_SECTION = {"en": "\U0001f4bb Platform support", "zh": "\U0001f4bb \u5e73\u53f0\u652f\u6301"}
 CASE_LIMIT = 1_000_000  # bytes per case folder (one folder per molecule for the NMR cases)
 
 

@@ -1,8 +1,8 @@
-# Scope Panels, Mechanisms and Structure Grids
+# 🔄 Scope Panels, Mechanisms and Structure Grids
 
 The other kinds of `draw_figure` brief. They share the species, styling, checks and report of a reaction brief, described in [scheme drawing](scheme-drawing.md) and [figure styles](figure-styles.md).
 
-## Substrate-scope panel
+## <a id="substrate-scope-panel"></a>📊 Substrate-scope panel
 
 `"kind": "scope"` draws many compounds with their labels and the numbers the user gave, packed onto as many editable pages as needed:
 
@@ -29,7 +29,7 @@ The other kinds of `draw_figure` brief. They share the species, styling, checks 
 - `output` is a new folder: `page-001.cdxml`, ... and, with `--render`, `png/page-001.png`, ... The report lists `pages`, `native.png_paths`, and the same `species`, `lint`, `readback`, `checks_passed`, `notes` and `warnings` as above, plus `checks.data_binding` (each label and value found next to its structure). Pages are packed from measured sizes, so there is no automatic re-layout.
 - To change a panel after the user edits it in ChemDraw, use `publication_figure update` ([data-driven figures](data-driven-figures.md)).
 
-## Mechanism
+## <a id="mechanism"></a>🔄 Mechanism
 
 `"kind": "mechanism"` draws the structures of a mechanism and one curved arrow for every electron move you list. You decide which electrons move; the tool places the structures, turns each move into an arrow from the drawn coordinates and checks the result. It never works out a mechanism: a step without `moves` is refused.
 
@@ -58,7 +58,7 @@ The other kinds of `draw_figure` brief. They share the species, styling, checks 
 - The report adds `moves` (what each arrow connects and its `checks`) and `arrows` (`crossings`, the atoms an arrow runs through, and `relayout` when one automatic retry changed the gaps and loop height). A two-electron arrow that starts on an atom with no lone pair or negative charge is drawn and flagged in `moves[].checks` and `warnings`; atom and charge balance is checked per step as for schemes.
 - Limits: arrows are drawn as given; the tool does not judge whether the mechanism is chemically right. A long arrow can still run close to a label, so open the PNG.
 
-## Standalone molecules and structure grids
+## <a id="standalone-molecules-and-structure-grids"></a>📊 Standalone molecules and structure grids
 
 `"kind": "molecule"` (also `"structures"` or `"structure_panel"`) draws one molecule or a multi-row grid of structures without reaction arrows, using the same grounding, styling, abbreviations, boxes, captions, decorations, lint checks, read-back and optional native PNG rendering as schemes:
 

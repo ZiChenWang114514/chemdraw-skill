@@ -1,14 +1,14 @@
-# cell_press_chem: Figure 2A, synthesis of silicon(IV) complex 2 (reaction_scheme)
+# 📄 cell_press_chem: Figure 2A, synthesis of silicon(IV) complex 2 (reaction_scheme)
 
 Source: K. Greb et al., "An isolable, crystalline complex of square-planar silicon(IV)", *Chem* 2021. DOI: [10.1016/j.chempr.2021.05.002](https://doi.org/10.1016/j.chempr.2021.05.002). Licence: CC BY 4.0. The reference crop (`reference.png`) is `evidence/cell_press_chem-02.png` from the house style card. The full-text XML used to check the chemistry is the PMC8367297 record (`D:\workspace\chemdraw-papers\house-cell_press_chem-4`).
 
 Drawing style: the `cell_press_chem` house style (base preset `wiley`, bold compound labels, conditions above and below the arrow, yield on the conditions line as in the crop).
 
-## Figure type and scope
+## <a id="figure-type-and-scope"></a>🖼️ Figure type and scope
 
 Figure type: `reaction_scheme`. The replica reproduces Figure 2A only: the single arrow from the chlorido silicate [PPh4][1] to the neutral silane 2 with its reagent above the arrow and its conditions and by-products below. Panels B (crystal photograph) and C (X-ray structure) are not reproduced; the crop shows only part of panel A and B/C are outside the crop.
 
-## Structures
+## <a id="structures"></a>⚛️ Structures
 
 | ID | Structure (SMILES in brief.json) | Check |
 | --- | --- | --- |
@@ -17,19 +17,19 @@ Figure type: `reaction_scheme`. The replica reproduces Figure 2A only: the singl
 
 The crop cuts product 2 off at the right edge, so 2 was drawn from the paper text (neutral square-planar silane, meso-octaethylcalix[4]pyrrole ligand), not from the crop. The by-products NaCl and [PPh4][B(C6F5)4] are written as text lines below the arrow, as in the crop, and are not drawn as structures.
 
-## Conditions and yield
+## <a id="conditions-and-yield"></a>⚗️ Conditions and yield
 
 The crop puts "1 eq. Na[B(C6F5)4]" above the arrow and "rt, CH2Cl2, 78 %", "- NaCl" and "- [PPh4][B(C6F5)4]" below. The replica does the same. The paper text describes two operations: metathesis of [PPh4][1] with NaB(C6F5)4 in CH2Cl2 gives the tetramer [Na]4[1]4, and stirring that tetramer in n-hexane for 24 h gives 2 in 78% yield. The figure merges these into one arrow; the replica follows the figure.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/cell_press_chem/replica/cell_press_chem-02/replay.py NEW_DIR
 ```
 
 `brief.json` is the final brief (third variant). `rendered.png` is that brief drawn with desktop ChemDraw (1200 px wide). `replay.py` was not run separately; it calls the same `draw_figure` as `cdx.py draw`, which was run on this brief.
 
-## Convention check
+## <a id="convention-check"></a>📋 Convention check
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -52,7 +52,7 @@ python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/cell_
 
 Corrected count: 5 of the 10 convention rows that could be checked match (label colour, reagent colour, conditions split, Kekule, Arial). Not matched: bold label, yield format, yield placement, panel letter, Si colour. The thin arrow is not verified and the `Ph` abbreviation does not apply. The earlier "8 of 11" cannot be reproduced from this table.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - The bold panel letter "A" at top left is not drawn.
 - Only the Si label is magenta in the paper; the four Si-N bonds are black. The replica draws Si black, with three Si-N bonds dashed and the left one as a double line. The paper's bonds are solid single bonds, so neither colour nor bond style matches.
@@ -65,7 +65,7 @@ Corrected count: 5 of the 10 convention rows that could be checked match (label 
 - Panels B and C (crystal photograph and X-ray structure) are not reproduced.
 - The yield is typed as `78 %` on the conditions line. The reason given before was wrong: draw_figure does have a `yield` step key, which draws the yield on its own line under the arrow and applies the card's format (giving `78%`, no space). The typed text was used only because the crop shows `78 %`, so the card's format and the crop disagree.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - No panel-letter field: `title` is accepted but not drawn, so a bold "A" at the top left cannot be produced.
 - No way to colour a specific atom or bond (here the Si label and its bonds). `new_bond_color` colours only bonds formed in the step, and `substrate_colors` colours a whole substrate. `atom_halos` exists but draws a halo around atoms, which is not a coloured label or bond.
@@ -78,7 +78,7 @@ Corrected count: 5 of the 10 convention rows that could be checked match (label 
 - No charged-bracket option for ions. `ts_bracket` draws a square bracket with a custom superscript (`bracket_type`, `superscript`), so it might give the anion bracket with `−`, but it is documented for transition states and was not tested.
 - `_validate` checks only top-level keys as far as read; a by-product key placed in a step would not be reported as unknown.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked against `reference.png`, `rendered.png` (both zoomed), `brief.json`, the card's conventions and the code in `toolkit/cdxml_toolkit/mcp_runtime/figure_draw.py` and `figure_house.py`.
 

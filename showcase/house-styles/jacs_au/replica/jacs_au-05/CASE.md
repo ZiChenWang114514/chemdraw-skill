@@ -1,4 +1,4 @@
-# JACS Au: photochemical dimerisation of VCZ to t-DCZCB in continuous flow (Figure 4, flow setup)
+# 📄 JACS Au: photochemical dimerisation of VCZ to t-DCZCB in continuous flow (Figure 4, flow setup)
 
 Source: Landfester et al., *JACS Au* **2025** (Photoactive PFA coating through fluorophilic interactions for continuous flow photochemistry). DOI: [10.1021/jacsau.5c00804](https://doi.org/10.1021/jacsau.5c00804). Licence: CC BY 4.0 (from the house-style card); reference crop reproduced under that licence.
 
@@ -8,7 +8,7 @@ Figure type: `setup_diagram` (card section `setup_diagram`, crops 05 and 06).
 
 Drawing style: the `jacs_au` house style (base preset ACS Document 1996), applied through `brief.json` (`"style": "jacs_au"`). The report lists applied: bold compound labels, black reagent text, `show_plus_sign`. Skipped by the card (null): yield placement and format, conditions split, new-bond colour, highlight fill, substrate colours.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 Only the chemistry of the flow setup. The schematic (syringe-type pump, coil reactor with LED head, valve, waste line) cannot be drawn with `draw_figure`, so the replica is the reaction it serves: VCZ (9-vinylcarbazole) to t-DCZCB (trans-1,2-bis(9-carbazolyl)cyclobutane) with the two conditions printed in the crop, as a scheme. The yield is not shown in the crop and is not drawn.
 
@@ -19,21 +19,21 @@ Only the chemistry of the flow setup. The schematic (syringe-type pump, coil rea
 
 OCSR was not run; the structures are simple and were read directly from the crop and the name. One enantiomer is drawn, (R,R) as read back from the depiction. The crop draws the same wedge and hash pair with no rel label, so the image alone does not settle absolute versus relative configuration.
 
-## Brief versions
+## <a id="brief-versions"></a>🔁 Brief versions
 
 - `brief.json` (final, used for `rendered.png`): two VCZ substrates (`VCZ`, `VCZ2`, identical SMILES) giving the 2 VCZ to 1 product dimerisation. Balance check passed, no warnings, readback matched.
 - First try (not kept as a file in this folder): one VCZ, as drawn in the crop. The report warned `Step 1 does not balance as drawn: the reactants lack C14H11N` and drew it anyway. The figure in the crop shows one VCZ, so this is a faithful picture of the crop but an unbalanced equation.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/jacs_au/replica/jacs_au-05/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` offline and writes `figure.cdxml` and `validation.json`. Compare the PNG with `reference.png`; `rendered.png` is the desktop ChemDraw rendering, downscaled to 1200 px wide.
 
-## Convention comparison
+## <a id="convention-comparison"></a>📋 Convention comparison
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 
 Counted rows: 14 scored, 7 matched, 2 partial, 4 no, 1 not confirmed. The substrate_layout row is excluded as not comparable (see Audit). Excluded: the highlight fill (#FE0000) and sub-panel letters belong to crop 06, not crop 05; background_fill and yield are null in the card and make no claim here.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - The flow setup is absent. The replica shows the reaction only; the pump, coil reactor with LED, valve and waste line are not drawn.
 - The crop shows one VCZ. The replica shows two VCZ with a plus sign, to balance the dimerisation. The one-VCZ version is available by using a single species in `substrates`, but the tool then flags the step as unbalanced.
@@ -65,7 +65,7 @@ Counted rows: 14 scored, 7 matched, 2 partial, 4 no, 1 not confirmed. The substr
 - The card's measured geometry (bond/cap, line width, arrow length) is not applied by the renderer, so these proportions come from the base preset.
 - The paper's conditions sit under the coil, to the left of the outlet arrow; the replica places them under the arrow.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - No drawer for flow or photochemistry hardware: pump, coil reactor with LED head, valve (circled X), waste outlet and the flow lines. `setup_diagram` has no drawer in `draw_figure`, `render_scheme` or the brief kinds.
 - Compound labels take plain text only: no italic or bold-italic segment inside a label (here the italic t- prefix).
@@ -75,7 +75,7 @@ Counted rows: 14 scored, 7 matched, 2 partial, 4 no, 1 not confirmed. The substr
 - Reagent text is always attached to the arrow (step keys: substrates, products, above, below, yield, arrow). It cannot sit under another object, such as a reactor, or be left-aligned.
 - Only kinds scheme, scope and mechanism are drawn; any other kind is refused with "is not available yet".
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked by the auditor against reference.png and rendered.png (ratios only, since the images are 661 and 1200 px wide), brief.json, the card jacs_au.json, and RDKit.
 

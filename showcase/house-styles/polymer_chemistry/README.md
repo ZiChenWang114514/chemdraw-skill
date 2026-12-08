@@ -1,8 +1,8 @@
-# polymer_chemistry
+# 🎨 polymer_chemistry
 
 Figure house style of Polymer Chemistry (RSC), measured from CC BY figures. Base preset: rsc.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Besenius et al., Polym. Chem. 2025 (1,4-Oxazepan-7-one trifluoroacetate: a modular monomer precursor for functional and biodegradable poly(amino esters)). DOI 10.1039/d5py00522a. Licence CC BY 3.0.
 - Konkolewicz et al., Polym. Chem. 2026 (Vinyl ether maleic acid block copolymers for tunable lipid nanodiscs). DOI 10.1039/d5py00767d. Licence CC BY 3.0.
@@ -10,7 +10,7 @@ Figure house style of Polymer Chemistry (RSC), measured from CC BY figures. Base
 - Kodger et al., Polym. Chem. 2022 (Linear-bottlebrush-linear triblock copolymer towards architecturally tunable soft materials). DOI 10.1039/d2py00841f. Licence CC BY 3.0.
 - Maynard et al., Polym. Chem. 2026 (Biomolecule-polymer conjugates by organometallic bioconjugation and ATRP). DOI 10.1039/d6py00714g. Licence CC BY 3.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.2 (median; crop 01 about 1.6, crop 02 2.5, crop 06 2.2)
 - Line width / bond length: 0.10 (median; crop 01 0.11, crop 02 0.10, crop 06 0.07)
@@ -19,7 +19,7 @@ Figure house style of Polymer Chemistry (RSC), measured from CC BY figures. Base
 
 The short step arrows in crop 05 and the concept arrow in crop 07 are not reaction-arrow measurements and are not in the medians.
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: None (plain subscripted names in crop 02, bold black names (VEMA-block-AA) in crop 03; most polymer schemes carry no compound numbers)
 - compound_label_color: None
@@ -39,7 +39,7 @@ The short step arrows in crop 05 and the concept arrow in crop 07 are not reacti
 
 Top-level conventions describe reaction schemes: crops 01, 02, 03, 05 and 06. The mechanism (crop 04) and the concept panel (crop 07) are outside them.
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - organocatalysts drawn as full structures above the arrow, with the initiator BnOH, solvent and temperature as text below (crop 01); the Au catalyst drawn above the arrow with AgSbF6 and solvent as text below (crop 06)
 - polymers drawn as one repeat unit in round brackets with a plain subscript n (m and n in the block copolymers) or the degree of polymerisation (30, 60) at the lower right (crops 01, 03, 05, 06)
@@ -47,7 +47,7 @@ Top-level conventions describe reaction schemes: crops 01, 02, 03, 05 and 06. Th
 - monomers and the matching segments of the product coloured the same in block-copolymer schemes (crop 03)
 - compound names such as OxP with subscript Boc written as plain text, not bold numbers (crop 02)
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### polymer
 
@@ -123,7 +123,7 @@ Signature features:
 
 Crops: evidence/polymer_chemistry-07.png. one crop
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/polymer_chemistry-01.png: Scheme 1, Besenius et al., Polym. Chem. 2025
 - evidence/polymer_chemistry-02.png: Figure 1, Besenius et al., Polym. Chem. 2025

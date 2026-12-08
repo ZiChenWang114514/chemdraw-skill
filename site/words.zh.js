@@ -102,6 +102,11 @@ globalThis.ChemWords = {
  "rerun": "再运行一遍",
  "copyAsk": "复制",
  "copiedAsk": "已复制",
+ "copyNote": {
+  "agent": "已复制。到 Agent 的对话框里粘贴并发送，它会装好 Skill、检查本机，再把结果告诉你。",
+  "done": "已复制，粘贴给 Agent 即可。",
+  "failed": "浏览器没有允许写入剪贴板。这一行已经选中，按 Ctrl+C（Mac 上按 ⌘C）复制。"
+ },
  "lightbox": {
   "open": "放大查看：{alt}",
   "close": "关闭",

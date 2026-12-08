@@ -1,8 +1,8 @@
-# ChemDraw Skill 快速上手
+# 📘 ChemDraw Skill 快速上手
 
 本指南适用于任何能读取本地说明文件并执行 shell 命令的 AI Agent；涉及文献或专利截图重建时，还需 Agent 支持看图（或由人工并排复核）。
 
-## 安装
+## <a id="安装"></a>🚀 安装
 
 **1. 一键安装**（安装脚本在 Python 3.9+ 上运行，会自动查找本机 64 位 Python 3.10–3.13 构建共享工具包环境）：
 
@@ -33,7 +33,7 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>C
 
 <a id="开始之前"></a>
 
-## 环境与可选组件说明
+## <a id="环境与可选组件说明"></a>🧰 环境与可选组件说明
 
 - **桌面版 ChemDraw（可选）。** 原生 300 dpi PNG 渲染、CDX 转换、交互式化学计量表和 Word/PowerPoint 对象需要 Windows 或 macOS 上已授权的桌面版 ChemDraw。未安装时，Skill 仍可生成、编辑、识别和校验 `.cdxml` 结构，并运行批量计算工具（[有哪些差别](../skill/chemdraw/references/operations.md#no-chemdraw-on-this-host)）。
 - **Python。** 工具包运行时需要 64 位 Python **3.10–3.13**；暂不支持 Python 3.14 及更新版本（若本机只有 3.14+，可先执行 `uv python install 3.12` 或传 `--python <解释器>`）。
@@ -46,7 +46,7 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>C
 
 其他 Agent 的安装目录、手动创建运行时与故障排查见[首次安装](guide.zh-cn.md#首次安装)和 [Agent 集成说明](../skill/chemdraw/references/agent-integration.md)。
 
-## 常用工作流导航
+## <a id="常用工作流导航"></a>🧭 常用工作流导航
 
 - **从零绘制新反应或底物拓展图：** 支持 `cdx.py resolve`、`cdx.py draw --name` / `--smiles` / `--reaction`，或由一句话生成 JSON 说明文件绘制单步反应、线性/汇聚/发散路线、催化循环（`catalytic-cycle`）、底物拓展网格与弯箭头机理；用 `--style nature_portfolio` / `--style baran_group` 切换 28 种期刊与课题组画法风格（`cdx.py styles` 查看全部）。详见[绘制新反应图](../skill/chemdraw/references/scheme-drawing.md)。
 - **试卷与讲义插图（含缩写、代号与中文批注）：** 见 [ACS 1996 绘图指南](../skill/chemdraw/references/acs1996-drawings.md)。

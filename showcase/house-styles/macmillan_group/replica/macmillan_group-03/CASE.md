@@ -1,4 +1,4 @@
-# MacMillan group, JACS 2026: gram-scale scheme (oxyalkylation of alkenes)
+# 📄 MacMillan group, JACS 2026: gram-scale scheme (oxyalkylation of alkenes)
 
 Source: MacMillan et al., *J. Am. Chem. Soc.* 2026, DOI [10.1021/jacs.6c03814](https://doi.org/10.1021/jacs.6c03814) (Oxyalkylation of alkenes via triple radical sorting). Licence: CC BY 4.0, reference crop reproduced under that licence.
 
@@ -6,7 +6,7 @@ Figure type: `reaction_scheme` (the "Gram-Scale Reaction" panel under the scope 
 
 Drawing style: the `macmillan_group` house style (base preset `acs1996`), read from `toolkit/cdxml_toolkit/publication/house_styles/macmillan_group.json`. The card's `figure_types` object is empty, so the top-level conventions were used for this crop (see Differences).
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The one-step gram-scale reaction at the bottom of the figure: N-Cbz-4-methylenepiperidine (4) with 2-methoxybenzoic acid and the N-acetoxyphthalimide reagent (printed as Me-CO2Phth) under Ir, light and Ni conditions, 4 mmol scale, giving 5.
 
@@ -23,17 +23,17 @@ Reproduced: the single step, the three substrates side by side with no plus sign
 
 Not reproduced: the "Gram-Scale Reaction" heading box, the grey rounded callout with "1.01 g", "64% yield" and "Reaction is readily scalable", the footnote mark b, the Ir, light-bulb and Ni icons, and the generic Ar label.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
 `replay.py` runs `draw_figure` on `brief.json` with `CHEMDRAW_OFFLINE=1` and writes `figure.cdxml` and `validation.json` to a new folder. Compare the PNG with `reference.png`; `rendered.png` is the desktop ChemDraw render of the first (and only) brief run, downscaled to 1200 px wide.
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/macmillan_group/replica/macmillan_group-03/replay.py NEW_DIR
 ```
 
 Brief runs: one run with `--render` (report: `checks_passed` true, readback `matched`, 4 structures, native rendered, one balance warning). No second try was made. The remaining differences come from the card and the tools (icons, colours, callout box, label size), not from the brief, so a different brief could not close them.
 
-## Convention check
+## <a id="convention-check"></a>📋 Convention check
 
 Rows marked n/a are not claimed by the card for this crop (`conditions_split` is null and "not determined"; the italic descriptor is not in this crop).
 
@@ -60,7 +60,7 @@ Rows marked n/a are not claimed by the card for this crop (`conditions_split` is
 
 Counts: 17 claimed rows, 7 match (rows marked yes). The card's px values for this crop were not re-measured; they match the values the card gives for crop 02, which may be a copy.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Product Ar: the crop shows a generic Ar on the ester; the replica draws 2-methoxyphenyl with OMe, supported by the mass check above.
 - Reagent: the paper prints Me-CO2Phth as text; the replica draws the full N-acetoxyphthalimide structure.
@@ -73,7 +73,7 @@ Counts: 17 claimed rows, 7 match (rows marked yes). The card's px values for thi
 - Labels are about 10 pt Arial on the acs1996 preset, so label size relative to the bond is about 2.0 against the card's 2.25, and the line weight (0.6 pt) is thinner than the card's measured 0.055 ratio (0.79 pt at this bond length).
 - The step is reported as unbalanced by the tool (missing C9H5NO4, phthalimide plus CO2, from the N-acyloxyphthalimide). The paper draws no by-products, and nothing was added to the drawing.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - No catalyst icons or pictograms (disc, bulb) above or on the arrow; reagent lines are text only.
 - `reagent_text_color` applies to all text; there is no per-line colour, so the blue scale line cannot be drawn.
@@ -86,7 +86,7 @@ Counts: 17 claimed rows, 7 match (rows marked yes). The card's px values for thi
 - Measured proportions are not applied: the card's `label_font` (Helvetica), `bond_length_over_cap_height` (2.25) and `line_width_over_bond_length` (0.055) are not set by the tool, which keeps the acs1996 Arial 10 pt labels and 0.6 pt lines.
 - `conditions_split` `reagents_above_solvent_below` (catalysts above, scale below) is listed as not applied; the replica keeps the brief's own split.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked against reference.png and rendered.png (reference is 775 by 196 px, so the card's px ratios cannot be checked from this file).
 

@@ -1,8 +1,8 @@
-# ChemDraw objects in Office files
+# 📎 ChemDraw objects in Office files
 
 For Word, PowerPoint and Excel files that hold ChemDraw objects: list, extract, replace in place, embed, fill a template. Conversion and rendering of the extracted CDXML are in [scheme drawing](scheme-drawing.md#a-scheme-file-that-already-exists); ChemScript is in [molecules](molecules.md#compare-molecules-or-use-chemscript). Exact signatures: `cdx.py sig TOOL`.
 
-## Steps
+## <a id="steps"></a>🧭 Steps
 
 1. Use `inspect_chemdraw_objects_in_office` when object identity, host location, geometry, or selective replacement matters. Use `extract_cdxml_from_office` for simple bulk extraction.
 2. Modify and native-render the extracted CDXML. Keep the inspection manifest; replacements refer to its object IDs.
@@ -10,7 +10,7 @@ For Word, PowerPoint and Excel files that hold ChemDraw objects: list, extract, 
 4. Create a new one-object file with `embed_cdxml_in_office`, create a new collection with `batch_embed_cdxml_in_office`, or preserve an existing template through `fill_office_template`. The single-object tool rejects an existing Office target because the upstream builder cannot preserve its content.
 5. Verify the OOXML package opens, keeps its OLE relationships and geometry, and contains editable ChemDraw objects rather than flat images.
 
-## Entry points
+## <a id="entry-points"></a>🧰 Entry points
 
 - Extract editable Office objects: tool `extract_cdxml_from_office`. Extraction validates every object in a staging directory and publishes the directory only when all objects succeed.
 - Inspect objects before targeted edits: tool `inspect_chemdraw_objects_in_office`. It binds each stable object ID to the host XML, OLE relationship, embedding part, preview relationship, host position, and geometry, then emits numbered CDXML and optional PNG previews.
@@ -21,16 +21,16 @@ For Word, PowerPoint and Excel files that hold ChemDraw objects: list, extract, 
 
 When a user needs to keep editing a shared document, verify the object after the final Office save. Reinspect the document, extract the edited object, compare its chemical structure with the intended change, and check the updated preview. Record the Office application and platform used. A package-only probe verifies embedding and relationships; cross-platform editability requires an actual round trip in the target Office hosts.
 
-## Inputs and outputs
+## <a id="inputs-and-outputs"></a>🔌 Inputs and outputs
 
 CDXML is the editable interchange format. Native rendering supports PNG and SVG by extension. Office outputs are PPTX/DOCX packages with ChemDraw OLE data and EMF previews. Inspection manifests use `schema_version=1` and record the source SHA-256 plus stable object IDs. A replacement manifest supplies the same source SHA-256 and a `replacements` list whose entries contain an object ID and a relative replacement CDXML path. Template and replacement references are preflighted from the manifest directory; absolute paths and traversal outside that boundary are rejected.
 
 All ChemDraw, Word, and PowerPoint automation runs through an ASCII-only native workspace. Unicode source and destination paths remain supported because Python copies validated inputs into that workspace and publishes validated outputs back through the existing no-overwrite transaction. This applies to CDX/CDXML conversion, PNG/SVG rendering, inspection previews, CDX/EMF embedding, template filling, replacement, and Office PDF export. Do not bypass this bridge by passing user paths directly to toolkit COM helpers.
 
-## Failure modes
+## <a id="failure-modes"></a>🆘 Failure modes
 
 ChemDraw COM may fail when registration is missing, documents are locked, unsupported CDXML is opened, or Python bitness selects a different registered automation server than the interactive installation. Office conversion must fail if any required input is missing or if generated OLE data, package relationships, or requested object counts are incomplete. Selective replacement also rejects source-hash drift, duplicate or unknown IDs, missing preview relationships, unsafe paths, existing outputs, and failed Office PDF export; staged outputs are rolled back together. Never replace editable OLE with a flat image without explicit permission.
 
-## Do not use directly
+## <a id="do-not-use-directly"></a>🆘 Do not use directly
 
 Do not call `_chemscript_server` commands, construct CFB/OLE bytes ad hoc, or claim full GUI automation. Do not use RDKit fallback as the final fidelity check for reactions or Office output. Catalog coverage does not mean that every SDK overload has been chemically validated with every possible input; inspect outputs and test representative examples for the intended operation.

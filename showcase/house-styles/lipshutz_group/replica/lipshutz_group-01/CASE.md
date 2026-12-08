@@ -1,6 +1,6 @@
-# lipshutz_group, Figure 3 (amination scope), top reaction: replica
+# 📄 lipshutz_group, Figure 3 (amination scope), top reaction: replica
 
-## Source
+## <a id="source"></a>📚 Source
 
 Iyer, Lipshutz et al., "Ligated Pd-Catalyzed Aminations of Aryl/Heteroaryl Halides with Aliphatic Amines under Sustainable Aqueous Micellar Conditions", *JACS Au* **2024**, *4*, 680. DOI: [10.1021/jacsau.3c00742](https://doi.org/10.1021/jacsau.3c00742).
 
@@ -8,7 +8,7 @@ Licence: CC BY 4.0. The reference crop is `evidence/lipshutz_group-01.png` from 
 
 Figure type: `reaction_scheme`. The card has no `figure_types` section (see card errors), so the conventions tested here are the card's top-level conventions and its signature features.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The top reaction of Figure 3: aryl halide + primary amine, with `[Pd(crotyl)Cl]2 (0.25 mol %)`, L1 (2 mol %), KOtBu (2 equiv), 2 wt % Savie/H2O (0.5 M), 10 v/v % THF, 60 °C, and the N-arylated product.
 
@@ -22,9 +22,9 @@ The SMILES were checked with RDKit (canonical form and molecular formula).
 
 The BippyPhos grey box, the dashed separator and the scope row are not drawn (see Tool gaps).
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/lipshutz_group/replica/lipshutz_group-01/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
@@ -33,7 +33,7 @@ python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 
 Draw report: `style.applied` lists `compound_label_face=bold`, `yield_placement=under_product_label`, `show_plus_sign=true`, `reagent_text_color=#000000`, `substrate_layout=inline_plus` and `abbreviate_groups (2 contracted)`. `style.skipped` lists `conditions_split`, `yield_separator`, `new_bond_color`, `highlight_fill` and `substrate_colors`. `readback` matched (3 structures), `checks_passed` true, native rendered.
 
-## Convention check
+## <a id="convention-check"></a>📋 Convention check
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ Draw report: `style.applied` lists `compound_label_face=bold`, `yield_placement=
 
 Counted: 13 of 17 convention rows match (the first count of 14 included the yield format row, which does not hold; see Audit). Not counted, because the crop does not allow a measured check: the bond-length to cap-height ratio (2.2), line width (0.055 bond length), arrow length (6.3 bond lengths) and label font (Helvetica). The replica looks similar by eye; these were not measured, and the tool does not apply the card's measured geometry (see Tool gaps). The bold blue italic section headers belong to scope figures, so they do not apply to this scheme.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Substrates are concrete (4-bromo-(trifluoromethoxy)benzene and n-butylamine) where the paper shows generic `R`, `X` and `HN(R'')(R')`. The product is compound 3, so the scheme is the paper's reaction for that entry, not the generic template.
 - The purple new C-N bond of the paper is drawn black. The card's own signature feature asks for purple, but the card's `new_bond_color` is null, so the tool does not colour it.
@@ -67,7 +67,7 @@ Counted: 13 of 17 convention rows match (the first count of 14 included the yiel
 - The tool reports that step 1 does not balance because the products lack HBr. This is named, not drawn. The paper does not draw the HBr by-product either, so the drawing matches the paper; the warning is expected.
 - The scope row (2, 3, 4, 6, 7, 8) with its bold italic blue headers and frame is not reproduced. Scope panels take only the base preset, so the house conventions cannot be applied to them.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - No drawer for a grey ligand panel (shaded box with a structure and a bold label). The ligand has to be added by hand or by `cdx.py build`. `ring_fills` and `atom_halos` colour rings and atoms only, so they cannot make a panel.
 - No drawer for a dashed vertical separator between two schemes.
@@ -82,7 +82,7 @@ Counted: 13 of 17 convention rows match (the first count of 14 included the yiel
 - Label font: the card's measured `label_font` (Helvetica) is not applied by the tool. The render uses the ChemDraw default sans-serif.
 - The first `draw` attempt failed with `worker_out_of_memory` (OpenBLAS allocation). A second attempt with a new output name succeeded. This is a runtime reliability problem, not a drawing capability.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked by viewing `reference.png` (the full Figure 3 crop), `rendered.png` (the single scheme, 1200 px wide), an enlarged crop of the replica's label and yield, and the card JSON. The drawing code (`figure_house.py`, `figure_draw.py`, `render/renderer.py`) was read, not run. No file other than this one was changed.
 

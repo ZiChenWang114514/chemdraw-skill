@@ -1,4 +1,4 @@
-# Amodiaquine three-step telescoped process (Scheme 3, Gohain, Malan et al.)
+# 📄 Amodiaquine three-step telescoped process (Scheme 3, Gohain, Malan et al.)
 
 Source: Gohain, Malan et al., "Process development for the manufacture of the antimalarial amodiaquine dihydrochloride dihydrate", *Organic Process Research & Development* **2023**. DOI: [10.1021/acs.oprd.3c00205](https://doi.org/10.1021/acs.oprd.3c00205).
 
@@ -6,7 +6,7 @@ Licence: CC BY 4.0 (from the house-style card). Reference crop: `evidence/oprd_p
 
 Drawing style: the `oprd_process` house style in `brief.json` (bold compound labels, reagents above and solvent below the arrow, base preset ACS Document 1996); figure type `process_route`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The whole route in the crop: `13` to `14` (1) paraformaldehyde, 2) diethylamine; solvent below), `14` to the non-isolated aminophenol `15` (aq. HCl), `15` plus 4,7-dichloroquinoline to `3` (2HCl 2H2O in the paper), and `3` to `3` (EtOH:HCl). The structures are drawn close to the paper, but the salt, the layout, reagent 5 (text, not a structure), the bracket shape and the repeated intermediates differ (see below).
 
@@ -20,7 +20,7 @@ Structures used in `brief.json` (checked with RDKit; formulae C8H9NO2, C13H20N2O
 | 3 | `CCN(CC)Cc1cc(Nc2ccnc3cc(Cl)ccc23)ccc1O` | amodiaquine free base; the 2HCl 2H2O salt is not drawn |
 | 5 | `Clc1ccc2c(Cl)ccnc2c1` | 4,7-dichloroquinoline, used as text in the final brief (see attempts) |
 
-## Attempts (three tries, as the brief allows)
+## <a id="attempts-three-tries-as-the-brief-allows"></a>🔁 Attempts (three tries, as the brief allows)
 
 1. Reagent 5 as a second substrate of step 3 (`["15", "5"]`). `draw_figure` gave a sequential layout: each step on its own row, 14 and 15 and 3 each drawn twice, a "+" between 15 and 5 (the paper has none), and a TS-style bracket around 15 that crosses the H2N and CH2N labels. Readback matched 9 structures; native render OK.
 2. Same as 1 with `layout: "linear"` and a smaller bracket lip (`lip_size` 4). The report still says `sequential` (the keyword is ignored here), and the bracket looked the same.
@@ -28,16 +28,16 @@ Structures used in `brief.json` (checked with RDKit; formulae C8H9NO2, C13H20N2O
 
 The `ts_bracket` setting with an empty `superscript` is a workaround. It draws the square bracket without the double dagger, but the feature is meant for transition states.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/oprd_process/replica/oprd_process-06/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` redraws `brief.json` offline into `figure.cdxml` and `validation.json`. This was run once into a scratch folder and wrote both files. `rendered.png` is the desktop ChemDraw render of attempt 3, downscaled to 1100 px wide.
 
-## Convention table
+## <a id="convention-table"></a>📋 Convention table
 
 Counting used here: "claimed" counts the rows where the card or the paper gives a feature that applies to this crop (rows marked n/a are left out); "matched" counts the rows marked yes. Partial rows do not count as matched.
 
@@ -63,7 +63,7 @@ Counting used here: "claimed" counts the rows where the card or the paper gives 
 
 Matched 4 of 13 claimed (the first count was 5; the bold-label row overstated reagent 5, see Audit).
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Layout: the paper is a U. The route runs along the top, drops from the bracket at the right edge, and returns right to left in the second row, where the arrow ends at the left-hand `3`. The replica is four stacked rows, all left to right, with the arrows not connected.
 - Intermediates: the replica draws 14 and 15 twice each (as product of one row and substrate of the next) and 3 three times (product of step 3, and substrate and product of step 4). The paper draws 14 and 15 once each, and 3 twice: the step 3 product, which is also the step 4 substrate, and the final 3.
@@ -74,7 +74,7 @@ Matched 4 of 13 claimed (the first count was 5; the bold-label row overstated re
 - Balance: steps 1 to 3 are reported as unbalanced because formaldehyde, water, acetic acid and HCl are by-products that are named but not drawn. The paper does not draw them either.
 - The replica numbers only the compounds, as the paper does. It has no step labels, which is what the paper shows, although the card claims numbered steps for this type.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - `draw_figure` lays out a multi-step chain as one row per step (layout `sequential`) and draws each intermediate again on each row. There is no option for a continuous row that draws each compound once. A `layout: "linear"` key in the brief is accepted but reported as `sequential`. Any other `layout` value is ignored without a warning: `_route_layout` only recognises `catalytic-cycle` and `cycle`, and `_validate` does not check the value.
 - No serpentine or U-shaped wrap with a downward connector. The renderer has a serpentine wrap (`_layout_serpentine` in `cdxml_toolkit/render/renderer.py`, selected by `scheme.wrap`), but `draw_figure`'s `_scheme` never sets it and the brief schema (`BRIEF_KEYS`) has no wrap key.
@@ -88,7 +88,7 @@ Matched 4 of 13 claimed (the first count was 5; the bold-label row overstated re
 - House measurements are not applied: the card's `measured` block (bond length, line width, arrow length 8 bond lengths) is copied into the house style object, but no drawing code reads it. The renderer sets arrow length from content with a minimum of 5 bond lengths (`cdxml_toolkit/render/renderer.py`, around line 1663), and no brief key sets it.
 - No bold or caption field: the step keys (`substrates`, `products`, `above`, `below`, `yield`, `arrow`, `ts_bracket`) take plain text lines only, so a bold reagent number under a reagent structure, or a caption under a bracket, cannot be written.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked on `reference.png` (771 x 370), `rendered.png` (1100 x 981), zoomed crops of both, and the toolkit source (`cdxml_toolkit/mcp_runtime/figure_draw.py`, `figure_house.py`, `render/renderer.py`, `render/route_graph.py`). The house card is `toolkit/cdxml_toolkit/publication/house_styles/oprd_process.json`.
 

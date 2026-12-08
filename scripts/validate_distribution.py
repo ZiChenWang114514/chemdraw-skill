@@ -44,9 +44,11 @@ def validate_skill_metadata() -> list[str]:
         if not re.search(r"^name:\s*chemdraw\s*$", frontmatter.group(1), flags=re.MULTILINE):
             errors.append("skill/chemdraw/SKILL.md: name must be chemdraw")
 
-    for token in ("scripts/cdx.py", "## Core Rules", "## Route By Intent"):
-        if token not in skill_text:
-            errors.append(f"skill/chemdraw/SKILL.md: missing {token}")
+    if "scripts/cdx.py" not in skill_text:
+        errors.append("skill/chemdraw/SKILL.md: missing scripts/cdx.py")
+    for heading in ("Core Rules", "Route By Intent"):  # headings may open with an anchor and an emoji
+        if not re.search(rf"^## .*{heading}\s*$", skill_text, flags=re.MULTILINE):
+            errors.append(f"skill/chemdraw/SKILL.md: missing ## {heading}")
     return errors
 
 

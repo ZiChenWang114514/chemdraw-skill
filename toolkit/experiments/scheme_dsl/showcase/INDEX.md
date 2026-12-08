@@ -1,8 +1,8 @@
-# Reaction scheme examples
+# 🖼️ Reaction scheme examples
 
 Thirty editable reaction schemes demonstrate the supported layouts and notation. Each example includes a YAML or compact-text description, CDXML, and a ChemDraw PNG preview.
 
-## Linear Layouts (single step)
+## <a id="linear-layouts-single-step"></a>📐 Linear Layouts (single step)
 
 | # | File | Feature shown |
 |---|------|---------------|
@@ -16,7 +16,7 @@ Thirty editable reaction schemes demonstrate the supported layouts and notation.
 | 24 | `24_grignard_addition` | Grignard, text-only conditions |
 | 21 | `21_name_resolution` | Name resolution: `name: "morpholine"` using the reagent database |
 
-## Sequential Layouts (multi-step, single row)
+## <a id="sequential-layouts-multi-step-single-row"></a>📐 Sequential Layouts (multi-step, single row)
 
 | # | File | Feature shown |
 |---|------|---------------|
@@ -25,7 +25,7 @@ Thirty editable reaction schemes demonstrate the supported layouts and notation.
 | 25 | `25_two_step_with_above_structures` | 2 steps, above-arrow structures on BOTH steps |
 | 27 | `27_sequential_run_arrows_no_wrap` | 2 steps + run arrows (mass/yield below scheme) |
 
-## Wrap:Repeat (multi-row L→R, most common pattern)
+## <a id="wraprepeat-multi-row-lr-most-common-pattern"></a>📐 Wrap:Repeat (multi-row L→R, most common pattern)
 
 | # | File | Feature shown |
 |---|------|---------------|
@@ -34,28 +34,28 @@ Thirty editable reaction schemes demonstrate the supported layouts and notation.
 | 10 | `10_wrap_repeat_with_run_arrows` | 3 steps in 2 rows (2+1) + run arrows per step |
 | 11 | `11_wrap_repeat_with_dashed` | 3 steps in 2 rows, last step is dashed (planned) |
 
-## Wrap:Serpentine (zigzag L→R / R→L, thesis/paper style)
+## <a id="wrapserpentine-zigzag-lr--rl-thesispaper-style"></a>📐 Wrap:Serpentine (zigzag L→R / R→L, thesis/paper style)
 
 | # | File | Feature shown |
 |---|------|---------------|
 | 12 | `12_serpentine_5step` | 5 steps: Row 1 L→R (3), vert arrow, Row 2 R→L (1) |
 | 13 | `13_serpentine_7step` | 7 steps: Row 1 L→R, vert, Row 2 R→L, vert, Row 3 L→R |
 
-## Letter Conditions (thesis-style a, b, c keys)
+## <a id="letter-conditions-thesis-style-a-b-c-keys"></a>⚗️ Letter Conditions (thesis-style a, b, c keys)
 
 | # | File | Feature shown |
 |---|------|---------------|
 | 14 | `14_letter_conditions_3step` | 3-step sequential + condition key block below |
 | 15 | `15_letter_conditions_serpentine` | 5-step serpentine + letter conditions + key block |
 
-## Arrow Styles
+## <a id="arrow-styles"></a>📐 Arrow Styles
 
 | # | File | Feature shown |
 |---|------|---------------|
 | 11 | `11_wrap_repeat_with_dashed` | Dashed arrow (planned step) |
 | 16 | `16_failed_arrow` | Failed arrow (bold X overlay) |
 
-## Divergent (one starting material → multiple products)
+## <a id="divergent-one-starting-material--multiple-products"></a>🧭 Divergent (one starting material → multiple products)
 
 | # | File | Feature shown |
 |---|------|---------------|
@@ -63,7 +63,7 @@ Thirty editable reaction schemes demonstrate the supported layouts and notation.
 | 18 | `18_divergent_4products` | 4 Suzuki products from same bromide |
 | 26 | `26_divergent_success_vs_failure` | 2 products: SNAr success + Buchwald failure |
 
-## Stacked Rows (independent sub-schemes with section labels)
+## <a id="stacked-rows-independent-sub-schemes-with-section-labels"></a>📐 Stacked Rows (independent sub-schemes with section labels)
 
 | # | File | Feature shown |
 |---|------|---------------|
@@ -71,14 +71,14 @@ Thirty editable reaction schemes demonstrate the supported layouts and notation.
 | 20 | `20_stacked_rows_different_routes` | 3 sections: different scaffolds, section (iii) is 2-step |
 | 28 | `28_stacked_multi_step_sections` | 2 sections with 2 steps each |
 
-## Compact Syntax
+## <a id="compact-syntax"></a>🗂️ Compact Syntax
 
 | # | File | Feature shown |
 |---|------|---------------|
 | 29 | `29_compact_syntax_linear` | Single-step via compact .txt format |
 | 30 | `30_compact_syntax_multistep` | 3-step sequential via compact .txt format |
 
-## What to look for during visual inspection
+## <a id="what-to-look-for-during-visual-inspection"></a>✅ What to look for during visual inspection
 
 - [ ] Structure orientations — do rings look normal or rotated oddly?
 - [ ] Spacing — is there enough gap between structures, arrows, and text?

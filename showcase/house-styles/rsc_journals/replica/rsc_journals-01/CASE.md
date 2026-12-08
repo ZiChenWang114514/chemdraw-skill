@@ -1,4 +1,4 @@
-# RSC house style replica: Pd-catalysed annulation of a 2-vinylbenzoic acid with an alkyne (entry 3a)
+# 📄 RSC house style replica: Pd-catalysed annulation of a 2-vinylbenzoic acid with an alkyne (entry 3a)
 
 Source: Cen et al., "Edge Article", *Chem. Sci.* **2024**, DOI: [10.1039/d4sc05429f](https://doi.org/10.1039/d4sc05429f). Licence: CC BY 3.0 (from the card `rsc_journals.json`); the reference crop is reproduced under that licence.
 
@@ -8,7 +8,7 @@ Drawing style: `rsc_journals` house style (base preset `rsc`); `brief.json` sets
 
 Figure type: `reaction_scheme`. The card has no `figure_types` section, so only its top-level conventions could be checked.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The header reaction for the entry 3a, with the Ar and R of the generic scheme set to phenyl (the 3a entry of the same table):
 
@@ -20,7 +20,7 @@ Above the arrow: PdCl2 (5 mol%), Piv2O (1.4 equiv); DMAP (1.0 equiv), TFP (10 mo
 
 The structures were read from the crop (the first row of the table draws 3a with two phenyl groups). No OCSR run was needed. The three SMILES were checked with RDKit (C15H12O2, C8H6, C22H16). Ar and R are not expressible as generic groups in `draw_figure`, so the replica is one concrete entry. The rest of the table (3b to 3s) is not drawn.
 
-## Brief iterations
+## <a id="brief-iterations"></a>🔁 Brief iterations
 
 - Try 1 (`brief.json` variant with `"yield": "77% (84%)"` on the step): the tool places the yield under the arrow, below the conditions. Rendered; this is not how the paper places it.
 - Try 2 (final, `brief.json`): the yield is typed into the product label (`"label": "3a, 77% (84%)"`) and the step carries no `yield` key. The tool's yield placement is `null` in the card, so this is a text workaround. Rendered as `rendered.png`.
@@ -29,7 +29,7 @@ Try 2 passed the layout and readback checks (`readback` matched, 3 structures; `
 
 Reproduction: `replay.py` runs `draw_figure` on `brief.json` offline and writes `figure.cdxml` and `validation.json`. It was run once in the scratch folder and reported `checks_passed: true`.
 
-## Convention table
+## <a id="convention-table"></a>📋 Convention table
 
 Card conventions (top level, all 15 keys), then the visible scheme features.
 
@@ -56,7 +56,7 @@ Card conventions (top level, all 15 keys), then the visible scheme features.
 | label font: Arial | Arial | Helvetica (font 4 in the rsc preset) | close, not identical |
 | product orientation (1-aryl at top) | aryl at top of the right ring | aryl at lower left of the naphthalene | no |
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Ar and R are concrete phenyl groups; the paper draws the generic Ar and R and the scope entries.
 - Colour: the paper colours the acid-derived part navy (header 1 and the naphthalene of 3a) and the alkyne-derived part magenta (header 2, the 3-phenyl ring of 3a and the new ring bonds). The replica is black because the card gives no colour for substrates or new bonds and the brief has no colour keys.
@@ -66,7 +66,7 @@ Card conventions (top level, all 15 keys), then the visible scheme features.
 - Scope panel (3b to 3s), the generic Ar and R, and the abbreviations OMe, OPh, SMe, CF3, OCF3 and CO2Me of the other entries are not drawn.
 - The step does not balance as drawn: the warning says the products lack CH2O2 (by atom count this is CO2 plus H2, consistent with a decarboxylative oxidative annulation). The tool names the missing by-products and does not draw them, so no CO2 or H2 appears on the arrow.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - The brief has no colour keys for species or bonds (`BRIEF_KEYS` is `kind`, `species`, `steps`, `max_width`, `title`, `style`, `layout`). Substrate and new-bond colours can come only from the card, which is `null` here.
 - The rsc card leaves yield placement null (`after_product_label` and `yield_separator` are not set), so the paper's "3a, 77% (84%)" can only be typed as label text. The code does support this placement (see the Audit).
@@ -75,7 +75,7 @@ Card conventions (top level, all 15 keys), then the visible scheme features.
 - The rsc preset's label size (7 pt) does not match the card's measured estimate (7.9 pt).
 - Generic substituents (Ar, R) cannot be expressed in a `draw_figure` species; each entry must be concrete.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked by opening both images, measuring them in pixels, and reading brief.json, the card and the toolkit code (`figure_draw.py`, `figure_house.py`, `house_styles.py`). Where unsure, a row was marked not matched. Only this file was edited.
 

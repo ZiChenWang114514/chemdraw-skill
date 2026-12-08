@@ -1,10 +1,10 @@
-# ACS Document 1996 drawings (exams, lectures, papers)
+# 🎓 ACS Document 1996 drawings (exams, lectures, papers)
 
 Use `scripts/acs_builder.py` when a figure needs things a plain molecule drawing does not give: abbreviation nodes such as C10H21 or C6H13 with correct subscripts, Chinese annotations, bold compound codes in boxes, reaction arrows with conditions, resonance pairs, charges, radicals and lone pairs. For a single unlabeled molecule `draw_molecule` is enough; for exact reproduction of a paper figure use the [figure manifest](publication-figures.md).
 
 The style is fixed to ACS Document 1996: bond 14.4 pt, line 0.6, bold 2.0, hash spacing 2.5, margin 1.6, Arial 10 pt labels and captions. Coordinates are points, x right, y down.
 
-## From a JSON spec
+## <a id="from-a-json-spec"></a>🗂️ From a JSON spec
 
 <!-- example: commands -->
 ```bash
@@ -40,13 +40,13 @@ This build spec is not the figure manifest of [publication figures](publication-
 | `box` | `from`, `to` corners, optional `round` |
 | `label_box` | `at`, `text`, optional `width`: bold Arial code in a rounded box |
 
-## JACS / Angew palette, organometallics & 3D conformers
+## <a id="jacs--angew-palette-organometallics--3d-conformers"></a>🎨 JACS / Angew palette, organometallics & 3D conformers
 
 `build_acs_figure` takes the same `JACS_PALETTE`, `ring_fills`, `atom_halos`, `multi_attachments`, `ts_bracket`, `orbital`, `interaction` and conformer primitives as `draw_figure`; see [scheme drawing](scheme-drawing.md#jacs--angew-publication-styling--3d-conformers).
 
 For a Fischer projection, list `centers` from top to bottom with `left` and `right` substituents as viewed. For Haworth D-glucopyranose, choose `"anomer": "alpha"` or `"beta"`. For Newman, list three substituents on each carbon in the template's front and rear order and use `dihedral_deg` for rotation about the C–C axis. Check a saved projection against the intended stereoisomer using the [SMILES readback procedure](figure-validation.md#verify-the-smiles-from-a-drawing).
 
-## Rules that matter
+## <a id="rules-that-matter"></a>📝 Rules that matter
 
 - **Abbreviations.** Map a dummy atom `[*:n]` to its editable nickname. A condensed alkyl label such as C₁₀H₂₁ displays as H₂₁C₁₀– on the left and –C₁₀H₂₁ on the right. Give custom identifiers such as `C12-linker` as written. Draw a hydroxyl as oxygen with its hydrogen count, then [check the attached element in the native preview](figure-validation.md#check-which-atom-the-bond-reaches).
 - **Markup.** `{i:x}` italic, `{b:x}` bold, `{bi:x}` bold italic, `{sub:x}`, `{sup:x}`. Use the true minus sign `−` in charges.
@@ -56,7 +56,7 @@ For a Fischer projection, list `centers` from top to bottom with `left` and `rig
 - **Special bonding.** For ylides or resonance forms that RDKit would normalize, use the library API with explicit `coords` and `label_text`, or write the fragment nodes directly, for example a phosphonium ylide drawn as the P⁺–CH⁻ ↔ P=CH resonance pair.
 - **Layout.** Leave at least about 25 pt between a molecule's bounding box and condition text. Long abbreviations widen the box. Check the PNG.
 
-## Library use
+## <a id="library-use"></a>🧰 Library use
 
 ```python
 import sys; sys.path.insert(0, '<skill>/scripts')
@@ -69,6 +69,6 @@ fig.write('k.cdxml')
 
 Run it with `cdx.py py k_figure.py`, then `cdx.py render k.cdxml`.
 
-## Putting figures into Word
+## <a id="putting-figures-into-word"></a>📎 Putting figures into Word
 
 Insert the 300 dpi PNG at its native size (width in cm = pixel width / 300 × 2.54). Every figure then shares the same 14.4 pt bond length and 10 pt font, which reads consistently in a printed paper. Keep the CDXML beside the document as the editable source. Re-export the PDF after replacing images and inspect the pages.

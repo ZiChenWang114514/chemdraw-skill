@@ -1,8 +1,8 @@
-# openstax_chemistry
+# 🎨 openstax_chemistry
 
 House style of the OpenStax Chemistry textbooks, measured from the CC BY 4.0 first editions of Chemistry (Flowers et al., 2015). Base preset: chemdraw_slide.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015, section 12.7 Catalysis. Licence CC BY 4.0.
 - Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015, section 12.6 Reaction Mechanisms. Licence CC BY 4.0.
@@ -12,7 +12,7 @@ House style of the OpenStax Chemistry textbooks, measured from the CC BY 4.0 fir
 
 Chemistry 2e, Chemistry: Atoms First 2e and Organic Chemistry are now CC BY-NC-SA 4.0 and were not used.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 3.2 (crops 07 and 09; crop 04 gives 3.67, so the spread is 3.2 to 3.67)
 - Line width / bond length: 0.049 (crops 07 and 09; crop 04 gives 0.036)
@@ -21,7 +21,7 @@ Chemistry 2e, Chemistry: Atoms First 2e and Organic Chemistry are now CC BY-NC-S
 
 Pixel measures use an 8-bit luminance threshold of 140 on each crop. The full per-crop values are in the card's evidence list and conventions.notes.
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: None (no compound numbers in any crop; no species-naming convention, see notes)
 - compound_label_color: #000000
@@ -39,7 +39,7 @@ Pixel measures use an 8-bit luminance threshold of 140 on each crop. The full pe
 - arrow_style: plain
 - show_plus_sign: True
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - short plain arrows (about 2.5 bond lengths) with open V heads, not filled (crops 03, 09)
 - species never numbered (crops 03, 09); crop 03 gives no species names and crop 09 names only the groups and the process, in plain sans-serif words
@@ -47,7 +47,7 @@ Pixel measures use an 8-bit luminance threshold of 140 on each crop. The full pe
 - functional groups framed by dashed lime-green #7CE400 outline boxes with plain side labels (crop 09)
 - a curved arrow leaving the main arrow to show the lost by-product (H2O in red) (crop 09)
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### reaction_scheme
 
@@ -170,7 +170,7 @@ Crops: evidence/openstax_chemistry-07.png
 
 Notes: rests on crop 07 alone. variation_color null: all black in crop 07. Crop 08 shows three different butenes (1-butene, cis- and trans-2-butene), so it is listed under stereo_model and not here
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/openstax_chemistry-01.png: Figure 12.21, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015
 - evidence/openstax_chemistry-02.png: Figure 12.22, Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015

@@ -1,4 +1,4 @@
-# Org. Lett. concept panel: Pictet-Spengler routes to CF3-tetrahydro-beta-carbolines (crop org_lett-04)
+# 📄 Org. Lett. concept panel: Pictet-Spengler routes to CF3-tetrahydro-beta-carbolines (crop org_lett-04)
 
 Source: Akiyama et al., *Org. Lett.* **2025**, *27*, 6204, "Chiral phosphoric acid-catalyzed enantioselective Pictet-Spengler reaction for CF3-substituted tetrahydro-beta-carbolines". DOI: [10.1021/acs.orglett.5c01864](https://doi.org/10.1021/acs.orglett.5c01864). Licence: CC BY 4.0 (from the house-style card). Reference crop: Scheme 1, `evidence/org_lett-04.png`, copied here as `reference.png`.
 
@@ -6,7 +6,7 @@ Figure type: `concept_panel` (stacked rows of earlier approaches (a), (b) and th
 
 Drawing style: the `org_lett` house style (base preset ACS Document 1996), as set in `brief.json`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 - Rendered (`rendered.png`, `draw_figure`, org_lett preset; the card's measured values are not applied, see Audit): the present-work row (c) only. (R)-CPA III (5 mol%), MS4A (100 wt%), DCM (0.2 M), 40 °C, 22–120 h; tryptamine plus 4,4,4-trifluoro-1-(triisopropylsilyl)but-1-yn-3-one gives the 1-CF3 tetrahydro-beta-carboline bearing the TIPS-alkyne; 92%, 91% ee under the product. The stereocentre is drawn with one stereo bond.
 - Layout check (`panel_stacked.png`, input `panel_stacked.yaml`, `render_scheme` with `layout: stacked-rows` sections, no house style): all three rows, (a) and (b) included. It reproduces the row order, the reagent/solvent split and the stacked layout. It does not apply the org_lett conventions.
@@ -20,23 +20,23 @@ Structures (read from the crop; no OCSR engine was run). SMILES were parsed by R
 
 The product descriptors come from the wedge reading of the crop; the paper text was not consulted for them.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/org_lett/replica/org_lett-04/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` (the present-work row) offline and writes `figure.cdxml` and `validation.json`. Those two outputs are not kept in this folder, so the CDXML values quoted in the table cannot be re-checked here. The three-row panel is not a `draw_figure` brief: `draw_figure` refuses independent reactions (see Tool gaps). The layout check uses `panel_stacked.yaml` through `cdx.py call render_scheme --args` and then `cdx.py render`.
 
-## Attempts
+## <a id="attempts"></a>🔁 Attempts
 
 1. Three-row `draw_figure` brief (rows a, b, c as separate steps): refused with "The steps are not a linear route, a convergent route (arms that merge) or a set of reactions from one starting material, so they cannot be laid out."
 2. Row (c) alone, house style: rendered. The first SMILES for the product had the opposite configuration to the crop (RDKit gave S). It was found on re-check against the wedge reading and corrected. This render is not kept.
 3. Row (c) alone, corrected stereo: rendered (`rendered.png`, downscaled from the native PNG to 1200 px wide).
 4. Three rows via `render_scheme` stacked-rows sections, corrected stereo: rendered (`panel_stacked.png`, downscaled to 1200 px wide).
 
-## Convention table
+## <a id="convention-table"></a>📋 Convention table
 
 Rows cover the `concept_panel` conventions and signature features that apply to crop 04, plus the top-level conventions visible in the crop. Crop 04 has no product numbers, so `compound_label_face` (bold) cannot be tested here and is left out. "Replica" describes the rendered output of the row (c) render, or of the layout check where stated.
 
@@ -67,7 +67,7 @@ Rows cover the `concept_panel` conventions and signature features that apply to 
 
 Matched 12 of 22 after audit (the replicator claimed 14); see Audit.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Only row (c) is drawn with house-style conventions. Rows (a) and (b) appear only in the `render_scheme` layout check, which does not apply the house style.
 - The stacked panel has no panel letters, no bold "Present work:" label and no scheme title.
@@ -79,7 +79,7 @@ Matched 12 of 22 after audit (the replicator claimed 14); see Audit.
 - Yield and ee sit under the structure in the `draw_figure` render, as in the paper. In the `render_scheme` layout check they are printed under the arrow instead.
 - The condensation is flagged as unbalanced because water is not drawn (the paper does not draw it). No H2O is added.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - `draw_figure` refuses independent reactions in one brief (the layout error quoted in Attempts). There is no stacked-rows layout for comparison panels.
 - `render_scheme` stacked-rows sections take no `style` argument, so no house conventions reach the stacked panel. In the stacked render, CF3 and CO2Et are not abbreviated, yield text goes under the arrow rather than under the product, and the CF3 fluorine label collides with the indole HN in row (c).
@@ -98,7 +98,7 @@ Matched 12 of 22 after audit (the replicator claimed 14); see Audit.
 - `yield_format` recognises only one bare number (`_YIELD_VALUE` in `figure_house.py`), so the two-value "92%, 91% ee" form passes through untouched. The card's `selectivity_format` is read by no drawing code.
 - Rendering: the shared ChemDraw queue held renders for more than 20 minutes on this run.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked by hand against `reference.png`, `rendered.png` and `panel_stacked.png` (enlarged crops), against `org_lett.json`, and against `toolkit/cdxml_toolkit/mcp_runtime/figure_house.py`, `figure_draw.py` and `publication/house_styles.py`.
 

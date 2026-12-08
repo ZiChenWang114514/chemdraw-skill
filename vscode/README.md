@@ -1,8 +1,8 @@
-# ChemDraw 2D Studio & Mol* 3D Workbench for VS Code-Family IDEs
+# 🧩 ChemDraw 2D Studio & Mol* 3D Workbench for VS Code-Family IDEs
 
 Universal Reaxys / SciFinder-style 2D chemical structure, reaction, mechanism, and substructure-query editor plus offline/online 3D Mol* conformer viewer for **VS Code**, **Cursor**, **Windsurf**, **Cline**, **Roo Code**, **Continue**, **Trae**, **Kiro**, **Qoder**, and **Antigravity**.
 
-## Key Features
+## <a id="key-features"></a>✨ Key Features
 
 - **Reaxys / SciFinder 4-Edge Docked 2D Editor (`Ctrl+Alt+M`)**:
   - Dynamic ghost ring fusion & spiro preview across 18 vector ring & chair/bicyclo templates
@@ -19,7 +19,7 @@ Universal Reaxys / SciFinder-style 2D chemical structure, reaction, mechanism, a
   - Saves `.chemdraw/studio-live.cdxml`, `.chemdraw/studio-live.mol`, and `.chemdraw/studio-live.json` in your workspace, copies the structured SMILES / SMARTS / file prompt to the clipboard, and focuses/prefills your active IDE AI chat (Copilot Chat, Cursor, Windsurf, Cline, Roo Code, Continue, Trae, Kiro).
   - Live `FileSystemWatcher` automatically syncs structures written by CLI or GUI coding agents onto the canvas.
 
-## Building & Installing the `.vsix`
+## <a id="building--installing-the-vsix"></a>🛠️ Building & Installing the `.vsix`
 
 ```bash
 python vscode/scripts/build_vsix.py --install-all

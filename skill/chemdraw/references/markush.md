@@ -1,4 +1,4 @@
-# Patent Markush structures
+# 🧩 Patent Markush structures
 
 A Markush (generic) structure has variable labels (R^1, X, L^2), variable attachment points (a group drawn into a ring, `(R^B)_q`), variable rings (a circle labelled "A") and repeat counts. A plain SMILES cannot hold these, so a Markush is kept as a **`markush.json` spec**. The spec compiles to:
 
@@ -9,7 +9,7 @@ A Markush (generic) structure has variable labels (R^1, X, L^2), variable attach
 
 Take the chemistry from the spec or the CXSMILES, never from reading the CDXML back. Readers turn generic labels into carbon and ignore `MultiAttachment`.
 
-## Tools
+## <a id="tools"></a>🧰 Tools
 
 | Tool | Use |
 | --- | --- |
@@ -18,7 +18,7 @@ Take the chemistry from the spec or the CXSMILES, never from reading the CDXML b
 | `markush_enumerate(spec_path, count=5, seed=0)` | Samples concrete members from the definition values, as a sanity check. `ok` is false when no member could be built; `failures` names the spec atom and `failed_groups` the groups placed on it. |
 | `markush_detect(image_path, output_dir)` | Writes the image geometry (`graph.json`), the numbered marks (`marks.png`) and one row per text box (`labels.png`). |
 
-## Spec format
+## <a id="spec-format"></a>🗂️ Spec format
 
 The worked example ships with the Skill: `<skill>/assets/markush/indole-macrocycle.json` and its source layout `indole-macrocycle.layout.json`. Try it with `markush_compile(spec_path="<skill>/assets/markush/indole-macrocycle.json", output_dir="NEW_DIR", layout_path="<skill>/assets/markush/indole-macrocycle.layout.json")`.
 
@@ -37,7 +37,7 @@ The worked example ships with the Skill: `<skill>/assets/markush/indole-macrocyc
 - Labels use `^{...}` for superscripts and `_{...}` for subscripts.
 - A definition value has one `[*:n]` for each bond of its label. The `[*:1]`, `[*:2]` order follows the order of that label's bonds in `bonds`. Check the order for linkers such as L^1 and L^2, because a drafted spec cannot know which end the claim means.
 
-## Image + claims workflow (built for small models)
+## <a id="image--claims-workflow-built-for-small-models"></a>🧭 Image + claims workflow (built for small models)
 
 A small, low-cost model can run the whole workflow, because code does everything that has to be exact: geometry, ids, the CXSMILES, the XML and validation. The model only reads text and answers small checklists. Each answer is JSON on a fixed schema, and code validates it.
 
@@ -69,7 +69,7 @@ Between tasks the tool drafts the spec from the image graph and the typed labels
 - In review, a bond drawn as a curve along a ring circle is still a bond. Check short dashes between labels.
 - Leave `values` empty when the claim only names a class (for example "C1-6 alkyl"), and keep the wording in `text`.
 
-## Layout fidelity
+## <a id="layout-fidelity"></a>🎯 Layout fidelity
 
 The drawing follows the source: bond length, font size and line width come from the image, ring circles keep their centre and radius, and labels keep their side. ChemDraw places a one-bond label by its bond angle:
 

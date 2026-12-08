@@ -1,21 +1,21 @@
-# mdpi_molecules
+# 🎨 mdpi_molecules
 
 Reaction-scheme house style of Molecules (MDPI), measured from open-access figures. Base preset: acs1996.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Wu et al., Molecules 2024 (Nickel-catalyzed reductive cyanation of aryl halides and epoxides with cyanogen bromide). DOI 10.3390/molecules29246016. Licence CC BY 4.0.
 - Wünsch et al., Molecules 2025 (Structure-activity relationship studies of tetracyclic pyrrolocarbazoles inhibiting heterotetrameric CK2). DOI 10.3390/molecules30010063. Licence CC BY 4.0.
 - Sun et al., Molecules 2024 (Isolation and structure elucidation of new metabolites from the Mariana-Trench-associated fungus Aspergillus sp. SY2601). DOI 10.3390/molecules29020459. Licence CC BY 4.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.0 (crop 02 gives 2.07, crop 06 gives 2.02; crop 03 gives 1.75)
 - Line width / bond length: 0.042 (crop 06 gives 0.042, crop 03 gives 0.040; crop 02 gives 0.076)
 - Bold wedge width / bond length: 0.13 (midpoint of crop 03 at 0.12 and crop 06 at 0.15; no majority between the two)
 - Arrow length / bond length: None
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: bold
 - compound_label_color: #000000
@@ -33,13 +33,13 @@ Reaction-scheme house style of Molecules (MDPI), measured from open-access figur
 - arrow_style: plain
 - show_plus_sign: True
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - introduced group written as a bold blue #0000FF label (CN) on a red #FF0000 bold new bond (crops 01, 03)
 - methoxy on the trimethoxyphenyl written as H3CO / OCH3 rather than MeO (crops 02, 05); crop 03 writes the para-methoxy of 2g as MeO
 - compound labels bold, slightly smaller than atom labels (cap height about 0.85 of atom labels)
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### reaction_scheme
 
@@ -160,7 +160,7 @@ Crops: evidence/mdpi_molecules-06.png.
 
 Notes: one crop
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/mdpi_molecules-01.png: Scheme 1, Wu et al., Molecules 2024
 - evidence/mdpi_molecules-02.png: Scheme 1, Wünsch et al., Molecules 2025

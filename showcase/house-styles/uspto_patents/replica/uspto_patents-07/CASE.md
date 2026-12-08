@@ -1,4 +1,4 @@
-# US 10,519,146 B2: Method 1, steps 5 to 8 (Lanman et al., Amgen)
+# 📄 US 10,519,146 B2: Method 1, steps 5 to 8 (Lanman et al., Amgen)
 
 Source: Lanman et al. (Amgen), US 10,519,146 B2, 2019 (KRAS G12C inhibitors and methods of using the same), Method 1, steps 5 to 8 (continued). Evidence crop: `evidence/uspto_patents-07.png` in the `uspto_patents` card.
 
@@ -6,11 +6,11 @@ Licence: public domain (US patent), as stated in the card.
 
 Drawing style: the `uspto_patents` house style (`style` in `brief.json`; base preset `j_mol_mod`). The card's `reaction_scheme` section is the only figure-type section that applies here.
 
-## Figure type
+## <a id="figure-type"></a>🖼️ Figure type
 
 `reaction_scheme`: a linear route of generic structures with reagent text above each arrow and `Step n` below it, no yields, no colour.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The four steps shown in the crop as one generic route:
 
@@ -23,23 +23,23 @@ Every generic group is a dummy atom in the SMILES (`*`), so `LG`, `R4(PG)` and `
 
 Not reproduced: the `-continued` header, the `R4(PG) = ...` and `R4(acyl) = ...` definitions at the foot of the crop (circle ring placeholders and wavy attachment lines), the `(acyl)` annotation on R4, the `Prot. group` labels, the ring letters E and X, and all superscripts and subscripts.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/uspto_patents/replica/uspto_patents-07/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` offline and writes `figure.cdxml` and `validation.json`. `rendered.png` is the ChemDraw render of that brief (version 1, see below); `reference.png` is the crop.
 
-## Attempts
+## <a id="attempts"></a>🔁 Attempts
 
 1. `brief.json` (version 1): ring positions E as plain carbon, `max_width` 504. Rendered with ChemDraw. `checks_passed` true, readback matched 8 structures, no layout issues. This is the saved replica. The folder keeps no `figure.cdxml` or `validation.json`, so these check results are not verifiable from it (see Audit).
 2. Ring positions E as dummy atoms (drawn as `R`), `max_width` 240. The drawing came out 302 pt wide against the 240 pt budget; the automatic relayout narrowed the row budget to 180 pt and it still failed (`too_wide`), so `checks_passed` is false. Not kept. The `R` labels on ring vertices also read as substituents, not as the crop's E positions.
 
 The brief was not changed further: the remaining differences (intermediates repeated on every row, arrow length, label size, conditions split, superscripts, ring letters) are not controlled by the brief fields, so a third try would not have tested a brief change.
 
-## Convention and signature check
+## <a id="convention-and-signature-check"></a>✍️ Convention and signature check
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ The brief was not changed further: the remaining differences (intermediates repe
 
 Matched 7 of 15 claimed rows after audit: rows 1 to 6 and row 10 (row 7 was refuted; row 10 was mis-marked). The two rows marked not checked are excluded from the count.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Labels: every generic group is `R`. `LG`, `PG`, `E`, `X`, the `(acyl)` annotation, `Prot. group`, and all superscripts and reagent subscripts are lost. The subscript in `NH2` survives because it is generated from the SMILES.
 - Ring positions: the crop's E positions are drawn as plain carbon in version 1, which says CH at those positions. The crop does not say whether E is C or N. The attempt with dummy atoms there (version 2) prints `R` on the ring vertex instead, which reads as a substituent.
@@ -77,7 +77,7 @@ Matched 7 of 15 claimed rows after audit: rows 1 to 6 and row 10 (row 7 was refu
 - Omitted: the `-continued` header, the `R4(PG) =` and `R4(acyl) =` definitions, the `(acyl)` annotation, and the `Prot. group` labels.
 - Not checked: atom balance. The tool cannot balance generic atoms, so each step carries a warning instead of a check.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - Generic labels: every dummy atom is drawn as `R`. There is no way to draw `E`, `X`, `LG`, `PG`, `A` or `L` on a ring vertex or substituent.
 - Text: no superscript or subscript in reagent text or in free labels (`R4(PG)` is plain). Atom labels generated from SMILES do get a subscript (`NH2` in rendered.png).
@@ -93,7 +93,7 @@ Matched 7 of 15 claimed rows after audit: rows 1 to 6 and row 10 (row 7 was refu
 - Definitions: no drawer for a block of `R = ...` definitions with circle ring placeholders, wavy attachment lines or the `(acyl)` annotation.
 - Ring placeholders: a ring vertex cannot be marked with a letter (E, A, G1), a circle, or a wavy attachment bond.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked against `reference.png` (same md5 as `evidence/uspto_patents-07.png`) and `rendered.png`, with pixel measurements on both. Evidence crop: bond about 48 px centre to centre, capital N about 15 px tall, arrows 107, 161, 188 and 188 px. Replica: bond about 55 px, capital N about 27 px, arrows 333, 296, 462 and 388 px.
 

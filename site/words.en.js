@@ -102,6 +102,11 @@ globalThis.ChemWords = {
  "rerun": "Run it again",
  "copyAsk": "Copy",
  "copiedAsk": "Copied",
+ "copyNote": {
+  "agent": "Copied. Paste it into your agent's chat and send it: the agent installs the Skill, checks this machine and reports back.",
+  "done": "Copied. Paste it into your agent.",
+  "failed": "The browser blocked the clipboard. The line is selected: press Ctrl+C (⌘C on a Mac) to copy it."
+ },
  "lightbox": {
   "open": "Enlarge: {alt}",
   "close": "Close",

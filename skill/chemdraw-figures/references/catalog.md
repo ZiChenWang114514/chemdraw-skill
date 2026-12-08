@@ -1,9 +1,9 @@
-# Figure catalog
+# 🗂️ Figure catalog
 
 Templates grouped by figure type. Each row links the editable CDXML and its thumbnail;
 `data/index.json` holds the measured style of every figure.
 
-## reaction scheme
+## <a id="reaction-scheme"></a>🖼️ reaction scheme
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |
@@ -53,7 +53,7 @@ Templates grouped by figure type. Each row links the editable CDXML and its thum
 | 50-1 | Science | Itami | 2017 | Comparison of zigzag and armchair carbon nanotubes with carbon nanobelt families, including cyclacenes, Vögtle belts, benzocyclacenes and compound 1 from this work. Definitions of carbon nanobelts as fused arene systems, exemplified by [2n]cyclophenacenes, and carbon nanorings as linked arene systems, exemplified by [n]cycloparaphenylenes. Laser-induced conversion of a precursor with alkene bridges to a nanobelt-type product, detected by LD-TOF MS in 2007. Two fullerene-like cage structures: left, a derivative with Me, H and Ph substituents; right, a derivative with X and R substituents, where X is NHSO2Ph and R is 4-methylpiperidin-1-yl. | [cdxml](../templates/50-1/figure.cdxml), [thumb](../templates/50-1/thumb.png) |
 | 50-2 | Science | Itami | 2017 | Multistep synthesis of carbon nanobelt 1 from 3 and 4 through intermediates 5 to 8, macrocycle 2 (36%) and final step (v) giving 1 (1%), with an ORTEP structure of 2 shown in the middle. | [cdxml](../templates/50-2/figure.cdxml), [thumb](../templates/50-2/thumb.png) |
 
-## structure panel
+## <a id="structure-panel"></a>🖼️ structure panel
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |
@@ -80,7 +80,7 @@ Templates grouped by figure type. Each row links the editable CDXML and its thum
 | 48-1 | Nature | Feringa | 1999 | Cycle of four stereodefined structures in which trans and cis isomers interconvert under 280 nm and 380 nm light, with thermal steps at 20 and 60 degrees Celsius giving the other P or M helical configuration. | [cdxml](../templates/48-1/figure.cdxml), [thumb](../templates/48-1/thumb.png) |
 | 50-1 | Science | Itami | 2017 | Comparison of zigzag and armchair carbon nanotubes with carbon nanobelt families, including cyclacenes, Vögtle belts, benzocyclacenes and compound 1 from this work. Definitions of carbon nanobelts as fused arene systems, exemplified by [2n]cyclophenacenes, and carbon nanorings as linked arene systems, exemplified by [n]cycloparaphenylenes. Laser-induced conversion of a precursor with alkene bridges to a nanobelt-type product, detected by LD-TOF MS in 2007. Two fullerene-like cage structures: left, a derivative with Me, H and Ph substituents; right, a derivative with X and R substituents, where X is NHSO2Ph and R is 4-methylpiperidin-1-yl. | [cdxml](../templates/50-1/figure.cdxml), [thumb](../templates/50-1/thumb.png) |
 
-## concept panel
+## <a id="concept-panel"></a>🖼️ concept panel
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |
@@ -103,7 +103,7 @@ Templates grouped by figure type. Each row links the editable CDXML and its thum
 | 44-1 | Nature | Levin | 2021 | Conceptual comparison of peripheral and skeletal editing starting from a central lead structure, with single-atom oxygen insertion, nitrogen deletion and C-to-N replacement on the right. Mechanism of nitrogen deletion from a secondary amine with anomeric amide 1a: substitution and reductive elimination give an isodiazene, N2 extrusion gives a biradical, and in-cage radical coupling gives the bibenzyl product. Comparison with literature: 1a converts an N-methylaniline substrate to a tetrazene product (ref 15), while HgO or Pb(OAc)4 converts a 1,1-dibenzylhydrazine to bibenzyl (ref 17), with isodiazene reactivity below depending on radical stability. | [cdxml](../templates/44-1/figure.cdxml), [thumb](../templates/44-1/thumb.png) |
 | 50-1 | Science | Itami | 2017 | Comparison of zigzag and armchair carbon nanotubes with carbon nanobelt families, including cyclacenes, Vögtle belts, benzocyclacenes and compound 1 from this work. Definitions of carbon nanobelts as fused arene systems, exemplified by [2n]cyclophenacenes, and carbon nanorings as linked arene systems, exemplified by [n]cycloparaphenylenes. Laser-induced conversion of a precursor with alkene bridges to a nanobelt-type product, detected by LD-TOF MS in 2007. Two fullerene-like cage structures: left, a derivative with Me, H and Ph substituents; right, a derivative with X and R substituents, where X is NHSO2Ph and R is 4-methylpiperidin-1-yl. | [cdxml](../templates/50-1/figure.cdxml), [thumb](../templates/50-1/thumb.png) |
 
-## catalytic cycle
+## <a id="catalytic-cycle"></a>🔄 catalytic cycle
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |
@@ -122,7 +122,7 @@ Templates grouped by figure type. Each row links the editable CDXML and its thum
 | 41-2 | Science | MacMillan | 2014 | Dual catalytic cycle for photoredox and nickel catalysis, in which Boc-proline undergoes decarboxylation to an alpha-amino radical that couples with para-iodotoluene to give benzylic amine 10. | [cdxml](../templates/41-2/figure.cdxml), [thumb](../templates/41-2/thumb.png) |
 | 42-1 | Chemical Science | Doyle | 2016 | Dual nickel and photoredox catalytic cycle with species A to K, illustrating alpha-arylation of N-phenylpyrrolidine with an aryl halide to give product J. | [cdxml](../templates/42-1/figure.cdxml), [thumb](../templates/42-1/thumb.png) |
 
-## mechanism
+## <a id="mechanism"></a>🔄 mechanism
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |
@@ -140,7 +140,7 @@ Templates grouped by figure type. Each row links the editable CDXML and its thum
 | 43-1 | Science | Yoon | 2016 | Mechanistic comparison of Lewis acid catalyzed energy transfer: without LnM, endergonic triplet energy transfer is blocked, while LnM coordination turns on triplet energy transfer to form a chiral cyclobutane. | [cdxml](../templates/43-1/figure.cdxml), [thumb](../templates/43-1/thumb.png) |
 | 44-1 | Nature | Levin | 2021 | Conceptual comparison of peripheral and skeletal editing starting from a central lead structure, with single-atom oxygen insertion, nitrogen deletion and C-to-N replacement on the right. Mechanism of nitrogen deletion from a secondary amine with anomeric amide 1a: substitution and reductive elimination give an isodiazene, N2 extrusion gives a biradical, and in-cage radical coupling gives the bibenzyl product. Comparison with literature: 1a converts an N-methylaniline substrate to a tetrazene product (ref 15), while HgO or Pb(OAc)4 converts a 1,1-dibenzylhydrazine to bibenzyl (ref 17), with isodiazene reactivity below depending on radical stability. | [cdxml](../templates/44-1/figure.cdxml), [thumb](../templates/44-1/thumb.png) |
 
-## substrate scope
+## <a id="substrate-scope"></a>📊 substrate scope
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |
@@ -158,7 +158,7 @@ Templates grouped by figure type. Each row links the editable CDXML and its thum
 | 44-2 | Nature | Levin | 2021 | Overview of the scope and applications of nitrogen deletion, including a functional group compatibility table, skeletal diversity examples, nitrogen linchpin cyclobutane synthesis, pharmaceutical and natural product synthesis, and skeletal editing of bioactive compounds. | [cdxml](../templates/44-2/figure.cdxml), [thumb](../templates/44-2/thumb.png) |
 | 45-2 | Science | Arnold | 2016 | Substrate table for Rma cyt c variant catalyzed Si-H insertion, listing products 3 to 22 with TTN and ee values, grouped by substituent class, with two data sets for product 22. | [cdxml](../templates/45-2/figure.cdxml), [thumb](../templates/45-2/thumb.png) |
 
-## total synthesis
+## <a id="total-synthesis"></a>🧭 total synthesis
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |
@@ -176,7 +176,7 @@ Templates grouped by figure type. Each row links the editable CDXML and its thum
 | 20-2 | Journal of the American Chemical Society | Luo | 2020 | Synthesis of (–)-17: a) lithio ethyl vinyl ether addition then HCl gives (+)-10 from (+)-9 (98 percent ee) (79 percent, 10 g scale); b) (+)-CSA in MeOH gives methyl ether (–)-11 (bracketed); TMSOTf/TEA then NBS gives (–)-7 (89 percent, 10 g scale); c) Ru(bpy)3Cl2 hexahydrate, H2NCH2CH2NMe2 HOTf salt and 8 with NaHCO3 under 65 W CFL gives (+)-6 (70 percent, 4 g scale); d) tBuLi at –98 °C then MeOH gives a mixture of 5, 12 and 13 in ratio 3:1:3 (bracketed), and 5 is converted by TMSOTf/TEA to 14 (25 percent, 3 g scale); e) OsO4 gives 15 (74 percent); f) Pb(OAc)4 gives 16 (80 percent); g) MeNH2 and LiAlH4 give (–)-17 (50 percent, dr 3.7:1). | [cdxml](../templates/20-2/figure.cdxml), [thumb](../templates/20-2/thumb.png) |
 | 50-2 | Science | Itami | 2017 | Multistep synthesis of carbon nanobelt 1 from 3 and 4 through intermediates 5 to 8, macrocycle 2 (36%) and final step (v) giving 1 (1%), with an ORTEP structure of 2 shown in the middle. | [cdxml](../templates/50-2/figure.cdxml), [thumb](../templates/50-2/thumb.png) |
 
-## retrosynthesis
+## <a id="retrosynthesis"></a>🧭 retrosynthesis
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |
@@ -191,7 +191,7 @@ Templates grouped by figure type. Each row links the editable CDXML and its thum
 | 19-1 | Journal of the American Chemical Society | Yang | 2020 | Retrosynthetic analysis of spirochensilide A (1), with red disconnections for oxidative cyclization, furyl acetaldehyde aldol condensation, alkylation, PK reaction, Sonogashira reaction and semi-pinacol rearrangement, tracing back through intermediates A to G to the epoxy alkyne H. | [cdxml](../templates/19-1/figure.cdxml), [thumb](../templates/19-1/thumb.png) |
 | 20-1 | Journal of the American Chemical Society | Luo | 2020 | Retrosynthesis of (–)-batrachotoxin (1) and (–)-batrachotoxinin A (2); R is the pyrrole carbonyl group in 1 and H in 2. Target 1 is linked by an equivalence sign to a redrawn structure, and intermediate 3 is obtained by singlet oxygen ene reaction with reduction (1O2 ene / [H]); the route goes back through 4, 5 and 6, with 7 and 8 as starting materials, and key steps include reductive amination/acylation/cyclization, cleavage and redox, and photoredox coupling. | [cdxml](../templates/20-1/figure.cdxml), [thumb](../templates/20-1/thumb.png) |
 
-## derivatization
+## <a id="derivatization"></a>🧭 derivatization
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |
@@ -203,7 +203,7 @@ Templates grouped by figure type. Each row links the editable CDXML and its thum
 | 44-2 | Nature | Levin | 2021 | Overview of the scope and applications of nitrogen deletion, including a functional group compatibility table, skeletal diversity examples, nitrogen linchpin cyclobutane synthesis, pharmaceutical and natural product synthesis, and skeletal editing of bioactive compounds. | [cdxml](../templates/44-2/figure.cdxml), [thumb](../templates/44-2/thumb.png) |
 | 49-2 | Journal of the American Chemical Society | Bertozzi | 2004 | Synthesis of a biotinylated cyclooctyne probe: a dibromocyclopropane-fused cycloheptane 1 and methyl 4-(hydroxymethyl)benzoate (12 equiv) are converted with AgClO4 to 2, then with NaOMe and LiOH to cyclooctyne acid 3, and after activation with F3C-CO-OPfp, reaction with amine 4 under Et3N gives probe 5; a generic RHN structure is shown below, with boxed compounds 4 (R = H) and 6 (R = pent-4-ynoyl). | [cdxml](../templates/49-2/figure.cdxml), [thumb](../templates/49-2/thumb.png) |
 
-## coordination complex
+## <a id="coordination-complex"></a>🖼️ coordination complex
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |
@@ -212,7 +212,7 @@ Templates grouped by figure type. Each row links the editable CDXML and its thum
 | 32-1 | Journal of the American Chemical Society | Hartwig | 2005 | Structure of an iridium complex with a cyclooctene ring, a bipyridine bearing two tert-butyl groups and three Bpin ligands. | [cdxml](../templates/32-1/figure.cdxml), [thumb](../templates/32-1/thumb.png) |
 | 47-1 | Science | Stoddart | 2004 | Panel E: a 3D stick model of an interlocked assembly with green, red and blue strands on the left, and two open arrows breaking the macrocyclic ligand into its DAB and DFP building blocks, with positions a to i labeled. | [cdxml](../templates/47-1/figure.cdxml), [thumb](../templates/47-1/thumb.png) |
 
-## optimization table
+## <a id="optimization-table"></a>📊 optimization table
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |
@@ -220,7 +220,7 @@ Templates grouped by figure type. Each row links the editable CDXML and its thum
 | 31-2 | Nature | Yu | 2017 | Template screen with the reaction header on top (1a and 2a to 3a under Pd(OAc)2, Ac-Gly-OH, AgBF4, Cu(OAc)2 in HFIP at 110 °C) and a table of templates T1 to T10 by yield and m/(o+p) selectivity; T8 (boxed) gives 77% and 95:5. | [cdxml](../templates/31-2/figure.cdxml), [thumb](../templates/31-2/thumb.png) |
 | 33-1 | Science | Buchwald | 2016 | Four bioactive molecules (labelled erythromycin, integerrimine, fostriecin and α-bisabolol) with blue circles marking adjacent tertiary alcohol stereocentres. Two strategies for enantioenriched tertiary alcohols via carbonyl addition: traditional stoichiometric organometallic alkylation versus CuH-catalysed olefin hydrometallation as latent carbanion equivalents. Catalytic cycle for enantioselective addition of olefin-derived nucleophiles to ketones by L*CuH, with intermediates I to VIII, silane IX, siloxane X and tBuOH. Ligand effect on suppressing CuH-catalysed ketone reduction. Sub-panel a (computational study) shows the TS for acetophenone with L1 or L2 CuH, with a table of ΔG‡ and krel (kcal/mol). Sub-panel b (reaction development) shows 3 and 1 with Cu(OAc)2, L*, (MeO)2MeSiH and t-BuOH in cyclohexane at RT giving 4a and 4b, with a table of yield, dr and ee for L1 and L2. | [cdxml](../templates/33-1/figure.cdxml), [thumb](../templates/33-1/thumb.png) |
 
-## stereo model
+## <a id="stereo-model"></a>🖼️ stereo model
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |
@@ -228,38 +228,38 @@ Templates grouped by figure type. Each row links the editable CDXML and its thum
 | 23-2 | Nature | Aggarwal | 2014 | Ring flip conformational equilibrium with a barrier of 3.3 to 3.7 kcal/mol, with a red crossed bond. Zigzag conformer of a branched alkane with red double arrows marking steric repulsion between methyl and hydrogen groups. Alternative zigzag conformer with red double arrows marking sterically crowded positions. Three branched alkanes 19, 20 and 21 with yields of 91%, 76% and 58%. Newman projection marking a dihedral angle below 60 degrees between two methyl groups and above 60 degrees between two wavy bonds. | [cdxml](../templates/23-2/figure.cdxml), [thumb](../templates/23-2/thumb.png) |
 | 30-2 | Nature Communications | Feng | 2021 | Two linked catalytic cycles: Cycle cat2 links indium complex A from L-PiEt2Me and In(OTf)3 with H2O and TfOH, and forms indium enolate B with substrate 1a; Cycle cat1 activates alkyne 2 with [Au]OTf to give C, which reacts through a central 3D transition-state model (Re-face attack) to vinyl gold intermediate D, releasing (R)-3 with TfOH. | [cdxml](../templates/30-2/figure.cdxml), [thumb](../templates/30-2/thumb.png) |
 
-## biosynthesis
+## <a id="biosynthesis"></a>🧭 biosynthesis
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |
 | 08-1 | Journal of the American Chemical Society | Sarpong | 2019 | Three natural alkaloids: liljestrandinine (1, aconitine-type), paniculamine (2, denudatine-type, drawn as an N-oxide zwitterion with the N carrying a circled plus and minus and the O in red), and cossonidine (3, hetisine-type). Grey panel: the arcutane skeleton in three drawings (left with dashed bonds, middle skeleton, right with N, Me and H) joined by equivalence signs, with carbons 10, 15 and 20 numbered. Below: arcutine 5 (R = s-BuCO), arcutinine 6 (R = i-PrCO), aconicarmicharcutinium A 7 (an ammonium bearing HOCH2CH2 with hydroxide counterion) and arcutinidine 4. A dashed arrow from 4 to atropurpuran 10 is labeled in blue [O] Dehydration Hydrolysis with a question mark. The boxed presumed biosynthesis (Ref. 11) shows hetidine-type 8 converted to arcutinidine-type 9 by two red curved arrows starting from OH and NH, with red, green and blue dots marking corresponding atoms and a dotted arrow between 8 and 9. | [cdxml](../templates/08-1/figure.cdxml), [thumb](../templates/08-1/thumb.png) |
 | 23-1 | Nature | Aggarwal | 2014 | Biosynthesis of polyketides, reduced polyketides and fatty acids by iterative chain extension through ACPS thioester intermediates. Chemical mimic of iterative chain extension, in which a boronic ester reacts with a reagent bearing a metal M and a leaving group LG and rearranges to a boronic ester with five methyl stereocenters. | [cdxml](../templates/23-1/figure.cdxml), [thumb](../templates/23-1/thumb.png) |
 
-## assignment panel
+## <a id="assignment-panel"></a>🖼️ assignment panel
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |
 | 36-1 | Nature | Hoveyda | 2017 | Structures of Mo alkylidene complexes: Mo-1b with 64:36 Z:E 1,2-dibromoethylene (0.65 equiv) in pyridine at 80 °C for 60 h (25% yield) gives Mo-2 (alkylidene H 12.44 ppm), with an X-ray ellipsoid plot of Mo-2. Mo-2 with 1.0 equiv B(C6F5)3 in toluene at -30 °C for 0.5 h gives Mo-3, detected by 1H NMR (bracketed, alkylidene H 11.34 ppm). Boxed: Mo-4 (alkylidene H 12.42 ppm) with an X-ray ellipsoid plot. Mo-catalysed Z-selective cross-metathesis. Top: 1,2-dichloroethylene (>98:2 Z:E, 1.25 equiv) with cyclooctene at 5.0 mol% Mo in C6H6 at 22 °C gives 1 (Z,Z); Mo-1a gives 65% conversion (76:24 Z,Z:Z,E), Mo-5a and Mo-5b give 94% and 98% conversion (>98:2) in the boxed comparison. Below, a substrate table: dichloroethylene (10 equiv) with G-CH=CH-Me gives boxed G-CH=CH-Cl, and products 2, 3 and 4 with conversion, yield and Z:E for Mo-1a and Mo-5b; methyl oleate with 1,2-dibromoethylene (8.0 equiv) gives 5 and 6, compared for Mo-1a and Mo-5b. | [cdxml](../templates/36-1/figure.cdxml), [thumb](../templates/36-1/thumb.png) |
 
-## biomolecule
+## <a id="biomolecule"></a>🖼️ biomolecule
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |
 | 46-1 | Science | Leigh | 2013 | Compound 1, a peptide hydrazide containing an S-trityl cysteine residue and a Boc-protected glycyl-glycine segment, with a blue fragment R bearing a C=N double bond on the hydrazide end. | [cdxml](../templates/46-1/figure.cdxml), [thumb](../templates/46-1/thumb.png) |
 
-## photophysical diagram
+## <a id="photophysical-diagram"></a>🖼️ photophysical diagram
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |
 | 48-1 | Nature | Feringa | 1999 | Cycle of four stereodefined structures in which trans and cis isomers interconvert under 280 nm and 380 nm light, with thermal steps at 20 and 60 degrees Celsius giving the other P or M helical configuration. | [cdxml](../templates/48-1/figure.cdxml), [thumb](../templates/48-1/thumb.png) |
 
-## process route
+## <a id="process-route"></a>🧭 process route
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |
 | 02-1 | Nature | Shenvi | 2019 | Structures of bilobalide 1, picrotoxinin 2, ginkgolide 3 and ginkgotoxin 4. Compound 5 with embedded symmetry, linked by 10 steps including 3 redox steps to a 7-carbon fragment and a symmetric diester; molecular surfaces mark buried and surface protons and the buried hydroxyl of 1, with an 'Inside out' arrow and H2O. Comparison of two prior routes: a 24-step route (refs 18, 19) gives (–)-1 and rac-1 with 11 redox steps, and a 17-step route (ref 20) gives rac-1 with 8 redox steps. | [cdxml](../templates/02-1/figure.cdxml), [thumb](../templates/02-1/thumb.png) |
 
-## sar table
+## <a id="sar-table"></a>📊 sar table
 
 | ID | Journal | Group | Year | Description | Files |
 | --- | --- | --- | --- | --- | --- |

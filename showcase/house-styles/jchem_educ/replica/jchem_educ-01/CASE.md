@@ -1,4 +1,4 @@
-# J. Chem. Educ. 2024: Deuteration of watermelon ketone 1 (Figure 3, top reaction)
+# 📄 J. Chem. Educ. 2024: Deuteration of watermelon ketone 1 (Figure 3, top reaction)
 
 Source: Deufel, van Gemmeren et al., "Deuteration of Arenes via Pd-Catalyzed C-H Activation: A Lesson in Nondirected C-H Activation, Isotopic Labeling, and NMR Characterization", *J. Chem. Educ.* **2024**, *101*, 3410-3417. DOI: [10.1021/acs.jchemed.4c00270](https://doi.org/10.1021/acs.jchemed.4c00270).
 
@@ -8,7 +8,7 @@ Drawing style: the `jchem_educ` house style (base preset ACS Document 1996) from
 
 Figure type: `reaction_scheme`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The top reaction of Figure 3 only: watermelon ketone 1 (`Cc1ccc2OCC(=O)COc2c1`, C10H10O3, checked with RDKit) to the deuterated product 1-dx, with the conditions above the arrow (L1, L2, Pd(OAc)2) and below it (HFIP, D2O). The product is drawn with the same skeleton as 1, labelled 1-dx, because the positions and extent of deuteration are not defined in the figure (see below).
 
@@ -16,16 +16,16 @@ The bottom reaction (4-tert-butylphenol 2 to 2-dx) is not drawn. draw_figure tak
 
 The structures were read by eye from the crop and checked with RDKit; OCSR was not run. The caption's catalyst loadings (L1 20 mol %, L2 30 mol %, Pd(OAc)2 10 mol %), HFIP:D2O ratio, 1 M, 80 °C and 18 h are not in the crop and are not drawn.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/jchem_educ/replica/jchem_educ-01/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` offline and writes `figure.cdxml` and `validation.json`. Compare the PNG with `reference.png`; `rendered.png` is the ChemDraw rendering of this run, downscaled to 1200 px wide.
 
-## Convention table
+## <a id="convention-table"></a>📋 Convention table
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 
 The table has 12 rows: the conventions and signature features the card claims for the reaction_scheme figure type that appear in this crop. Five match (bold labels, black labels, plain arrow style, Kekule rings, no yield). The other seven do not match, including the two partial rows. See the Audit section for the checks.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Product 1-dx is drawn with the same skeleton as 1. The paper marks the deuterium sites with a blue bond-crossing line and a D_X label; draw_figure cannot draw that marker, and the positions are not stated, so no deuterium atoms were placed.
 - L1 and L2 are not coloured teal and orange, and Pd(OAc)2 is not grey, because the house style leaves reagent text colour null and draw_figure applies one colour to the whole condition line.
@@ -54,7 +54,7 @@ The table has 12 rows: the conventions and signature features the card claims fo
 - Only the top reaction is drawn; the bottom reaction is not in this file.
 - The layout is a single row with the conditions above and below the arrow. It does not match the crop's arrangement: the HFIP structure is missing, and the arrow is too short for the molecules (5.9 bond lengths against 9.2 in the crop). The ring orientation and methyl position match by eye: the methyl is para to one ring oxygen and meta to the other, as in the SMILES.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 These are gaps of `draw_figure`. The toolkit has more; see the last paragraph.
 
@@ -67,7 +67,7 @@ These are gaps of `draw_figure`. The toolkit has more; see the last paragraph.
 
 Other toolkit path: `compose_chemical_figure` (manifest; `toolkit/cdxml_toolkit/mcp_runtime/figure_tools.py`, see `skill/chemdraw/references/publication-figures.md`) has text runs with bold, italic, subscript, superscript and per-run colour, coloured `line` and `arrow` items with explicit start and end points, and molecules placed by position on one page. With it, the italic suffix, coloured ligand names, bold D2O, a blue D-marker line, an explicit 9.2-bond arrow and a two-row page are possible with hand-placed coordinates. Whether a molecule can take a grey colour for the HFIP structure was not checked, and the extent of deuteration still has to be given.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked against `reference.png`, `rendered.png`, the card in `toolkit/cdxml_toolkit/publication/house_styles/jchem_educ.json`, and a fresh replay of `brief.json` into a temporary folder (its `figure.cdxml` was read for bond lengths, arrow geometry, bond orders and run formatting). No other file in the case folder was changed.
 

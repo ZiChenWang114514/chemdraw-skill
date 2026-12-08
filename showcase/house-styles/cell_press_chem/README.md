@@ -1,21 +1,21 @@
-# cell_press_chem
+# 🎨 cell_press_chem
 
 Reaction-scheme house style of the Cell Press chemistry journals (Chem, Chem Catalysis), measured from open-access CC BY figures. Base preset: wiley.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Goldup et al., Chem 2020 (Synthesis of a mechanically planar chiral rotaxane ligand for enantioselective catalysis). DOI 10.1016/j.chempr.2020.02.006. Licence CC BY 4.0.
 - Greb et al., Chem 2021 (An isolable, crystalline complex of square-planar silicon(IV)). DOI 10.1016/j.chempr.2021.05.002. Licence CC BY 4.0.
 - Smith et al., Chem Catal. 2025 (Photocatalysis as a mechanistic probe for the Staudinger beta-lactam synthesis). DOI 10.1016/j.checat.2025.101493. Licence CC BY 4.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.12 (crop 03 gives 2.12, crop 04 gives 2.11)
 - Line width / bond length: 0.08 (crop 03 gives 0.075, crop 04 gives 0.084)
 - Bold wedge width / bond length: 0.17 (crop 03 only)
 - Arrow length / bond length: 7.5 (crop 03). Crop 01 gives about 4.9 by cap-height scaling, because its bond cannot be measured; the two crops disagree and the crop 03 value is kept.
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 Top-level conventions are counted over the reaction-type crops 01 to 04 (schemes and the substrate grid). Mechanism, cycle and energy crops 05 to 08 are read in their figure-type sections only.
 
@@ -38,7 +38,7 @@ Top-level conventions are counted over the reaction-type crops 01 to 04 (schemes
 - figure_sources: crops 03, 05, 06 and 08 come from the PMC author manuscript of the Chem Catalysis paper (NIHMS figures), which keep the authors' artwork; crops 01, 02, 04 and 07 are the journal-published Chem figures.
 - base_preset: wiley fixes the bond length (17 pt), the Arial label font and the label size. The measured ratios override the preset's own widths at draw time: its line of 0.75 pt is 0.044 of its bond against the measured 0.08, and its bold width 2.6 pt is 0.15 against the measured 0.17. No preset was checked against the arrow ratio, because presets carry no arrow length.
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - panels lettered with a bold sans capital A, B, C (no parentheses) at the top left (crops 02, 05, 06, 07, 08); a plain-weight panel title follows the letter in crops 05, 06 and 08
 - compound labels bold with stereo or isomer prefixes in italics, e.g. cis-9, syn-1D, (S)-1 (crops 01, 04, 05)
@@ -46,7 +46,7 @@ Top-level conventions are counted over the reaction-type crops 01 to 04 (schemes
 - dark red #780001 for mechanistic step names and curved arrows (crop 05); crop 08 uses a dark red panel bullet (about #760809) and a dark red new bond (core #890011), the same family
 - sans-serif (Arial or Helvetica) text throughout
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### reaction_scheme
 
@@ -160,7 +160,7 @@ Crops: evidence/cell_press_chem-06.png.
 
 Notes: rests on one crop. energy_label is None: the axis reads G_rel (relative Gibbs energy, 3A = 0.0), and the schema has no relative-G value; delta_G would misstate the axis. Pathway colours are the black main path, the dark red anti-3TS-I path (darkest pixels #7A0000, antialiased; mode #7C0000) and the blue #0000FE curves (66 exact pixels). Units are written kcal mol-1 (mapped to kcal/mol).
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/cell_press_chem-01.png: Scheme 1, Goldup et al., Chem 2020
 - evidence/cell_press_chem-02.png: Figure 2A, Greb et al., Chem 2021

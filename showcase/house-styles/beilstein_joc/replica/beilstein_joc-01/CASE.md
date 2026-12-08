@@ -1,4 +1,4 @@
-# Beilstein JOC 2025: Pd-catalysed azobenzene synthesis (Scheme 1, crop 01)
+# 📄 Beilstein JOC 2025: Pd-catalysed azobenzene synthesis (Scheme 1, crop 01)
 
 Source: Beller et al., "Pd-catalyzed dehydrogenative arylation of arylhydrazines to access non-symmetric azobenzenes", *Beilstein J. Org. Chem.* **2025**, *21*, 170. DOI: [10.3762/bjoc.21.170](https://doi.org/10.3762/bjoc.21.170).
 
@@ -6,7 +6,7 @@ Licence: CC BY 4.0 (Beilstein-Institut), as recorded on the house-style card. `r
 
 Drawing style: house style `beilstein_joc` (base preset `nature`), card `toolkit/cdxml_toolkit/publication/house_styles/beilstein_joc.json`. Figure types: `reaction_scheme` (general reaction on top) and `substrate_scope` (product grid).
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 1. The general reaction at the top of the crop, `1a` + `2b` to `3b`, with the catalyst and ligand above the arrow and base, water, solvent, temperature, time and O2 below, as printed. The 2b to 2q family is generic (R); the replica draws 4-bromotoluene (`2b`) and its product `3b` as the representative member. The paper scheme prints no yield, so none is drawn.
 2. A six-entry part of the substrate grid: `3b`, `3h`, `3j` (para series) and `3c`, `3d`, `3f` (ortho series), with their yields from the crop (`brief-scope.json`). Not drawn: `3e`, `3g`, `3i`, `3k`, `3l`, `3m` to `3q`, the grey rule and the `R = ...` row labels.
@@ -15,7 +15,7 @@ Files: `brief.json` (scheme, `rendered.png`, 1200 x 240 px) and `brief-scope.jso
 
 Structures: read from the crop without OCSR. Every product SMILES was checked with RDKit (formulas: `3b` C13H12N2, `3c` C13H9F3N2O, `3h` C14H12N2O2, `3j` C12H9N3O2, `3d` C13H12N2O, `3f` C12H9FN2). The azo bond is written with E stereo, for example `Cc1ccc(/N=N/c2ccccc2)cc1`. The paper draws no E/Z; the E form is the usual azobenzene geometry and is an assumption here. Without the stereo the scheme was refused (see Tool gaps).
 
-## Convention table
+## <a id="convention-table"></a>📋 Convention table
 
 Claimed = the conventions the card gives for `reaction_scheme` and `substrate_scope`, plus the top-level conventions visible in this crop. Match compares the replica with the paper.
 
@@ -48,7 +48,7 @@ Claimed = the conventions the card gives for `reaction_scheme` and `substrate_sc
 
 Matched 15 of 23 claimed conventions (replicator's count). The table has 24 rows; after the audit 13 of 24 rows match (see Audit).
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Top scheme: no thin grey rule under the general reaction (the paper has a full-width rule).
 - Top scheme: the `(1 equiv)` lines under `1a` and `2b` to `2q` are not drawn.
@@ -63,7 +63,7 @@ Matched 15 of 23 claimed conventions (replicator's count). The table has 24 rows
 - Scope: 6 of the 16 compounds in the crop; footnote a on `3q` not shown.
 - Proportions: the scheme arrow is 380 px long in a 1200 px wide render (0.32 of the width). In the crop the arrow is 211 px in a 775 px image (0.27). No bond-length or label-height measurement was taken, so the bond/cap-height ratio on the card (2.25) is not verified.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - No thin full-width grey rule between a general reaction and a product grid, in either scheme or scope output.
 - Scope panels apply only the base preset. The house conventions (bold labels, `after_product_label` yield, `abbreviate_groups`, `t-Bu` italic, label/yield layout) are not drawn, so the card's scope conventions cannot be reproduced in a scope panel.
@@ -83,7 +83,7 @@ Matched 15 of 23 claimed conventions (replicator's count). The table has 24 rows
 - Scope panels have no line object: the layout writes only `text` and `molecule` objects, so no grey rule of any kind can be drawn.
 - Render time: `publication_figure.py` renders PNG and then SVG, each with a 180 s timeout, so one scope render can run up to 360 s, past the 300 s tool limit. This is a source fact; the scheme `worker_crashed` cause was not investigated.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked against reference.png, rendered.png, rendered-scope.png, brief.json, brief-scope.json, the house card and the toolkit source (`figure_scope.py`, `publication/layout.py`, `publication_figure.py`, `figure_draw.py`).
 

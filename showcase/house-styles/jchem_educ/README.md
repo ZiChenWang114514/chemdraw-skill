@@ -1,22 +1,22 @@
-# jchem_educ
+# 🎨 jchem_educ
 
 Teaching-figure house style of the Journal of Chemical Education (ACS), measured from CC BY articles. Base preset: acs1996.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Deufel, van Gemmeren et al., J. Chem. Educ. 2024 (Deuteration of arenes via Pd-catalyzed C-H activation: a lesson in nondirected C-H activation). DOI 10.1021/acs.jchemed.4c00270. Licence CC BY 4.0.
 - Birchall, Clark, Biagini et al., J. Chem. Educ. 2021 (Himic anhydride: a retro Diels-Alder reaction for the organic laboratory and an accompanying NMR study). DOI 10.1021/acs.jchemed.1c00661. Licence CC BY 4.0.
 - Elliott et al., J. Chem. Educ. 2026 (Exploring the interface of hyperconjugation and polarizability). DOI 10.1021/acs.jchemed.6c00708. Licence CC BY 4.0.
 - Elliott et al., J. Chem. Educ. 2026 (Rethinking the nature and extent of inductive effects in organic compounds). DOI 10.1021/acs.jchemed.6c00141. Licence CC BY 4.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.2. Crops 01, 03 and 06 give 2.14 to 2.28; crop 02 gives 2.46 (spread 2.1 to 2.5).
 - Line width / bond length: 0.05. Crops give 0.047 to 0.054.
 - Bold wedge width / bond length: 0.24. Crops 02 and 03 give 0.22 and 0.25.
 - Arrow length / bond length: 9.2. No majority across crops: the single plain arrow in crop 01 measures 9.25, the equilibrium pair in crop 02 measures 5.4, and the resonance arrow in crop 03 measures 1.6. The value kept is the single plain reaction arrow.
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: None (bold numbers in crop 01 only among the reaction-scheme crops; crop 02 has names, not numbers)
 - compound_label_color: #000000
@@ -34,7 +34,7 @@ Teaching-figure house style of the Journal of Chemical Education (ACS), measured
 - arrow_style: plain (thin, not bold; crops 01 and 02 agree)
 - show_plus_sign: None (plus sign in crop 02 only)
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - thin plain line arrows, not bold (crops 01, 02); crop 02 uses paired equilibrium arrows for a reversible step
 - reaction name above the arrow in plain Arial (crop 02); reagents above the arrow with the ligand names in bold (crop 01)
@@ -42,7 +42,7 @@ Teaching-figure house style of the Journal of Chemical Education (ACS), measured
 - bold compound numbers with the isotopologue suffix in italic, as 1-dx and 2-dx (crop 01)
 - endo/exo prefixes in italic in the plain name labels under the structures (crop 02)
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### reaction_scheme
 
@@ -147,7 +147,7 @@ Crops: evidence/jchem_educ-08.png, evidence/jchem_educ-09.png
 
 Notes: neither crop has panel letters; layouts differ (square diagram vs side-by-side pair). The legend title lines are dark slate, navy and red in crop 08, one per box
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/jchem_educ-01.png: Figure 3 (reaction rows), Deufel, van Gemmeren et al., J. Chem. Educ. 2024
 - evidence/jchem_educ-02.png: Scheme 1, Birchall, Clark, Biagini et al., J. Chem. Educ. 2021

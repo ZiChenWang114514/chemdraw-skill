@@ -1,4 +1,4 @@
-# Scientific workflows
+# 🔬 Scientific workflows
 
 These commands need the `cdxml_toolkit.scientific` module and the `scientific` extra (`cdx.py doctor` lists missing extras). If the module is missing, the runtime is older than this Skill; report the rebuild step from `cdx.py doctor` and change the runtime only when the user asks for installation. Do not confuse this processed-spectrum interface with the older NMR-report extraction interfaces. Start from the supplied data or grounded molecule; inspect actual outputs before making scientific claims.
 
@@ -13,7 +13,7 @@ These commands need the `cdxml_toolkit.scientific` module and the `scientific` e
 
 Each operation runs either via the CLI subcommand `cdx.py scientific <nmr|plot|tlc|apparatus|mechanism|stack_nmr|lcms_plate> SPEC.json OUTPUT` or as the MCP tool `scientific_workflow(operation, spec_path, output_path)` (profiles `full` and `analysis`) with the same spec files: `tlc`, `apparatus`, `mechanism`, `stack_nmr`, and `lcms_plate` write one new `.cdxml` (plus SVG/PNG sidecars where configured), while `nmr` and `plot` write a new directory. Output is staged and published only on success, and an existing path is never replaced. The commands below remain the way to run it without an MCP client.
 
-## Fast examples
+## <a id="fast-examples"></a>💡 Fast examples
 
 The example runner and JSON specifications are in [assets/scientific](../assets/scientific/run_examples.py). Requires the `scientific` extra (`cdx.py doctor` lists missing extras):
 
@@ -24,7 +24,7 @@ cdx.py py <skill>/assets/scientific/run_examples.py --output NEW_DIR
 
 This produces TLC, substitution-mechanism and simulated kinetic-plot examples. The TLC values are illustrative and the kinetic data are explicitly simulated. Add `--nmr-input PATH` for a real processed spectrum; add both `--glassware PATH --condensers PATH` for converted, inspected native template libraries. The apparatus page indexes are example-specific and must be checked against the installed library. Use a new output directory.
 
-## NMR: inspect data before analysis
+## <a id="nmr-inspect-data-before-analysis"></a>🧲 NMR: inspect data before analysis
 
 1. Identify the input type, nucleus, units and processing state. Native 1D NMR loading via `nmrglue` supports:
    - **NMRPipe** processed `.ft`, `.ft1`, `.ft2` files and two-column `ppm,intensity` CSVs;
@@ -66,7 +66,7 @@ cdx.py scientific lcms_plate plate.json plate.cdxml
 
 The [NMR JSON example](../assets/scientific/nmr.json) uses integration ranges from the real [nmrglue integration example](https://nmrglue.readthedocs.io/en/latest/examples/integrate_1d.html). Its spectrum is not bundled: download `1d_data.ft` from that page (network access; skip this example for offline work) and set the input path to it. For another spectrum, replace the ranges or use the example runner, which omits those preset intervals.
 
-## Scientific plots
+## <a id="scientific-plots"></a>🖼️ Scientific plots
 
 <!-- example: commands -->
 ```console
@@ -75,7 +75,7 @@ cdx.py py -m cdxml_toolkit.scientific plot --spec plot.json --output plot-result
 
 The JSON requires `x_label` and `y_label` plus either a single-series `input`, `x_column`, `y_column` or a multi-series `series` list (`[{"label": "Cat. A", "input": "a.csv", "x_column": "time_s", "y_column": "conv", "color": "#1b4f72", "style": "both"}, ...]`) for multi-series plot overlays (`style` may be `"line"`, `"scatter"`, or `"both"` with legend and distinct palette colors across SVG, PNG, and editable CDXML). `title` and `reverse_x` are optional. Input paths are relative to the JSON. Label units and distinguish simulated from experimental data. Native CDXML and SVG/PNG share axis limits and ticks. The CDXML display may use a peak-preserving envelope, while the exported CSV keeps all samples. Do not analyze reduced display coordinates as if they were the original data.
 
-## Mechanisms
+## <a id="mechanisms"></a>🔄 Mechanisms
 
 <!-- example: commands -->
 ```console
@@ -96,7 +96,7 @@ When a bridgehead assignment is missing or disputed, compare RDKit's readback wi
 
 Set `complete: true` on a step only when both sides include every atom-contributing species. Element, isotope and charge counts, including hydrogen, must balance. Repeat species IDs for stoichiometric coefficients. Partial paper illustrations remain explicitly unchecked. A balanced equation does not establish mechanistic correctness.
 
-## Acceptance
+## <a id="acceptance"></a>✅ Acceptance
 
 Before comparing save cycles, list every species the reference shows, including separate protons and counterions, and check each one is in the saved inventory — a species drawn only as text will be missing on both sides.
 

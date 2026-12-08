@@ -1,4 +1,4 @@
-# Science / Sci. Adv. house style: arene bromination (Fig. 3, Zhao et al.)
+# 📄 Science / Sci. Adv. house style: arene bromination (Fig. 3, Zhao et al.)
 
 Source: Zhao et al., *Sci. Adv.* **2024**, *10*, eadq0028, DOI [10.1126/sciadv.adq0028](https://doi.org/10.1126/sciadv.adq0028). Licence: CC BY 4.0. The reference image `reference.png` shows the header box and the two scope rows (2a to 2l) of Fig. 3, reproduced under that licence.
 
@@ -6,7 +6,7 @@ Card: `toolkit/cdxml_toolkit/publication/house_styles/science_aaas.json` (base p
 
 Figure type: `reaction_scheme` (one boxed general reaction over a scope grid).
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 - The main reaction in the header box, as one step: a model arene to its para-bromo product **2a**, with the header conditions (Fe(TPY10)Br3 10 mol %; H2O2 6 equiv, NH4Br 6 equiv; EtOH/H2O, RT, 2.5 h) above and below the arrow, and the yield 89%. The paper says "2.5 hours"; the render shows "rt, 2.5 h" where the brief says "RT, 2.5 h" (see Audit).
 - The substrate is acetanilide, the parent arene of 2a. The paper's header shows a generic `Ar-H`. The replicator tried no generic placeholder (for example a dummy-atom SMILES), so the claim that none can be drawn is untested. This is an instance of the general reaction, not the paper's header.
@@ -14,13 +14,13 @@ Figure type: `reaction_scheme` (one boxed general reaction over a scope grid).
 
 Not reproduced: the boxed header and its drop shadow, the `Ar` circle, the `RS (p/o) > 20/1` note, the red FeBr3 side results (28%, 23%), and the scope grid apart from one compound. A five-entry scope panel (2a, 2b, 2c, 2d, 2e) was drawn as an unrendered `kind: "scope"` draft (see Operational notes). Compounds 2b to 2l, the footnotes and the `b` / `a` superscripts are not drawn.
 
-## Files
+## <a id="files"></a>📁 Files
 
 - `brief.json`: the single-step brief used for the rendered replica (`"style": "science_aaas"`).
 - `rendered.png`: desktop ChemDraw render of that brief (1110 x 196 px, 23 KB).
 - `replay.py`: runs `draw_figure` on `brief.json` offline; tested with `cdx.py py` and writes `figure.cdxml` and `validation.json`.
 
-## Convention check
+## <a id="convention-check"></a>📋 Convention check
 
 Columns: convention (card value or observation for this crop), paper (crop 03), replica, match. Counts for the result cover the 16 top-level card conventions (`compound_label_italic_suffix` included).
 
@@ -56,7 +56,7 @@ Card conventions: 9 matched of 16 (label bold, label italic suffix off, yield pl
 
 The first draft claimed 10 of 15. It counted the null new-bond colour as a match while its own row says "no", and it left out `compound_label_italic_suffix`. Its "yes" rows in the table number 9, and the corrected list above is also 9.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Substrate: acetanilide stands in for the generic `Ar-H` of the header. The header's red `H` and the `Ar` circle are not drawn.
 - Reagent: the bromine source (NH4Br) is written as text above the arrow, so the atom balance check reports that step 1 lacks Br. The warning stays because the reagent text cannot be counted as a source. Nothing was added to the drawing.
@@ -67,7 +67,7 @@ The first draft claimed 10 of 15. It counted the null new-bond colour as a match
 - Arrow: the replica arrow is long relative to the structures; the crop's arrow is about 7.7 bond lengths, and the card value applied to the replica is 12.82.
 - Scope: one compound instead of twelve, and no footnotes.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - No generic `Ar` placeholder or boxed header with drop shadow. A dummy-atom SMILES or a `title` box was not tried, so only the drop shadow is confirmed missing.
 - A reagent-only halogen source (NH4Br) listed in `above` text is not counted in the atom balance, so every bromination step will carry a missing-Br warning. The brief has no reagent role, so there is no way to mark a text reagent as the source.
@@ -82,18 +82,18 @@ The first draft claimed 10 of 15. It counted the null new-bond colour as a match
 - The abbreviation table has no `AcHN` (acetamido), `NH2` or `NMe2`, although the paper's scope uses all three. A card that abbreviates them would still fail on this figure.
 - A scheme has no footnote field (`BRIEF_KEYS` lacks it), so the `a` and `b` footnote markers cannot be drawn; only `kind: "scope"` takes footnotes.
 
-## Operational notes
+## <a id="operational-notes"></a>📝 Operational notes
 
 - `draw_figure` with `--render` took about 280 s for the single-step brief.
 - The first scope render exceeded the 300 s tool limit; the retry rendered no PNG because ChemDraw stayed busy (`resource_busy`, 175 s). The scope draft (`scope-try3c`, two pages: 4 compounds and 1 compound at 180 x 80 mm) is unrendered and is kept outside this case folder.
 
-## Attempts
+## <a id="attempts"></a>🔁 Attempts
 
 1. Single step 2a, rendered: matched structures, native render ok, balance warning (Br source). Used as the replica.
 2. Four independent steps (2a, 2b, 2d, 2e): refused as not laid out.
 3. Scope panel of five compounds (2a to 2e), height 80 mm: two pages, not rendered (resource busy after one retry).
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 - Overclaimed: "10 of 15" (now 9 of 16). The new-bond colour row is "no" but was counted as a match; the italic-suffix convention was omitted; conditions split and the plus sign are null card values, so their matches check only the crop.
 - Overclaimed: "approx." for bond length, cap height and line width. Line width on this crop is 0.070 against the card's 0.052, so the replica is thinner than the crop if it follows the card.

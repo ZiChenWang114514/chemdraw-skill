@@ -1,10 +1,10 @@
-# ACS Chem. Biol.: CuAAC click assembly of LIMK PROTACs (Figure 1C, left part)
+# 📄 ACS Chem. Biol.: CuAAC click assembly of LIMK PROTACs (Figure 1C, left part)
 
 Source: Azeez et al., "Discovery and development of a potent LIMK2 isoform-specific degrader", *ACS Chem. Biol.* 2026. DOI: [10.1021/acschembio.6c00137](https://doi.org/10.1021/acschembio.6c00137). Licence: CC BY 4.0 (from the house-style card). The reference crop is `reference.png`, reproduced under that licence. The full panel was read from the paper's Figure 1 image (`cb6c00137_0001.jpg`) to resolve the structures.
 
 Drawing style: the `acs_chem_biol` house style (card `toolkit/cdxml_toolkit/publication/house_styles/acs_chem_biol.json`, base preset ACS Document 1996), figure types `reaction_scheme` and `biomolecule`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 One of the three CuAAC arms of the reaction in the crop: the PD-alkyne (1-[2-methyl-3-(prop-2-ynyloxy)phenyl]dihydrouracil) plus the LIMKi3 azide gives the PD click PROTAC, drawn as a single step with the CuAAC arrow above.
 
@@ -21,13 +21,13 @@ Structures (SMILES in `brief.json`):
 All SMILES were checked with RDKit (formulae and stereocentres) before drawing.
 
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
 `brief.json` is the single-step brief. `replay.py` runs `draw_figure` on it offline and writes `figure.cdxml` and `validation.json`. `rendered.png` was drawn from the same brief with `cdx.py draw ... --render`.
 
 The brief uses the brief-level styling options: `abbreviate: ["N3"]` draws the azide as an N3 label, `bond_colors` colours the two linker bonds between the azide and the amide carbonyl, and the condition text sits in `below`.
 
-## Convention table
+## <a id="convention-table"></a>📋 Convention table
 
 Card conventions claimed for crop 06 (`reaction_scheme`, `biomolecule`, and top-level), checked against the crop and the replica.
 
@@ -44,7 +44,7 @@ Card conventions claimed for crop 06 (`reaction_scheme`, `biomolecule`, and top-
 
 Matched 5 of 8 (partial counted as no).
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Only one of the three CuAAC arms is drawn; the paper stacks the PD, Thal and VH032 alkynes on the left with one LIMKi3 azide.
 - The paper uses a thick block arrow; the replica uses the card's plain arrow.
@@ -55,7 +55,7 @@ Matched 5 of 8 (partial counted as no).
 - The en dash in "CuAAC – click reaction" renders as a raised minus-like glyph.
 - The "+" between reagents is regular weight in the replica and bold in the paper.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - No layout for several reagents stacked on the left with one shared partner and several products, as in the paper; a multi-step brief with one shared azide takes the divergent layout and drops the alkynes.
 - No way to write a variable repeat unit (CH2)n with a bracket and subscript n on a bond.

@@ -1,21 +1,21 @@
-# acs_chem_biol
+# 🎨 acs_chem_biol
 
 House style of ACS Chemical Biology, measured from open-access figures. Base preset: acs1996.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Bridge et al., ACS Chem. Biol. 2026 (Enzymatic bromination of native peptides for late-stage structural diversification via Suzuki-Miyaura coupling). DOI 10.1021/acschembio.6c00269. Licence CC BY 4.0.
 - Azeez et al., ACS Chem. Biol. 2026 (Discovery and development of a potent LIMK2 isoform-specific degrader). DOI 10.1021/acschembio.6c00137. Licence CC BY 4.0.
 - Sun et al., ACS Chem. Biol. 2026 (Metabolism of epigenetic ribonucleosides leads to nucleolar stress and cytotoxicity). DOI 10.1021/acschembio.5c00656. Licence CC BY 4.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.0
 - Line width / bond length: 0.05
 - Bold wedge width / bond length: 0.18
 - Arrow length / bond length: 3.0 (crop 05 about 3.2, crop 01 about 2.6; the earlier 4.2 used a 105 px arrow that crop 05 does not show)
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: None (molecules are named (LIMKi3, VH032, 4V) rather than numbered in the crops; crop 06 sets names in bold, but it is the only scheme crop that names compounds, so no two scheme crops agree)
 - compound_label_color: #000000
@@ -33,14 +33,14 @@ House style of ACS Chemical Biology, measured from open-access figures. Base pre
 - arrow_style: plain (crops 01 and 05; crop 06 uses a thick tapered block arrow)
 - show_plus_sign: None
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - chemistry embedded in multi-panel figures with bold uppercase or lowercase panel letters (crops 02, 03)
 - the installed group drawn as a filled coloured circle defined in a key instead of an atom label: grey-purple halogen dot (crops 01, 05), magenta aryl dot (crop 01)
 - grey title bars with bold black text separate scheme rows (crop 05)
 - step names in italic over a thin grey rule above the arrow (crop 01)
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### biomolecule
 
@@ -116,7 +116,7 @@ Crops: evidence/acs_chem_biol-01.png, evidence/acs_chem_biol-05.png, evidence/ac
 
 Notes: yield_format from crop 01 only, the only scheme with yields. Sampled colours: magenta about #D21579, pink about #F64883.
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/acs_chem_biol-01.png: Figure 4b, Bridge et al., ACS Chem. Biol. 2026
 - evidence/acs_chem_biol-02.png: Figure 2A, Azeez et al., ACS Chem. Biol. 2026

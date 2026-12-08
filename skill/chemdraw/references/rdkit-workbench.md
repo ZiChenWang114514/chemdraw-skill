@@ -1,8 +1,8 @@
-# RDKit workbench
+# 🧮 RDKit workbench
 
 Use `rdkit_workbench(molecules, operation, options, output_path)` for batch chemical analysis and controlled stereochemical editing. Inputs must be grounded structures; returned candidates can feed drawing tools. It writes JSON with source semantic keys, atom indices, candidates, warnings and truncation flags. It does not modify source files.
 
-## Operations
+## <a id="operations"></a>🧰 Operations
 
 | Operation | Purpose | Main controls |
 |---|---|---|

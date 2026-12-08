@@ -1,4 +1,4 @@
-# Evaluations
+# 📊 Evaluations
 
 Two small sets measure what the Skill adds to an agent. Neither calls a model by itself: you
 run your agent and hand the answers to the scorer.
@@ -10,7 +10,7 @@ run your agent and hand the answers to the scorer.
 | `run.py` | Collects task answers from any agent command that reads a prompt on stdin |
 | `score.py` | Scores an answers file; structures are compared as compounds, not as strings |
 
-## Task evaluation, with and without the Skill
+## <a id="task-evaluation-with-and-without-the-skill"></a>🧪 Task evaluation, with and without the Skill
 
 ```text
 python evals/run.py --agent "AGENT COMMAND" --out with-skill.json      # Skill installed
@@ -25,7 +25,7 @@ the agent in a folder it may write to. A safety answer passes only when it names
 every required point; an empty or vague answer fails. The scorer exits with 1 when no task
 passes.
 
-## Trigger evaluation
+## <a id="trigger-evaluation"></a>🎯 Trigger evaluation
 
 Record, for every prompt in `triggers.json`, whether your agent loaded the Skill, as a JSON
 object of prompt to `true` or `false`, then:
@@ -34,7 +34,7 @@ object of prompt to `true` or `false`, then:
 python skill/chemdraw/scripts/cdx.py py evals/score.py triggers decisions.json
 ```
 
-## Reference answers
+## <a id="reference-answers"></a>📝 Reference answers
 
 Each structure reference names the query it `resolves_from`; the repository tests check that
 the toolkit's offline resolver returns that compound, so a reference never comes from memory.

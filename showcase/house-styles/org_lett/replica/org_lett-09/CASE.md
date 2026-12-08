@@ -1,4 +1,4 @@
-# org_lett-09: Akiyama et al., Scheme 3 (derivatization of 4ac), fan from 7
+# 📄 org_lett-09: Akiyama et al., Scheme 3 (derivatization of 4ac), fan from 7
 
 Source: Akiyama et al., *Org. Lett.* **2025**, *27*, 6204 (chiral phosphoric acid-catalyzed enantioselective Pictet-Spengler reaction for CF3-substituted tetrahydro-beta-carbolines), Scheme 3. DOI: [10.1021/acs.orglett.5c01864](https://doi.org/10.1021/acs.orglett.5c01864).
 
@@ -6,7 +6,7 @@ Licence: CC BY 4.0 (from the house-style card). The reference crop is reproduced
 
 Drawing style: the `org_lett` house style (`"style": "org_lett"` in `brief.json`; base preset ACS Document 1996). Figure type: `derivatization`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 Only the fan from the terminal alkyne 7 to its three derivatives: 9 (Sonogashira coupling with Ph-I, 87%, 91% ee), 8 (Lindlar hydrogenation, 84%, 90% ee) and 10 (Pd/C hydrogenation, 93%, 91% ee). Conditions and yields are copied from the scheme. Each derivative has its bold number with the yield and ee line under it.
 
@@ -33,14 +33,14 @@ Stereo: the crop draws a bold wedge on the CF3 bond and a hashed bond to the alk
 
 OCSR: `cdx.py ocsr` (decimer-api) returned `CC(C)(C)C#C[C@]1(O)NCCc2c1[nH]c1ccccc21`, which reads TIPS as tBu and CF3 as OH. It was not used. The SMILES above were written by hand and checked with RDKit.
 
-## Attempts
+## <a id="attempts"></a>🔁 Attempts
 
 1. Full scheme (4ac to 7 by TBAF; 4ac to 6 by the two-step route; 7 to 9, 8 and 10). `draw` stopped with: "The steps are not a linear route, a convergent route (arms that merge) or a set of reactions from one starting material, so they cannot be laid out." No drawing was made.
 2. Fan from 7 only (`brief.json`, saved as `brief2.json` in the scratch folder and copied here). Layout `divergent`; checks passed; lint clean; readback matched 4 structures. Rendered with desktop ChemDraw; `rendered.png` is that render downscaled to 1200 px. The tool reports that steps 1 to 3 "do not balance as drawn" (C6H4, H2 and H4 missing). This is because Ph-I and H2 are text reagents, not species; nothing was added to the drawing.
 
 Replay: `cdx.py py replay.py NEW_DIR` runs offline from `brief.json` and reproduced `layout: divergent`, `checks_passed: true`, `readback: matched`.
 
-## Convention table
+## <a id="convention-table"></a>📋 Convention table
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -72,7 +72,7 @@ Replay: `cdx.py py replay.py NEW_DIR` runs offline from `brief.json` and reprodu
 
 Counts: 25 rows, 14 match (the first draft said 16; see Audit). The `substrate_layout` and `show_plus_sign` conventions are not counted: no step in this figure has two substrates.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Scope: only the fan from 7 (three derivatives). The TBAF step, 4ac, 6, the 4ac to 6 route and the ee line under 4ac are missing.
 - Layout: the paper's radial arrangement (9 to the right, 8 straight down, 10 diagonal) is replaced by three horizontal arrows on a vertical bus. Rows are stacked, so 8 and 10 sit lower than in the paper.
@@ -83,7 +83,7 @@ Counts: 25 rows, 14 match (the first draft said 16; see Audit). The `substrate_l
 - Proportions: the replica uses the acs1996 values (bond 14.4 pt, line 0.6 pt, bold 2 pt, label 10 pt). The card's measured values (line 0.94 pt, bold 2.9 pt, label 9 pt) are not applied. Replica arrows are 72 pt (5 bonds), longer than the 3.3 bonds in this crop.
 - Yield text: the yields and ee values match. "(2 steps)" is missing because 6 is omitted.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - `draw_figure` refuses a route that combines a chain (4ac to 7) with a fan from 7 and a second branch from 4ac (the error is quoted in Attempt 1). The full scheme cannot be drawn in one brief.
 - No radial (hub-and-spoke) layout. `derivatization_layout: radial` is not applied and not listed in `style.skipped`. The divergent layout stacks product rows on a vertical bus.
@@ -101,7 +101,7 @@ Counts: 25 rows, 14 match (the first draft said 16; see Audit). The `substrate_l
 - The angle of each arrow and the side on which its reagents sit cannot be set per step. Every arrow in this figure is horizontal, so no reagent is beside a vertical or diagonal arrow as in the paper.
 - The card's text rules (`yield_format`, `yield_separator`, `conditions_split`) are not enforced. The output shows only what the brief text says.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked by eye at 2x zoom of `reference.png` and `rendered.png`. Pixel measurements were not repeated, and the toolkit was not run.
 

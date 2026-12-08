@@ -1,21 +1,21 @@
-# studer_group
+# 🎨 studer_group
 
 Figure house style of the Studer group (University of Münster), radical chemistry, measured from open-access figures. Base preset: nature.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Studer et al., Nature 2023 (Photocatalytic phosphine-mediated water activation for radical hydrogenation). DOI 10.1038/s41586-023-06141-1. Licence CC BY 4.0.
 - Studer et al., Nat. Commun. 2024 (Iron-catalyzed radical Markovnikov hydrohalogenation and hydroazidation of alkenes). DOI 10.1038/s41467-024-51706-x. Licence CC BY 4.0.
 - Studer et al., Nat. Commun. 2022 (Decatungstate-catalyzed radical disulfuration through direct C-H functionalization). DOI 10.1038/s41467-022-31617-5. Licence CC BY 4.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.5
 - Line width / bond length: 0.05
 - Bold wedge width / bond length: not measured
 - Arrow length / bond length: 6.9
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: bold
 - compound_label_color: #000000
@@ -46,14 +46,14 @@ Notes:
 - abbreviate_groups: Me is labelled only in the mechanism crop 03; the scheme crop 06 draws the two methyls of 2a as bare bonds, so Me is left out. Boc, PhthN and OAc are not drawn in any evidence crop and are unverified
 - reagent_text_color: black in schemes 01 and 06 and mechanism 02; the navy catalyst name in cycle crop 05 is recorded under catalytic_cycle
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - transferred hydrogen atom in pure red #FF0000, with its new C-H bond red in crops 03, 04 and 06 (black in crop 02); the newly introduced X group and its bond in pure blue #0000FF
 - thin lines and Helvetica labels; catalyst codes such as PC1 in bold inside the conditions (crop 01), catalyst formulas such as Fe(acac)3 in plain text (crop 06)
 - yields as 11, 49% (cis:trans = 9.1:1) with bold label, comma and the ratio in parentheses, italic cis/trans
 - panel headings as plain text A. Trapping of ... or bold lowercase Nature panel letters
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### reaction_scheme
 
@@ -142,7 +142,7 @@ Crops: evidence/studer_group-03.png, evidence/studer_group-05.png.
 
 Notes: step-name colour differs between the two papers; intermediates bold letters in crop 03, bold numbers in crop 05, so the label style is not set; catalyst_color is not set because crop 03 draws the Fe catalyst black and crop 05 draws the photocatalyst label *[W10O32]4- and 1* navy bold while H[W10O32]4- is black; highlight_fill comes from the lavender halo on the reacting C-H of 2a and on the ring carbon of 4 in crop 05 only
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/studer_group-01.png: Fig. 2a, Studer et al., Nature 2023
 - evidence/studer_group-02.png: Fig. 2b, Studer et al., Nature 2023

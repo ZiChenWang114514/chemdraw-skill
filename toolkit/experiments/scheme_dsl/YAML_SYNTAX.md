@@ -1,8 +1,8 @@
-# Scheme YAML Syntax Reference
+# 🗂️ Scheme YAML Syntax Reference
 
 The YAML format is the primary input for `cdxml-render`. It describes a reaction scheme declaratively: you specify structures (as SMILES), reaction steps, conditions, and layout — the renderer handles all spatial positioning.
 
-## Minimal Example
+## <a id="minimal-example"></a>💡 Minimal Example
 
 ```yaml
 structures:
@@ -28,7 +28,7 @@ steps:
 
 This produces a single-step Buchwald coupling with morpholine drawn above the arrow and catalyst/conditions text below.
 
-## Top-Level Keys
+## <a id="top-level-keys"></a>🗂️ Top-Level Keys
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
@@ -42,7 +42,7 @@ This produces a single-step Buchwald coupling with morpholine drawn above the ar
 | `sections` | list | `[]` | Independent row sections (for `stacked-rows` layout) |
 | `source` | string | `null` | Path to `reaction_parser` JSON for structure resolution |
 
-## Structure Definitions
+## <a id="structure-definitions"></a>⚛️ Structure Definitions
 
 Each entry in `structures` maps an ID to a structure reference.
 
@@ -74,7 +74,7 @@ structures:
 
 Resolution priority: `smiles` > `name` > `file`. If none are provided, the renderer tries to look up the ID in the reagent database.
 
-## Steps
+## <a id="steps"></a>🧭 Steps
 
 Each step represents one reaction transformation.
 
@@ -111,7 +111,7 @@ steps:
 | `structures` | list or string | Structure IDs to draw as structures above/below the arrow |
 | `text` | list or string | Condition text lines (reagents, temperature, time) |
 
-## Arrow Styles
+## <a id="arrow-styles"></a>📐 Arrow Styles
 
 | Style | Description |
 |-------|-------------|
@@ -130,7 +130,7 @@ steps:
       text: ["conditions that didn't work"]
 ```
 
-## Layout Patterns
+## <a id="layout-patterns"></a>📐 Layout Patterns
 
 Set with `layout:` at the top level.
 
@@ -238,7 +238,7 @@ sections:
 
 Each section is an independent row. `label` appears to the left of the row.
 
-## Run Arrows (Reaction Scale)
+## <a id="run-arrows-reaction-scale"></a>📐 Run Arrows (Reaction Scale)
 
 Show starting material mass → product yield below each step:
 
@@ -257,7 +257,7 @@ run_arrows:
 
 `step` is 1-indexed. A step can have multiple runs (e.g. different scales).
 
-## Condition Key (Letter Conditions)
+## <a id="condition-key-letter-conditions"></a>⚗️ Condition Key (Letter Conditions)
 
 Map single letters to condition text, then reference them per step:
 
@@ -270,7 +270,7 @@ condition_key:
 
 This is most useful with the compact text syntax (where arrows can reference letters with `-->|a|`). In YAML, you'd typically write the conditions directly in `below_arrow.text`.
 
-## JSON Source Resolution
+## <a id="json-source-resolution"></a>🗂️ JSON Source Resolution
 
 When working with the JSON-first pipeline, you can reference a `reaction_parser` JSON file:
 
@@ -292,7 +292,7 @@ layout: linear
 
 Structure IDs (like `sp_0`) are resolved from the JSON at render time — their SMILES and geometry come from the parsed reaction data.
 
-## Text Formatting
+## <a id="text-formatting"></a>📐 Text Formatting
 
 Condition text is automatically formatted:
 - **Subscript digits** in chemical formulas: `Cs2CO3` → Cs₂CO₃
@@ -300,6 +300,6 @@ Condition text is automatically formatted:
 
 No special markup needed — just write plain text.
 
-## More Examples
+## <a id="more-examples"></a>💡 More Examples
 
 See `experiments/scheme_dsl/showcase/` for 30 working examples covering all layout patterns, arrow styles, run arrows, compound labels, and wrapping modes.

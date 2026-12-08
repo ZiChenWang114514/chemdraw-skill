@@ -1,10 +1,10 @@
-# Sci. Adv. amide formation in PBS/EtOH (Fig. 3 header, reaction scheme)
+# 📄 Sci. Adv. amide formation in PBS/EtOH (Fig. 3 header, reaction scheme)
 
 Source: Choudhary, Zhang and Lin, *Sci. Adv.* **2024**, *10*, eadp7544. DOI: [10.1126/sciadv.adp7544](https://doi.org/10.1126/sciadv.adp7544). Licence: CC BY 4.0 (from the house-style card). The reference crop is `reference.png` (Fig. 3, scope of amine).
 
 Figure type: `reaction_scheme` (the header row of the figure, above the scope rows). The card `toolkit/cdxml_toolkit/publication/house_styles/science_aaas.json` has no `figure_types` section, so the figure type and the reaction-scheme conventions come from the top-level card conventions and the observations of this crop.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The header reaction only: ethyl 3-(triisopropylsilyl)propiolate (`1`) plus an amine (`2`) in PBS buffer (pH 7.0) / EtOH (4:1), 40 °C, 48 hours, giving the propiolamide (`3`). Solvent is above the arrow and temperature and time below, as in the paper.
 
@@ -20,7 +20,7 @@ The generic amine `H2N-CH2-R` cannot be drawn with `draw_figure` (every species 
 
 Run: `draw_figure` with `style: "science_aaas"` (base preset `nature`), `brief.json` (copied here from the scratch folder); rendered with desktop ChemDraw (`rendered.png`, downscaled from 1629 px to 1200 px wide). `replay.py` reruns the draw offline and was checked to write `figure.cdxml` and `validation.json`.
 
-## Convention check
+## <a id="convention-check"></a>📋 Convention check
 
 Claimed = conventions the card states for this figure, or observations in the card about this crop (19 rows). Matched = rows that agree with the paper crop.
 
@@ -48,7 +48,7 @@ Claimed = conventions the card states for this figure, or observations in the ca
 
 Matched: 6 of 19 claimed (the replicator reported 9). See the Audit note below.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Compound `1` keeps the full TIPS group and the full OEt ester; the paper abbreviates both.
 - Amine `2` is benzylamine (R = phenyl) instead of the generic R of the paper.
@@ -61,7 +61,7 @@ Matched: 6 of 19 claimed (the replicator reported 9). See the Audit note below.
 - The ethanol by-product is not drawn. The tool flags step 1 as not balanced (C2H6O missing from the products). The paper does not draw it either, so this warning is expected here and nothing was added.
 - The scope rows, yields, CCDC inset and the compound 3a-3g labels are not drawn.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - No control of the atom-label size. The card's `atom_label_size_pt_estimate` (8 pt) is not applied; the nature base gives 6 pt.
 - No control of the arrow length in bond lengths. The card's `arrow_length_over_bond_length` (12.82) is not applied; the arrow is 11.1 bond lengths here.
@@ -77,7 +77,7 @@ Matched: 6 of 19 claimed (the replicator reported 9). See the Audit note below.
 - The compound-label face (`compound_label_face`) is applied in code, but the replica's labels are not visibly bold in `rendered.png`. Whether the bold reaches ChemDraw is not confirmed.
 - The bond geometry is not controllable: the alkyne of `1` runs horizontally in the replica and rises toward the carbonyl in the paper, and the layout engine picks the angles.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Audit by a second reviewer, run after the first replica. The first table overstated the match. Corrections:
 

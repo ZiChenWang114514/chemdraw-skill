@@ -1,12 +1,12 @@
-# Image reconstruction
+# 🔍 Image reconstruction
 
 Goal: editable CDXML plus a native preview that matches the source image. Prefer existing CDX/CDXML or trusted structures; skip recognition when native structures are available.
 
-## 1. Read the whole image
+## <a id="1-read-the-whole-image"></a>🧭 1. Read the whole image
 
 Note structure labels, arrow connections, conditions, yields and X/R definitions. Conditions and numbering are not molecules — do not send them to DECIMER. The [record template](../assets/paper-replica/task-template.json) is a convenient place to keep structures, corrections and open questions.
 
-## 2. Crop and recognize
+## <a id="2-crop-and-recognize"></a>🔬 2. Crop and recognize
 
 Write `regions.json` in original-image pixels (top-left inclusive, bottom-right exclusive):
 
@@ -23,7 +23,7 @@ cdx.py decimer work/crops/A.png --evidence work/A-decimer.json
 
 Look at each crop: terminal labels (OMe, CN, …) and stereobonds must be complete. Exclusion boxes may remove nearby arrows or labels, never chemistry. One image per call; run independent crops in turn. Never draw an invalid prediction — change the crop or scale instead.
 
-## 3. Correct chemistry, then depth, then orientation
+## <a id="3-correct-chemistry-then-depth-then-orientation"></a>✅ 3. Correct chemistry, then depth, then orientation
 
 A parseable SMILES is only a candidate. Before any typography, fix connectivity, bond orders, charges and abbreviation subgraphs:
 
@@ -64,7 +64,7 @@ cdx.py call compose_chemical_figure --json '{"manifest_path": "<abs>/figure.json
 
 R/X abbreviations must be real atom subgraphs with attachment points (see the runnable examples); there is no generic `abbreviations` manifest field.
 
-## 4. Render, compare, fix
+## <a id="4-render-compare-fix"></a>✅ 4. Render, compare, fix
 
 <!-- example: commands -->
 ```bash
@@ -74,7 +74,7 @@ cdx.py py <skill>/scripts/image_review_workspace.py compare work/crops/A.png fig
 
 Open the comparison image and look at it. Fix only the affected structures, then look at the whole figure again. Leave unreadable source details as open questions instead of filling them in from reaction expectations.
 
-## 5. Conditions and delivery
+## <a id="5-conditions-and-delivery"></a>⚗️ 5. Conditions and delivery
 
 Keep the condition wording and order, structure labels and yield scope ("70% (3 steps)" covers all three steps). Keep relative descriptions for shared wavy-bond structures with a/b labels; do not invent absolute stereoisomers. Use rich-text runs for sub/superscripts.
 
@@ -82,7 +82,7 @@ For each arrow, record the source region, legible conditions and yield; mark unr
 
 Deliver the editable CDXML and the preview, plus any open questions. If you copy either file to a chat attachment or delivery folder, compare its SHA-256 with the artifact recorded by the tool and open the delivered copy. If the chat cannot access it, copy the original tool output to an accessible destination and verify the copy. For bridges, charge symbols or stereo-sensitive edits, also run [saved-file validation](figure-validation.md).
 
-## Many structures, subagents and small contexts
+## <a id="many-structures-subagents-and-small-contexts"></a>⚛️ Many structures, subagents and small contexts
 
 The main agent reads the whole source and keeps arrows, conditions, numbering and shared definitions; complete structures, salts and shared fragments stay together in one crop.
 
@@ -93,7 +93,7 @@ The main agent reads the whole source and keeps arrows, conditions, numbering an
 
 When authorized to run a queue, track each structure as pending, working, submitted, needs_review, failed or accepted. A subagent writes only into its own folder, and a late or duplicate result never replaces an accepted one. After an interruption rerun only missing or changed regions. Limit OCSR requests separately from agent count and follow the [DECIMER retry rule](decimer-api.md#diagnosing-failed-requests); native work is serialized by the ChemDraw lock however many agents run. An agent without vision cannot judge image agreement, and a model is not upgraded after a failure. Reuse a cached recognition only when the crop, scale and parameters are unchanged; a changed shared definition invalidates the structures that use it.
 
-## Repeated structures and local repairs
+## <a id="repeated-structures-and-local-repairs"></a>⚛️ Repeated structures and local repairs
 
 For a figure with repeated structures or many local corrections, a controller keeps linked records, caches recognition candidates, works out which fragments a change affects and gates delivery on an explicit review. It does not infer unknown chemistry. Prefer supplied CDXML/CDX or native Office objects (convert CDX first with `convert_cdx_cdxml`) and probe the hard cases early (bridged stereo, N-H/O-H abbreviations, charged nitrogen) before propagating a template. Embed X-ray panels as images.
 
@@ -123,7 +123,7 @@ A cache `spec` contains `source_image`, `crop`, `definitions`, `parameters`, `ve
 
 **Two variants.** Keep the source-oriented drawing. A compatibility variant may change only stereobond depiction against the same target, with the visual changes listed. `verify_variants` requires the source variant's ChemScript reading to match the target (RDKit disagreement is reported) and the compatible variant to match in both readers. Then look at both previews and the overlays against the source, including compound numbers, conditions and yields. `review_record` holds `reviewer`, `verification_sha256`, `source_image`, `source_sha256` and `variants.source` / `variants.compatible`, each with `graph_checked`, `stereo_checked`, `text_checked`, `whole_figure_checked`, `preview_sha256`, `status` (`reviewed` or `reviewed_with_differences`) and `differences`; fill the booleans only after actually looking, and take the hashes from the `verify_variants` result. Failed attempts keep their folders; retry into a new folder, and never run several native workers to get past the lock.
 
-## Common issues
+## <a id="common-issues"></a>🆘 Common issues
 
 | Issue | Approach |
 | --- | --- |
@@ -135,24 +135,24 @@ A cache `spec` contains `source_image`, `crop`, `definitions`, `parameters`, `ve
 | Reversed or wrapped abbreviations | Set node/text alignment and font runs explicitly; leave enough page width. |
 | Wrong bridge depth | Use native front/back `crossings` edits; do not cover mistakes with extra lines. |
 
-## Runnable examples
+## <a id="runnable-examples"></a>▶️ Runnable examples
 
 - [Two complete publication schemes](../assets/paper-reconstructions/README.md): native components, layout manifests and an offline assembly script — `cdx.py py <skill>/assets/paper-reconstructions/rebuild.py NEW_DIR`. Covers shared OR groups, abbreviations, folded chains, bridge occlusion and electron arrows.
 - [Drawing example](../assets/paper-replica/example/CASE.md): manifest, CDXML and offline replay with arrows, electron curves, rich text, chirality and enhanced stereo — `cdx.py py <skill>/assets/paper-replica/example/replay.py NEW_DIR`.
 - Open-access paper replicas, each a `brief.json` for `cdx.py draw` with the journal's house style, the reference crop (CC BY) and the ChemDraw render, replayed offline with `cdx.py py <skill>/assets/paper-replica/<case>/replay.py NEW_DIR`: [JACS Au, Pd-catalysed amination](../assets/paper-replica/jacs-au-pd-amination/CASE.md) (`lipshutz_group`), [Chem. Sci., DPDTC formation](../assets/paper-replica/chem-sci-amide-coupling/CASE.md) (`rsc_journals`), [Nat. Commun., electroreductive arylation](../assets/paper-replica/nat-commun-ni-ereductive/CASE.md) (`nature_portfolio`). Each CASE.md lists the OCSR agreement per structure and what still differs from the paper's artwork.
 
-## Comparison modes
+## <a id="comparison-modes"></a>✅ Comparison modes
 
 `compare` defaults to a side-by-side visual panel (panels may be resized). `--mode aligned --offset DX DY` compares at the original scale and reports MAE and ink IoU; `--region X1 Y1 X2 Y2 --height N` zooms into one area. Pixel scores help find differences; they do not decide chemistry. See [lessons](lessons.md) for known mistakes.
 
-## One image or crop
+## <a id="one-image-or-crop"></a>🔬 One image or crop
 
 1. Default to the DECIMER API (`cdx.py decimer CROP.png`), including when local weights are installed, following the upload rule in [SKILL.md](../SKILL.md).
 2. Offline or no-upload work: `cdx.py ocsr CROP.png --no-upload` with the local engines that are installed ([engines.md](engines.md)). Do not install local models or silently switch to them after an API failure; follow the bounded retry guidance in [decimer-api.md](decimer-api.md).
 3. Inspect every candidate and validation warning; never select by position alone. For a second opinion, or when DECIMER output fails review, run `cdx.py ocsr CROP.png --engines molscribe,molnextr,molvec` (installed engines only; see [engines.md](engines.md)) as a second opinion shown next to DECIMER, not a replacement. Engines that disagree leave `agreed_smiles` empty: decide from the image, not by majority. A PDF with many structures: `extract_structures_from_document`.
 4. For a complete reaction screenshot, crop and recognize each species as above, then rebuild the reaction with `render_scheme`. No tool assigns reactant, reagent and product roles from an image, so read them from the arrow layout yourself and state any role you could not decide.
 
-## Tools behind recognition, reaction files and scheme reading
+## <a id="tools-behind-recognition-reaction-files-and-scheme-reading"></a>🧰 Tools behind recognition, reaction files and scheme reading
 
 - Image recognition: `cdx.py decimer` or `cdx.py ocsr` as in the steps above (tools `recognize_structure` and `extract_structures_via_decimer_api`).
 - Looking for structures in an uncropped image: tool `extract_structures_from_image` (local DECIMER segmentation). Do not fall back to local models after an API failure.

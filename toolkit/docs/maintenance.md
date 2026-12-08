@@ -1,9 +1,9 @@
-# Maintenance Guide
+# 🛠️ Maintenance Guide
 
 This document defines how the bundled toolkit in `toolkit/` tracks upstream, tests
 changes, and prepares releases.
 
-## Repository model
+## <a id="repository-model"></a>🛠️ Repository model
 
 - The toolkit lives in the `toolkit/` folder of `ZiChenWang114514/chemdraw-skill`.
   It was imported with `git subtree`, so its complete history is part of this
@@ -19,7 +19,7 @@ The project starts from the complete upstream Git history. Upstream version
 `0ae1a94275f2c91e2c45a832c33744c22447d24b`; the PyPI source distribution must
 still be compared before that commit is declared an exact release snapshot.
 
-## Upstream synchronization
+## <a id="upstream-synchronization"></a>🛠️ Upstream synchronization
 
 Review upstream commits, then merge them into `toolkit/` on a dedicated branch:
 
@@ -35,7 +35,7 @@ checks when affected modules use ChemDraw, ChemScript, or Office. Merge the
 sync branch through a pull request with a merge commit, not a squash, so the
 pinned commit in `skill/chemdraw/runtime.json` stays reachable. Do not force-push `main`.
 
-## Re-pinning the runtime
+## <a id="re-pinning-the-runtime"></a>🛠️ Re-pinning the runtime
 
 An installed Skill copy outside a checkout builds its runtime from the `commit`
 recorded in `skill/chemdraw/runtime.json`, and the checkout detects a stale runtime
@@ -59,7 +59,7 @@ history, so CI checks out with `fetch-depth: 0`. Merge such pull requests with a
 merge commit. After a squash merge the pinned commit is not on `main`: run `sync`
 again on `main`.
 
-## Supported environments
+## <a id="supported-environments"></a>🛠️ Supported environments
 
 | Capability | Maintained environment |
 | --- | --- |
@@ -82,7 +82,7 @@ The test suite never starts ChemDraw on macOS, so the AppleScript path
 activated. Run from the repository root, in a scratch folder, and report each
 step as passed, failed or skipped:
 
-```sh
+```bash
 python scripts/install.py --runtime-only --apply
 python skill/chemdraw/scripts/cdx.py doctor --native          # opens ChemDraw, renders a probe
 python skill/chemdraw/scripts/cdx.py call render_scheme --json '{"yaml_text": "layout: sequential\nstructures:\n  A: {smiles: \"CC(=O)Cl\", label: \"1\"}\n  B: {smiles: \"CCN\", label: \"2\"}\n  P: {smiles: \"CC(=O)NCC\", label: \"3\"}\nsteps:\n  - substrates: [A, B]\n    products: [P]\n", "output_path": "/tmp/amide.cdxml"}'
@@ -95,7 +95,7 @@ python skill/chemdraw/scripts/cdx.py py skill/chemdraw/scripts/smoke_all_tools.p
 Open `/tmp/render/amide_amounts.png` and check that the amounts sit below the
 compound numbers without touching them.
 
-## Compatibility policy
+## <a id="compatibility-policy"></a>🛠️ Compatibility policy
 
 - Patch releases repair compatible behavior.
 - Minor releases may add APIs and deprecate old behavior.
@@ -103,7 +103,7 @@ compound numbers without touching them.
 - MCP tool names and result fields remain compatible throughout a minor series.
 - Deprecated public members remain available for at least one minor release.
 
-## Release procedure
+## <a id="release-procedure"></a>🛠️ Release procedure
 
 1. Update the version in `pyproject.toml`, `cdxml_toolkit/__init__.py` and
    `skill/chemdraw/runtime.json` (`toolkit_version`), then pin `commit` there.
@@ -123,7 +123,7 @@ steps that pull requests have not. PyPI publishing remains disabled until the
 community distribution name is reserved and Trusted Publishing is configured with an
 approved GitHub environment.
 
-## Maintenance priorities
+## <a id="maintenance-priorities"></a>🛠️ Maintenance priorities
 
 1. Verify the PyPI `0.5.17` source archive against upstream history.
 2. Reserve the community distribution on PyPI and configure Trusted Publishing.
@@ -131,7 +131,7 @@ approved GitHub environment.
 4. Run the manually triggered native workflow on an activated, self-hosted Windows runner.
 5. Regenerate MCP Markdown and JSON references whenever the registry changes.
 
-## MCP runtime maintenance
+## <a id="mcp-runtime-maintenance"></a>🛠️ MCP runtime maintenance
 
 - `cdxml_toolkit.mcp_server` retains the 15 compatible core tools.
 - `cdxml_toolkit.mcp_runtime` owns worker isolation, native resource coordination,

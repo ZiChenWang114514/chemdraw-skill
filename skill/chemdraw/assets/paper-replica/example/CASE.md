@@ -1,4 +1,4 @@
-# Chemical drawing examples
+# 📄 Chemical drawing examples
 
 Run `cdx.py py <skill>/assets/paper-replica/example/replay.py NEW_DIR`, then `cdx.py render NEW_DIR/figure.cdxml` and inspect the PNG.
 

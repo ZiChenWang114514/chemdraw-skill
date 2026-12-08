@@ -1,15 +1,15 @@
-# Science / Science Advances house style
+# 🎨 Science / Science Advances house style
 
 How reaction schemes are drawn in Science and Science Advances, measured from open-access figures. Machine-readable card: `toolkit/cdxml_toolkit/publication/house_styles/science_aaas.json` (base preset `nature`; the journal uses similar small sans-serif labels).
 
-## Sources (CC BY 4.0)
+## <a id="sources-cc-by-40"></a>📚 Sources (CC BY 4.0)
 
 - Choudhary, Zhang and Lin, Sci. Adv. 2024, 10, eadp7544, DOI 10.1126/sciadv.adp7544: Fig. 3 (`evidence/science_aaas-01.png`) and Fig. 4 (`evidence/science_aaas-02.png`).
 - Zhao et al., Sci. Adv. 2024, 10, eadq0028, DOI 10.1126/sciadv.adq0028: Fig. 3 (`evidence/science_aaas-03.png`).
 
 All three crops are substrate-scope figures: a core reaction header above a grid of scope products. The card records them as the `substrate_scope` figure type.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 Pixel readings from the crops. Crops 01 and 02 (Choudhary et al.) agree; crop 03 (Zhao et al.) is recorded where it differs.
 
@@ -19,7 +19,7 @@ Pixel readings from the crops. Crops 01 and 02 (Choudhary et al.) agree; crop 03
 - Bond length / atom-label cap height: 1.935 on the card, not yet reproduced. The TIPS labels measure about 30 px cap height in crops 01 and 02 (ratio about 1.57). Re-measure before relying on it.
 - Atom labels: Arial or Helvetica, about 8 pt at print size.
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - Compound numbers bold, suffix not italic. Black in Choudhary et al.; blue in Zhao et al. The card uses black.
 - Yield as a plain percentage after the number on the same line. Choudhary et al. writes `3a, 88%`; Zhao et al. writes `2a: 89%` with the yield in blue. The card uses `, `.
@@ -29,7 +29,7 @@ Pixel readings from the crops. Crops 01 and 02 (Choudhary et al.) agree; crop 03
 - Reagent text black; plain arrow.
 - Abbreviated groups: OMe in all three crops. CF3 appears only in crop 01 and NHBoc only in crop 02, so neither is on the card. TIPS, OEt and O-tBu are drawn as labels in the crops; they have no entry in the toolkit abbreviation table.
 
-## Not settled by the crops
+## <a id="not-settled-by-the-crops"></a>🔀 Not settled by the crops
 
 - Solvent placement. Choudhary et al. puts the solvent above the arrow and temperature and time below. Zhao et al. puts reagents above and solvent and conditions below. The card leaves `conditions_split` null.
 - Formed-bond colour: red (Choudhary et al.) against blue (Zhao et al.).

@@ -1,4 +1,4 @@
-# Dalton Transactions: Mn(III)/Mn(V) alcohol oxidation cycle (Scheme 4)
+# 📄 Dalton Transactions: Mn(III)/Mn(V) alcohol oxidation cycle (Scheme 4)
 
 Source: Albrecht et al., *Dalton Trans.* 2023 (Manganese(III) complexes stabilized with N-heterocyclic carbene ligands for alcohol oxidation catalysis). DOI: [10.1039/d3dt01013a](https://doi.org/10.1039/d3dt01013a).
 
@@ -6,22 +6,22 @@ Licence: CC BY 3.0 (from the house-style card). The reference crop is reproduced
 
 Drawing style: the `dalton_transactions` house style (`brief.json` sets `"style": "dalton_transactions"`; base preset `rsc`). Figure type: `catalytic_cycle`. The tool applies only `cycle_arrow_color` for this figure type; the `coordination_complex` conventions (`dative_bond_style`, `metal_color`) are not applied by any code path, so the metal styling is not from the card.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The catalytic cycle of Scheme 4: Mn(III) complex **2** reacts with tBuOOH to give the Mn(V)=O species **C** (tBuOH released). **C** reacts with the alcohol (R, R' generic) to give the hydrogen-bonded intermediate **D** in square brackets. **D** releases the ketone and H2O and returns to **2**. Labels 2, C and D are bold. Reagents and by-products are text on the arrows, except the ketone and the alcohol, which the paper draws as structures (see Differences).
 
 Not reproduced: the resonance partner **B** (Mn(IV)-O•), which the cycle layout drops (see Tool gaps).
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/dalton_transactions/replica/dalton_transactions-05/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` offline and writes `figure.cdxml` and `validation.json`. `rendered.png` is the desktop ChemDraw rendering of the same brief (the first render attempt exceeded the 300 s tool limit; the single retry rendered). The readback claim (`matched` for the three species) could not be checked: this folder holds no `figure.cdxml` or `validation.json`. The step-1 atom-balance warning is explained under Differences.
 
-## Convention check
+## <a id="convention-check"></a>📋 Convention check
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ Claimed: 15. Matched: 8 (replicator). Matched after audit: 6 (see Audit).
 
 Bond length, line width and arrow length were not compared. The card's measured values are not null (`bond_length_over_cap_height` 2.3, `line_width_over_bond_length` 0.07, `arrow_length_over_bond_length` 6.9), and crop 05 records a 2 px line width; no code path reads these keys, so they could not be enforced either. The `abbreviate_groups` tBu rule is not tested, because the replica writes tBuOOH and tBuOH as text and draws no tBu structure.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - **Ligand.** The paper's donor is drawn as a bare C with curved backbone arcs to two O atoms. The replica uses a 1,3-disubstituted imidazol-2-ylidene with two CH2-aryl-O arms: N atoms and benzene rings are drawn, and the paper shows neither. The ligand identity was inferred from the arcs in the crop; it was not checked against the paper's full text or SI.
 - **Carbene bond.** The NHC-Mn bond is drawn as a double bond (the carbene resonance form); the paper draws a single line.
@@ -58,7 +58,7 @@ Bond length, line width and arrow length were not compared. The card's measured 
 - **Generic groups.** R and R' are drawn as `*` atoms in the SMILES; ChemDraw shows them as R. Because of them, steps 2 and 3 cannot be atom-balanced, and step 1 is flagged as unbalanced because the text-only tBuOOH supplies no O. This is a true warning: the oxo O comes from tBuOOH, which is not a structure in this layout.
 - **Arrows.** The paper's cycle and side arrows are curved; the replica's are straight.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - The `catalytic-cycle` layout draws only cycle intermediates. Reagents, by-products and products given as species are dropped (the readback lists them as `missing`), so the entering and leaving substrates have to be text lines. Text does not count toward atom balance.
 - The cycle layout draws straight arrows between nodes; the `catalytic_cycle.cycle_shape: circle` convention and curved side arrows are not produced.
@@ -71,7 +71,7 @@ Bond length, line width and arrow length were not compared. The card's measured 
 - Generic R groups (`*`) cannot be atom-balanced, so steps that contain them are reported as unchecked.
 - Label-clash lint (oxo O against Mn) is reported but not fixed by the automatic re-layout.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Second-pass review of reference.png, rendered.png, brief.json, the card (`dalton_transactions.json`) and the toolkit's figure code. No re-render was made. Matched count: 6 of 15 (not 8). The six are cycle arrow colour, centre label none, step names none, compound label colour, arrow style plain, reagent text colour. Five of these hold by default or by absence (the tool lists `center_label` and `step_names` as skipped guidance, the colour steps are no-ops at #000000, and arrow style plain is the default); only `cycle_arrow_color` is set by a drawing step.
 

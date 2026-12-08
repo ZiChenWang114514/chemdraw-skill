@@ -1,6 +1,6 @@
-# acs_chem_biol replica: crop 05 (Bridge et al., ACS Chem. Biol. 2026, Figure 1)
+# 📄 acs_chem_biol replica: crop 05 (Bridge et al., ACS Chem. Biol. 2026, Figure 1)
 
-## Source
+## <a id="source"></a>📚 Source
 
 - Paper: Bridge et al., ACS Chem. Biol. 2026, "Enzymatic bromination of native peptides for late-stage structural diversification via Suzuki-Miyaura coupling"
 - DOI: 10.1021/acschembio.6c00269
@@ -8,7 +8,7 @@
 - Licence: CC BY 4.0 (from the house-style card)
 - Figure type: `reaction_scheme` (with `biomolecule`)
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 Only the bottom row of the crop, "this work", which is the 4V-catalysed halogenation of a tryptophan residue in a peptide. The reaction is drawn as one step, the Trp-containing substrate to the 7-halo-Trp product, with `4V` above the arrow.
 
@@ -20,13 +20,13 @@ The brief uses:
 
 Not reproduced: the two literature rows above it (wild-type RebH and RebH 4V on bioactive molecules, with citations Yeh, et al. 2005 and Payne, et al. 2015), the grey row bars and the bold row title, the italic caption, and the grey-bead peptide backbone.
 
-## Changes made to the paper's structures
+## <a id="changes-made-to-the-papers-structures"></a>🔀 Changes made to the paper's structures
 
 - The peptide chain is replaced by N-methyl caps (`NHMe` on the N-terminus and `C(=O)NHMe` on the C-terminus). The grey bead repeats `( )n` and `( )m` are not drawn.
 - The halogen is Br. The paper's key reads "= Cl or Br"; the Br choice follows the paper title.
 - The grey-purple dot at C7 is drawn as a Br atom label inside a grey-purple halo (`atom_halos`, colour `#B0A0BA`, sampled from the crop). The paper shows no letters.
 
-## Render history
+## <a id="render-history"></a>🔁 Render history
 
 - Try 1 (`figure-try1`): plain Br label, no halo. Rendered, layout checks passed.
 - Try 2 (final, `brief.json` and `rendered.png`): Br in a grey-purple halo of radius 9 pt. Closer in colour, but the halo is about 18 pt across, about 2.4 label cap heights; the paper's dot is about 1.1 cap heights (see Audit).
@@ -34,7 +34,7 @@ Not reproduced: the two literature rows above it (wild-type RebH and RebH 4V on 
 
 The draw report for the final brief has `checks_passed: true`, `readback: matched`, `native: rendered`, and one warning: step 1 does not balance because no bromide source is in the drawn reactants. The crop shows only `4V` above the arrow, so no NaBr was added.
 
-## Convention check
+## <a id="convention-check"></a>📋 Convention check
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -60,7 +60,7 @@ The draw report for the final brief has `checks_passed: true`, `readback: matche
 | indole orientation, NH at lower right | benzo ring upper right, NH lower right | same | yes |
 | H stacked under the amide and amine N | yes | yes | yes |
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Peptide: the grey beads and `( )n` / `( )m` repeat markers are missing. The N- and C-terminal groups are methyl caps, so this is a small-molecule model of the Trp residue, not the peptide.
 - Halogen: the paper's dot is a generic "Cl or Br" placeholder; the replica prints Br as text inside a halo.
@@ -69,7 +69,7 @@ The draw report for the final brief has `checks_passed: true`, `readback: matche
 - Layout: no grey title bar, no caption, and no row structure. The scheme is one linear row.
 - Bromide: the crop shows no halide source, so the step is flagged as unbalanced by the tool; the drawn conditions match the crop.
 
-## Tool gaps (partly wrong or incomplete; see Audit)
+## <a id="tool-gaps-partly-wrong-or-incomplete-see-audit"></a>🧩 Tool gaps (partly wrong or incomplete; see Audit)
 
 - No bare coloured dot as a substituent: `atom_halos` adds a disc behind the atom, but the element label is still printed. A substituent placeholder that is drawn as a dot, with no text, is not available in `draw_figure`.
 - No size control for the halo: the radius is in points, and the minimum tested value (9 pt) gives a disc about 1.25 bond lengths across. A 5 pt value was queued but did not render in the session.
@@ -81,7 +81,7 @@ The draw report for the final brief has `checks_passed: true`, `readback: matche
 - Multi-row figures: one brief draws one reaction, so the three-row crop cannot be reproduced as a single file.
 - Balance: a reagent that the crop does not show (here a bromide source) cannot be marked as "given elsewhere"; the tool reports the imbalance and does not add it.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked against `reference.png`, `rendered.png`, `brief.json`, the card `acs_chem_biol.json` and the toolkit code. No ChemDraw run was made. Pixel values come from the two PNG files in this folder. Ratios use the "4V" cap height as the unit, because the "4V" width-to-height ratio is the same in both images (1.67 paper, 1.65 replica).
 

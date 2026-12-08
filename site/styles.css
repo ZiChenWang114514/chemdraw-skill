@@ -9,43 +9,23 @@
    families, one spacing scale for margins and two shadows. Reach for a token; if none
    fits, change the token. docs/website.md has the rules. */
 
-/* Type. Headings are a serif, text is a sans, and each stack names its Latin face and its
-   Chinese face together, so a line that mixes the two never changes class half way through.
-   Headings: Skill Serif for Latin and Noto Serif SC for Chinese. Skill Serif is Source Serif 4
-   trimmed and renamed, as the font's licence asks of a modified copy, and Noto Serif SC draws
-   its Latin from the same design, so the two share stroke, colour and weight. Both are
-   self-hosted at one weight (600), trimmed to what the headings use by
-   scripts/build_site_fonts.py; any other character falls through to the system serif. The
-   Chinese face claims only Chinese, so an English page never fetches it.
-   Text: the system UI face and its Chinese partner. */
-@font-face {
-  font-family: "Skill Serif";
-  src: url("fonts/skill-serif-latin.woff2") format("woff2");
-  font-weight: 600;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
-    U+0304, U+0308, U+0329, U+03B1-03B4, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Noto Serif SC";
-  src: url("fonts/noto-serif-sc-heading.woff2") format("woff2");
-  font-weight: 600;
-  font-display: swap;
-  unicode-range: U+2014, U+2018-2019, U+201C-201D, U+2026, U+3000-303F, U+3400-9FFF, U+FF00-FFEF;
-}
+/* Type. Headings and interface text are Anthropic Sans Text, English prose is Anthropic Serif
+   Text, code is Anthropic Mono, and every Chinese character, in any role, is Source Han Sans
+   (Noto Sans SC). Fonts are named, never downloaded: a reader with these faces installed sees
+   them, anyone else gets the system face of the same class from the rest of each stack. */
 /* Quotes, dashes, ellipsis and the middle dot belong to the Chinese face in Chinese text:
    full width, centred in the em box. The Latin face of the system font would set them narrow. */
 @font-face {
   font-family: "CJK punctuation";
-  src: local("PingFangSC-Regular"), local("Microsoft YaHei"), local("MicrosoftYaHei"),
-    local("NotoSansCJKsc-Regular"), local("SourceHanSansSC-Regular");
+  src: local("SourceHanSansSC-Regular"), local("NotoSansSC-Regular"), local("Noto Sans SC"),
+    local("NotoSansCJKsc-Regular"), local("PingFangSC-Regular"), local("Microsoft YaHei"), local("MicrosoftYaHei");
   font-weight: 400 500;
   unicode-range: U+00B7, U+2014, U+2018-201D, U+2026;
 }
 @font-face {
   font-family: "CJK punctuation";
-  src: local("PingFangSC-Semibold"), local("Microsoft YaHei Bold"), local("MicrosoftYaHei-Bold"),
-    local("NotoSansCJKsc-Bold"), local("SourceHanSansSC-Bold");
+  src: local("SourceHanSansSC-Bold"), local("NotoSansSC-Bold"), local("Noto Sans SC Bold"),
+    local("NotoSansCJKsc-Bold"), local("PingFangSC-Semibold"), local("Microsoft YaHei Bold"), local("MicrosoftYaHei-Bold");
   font-weight: 600 700;
   unicode-range: U+00B7, U+2014, U+2018-201D, U+2026;
 }
@@ -74,15 +54,16 @@
   --code-var: #8fe0c8;
   --on-teal: #ffffff;
 
-  --sans-base: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont,
-    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Source Han Sans SC",
-    "Noto Sans CJK SC", Helvetica, Arial, sans-serif;
-  --display-base: "Skill Serif", "Noto Serif SC", Georgia, "Songti SC", "Source Han Serif SC",
-    "Noto Serif CJK SC", STSong, SimSun, "Times New Roman", serif;
+  /* Chinese is the same sans in every stack, right after the Latin face and its system stand-ins. */
+  --sans-base: "Anthropic Sans Text", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont,
+    "Source Han Sans SC", "Noto Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", Helvetica, Arial, sans-serif;
+  --serif-base: "Anthropic Serif Text", Charter, "Iowan Old Style", Georgia,
+    "Source Han Sans SC", "Noto Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", serif;
   --sans: var(--sans-base);
-  --display: var(--display-base);
-  --mono: ui-monospace, "Cascadia Code", SFMono-Regular, Menlo, Consolas, "PingFang SC",
-    "Microsoft YaHei", "Noto Sans CJK SC", monospace;
+  --display: var(--sans-base);
+  --text: var(--serif-base);
+  --mono: "Anthropic Mono", ui-monospace, "Cascadia Code", SFMono-Regular, Menlo, Consolas,
+    "Source Han Sans SC", "Noto Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", monospace;
   /* ChemDraw's own label face, used wherever the page imitates the drawing window */
   --chem: Arial, Helvetica, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
 
@@ -188,7 +169,8 @@ html:lang(en) { --fs-hero: clamp(2.1rem, 3.6vw + 0.9rem, 3.45rem); }
    leaves every Latin letter and digit to the face beside it. */
 html:lang(zh) {
   --sans: "CJK punctuation", var(--sans-base);
-  --display: "Noto Serif SC", var(--display-base);
+  --display: var(--sans);
+  --text: var(--sans);
   --track: .01em;
 }
 html:lang(en) { --track: -.015em; }
@@ -201,6 +183,10 @@ body {
   text-rendering: optimizeLegibility;
 }
 body:lang(zh) { line-height: 1.8; }
+/* Running text. English prose is set in the serif; in Chinese --text is the sans. Inline code
+   and any Chinese inside English prose are scaled to the serif's x-height (font-size-adjust). */
+main :is(p, li, figcaption, blockquote, td):not(.eyebrow, .agents, .copy-note, .log *) { font-family: var(--text); }
+html:lang(en) main :is(p, li, figcaption, blockquote, td) { font-size-adjust: from-font; }
 
 img { max-width: 100%; height: auto; display: block; }
 a { color: var(--teal-ink); text-underline-offset: 3px; text-decoration-thickness: 1px; }
@@ -386,6 +372,23 @@ button { font: inherit; color: inherit; }
 }
 .install code { flex: 1; padding: 13px 16px; overflow-x: auto; white-space: nowrap; background: none; border: 0; scrollbar-color: var(--code-line) transparent; }
 .install code::before { content: "$ "; color: var(--code-mute); }
+/* The agent line: a sentence, not a command, so it wraps and carries a label instead of a prompt sign. */
+.install.agent { display: grid; grid-template-columns: minmax(0, 1fr) auto; max-width: 40rem; }
+.install.agent .install-label { grid-column: 1; padding: 11px 16px 0; font: 600 var(--fs-xs)/1.2 var(--sans); letter-spacing: .02em; color: var(--code-mute); }
+.install.agent code { grid-column: 1; padding: 6px 16px 13px; white-space: normal; overflow-wrap: anywhere; line-height: 1.6; }
+.install.agent code::before { content: none; }
+.install.agent .copy { grid-column: 2; grid-row: 1 / span 2; }
+/* One click on the line selects all of it, for a copy by hand. */
+.install.agent code { -webkit-user-select: all; user-select: all; }
+/* After a copy, the next step in words. It is the live region, so it fades instead of hiding,
+   and it keeps one line of room so the page does not move when it appears. */
+.copy-note {
+  max-width: 40rem; min-height: 1.5em; min-height: 1lh; margin: 8px 0 0;
+  font: 500 var(--fs-sm)/1.5 var(--sans); color: var(--teal-ink);
+  opacity: 0; transition: opacity var(--t-med) var(--ease);
+}
+.copy-note:not(:empty) { opacity: 1; }
+.copy-note[data-failed] { color: var(--ink); }
 .copy {
   position: relative; font-family: var(--sans); font-size: var(--fs-sm);
   border: 0; border-left: 1px solid var(--code-line); background: transparent; color: var(--code-ink);
@@ -423,7 +426,7 @@ button { font: inherit; color: inherit; }
 .btn.primary:hover:not(:disabled) { background: var(--teal-ink); border-color: var(--teal-ink); color: var(--on-teal); }
 .btn.ghost { border-color: transparent; background: none; color: var(--ink-2); }
 .btn.ghost:hover:not(:disabled) { border-color: transparent; background: var(--sheet); color: var(--ink); }
-@media (pointer: coarse) { .btn, .btn.sm, .btn.menu-btn, .filters button, .seg span { min-height: 40px; } .btn.menu-btn { width: 40px; } }
+@media (pointer: coarse) { .btn, .btn.sm, .btn.menu-btn, .filters button { min-height: 40px; } .btn.menu-btn { width: 40px; } }
 @media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:active:not(:disabled) { transform: none; } }
 .agents { margin: 24px 0 0; font-size: var(--fs-sm); color: var(--mute); max-width: 34rem; }
 .agents b { color: var(--ink-2); font-weight: 600; }
@@ -1106,29 +1109,12 @@ h3 { font-size: var(--fs-lg); line-height: 1.4; margin: 0 0 4px; letter-spacing:
 .start ol > li > h3::before { content: counter(q) ". "; color: var(--teal-ink); }
 .start p { margin: 0 0 8px; color: var(--ink-2); font-size: var(--fs-sm); }
 
-.choose { display: grid; gap: 14px; margin: 0 0 24px; padding: 18px; border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--sheet); }
-.choose[hidden] { display: none; }
-.choose fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-.choose legend { padding: 0; margin-bottom: 8px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
-.seg { display: flex; flex-wrap: wrap; flex-wrap: balance; gap: 6px; }
-.seg label { position: relative; }
-.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.seg span {
-  display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; font-size: var(--fs-sm); line-height: 1.2;
-  border: 1px solid var(--rule); border-radius: var(--r-pill); background: var(--canvas); color: var(--ink-2);
-  transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
-}
-.seg label:hover span { border-color: var(--teal); color: var(--teal-ink); }
-.seg input:checked + span { background: var(--teal); border-color: var(--teal); color: var(--on-teal); }
-.seg input:focus-visible + span { outline: 2px solid var(--teal); outline-offset: 2px; }
-
 .code {
   position: relative; margin: 0; background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--code-line);
   border-radius: var(--r-md); padding: 16px 84px 16px 18px; font-size: var(--fs-sm); line-height: 1.7;
   overflow-x: auto; box-shadow: var(--shadow-card);
 }
 .code .copy { position: absolute; top: 8px; right: 8px; border: 1px solid var(--code-line); border-radius: var(--r-sm); padding: 4px 10px; min-width: 0; }
-.code [data-var] { color: var(--code-var); }
 .say {
   border-left: 3px solid var(--teal); background: var(--teal-wash);
   padding: 14px 18px; border-radius: 0 var(--r-sm) var(--r-sm) 0; margin: 0;
@@ -1222,6 +1208,8 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
 @media (max-width: 700px) { footer .wrap { grid-template-columns: minmax(0, 1fr); } }
 
 .brand, .nav a { white-space: nowrap; }
+/* On the narrowest phones the mark stands for the name (the link keeps its aria-label), so the bar never scrolls sideways. */
+@media (max-width: 400px) { .brand { font-size: 0; gap: 0; } }
 @media (max-width: 520px) {
   .top .wrap { gap: 12px; }
   .nav { gap: 12px; font-size: var(--fs-sm); }

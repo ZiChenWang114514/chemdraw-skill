@@ -1,14 +1,14 @@
-# oprd_process
+# 🎨 oprd_process
 
 Drawing house style of Organic Process Research & Development (ACS), measured from open-access CC BY figures. Base preset: acs1996.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Guthrie, Gupton et al., Org. Process Res. Dev. 2026 (A concise process to lenacapavir sodium: one-pot sequential Heck/Suzuki-Miyaura couplings). DOI 10.1021/acs.oprd.5c00443. Licence CC BY 4.0.
 - Lucas, Opatz et al., Org. Process Res. Dev. 2023 (Short and efficient synthesis of the antituberculosis agent pretomanid from (R)-glycidol). DOI 10.1021/acs.oprd.3c00187. Licence CC BY 4.0.
 - Gohain, Malan et al., Org. Process Res. Dev. 2023 (Process development for the manufacture of the antimalarial amodiaquine dihydrochloride dihydrate). DOI 10.1021/acs.oprd.3c00205. Licence CC BY 4.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.0 (crop 03: 2.1; crop 05: 1.9)
 - Line width / bond length: 0.085 (crop 03: 0.082; crop 05: 0.088)
@@ -16,7 +16,7 @@ Drawing house style of Organic Process Research & Development (ACS), measured fr
 - Arrow length / bond length: 8.0 (crop 03: 7.3; crop 05: 9.0; mean 8.2)
 - Label font: Arial|Helvetica
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: bold
 - compound_label_color: #000000
@@ -34,7 +34,7 @@ Drawing house style of Organic Process Research & Development (ACS), measured fr
 - arrow_style: plain
 - show_plus_sign: False (no plus between co-reactants in crops 01 (panel b), 03, 04, 05, 06 and 08; crop 07 is a retrosynthesis and has plus signs between fragments)
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - reagent amounts as equivalents and solvent amounts as volumes (2 V, 4 V HOAc) or mL, temperature and time on the last line under the arrow
 - non-isolated intermediates drawn in square brackets, sometimes captioned not isolated
@@ -42,7 +42,7 @@ Drawing house style of Organic Process Research & Development (ACS), measured fr
 - yield and purity written as text at the end of a route (Yield 66% Purity 99.3%)
 - long arrows, about eight bond lengths, carrying several lines of conditions
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/oprd_process-01.png: Scheme 1 (previous Gilead route vs this work), Guthrie, Gupton et al., Org. Process Res. Dev. 2026
 - evidence/oprd_process-02.png: Graphical abstract, Guthrie, Gupton et al., Org. Process Res. Dev. 2026
@@ -53,7 +53,7 @@ Drawing house style of Organic Process Research & Development (ACS), measured fr
 - evidence/oprd_process-07.png: Figure 1 (retrosynthesis of lenacapavir), Guthrie, Gupton et al., Org. Process Res. Dev. 2026
 - evidence/oprd_process-08.png: Scheme 7 (optimised three-step route, IY table), Lucas, Opatz et al., Org. Process Res. Dev. 2023
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### process_route
 

@@ -1,4 +1,4 @@
-# cell_press_chem-01: CuAAC step of Scheme 1, Goldup et al., Chem 2020
+# 📄 cell_press_chem-01: CuAAC step of Scheme 1, Goldup et al., Chem 2020
 
 Source: M. Goldup et al., "Synthesis of a mechanically planar chiral rotaxane ligand for enantioselective catalysis", *Chem* 2020. DOI: [10.1016/j.chempr.2020.02.006](https://doi.org/10.1016/j.chempr.2020.02.006).
 
@@ -8,7 +8,7 @@ Drawing style: the `cell_press_chem` house style card (`cdx.py styles cell_press
 
 Figure type: `reaction_scheme`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 Step 1 of the scheme only: the azide (S)-1 and the alkyne-phosphonium 2 give a 1,4-disubstituted triazole with the yield 71% under the arrow, with the step name "1. AT-CuAAC" above the arrow. The macrocycle 3 is not drawn, so the product is a model triazole and the compound label reads "4 (model)".
 
@@ -20,7 +20,7 @@ Step 1 of the scheme only: the azide (S)-1 and the alkyne-phosphonium 2 give a 1
 
 The three structures were read by eye from the 741 px crop. OCSR was not run, because the macrocycle could not be read reliably at this resolution and the drawn structures are the simple ones.
 
-## Convention table
+## <a id="convention-table"></a>📋 Convention table
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -47,7 +47,7 @@ Matched 6 of 11 rows after audit. The conditions split row repeats the yield and
 
 Measured on rendered.png (see Audit): bond over cap height about 2.0 to 2.1 against the card's 2.12, and arrow over bond length about 5.0 against the card's 7.5. The reference crop has no measurable bond length (`bond_length: null` in the card), so the reference side of the bond ratios comes from the card's crop 03.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - The macrocycle 3 is not drawn. The paper's product 4 is the macrocyclic phosphine oxide with the (S,Rmp) and (S,Smp) diastereomers; the replica product is the model triazole with the N-CH(Bn)CO2iPr fragment and the CH2P(BH3)Ph2 group only.
 - The paper's product shows the phosphine oxide; the replica keeps the BH3 adduct from 2, because draw_figure checks atom balance and the borane has to be carried through the step.
@@ -57,7 +57,7 @@ Measured on rendered.png (see Audit): bond over cap height about 2.0 to 2.1 agai
 - Stereodescriptors in the paper are italic; the replica label is bold upright text.
 - Layout: the paper stacks the two reagents in a column on the left and shows two product diastereomers (top and bottom); the replica is one row of three structures.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - Per-species colour: draw_figure has no colour field for a species. `substrate_colors` colours the i-th substrate of a step, and the card leaves it null, so colour by origin (red for 1 and 2, green and blue inside the macrocycle) cannot be produced from the brief.
 - Heavy arrow: `arrow_style: bold` exists in the tool, but the card's `arrow_style` is null, so it is not applied. There is no arrow head size control.
@@ -72,16 +72,16 @@ Measured on rendered.png (see Audit): bond over cap height about 2.0 to 2.1 agai
 - Layout: route layouts come only from classify_route (linear, convergent, divergent, catalytic-cycle). Two products stacked vertically in one step cannot be requested.
 - Azide: the charged azide drawn from SMILES renders its central bond as a dash with two dots. The cause was not diagnosed in this audit, and no option was found for it.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/cell_press_chem/replica/cell_press_chem-01/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `rendered.png` is the desktop ChemDraw rendering of the brief (1200 px wide, downscaled from the 1947 px render). `reference.png` is the evidence crop.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked on 2026-11-07 against reference.png (741 by 352 px) and rendered.png (1200 by 310 px). Ratios are pixel counts from those images, good to about 5 percent. brief.json and the other files in this folder were not edited.
 

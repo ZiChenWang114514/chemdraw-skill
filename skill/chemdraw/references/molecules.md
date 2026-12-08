@@ -1,8 +1,8 @@
-# Molecules: resolve, draw, modify, compare
+# ✏️ Molecules: resolve, draw, modify, compare
 
 For one molecule or a small panel, name resolution, a structural change, or a comparison of two structures. Exact signatures: `cdx.py sig TOOL`.
 
-## Draw or modify a molecule
+## <a id="draw-or-modify-a-molecule"></a>⚛️ Draw or modify a molecule
 
 For a quick checked single molecule or small multi-structure panel with any style preset, house style, abbreviations or highlights, you can run `cdx.py draw --name "aspirin" out.cdxml --render` or `cdx.py draw --smiles "CCO" out.cdxml --style acs_jacs --render` directly (`draw_figure` with `kind: "molecule"`). Use `cdx.py resolve QUERY...` when you only need verified SMILES/MW/formula first. For exam or lecture figures with abbreviated R-groups (C10H21), Chinese notes or compound codes, use [ACS 1996 drawings](acs1996-drawings.md) instead.
 
@@ -15,7 +15,7 @@ When using explicit lower-level steps:
 5. Call `draw_molecule` and require `metadata.chemistry_validation.status=preserved`. A fresh drawing is turned, mirrored, has a side chain flipped or is laid out again until no atom label runs into another label or a bond. To redraw a changed structure in the orientation of an earlier drawing, pass that file as `layout_from`: shared atoms keep their places and only the changed part is laid out anew (`layout_atom_map` settles a core that maps more than one way). Compare source/roundtrip structure signatures and enhanced stereo groups, in addition to E/Z, isotopes and charges.
 6. Run `cdx.py render FILE.cdxml` (the `render_to_png` tool) for native compatibility and visual inspection. A successful PNG does not independently prove molecular identity.
 
-## Compare molecules or use ChemScript
+## <a id="compare-molecules-or-use-chemscript"></a>✅ Compare molecules or use ChemScript
 
 1. Use `compare_molecules` for one pair or `batch_compare_molecules` for up to 256 pairs. Exact identity comes from ChemScript InChI when available; inspect both chirality-aware and connectivity-only Tanimoto values.
 2. Use `inspect_chemscript_sdk` before any lower-level SDK work. Filter by type or member name; request a JSON output only for a complete audit.
@@ -35,7 +35,7 @@ The current local ChemScript 22.0 assembly reports 85 public types and 3029 publ
 
 File readers/writers and `LoadFile`/`ReadFile`/`WriteFile` require `allow_file_io=true`. Existing file replacement additionally requires `allow_overwrite=true`. The runtime loads the configured assembly name dynamically, so APIs such as `LargestCommonSubstructure.Compute` do not depend on a version-specific `CambridgeSoft.ChemScript16` import.
 
-## Entry points
+## <a id="entry-points"></a>🧰 Entry points
 
 - Resolve a molecule: tool `resolve_name`.
 - Modify a validated molecule: tool `modify_molecule`.
@@ -45,16 +45,16 @@ File readers/writers and `LoadFile`/`ReadFile`/`WriteFile` require `allow_file_i
 - Python CAS resolution: `resolve.cas_resolver` high-level resolvers.
 - Python naming support: curated reagent database and name decomposition modules.
 
-## Inputs and outputs
+## <a id="inputs-and-outputs"></a>🔌 Inputs and outputs
 
 Accept a user-provided trusted SMILES or a resolver result. Verify canonical identity, formula, molecular weight, and source before drawing. Molecular modification must include an MCS-based before/after diff. `draw_molecule` repairs missing RDKit wedge annotations, validates connectivity, Kekule bond orders, isotopes, charges, specified tetrahedral centers, and E/Z geometry, then returns the result in `metadata.chemistry_validation`.
 
 Comparison first resolves each representation or supported structure file through `ChemScriptBridge.get_info`. Exact identity uses ChemScript InChI when both values are present. RDKit calculates a chirality-aware fingerprint similarity and a connectivity-only value; a connectivity value of 1.0 with unequal identity is a prompt to inspect stereo, isotopes, charge, or tautomer state. Batch results omit the original representations and continue after a per-pair parsing failure.
 
-## Failure modes
+## <a id="failure-modes"></a>🆘 Failure modes
 
 Names may be ambiguous, network resolvers may disagree, and abbreviations may be context dependent. Return alternatives and provenance rather than selecting silently. Reject direct string edits that bypass molecular graph validation. Treat `stereochemistry_not_preserved` and `structure_fidelity_mismatch` as hard failures; do not publish or render the rejected CDXML.
 
-## Do not use directly
+## <a id="do-not-use-directly"></a>🆘 Do not use directly
 
 Do not construct chemistry from raw atom/bond JSON, invent SMILES from memory, or treat a generated systematic name as stronger evidence than the validated molecular graph and source record.

@@ -1,16 +1,16 @@
-# oprd_process-03: Suzuki coupling test, Scheme 3 (Guthrie, Gupton et al., 2026)
+# 📄 oprd_process-03: Suzuki coupling test, Scheme 3 (Guthrie, Gupton et al., 2026)
 
 Source: Guthrie, Gupton et al., "A concise process to lenacapavir sodium: one-pot sequential Heck/Suzuki-Miyaura couplings", *Org. Process Res. Dev.* 2026. DOI: [10.1021/acs.oprd.5c00443](https://doi.org/10.1021/acs.oprd.5c00443). Licence: CC BY 4.0 (as recorded on the house-style card). The reference crop is reproduced as `reference.png` under that licence.
 
 Drawing style: the `oprd_process` house style (base preset ACS Document 1996), figure type `reaction_scheme`, crop `evidence/oprd_process-03.png`. See `brief.json`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 Part of Scheme 3, the Suzuki coupling test. Boc-protected pyridyl bromide 5 (100 mg) is drawn as the substrate, with two product arms: 7 (NR2 = NHMs, A%: ~40 %) and 9 (NR2 = NH2, IY 52 %). Each product has its own arrow from a vertical bracket (layout `divergent`). The conditions are copied from the crop, but they are repeated above and below each arrow. The crop has them once, on a common stem before the bracket. The replica draws no stem, so the substrate is not connected to the bracket, and the branch labels are not drawn.
 
 The coupling partner, written as "Frag B-DiMs" for 7 and "Frag B" for 9 on the branch arms of the crop, is not drawn and not placed. The paper gives it only as a label, and no structure was read from the crop. The steps therefore show up as unbalanced in the report (see below).
 
-## Structures
+## <a id="structures"></a>⚛️ Structures
 
 Read from the crop by hand (no OCSR run). Formulas checked with RDKit: 5 C24H27BrF2N2O4S, 7 C34H35ClF5N5O6S2, 9 C33H33ClF5N5O4S.
 
@@ -22,13 +22,13 @@ Read from the crop by hand (no OCSR run). Formulas checked with RDKit: 5 C24H27B
 
 The stereocentre on the NHBoc carbon is a solid wedge from the carbon to the NH in the crop. The replica draws a plain bond and the SMILES has no configuration, so the stereochemistry is not reproduced.
 
-## Brief history
+## <a id="brief-history"></a>🔁 Brief history
 
 - Try 1 (`brief-v1`, not kept in the case folder): solvent given as one line "1,4-Dioxane (2 mL), water (0.3 mL)", substrate label "5", yield "A%: ~40 %". Rendered; the "~40" came out with subscript digits ("~₄₀"), and the solvent line wrapped at the comma.
 - Try 2 (final, `brief.json`): solvent split into two lines as in the crop, substrate label "5 (100mg)", yield "A%: ~ 40 %" (space after the tilde). Rendered. The readback and lint results are not in the case folder and were not re-checked in the audit below.
 - No third try: the remaining differences need tool changes, not brief changes.
 
-## Convention checks
+## <a id="convention-checks"></a>📋 Convention checks
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -71,7 +71,7 @@ Rows that the table cannot show, found on audit:
 
 Claimed conventions that were checked: 19. Matched: 12 after the audit (14 before). The arrow-length and line-width rows, which the first count left out, are both no, so the count would be 12 of 21 if they were included. Not applicable and approximate rows are left out of the count, as before.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - The coupling partner (Frag B-DiMs, Frag B) is not drawn, and the branch labels at the divergence point are not placed. Both steps are reported as unbalanced: the missing reactant formulas are C10H8ClF3N3O2S (step 1) and C9H6ClF3N3 (step 2). Nothing was added to the drawing.
 - The paper states Pd(dppf)Cl2 and K2CO3 once, on the common stem before the bracket. The replica repeats them above both branch arrows, and the replica has no common stem at all.
@@ -84,7 +84,7 @@ Claimed conventions that were checked: 19. Matched: 12 after the audit (14 befor
 - The stereocentre is not specified and its wedge is lost (see above).
 - The replica's branch arrows are about twice as long as the reference branch arrows, relative to the bond length.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - Divergent layout has no shared stem: the replica draws no connection from the substrate to the bracket, and conditions common to all branches cannot be drawn once on that stem, so they are repeated per branch.
 - No branch label: text placed on a divergence arm (here "Frag B-DiMs", "Frag B") cannot be attached to a branch arrow. The coupling partner has no structure in the brief, so the balance check cannot pass for these steps.
@@ -98,7 +98,7 @@ Claimed conventions that were checked: 19. Matched: 12 after the audit (14 befor
 - Line weight: the replica's bond and arrow lines are about half the card's ratio to bond length (about 0.04 against 0.085, estimated on the PNG). Whether the preset can be changed per figure was not tested.
 - No variable substituent: a Markush-like family (NR2 = NHMs / NH2) cannot be expressed on one structure; each product is drawn separately.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Reviewed against `reference.png` (900 x 230 px) and `rendered.png` (1200 x 777 px), using pixel runs and ink integration. Replica bond lengths are estimated from the glyph height and the preset bond/cap ratio (about 10 % uncertainty), so the replica ratios are approximate. The card (`toolkit/cdxml_toolkit/publication/house_styles/oprd_process.json`) is internally inconsistent in one place: `compound_label_italic_suffix` is false, while its signature features call for the italic scale. Its `abbreviate_groups` omits SO2Me, CF3 and Me.
 

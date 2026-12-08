@@ -1,13 +1,13 @@
-# houk_group
+# 🎨 houk_group
 
 Figure house style of Houk group (UCLA), computational organic chemistry, measured from open-access figures. Base preset: acs1996.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Galeotti, Houk, Bietti et al., J. Am. Chem. Soc. 2023 (Radical and cationic pathways in C(sp3)-H bond oxygenation by dioxiranes). DOI 10.1021/jacs.3c07163. Licence CC BY 4.0.
 - Chen, Wipf, Houk et al., Nat. Commun. 2022 (How mono- and diphosphine ligands alter regioselectivity of the Rh-catalyzed annulative cleavage of bicyclo[1.1.0]butanes). DOI 10.1038/s41467-022-34837-x. Licence CC BY 4.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.4
 - Line width / bond length: 0.09
@@ -21,7 +21,7 @@ Notes:
 - bold_width_over_bond_length: Crop values run from 0.21 to 0.23 (crops 02, 03, 05, 07, 08); crop 06 gives 0.25 (4 over 16 px). Kept at 0.22.
 - arrow_length_over_bond_length: Recorded crop values: 5.0 (crop 06, 80 over 16 px), 6.25 (crop 07, 175 over 28 px) and about 11 (crop 08, 160 over 14 px). The median of the three is 6.25, kept at 6.2. A pixel re-check found longer arrows: crop 07 has three arrows of 228, 227 and 158 px over a 28 px bond, and crop 08 a 215 px arrow. The arrow ratio is unresolved and should be re-measured on the original figures.
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: bold
 - compound_label_color: #000000
@@ -43,14 +43,14 @@ Notes:
 
 - compound_labels: Bold black labels: crop 07 (P6-O, P6-O3, P6-O4 under the structures), crop 03 (bold numbers 4, 6, 7 and TS5) and crop 05 (bold TS labels). Crop 08 has no labels under its structures. Energy-profile species labels in crops 01 and 02 are bold italic in pathway colours and are recorded under energy_profile.
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - product mixtures drawn inline with plus signs; yields set out as a row under the products (crop 07) or as numbered entry rows (1) and (2) under the scheme, each yield in parentheses after its product (crop 08)
 - bold black compound labels under each structure (crop 07: P6-O, P6-O3, P6-O4)
 - long plain arrows, about six bond lengths (median of the scheme crops, see notes), with the oxidant drawn as a structure above the arrow (crop 07) or the catalyst as bold italic text above it (crop 08)
 - single colour accents on the scheme: the new oxygen atom in dark red #861212 and the reaction time in green #4E9845 (crop 07)
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### energy_profile
 
@@ -162,7 +162,7 @@ Crops: evidence/houk_group-07.png, evidence/houk_group-08.png
 
 Notes: variation_color rests on crop 07 alone, where the new carbonyl oxygen atoms are dark red. Crop 08 has no structure reagent and no step numbers. The red new atom is in crop 07 only.
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/houk_group-01.png: Figure 7 (energy profile for S8), Galeotti, Houk, Bietti et al., J. Am. Chem. Soc. 2023
 - evidence/houk_group-02.png: Figure 5 (energy profile for S3), Galeotti, Houk, Bietti et al., J. Am. Chem. Soc. 2023

@@ -1,11 +1,11 @@
-# Scheme Reader Assets — Reference for Downstream Consumers
+# 📖 Scheme Reader Assets — Reference for Downstream Consumers
 
 This document describes the `scheme_reader` ecosystem in `cdxml-toolkit` and what assets
 are available for reuse by other tools (e.g. IUPAC name alignment, molecule matching).
 
 ---
 
-## 1. Quick Start — Parse Any CDXML Scheme
+## <a id="1-quick-start--parse-any-cdxml-scheme"></a>💡 1. Quick Start — Parse Any CDXML Scheme
 
 ```python
 from cdxml_toolkit.scheme_reader import read_scheme
@@ -33,7 +33,7 @@ above/below-arrow reagents, condition blocks, yield annotations, and failed arro
 
 ---
 
-## 2. Data Model
+## <a id="2-data-model"></a>🗂️ 2. Data Model
 
 ### `SpeciesRecord` — one chemical entity
 
@@ -105,7 +105,7 @@ SchemeDescription.from_dict(d)        # → SchemeDescription
 
 ---
 
-## 3. IUPAC Name Generation
+## <a id="3-iupac-name-generation"></a>⚛️ 3. IUPAC Name Generation
 
 ### Via ChemScript (best quality, requires ChemDraw 16 on Windows)
 
@@ -136,7 +136,7 @@ to SMILES via PubChem API. This is used when `use_network=True`.
 
 ---
 
-## 4. Reagent Database — Name/SMILES Resolution + Role Classification
+## <a id="4-reagent-database--namesmiles-resolution--role-classification"></a>⚗️ 4. Reagent Database — Name/SMILES Resolution + Role Classification
 
 ```python
 from cdxml_toolkit.reagent_db import get_reagent_db
@@ -179,7 +179,7 @@ db.smiles_role_display("C1CCOC1")     # → ("solvent", "THF")
 
 ---
 
-## 5. Structured Reagent Parsing
+## <a id="5-structured-reagent-parsing"></a>⚗️ 5. Structured Reagent Parsing
 
 The developer script `toolkit/dev/scheme_refine.py` (not part of the installed package; run from a checkout with `toolkit/dev` on `sys.path`) provides `_parse_step_reagents()` which decomposes
 all above/below-arrow information into categorised bins:
@@ -204,7 +204,7 @@ text blocks with reagent names, solvents, conditions mixed together).
 
 ---
 
-## 6. RDKit Utilities for SMILES/Structure Work
+## <a id="6-rdkit-utilities-for-smilesstructure-work"></a>⚛️ 6. RDKit Utilities for SMILES/Structure Work
 
 ```python
 from cdxml_toolkit.rdkit_utils import (
@@ -217,7 +217,7 @@ from cdxml_toolkit.rdkit_utils import (
 
 ---
 
-## 7. CDXML Utilities
+## <a id="7-cdxml-utilities"></a>🧰 7. CDXML Utilities
 
 ```python
 from cdxml_toolkit.cdxml_utils import (
@@ -231,11 +231,11 @@ from cdxml_toolkit.cdxml_utils import (
 
 ---
 
-## 8. Test Data Locations
+## <a id="8-test-data-locations"></a>📁 8. Test Data Locations
 
 ### Showcase CDXML (30 synthetic schemes, rendered from DSL)
 
-```
+```text
 toolkit/experiments/scheme_dsl/showcase/
 ├── 01_buchwald_linear.cdxml        # Single-step Buchwald-Hartwig
 ├── 02_suzuki_linear.cdxml          # Suzuki coupling
@@ -258,7 +258,7 @@ Each has a matching `.yaml` DSL source and a pre-rendered `.cdxml` output.
 
 The real-world test set is private laboratory data and is not part of this repository. Its layout was:
 
-```
+```text
 <private test data>/
 ├── docx\*.docx                    # Source Word documents with embedded ChemDraw
 ├── pptx\*.pptx                    # Source PowerPoint slides
@@ -272,7 +272,7 @@ Extraction tool: `cdxml_toolkit.ole_extractor.extract_from_office()`
 
 Generated from the private test set (not distributed):
 
-```
+```text
 <private test data>/scheme_reader_report_full_rendered.html
 ```
 
@@ -281,7 +281,7 @@ structured narratives, ML enrichment, and bond-change analysis for all 62 scheme
 
 ---
 
-## 9. ML Enrichment (Optional)
+## <a id="9-ml-enrichment-optional"></a>🔮 9. ML Enrichment (Optional)
 
 ### Atom Mapping (RXNMapper)
 
@@ -307,7 +307,7 @@ results = batch_enrich_schemes([(0, desc1), (1, desc2), ...])
 
 ---
 
-## 10. Condition Token Classification
+## <a id="10-condition-token-classification"></a>⚗️ 10. Condition Token Classification
 
 ```python
 from cdxml_toolkit.reaction_parser import _is_condition_token
@@ -321,7 +321,7 @@ _is_condition_token("Cs2CO3")   # False (it's a reagent)
 
 ---
 
-## 11. Common Patterns
+## <a id="11-common-patterns"></a>💡 11. Common Patterns
 
 ### Iterate all fragment species with SMILES
 
