@@ -1,76 +1,5 @@
 <a id="top"></a>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/hero-dark.svg">
-    <img src="./assets/readme/hero.svg" width="100%" alt="ChemDraw Skill turns plain chemistry briefs, spreadsheets or paper crops into editable native ChemDraw CDXML and CDX files across 28 journal and research-group house styles, verified by RDKit and ChemScript.">
-  </picture>
-</p>
-
-<p align="center">
-  <a href="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml"><img src="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml/badge.svg?style=flat" height="20" alt="Validate workflow status"></a>
-  <a href="https://zichenwang114514.github.io/chemdraw-skill/en/"><img src="https://img.shields.io/badge/website-Showcase%20%26%20Molecule%20Lab-007c83?style=flat" height="20" alt="Interactive website and Molecule Lab"></a>
-  <img src="https://img.shields.io/badge/python-3.10--3.13-3776AB?style=flat&amp;logo=python&amp;logoColor=white" height="20" alt="Python 3.10 through 3.13">
-  <img src="https://img.shields.io/badge/runtime-Windows%20%7C%20macOS%20%7C%20Linux-007c83?style=flat" height="20" alt="Portable runtime on Windows, macOS and Linux">
-  <a href="LICENSING"><img src="https://img.shields.io/badge/license-AGPL--3.0%20%2B%20CC%20BY--SA%204.0-C83E37?style=flat" height="20" alt="License: AGPL-3.0-only + CC BY-SA 4.0"></a>
-</p>
-
-<p align="center">
-  <b>English</b> &nbsp;/&nbsp; <a href="README.zh-cn.md">&#31616;&#20307;&#20013;&#25991;</a>
-  <br>
-  <a href="#quick-start"><b>Quick start</b></a> &nbsp;/&nbsp; <a href="#gallery">Gallery</a> &nbsp;/&nbsp; <a href="#what-you-can-ask-for">Capabilities</a> &nbsp;/&nbsp; <a href="#requirements">Requirements</a> &nbsp;/&nbsp; <a href="docs/guide.md">Guide</a> &nbsp;/&nbsp; <a href="https://zichenwang114514.github.io/chemdraw-skill/en/"><b>Website</b></a>
-</p>
-
-**ChemDraw Skill** lets an AI coding agent produce editable native ChemDraw documents (`.cdxml` and `.cdx`) and live Word or PowerPoint objects, not static images or SMILES recalled from memory. It works with **Claude Code**, **Codex**, **Gemini CLI**, **GitHub Copilot**, **Cursor**, **OpenCode** and any other agent that runs shell commands or speaks MCP.
-
-| | |
-| --- | --- |
-| 📥&nbsp;**You&nbsp;give** | A reaction in plain words, a JSON brief, a CSV or Excel substrate table, a crop of a published scheme, or a patent Markush claim |
-| 🎁&nbsp;**You&nbsp;get** | A native ChemDraw figure in one of **28 measured journal and research-group house styles** (*JACS*, *Angew. Chem.*, *Nature*, *Science*, *ACS Document 1996*, Baran, MacMillan, Studer and more), or a live Word or PowerPoint object |
-| ➕&nbsp;**Also** | ChemDraw's **stoichiometry calculator**, **ACS characterization text**, and **15 opt-in local engines** for structure recognition (OCSR), retrosynthesis and NMR prediction |
-| 🔍&nbsp;**Checked&nbsp;by** | Every structure comes from a resolver, a parser or your file, and the saved document is read back with RDKit and ChemScript |
-
-> [!NOTE]
-> **Desktop ChemDraw is optional.** You need 64-bit Python 3.10 to 3.13. Without ChemDraw you still get editable CDXML, structure checks and reports; native PNG rendering, `.cdx` files and Office objects need it.
-
-> [!TIP]
-> **Why not let the model write SMILES and draw them with RDKit?** A SMILES recalled from memory is often a different compound (a missing counter-ion, a lost stereocentre), and an RDKit picture cannot be edited in ChemDraw or Word.
-
-## <a id="gallery"></a>🖼️ Gallery
-
-Every card is a native ChemDraw render of an editable `.cdxml` file in this repository. Click a card for its workflow, source data and verification record in the [guide](docs/guide.md#gallery).
-
-<table>
-  <tr>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/guide.md#journal-and-group-house-styles"><img src="assets/readme/gallery/house-style-chemdraw.png" alt="A published radical-probe scheme redrawn in the Studer group house style, new bonds in red"></a>
-      <br>🎨 <b>28 house styles</b><br><sub>Measured from 179 openly licensed figures; 47 literature replicas</sub>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/guide.md#paper-scheme-demo"><img src="assets/readme/gallery/paper-scheme-chemdraw.png" alt="A published reaction scheme rebuilt as an editable ChemDraw document"></a>
-      <br>📄 <b>Paper scheme to ChemDraw</b><br><sub>Structures, conditions, yields and labels rebuilt from the image</sub>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/guide.md#markush-demo"><img src="assets/readme/markush/comparison.png" alt="Patent Markush figure next to its editable ChemDraw rebuild"></a>
-      <br>📜 <b>Patent Markush structure</b><br><sub>Patent figure (left) and native rebuild (right)</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/guide.md#mechanism-demo"><img src="assets/readme/gallery/mechanism.png" alt="Native ChemDraw reconstruction of the sceptrin mechanism"></a>
-      <br>⚗️ <b>Reaction mechanism</b><br><sub>Electron arrows, charges and counterions</sub>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/guide.md#exam-and-lecture-drawings-in-acs-document-1996-style"><img src="assets/readme/gallery/acs1996.png" alt="ACS Document 1996 hydrogenation drawing built from a JSON spec"></a>
-      <br>🎓 <b>Exam and lecture figures</b><br><sub>ACS Document 1996 style from a compact JSON spec</sub>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/guide.md#scientific-drawings-demo"><img src="assets/readme/gallery/tlc-apparatus.png" alt="Native TLC plate and reflux apparatus"></a>
-      <br>🧫 <b>TLC and apparatus</b><br><sub>Native plates, Rf values and ChemDraw templates</sub>
-    </td>
-  </tr>
-</table>
-
 ## <a id="quick-start"></a>🚀 Quick start
 
 👉 **Paste this line into your agent.** It installs the Skill and its runtime, checks the machine and reports back in a few minutes.
@@ -151,6 +80,77 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py doctor
 - **Agents that do not discover `SKILL.md`** need one line in their instruction file that points to it. MCP setup is in [agent integration](skill/chemdraw/references/agent-integration.md).
 
 </details>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/hero-dark.svg">
+    <img src="./assets/readme/hero.svg" width="100%" alt="ChemDraw Skill turns plain chemistry briefs, spreadsheets or paper crops into editable native ChemDraw CDXML and CDX files across 28 journal and research-group house styles, verified by RDKit and ChemScript.">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml"><img src="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml/badge.svg?style=flat" height="20" alt="Validate workflow status"></a>
+  <a href="https://zichenwang114514.github.io/chemdraw-skill/en/"><img src="https://img.shields.io/badge/website-Showcase%20%26%20Molecule%20Lab-007c83?style=flat" height="20" alt="Interactive website and Molecule Lab"></a>
+  <img src="https://img.shields.io/badge/python-3.10--3.13-3776AB?style=flat&amp;logo=python&amp;logoColor=white" height="20" alt="Python 3.10 through 3.13">
+  <img src="https://img.shields.io/badge/runtime-Windows%20%7C%20macOS%20%7C%20Linux-007c83?style=flat" height="20" alt="Portable runtime on Windows, macOS and Linux">
+  <a href="LICENSING"><img src="https://img.shields.io/badge/license-AGPL--3.0%20%2B%20CC%20BY--SA%204.0-C83E37?style=flat" height="20" alt="License: AGPL-3.0-only + CC BY-SA 4.0"></a>
+</p>
+
+<p align="center">
+  <b>English</b> &nbsp;/&nbsp; <a href="README.zh-cn.md">&#31616;&#20307;&#20013;&#25991;</a>
+  <br>
+  <a href="#quick-start"><b>Quick start</b></a> &nbsp;/&nbsp; <a href="#gallery">Gallery</a> &nbsp;/&nbsp; <a href="#what-you-can-ask-for">Capabilities</a> &nbsp;/&nbsp; <a href="#requirements">Requirements</a> &nbsp;/&nbsp; <a href="docs/guide.md">Guide</a> &nbsp;/&nbsp; <a href="https://zichenwang114514.github.io/chemdraw-skill/en/"><b>Website</b></a>
+</p>
+
+**ChemDraw Skill** lets an AI coding agent produce editable native ChemDraw documents (`.cdxml` and `.cdx`) and live Word or PowerPoint objects, not static images or SMILES recalled from memory. It works with **Claude Code**, **Codex**, **Gemini CLI**, **GitHub Copilot**, **Cursor**, **OpenCode** and any other agent that runs shell commands or speaks MCP.
+
+| | |
+| --- | --- |
+| 📥&nbsp;**You&nbsp;give** | A reaction in plain words, a JSON brief, a CSV or Excel substrate table, a crop of a published scheme, or a patent Markush claim |
+| 🎁&nbsp;**You&nbsp;get** | A native ChemDraw figure in one of **28 measured journal and research-group house styles** (*JACS*, *Angew. Chem.*, *Nature*, *Science*, *ACS Document 1996*, Baran, MacMillan, Studer and more), or a live Word or PowerPoint object |
+| ➕&nbsp;**Also** | ChemDraw's **stoichiometry calculator**, **ACS characterization text**, and **15 opt-in local engines** for structure recognition (OCSR), retrosynthesis and NMR prediction |
+| 🔍&nbsp;**Checked&nbsp;by** | Every structure comes from a resolver, a parser or your file, and the saved document is read back with RDKit and ChemScript |
+
+> [!NOTE]
+> **Desktop ChemDraw is optional.** You need 64-bit Python 3.10 to 3.13. Without ChemDraw you still get editable CDXML, structure checks and reports; native PNG rendering, `.cdx` files and Office objects need it.
+
+> [!TIP]
+> **Why not let the model write SMILES and draw them with RDKit?** A SMILES recalled from memory is often a different compound (a missing counter-ion, a lost stereocentre), and an RDKit picture cannot be edited in ChemDraw or Word.
+
+## <a id="gallery"></a>🖼️ Gallery
+
+Every card is a native ChemDraw render of an editable `.cdxml` file in this repository. Click a card for its workflow, source data and verification record in the [guide](docs/guide.md#gallery).
+
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/guide.md#journal-and-group-house-styles"><img src="assets/readme/gallery/house-style-chemdraw.png" alt="A published radical-probe scheme redrawn in the Studer group house style, new bonds in red"></a>
+      <br>🎨 <b>28 house styles</b><br><sub>Measured from 179 openly licensed figures; 47 literature replicas</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/guide.md#paper-scheme-demo"><img src="assets/readme/gallery/paper-scheme-chemdraw.png" alt="A published reaction scheme rebuilt as an editable ChemDraw document"></a>
+      <br>📄 <b>Paper scheme to ChemDraw</b><br><sub>Structures, conditions, yields and labels rebuilt from the image</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/guide.md#markush-demo"><img src="assets/readme/markush/comparison.png" alt="Patent Markush figure next to its editable ChemDraw rebuild"></a>
+      <br>📜 <b>Patent Markush structure</b><br><sub>Patent figure (left) and native rebuild (right)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/guide.md#mechanism-demo"><img src="assets/readme/gallery/mechanism.png" alt="Native ChemDraw reconstruction of the sceptrin mechanism"></a>
+      <br>⚗️ <b>Reaction mechanism</b><br><sub>Electron arrows, charges and counterions</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/guide.md#exam-and-lecture-drawings-in-acs-document-1996-style"><img src="assets/readme/gallery/acs1996.png" alt="ACS Document 1996 hydrogenation drawing built from a JSON spec"></a>
+      <br>🎓 <b>Exam and lecture figures</b><br><sub>ACS Document 1996 style from a compact JSON spec</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/guide.md#scientific-drawings-demo"><img src="assets/readme/gallery/tlc-apparatus.png" alt="Native TLC plate and reflux apparatus"></a>
+      <br>🧫 <b>TLC and apparatus</b><br><sub>Native plates, Rf values and ChemDraw templates</sub>
+    </td>
+  </tr>
+</table>
 
 ## <a id="what-you-can-ask-for"></a>🧪 What you can ask for
 
