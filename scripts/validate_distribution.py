@@ -46,9 +46,9 @@ def validate_skill_metadata() -> list[str]:
 
     if "scripts/cdx.py" not in skill_text:
         errors.append("skill/chemdraw/SKILL.md: missing scripts/cdx.py")
-    for heading in ("Core Rules", "Route By Intent"):  # headings may open with an anchor and an emoji
-        if not re.search(rf"^## .*{heading}\s*$", skill_text, flags=re.MULTILINE):
-            errors.append(f"skill/chemdraw/SKILL.md: missing ## {heading}")
+    for anchor in ("core-rules", "route-by-intent"):  # a section is found by its anchor (docs/markdown-style.md)
+        if not re.search(rf'^## <a id="{anchor}"></a>', skill_text, flags=re.MULTILINE):
+            errors.append(f"skill/chemdraw/SKILL.md: missing section #{anchor}")
     return errors
 
 

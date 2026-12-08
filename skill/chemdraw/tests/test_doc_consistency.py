@@ -165,7 +165,8 @@ class SkillEntryTests(unittest.TestCase):
 
     def test_host_without_chemdraw_is_covered_in_operations(self):
         operations = (REFERENCES / "operations.md").read_text(encoding="utf-8")
-        self.assertRegex(operations, r"(?m)^## .*No ChemDraw on this host$")
+        # docs/markdown-style.md: the anchor is the stable name of a section; its title and emoji may change
+        self.assertIn('<a id="no-chemdraw-on-this-host"></a>', operations)
         self.assertIn("operations.md#no-chemdraw-on-this-host", self.skill)
 
     def test_every_linked_reference_exists(self):

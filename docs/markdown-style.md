@@ -7,7 +7,7 @@ Generated pages are exempt. They say so in a line near the top that starts with 
 ## <a id="headings"></a>📐 Headings
 
 - One H1 per page, written `# <emoji> Title`. A README may open with a centred HTML hero instead. *Checked.*
-- Every H2 is written `## <a id="slug"></a><emoji> Title`. The slug is the one GitHub would give the title without its emoji, so links keep working when an emoji changes. A second H2 with the same title gets `-1`, `-2` and so on. *Checked.*
+- Every H2 is written `## <a id="slug"></a><emoji> Title`. The slug is the one GitHub would give the title without its emoji, so links keep working when an emoji changes. A second H2 with the same title gets `-1`, `-2` and so on. Tests and scripts that need a section find it by this anchor, never by its title or emoji. *Checked.*
 - H3 and below carry no emoji. *Checked.*
 - A heading opens with exactly one emoji from the palette below. *Checked.*
 - A Chinese page uses the same emoji, in the same order, as its English page. *Checked.*

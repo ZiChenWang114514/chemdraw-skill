@@ -19,7 +19,8 @@ class InterfaceCatalogTests(unittest.TestCase):
     def test_every_mcp_tool_is_documented(self):
         from cdxml_toolkit.mcp_runtime import mcp_server
 
-        live_tools = set(mcp_server.build_server()._tool_manager._tools)
+        # mcp-signatures.md documents every tool, so compare against the full profile, not CHEMDRAW_MCP_PROFILE
+        live_tools = set(mcp_server.build_server(profile="full")._tool_manager._tools)
         documented = set(
             TOOL_HEADING.findall(
                 (REFERENCES / "mcp-signatures.md").read_text(encoding="utf-8")
