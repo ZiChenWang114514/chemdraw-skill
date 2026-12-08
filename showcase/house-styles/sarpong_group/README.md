@@ -1,22 +1,22 @@
-# sarpong_group
+# 🎨 sarpong_group
 
 Reaction-scheme house style of the Sarpong group (UC Berkeley), measured from open-access figures. Base preset: nature.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Sarpong et al., Nat. Commun. 2024 (Late-stage benzenoid-to-troponoid skeletal modification of the cephalotanes: total synthesis of harringtonolide). DOI 10.1038/s41467-024-48586-6. Licence CC BY 4.0.
 - Sarpong et al., J. Am. Chem. Soc. 2023 (Photo- and metal-mediated deconstructive approaches to cyclic aliphatic amine diversification). DOI 10.1021/jacs.3c01318. Licence CC BY 4.0.
 - Sarpong et al., J. Am. Chem. Soc. 2026 (Strategic applications of single-atom skeletal editing in natural product synthesis). DOI 10.1021/jacs.6c04423. Licence CC BY 4.0.
 - Sarpong and Hoffmann et al., Angew. Chem. Int. Ed. 2020 (A case for bond-network analysis in the synthesis of bridged polycyclic complex molecules: hetidine and hetisine alkaloids). DOI 10.1002/anie.201909656. Licence CC BY 4.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.9
 - Line width / bond length: 0.056
 - Bold wedge width / bond length: 0.19
 - Arrow length / bond length: 3.7 (measured on crop 03 (134 px arrow over 36 px bond). Crop 07 gives about 2.2 (67 px over 30 px, rough, not re-measured here). Two crops disagree, so the spread is recorded and the value from crop 03, the crop measured on all four ratios, is kept.)
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: bold
 - compound_label_color: #000000
@@ -34,13 +34,13 @@ Reaction-scheme house style of the Sarpong group (UC Berkeley), measured from op
 - arrow_style: plain (plain single shafts in crops 02, 06 and 07; the condensed-sequence arrows ('N steps') in crop 06 are drawn with a double shaft, which the enum cannot express; crop 03 draws its arrows between intermediates dashed.)
 - show_plus_sign: None (no two-component scheme seen)
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - bold heavy bonds (about 3x line width) on the near face of caged polycycles, plain thin bonds behind (not in crop 08)
 - atoms or bonds that change in the key step coloured: dark red #800000 (Nat. Commun.), crimson #A10E3D (JACS 2026 review)
 - condensed sequences as an arrow labelled 'N steps' above the arrow in crop 06 (below it in crop 07), yield below
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/sarpong_group-01.png: Figure 1A, Sarpong et al., Nat. Commun. 2024
 - evidence/sarpong_group-02.png: Figure 1C, Sarpong et al., Nat. Commun. 2024
@@ -51,7 +51,7 @@ Reaction-scheme house style of the Sarpong group (UC Berkeley), measured from op
 - evidence/sarpong_group-07.png: Scheme 1, Sarpong and Hoffmann et al., Angew. Chem. Int. Ed. 2020
 - evidence/sarpong_group-08.png: Figure 6, Sarpong and Hoffmann et al., Angew. Chem. Int. Ed. 2020
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### structure_panel
 

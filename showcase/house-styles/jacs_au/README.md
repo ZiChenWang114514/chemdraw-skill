@@ -1,22 +1,22 @@
-# jacs_au
+# 🎨 jacs_au
 
 House style of JACS Au (ACS), measured from open-access (CC BY 4.0) figures. Base preset: acs1996.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Gilmour et al., JACS Au 2025 (Chloroalkylation of unactivated alkenes via a cobalt-mediated radical ligand transfer). DOI 10.1021/jacsau.5c01211. Licence CC BY 4.0.
 - Ravelli et al., JACS Au 2025 (A decarbonylative strategy to enhance efficiency and regioselectivity in photocatalyzed HAT). DOI 10.1021/jacsau.5c00530. Licence CC BY 4.0.
 - Steffen et al., JACS Au 2025 (Photoactive neutral three-coordinate Cu(I) complexes of anionic N-heterocyclic carbenes). DOI 10.1021/jacsau.5c00357. Licence CC BY 4.0.
 - Landfester et al., JACS Au 2025 (Photoactive PFA coating through fluorophilic interactions for continuous flow photochemistry). DOI 10.1021/jacsau.5c00804. Licence CC BY 4.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.06
 - Line width / bond length: 0.09
 - Bold wedge width / bond length: None
 - Arrow length / bond length: 3.2
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: bold
 - compound_label_color: #000000
@@ -37,7 +37,7 @@ House style of JACS Au (ACS), measured from open-access (CC BY 4.0) figures. Bas
 
 Notes: The crops are concept, mechanism and diagram figures; no scope figure was cropped, so yield placement, yield format, conditions split and yield separator are null. substrate_layout is null: crop 02 writes the substrates inline with a plus (panel D), while crop 10 stacks the radical precursor above the alkene with a plus between them, so no two crops agree. new_bond_color is null: only crop 02 draws the newly formed bond (tBu-CH2) in green (#26A83E), and no other crop shows a coloured new bond. reagent_text_color #000000 holds for most reagent text (crops 02 and 05); the exceptions are NaBr in navy (crop 02), the bold red HAT label (crop 09) and the blue Blue LEDs label (crop 08). compound_label_color #000000 holds for crops 05 and 07; C4 is green in crop 03, and crop 04 colours the complex labels C2 to C5 by series. Bold compound labels appear in crops 03 (C4), 05 (t-DCZCB) and 07 (Int-III, CoIII-4(Ag)+, CoIII-5, CoII-6); plain chemical names in crop 03 are not compound labels. Bold intermediate and catalyst-state labels: Int-I and Int-II (crop 01), Int-III and the CoIII and CoII species (crop 07), Ir(III) and Ir(IV) (green) and LnCo (crop 08). arrow_length_over_bond_length 3.2 is the mean of crops 01, 05 and 08 (3.0 to 3.4); crops 02 and 07 give 5.5 and 5.0, so the spread across crops is 3.0 to 5.5. bond_length_over_cap_height 2.06 sits within the 2.0 to 2.2 spread of crops 01, 02, 05, 07 and 08. Halogen atoms drawn as filled discs (Br pink #CC6AE5, Cl blue #4F8EDB) in crops 01, 07, 08, 10, all from one paper. bold_width null: no solid wedge measurable in the cropped regions. measured.label_font is null: no crop measures a font; the Arial label font comes from the acs1996 preset, and the crops read as sans-serif by eye.
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/jacs_au-01.png: Figure 1 (A)-(C), Gilmour et al., JACS Au 2025
 - evidence/jacs_au-02.png: Figure 1 (A-E), Ravelli et al., JACS Au 2025
@@ -50,7 +50,7 @@ Notes: The crops are concept, mechanism and diagram figures; no scope figure was
 - evidence/jacs_au-09.png: Graphical abstract (TOC), Ravelli et al., JACS Au 2025
 - evidence/jacs_au-10.png: Graphical abstract (TOC), Gilmour et al., JACS Au 2025
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### concept_panel
 

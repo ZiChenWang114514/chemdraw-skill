@@ -1,10 +1,10 @@
-# Editable publication figures and reference replication
+# 📄 Editable publication figures and reference replication
 
 For a paper screenshot, start with [image reconstruction](image-visual-review.md). For exam or lecture figures in ACS 1996 style, use [ACS 1996 drawings](acs1996-drawings.md). This page is the optional field reference for fixed layout and drawing objects; do not load it in full before image segmentation or recognition.
 
 Use `compose_chemical_figure(manifest_path, output_path)` for exact placement, mechanism graphics, compound grids, and preservation of a native template. Use `render_scheme` for ordinary automatic reaction layout. Use `compare_figure_images` after native rendering to quantify reference differences.
 
-## Reference-first workflow
+## <a id="reference-first-workflow"></a>🧭 Reference-first workflow
 
 1. Inspect the reference and identify the required chemical content, font, bond length, line width, wedge style, labels and arrow types. Prefer original CDX/CDXML/Office OLE over raster reconstruction. PDF/SVG line art can guide geometry, but is not automatically an editable chemical graph.
 2. Ground all molecules with source structures, resolver or validated OCSR results. Image recognition and layout extraction are separate; unresolved chemistry stays unresolved. Use the DECIMER API for task images under the upload rule in [SKILL.md](../SKILL.md).
@@ -12,7 +12,7 @@ Use `compose_chemical_figure(manifest_path, output_path)` for exact placement, m
 4. Native-render the result, inspect every panel and compare at the same canvas, scale, DPI and font environment. Fix substantive differences and repeat. Do not stretch or warp an image to disguise errors.
 5. Deliver editable CDXML, native PNG/SVG, source/roundtrip chemistry evidence and reference-comparison JSON. A byte-identical native-template copy can preserve all source objects; arbitrary journal screenshots have no universal automatic 1:1 guarantee.
 
-## Manifest v1
+## <a id="manifest-v1"></a>🗂️ Manifest v1
 
 Top-level keys: `version: 1`, `objects`, optional `steps`, `style`, `grid`, `template_path`, `edits`, `crossings`. File paths are relative to the manifest unless absolute. All positions are **points, x right, y down**. Output path is a separate tool argument. Existing output files are rejected.
 
@@ -90,13 +90,13 @@ With no other changes this copies the exact original bytes to a new output. To m
 
 IDs are actual native IDs. Edits support translation of whole fragments/groups/text/arrows/curves/graphics/brackets and replacement of non-atom annotation runs. Individual atom-label replacement is rejected because it could change chemistry. Editing currently requires a single-page template. No-op copying preserves multiple pages. Source molecules must remain present with their original semantics after edits. Opaque objects are preserved; unsupported source chemistry may prevent semantic verification of edited templates.
 
-## Comparison and acceptance
+## <a id="comparison-and-acceptance"></a>✅ Comparison and acceptance
 
 `compare_figure_images(reference_path, candidate_path, output_path)` writes dimensions, exact pixel equality, normalized MAE and ink IoU. Images must already be aligned and the same size; transparent backgrounds count as white. Use the numbers to find differences, then look.
 
 `component_overlap_candidates` is a rough geometry warning; check flagged spots in the native render.
 
-## Running it
+## <a id="running-it"></a>▶️ Running it
 
 Write the keyword arguments to a JSON file and run:
 
@@ -107,7 +107,7 @@ cdx.py call compose_chemical_figure --args arguments.json --evidence new-result.
 
 The same applies to `rdkit_workbench` and `compare_figure_images`. Native rendering goes through `cdx.py render` or `render_cdxml_files`, which use the locked native worker.
 
-## Sources and limits
+## <a id="sources-and-limits"></a>📚 Sources and limits
 
 - [RDKit depiction](https://www.rdkit.org/docs/source/rdkit.Chem.rdDepictor.html): constrained depictions and wedging after coordinate changes.
 - [RDKit CDXML support](https://www.rdkit.org/docs/cppapi/namespaceRDKit_1_1v2_1_1CDXMLParser.html): CDXML coverage is partial, not a full native-format implementation.
@@ -115,7 +115,7 @@ The same applies to `rdkit_workbench` and `compare_figure_images`. Native render
 
 Fresh generation rejects radical, axial and non-tetrahedral stereo encodings; use a native template for those. Fischer/Newman/Haworth/chair layouts need explicit coordinates or a native template; there is no automatic projection conversion.
 
-## Native bond display and crossing edits
+## <a id="native-bond-display-and-crossing-edits"></a>✏️ Native bond display and crossing edits
 
 In template mode, an edit `{ "id": "BOND_ID", "display": "None" }` removes the display override while preserving bond order and atom references. Other supported native displays are Dash, Hash, Bold, WedgeBegin, WedgeEnd, WedgedHashBegin, WedgedHashEnd and Wavy. Display edits accept only id/display and cannot silently change the semantic molecular inventory.
 

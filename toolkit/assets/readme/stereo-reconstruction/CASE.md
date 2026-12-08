@@ -1,4 +1,4 @@
-# Twenty-structure reconstruction: appearance and stereo interoperability
+# 📄 Twenty-structure reconstruction: appearance and stereo interoperability
 
 [Editable CDXML](reconstruction.cdxml) | [Native ChemDraw preview](native.png) | [Per-compound verification and hashes](verification.json)
 
@@ -8,7 +8,7 @@
 
 This case reconstructs a user-provided synthesis figure from Ning and Maimone, [JACS, DOI 10.1021/jacs.5c17047](https://doi.org/10.1021/jacs.5c17047). It contains 20 editable molecular structures, editable conditions/arrows/labels, and one embedded X-ray crop. The X-ray panel was cropped from the supplied image, not redrawn or interpreted as a new structural model.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 | Candidate | Same-scale ink IoU | Direct reader agreement |
 | --- | ---: | ---: |
@@ -22,7 +22,7 @@ Compound **1** required a consistent explicit wedge/hashed-wedge depiction, chan
 
 Verified environment: ChemDraw 22.2.0.3300, ChemScript 22.0.0.0, RDKit 2026.03.3 with the ChemDraw-backed parser.
 
-## Failures, causes, and reusable corrections
+## <a id="failures-causes-and-reusable-corrections"></a>🆘 Failures, causes, and reusable corrections
 
 | Failure | Cause observed here | Correction |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Verified environment: ChemDraw 22.2.0.3300, ChemScript 22.0.0.0, RDKit 2026.03.3
 
 XML node ordering and explicit CIP metadata were a compatibility workaround in this case, not a general stereochemical repair algorithm. Full-graph mappings must resolve symmetry before assigning centers; raw atom indices, ambiguous MCS mappings and hardcoded coordinate scales are insufficient. Upstream parser source must match the active parser family, and implementation hypotheses should not be promoted into universal rules.
 
-## A shorter reliable workflow
+## <a id="a-shorter-reliable-workflow"></a>🧭 A shorter reliable workflow
 
 1. Freeze source and target interpretation; inventory structures and nonchemical panels.
 2. Test native saving on representative bridge/abbreviation/charged fragments early.
@@ -51,7 +51,7 @@ The stereo repair reused the existing recognition results and needed no new DECI
 
 The toolkit now exposes per-molecule hydrogen and radical-electron counts and an independent formula/charge composition comparison in figure-validation reports. These diagnostics expose hidden hydrogen and charge losses. Regression tests cover amine/acid H loss, radicals, isotope hydrogen accounting and charged nitrogen.
 
-## Executable incremental workflow
+## <a id="executable-incremental-workflow"></a>📊 Executable incremental workflow
 
 The CLI `python -m cdxml_toolkit.mcp_runtime.reconstruction --arguments operation.json` now implements linked native-object/chemical records, content-verified candidate caching, conservative local check scheduling, a two-failure retry bound, same-scale overlays, frozen targets and dual delivery. It preserves native trees rather than repeatedly converting through SMILES layouts.
 
@@ -63,6 +63,6 @@ In one controlled replay of three caption-size changes on the same 20-structure 
 
 The controller never caches final acceptance. Source/crop bytes, definitions, transform, parameters and tool versions are cache dependencies. Atom positions, bond styles and label semantics trigger chemical readback; simple font edits can remain local visual work. Unknown or shared-definition changes conservatively broaden the check. Symmetric/partial atom mappings stay unresolved instead of transferring an arbitrary configuration or pose.
 
-## Source and rights
+## <a id="source-and-rights"></a>📚 Source and rights
 
 The linked files are reconstructed, third-party-derived scientific artwork. The embedded X-ray crop originates in the supplied published figure. **The repository licenses do not cover the paper artwork or embedded X-ray image.** Consult the publisher/rightsholder for permission and reuse terms. The original screenshot, machine paths, session logs and proprietary software are not redistributed. Verification.json records the checks and the exact hashes of the downloadable files.

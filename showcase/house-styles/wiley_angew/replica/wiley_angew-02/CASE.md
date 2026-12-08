@@ -1,4 +1,4 @@
-# Rowett et al.: Figure 2B reaction scheme (wiley_angew, crop 02)
+# 📄 Rowett et al.: Figure 2B reaction scheme (wiley_angew, crop 02)
 
 Source: A. Rowett, B. Sweeting, D. M. Heard and C. W. Lennox, *Angew. Chem. Int. Ed.* **2024**, *63*, e202400570. DOI: [10.1002/anie.202400570](https://doi.org/10.1002/anie.202400570).
 
@@ -6,7 +6,7 @@ Licence: CC BY 4.0, reference crop reproduced under that licence. Card: `skill/c
 
 Figure type: `reaction_scheme`. The card has no `figure_types` section, so only its top-level conventions apply (see Differences).
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The single reaction of Figure 2B: 4-fluoroacetophenone (1a) and benzyl alcohol (2a) give benzyl 4-fluorobenzoate (3a), with the reagent and base above the arrow and solvent and temperature below. The reaction arrow, the bold compound numbers 1a, 2a and 3a, and the inline plus sign are all drawn. No yield appears in the crop and none is drawn. The reagent is the placeholder "Halogenation reagent “X”" from the crop and is not given a structure.
 
@@ -18,21 +18,21 @@ The single reaction of Figure 2B: 4-fluoroacetophenone (1a) and benzyl alcohol (
 
 SMILES were checked with RDKit (formulas C8H7FO, C7H8O, C14H11FO2). They match the structures in the crop. OCSR was not run; the structures are simple and clear in the crop.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/wiley_angew/replica/wiley_angew-02/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `brief.json` is the saved brief (attempt 1). `rendered.png` is the desktop ChemDraw rendering of that brief, downscaled to 1200 px wide.
 
-## Attempts
+## <a id="attempts"></a>🔁 Attempts
 
 - Attempt 1 (`brief.json`): rendered OK, readback matched (3 structures), `checks_passed` false. The layout is 470 pt wide against a 427 pt budget, and the balance check reports that the products lack CH4.
 - Attempt 2 (`max_width` 430): the drawing is still 470 pt. Relayout breaks condition lines only after commas, and the reagent line has none, so the arrow stays long. Not kept. The Audit shows that splitting the reagent into separate lines does narrow it.
 
-## Convention check
+## <a id="convention-check"></a>📋 Convention check
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 
 Matched: 6 of the 11 applicable rows (see Audit). The arrow, label font, reagent colour, substrate colours and abbreviation rows do not match. Rows whose card value is null or contradicted by the evidence are counted as not matched, not as claims.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Colour: the paper colours 1a red and 2a blue, and the product's acyl part red with the ester O and benzyl group blue. The replica is all black, because the card sets no substrate colours.
 - Reagent line: the paper sets "Halogenation reagent “X”" in purple. The replica sets it black, as the card says.
@@ -63,7 +63,7 @@ Matched: 6 of the 11 applicable rows (see Audit). The arrow, label font, reagent
 - Balance: the crop equation omits the by-product. The tool names CH4 as missing (C8H7FO + C7H8O = C14H11FO2 + CH4 balances), so `balanced` is false. The crop does not state a by-product; a haloform-type CHX3 pathway would be a guess, not something the source shows.
 - Proportions: measured on the supplied PNGs (ink thresholds, about 10% error). Bond to line width is about 0.1 in both. Bond to cap height is about 2 in both. The arrow is the one proportion that differs (see Audit).
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - Per-substrate colour goes through `substrate_colors`, which colours whole substrates and never products. The product split (acyl part red, O-benzyl part blue) cannot be drawn. The 1a and 2a colours could be drawn by setting `substrate_colors` on the card, which leaves it null.
 - `reagent_text_color` colours every above-arrow and below-arrow line, so the purple reagent line cannot be coloured alone. The brief has no per-line colour.
@@ -75,7 +75,7 @@ Matched: 6 of the 11 applicable rows (see Audit). The arrow, label font, reagent
 - Italic runs in condition text are not available. Only the letter labels use italics.
 - A placeholder reagent ("X") cannot be drawn as a species, so balance reporting always flags the by-product for such schemes.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Second pass on the supplied PNGs and the toolkit code, with probe runs of `draw_figure` on a scratch copy of the brief and card. Only this file was changed. The table, Differences, Attempts, Tool gaps and the matched count were corrected; the replay, brief and images are as they were.
 

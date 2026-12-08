@@ -1,4 +1,4 @@
-# Figure Styles
+# 🎨 Figure Styles
 
 What `style` and the per-species styling keys of a `draw_figure` brief do. The brief itself is described in [scheme drawing](scheme-drawing.md); `cdx.py styles` lists every preset and house style.
 

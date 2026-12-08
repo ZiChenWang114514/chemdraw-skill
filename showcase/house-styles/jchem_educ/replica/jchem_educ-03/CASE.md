@@ -1,4 +1,4 @@
-# J. Chem. Educ.: hyperconjugation resonance pairs (Figure 5, middle row)
+# 📄 J. Chem. Educ.: hyperconjugation resonance pairs (Figure 5, middle row)
 
 Source: Elliott et al., "Exploring the interface of hyperconjugation and polarizability", *J. Chem. Educ.* **2026**. DOI: [10.1021/acs.jchemed.6c00708](https://doi.org/10.1021/acs.jchemed.6c00708).
 
@@ -8,7 +8,7 @@ Figure type: `mechanism` (house style `jchem_educ`, base preset `acs1996`).
 
 Drawing style: the `jchem_educ` card applied through `style` in `brief.json`. The tool applied the curved-arrow colour (`#000000`) and weight (`bond`) from the card's `mechanism` section; the other `mechanism` conventions are listed as skipped guidance in the report.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 Only the two rows of the paper's Figure 5 that use curved arrows from a heavy-atom bond or lone pair: the negative hyperconjugation pair (trifluoromethoxide, `[O-]C(F)(F)F`, and carbonyl fluoride with fluoride) and the anomeric/negative hyperconjugation pair (trifluoromethanol, `OC(F)(F)F`, and its protonated form with fluoride). Both pairs are drawn with the double-headed resonance arrow, the curved arrows and the caption text under the arrow.
 
@@ -21,20 +21,20 @@ Only the two rows of the paper's Figure 5 that use curved arrows from a heavy-at
 
 The tool's report: `balanced: true` for both steps and `readback: matched` with 4 structures. `checks_passed` is false because the two curved arrows in each step pass through a fluorine atom after one automatic re-layout (see Tool gaps).
 
-## Not reproduced
+## <a id="not-reproduced"></a>🔀 Not reproduced
 
 The positive hyperconjugation pair (tert-butyl cation and isobutene with H+), the neutral hyperconjugation pair (acetone and enolate with H+) and the sigma-conjugation pair (ethane and ethene with H+ and H-) are not in `brief.json`. Each of their curved arrows starts on a C-H bond, and the mechanism brief cannot address one (see Tool gaps). A mechanism step also needs at least one move, so these pairs cannot be drawn as structure-only steps in the same brief. The panel is therefore two of the five pairs of Figure 5.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/jchem_educ/replica/jchem_educ-03/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` offline and writes `figure.cdxml` and `validation.json`. This folder holds no `validation.json` or `figure.cdxml`, so the run and the report figures cannot be checked from it (see Audit).
 
-## Convention table
+## <a id="convention-table"></a>📋 Convention table
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 
 Matched 7 of 13 conventions after audit (the claim was 9). Four of the seven are `none` rows that hold trivially. See Audit.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Three of the five pairs are missing: positive hyperconjugation, neutral hyperconjugation and sigma-conjugation (see Not reproduced).
 - Layout: the paper has the pairs in a grid with the upper pairs side by side. The replica stacks the two drawn pairs one above the other on one page.
@@ -64,7 +64,7 @@ Matched 7 of 13 conventions after audit (the claim was 9). Four of the seven are
 - The CF3 carbon is drawn as a flat cross (four bonds at 90 degrees). The paper uses wedge and hashed fluorines in perspective. The tool takes no stereo or wedge input from the brief.
 - The bond-length to cap-height ratio of the card (2.2) was not applied by the tool. Measured on the images, it is about 2.1 in the reference and about 1.8 in rendered.png, so the replica labels look proportionally larger (indicative only, see Audit).
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - Curved-arrow endpoints must be heavy atoms or bonds between heavy atoms. Hydrogens are not numbered, and RDKit drops explicit H atoms that have neighbours, so a C-H sigma bond cannot be the start of an arrow. This blocks three of the five pairs in this figure.
 - A mechanism step needs at least one move (`Step N needs moves`), so a resonance pair without arrows cannot be in a mechanism brief.
@@ -79,7 +79,7 @@ Matched 7 of 13 conventions after audit (the claim was 9). Four of the seven are
 - Detached ion fragments (the F- on each product) are placed by the tool at upper right, with no position control.
 - Arrow endpoints: the render starts both curved arrows of each step at the lower F, not at O or the C-F bond midpoint. Atom 0 of `[O-]C(F)(F)F` is the oxygen, so the move from atom 0 should start at O. The cause was not established in this audit; it may be an index mapping after the re-layout and should be checked against the saved `figure.cdxml`.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked by eye and by pixel measurement against `reference.png` (the full Figure 5, 626 x 403 px, so the reference resolution is coarse) and `rendered.png` (1145 x 430 px). Corrected matched count: 7 of 13 (the claim was 9). Changes to the table: curved-arrow weight, arrow style and arc endpoints set to no; the double-arrow row now says presence only; the Arial row says face only.
 

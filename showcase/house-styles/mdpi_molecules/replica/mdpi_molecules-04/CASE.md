@@ -1,10 +1,10 @@
-# Molecules (MDPI): proposed Ni catalytic cycle, Scheme 6 (left cycle)
+# 📄 Molecules (MDPI): proposed Ni catalytic cycle, Scheme 6 (left cycle)
 
 Source: Wu et al., Molecules 2024 (Nickel-catalyzed reductive cyanation of aryl halides and epoxides with cyanogen bromide), Scheme 6. DOI [10.3390/molecules29246016](https://doi.org/10.3390/molecules29246016). Licence CC BY 4.0, as recorded on the house-style card. `reference.png` is a copy of `evidence/mdpi_molecules-04.png`.
 
 Figure type: `catalytic_cycle` of the `mdpi_molecules` card (house style on the acs1996 base preset, `layout: "catalytic-cycle"`).
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The left-hand nickel cycle of Scheme 6, as one closed loop of five steps:
 
@@ -35,7 +35,7 @@ Build: `brief.json` in this folder, drawn with `cdx.py draw brief.json <new>.cdx
 
 The report has `checks_passed: false` because the readback finds seven species from the brief missing from the drawing (the reagents, the by-product and the product 2). This is the catalytic-cycle layout limit listed under Tool gaps, not a layout failure.
 
-## Convention and signature check
+## <a id="convention-and-signature-check"></a>✍️ Convention and signature check
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ The report has `checks_passed: false` because the readback finds seven species f
 
 Matched: 7 of 16 rows after the audit below (the first pass said 8 of 16).
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Layout: the paper draws a circle of curved arrows, with the intermediates at the points of that circle. The replica is a regular pentagon with straight arrows.
 - Ar is phenyl in the replica and generic Ar in the paper. The paper's product is written Ar-CN, the replica PhCN.
@@ -69,7 +69,7 @@ Matched: 7 of 16 rows after the audit below (the first pass said 8 of 16).
 - The right-hand Mn cycle, the epoxide and bromohydrin 6 path and the rearrangement to 4 are omitted.
 - The paper's frame is not drawn.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - The catalytic-cycle layout takes only the first substrate of each step as a ring structure (`_layout_catalytic_cycle` in `toolkit/cdxml_toolkit/render/renderer.py` uses `step.substrates[0]`). Other substrates, the species leaving the loop and the zinc by-product are not drawn as structures, so the readback lists them as missing. The guide says entering reactants and departing products go on radial in and out arrows; that is not what the code draws.
 - Cycle arrows are straight chords between neighbouring intermediates. There is no circle layout and no curved arrow along the circumference, although the guide describes curved arrows.
@@ -79,7 +79,7 @@ Matched: 7 of 16 rows after the audit below (the first pass said 8 of 16).
 - One closed loop per figure. No second cycle, no side path from an epoxide to a bromohydrin and no rearrangement arrow.
 - Radial text labels can sit far from their arrow (Ar-X (1) and PhCN (2) appear at the corners of the figure).
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Second pass against `reference.png`, `rendered.png`, the card, and the drawing code (`figure_house.py`, `renderer.py` `_layout_catalytic_cycle`).
 

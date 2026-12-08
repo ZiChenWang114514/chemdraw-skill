@@ -1,10 +1,10 @@
-# Chem. Eur. J. 2022: Au-catalysed oxy-arylation of an alkenol, Scheme 2 (house style `chemeurj`)
+# 📄 Chem. Eur. J. 2022: Au-catalysed oxy-arylation of an alkenol, Scheme 2 (house style `chemeurj`)
 
 Source: Bourissou et al., "Mechanistic insights about the ligand-enabled oxy-arylation/vinylation of alkenes via Au(I)/Au(III) catalysis", *Chem. Eur. J.* **2022**. DOI: [10.1002/chem.202202110](https://doi.org/10.1002/chem.202202110). Scheme 2. Licence: CC BY 4.0 (as recorded on the house-style card). The reference crop is reproduced under that licence.
 
 Drawing style: the `chemeurj` house-style card (base preset `wiley`), `reaction_scheme` section. Card: `skill/chemdraw/assets/house-styles/chemeurj/`. Cards were not edited.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The single reaction of Scheme 2: 4-penten-1-ol and iodobenzene give 2-benzyltetrahydrofuran under (P,N)AuCl 1 (5 mol%), AgSbF6 (1.05 eq.), K3PO4 (1 eq.) in CH2Cl2 at 25 °C overnight. The crop shows no yield, so none is drawn.
 
@@ -20,7 +20,7 @@ The brief is `brief.json` (try 1 of 2; try 2 with a reordered product SMILES dre
 
 The draw report: `ok`, readback `matched` (3 structures), lint with no issues, native rendered. The report warns that step 1 does not balance because HI is not drawn. The paper does not draw HI either, so this is expected.
 
-## Convention check
+## <a id="convention-check"></a>📋 Convention check
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -46,7 +46,7 @@ The draw report: `ok`, readback `matched` (3 structures), lint with no issues, n
 
 Claimed rows: 17. Matched rows as claimed: 9. After audit: 8 of 19 rows match (two rows added, see Audit).
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Iodobenzene is drawn as `I-Ph` and the product's benzyl phenyl as `Ph`, where the paper draws full red phenyl rings. The `Ph` abbreviation applies to every phenyl under the chemeurj card.
 - A grey `#E6E6E6` hexagon is drawn behind the `Ph` label; the paper's crop has no fill.
@@ -58,7 +58,7 @@ Claimed rows: 17. Matched rows as claimed: 9. After audit: 8 of 19 rows match (t
 - The HI by-product is not drawn (the tool names it as missing and draws nothing). The paper does not draw it either.
 - The conditions read `25 °C` in the replica and `25°C` in the paper; the split is the same, the text is not identical.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - No brief-level switch to keep full phenyl rings when the house style abbreviates `Ph`; `abbreviate_groups` applies to every scheme under the card.
 - No per-species or per-step colour in `draw_figure` briefs. Colour only comes from the card's `substrate_colors`, which is null here, so the blue and red fragments of this crop cannot be drawn.
@@ -67,7 +67,7 @@ Claimed rows: 17. Matched rows as claimed: 9. After audit: 8 of 19 rows match (t
 - Stereo wedge placement is chosen by the layout. A different product SMILES order gave a hashed wedge and a different ring orientation, so the drawn wedge position cannot be matched to the paper from the brief.
 - `new_bond_color` needs the card value set; the tool reports it as "not specified by the card".
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Second-pass check against `reference.png` (byte-identical to `evidence/chemeurj-02.png`, 900 x 227 px) and `rendered.png` (1200 x 199 px). Numbers come from pixel measurements, so each is accurate to about 1 px.
 

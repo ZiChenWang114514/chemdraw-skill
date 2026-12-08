@@ -1,4 +1,4 @@
-# Glorius group (JACS 2024): reagent synthesis panel (A), Figure 2A
+# 📄 Glorius group (JACS 2024): reagent synthesis panel (A), Figure 2A
 
 Source: Gutierrez, Glorius et al., *J. Am. Chem. Soc.* 2024 (gamma-Amino alcohols via energy transfer enabled Brook rearrangement), Figure 2A. DOI: [10.1021/jacs.4c01667](https://doi.org/10.1021/jacs.4c01667). Licence: CC BY 4.0 (from the house-style card).
 
@@ -6,7 +6,7 @@ Reference crop: `reference.png` (copy of `evidence/glorius_group-01.png`).
 
 Figure type: `reaction_scheme`. House style: `glorius_group` (base preset `acs1996`).
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 Panel (A), reagent synthesis, as two rows:
 
@@ -25,16 +25,16 @@ Structures (SMILES in `brief.json`), read by eye from the crop; no OCSR was run,
 
 `[*]` stands for the variable group R. The two aryl groups (Ar) of 2 are drawn as phenyl, a stand-in for the paper's unspecified Ar.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/glorius_group/replica/glorius_group-01/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `rendered.png` is the native ChemDraw render of the final brief (attempt 2, `max_width` 440). Attempt 1 (`max_width` 300) was refused by the layout lint (too wide, condition lines broken, `checks_passed` false) and is not kept here.
 
-## Convention table
+## <a id="convention-table"></a>📋 Convention table
 
 Rows marked `n/a` are features the crop does not show, so they are not counted. Every other row is counted; `matched` counts the `yes` rows. The Audit section at the end re-checks each row against the images, the CDXML written by the replay and pixel measurements.
 
@@ -68,7 +68,7 @@ Rows marked `n/a` are features the crop does not show, so they are not counted. 
 
 Testable rows: 21 (4 `n/a`). Matches: 8 (compound labels bold, label colour, Me, highlight, reagent text colour, arrow style, (i)/(ii) placement, two-row structure).
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Colour: in the paper S1 and S3 are blue all over (Cl or HO, the CH2, Si, both Me and R). In the replica S1 is dark red (the tool applied `#2C0001` to the first substrate), S3 is black. In 2 the paper has the aryl (Ar) groups in dark red-brown and the Si(Me)2R part in blue, with the O and CH2 black; the replica is all black, with Ph in place of Ar.
 - Aryl groups: the paper writes Ar; the replica writes Ph.
@@ -79,7 +79,7 @@ Testable rows: 21 (4 `n/a`). Matches: 8 (compound labels bold, label colour, Me,
 - Label to bond proportion is not close: the replica is about 2.0 (14.4 pt bond, 10 pt Arial, cap height about 7.2 pt) and the reference is about 2.2. Arrow length is not close either: 14.7 and 15.1 bond lengths in the replica against about 19 and 22 in the reference.
 - Bold compound labels, black label and reagent colour, the arrowhead style, the (i)/(ii) above and below placement and the two-row structure agree with the paper. The line weight, the row spacing and the degree and dash typography do not.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - `substrate_colors` colours whole substrates by position, and the report lists it as applied. In the saved file only S1 (first substrate) is coloured; S3 in the second step stays black.
 - No fragment-level or atom-level colour in the brief, so a variable group can not be coloured separately from the rest of the molecule, and the aryl/oxime part of 2 can not be dark red while the rest is black.
@@ -99,14 +99,14 @@ Testable rows: 21 (4 `n/a`). Matches: 8 (compound labels bold, label colour, Me,
 - No typography control for conditions: a bold compound label inside a condition line, a spaced en dash and the tight degree sign are not reachable from the brief. Condition strings get automatic subscripts only.
 - The card's `conditions_split` value does not describe this crop, where DMF is in step (i) above with the reagents. The card's `substrate_colors` order (first substrate `#2C0001`) does not match this crop, where S1 is blue.
 
-## Structure issues
+## <a id="structure-issues"></a>🆘 Structure issues
 
 - R is a dummy atom, while the paper's R is an unspecified group; the replica depicts one placeholder meaning.
 - The two aryl groups of 2 are phenyl, a specific compound in place of the paper's unspecified Ar.
 - S5 structure is not drawn.
 - The yield field is empty in this panel; nothing to check.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked by re-running `replay.py` into a temporary folder (nothing written in this folder), reading the `figure.cdxml` it produced, and measuring `reference.png` and `rendered.png` pixel by pixel.
 

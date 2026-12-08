@@ -1,10 +1,10 @@
-# OpenStax Chemistry: cis and trans [Co(H2O)4Cl2]+ (Figure 19.21)
+# 📄 OpenStax Chemistry: cis and trans [Co(H2O)4Cl2]+ (Figure 19.21)
 
 Source: Flowers, Theopold, Langley, Robinson et al., *OpenStax Chemistry* (2015), section 19.2 Coordination Chemistry of Transition Metals, Figure 19.21. Licence CC BY 4.0. No DOI is recorded on the card. The crop is `skill/chemdraw/assets/house-styles/openstax_chemistry/evidence/openstax_chemistry-04.png` (copied as `reference.png`).
 
 House style: `openstax_chemistry` (card in `toolkit/cdxml_toolkit/publication/house_styles/openstax_chemistry.json`), figure type `coordination_complex` (also `stereo_model`, since the crop is cited under both).
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 Only the ligand set of the complex: one [Co(H2O)4Cl2]+ ion with the Co centre, four aqua ligands and two chloro ligands, drawn in a `kind: "scope"` panel with the title "Isomers of [Co(H2O)4Cl2]+" and the label "cis or trans, stereo not drawn". The cis and trans isomers, the square brackets, the charge placement, the octahedral geometry and the wedges and hashes are not reproduced. `draw_figure` refused the stereo (see Tool gaps).
 
@@ -19,13 +19,13 @@ The intended isomers (the Cl-Co-Cl angle was measured on RDKit ETKDG embeddings:
 
 No OCSR was run; the structure was read from the crop and checked by formula.
 
-## Files
+## <a id="files"></a>📁 Files
 
 - `brief.json`: the brief that produced the replica (`kind: "scope"`, `style: "openstax_chemistry"`).
 - `rendered.png`: native ChemDraw rendering of the panel (471 x 430 px, 21 KB), made with `cdx.py render` on the cdxml that `cdx.py draw` wrote.
 - `replay.py`: copy of the jacs-au replay with the docstring changed. The output path is changed to a folder (`panel`), because scope panels take a new folder rather than a `.cdxml` file. The replay was run offline and wrote `panel/page-001.cdxml` and `validation.json`.
 
-## Attempts
+## <a id="attempts"></a>🔁 Attempts
 
 1. cis and trans stereo tags, scope panel: refused with `unsupported_stereochemistry: non-tetrahedral center needs a native template`.
 2. A typing error in the first non-stereo brief gave five aqua ligands (`[OH2]->[Co+](<-[OH2])` x4 plus the first). The render timed out at 300 s. This is not the chemistry in the crop and is not used.
@@ -33,7 +33,7 @@ No OCSR was run; the structure was read from the crop and checked by formula.
 4. Corrected brief (four aqua, two chloro), with `--render`: draw_figure exceeded 300 s.
 5. Corrected brief, drawn without `--render` (layout and read-back passed, `readback.status: matched`, one structure), then `cdx.py render` on the cdxml, which succeeded. This is the rendered.png.
 
-## Comparison
+## <a id="comparison"></a>✅ Comparison
 
 Counts cover the figure-type claims that apply to this crop (9 rows, 2 of them n/a). The top-level rows (6 measured or visible items) are listed below the table.
 
@@ -65,7 +65,7 @@ Top-level scheme conventions visible in the crop:
 
 Top-level matches: 3 of 6 applicable (colour, font, plus sign; font and plus sign are weak, see Audit). Figure-type matches: 1 of 7 applicable (the earlier 4 of 9 counted two null rows as matches).
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - One structure instead of the cis and trans pair. The paper's titles "Violet, *cis* form" and "Green, *trans* form" are replaced by a placeholder label, "cis or trans, stereo not drawn", which is not in the paper.
 - A title "Isomers of [Co(H2O)4Cl2]+" is added, because the scope panel needs one.
@@ -75,7 +75,7 @@ Top-level matches: 3 of 6 applicable (colour, font, plus sign; font and plus sig
 - The bonds are heavier relative to the labels than in the crop (see top-level rows).
 - The house-style conventions are not applied to a scope panel: the tool reports "house conventions apply to schemes only; the base preset was applied", so the replica uses the chemdraw_slide base preset alone.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 The refusals below are real. Two gaps the replicator listed are overstated, and some gaps are missing; see Audit.
 
@@ -87,7 +87,7 @@ The refusals below are real. Two gaps the replicator listed are overstated, and 
 - No ligand label control on molecule objects: the molecule fields have no per-atom label override. Text runs can write H2O with a subscript, but ChemDraw still draws the atom's own label.
 - `draw_figure --render` timed out twice and returned `resource_busy` once. The cause (ChemDraw contention from other sessions) is not verified. `compose_chemical_figure` returns `native_render: not_run` and needs a separate render.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked against reference.png, rendered.png, brief.json, the house card and the toolkit source. Pixel figures are rough (grey threshold 128).
 

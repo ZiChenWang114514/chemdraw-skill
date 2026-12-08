@@ -1,10 +1,10 @@
-# Native laboratory drawings
+# 🧪 Native laboratory drawings
 
 Use ChemDraw's native representations for TLC, laboratory apparatus and instruments. TLC uses `tlcplate`, `tlclane` and `tlcspot`; equipment uses editable objects copied from installed ChemDraw templates. Retain template curves, groups, colors and object references. Do not silently replace equipment with generated bitmap images or approximate outlines.
 
 These commands require the toolkit's `cdxml_toolkit.scientific` module. Native conversion and preview also require an activated ChemDraw installation. If `cdx.py py -m cdxml_toolkit.scientific --help` fails, the runtime is older than this Skill: report it with the rebuild step from `cdx.py doctor` (`runtime_hint`) and change the runtime only when the user asks for installation.
 
-## Apparatus and instruments
+## <a id="apparatus-and-instruments"></a>🧲 Apparatus and instruments
 
 1. Inspect the requested arrangement and list the components and joints.
 2. Locate the installed ChemDraw Items directory. On Windows it is usually under `C:\ProgramData\` in the vendor's ChemOffice or ChemDraw folder; on macOS it is inside the ChemDraw application bundle or `/Library/Application Support/`. Search for `*.ctp` there rather than assuming one path. Locate Clipware `.ctp` files or a user-provided native template; preserve the original files. Do not assume a template's page numbers are identical across installations.
@@ -48,7 +48,7 @@ cdx.py py -m cdxml_toolkit.scientific apparatus --spec apparatus.json --output a
 
 Template paths are relative to the specification. Use a new output path. Keep proprietary template libraries on the licensed host; do not bundle the complete libraries with a public demo. Share the assembly recipe and the resulting drawing as appropriate.
 
-## TLC
+## <a id="tlc"></a>🧲 TLC
 
 <!-- example: commands -->
 ```console

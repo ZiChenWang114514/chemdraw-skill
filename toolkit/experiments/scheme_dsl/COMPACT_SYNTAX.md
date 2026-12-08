@@ -1,8 +1,8 @@
-# Compact Text Syntax Reference
+# 🗂️ Compact Text Syntax Reference
 
 The compact text syntax is a concise alternative to YAML for describing reaction schemes. Think "Mermaid for reaction schemes" — you can describe a complete scheme in a few lines of plain text.
 
-```
+```text
 ArBr: {Brc1ncnc2sccc12}
 Morph: {C1COCCN1}
 
@@ -17,41 +17,41 @@ Files use `.txt`, `.scheme`, or `.rxn` extension and are rendered the same way a
 cdxml-render scheme.txt -o scheme.cdxml
 ```
 
-## Structure Definitions
+## <a id="structure-definitions"></a>⚛️ Structure Definitions
 
 Define structures by ID with a SMILES in curly braces:
 
-```
+```text
 ArBr: {Brc1ncnc2sccc12}
 Morph: {C1COCCN1}
 Product: {c1nc(N2CCOCC2)c2ccsc2n1}
 ```
 
 **Name resolution** (looked up via reagent database or PubChem):
-```
+```text
 catalyst: name "Pd2(dba)3"
 ```
 
 **File reference:**
-```
+```text
 reference: file "path/to/structure.cdxml"
 ```
 
 **Compound labels** (displayed below the structure):
-```
+```text
 ArBr: {Brc1ncnc2sccc12} label "1"
 ```
 
 Or use quoted IDs — they automatically become labels:
-```
+```text
 "1"{Brc1ncnc2sccc12}
 ```
 
-## Reaction Chain
+## <a id="reaction-chain"></a>🧭 Reaction Chain
 
 The core of every scheme is the reaction chain — a line containing at least one arrow:
 
-```
+```text
 ArBr + Morph --> Product
 ```
 
@@ -69,7 +69,7 @@ ArBr + Morph --> Product
 
 Chain multiple steps on one line:
 
-```
+```text
 A --> B --> C --> Product (80%)
 ```
 
@@ -79,7 +79,7 @@ This creates 3 separate steps. The renderer draws shared intermediates once.
 
 Define structures directly in the chain:
 
-```
+```text
 "1"{Brc1ccc2ccccc2n1} --> "2"{c1ccc2nc(N3CCOCC3)ccc2c1}
 ```
 
@@ -89,18 +89,18 @@ Each `ID{SMILES}` pair defines the structure inline. Quoted IDs like `"1"` also 
 
 Add yield in parentheses at the end of the last product:
 
-```
+```text
 A + B --> Product (72%)
 A + B --> Product (1.60 g, 72% yield)
 ```
 
-## Condition Blocks
+## <a id="condition-blocks"></a>⚗️ Condition Blocks
 
 Indented lines after the reaction chain specify conditions for each step.
 
 ### Below-Arrow Text
 
-```
+```text
 A + B --> Product
   below: "Cs2CO3 (2 eq.)", "Dioxane, 110 °C, 24 h"
 ```
@@ -109,7 +109,7 @@ Multiple items are comma-separated. Each becomes a separate line of text below t
 
 ### Above-Arrow Structures and Text
 
-```
+```text
 A --> Product
   above: Morph, "1.2 eq."
   below: "Pd2(dba)3", "BINAP", "Cs2CO3"
@@ -119,7 +119,7 @@ Bare IDs (like `Morph`) are drawn as structures. Quoted strings are rendered as 
 
 You can define structures inline in the above block:
 
-```
+```text
   above: catalyst{c1ccc(P(c2ccccc2)c2ccccc2)cc1}
 ```
 
@@ -127,7 +127,7 @@ You can define structures inline in the above block:
 
 For multi-step chains, target conditions to specific steps:
 
-```
+```text
 A --> B --> C --> Product
 
 step 1:
@@ -142,28 +142,28 @@ step 3:
 
 Or use bracket notation:
 
-```
+```text
   [1] below: "conditions for step 1"
   [2] below: "conditions for step 2"
 ```
 
-## Run Arrows
+## <a id="run-arrows"></a>📐 Run Arrows
 
 Show starting material mass and product yield:
 
-```
+```text
 A --> Product
   run: "2.15 g" -> "1.60 g, 72% yield"
 ```
 
 Step-indexed for multi-step:
 
-```
+```text
   run[1]: "2.15 g" -> "1.60 g, 72% yield"
   run[2]: "1.25 g" -> "600 mg, 44% yield"
 ```
 
-## Directives
+## <a id="directives"></a>🗂️ Directives
 
 Lines starting with `@` set scheme-level options:
 
@@ -188,11 +188,11 @@ Lines starting with `@` set scheme-level options:
 
 Layout is auto-detected if not specified: multi-step chains default to `sequential`, single-step to `linear`.
 
-## Letter Conditions
+## <a id="letter-conditions"></a>⚗️ Letter Conditions
 
 Define conditions once and reference them by letter on each arrow:
 
-```
+```text
 @conditions
 (a) "Pd2(dba)3, BINAP, Cs2CO3, toluene, 110 °C, 16 h"
 (b) "NBS, DMF, 0 °C, 2 h"
@@ -203,11 +203,11 @@ A -->|a| B -->|b| C -->|c| Product
 
 The letter in `|...|` after the arrow inserts the corresponding condition text below that arrow. This keeps the reaction chain concise when conditions are long.
 
-## Complete Examples
+## <a id="complete-examples"></a>💡 Complete Examples
 
 ### Single-Step Buchwald Coupling
 
-```
+```text
 @layout linear
 
 "1"{Brc1ccc2ccccc2n1} --> "2"{c1ccc2nc(N3CCOCC3)ccc2c1}
@@ -218,7 +218,7 @@ step 1:
 
 ### Three-Step Sequential Synthesis
 
-```
+```text
 @layout sequential
 
 "1"{Brc1ccc2ccccc2n1} --> "2"{c1ccc2nc(N3CCOCC3)ccc2c1} --> "3"{Brc1cc2ccccc2nc1N1CCOCC1} --> "4"{c1ccc(-c2cc3ccccc3nc2N2CCOCC2)cc1}
@@ -235,7 +235,7 @@ step 3:
 
 ### With Run Arrows
 
-```
+```text
 ArBr: {Brc1ncnc2sccc12}
 Product: {c1nc(N2CCOCC2)c2ccsc2n1}
 
@@ -245,10 +245,10 @@ ArBr --> Product (72%)
   run: "2.15 g" -> "1.60 g, 72% yield"
 ```
 
-## Text Formatting
+## <a id="text-formatting"></a>📐 Text Formatting
 
 Same automatic formatting as YAML — subscripts in chemical formulas and italic IUPAC prefixes are handled automatically from plain text input.
 
-## More Examples
+## <a id="more-examples"></a>💡 More Examples
 
 See `experiments/scheme_dsl/showcase/` for 30 working examples. Files 29 and 30 use compact syntax; the rest use YAML (both produce equivalent output).

@@ -1,4 +1,4 @@
-# Scientific drawings and spectrum analysis
+# 🔬 Scientific drawings and spectrum analysis
 
 Generate editable TLC plates, assemble native ChemDraw apparatus templates, analyze processed 1D NMR spectra, draw plots from numerical data, and annotate mechanisms with atom- or bond-anchored electron arrows.
 
@@ -11,7 +11,7 @@ python docs/examples/scientific/run_examples.py --output generated-examples
 
 The runner creates a native TLC plate, a substitution mechanism and a clearly labeled simulated kinetic plot. It preserves data and writes receipts. The output directory must be new. Native ChemDraw rendering requires an activated Windows installation and is a separate step.
 
-## Native TLC
+## <a id="native-tlc"></a>🧲 Native TLC
 
 ```console
 python -m cdxml_toolkit.scientific tlc --spec docs/examples/scientific/tlc.json --output plate.cdxml
@@ -29,7 +29,7 @@ assert rf == 0.5
 
 The projection follows the origin-to-front direction. Spot area or darkness is not converted into purity.
 
-## Native apparatus and instruments
+## <a id="native-apparatus-and-instruments"></a>🧲 Native apparatus and instruments
 
 Use the installed ChemDraw Clipware templates. Preserve the CTP files, copy them to working CDX files, and convert the copies through the toolkit's isolated native converter. Inspect the template pages before selecting components. The example assembles a round-bottom flask, Allihn condenser, stand, clamp and magnetic stirrer from editable template objects.
 
@@ -41,7 +41,7 @@ Page indexes in `apparatus.json` belong to the inspected Clipware libraries; ver
 
 The toolkit does not distribute the proprietary template libraries. A port describes a drawing connection, not physical joint compatibility or laboratory operating instructions.
 
-## Real NMR data
+## <a id="real-nmr-data"></a>🧲 Real NMR data
 
 ```console
 python -m cdxml_toolkit.scientific nmr --spec docs/examples/scientific/nmr.json --output nmr-results
@@ -53,11 +53,11 @@ Processing supports optional polynomial baseline correction over explicit signal
 
 A real NMRPipe integration example is available from the [nmrglue documentation](https://nmrglue.readthedocs.io/en/latest/examples/integrate_1d.html). Its `1d_data.ft` was used to validate this workflow. The example integration ranges in `nmr.json` apply to that dataset only. For a different spectrum, choose appropriate ranges, or use the demo runner's `--nmr-input` option to perform peak picking without those preset ranges.
 
-## Scientific plots
+## <a id="scientific-plots"></a>🖼️ Scientific plots
 
 The `plot` command reads named CSV columns and explicit axis labels. It writes SVG, PNG, editable CDXML, full-resolution CSV and metadata. CDXML display curves use a peak-preserving min/max envelope when necessary; the exported CSV retains all points. The included first-order-decay data are simulated with `fraction = exp(-0.06 × time_min)` and are labeled accordingly.
 
-## Mechanisms
+## <a id="mechanisms"></a>🔄 Mechanisms
 
 ```console
 python -m cdxml_toolkit.scientific mechanism --spec docs/examples/scientific/mechanism.json --output mechanism.cdxml

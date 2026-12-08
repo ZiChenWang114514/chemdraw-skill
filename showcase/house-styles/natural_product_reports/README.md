@@ -1,22 +1,22 @@
-# natural_product_reports
+# 🎨 natural_product_reports
 
 House style of Natural Product Reports (RSC), measured from open-access figures. Base preset: rsc.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Williams et al., Nat. Prod. Rep. 2022 (Maleidride biosynthesis: construction of dimeric anhydrides). DOI 10.1039/d2np00041e. Licence CC BY 3.0.
 - Miller et al., Nat. Prod. Rep. 2024 (Purine nucleoside antibiotics: recent synthetic advances harnessing chemistry and biology). DOI 10.1039/d3np00051f. Licence CC BY 3.0.
 - Wang, Tang et al., Nat. Prod. Rep. 2023 (Dehydroamino acid residues in bioactive natural products). DOI 10.1039/d3np00041a. Licence CC BY 3.0.
 - Tepe et al., Nat. Prod. Rep. 2024 (Advances in the total synthesis of bis- and tris-indole alkaloids containing N-heterocyclic linker moieties). DOI 10.1039/d4np00012a. Licence CC BY 3.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.6 (crops 01, 04, 06 give 2.9, about 2.4 and 2.3; all within 0.3)
 - Line width / bond length: 0.05 (crops 01, 06 give 0.05 and 0.04; crop 03 about 0.07, rough)
 - Bold wedge width / bond length: 0.25 (crop 01 only)
 - Arrow length / bond length: 4.8 (crops 01, 03, 04, 06 give 4.35, 4.7, about 4.8 and 5.4; three of four within 0.5)
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 These apply to reaction schemes (crops 01, 06, 07). A value needs two or more agreeing crops, otherwise it is null.
 
@@ -36,7 +36,7 @@ These apply to reaction schemes (crops 01, 06, 07). A value needs two or more ag
 - arrow_style: plain
 - show_plus_sign: None (no two-substrate step in the reaction-scheme crops)
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - bold compound numbers under each structure, at the lower left in crop 01 (crops 01, 06, 07); after the trivial name in crops 05 and 08
 - yields in bold under the arrow (crops 06, 07); numbered reagent lines 1. ..., 2. ... only where one arrow carries two operations (crops 06, 07)
@@ -44,7 +44,7 @@ These apply to reaction schemes (crops 01, 06, 07). A value needs two or more ag
 - intermediates that are not isolated drawn in square brackets (crop 07)
 - thin plain lines, Kekule rings, Arial-like sans-serif labels
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### biosynthesis
 
@@ -124,7 +124,7 @@ Crops: evidence/natural_product_reports-06.png, evidence/natural_product_reports
 
 Notes: two crops from one review.
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/natural_product_reports-01.png: Scheme 24, Williams et al., Nat. Prod. Rep. 2022
 - evidence/natural_product_reports-02.png: Fig. 1a, Williams et al., Nat. Prod. Rep. 2022

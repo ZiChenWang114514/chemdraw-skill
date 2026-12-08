@@ -1,8 +1,8 @@
-# Reaction schemes
+# ⚗️ Reaction schemes
 
 Use this for a reaction, a multi-step route, conditions and yields: a new figure from known structures, or a scheme file that already exists. For a figure to copy from an image, see [image reconstruction](image-visual-review.md).
 
-## Which tool
+## <a id="which-tool"></a>🧰 Which tool
 
 | Need | Use |
 | --- | --- |
@@ -12,7 +12,7 @@ Use this for a reaction, a multi-step route, conditions and yields: a new figure
 | Exact coordinates, hand-placed curved arrows, grids | [Figure manifest](publication-figures.md), `compose_chemical_figure` |
 | Many compounds already in a CSV/XLSX table (scope, SAR), or an edit of such a figure | [Data-driven figures](data-driven-figures.md) |
 
-## One call: draw_figure
+## <a id="one-call-draw_figure"></a>▶️ One call: draw_figure
 
 For simple reactions or multi-step schemes without writing a JSON file, pass `--reaction` directly (repeatable for multi-step linear/convergent/divergent routes):
 
@@ -97,14 +97,14 @@ Read the report before you answer:
 
 `"kind": "scope"` (substrate-scope panel), `"kind": "mechanism"` (curved arrows for the electron moves you list) and `"kind": "molecule"` (one structure or a grid, no arrows) take the same call: see [scope panels, mechanisms and structure grids](scope-mechanism-figures.md).
 
-## render_scheme
+## <a id="render_scheme"></a>🧰 render_scheme
 
 Pass exactly one of `compact_text`, `yaml_text` or `json_path` (a `parse_reaction` result). Ground every structure first: give a SMILES from the user, a resolver or a parser. A structure given only as `name "..."` is looked up in the curated reagent table (common reagents, solvents and abbreviations); there is no PubChem or IUPAC lookup on this path, and an unknown name stops with an error asking for a SMILES.
 
 Compact text, one scheme in a few lines:
 
 <!-- example: call render_scheme arg=compact_text output_path=compact.cdxml -->
-```
+```text
 "1"{OC(=O)c1ccccc1O} + Ac2O{CC(=O)OC(C)=O} --> "2"{CC(=O)Oc1ccccc1C(=O)O} (85%)
   above: "H2SO4 (cat.)"
   below: "rt, 2 h"
@@ -148,11 +148,11 @@ A route stays on one row unless told otherwise. Set `@max_row_width 504` (points
 
 Condition lines are tidied on every path: `80 C` becomes `80 °C`, `RT` and `room temperature` become `rt`, `12 hrs` becomes `12 h`, formula digits become subscripts and prefixes such as `n-` and `tert-` are italic. Text that is already correct is left alone.
 
-## A scheme file that already exists
+## <a id="a-scheme-file-that-already-exists"></a>🖼️ A scheme file that already exists
 
 Read it with `parse_scheme` (ordered steps) or `parse_reaction` (species, roles and SMILES, also from ELN files); `route_summary` gives overall yield and PMI. Tidy it with `clean_scheme_layout`, combine files with `merge_reaction_schemes` (modes auto, parallel, sequential, adjacent; `force_sequential=true` needs a manual review), or normalize everything with `polish_reaction_scheme`. These keep the molecules but still need a look at the render. Convert binary CDX with `convert_cdx_cdxml` and edit the CDXML. Render with `cdx.py render A.cdxml [B.cdxml ...]` (`--help` for `--out-dir` and `--replace`), or `render_cdxml_files` for SVG.
 
-## Change one group in a scheme that exists
+## <a id="change-one-group-in-a-scheme-that-exists"></a>🧭 Change one group in a scheme that exists
 
 Redraw from the brief; do not edit atoms in the file. Three calls:
 
@@ -165,7 +165,7 @@ cdx.py draw brief.json new.cdxml --render      # the old brief with that species
 
 `modify_molecule` returns `output_smiles` and a diff (`delta_formula: -CH2`); check the diff says what you meant. A value of `-a` that starts with `{` or `[` is read as JSON. Without the old brief, write one from what `inspect` printed: the structures with their labels, and the conditions in `scheme.steps`. The compound number and the yield belong to the old compound; ask whether they still hold. `chemdraw_object` edits single atoms and bonds in place, but it takes one new file per operation and you look up the ids yourself, so use it for objects (arrows, text, colours), not for chemistry.
 
-## Checks
+## <a id="checks"></a>✅ Checks
 
 1. Read the per-fragment `chemistry_validation` in the result; anything other than `preserved` means a structure changed while drawing.
 2. For a balanced-reaction check run `check_reaction_balance` on the same species; it names a missing by-product but never draws one.

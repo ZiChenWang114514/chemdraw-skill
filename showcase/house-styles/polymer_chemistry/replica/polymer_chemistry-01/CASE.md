@@ -1,4 +1,4 @@
-# Besenius et al.: organocatalytic ROP of N-acylated 1,4-oxazepan-7-ones (Scheme 1)
+# 📄 Besenius et al.: organocatalytic ROP of N-acylated 1,4-oxazepan-7-ones (Scheme 1)
 
 Source: Besenius et al., "1,4-Oxazepan-7-one trifluoroacetate: a modular monomer precursor for functional and biodegradable poly(amino esters)", *Polym. Chem.* **2025**. DOI: [10.1039/d5py00522a](https://doi.org/10.1039/d5py00522a).
 
@@ -6,7 +6,7 @@ Licence: CC BY 3.0 (from the house-style card); the reference crop is reproduced
 
 Drawing style: the `polymer_chemistry` house style in `brief.json` (base preset `rsc`). The crop is listed under the `polymer` and `reaction_scheme` figure types of the card.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The organocatalytic ring-opening polymerisation step of Scheme 1. An N-acyl 1,4-oxazepan-7-one is opened by benzyl alcohol with DBU and a thiourea co-catalyst (DCM, RT). The product is drawn as a three-unit poly(amino ester) chain with a benzyl ester end (BnO) and a hydroxyl end (OH).
 
@@ -23,16 +23,16 @@ Simplifications made to fit `draw_figure`:
 
 The drawing reads back as the same two structures (readback `matched`). The step is flagged as unbalanced: the drawn reactant side is one monomer, and the tool reports the missing C21H30N2O7, which is two more monomers plus BnOH. That is the polymerisation stoichiometry (3 M + BnOH gives P3 with no by-product), not a missing by-product, and nothing was added to the drawing for it. The catalysts are not part of the balance.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/polymer_chemistry/replica/polymer_chemistry-01/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` offline and writes `figure.cdxml` and `validation.json`. `rendered.png` is the desktop ChemDraw rendering of the same brief, downscaled to 1200 px wide.
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 Rows marked n/a are not visible in this crop and are excluded from the counts. Counted: 15 claims, 6 matched (after the audit below; the original count was 13 claims, 6 matched).
 
@@ -61,7 +61,7 @@ Rows marked n/a are not visible in this crop and are excluded from the counts. C
 | measured: label font Arial | Arial-like labels | Helvetica (CDXML font 4; Arial is font 3 in the file but unused) | no |
 | compound label face and colour | no compound numbers in crop 01 | none drawn | n/a |
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - The catalysts are text above the arrow, not structures, so the slash between two structures becomes "DBU / thiourea". The thiourea is not named in the crop; the text is a stand-in.
 - The monomer R is Me, not the crop's wavy-bond R list. The R list under the product is not drawn.
@@ -73,7 +73,7 @@ Rows marked n/a are not visible in this crop and are excluded from the counts. C
 - The arrow is about 5.3 bond lengths long; the crop arrow is about 19.
 - The first brief labelled the monomer "M". The crop has no label, so the label was removed in the final brief.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - `draw_figure` accepts only `kind` scheme, scope or mechanism. There is no polymer kind, so repeat-unit brackets, a subscript n and a degree of polymerisation cannot be drawn.
 - `above` and `below` take text lines only. Catalyst structures cannot be placed above the arrow, so the DBU and thiourea pair with its slash cannot be drawn.
@@ -87,7 +87,7 @@ Rows marked n/a are not visible in this crop and are excluded from the counts. C
 - A polymerisation written as one monomer going to an oligomer is flagged as unbalanced. There is no n-mer notation.
 - One `--render` attempt stopped at the 300 second tool timeout and left a lock folder in the scratch directory. A second attempt under a new name rendered. This is a process issue, not a drawing capability.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked against `reference.png`, `rendered.png`, `polymer_chemistry.json` and an offline replay of `brief.json` (run into the scratch directory; its `figure.cdxml` and `validation.json` were read there, and nothing else was written). Image measurements are pixel counts from the two PNGs as supplied, antialiasing included, so each is about +/- 1 px.
 

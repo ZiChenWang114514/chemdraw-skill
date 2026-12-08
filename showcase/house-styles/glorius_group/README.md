@@ -1,22 +1,22 @@
-# glorius_group
+# 🎨 glorius_group
 
 Figure house style of the Glorius group (University of Münster), photocatalysis and energy transfer, measured from open-access figures. Base preset: acs1996.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Gutierrez, Glorius et al., J. Am. Chem. Soc. 2024 (gamma-Amino alcohols via energy transfer enabled Brook rearrangement). DOI 10.1021/jacs.4c01667. Licence CC BY 4.0.
 - Glorius et al., J. Am. Chem. Soc. 2025 (Cyclic bifunctional reagents enabling a strain-release-driven formal [3+2] cycloaddition). DOI 10.1021/jacs.4c18080. Licence CC BY 4.0.
 - Wenger, Glorius et al., J. Am. Chem. Soc. 2025 (Phenothiazine sulfoxides as active photocatalysts for the synthesis of gamma-lactones). DOI 10.1021/jacs.5c01988. Licence CC BY 4.0.
 - Glorius et al., Chem. Sci. 2023 (Metal-free photosensitized radical relay 1,4-carboimination across two distinct olefins). DOI 10.1039/d2sc06497a. Licence CC BY 3.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.2
 - Line width / bond length: 0.078 (median of crops 01, 03 and 05; per-crop 0.063 to 0.083; the earlier 0.075 was their mean)
 - Bold wedge width / bond length: not measured
 - Arrow length / bond length: 13.4
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: bold
 - compound_label_color: #000000
@@ -35,7 +35,7 @@ Figure house style of the Glorius group (University of Münster), photocatalysis
 - arrow_style: plain
 - show_plus_sign: True
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - panel titles in crop 01 are bold italic with a parenthesised capital letter, e.g. (A) Reagent synthesis, above a dashed horizontal rule; the other crops differ: crop 04 bold italic without a letter, crop 05 bold upright without parentheses, crop 06 regular weight with parenthesised letters under a solid rule
 - energy-transfer step in the concept panel (crop 02) drawn as a cyan lamp icon #41ABE7 on the arrow next to a circled EnT with a circular arrow
@@ -43,7 +43,7 @@ Figure house style of the Glorius group (University of Münster), photocatalysis
 - multistep conditions as numbered lines (i), (ii) split above and below one long arrow
 - atom labels and compound labels in bold Arial-like sans serif; yields as 3a, 69% (70%) with NMR yield in parentheses
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### reaction_scheme
 
@@ -156,7 +156,7 @@ Crops: evidence/glorius_group-04.png.
 
 Notes: one crop; transition states are named TS in the label, not marked with a double dagger
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/glorius_group-01.png: Figure 2A, Gutierrez, Glorius et al., J. Am. Chem. Soc. 2024
 - evidence/glorius_group-02.png: Figure 1E, Gutierrez, Glorius et al., J. Am. Chem. Soc. 2024

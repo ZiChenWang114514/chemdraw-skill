@@ -1,10 +1,10 @@
-# Bundled toolkit (`cdxml_toolkit`)
+# 🧰 Bundled toolkit (`cdxml_toolkit`)
 
 This folder is the chemistry runtime of the [ChemDraw Skill](../README.md): the `cdxml_toolkit` Python package with its MCP service, isolated tool workers, ChemDraw/ChemScript/Office automation, tests and generated tool reference. The Skill's single entry point, `skill/chemdraw/scripts/cdx.py`, runs every tool from this package.
 
 Users do not install this folder by hand. `python scripts/install.py --runtime --apply` at the repository root builds the shared runtime from it. Start with the [repository README](../README.md) and the [setup guide](../docs/guide.md).
 
-## What it provides
+## <a id="what-it-provides"></a>✨ What it provides
 
 | Area | Practical result |
 | --- | --- |
@@ -17,7 +17,7 @@ Users do not install this folder by hand. `python scripts/install.py --runtime -
 | Experiment workflows | Parse ELN exports, SciFinder RDF, LCMS (Waters PDF, OpenLynx .rpt, Shimadzu .daml, Agilent report.txt) or NMR reports and assemble structured lab-book material. |
 | Agent service | Run through stdio locally or authenticated Streamable HTTP for a trusted remote computer. |
 
-## How the runtime works
+## <a id="how-the-runtime-works"></a>⚙️ How the runtime works
 
 - Tool calls run in subprocess workers with hard timeouts and structured errors. Unexpected exceptions are logged to `%LOCALAPPDATA%\chemdraw-skill\logs` (or the temp folder) and returned as an `error_id`, never as raw tracebacks.
 - ChemDraw, Word and PowerPoint automation share one serialized native-resource mutex.
@@ -25,7 +25,7 @@ Users do not install this folder by hand. `python scripts/install.py --runtime -
 - Metrics record counts, durations, timeouts and failures without tool arguments or molecular content.
 - `get_toolkit_capabilities` reports the available local features before an agent chooses a workflow.
 
-## Tool profiles
+## <a id="tool-profiles"></a>🗂️ Tool profiles
 
 | Profile | Tools | Focus |
 | --- | ---: | --- |
@@ -38,7 +38,7 @@ Users do not install this folder by hand. `python scripts/install.py --runtime -
 
 `codex` is accepted as an alias of `full`, so existing client configurations keep working. The generated [MCP tool reference](docs/mcp-tools.md) and [JSON schema](docs/mcp-schema.json) contain the exact live signatures; CI rejects drift.
 
-## Command line
+## <a id="command-line"></a>⌨️ Command line
 
 | Command | Purpose |
 | --- | --- |
@@ -54,7 +54,7 @@ Users do not install this folder by hand. `python scripts/install.py --runtime -
 
 Inside the Skill, prefer `cdx.py call TOOL` or `cdx.py py -m MODULE`; both select the runtime interpreter. The scheme renderer accepts YAML, reaction JSON and a compact text syntax described in the [showcase catalog](experiments/scheme_dsl/showcase/INDEX.md). The generated [tool reference](docs/mcp-tools.md) and [public inventory](docs/public-inventory.md) describe every tool and module. The [scheme reader reference](docs/scheme_reader_assets.md) lists what `read_scheme` returns for reuse by other tools, and the [scientific drawing guide](docs/scientific-workflows.md) runs the TLC, apparatus, NMR, plot and mechanism examples from `docs/examples/scientific`. The [reviewed exclusions](docs/reviewed-exclusions.md) say which public Python symbols are deliberately not exposed as tools.
 
-## Streamable HTTP
+## <a id="streamable-http"></a>🌐 Streamable HTTP
 
 Stdio is the local default. An activated Windows workstation can serve a trusted remote computer:
 
@@ -67,7 +67,7 @@ cdxml-mcp --transport streamable-http --host 0.0.0.0 --port 8029 `
 
 Remote binding requires a bearer key and an explicit host list. `/health` contains no molecule data; `/metrics` requires authentication when the server is remotely reachable. The built-in listener has no TLS; use an encrypted tunnel or HTTPS reverse proxy.
 
-## Development
+## <a id="development"></a>🛠️ Development
 
 Requires 64-bit Python 3.10–3.13. From this folder:
 
@@ -81,7 +81,7 @@ python -m twine check dist/*
 
 Hosted CI runs Windows with Python 3.13 and Ubuntu with Python 3.12 on MCP SDK 2.x. Native ChemDraw, ChemScript, Word and PowerPoint checks run by hand on a licensed Windows workstation with `cdx.py doctor --native --office --chemscript`. See the [contribution guide](../.github/contributing.md), the [security policy](../.github/SECURITY.md) and the [maintenance guide](docs/maintenance.md).
 
-## Provenance and license
+## <a id="provenance-and-license"></a>⚖️ Provenance and license
 
 The package started as Hiu Fung Kevin Lee's [`cdxml-toolkit`](https://github.com/leehiufung911/cdxml-toolkit), was continued as the community project `cdxml-toolkit-community`, and is now maintained inside this repository. Its complete Git history was imported with `git subtree`. The original commits stored files at their old repository root, so a path-filtered `git log -- toolkit` does not list them; `git log --oneline "$(git log --format=%H -1 --grep=git-subtree-dir)^2"` does. The distribution name `cdxml-toolkit-community` and the import package `cdxml_toolkit` are unchanged for compatibility.
 

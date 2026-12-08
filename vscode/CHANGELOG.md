@@ -1,6 +1,6 @@
-# Changelog
+# 🏷️ Changelog
 
-## 0.7.0
+## <a id="070"></a>🏷️ 0.7.0
 
 - Initial release of the ChemDraw 2D Studio & Mol* 3D Workbench `.vsix` extension.
 - Added Reaxys / SciFinder 4-docked 2D chemical structure & substructure query editor (`chemdraw.openStudio` & Activity Bar dockable WebviewView).

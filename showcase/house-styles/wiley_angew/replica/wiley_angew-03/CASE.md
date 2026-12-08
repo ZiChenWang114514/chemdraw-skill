@@ -1,4 +1,4 @@
-# Zobernig et al.: hydrogenation of vinylarenes (Table 2 scheme), wiley_angew replica
+# 📄 Zobernig et al.: hydrogenation of vinylarenes (Table 2 scheme), wiley_angew replica
 
 Source: Zobernig et al., *Chem. Eur. J.* **2024**, *30*, e202302455. DOI: [10.1002/chem.202302455](https://doi.org/10.1002/chem.202302455).
 
@@ -6,7 +6,7 @@ Licence: CC BY 4.0. Reference crop reproduced under that licence (`reference.png
 
 Drawing style: the `wiley_angew` house style card (top-level conventions; the card has no `figure_types` section, so `reaction_scheme` conventions are the top-level ones). Base preset `wiley`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The top reaction of the figure only: a vinylarene is hydrogenated to the ethylarene under catalyst `2` (0.25 - 0.5 mol%), KOtBu (2.5 - 5 mol%), toluene, 100 °C, 20 bar H2, 18 h. The generic `R` of the paper is replaced by phenyl, so the drawn pair is styrene to ethylbenzene, which is entry 3a of the scope (yield >99). The yield is written as `> 99%`; the footnote letters b and c are not drawn.
 
@@ -35,7 +35,7 @@ Not reproduced: the 15-entry scope grid (3a-3o), the substituted entries, the re
 
 Count: 4 of 11 claimed conventions match after audit (the replicator claimed 7). Claimed = conventions with a non-null card value that this crop shows: label face, label colour, yield format, conditions split, Kekule, reagent colour, arrow style, font, bond/cap ratio, line width, arrow length. Matched: label face, label colour, Kekule, reagent colour. Conditions split, arrow style and font were marked matched before the audit; see Audit.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - The substrate is styrene, not the generic `R`-vinyl of the paper.
 - The hydrogenated bonds are black; the paper colours them red, and the substrate's C=C is also red.
@@ -46,7 +46,7 @@ Count: 4 of 11 claimed conventions match after audit (the replicator claimed 7).
 - Line weight was not measured on either image; the render is a 1200 px copy of the 2085 px crop, so any visual comparison of line thickness is unreliable.
 - The H2 balance warning is expected from the chemistry: the paper names H2 only in the conditions. H2 was not added as a species, since that would draw a reagent the paper does not show. Not checked in this folder: no `validation.json` is present, so the warning itself was not seen.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - No way to colour the bonds changed by hydrogenation. `new_bond_color` works from atom mapping of heavy-atom bonds (`figure_house.py`, `_color_new_bonds`); a hydrogenation adds only H, so the red ethyl bonds cannot be produced and the code leaves them black.
 - Yield text: `>99%` is rendered as `>` followed by subscripted `99`. The cause is not fully confirmed. `format_yield` in `figure_house.py` only fills the template for a bare number (regex `_YIELD_VALUE`), so a `>` prefix leaves the text unchanged and the card's `{value}%` is never applied to it. The subscripting of `99` is a separate formula-digit rule that acts on the text. A `> 99%` retry did not finish in this session, so no workaround is confirmed.
@@ -60,16 +60,16 @@ Count: 4 of 11 claimed conventions match after audit (the replicator claimed 7).
 - Scope panels take only the base preset (per the tool documentation), so the card's bold labels and yield conventions would not reach a scope grid. Not tested here.
 - Render time: `--render` waited more than 20 minutes on the ChemDraw lock during this run (other jobs were holding ChemDraw); the first render completed, the second did not finish.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/wiley_angew/replica/wiley_angew-03/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` offline and writes `figure.cdxml` and `validation.json`. Compare `rendered.png` (1200 px wide copy of the first render) with `reference.png`.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Both images and the card were checked; the toolkit code was read for each convention claimed. Corrections made above:
 

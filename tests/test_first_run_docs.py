@@ -67,7 +67,7 @@ class FirstRunDocsTests(unittest.TestCase):
         for needed in ("git clone", "scripts/install.py --agent <you> --runtime --apply", "auto", "cdx.py doctor",
                        "--python", "--destination", "SKILL.md"):
             self.assertIn(needed, guide)
-        names = re.findall(r"`([a-z]+)`", guide.split("## 3. Install", 1)[1].split("```", 1)[0])
+        names = re.findall(r"`([a-z]+)`", guide.split("3. Install\n", 1)[1].split("```", 1)[0])
         unknown = [name for name in names if name not in _installer_agents(every=True) and name != "auto"]
         self.assertEqual(unknown, [])
 

@@ -1,28 +1,28 @@
-# MacMillan group: oxyalkylation of a vinyl ether by triple radical sorting (top scheme of the scope figure)
+# 📄 MacMillan group: oxyalkylation of a vinyl ether by triple radical sorting (top scheme of the scope figure)
 
 Source: MacMillan et al., *J. Am. Chem. Soc.* **2026** (Oxyalkylation of alkenes via triple radical sorting). DOI: [10.1021/jacs.6c03814](https://doi.org/10.1021/jacs.6c03814). Licence: CC BY 4.0. The crop is `evidence/macmillan_group-02.png` (top scheme of the scope figure).
 
 Drawing style: the `macmillan_group` house style (card in `toolkit/cdxml_toolkit/publication/house_styles/macmillan_group.json`, base preset `acs1996`). Figure type: `reaction_scheme`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The overall three-component reaction at the top of the scope figure. Cyclohexyl vinyl ether (`C=COC1CCCCC1`), 2-methoxybenzoic acid (`COc1ccccc1C(=O)O`, benzoyloxy radical source) and the methyl radical source `CC(=O)ON1C(=O)c2ccccc2C1=O` (drawn in full as the N-acyloxyphthalimide) give the oxymethylated product `COc1ccccc1C(=O)OCC(C)OC1CCCCC1` (C17H24O4). The four condition lines sit around the plain arrow in the crop: Ni(acac)2, KTp* and Ir (1), BTTP above it; t-AmOH and 450 nm LEDs, 4h below it. The replica draws all four above the arrow (see the table). The product carries no number and no yield, as in the crop. The step balances only with CO2 and phthalimide (C9H5NO4) as by-products, which the paper also omits and the tool names but does not draw.
 
 The scope rows (compounds 6 to 10, with bold numbers and yields) are not reproduced here. A scope panel takes only the base preset, so the house label and yield conventions cannot be tested through it.
 
-## Iterations
+## <a id="iterations"></a>🔁 Iterations
 
 - Try 1 (no decoration): all convention rows as in the table except the grey halo.
 - Try 2 (chosen): adds `atom_halos` (grey, radius 9) on the three new-bond atoms of the product (indices 11, 12, 13). It is a stand-in for the grey band behind the new bonds, and its shape differs (see below). Files: `rendered.png` (downscaled from the 1897 px native render to 1200 px wide), `brief.json`.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/macmillan_group/replica/macmillan_group-02/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
-## Convention check
+## <a id="convention-check"></a>📋 Convention check
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -47,7 +47,7 @@ python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 
 Counted rows: 18 visible conventions, 6 matched, 2 partial, 10 not reproduced. Rows that are not in this crop (compound label face, compound label colour, yield placement, catalyst icons) are not counted; the scope rows would test them.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - The italic descriptors under the three starting materials and the bold italic product caption are not drawn.
 - The radical-sorting box, the intermediate and the curved arrows of the mechanistic inset are not drawn; the scheme shows only the overall reaction.
@@ -61,7 +61,7 @@ Counted rows: 18 visible conventions, 6 matched, 2 partial, 10 not reproduced. R
 - The methyl radical source is drawn as the full N-acyloxyphthalimide, not with the Phth abbreviation.
 - The scope rows (compounds 6 to 10) are not reproduced.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 Checked against the toolkit source (`cdxml_toolkit/mcp_runtime/figure_draw.py`, `figure_house.py`, `figure_tools.py`, `publication/house_styles.py`) and the card.
 
@@ -78,7 +78,7 @@ Checked against the toolkit source (`cdxml_toolkit/mcp_runtime/figure_draw.py`, 
 - A mechanistic inset (box, radical intermediate, curved arrows in two colours) cannot be placed inside a scheme brief. A `mechanism` brief takes only the base preset for its house style, so the card's curved-arrow colours are not applied to a figure like this one.
 - No `figure_types` block exists for this slug, so the `reaction_scheme` conventions cannot be read from the card. The applied conventions come from the top-level section only.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Re-checked against reference.png (775 px wide), rendered.png (1200 px wide), the card and the toolkit source. Corrections to the first draft:
 

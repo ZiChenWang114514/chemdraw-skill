@@ -1,21 +1,21 @@
-# list_group
+# 🎨 list_group
 
 Reaction-scheme house style of the List group (MPI für Kohlenforschung), measured from open-access figures. Base preset: nature.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - List et al., Nature 2023 (Catalytic asymmetric synthesis of cannabinoids and menthol from neral). DOI 10.1038/s41586-023-05747-9. Licence CC BY 4.0.
 - List et al., Nature 2022 (Organocatalytic stereoselective cyanosilylation of small ketones). DOI 10.1038/s41586-022-04531-5. Licence CC BY 4.0.
 - List et al., Nature 2024 (Catalytic asymmetric cationic shifts of aliphatic hydrocarbons). DOI 10.1038/s41586-023-06826-7. Licence CC BY 4.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.65
 - Line width / bond length: 0.044
 - Bold wedge width / bond length: 0.13
 - Arrow length / bond length: 5.9
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: bold
 - compound_label_color: #000000 (scheme compounds; energy-profile species labels are navy, see energy_profile)
@@ -40,14 +40,14 @@ Notes:
 - catalyst_arc_colour: steel-blue #457898 in crops 04 and 06; black in crops 03 and 05. Not a top-level feature; see figure_types.
 - compound_label_color: energy-profile species labels are navy (crop 07), recorded in the energy_profile signature features, because that section has no compound-label colour key.
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - catalyst and reagent above the arrow; solvent with molarity, temperature and time below, e.g. 'Toluene (0.2 M)' over 'T (°C), 24 h'
 - product label with yield and e.r. stacked below it, e.g. '6, 91%' then '98:2 e.r.' (crop 02); crop 03 sets the label alone on one line and yield and e.r. on the next
 - catalyst aryl variants 2 to 5 drawn with a blue #456A98 dot above and a gold #DEC27D dot below (crop 02)
 - light teal #CCE6E6 disc behind the key product in overview figures (crop 01)
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/list_group-01.png: Figure 1a,b, List et al., Nature 2023
 - evidence/list_group-02.png: Figure 2 top, List et al., Nature 2022
@@ -57,7 +57,7 @@ Notes:
 - evidence/list_group-06.png: Figure 4d, List et al., Nature 2022
 - evidence/list_group-07.png: Figure 4e, List et al., Nature 2023
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### reaction_scheme
 

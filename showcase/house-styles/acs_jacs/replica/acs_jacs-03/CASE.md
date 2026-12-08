@@ -1,4 +1,4 @@
-# Qing et al.: isotope-labelling row of Scheme 3 (control experiments)
+# 📄 Qing et al.: isotope-labelling row of Scheme 3 (control experiments)
 
 Source: Qing et al., *Org. Lett.* **2024**, *26*, 9215. DOI: [10.1021/acs.orglett.4c03212](https://doi.org/10.1021/acs.orglett.4c03212). Licence: CC BY 4.0 (from the `acs_jacs` card). The reference crop `reference.png` is reproduced under that licence.
 
@@ -6,7 +6,7 @@ Drawing style: the `acs_jacs` house style (bold compound labels, Kekule rings, i
 
 Figure type: `reaction_scheme` (one reaction row of a two-row control-experiment scheme).
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The lower row of the crop only: 4-bromophenyl isocyanide (**1a**) and TMS-N3 (**2**) with H2 18O (2.0 equiv) under the optimized conditions, giving [18O]-**3a** (68%). The structures are read from the crop and the scheme text:
 
@@ -20,16 +20,16 @@ The crop cuts off at the right edge, so the bromine on the product is only partl
 
 The top row (radical trapping, TEMPO, 1a + 2 giving 3a) is not drawn; see "Tool gaps".
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/acs_jacs/replica/acs_jacs-03/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` offline and writes `figure.cdxml` and `validation.json`. `rendered.png` is the ChemDraw rendering from the `draw` run with `--render` (1200 px wide copy); the audit did not re-render it.
 
-## Convention table
+## <a id="convention-table"></a>📋 Convention table
 
 `brief.json` draws the lower row. Claimed is the 15 card conventions plus the 4 measured values the card gives (bond over cap height, line width, label font, arrow length). The last two rows are visible in the crop but not claimed by the card, so they are not counted. Each "match" was checked against the reference crop, the rendered PNG and the drawn `figure.cdxml` (regenerated offline in a temporary folder).
 
@@ -61,7 +61,7 @@ Matched: 11 of 19 claimed. The new-bond row that was previously marked yes is wi
 
 Note on the yield row: a variant with the yield written into the product label (`[18O]-3a, 68%`, no `yield` field) is closer to the crop. It was checked with `draw` without `--render` (checks passed) but could not be rendered because the ChemDraw render lock was held by other runs. The audit did not re-check it. The card's own route to the same result (`yield_placement` set to `after_product_label` with `yield_separator`) is implemented in the code but was not tested, since the card is unchanged.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - The figure is one row. The paper has two rows (radical trapping above, isotope experiments below) with a blue section header and rule for each.
 - The isocyanide is drawn with formal charges (C-, N+) and the azide as N-=N+=N. The paper writes "NC" and "N3" as labels.
@@ -73,7 +73,7 @@ Note on the yield row: a variant with the yield written into the product label (
 - Line weight is thinner than the paper's (0.042 vs about 0.051 of the bond length), and the arrow is longer (7.2 bonds vs 5.9; the card's evidence records 230 px over a 39 px bond).
 - Labels are about 15% larger relative to the bonds (cap height over bond 0.50 here against 0.44 in the paper).
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 Each item was checked against the toolkit code. Items marked "card" are card-data choices, not missing tool capabilities.
 
@@ -92,7 +92,7 @@ Each item was checked against the toolkit code. Items marked "card" are card-dat
 - No per-bond split colour: `new_bond_color` gives one colour per new bond, so the half-red, half-black C-NH bond cannot be reproduced.
 - ChemDraw rendering shares a resource lock with other runs. `mcp_runtime/figure_validation.py` takes the `chemdraw_com` lock with a 120 s timeout, and the default worker timeout in `mcp_runtime/tool_worker.py` is 570 s. The 300 s draw timeout and the exit-143 failure were not found in the code read here. This is operational, not a drawing capability.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked on this run: reference.png, rendered.png (enlarged crops), the drawn figure.cdxml (regenerated offline into a temporary folder, not the case folder), validation.json, and the toolkit code paths named above. Overclaims in the earlier version of this file:
 

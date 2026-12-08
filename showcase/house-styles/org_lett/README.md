@@ -1,22 +1,22 @@
-# org_lett
+# 🎨 org_lett
 
 House style of Organic Letters (ACS), measured from open-access (CC BY 4.0) figures. Base preset: acs1996.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Oestreich et al., Org. Lett. 2025, 27, 3686 (One-pot sequential alcohol activation and nickel-catalyzed cross-electrophile coupling with chlorosilanes). DOI 10.1021/acs.orglett.5c00830. Licence CC BY 4.0.
 - Ma et al., Org. Lett. 2025, 27, 4732 (Transition-metal free photocatalytic synthesis of acylsulfonamides). DOI 10.1021/acs.orglett.5c01129. Licence CC BY 4.0.
 - Akiyama et al., Org. Lett. 2025, 27, 6204 (Chiral phosphoric acid-catalyzed enantioselective Pictet-Spengler reaction for CF3-substituted tetrahydro-beta-carbolines). DOI 10.1021/acs.orglett.5c01864. Licence CC BY 4.0.
 - Dell'Amico et al., Org. Lett. 2025 (Enantioselective organophotocatalytic alpha-functionalization of aldehydes with N-lactam radicals). DOI 10.1021/acs.orglett.5c02365. Licence CC BY 4.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.2
 - Line width / bond length: 0.065
 - Bold wedge width / bond length: 0.2
 - Arrow length / bond length: 6.5 (median of eight crops, spread 3.3 to 11.0; see Notes below the conventions)
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: bold
 - compound_label_color: #000000
@@ -51,7 +51,7 @@ Notes on the top-level conventions (where crops disagree, the value kept is the 
 - substrate_colors: Null. Crop 02 (Ma et al.) colours 1a slate and 2a dark red; crops 03, 06 and 07 (Oestreich et al.) colour the silyl fragment blue. No colour list is shared across papers.
 - new_bond_color: Null. The blue new C-Si bond in crops 03, 06 and 07 comes from one paper (Oestreich et al.); crops 04 and 09 are all black.
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/org_lett-01.png: Table 1 (PDF page 2, 300 dpi), Oestreich et al., Org. Lett. 2025, 27, 3686
 - evidence/org_lett-02.png: Table 1 (PDF page 1, 300 dpi), Ma et al., Org. Lett. 2025, 27, 4732
@@ -64,7 +64,7 @@ Notes on the top-level conventions (where crops disagree, the value kept is the 
 - evidence/org_lett-09.png: Scheme 3 (derivatization of 4ac), Akiyama et al., Org. Lett. 2025, 27, 6204
 - evidence/org_lett-10.png: Figure 5 (telescoped flow synthesis), Dell'Amico et al., Org. Lett. 2025
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### optimization_table
 

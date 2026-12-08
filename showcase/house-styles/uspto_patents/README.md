@@ -1,14 +1,14 @@
-# uspto_patents
+# 🎨 uspto_patents
 
 Drawing house style of US patents and published applications, measured from the page images of pharmaceutical patents (US government works, public domain). Base preset: j_mol_mod.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Hadida-Ruah et al. (Vertex), US 9,732,080 B2, 2017 (Modulators of ATP-binding cassette transporters). US 9,732,080 B2. Licence public domain (US patent).
 - Lanman et al. (Amgen), US 10,519,146 B2, 2019 (KRAS G12C inhibitors and methods of using the same). US 10,519,146 B2. Licence public domain (US patent).
 - Chaves et al. (Amgen), US 11,236,091 B2, 2022 (Solid state forms). US 11,236,091 B2. Licence public domain (US patent).
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 3.6 (median of the evidence crops; crop values 2.7 to 4.1)
 - Line width / bond length: 0.047 (strokes 2 to 3 px on 51 to 61 px bonds, 0.04 to 0.06)
@@ -17,7 +17,7 @@ Drawing house style of US patents and published applications, measured from the 
 - Label font: Times New Roman
 - Atom label size estimate: 7.5 pt, carried over from the earlier 3.0 ratio and not re-derived (the crops carry no point scale)
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: plain (plain Roman I in crops 01 and 05; example numbers 1-1 plain in crop 03)
 - compound_label_color: #000000
@@ -35,7 +35,7 @@ Drawing house style of US patents and published applications, measured from the 
 - arrow_style: plain
 - show_plus_sign: None
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - drawings are black line art on a white page scan, Times serif atom labels, no colour or shading anywhere
 - scheme titles centred and underlined (Scheme I, Method 1); a “-continued” heading is centred and plain (crop 07); table captions (TABLE 1, TABLE 5) are centred and plain, not underlined (crops 03, 08)
@@ -43,7 +43,7 @@ Drawing house style of US patents and published applications, measured from the 
 - variable groups as R with superscript numbers (R2, R3) or italic superscript letters (RN, RX); ring atoms E1, E2 and G1 to G4 as bare letters at ring vertices; unspecified rings A and B drawn as an open loop, a circle or a hexagon with the letter inside
 - each structure sits in justified two-column body text with line numbers 5, 10, 15 in the gutter
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/uspto_patents-01.png: col. 6, formula I and Ar1 definition, Hadida-Ruah et al.
 - evidence/uspto_patents-02.png: col. 57, formula (I) and definitions, Lanman et al.
@@ -55,7 +55,7 @@ Drawing house style of US patents and published applications, measured from the 
 - evidence/uspto_patents-08.png: Table 5, Hadida-Ruah et al.
 - evidence/uspto_patents-09.png: col. 5, Compound 1 atropisomer P, Chaves et al.
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### markush
 

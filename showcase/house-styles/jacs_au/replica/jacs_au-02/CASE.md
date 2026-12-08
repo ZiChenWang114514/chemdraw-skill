@@ -1,10 +1,10 @@
-# JACS Au house style: panel D of Ravelli et al. 2025 (aldehyde decarbonylation)
+# 📄 JACS Au house style: panel D of Ravelli et al. 2025 (aldehyde decarbonylation)
 
 Source: Ravelli et al., "A decarbonylative strategy to enhance efficiency and regioselectivity in photocatalyzed HAT", *JACS Au* **2025**. DOI: [10.1021/jacsau.5c00530](https://doi.org/10.1021/jacsau.5c00530). Licence: CC BY 4.0 (as recorded on the `jacs_au` card). Crop: `evidence/jacs_au-02.png`, Figure 1 (A-E).
 
 Figure type: `concept_panel` (card section). Reference copy: `reference.png`. Final brief: `brief.json`. Rendered output: `rendered.png` (desktop ChemDraw, `draw_figure` with `style: jacs_au`).
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 Panel D only, the two aldehyde decarbonylation reactions, drawn as one scheme:
 
@@ -23,14 +23,14 @@ Conditions are copied from the crop. The crop shows no yields, so none are drawn
 
 RDKit parses all five SMILES. The by-product CO is not drawn, as in the paper.
 
-## Draw attempts
+## <a id="draw-attempts"></a>🔁 Draw attempts
 
 1. Two independent steps with separate aldehyde ids: refused, "not a linear route, a convergent route or a set of reactions from one starting material".
 2. One shared aldehyde (divergent layout), alkene without stereo: refused, `chemical_semantics_changed` (the tool re-reads the alkene as E).
 3. Same with the alkene as E: drawn, but 4CzIPN and NaBr were placed one line too low (both below the arrow). Brief error, corrected below.
 4. Final brief (`brief.json`): as 3, with 4CzIPN and NaBr above the arrow, as in the crop. Drawn and rendered (`rendered.png`). Readback still reports the two co-reactants missing, so `checks_passed` is false.
 
-## Convention check
+## <a id="convention-check"></a>📋 Convention check
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ RDKit parses all five SMILES. The by-product CO is not drawn, as in the paper.
 
 Claimed items (non-n/a rows): 18 (17 table rows plus conditions placement). Matched after audit: 5 (tBu, Me, kekule, arrow style, conditions placement). See Audit.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Layout: the paper repeats the aldehyde in each row. The divergent layout draws it once.
 - Co-reactants: the alkyne and the acrylamide are not drawn, so there are no plus signs. The readback reports them missing.
@@ -67,7 +67,7 @@ Claimed items (non-n/a rows): 18 (17 table rows plus conditions placement). Matc
 - Balance warnings: the tool reports that both steps lack CO. The paper does not draw CO either, so this is a convention difference, not an error in the figure.
 - Bond length, line width and arrow length were not measured on the replica.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - The divergent layout drops the second substrate of each step (readback: `alk`, `acr` missing).
 - Two reactions with different co-reactants on one shared aldehyde cannot be drawn as stacked rows that each repeat the aldehyde. Independent steps are refused.
@@ -76,7 +76,7 @@ Claimed items (non-n/a rows): 18 (17 table rows plus conditions placement). Matc
 - No panel letter or title element, no framed or shaded box, no bullet-list annotations.
 - One text colour per figure (`reagent_text_color`); a single reagent (NaBr) cannot be coloured.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked against reference.png (Figure 1 A-E; panel D enlarged) and rendered.png. The earlier count of 7 is withdrawn.
 
@@ -93,7 +93,7 @@ Tool gaps the replicator did not list:
 - Per-bond colour is not exposed. The green new C-C bond in the paper cannot be drawn, because new_bond_color is null on the card.
 - Ring substituent orientation is not controllable. The paper places the para-Me at the lower left; the replica places it at the upper right.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
     python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/jacs_au/replica/jacs_au-02/replay.py NEW_DIR
     python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml

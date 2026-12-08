@@ -1,4 +1,4 @@
-# Natural Product Reports 2024: Dragmacidin B route (Scheme 25, top)
+# 📄 Natural Product Reports 2024: Dragmacidin B route (Scheme 25, top)
 
 Source: Tepe et al., "Advances in the total synthesis of bis- and tris-indole alkaloids containing N-heterocyclic linker moieties", *Nat. Prod. Rep.* **2024**. DOI: [10.1039/d4np00012a](https://doi.org/10.1039/d4np00012a).
 
@@ -6,7 +6,7 @@ Licence: CC BY 3.0 (from the `natural_product_reports` card). The reference crop
 
 Drawing style: the `natural_product_reports` house style (base preset `rsc`); figure type `total_synthesis`; see `cdx.py styles natural_product_reports`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The top route of Scheme 25: two steps, with the second step dropping down from 117 to the target on a second row.
 
@@ -41,7 +41,7 @@ The `brief.json` here uses `max_width` 760. At the default 504 the tool wraps th
 
 Claimed: 15 card conventions (figure type total_synthesis plus the top level). Matched after audit: 8 (was 9; compound numbers moved to partial). Partial: 3 (compound numbers, yield placement, target label). No: 2 (bold yields; rounded target box). Not exercised: 2 (folded routes; bracketed intermediates).
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - 6-bromoindole is drawn as text. The paper draws the indole structure under the arrow, beside the "2." line.
 - Replica yields are plain text. The paper sets them in bold.
@@ -51,7 +51,7 @@ Claimed: 15 card conventions (figure type total_synthesis plus the top level). M
 - Layout: the paper's step 2 drops vertically from 117 to the target on a second row. The replica keeps one row (`max_width` 760), so this drop is not reproduced.
 - Balance warnings: step 1 reports the missing C16H8Br2N2 (the NBS-derived by-products) and step 2 reports the missing H4 (reduction hydrogens). Nothing was added to the drawing.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - A condition line in a `draw_figure` JSON brief is text only. A reagent such as 6-bromoindole cannot be drawn as a structure below the arrow.
 - There is no rounded-rectangle box for a name-only target. A product must be a structure, so a name-only target cannot be drawn in the paper's form.
@@ -62,16 +62,16 @@ Claimed: 15 card conventions (figure type total_synthesis plus the top level). M
 - The brief has no arrow-length key (`BRIEF_KEYS`: kind, species, steps, max_width, title, style, layout). The first arrow came out at 80.2 pt, 6.6 bond lengths, against the house value of 4.9.
 - The default `max_width` of 504 pt wraps a three-structure route onto a second row that repeats the intermediate (verified by replay). Keeping it on one row needed `max_width` 760.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/natural_product_reports/replica/natural_product_reports-06/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` offline and writes `figure.cdxml` and `validation.json`. Compare `rendered.png` (the ChemDraw render, downscaled to 1200 px wide) with `reference.png`.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked against `reference.png`, `rendered.png`, the replay CDXML and `natural_product_reports.json`. Matched count corrected from 9 to 8 of 15.
 

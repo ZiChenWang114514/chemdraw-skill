@@ -1,10 +1,10 @@
-# Beilstein JOC: Pd catalytic cycle for C1 nitration of carbazole (Figure 2)
+# 📄 Beilstein JOC: Pd catalytic cycle for C1 nitration of carbazole (Figure 2)
 
 Source: Gandeepan et al., "Palladium-catalyzed regioselective C1-selective nitration of carbazoles", *Beilstein J. Org. Chem.* **2025**, *21*, 190. DOI: [10.3762/bjoc.21.190](https://doi.org/10.3762/bjoc.21.190). Figure 2 (catalytic cycle). Licence: CC BY 4.0, reference crop reproduced under that licence.
 
 Drawing style: the `beilstein_joc` house style (card `toolkit/cdxml_toolkit/publication/house_styles/beilstein_joc.json`, base preset `nature`), figure type `catalytic_cycle`. Tool: `cdx.py draw` with `layout: "catalytic-cycle"`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The Pd(II) cycle of the paper: `PdX2` (7, X = NO3) binds 1a to give 8, C-H palladation with loss of HNO3 gives the palladacycle 9, and nitration with HNO3 releases 2a and regenerates 7. The Pd2(dba)3 activation arrow at the top, the Ag salts, the external substrate and product structures (1a, 2a) and the external HNO3 are not drawn; see Tool gaps.
 
@@ -22,7 +22,7 @@ Rendered result (`rendered.png`, 871 x 688 px, from `cdx.py draw brief.json --re
 
 Matched rows: 7 of 18 after audit (see table and Audit below). The replicator claimed 9.
 
-## Convention table
+## <a id="convention-table"></a>📋 Convention table
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -47,7 +47,7 @@ Matched rows: 7 of 18 after audit (see table and Audit below). The replicator cl
 
 Counts: matched 7 after audit (the replicator claimed 9; see Audit).
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - The cycle is a triangle of three straight chord arrows, not a circle with curved arrows. The tool lays the cycle out on a polygon and does not curve the arrows.
 - The external species are missing: 1a enters at 7 -> 8, HNO3 leaves at 8 and re-enters at 9, 2a leaves at 9. The draw report records them as missing from the saved file (readback `mismatch`, `checks_passed` false). The rendered figure shows only 7, 8 and 9.
@@ -57,7 +57,7 @@ Counts: matched 7 after audit (the replicator claimed 9; see Audit).
 - The 8 structure is crowded: the pyridine dative bond and the two nitrate ligands sit on top of the carbazole N in the rendered output. The same overlap appeared with three different SMILES orders, so it comes from the tool's 2D coordinates for dative metal complexes, not from the SMILES.
 - Step 9 + HNO3 -> 2a + 7 is kept as drawn in the paper. The atom balance check flags it (nitration needs a second HNO3 and gives H2O), so the figure is a simplified reagent scheme, not a balanced equation.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - `catalytic-cycle` layout draws only the cycle intermediates. Substrates, products and by-products that enter or leave the loop (1a, 2a, HNO3 here) are dropped, so readback reports them missing even though the steps are balanced in the brief. Entering and leaving structures need radial in/out arrows.
 - Cycle arrows are straight chords. There is no curved-arrow option for `layout: "catalytic-cycle"` (the card's curved arrows and `curved_arrow_color` cannot be applied; only `cycle_arrow_color` is applied).
@@ -69,9 +69,9 @@ Counts: matched 7 after audit (the replicator claimed 9; see Audit).
 - `highlight_fill` for `catalytic_cycle` is guidance only (listed under `skipped`); ring fills must be given per species with `ring_fills`.
 - Operational: the first draw_figure attempt for a brief timed out at 300 s (the tool's limit, likely ChemDraw contention); a retry with the same brief succeeded.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/beilstein_joc/replica/beilstein_joc-03/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
@@ -79,7 +79,7 @@ python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 `replay.py` runs `draw_figure` on `brief.json` offline and writes `figure.cdxml` and `validation.json`. Not executed for this case; the rendered result above came from `cdx.py draw brief.json <out> --render`.
 
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Second pass against `reference.png`, `rendered.png`, `brief.json`, the card and the toolkit code (`figure_house.py`, `figure_draw.py`, `house_styles.py`, `style_presets.py`). Result: 7 of 18 rows match, not 9.
 

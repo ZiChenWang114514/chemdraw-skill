@@ -1,15 +1,15 @@
-# beilstein_joc
+# 🎨 beilstein_joc
 
 Reaction-scheme house style of the Beilstein Journal of Organic Chemistry, measured from open-access figures. Base preset: nature.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Beller et al., Beilstein J. Org. Chem. 2025 (Pd-catalyzed dehydrogenative arylation of arylhydrazines to access non-symmetric azobenzenes). DOI 10.3762/bjoc.21.170. Licence CC BY 4.0.
 - Gandeepan et al., Beilstein J. Org. Chem. 2025 (Palladium-catalyzed regioselective C1-selective nitration of carbazoles). DOI 10.3762/bjoc.21.190. Licence CC BY 4.0.
 - Xiao et al., Beilstein J. Org. Chem. 2025 (Ni-promoted reductive cyclization cascade enables a total synthesis of (+)-aglacin B). DOI 10.3762/bjoc.21.197. Licence CC BY 4.0.
 - Chusov et al., Beilstein J. Org. Chem. 2025 (Influence of the cation in hypophosphite-mediated catalyst-free reductive amination). DOI 10.3762/bjoc.21.130. Licence CC BY 4.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.2
 - Line width / bond length: 0.068
@@ -18,7 +18,7 @@ Reaction-scheme house style of the Beilstein Journal of Organic Chemistry, measu
 
 Only crops 02 and 05 carry measurements and they disagree; each value is the mean of the two crops. The spread is recorded in conventions.notes.measured.
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: bold
 - compound_label_color: #000000
@@ -38,7 +38,7 @@ Only crops 02 and 05 carry measurements and they disagree; each value is the mea
 - show_plus_sign: True
 - base_preset: nature is closest on the three ratios; the journal does not redraw author figures, so ratios vary between papers (bond/cap 1.95 in crop 05, 2.48 in crop 02).
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - scope figures open with the general reaction on top, separated from the product grid by a full-width thin grey rule (crops 01, 02)
 - product yield on the label line: bold label then plain yield, e.g. 2a: 69% (crop 02) or 3m 43% (crop 01)
@@ -46,7 +46,7 @@ Only crops 02 and 05 carry measurements and they disagree; each value is the mea
 - in multistep schemes the step yield sits in parentheses as the last line under the conditions, e.g. (30%) (crop 05)
 - sans-serif (Arial-like) text throughout (crops 01 to 07)
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### reaction_scheme
 
@@ -193,7 +193,7 @@ Crops: evidence/beilstein_joc-05.png.
 
 Notes: rests on one crop. The two new C-C bonds of 13 are drawn in dark red (crop 05), the same author colouring as the bonds to be formed in the retrosynthesis (crop 04); total_synthesis has no new_bond_color key, so this is recorded here.
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/beilstein_joc-01.png: Scheme 1, Beller et al., Beilstein J. Org. Chem. 2025
 - evidence/beilstein_joc-02.png: Scheme 3 top, Gandeepan et al., Beilstein J. Org. Chem. 2025

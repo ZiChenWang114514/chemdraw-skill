@@ -1,10 +1,10 @@
-# Nat. Commun. 2022: competitive TS panels (Fig. 6), house style houk_group
+# 📄 Nat. Commun. 2022: competitive TS panels (Fig. 6), house style houk_group
 
 Source: Chen, Wipf, Houk et al., *Nature Communications* 2022, 13, article 10.1038/s41467-022-34837-x ("How mono- and diphosphine ligands alter regioselectivity of the Rh-catalyzed annulative cleavage of bicyclo[1.1.0]butanes"). Licence: CC BY 4.0 (from the house card). Evidence crop: `evidence/houk_group-05.png` (copied to `reference.png`).
 
 Figure type: `structure_panel` (house card, `figure_types.structure_panel`).
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The two 2D ChemDraw transition-state panels of Fig. 6: panel a (TS5 and TS5*, rhodium carbenoid formation) and panel b (TS8 and TS8*, olefin insertion). Each is a square-bracketed TS with a double dagger at the top right, a bold TS label, and a ΔΔG‡ value in kcal mol-1 underneath (values 0.0, 2.9, 0.0 and 1.2 as in the crop). The Rh centre is drawn with L and Cl and the forming contacts as dashed or solid lines. Panel titles are included as bold letters with roman text.
 
@@ -18,22 +18,22 @@ Skeletons (Ts and Ph are dummy atoms with labels):
 - TS5*: `[*:1]N(CC=C)C([*:2])C1CC1` (cyclopropyl)
 - TS8 and TS8*: `[*:1]N1CC2([H])CCC2(CC=C)C1[*:2]` (pyrrolidine fused to cyclobutane, H and Ph wedged)
 
-## Build path and deviation from the brief
+## <a id="build-path-and-deviation-from-the-brief"></a>🔀 Build path and deviation from the brief
 
 The brief asks for `draw_figure`. `draw_figure` has no structure-panel kind and a species cannot be drawn alone (it needs a step), so bracketed TS structures with bold labels and ΔΔG‡ lines below them cannot be expressed there. The replica uses `cdx.py build` (`acs_builder.build_from_spec`) with hand-placed `coords` for each atom, `ts_bracket`, `interaction` and `text` objects. `brief.json` therefore has no `style` key. Its `_note` records the house card and that the build path uses the fixed ACS 1996 base preset and does not apply house conventions. `replay.py` calls `build_from_spec` (not `draw_figure`). The rendered figure is from `cdx.py render` on the built CDXML.
 
 Coordinates: each evidence-crop zoom pixel was scaled by 0.147 pt, so one bond (about 98 zoom px) is about 14.4 pt. Wedges use the RDKit bond index for Ca–Ph (bond 5) and for H–Ch and Ca–Ph in the TS8 skeleton (bonds 3 and 11).
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/houk_group/replica/houk_group-05/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` writes `figure.cdxml` into `NEW_DIR` offline. `rendered.png` is the desktop ChemDraw render of the revised build (the second coordinate set). The first probe render used an earlier set and is not kept.
 
-## Convention check
+## <a id="convention-check"></a>📋 Convention check
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 | line weight and bold weight (card: line 0.09, bold 0.22 of bond length) | line 0.09, bold 0.22 of bond | ACS 1996 preset: line 0.6 pt, bold 2 pt on a 14.4 pt bond (about 0.04 and 0.14 of bond) | no |
 | aromatic rings kekule | n/a (Ph abbreviated) | n/a | n/a |
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - 3D geometries (top halves of both panels) are absent; the 2D halves are the only part drawn.
 - The Å distances and leader lines are absent.
@@ -62,7 +62,7 @@ python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 - The bracket sides render as slanted lines, not vertical, in the build output.
 - L and Cl labels sit on the Rh bonds in TS5 and TS8, and in TS8 the right bracket crosses the L and Cl labels.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - `draw_figure` has no structure-panel or TS-panel kind. A species cannot be drawn without a step, so a bracketed TS with labels and ΔΔG‡ lines cannot be expressed there. Only `cdx.py build` can do it, and that path has no house-style conventions.
 - No 3D ball-and-stick (CYLview-style) geometry input or renderer.
@@ -74,12 +74,12 @@ python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 - OCSR (DECIMER) gives nonsense for organometallic TS drawings with Rh, L and Cl; reading by eye is the only route in this case.
 - Desktop ChemDraw render was queued behind other jobs for several minutes.
 
-## Notes
+## <a id="notes"></a>📝 Notes
 
 - The card's `figure_types.structure_panel` says "one crop" and lists four signature features; these are the four rows above that name the card's claims. The crop agrees with the card on brackets, double dagger, dashed forming bonds, bold TS labels and the ΔΔG‡ line below.
 - The card's Rh colour ("blue Rh" in the 3D observation) was not checked at pixel level, so no card error is reported for it.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Audited against reference.png, rendered.png, brief.json, replay.py, CASE.md and houk_group.json (house card and the ACS 1996 preset in `toolkit/cdxml_toolkit/chemdraw/style_presets.py`).
 

@@ -1,10 +1,10 @@
-# Nature Portfolio card replica: nature_portfolio-03 (reaction scheme)
+# 📄 Nature Portfolio card replica: nature_portfolio-03 (reaction scheme)
 
 Source: Zhao, Jia and Wang, *Nature Communications* 2024, 15, 2415, DOI [10.1038/s41467-024-46576-2](https://doi.org/10.1038/s41467-024-46576-2). Licence: CC BY 4.0. Crop: `evidence/nature_portfolio-03.png` (Fig. 2 header of the paper; the crop also holds two X-ray structures, 2k and 8a, and the top of scope row a).
 
 Card: `toolkit/cdxml_toolkit/publication/house_styles/nature_portfolio.json` (style slug `nature_portfolio`, base preset `nature`). Figure type: `reaction_scheme`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The top-left reaction of the crop: a cyclohexyl aryl ketone is converted to the 3-hydroxyphenyl ketone with CuI (10 mol%), AgOAc (9 mol%), TFA (10.0 equiv), H2O (11.1 equiv), DMSO, 90 °C, O2. Catalysts sit above the arrow; additives, solvent, temperature and O2 sit below.
 
@@ -17,15 +17,15 @@ The X-ray structures, the R = aryl box and the scope rows are not drawn. No comp
 
 The paper's R is a generic aryl group (box "R = aryl"). The replica uses phenyl as a stand-in, so the carbonyl substituent reads as Ph in the drawing. This is a substitution of the paper's own R, not a reading of its structure.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py draw skill/chemdraw/assets/house-styles/nature_portfolio/replica/nature_portfolio-03/brief.json NEW_DIR/figure.cdxml --render
 ```
 
 `replay.py` runs the same brief through `draw_figure` offline (`python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/nature_portfolio/replica/nature_portfolio-03/replay.py NEW_DIR`). It was not executed in this pass; the draw above is the one that produced `rendered.png`.
 
-## Comparison
+## <a id="comparison"></a>✅ Comparison
 
 Renders: `rendered.png` (try 1, kept). Try 2 is not in the case folder and was not checked in the audit. Try 2 moved the teal substrate colour onto the carbonyl C and O (not in the crop) and still left the phenol ring black, so try 1 was kept.
 
@@ -55,7 +55,7 @@ Testable card conventions: 7 (conditions_split, aromatic_rings, new_bond_color, 
 
 Visible scheme features checked: 8 (arrow length, line weight, bond/cap ratio, label size, label font, subscripts, centring, orientation). Matched: 3 (label font on visual check only, subscripts, centring). Not matched: arrow length (not verified), line weight, bond/cap ratio, label size, orientation.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Product colour: the paper colours the phenol ring and its OH teal in the product; the replica leaves them black.
 - H2O: the paper sets H2O in the conditions bold and teal; the replica sets it in plain black text.
@@ -66,7 +66,7 @@ Visible scheme features checked: 8 (arrow length, line weight, bond/cap ratio, l
 - Balance: the tool warns that step 1 does not balance, because O2 and water are listed only as conditions. The paper draws no by-products either, so the warning is accepted and nothing was added.
 - Scope: the X-ray structures (2k, 8a) and scope row a are outside this reaction and are not drawn.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - `substrate_colors` colours a whole substrate molecule, and which atoms of it are coloured depends on the mapping heuristic; in try 2 the carbonyl C and O turned teal while the ring did not. There is no way to colour a chosen atom set (for example the cyclohexyl ring only).
 - The substrate colour does not follow the substrate skeleton into a product when the ring changes from cyclohexyl to aromatic (the paper colours the phenol ring in the product). The card has no product-side colour field at all, so the teal product ring and OH cannot be requested.
@@ -76,14 +76,14 @@ Visible scheme features checked: 8 (arrow length, line weight, bond/cap ratio, l
 - The brief has no orientation or ring-placement key (its keys are style, species, steps and max_width), so the substrate and product cannot be drawn in the paper's orientation.
 - A step with reagents listed only as conditions (O2, water) raises the balance warning; there is no flag to mark a step as conditions-only.
 
-## Card observations (for the card owner, not changed here)
+## <a id="card-observations-for-the-card-owner-not-changed-here"></a>📝 Card observations (for the card owner, not changed here)
 
 - The card has no `figure_types` section, so the reaction_scheme conventions and crop list read from the card do not exist; the conventions above come from the top-level block and the evidence entry only.
 - `reagent_text_color` is #000000, but the card's own observation for this crop says the H2O in the conditions is bold teal.
 - The card's label estimate (7.3 pt) does not match the nature preset (6 pt) it sits on.
 - The card gives the substrate teal as #0078B2 and this crop's observation as #0073AC.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Audited against reference.png, rendered.png, brief.json, the card JSON and the house-style schema (`toolkit/cdxml_toolkit/publication/house_styles.py`). Pixel measurement was not possible in the audit runtime (no image library), so line weight and arrow length are judged from the images and the stated numbers only.
 

@@ -1,4 +1,4 @@
-# Nat. Prod. Rep. 2024: 3'-O-glucosyl metabolite to nucleocidin (NucGS step, Fig. 6)
+# 📄 Nat. Prod. Rep. 2024: 3'-O-glucosyl metabolite to nucleocidin (NucGS step, Fig. 6)
 
 Source: J. Miller et al., "Purine nucleoside antibiotics: recent synthetic advances harnessing chemistry and biology", *Natural Product Reports* **2024**. DOI: [10.1039/d3np00051f](https://doi.org/10.1039/d3np00051f).
 
@@ -8,7 +8,7 @@ Drawing style: the `natural_product_reports` house style in `brief.json` (bold c
 
 Figure type: `biosynthesis` (the enzyme step) with `biomolecule` (the sugar and nucleoside structures). The card lists this crop under both.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The one-step enzymatic conversion at the centre of the crop: 3'-O-glucosylated metabolite (44) to nucleocidin (45) with NucGS above a long plain arrow. Both structures are drawn with bold numbers under them. The step is drawn as a single-substrate, single-product scheme.
 
@@ -21,16 +21,16 @@ Structures were read from the crop by eye (OCSR not run). `44` is nucleocidin wi
 
 Not reproduced: the blue glucose and its colour, the title line, the compound-name captions, the enzyme box, the sugar chair and the orientation of the ring (see below).
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/natural_product_reports/replica/natural_product_reports-03/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` offline and writes `figure.cdxml` and `validation.json`. Compare `rendered.png` with `reference.png`.
 
-## Convention check
+## <a id="convention-check"></a>📋 Convention check
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 
 The table covers the claims the card makes for these two figure types that apply to this crop, plus the top-level scheme conventions that are visible. Rows that the card does not claim for crop 03 (cofactors stacked below the arrow, by-products on a curved arrow, yield format, abbreviated groups) are left out because the crop has none of them.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Layout: the paper puts the glucose lower-left under the aglycone and the ring orientation keeps the ribose hydroxyls pointing down. The replica puts the glucose above the aglycone and draws the hydroxyls upward, so the molecules are a different shape on the page. The crop is 790 x 226 px (3.5:1) and the replica is 3.2:1.
 - Colour: the transferred glucose is black. In the paper it is dark blue (#074383), the one colour that marks the enzymatic change.
@@ -62,7 +62,7 @@ The table covers the claims the card makes for these two figure types that apply
 - By-product: the paper shows no released glucose. The replica does not draw one either, and the tool reports the step as unbalanced (missing `C6H10O5`, the glucosyl unit). This is a faithful reading of the figure and is not corrected in the drawing.
 - Stereochemistry: no wedges or hashes are legible at this size, so the SMILES carry no stereo descriptors.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - The brief has no `figure_type` key. The biosynthesis and biomolecule conventions (variation colour, enzyme box, dark-blue names) are never applied to a scheme, and the report does not list them as skipped.
 - Per-fragment colour: `substrate_colors` colours a whole substrate. There is no way to colour the transferred glucose only.
@@ -73,13 +73,13 @@ The table covers the claims the card makes for these two figure types that apply
 - Sugar conformer: no species option sets a chair or other 3D-like ring projection in `draw_figure`. A flat pyranose is always drawn.
 - Orientation: no per-species rotation or substituent-direction option, so the ring cannot be turned to match the paper.
 
-## Attempts
+## <a id="attempts"></a>🔁 Attempts
 
 - Try 1: the scheme as above. Rendered; `checks_passed` true; `lint` clean; `readback` matched (2 structures). One warning, the unbalanced step.
 - Try 2: same brief with a `title` added. Rendered; the title does not appear. Warning unchanged.
 - No third try. The remaining differences (orientation, colour, enzyme box, captions, chair) cannot be changed from the brief.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked by eye and by pixel sampling against `reference.png` and `rendered.png`, and by re-running `replay.py` into a scratch folder outside this case. Only this file was changed.
 

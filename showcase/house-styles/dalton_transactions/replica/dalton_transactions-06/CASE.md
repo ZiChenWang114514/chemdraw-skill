@@ -1,4 +1,4 @@
-# Dalton Transactions: ligand and Ru(II) complex synthesis (Scheme 1, one R entry)
+# 📄 Dalton Transactions: ligand and Ru(II) complex synthesis (Scheme 1, one R entry)
 
 Source: Albrecht et al., "Ligand modification for tuning activity and selectivity in chemoselective transfer hydrogenation", *Dalton Trans.* **2025**. DOI: [10.1039/d5dt01348h](https://doi.org/10.1039/d5dt01348h). Licence: CC BY 3.0, reference crop reproduced under that licence.
 
@@ -6,7 +6,7 @@ House style: `dalton_transactions` (base preset `rsc`), see `cdx.py styles dalto
 
 Figure type: `coordination_complex` and `reaction_scheme` (the card lists crop 06 under both).
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The three-step route at the top of Scheme 1, for the R = Ph entry only (ligand 1a, pyridinium 2a, Ru complex 3a):
 
@@ -23,16 +23,16 @@ Structures as SMILES in `brief.json`:
 
 The variable R / Ar series (a to g), the substituent key box, the 2a to 2f and 3a to 3e yield columns and the anion labels (X = PF6 or OTf) are not drawn. The structures were read from the crop and checked against the stated compound names by hand; no OCSR run was needed.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/dalton_transactions/replica/dalton_transactions-06/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `rendered.png` is the third try (`figure-t3`, desktop ChemDraw, downscaled to 1200 px wide). `reference.png` is the crop.
 
-## Tries
+## <a id="tries"></a>🔁 Tries
 
 - Try 1 (`figure-t1`, max_width 504): cymene linked to Ru by a dative arrow (`->`) from the ring atom. Wrong: the crop has a plain line from the arene to Ru, not an arrow.
 - Try 2 (`brief-v2.json`, `figure-t2`, max_width 900): same dative arrow, drawn on one row. Not kept.
@@ -57,7 +57,7 @@ Tries were capped at three. Remaining problems are listed below.
 
 Matched 5 of 12 after audit (the first write claimed 8; see Audit). The metal and N colour rules are not claimed here: the card scopes them to other crops, and crop 06 shows Ru and N in black.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Layout: the paper draws the route in one row of four structures; the replica wraps the route to two rows.
 - Arene: the paper draws the p-cymene ring as bonded to Ru by one line. The replica writes cymene as a separate fragment and does not bond it, so the complex is not what the paper draws.
@@ -69,7 +69,7 @@ Matched 5 of 12 after audit (the first write claimed 8; see Audit). The metal an
 - Orientation: the paper draws the pyridinium with N-Me at the bottom; the replica draws N-Me at the right.
 - Ligand NH and N-acyl donor: the paper binds Ru through NH and the N-acyl nitrogen; the replica draws the same two Ru-N bonds, but the Ru is drawn without its arene partner.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - No eta6-arene attachment in a brief: the η6 ring cannot be bonded to a metal by a single line. The brief species record has no field for a multi-attachment node, although `scheme-drawing.md` mentions one for organometallics (not tried in this run).
 - No brackets and counterions for a cationic complex: there is no option to wrap a complex in a closing half bracket with a charge and counterion at upper right.
@@ -79,7 +79,7 @@ Matched 5 of 12 after audit (the first write claimed 8; see Audit). The metal an
 - Red italic ring-position labels (alpha, beta, gamma): no atom-label option for text beside specific ring atoms.
 - Layout: a complex written as a dot-separated fragment makes the route wrap to two rows at `max_width` 504.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Re-checked against `reference.png` (zoomed) and `rendered.png`, and against the toolkit code in `toolkit/cdxml_toolkit`. Three rows moved from yes to no, which leaves 5 of 12.
 

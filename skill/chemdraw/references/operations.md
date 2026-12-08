@@ -1,10 +1,10 @@
-# Operations
+# 🛠️ Operations
 
-## When To Load
+## <a id="when-to-load"></a>📌 When To Load
 
 Load for installation, upgrade, a tool failure, choosing between two overlapping tools, worker timeout, ChemDraw COM, ChemDraw for macOS, ChemScript, DECIMER, or path problems. Agent setup and the command reference are in [agent integration](agent-integration.md).
 
-## Health check
+## <a id="health-check"></a>🩺 Health check
 
 <!-- example: commands -->
 ```bash
@@ -28,7 +28,7 @@ The report is read-only. A skipped probe is not a verified capability. ChemScrip
 
 On Windows before any runtime exists, `pwsh <skill>/scripts/check_prerequisites.ps1 -Capabilities core,native` prints a read-only host report (Python, ChemDraw, ChemScript, Office); add `-Json` for machine-readable output.
 
-## Requirements by capability
+## <a id="requirements-by-capability"></a>🧰 Requirements by capability
 
 - Portable CDXML and RDKit work: 64-bit Python 3.10–3.13 with the bundled `cdxml_toolkit` runtime (3.14 and newer are not supported by the toolkit yet; the installer picks an older interpreter or takes `--python`). The pinned source is `runtime.json` (`repository`, `commit`, `toolkit_version`).
 - Native rendering, CDX conversion and ChemDraw cleanup: licensed desktop ChemDraw. Windows: .NET Framework 4.8 and a working ChemDraw COM registration — either `ChemDraw_x64.Application` (64-bit ChemDraw 23 and later register only that one) or the legacy `ChemDraw.Application`; the toolkit tries both. macOS: ChemDraw for macOS in `/Applications` and the Automation permission ([macOS](#macos)). Confirm activation manually once.
@@ -48,7 +48,7 @@ Optional dependency groups (`pip` extras) and what fails without them:
 | `chemscript` | pythonnet (Windows); py2opsin (macOS) | ChemScript bridge |
 | `decimer` | tensorflow, decimer | local OCSR only |
 
-## Install or upgrade
+## <a id="install-or-upgrade"></a>⬆️ Install or upgrade
 
 From a repository checkout, on any OS (preview first, then `--apply`):
 
@@ -83,7 +83,7 @@ cdx.py py -m pip install pytest
 cdx.py py -m pytest <skill>/tests -q
 ```
 
-## Installed skill consistency
+## <a id="installed-skill-consistency"></a>🔁 Installed skill consistency
 
 `manifest.json` (written by the installer) lists a SHA-256 per file; text files are hashed after CRLF→LF normalization, so Git `autocrlf` checkouts do not show false modifications. `cdx.py doctor` reports drift; for details:
 
@@ -94,7 +94,7 @@ cdx.py py <skill>/scripts/check_installation.py --source <repo>/skill/chemdraw  
 cdx.py py <skill>/scripts/check_installation.py --write-manifest       # accept intended local edits
 ```
 
-## Environment variables
+## <a id="environment-variables"></a>⚙️ Environment variables
 
 Runtime selection and workers:
 
@@ -124,13 +124,13 @@ DECIMER (see [decimer-api.md](decimer-api.md)):
 
 Workers also keep `CHEMSCRIPT_*`, `CONDA_PREFIX` and `JAVA_HOME`. Credentials and unrelated shell variables are not forwarded. (`CHEMDRAW_MCP_*` names are the toolkit's own identifiers and apply equally to `cdx.py`.)
 
-## DECIMER weights
+## <a id="decimer-weights"></a>🏋️ DECIMER weights
 
 Local recognition runs in the isolated `decimer-local` engine (`cdx.py install-engines decimer-local`, Python 3.10/3.11 + TensorFlow 2.15), which fetches and SHA-256-verifies both official [standard](https://zenodo.org/records/8300489) and [hand-drawn](https://zenodo.org/records/10781330) weight archives (`cdx.py py -m cdxml_toolkit.mcp_runtime.install_decimer_models` remains available for standalone `~/.data/DECIMER-V2` installs). Missing weights are a warning only.
 
 HTTP 502/503/504 from the remote API indicates a gateway or service failure, not a local ChemDraw or model problem. Follow [DECIMER failure diagnosis](decimer-api.md#diagnosing-failed-requests).
 
-## Failure Modes
+## <a id="failure-modes"></a>🆘 Failure Modes
 
 `cdx.py` exit codes: `0` the command did what was asked; `1` it failed or was refused (the JSON has `"ok": false`, or one line on stderr says why); `2` the command line is wrong (an unknown flag, command or choice, answered before any runtime starts); `3` there is no toolkit runtime.
 
@@ -151,7 +151,7 @@ HTTP 502/503/504 from the remote API indicates a gateway or service failure, not
 
 - Other worker failures: `tool_cancelled` (the request was cancelled and its processes ended), `worker_output_limit` (output over `CHEMDRAW_MCP_WORKER_OUTPUT_BYTES`; read the log rather than raising the limit), `worker_out_of_memory` (retry once memory is free, same input), `worker_crashed` and `worker_protocol_error` (a runtime defect, not a chemistry result; run `cdx.py doctor`). A native render failure leaves the CDXML for diagnosis, never a validated result. Several OCSR candidates are all reported; the first is not assumed correct.
 
-## Which tool when two overlap
+## <a id="which-tool-when-two-overlap"></a>🔀 Which tool when two overlap
 
 - Structure image: `cdx.py ocsr` or `cdx.py decimer`; `extract_structures_from_image` only to find structures in an uncropped image; `extract_structures_from_document` for a PDF or a whole page.
 - Render: `cdx.py render` (one ChemDraw session for many files) over `render_to_png`.
@@ -160,7 +160,7 @@ HTTP 502/503/504 from the remote API indicates a gateway or service failure, not
 - Office: `embed_cdxml_in_office` for one new file with one object, `batch_embed_cdxml_in_office` for more.
 - Console scripts (`cdxml-*`) skip the worker's timeout and overwrite refusal; use the tool through `cdx.py call`.
 
-## macOS
+## <a id="macos"></a>🍎 macOS
 
 ChemDraw for macOS is driven through AppleScript (`osascript`) instead of COM. The tools, arguments and outputs are the same as on Windows; the differences below are what an agent may see.
 
@@ -183,14 +183,14 @@ ChemDraw for macOS is driven through AppleScript (`osascript`) instead of COM. T
 - **Lock and logs.** The ChemDraw lock is the file `~/Library/Caches/chemdraw-skill/native.lock` instead of a Windows mutex, and worker failure logs (`worker-<id>.log`) go to `~/Library/Logs/chemdraw-skill`. `cdx.py doctor --paths` prints both.
 - **Errors.** `chemdraw_not_found` (install ChemDraw in `/Applications` or set `CHEMDRAW_EXE`), `chemdraw_in_use` (name conversion only runs in a ChemDraw the toolkit started; close the user's ChemDraw or retry later), `native_timeout` (a dialog is open in ChemDraw), `chemdraw_not_running`, `native_format_unsupported`, `chemdraw_license_unavailable`.
 
-## Remote HTTP (only when asked)
+## <a id="remote-http-only-when-asked"></a>🌐 Remote HTTP (only when asked)
 
 `cdx.py py -m cdxml_toolkit.mcp_runtime --transport streamable-http` serves the tools over HTTP, default `127.0.0.1:8029`. Non-loopback listening requires `CHEMDRAW_MCP_HTTP_API_KEY` (at least 32 bytes, bearer header); wildcard hosts additionally need `--allowed-host`. `/health` is public and content-free; `/metrics` (Prometheus) needs the token when authentication is on and never records arguments, molecules, filenames or outputs. The server schedules one ChemDraw COM worker at a time; different ports do not bypass the mutex. Related variables: `CHEMDRAW_MCP_TRANSPORT`, `CHEMDRAW_MCP_HTTP_HOST`, `CHEMDRAW_MCP_HTTP_PORT`, `CHEMDRAW_MCP_HTTP_API_KEY`.
 
-## No ChemDraw on this host
+## <a id="no-chemdraw-on-this-host"></a>🆓 No ChemDraw on this host
 
 When `cdx.py doctor` reports native ChemDraw unavailable (Linux, an unlicensed machine, a server), CDXML building (`build`, `draw_molecule`, `render_scheme`), parsing, RDKit, comparison and DECIMER recognition still work; rendering, CDX conversion, cleanup and Office previews do not. Say so at the start, deliver the CDXML marked as an unrendered draft, and ask the user to open it in ChemDraw. An RDKit picture may help your own check, but label it as such and never present it as the native render.
 
-## Do Not Use Directly
+## <a id="do-not-use-directly"></a>⛔ Do Not Use Directly
 
 Do not launch private ChemScript server commands, call ChemDraw COM outside the worker, or bypass the tool registry.

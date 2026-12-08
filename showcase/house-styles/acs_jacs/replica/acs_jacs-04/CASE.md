@@ -1,4 +1,4 @@
-# JACS Au 2024: Pd-catalysed amination, top reaction of the figure (acs_jacs-04)
+# 📄 JACS Au 2024: Pd-catalysed amination, top reaction of the figure (acs_jacs-04)
 
 Source: K. S. Iyer, R. D. Kavthe, R. M. Lammert, J. R. Yirak, B. H. Lipshutz, "Ligated Pd-Catalyzed Aminations of Aryl/Heteroaryl Halides with Aliphatic Amines under Sustainable Aqueous Micellar Conditions", *JACS Au* **2024**, *4*, 680-689. DOI: [10.1021/jacsau.3c00742](https://doi.org/10.1021/jacsau.3c00742).
 
@@ -8,7 +8,7 @@ Drawing style: the `acs_jacs` house style (base preset ACS Document 1996). The c
 
 Figure type: `reaction_scheme`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The top reaction of the crop: an aryl halide plus a secondary amine, with the Pd/BippyPhos catalyst and ligand above the arrow and base, aqueous micellar medium, solvent and temperature below, giving the N-aryl product. The crop is generic (R, R', R''). The replica draws one concrete example from the crop's bottom panel, compound 12 (X = Br, 91%), because `draw_figure` cannot take R-group placeholders.
 
@@ -20,16 +20,16 @@ The top reaction of the crop: an aryl halide plus a secondary amine, with the Pd
 
 All three SMILES were checked with RDKit (valid, formulas C7H7BrO, C17H18F2N2, C24H24F2N2O). OCSR was not run; the structures are simple enough to read directly from the crop.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/acs_jacs/replica/acs_jacs-04/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `brief.json` is the final brief (v2). `rendered.png` is the desktop ChemDraw render of that brief, downscaled to 1200 px wide.
 
-## Convention table
+## <a id="convention-table"></a>📋 Convention table
 
 Card conventions for the top-level scheme (`acs_jacs.json`), with the visible features of the crop and the replica.
 
@@ -53,7 +53,7 @@ Card conventions for the top-level scheme (`acs_jacs.json`), with the visible fe
 
 Claimed by the card (non-null): 11. Matched: 9 (conditions_split does not match the card rule; reagent_text_color does not match the crop).
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - The crop is a generic scheme (R, R', R'') above a boxed panel of two products (12 and 24). The replica draws only the concrete example 12; the boxed panel, the second product 24 and its "from fenofibrate" note are not drawn.
 - The crop's conditions contain the placeholder "time". The replica uses "45 min", the value the crop gives for compound 12.
@@ -63,7 +63,7 @@ Claimed by the card (non-null): 11. Matched: 9 (conditions_split does not match 
 - The step does not balance as drawn: HBr is reported as a missing by-product because the base (KOtBu) is in the conditions, not the reaction. The tool names it and does not draw it.
 - The layout width is 517 pt for the v1 brief against a 504 pt budget (one relayout only widened the gaps); v2 (no substrate labels) was rendered but its draw report was not returned (see tool gaps).
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - No way to draw generic R, R', R'' placeholders in a `draw_figure` brief, so a general scheme cannot be reproduced; only concrete examples can.
 - No product note line under a compound label (the "X = Br, 91%, 45 min" line): the note text has no field. The yield placement value `under_product_label` exists in the house-style schema (`publication/house_styles.py`), but the card sets it to null and the brief has no per-figure override, so it was not tried.
@@ -77,7 +77,7 @@ Claimed by the card (non-null): 11. Matched: 9 (conditions_split does not match 
 - The conditions split rule is not enforced: above and below lines are kept as given, so the tool cannot check a reagent against the card.
 - `cdx.py draw ... --render` exceeded the 300 s draw_figure timeout on v2: the CDXML was written but the PNG was not. `cdx.py render` on the same CDXML then succeeded. The draw_figure timeout does not leave a report behind.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked on 2026-11-07 against reference.png, rendered.png, the card (`toolkit/cdxml_toolkit/publication/house_styles/acs_jacs.json`), `toolkit/cdxml_toolkit/mcp_runtime/figure_house.py` and `toolkit/cdxml_toolkit/publication/house_styles.py`. The table and tool gaps above were corrected where the images or the code disagreed with them.
 

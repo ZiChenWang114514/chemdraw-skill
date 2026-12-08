@@ -1,4 +1,4 @@
-# Nature Portfolio: Table 1 scheme, electrochemical Ni-catalysed coupling of 1a and 2a
+# 📄 Nature Portfolio: Table 1 scheme, electrochemical Ni-catalysed coupling of 1a and 2a
 
 Source: Wang et al., *Nat. Commun.* **2025**, *16*, 1108. DOI: [10.1038/s41467-025-56377-w](https://doi.org/10.1038/s41467-025-56377-w).
 
@@ -8,7 +8,7 @@ Drawing style: the `nature_portfolio` house style (base preset `nature`), card `
 
 Figure type: `reaction_scheme`. The card has no `figure_types` section, so the figure-type conventions were read from the top-level conventions and the evidence entry only (see Differences).
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The whole scheme in the crop: 1a (1-chloropropylbenzene) and 2a (methyl 4-bromobenzoate) give 3a (methyl 4-(1-phenylpropyl)benzoate), with the electrode pair, catalyst and ligand above the arrow and electrolyte, base, solvent, current and time below. The crop shows no yield, so none is drawn. The stereocentre of 3a carries a bold wedge to the ethyl group in the crop; the brief gives the configuration as `CC[C@H]`, which RDKit assigns R. The crop also shows no structure for L1, so L1 is kept as a text label.
 
@@ -20,16 +20,16 @@ The whole scheme in the crop: 1a (1-chloropropylbenzene) and 2a (methyl 4-bromob
 
 The structures were read from the crop by eye (no OCSR run); the three SMILES parse in RDKit and the 3a configuration was checked by hand against the wedge.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/nature_portfolio/replica/nature_portfolio-01/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` without network access and writes `figure.cdxml` and `validation.json`. `rendered.png` is the ChemDraw rendering from the first brief (downscaled from 1378 px to 1200 px wide).
 
-## Attempts
+## <a id="attempts"></a>🔁 Attempts
 
 1. Brief in this folder (`brief.json`). Rendered; `checks_passed: true`, readback `matched`. One warning: step 1 "does not balance" (BrCl missing), a reductive-coupling artefact (see Tool gaps). Kept as the replica.
 2. 1a and 3a written in another SMILES order (`ClC(CC)c1ccccc1`; `c1ccccc1[C@@H](CC)...`, R). Rendered after about 5 min through `cdx.py render`. The product is flipped: the ester sits on the left, Ph and Et on the right, with a bold wedge pointing down to Et. Closer on the wedge type, further on the layout. Not kept.
@@ -37,7 +37,7 @@ python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 
 Attempt 1 keeps the paper's left-to-right order (Ph, stereocentre, aryl, CO2Me) and the ester on the right; attempts 2 and 3 flip that order, so they were not kept. Every attempt's `draw_figure --render` call hit the 300 s tool limit, even though the CDXML was written, and `cdx.py render` on the same CDXML finished later. Renders for attempts 2 and 3 are in the scratch folder only.
 
-## Table
+## <a id="table"></a>📊 Table
 
 Checked against the crop. Matched 11 of 24 rows after audit (the first count was 13 of 23; see Audit).
 
@@ -68,7 +68,7 @@ Checked against the crop. Matched 11 of 24 rows after audit (the first count was
 | stereo wedge to Et, bold, pointing up | bold wedge up | hashed bond pointing down; configuration R in both drawings | no |
 | molecule orientation (1a, 2a, 3a) | 1a: Et up, Ph lower left, Cl lower right; 2a: Br top, CO2Me lower right; 3a: Et up, Ph lower left | all three flipped vertically (1a: Ph upper left, Et down; 2a: Br lower left, ester upper right; 3a: Ph upper left, Et down); rings also tilted by roughly 12 degrees | no |
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Phenyl groups in 1a and 3a are written as "Ph" labels; the paper draws the rings. The card's abbreviate list includes Ph, so the tool contracts it.
 - 2a and 3a show the ester as C(=O)O-Me, not the CO2Me label used in the paper.
@@ -80,7 +80,7 @@ Checked against the crop. Matched 11 of 24 rows after audit (the first count was
 - The "(+)Pt | Ni foam (-)" electrode line is text, as in the paper.
 - The reagent "NiBr2·glyme" is written with a middle dot; the crop has a bullet (•).
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - substrate_colors colours only the substrates of a step; the substrate-derived part of the product is not coloured, so the teal product skeleton the card describes cannot be reproduced.
 - No brief field for the wedge type or direction. The tool drew the stereocentre as a hashed bond pointing down, and the SMILES chirality alone decides which bond is hashed and where it points.
@@ -94,7 +94,7 @@ Checked against the crop. Matched 11 of 24 rows after audit (the first count was
 - The brief has no rotation or flip field, so the molecules cannot be drawn in the crop's orientation. The lower-level `compose_chemical_figure` manifest accepts molecule `rotation`, `color`, `highlight_bonds` and `bond_displays` (figure_tools.py 900-903), but the brief path does not expose them. This route was not tried.
 - Per-label colour is not settable from the brief. The crop colours Br and CO2Me blue; `compose_chemical_figure` text objects accept a `color`, the brief does not.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Audited against reference.png, rendered.png, the card, the evidence crop and the toolkit code (figure_house.py, figure_draw.py, report_tools.py, figure_tools.py). The first count was 13 of 23; the corrected count is 11 of 24.
 

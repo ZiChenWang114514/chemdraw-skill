@@ -1,4 +1,4 @@
-# Prediction Engines
+# 🔮 Prediction Engines
 
 Optional engines for reading structure images with more than one model, finding the structures in a PDF, and predicting products, precursors, reaction conditions and NMR shifts. Everything here is a **model prediction**: results carry `provenance: "model_prediction"`, are never merged or picked silently, and must be checked before they reach a figure or a report. Signatures: [mcp-signatures.md](mcp-signatures.md).
 
@@ -17,7 +17,7 @@ cdx.py stop-daemons                         # end the resident workers early
 
 Each engine installs into its own folder under `~/.local/share/chemdraw-skill/engines` (`%LOCALAPPDATA%\chemdraw-skill\engines` on Windows; `CHEMDRAW_ENGINE_HOME` moves it to a larger disk and must stay set afterwards, or the engines are not found), with its own Python, so the PyTorch, TensorFlow and numpy stacks never meet. The runtime never imports an engine. Weights are downloaded at install time, checked against a pinned sha256 and recorded in a receipt; nothing is stored in the repository. Installing needs a network; running an engine does not (`HF_HUB_OFFLINE` is set) and never uploads anything.
 
-## Engines
+## <a id="engines"></a>🔮 Engines
 
 <!-- engines-table:start -->
 | Engine | Task | Where it runs | Licence | Size |
@@ -41,7 +41,7 @@ Each engine installs into its own folder under `~/.local/share/chemdraw-skill/en
 
 MolParser's weights may not be used commercially; check this before using it in paid or company work. RetroChimera's authors release it for research and experiments only. Reacon's authors state no licence at all, so it is never bundled: it is downloaded from their repository at a pinned commit, only when the user asks for it. Licences are those stated by each project; the weights of an engine are covered by their own terms, shown in `cdx.py install-engines --dry-run`. The full notices are in `toolkit/NOTICE.md`.
 
-## When to offer an engine, and how to install it
+## <a id="when-to-offer-an-engine-and-how-to-install-it"></a>🔮 When to offer an engine, and how to install it
 
 Nothing here is installed or downloaded until the user agrees. The default path (remote DECIMER, the upload rule in [SKILL.md](../SKILL.md)) needs no engine at all.
 
@@ -65,7 +65,7 @@ Sizes are measured folder sizes of finished Windows installs, which carry the CU
 
 **Do not offer** when the task is already solved by the default path, when the user asked for offline or no-download work (`CHEMDRAW_OFFLINE=1` also makes installation refuse), in tasks unrelated to these needs, or again after the user declined in this conversation.
 
-## Bundles
+## <a id="bundles"></a>🗂️ Bundles
 
 <!-- bundles-table:start -->
 | Bundle | Engines | For |
@@ -85,18 +85,18 @@ Sizes are measured folder sizes of finished Windows installs, which carry the CU
 
 `synplanner`, `reactiont5-retro`, `molscribe`, `molnextr`, `molparser` and `decimer-segmentation` are installed by name: `cdx.py install-engines NAME`.
 
-## GPU, memory and disk
+## <a id="gpu-memory-and-disk"></a>🛠️ GPU, memory and disk
 
 - **GPU.** Every PyTorch engine uses an NVIDIA GPU: when `nvidia-smi` finds one at install time the engine gets a CUDA build of PyTorch (older pins are replaced, because they have no kernels for RTX 50-series GPUs), and every response records `device` (`cuda`, `cpu` or `remote`, plus `device_fallback: true` after a retry). If the GPU fails while an engine runs (a CUDA error, no kernels, out of memory), the call is repeated once on the CPU. `CHEMDRAW_ENGINE_DEVICE=cpu` keeps every engine on the CPU, at install and at run time; Macs always use the CPU. `decimer-segmentation`, `decimer-local` (TensorFlow has no GPU support on native Windows) and the Java and ONNX engines stay on the CPU.
 - **Memory.** RetroChimera is the largest engine: it needs about 14 GB of free memory on a GPU machine, because loading the model and localizing templates run on the CPU. It starts one rule process for every further 4 GB free, up to 4 (`CHEMDRAW_ENGINE_PROCESSES` sets the number and skips the check). Close other large programs before a RetroChimera run on a machine with less than 16 GB free.
 - **Resident workers (`--accel auto|on|off`, `CHEMDRAW_ACCEL`).** By default (`auto`) each prediction is a clean one-shot process, except that a batch of inputs, a multi-step search or a both-nuclei NMR run keeps the model in a loopback-only, token-authenticated worker for the next call. `on` does this for every call, `off` never. The worker handles one request at a time: a caller that finds it busy runs its own one-shot instead. It ends after `CHEMDRAW_ACCEL_IDLE` idle seconds (default 180) and at most two stay resident. `cdx.py engines` lists them; `cdx.py stop-daemons` ends them. Only engines whose models load in a plain Python process can stay resident (not `retrochimera`, `synplanner`, `nmrnet-pp` or `reacon`).
 - **Disk.** Package downloads are cached under `CHEMDRAW_ENGINE_HOME/.cache`, on the same disk as the engines, unless `UV_CACHE_DIR` or `PIP_CACHE_DIR` is set.
 
-## Removing an engine
+## <a id="removing-an-engine"></a>🔮 Removing an engine
 
 `cdx.py remove-engines NAME...` shows what it would delete and how much space that frees; `--yes` deletes only that engine's own folder under the engines home (it refuses a symbolic link, a folder outside the home, or one `install-engines` did not make). Reinstalling downloads again.
 
-## Reading a structure image
+## <a id="reading-a-structure-image"></a>⚛️ Reading a structure image
 
 `recognize_structure(image_path, engines=...)` runs the named engines and compares them. `engines` is a name, a comma-separated list, or `all` (every installed local engine; the remote `decimer-api` joins only with `confirm_upload`). The default stays `decimer-api`, with the upload rule in [SKILL.md](../SKILL.md).
 
@@ -115,11 +115,11 @@ Real-paper accuracy is low for every open model (a 2026 benchmark of 5,029 struc
 
 `decimer-local` is the DECIMER model on this computer, for images that may not be uploaded. It reads the same weights as the remote service, so it gives the same answer; it runs on the CPU in its own TensorFlow 2.15 environment and loads the model first (30 to 70 s on a laptop). A one-shot call pays that every time; a batch, or `--accel on`, keeps it resident for the next call.
 
-## Structures in a PDF
+## <a id="structures-in-a-pdf"></a>⚛️ Structures in a PDF
 
 `extract_structures_from_document(path, out_dir, pages=[...], engines=...)` renders the pages (up to 50 per call), finds the structures, reads each one, and writes `structures.json` and `contact-sheet.png` into a new folder; the sheet puts each crop beside what each group of engines read. `needs_review` lists the segments where engines disagree or only one engine ran. The segmenter is DECIMER Segmentation when installed, otherwise the less reliable OpenCV one in the toolkit (a warning says so). Segmentation can miss, merge or split structures: check the sheet against the page.
 
-## Predictions
+## <a id="predictions"></a>🔮 Predictions
 
 | Tool | Engines | What comes back |
 | --- | --- | --- |
@@ -142,11 +142,11 @@ Limits to state when reporting:
 
 Route steps feed `render_scheme`, `route_summary` and `draw_figure` as ordinary reaction SMILES; title such a figure as predicted.
 
-## Not included
+## <a id="not-included"></a>🔀 Not included
 
 Left out, with the reason: other condition predictors (they need commercial reaction-classification software or non-public data); NMRNet, the first version (38 GB of weights; NMRNet++ is provided instead); IBM RXN (needs an account key); nmrdb.org (no programmatic interface); Molecular Transformer (no licence stated); RetroDFM-R (an 8B model that needs H200 GPUs); OSRA and Imago (GPL; they could only be called as external programs).
 
-## Troubleshooting
+## <a id="troubleshooting"></a>🆘 Troubleshooting
 
 - `cdx.py engines` lists what is installed; `cdx.py doctor` shows one `engine_*` line per local engine.
 - A failed or half-finished install leaves no receipt and the engine does not count as installed: run `install-engines` again (finished downloads are cached; a dropped connection such as `tls handshake eof` is fixed the same way, after checking the network or proxy). `another install of NAME is running` means one install or removal runs at a time per engine: wait for it.

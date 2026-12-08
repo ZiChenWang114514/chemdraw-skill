@@ -1,6 +1,6 @@
-## Summary
+## <a id="summary"></a>📊 Summary
 
-## Validation
+## <a id="validation"></a>✅ Validation
 
 - [ ] `python scripts/validate_distribution.py` passes
 - [ ] Skill tests pass: `python skill/chemdraw/scripts/cdx.py py -m pytest skill/chemdraw/tests -q`

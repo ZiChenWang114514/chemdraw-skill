@@ -1,4 +1,4 @@
-# Wenger, Glorius et al., JACS 2025: photocatalytic cycle of a phenothiazine sulfoxide (Figure 4A, panel "A Proposed Mechanism")
+# 📄 Wenger, Glorius et al., JACS 2025: photocatalytic cycle of a phenothiazine sulfoxide (Figure 4A, panel "A Proposed Mechanism")
 
 Source: Wenger, Glorius et al., *J. Am. Chem. Soc.* 2025 (Phenothiazine sulfoxides as active photocatalysts for the synthesis of gamma-lactones), Figure 4A. DOI: [10.1021/jacs.5c01988](https://doi.org/10.1021/jacs.5c01988).
 
@@ -8,7 +8,7 @@ Drawing style: the `glorius_group` house style (base preset `acs1996`), applied 
 
 Figure type: `catalytic_cycle`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The three-node photocatalytic loop at the centre of panel A:
 
@@ -20,27 +20,27 @@ The structure read from the crop is `O=S1c2ccccc2N(c2ccccc2)c2ccccc21` (C18H13NO
 
 Structures were read by hand from the crop. OCSR was not run for this crop.
 
-## Not reproduced
+## <a id="not-reproduced"></a>🔀 Not reproduced
 
 - The top row (PTH to PTH•+ to PTH2+ via SET or disproportionation, and H2O to PTH-O).
 - The lower branch: the reduced 2a species, the ΔG = -18.4 kcal/mol step, the radical intermediates, product 3a and by-product 5 (dashed arrow from 2a). The crop is cut off at the bottom, so the intermediates there are only partly visible and their structures and bonds cannot be written with confidence. For reference, 3a in the crop reads as `O=C1OC(c2ccccc2)CC12CCC2` (C13H14O2), but it is not drawn here.
 - The boxed quantum yield (Φrxn = 0.55) in the centre.
 - The panel title "A Proposed Mechanism" (dropped by the layout, see Tool gaps).
 
-## Attempts
+## <a id="attempts"></a>🔁 Attempts
 
 Try 1 (brief with the title, and 2a only as a substrate of the SET step): ChemDraw render produced, readback `mismatch` (2a missing), title not drawn. Try 2 (current `brief.json`): removed the title, added the text `2a` above the SET arrow. The same readback mismatch remains because the structure of 2a is still not drawn. Two of the three allowed tries used.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/glorius_group/replica/glorius_group-05/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py draw skill/chemdraw/assets/house-styles/glorius_group/replica/glorius_group-05/brief.json NEW_DIR/figure.cdxml --render
 ```
 
 `replay.py` draws `brief.json` offline into `NEW_DIR` (`figure.cdxml`, `validation.json`); it was run once to check this. `rendered.png` is the desktop ChemDraw render of the same brief (native status `rendered`). Its report shows `checks_passed: false` (readback mismatch and the step 2 balance warning); see below.
 
-## Convention comparison
+## <a id="convention-comparison"></a>📋 Convention comparison
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ Claimed conventions in this table: 14. Matching: 6 (corrected by the Audit below
 
 Not counted: the bond length to label cap-height ratio and the line width, which were not measured on the replica (the render looks close to the crop by eye); `yield_placement`, `new_bond_color`, `highlight_fill` and `show_plus_sign`, which do not apply to this cycle.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Shape: a triangle with straight chord arrows; the paper has a loop of curved arcs. PTH-O is at the top, PTH-O* lower right and PTH-O•+ lower left. The paper has PTH-O at the upper right, PTH-O* on the left and PTH-O•+ at the bottom, and its loop runs counter-clockwise on the page; the tool runs clockwise from the first step.
 - The violet lamp is replaced by the text `hv`; the equilibrium arrows are drawn as a double-headed arrow.
@@ -74,7 +74,7 @@ Not counted: the bond length to label cap-height ratio and the line width, which
 - The top row and the bottom branch (lower intermediates, ΔG, 3a, 5) are absent, as explained under Not reproduced.
 - The radical cation PTH-O•+ and the excited state PTH-O* are drawn as the neutral graph; the charge and excitation are in the labels only, as in the paper.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - `catalytic-cycle` draws only the first substrate of each step as a ring node (`_layout_catalytic_cycle` in `toolkit/cdxml_toolkit/render/renderer.py`). A second reactant such as 2a, and any product that is not the next ring node, is silently dropped. The docs in `skill/chemdraw/references/scheme-drawing.md` say entering reactants and departing products are placed on radial in and out arrows; the code does not do this. The report shows it only as readback `mismatch` (`missing: ["R"]`, `checks_passed: false`).
 - The `title` key is ignored in the catalytic-cycle layout; the report and the PNG have no title.
@@ -85,14 +85,14 @@ Not counted: the bond length to label cap-height ratio and the line width, which
 - Step 2 is an electron transfer; 2a fragments on reduction. The atom-balance check reports that the products lack `C6H6O4` (the formula of 2a itself). There is no way to write an electron transfer to a fragmenting reagent without naming the reduced species, so this warning is a false positive for this step. The step is still drawn as written.
 - Radical cations and excited states cannot be shown as drawn marks on a structure: the brief can carry charged or radical SMILES, but the crop shows the bare graph, so they are left neutral here.
 
-## Card observations (reported only; the card was not edited)
+## <a id="card-observations-reported-only-the-card-was-not-edited"></a>📝 Card observations (reported only; the card was not edited)
 
 - Top-level signature "panel titles as bold italic text with a parenthesised capital letter, e.g. (A) Reagent synthesis": this crop's title is "A Proposed Mechanism", bold and upright with no parentheses (checked by zooming on the crop's top-left corner). The card's pattern holds for crop 01 only.
 - Top-level `substrate_colors` (#2C0001, #0203FE) has no figure-type restriction, but its note says crops 01 and 02 only. Crop 05 shows black structures.
 - Top-level `line_width_over_bond_length` 0.075: crop 05 gives 6 / 72 = 0.083 from the card's own `measurements_px`. The median of the three crops with a line width and bond length (01: 0.078, 03: 0.063, 05: 0.083) is 0.078, not 0.075.
 - Top-level signature "energy-transfer step drawn as a cyan lamp icon #31BCFA": crop 05 draws the photoexcitation lamp in violet #5828FF, as the `catalytic_cycle` section says. The top-level sentence does not say which step it refers to.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Independent check (Haiku 5.5, high) against reference.png, rendered.png, brief.json, the house-style card and the toolkit code. The table above was corrected: the label font and reagent text colour rows are now "no", so the count is 6, not 8.
 

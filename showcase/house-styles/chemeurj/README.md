@@ -1,21 +1,21 @@
-# chemeurj
+# 🎨 chemeurj
 
 Reaction-scheme house style of Chemistry - A European Journal (Wiley-VCH), measured from open-access figures. Base preset: wiley.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Anderson et al., Chem. Eur. J. 2023 (Gold-catalyzed cyclization of yndiamides with isoxazoles via alpha-imino gold Fischer carbenes). DOI 10.1002/chem.202302821. Licence CC BY 4.0.
 - Bourissou et al., Chem. Eur. J. 2022 (Mechanistic insights about the ligand-enabled oxy-arylation/vinylation of alkenes via Au(I)/Au(III) catalysis). DOI 10.1002/chem.202202110. Licence CC BY 4.0.
 - Maes et al., Chem. Eur. J. 2023 (Iron-catalysed carbene transfer to isocyanides as a platform for heterocycle synthesis). DOI 10.1002/chem.202203074. Licence CC BY 4.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.0
 - Line width / bond length: 0.04
 - Bold wedge width / bond length: 0.19
 - Arrow length / bond length: 7.0
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: bold
 - compound_label_color: #000000
@@ -33,14 +33,14 @@ Reaction-scheme house style of Chemistry - A European Journal (Wiley-VCH), measu
 - arrow_style: plain
 - show_plus_sign: True
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - ChemDraw palette colours for heteroatoms or fragments: navy #004080, blue #0080C0, maroon #800000, purple #800040
 - light grey #E6E6E6 boxes behind products (crop 01 panel b, crop 05), behind transition-state labels (crop 05) and behind the starting-material group (crop 08)
 - bold sans-serif panel letters a, b, c at the top left of each panel, panels separated by grey #808080 rules
 - substrate fragments coloured and the colour carried into the product (blue/red in crops 02 and 07, maroon with blue or navy in crops 04 and 06)
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### reaction_scheme
 
@@ -129,7 +129,7 @@ Crops: evidence/chemeurj-08.png, evidence/chemeurj-09.png.
 
 Notes: transition states carry no double dagger: crop 08 TS1minor, TS2minor, TS1major, TS2major and TS_Interconv; crop 09 TS1, TS2 and TS1'. Crop 08 reads DeltaG_sol (solvation-corrected) on the axis and crop 09 reads DeltaG298 with DeltaE in parentheses; delta_G is the nearest value. Pathway colours differ between the two crops (crop 08 blue minor and maroon major; crop 09 grey competing and black main), so pathway_colors is null.
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/chemeurj-01.png: Scheme 1a-b, Anderson et al., Chem. Eur. J. 2023
 - evidence/chemeurj-02.png: Scheme 2, Bourissou et al., Chem. Eur. J. 2022

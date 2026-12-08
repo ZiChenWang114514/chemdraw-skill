@@ -1,12 +1,12 @@
-# houk_group-07: Scheme 4, row 1 (1,1-dimethylcyclohexane oxidation)
+# 📄 houk_group-07: Scheme 4, row 1 (1,1-dimethylcyclohexane oxidation)
 
-## Source
+## <a id="source"></a>📚 Source
 
 Galeotti, Houk, Bietti et al., "Radical and cationic pathways in C(sp3)-H bond oxygenation by dioxiranes", *J. Am. Chem. Soc.* **2023**. DOI: [10.1021/jacs.3c07163](https://doi.org/10.1021/jacs.3c07163). Scheme 4 (crop `evidence/houk_group-07.png`). Licence: CC BY 4.0, from the `houk_group` card.
 
 Style: the `houk_group` house style (`style: "houk_group"` in `brief.json`), reaction_scheme figure type, base preset `acs1996`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 Only the first row of Scheme 4: 1,1-dimethylcyclohexane (S6) with the two-step conditions (1. 3-ethyl-3-(trifluoromethyl)dioxirane, 48 h; 2. H2CrO4, acetone) giving three ketones, P6-O, P6-O3 and P6-O4, drawn inline with plus signs.
 
@@ -14,16 +14,16 @@ Not reproduced: rows 2 and 3 (S7 and S8, with P7b-OH, P8a-OH and P8b-OH), the % 
 
 SMILES checked with RDKit: `CC1(C)CCCCC1` (S6), `CC1(C)CCCCC1=O` (P6-O, 2,2-dimethylcyclohexan-1-one), `CC1(C)CCCC(=O)C1` (P6-O3, 3,3-dimethylcyclohexan-1-one), `CC1(C)CCC(=O)CC1` (P6-O4, 4,4-dimethylcyclohexan-1-one). The structures were read from the crop by hand, not by OCSR.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/houk_group/replica/houk_group-07/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` offline and writes `figure.cdxml` and `validation.json`.
 
-## Attempts
+## <a id="attempts"></a>🔁 Attempts
 
 | try | brief change | result |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 
 The try-2 change was not evaluated. The arrow length is set by the row layout, and narrowing `max_width` was not confirmed to shorten it.
 
-## Convention check
+## <a id="convention-check"></a>📋 Convention check
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -60,7 +60,7 @@ The try-2 change was not evaluated. The arrow length is set by the row layout, a
 | ring locant numbers on S6 | 2, 3, 4 | absent | no |
 | dashed panel rules between rows | yes | not applicable to one row | n/a |
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Only row 1 of the three-row scheme is drawn. The crop has three substrates and ten products.
 - The dioxirane is text, not a structure above the arrow. Because of this the balance check reports that the reactants lack the oxidant (`steps[].missing`); nothing is added to the drawing.
@@ -71,7 +71,7 @@ The try-2 change was not evaluated. The arrow length is set by the row layout, a
 - Line and bold widths are the acs1996 preset values, thinner than the card's measured ratios.
 - No ring locant numbers on S6.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - A reagent drawn as a structure above or below an arrow: `steps[].above` and `below` accept text lines only. The oxidant is therefore reported as a missing reactant.
 - Per-product yield rows and per-product conversion values under a multi-product step: a step takes one `yield` string, placed under the arrow or under one product.
@@ -83,11 +83,11 @@ The try-2 change was not evaluated. The arrow length is set by the row layout, a
 - Measured line and bold widths from the card are not applied; only the base preset widths are.
 - Balance check for a reagent given as text: the oxidant counts as a missing reactant.
 
-## Notes on the render
+## <a id="notes-on-the-render"></a>📝 Notes on the render
 
 `rendered.png` was downscaled from the native render (1934 x 280 px) to 1200 x 174 px to meet the size rule. `reference.png` is the evidence crop, unchanged.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked 2026-11-07 by looking at `reference.png` and `rendered.png` directly, against the `houk_group` card (`toolkit/cdxml_toolkit/publication/house_styles/houk_group.json`).
 

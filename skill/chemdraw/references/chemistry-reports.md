@@ -1,4 +1,4 @@
-# Chemistry reports
+# 🧮 Chemistry reports
 
 These tools answer the questions people ask after a structure is drawn: what are its numbers, how do I write its HRMS line, does the reaction balance, which atom becomes which, how much of everything do I weigh out (for one reaction or a whole SI), what is in this file, and what is it called. They read grounded structures (SMILES, MOL/SDF, CDXML fragments) and never recognize, guess or edit a structure. All compute with RDKit except the name tool, which asks ChemDraw. Exact signatures: [mcp-signatures.md](mcp-signatures.md).
 
@@ -18,7 +18,7 @@ These tools answer the questions people ask after a structure is drawn: what are
 
 All of them accept `output_path` (never overwritten) and return their data inline, so a small result needs no file. Use the zero-JSON shortcut `cdx.py report` for properties (`cdx.py report aspirin a.cdxml` prints formula, masses, logP, TPSA and adduct m/z per structure; `--full` adds every descriptor), HRMS (`cdx.py report aspirin --hrms --adduct "[M+Na]+"`), reaction balance (`cdx.py report --balance "CCO.CC(=O)O>>CCOC(C)=O"`), or atom mapping (`cdx.py report --map rxn.cdxml`), `cdx.py inspect FILE` to read structures out of a file, or `cdx.py call TOOL -a key=val` / `--args args.json` for batch options.
 
-## Property sheet and MS peaks
+## <a id="property-sheet-and-ms-peaks"></a>🧲 Property sheet and MS peaks
 
 <!-- example: call molecule_report -->
 ```json
@@ -32,7 +32,7 @@ All of them accept `output_path` (never overwritten) and return their data inlin
 - logP, TPSA and QED are calculated estimates. State them as such; never present them as measured. A charged structure reports its intact ion; a salt reports the whole record (the result warns).
 - Compare an observed LCMS peak with the adduct list before concluding anything; one matching peak is not an identification.
 
-## LCMS file parsing, Cl/Br `M+2` isotope verification, and internal standard (`IS`) normalization
+## <a id="lcms-file-parsing-clbr-m2-isotope-verification-and-internal-standard-is-normalization"></a>🧲 LCMS file parsing, Cl/Br `M+2` isotope verification, and internal standard (`IS`) normalization
 
 For experimental LCMS datasets (`parse_analysis_file`, `analyze_lcms_series`, and `format_lab_entry` with `lcms_files`), the parser supports:
 
@@ -40,7 +40,7 @@ For experimental LCMS datasets (`parse_analysis_file`, `analyze_lcms_series`, an
 - **Cl/Br `M+2` isotope verification:** when a target structure or formula contains chlorine or bromine, observed MS1 peak clusters are checked for the expected `[M+H]+` / `[M+2+H]+` spacing ($\Delta m/z \approx 1.997\text{ Da}$) and intensity ratio ($32\%$ per Cl, $97.3\%$ per Br). When the spectrum carries intensities and the cluster fits, the identified peak's `isotope_verified` holds a note such as `M/M+2 isotope cluster verified (I(M+2)/I(M)=0.98 for 1Br,0Cl)`; otherwise it is empty.
 - **Internal standard (`IS`) normalization:** multi-run tracking (`analyze_lcms_series`) accepts `internal_standard_rt` (retention time in min, $\pm 0.08\text{ min}$ window) or `internal_standard_mw` so target peak areas are reported both as raw UV area% and normalized `area / IS_area` ratios across timepoints or condition screens.
 
-## Reaction balance
+## <a id="reaction-balance"></a>⚗️ Reaction balance
 
 <!-- example: call check_reaction_balance -->
 ```json
@@ -60,7 +60,7 @@ With `scale_mmol` (the limiting reactant, `limiting` index, default the first) y
 
 An unbalanced result is a finding about the species as drawn. After an image reconstruction it often means a misread structure, a lost counterion or a missing by-product; check the structures against the source before treating the gap as chemistry. A balanced result confirms conservation only, not that the reaction works.
 
-## ChemDraw stoichiometry grid
+## <a id="chemdraw-stoichiometry-grid"></a>⚗️ ChemDraw stoichiometry grid
 
 ChemDraw has its own reaction calculator: **Structure > Analyze Stoichiometry** puts an editable grid under a reaction, with formula, MW, equivalents, sample mass, molarity, density, volume and moles for each reactant and reagent, and expected mass, measured mass, purity and percent yield for each product. Typing a mass, volume or equivalents into a cell makes ChemDraw recompute the rest. `stoichiometry_grid` runs that command for you and reads the grid back; the numbers are ChemDraw's, nothing is recomputed outside it.
 
@@ -77,7 +77,7 @@ ChemDraw has its own reaction calculator: **Structure > Analyze Stoichiometry** 
 
 `cdx.py calc REACTION|file.cdxml [--output FILE] [--no-open]` does the same from the shell and opens the result in ChemDraw unless `--no-open` is given; `cdx.py calc --read FILE` reads a saved grid back. Both print JSON. For amounts calculated without ChemDraw (default equivalents, concentration, atom economy, PMI), use `si_materials_tables`.
 
-## HRMS characterization lines
+## <a id="hrms-characterization-lines"></a>🧲 HRMS characterization lines
 
 <!-- example: call hrms_line -->
 ```json
@@ -89,7 +89,7 @@ Per structure the result holds the ion formula, the calculated m/z and the line,
 
 For a salt, `input_formula` covers the entire drawn record, `formula` describes the parent used for the calculation, and `ion_formula` describes the reported ion. Sodium acetate, for example, has input formula `C2H3NaO2`, parent `C2H4O2`, and ion `C2H3O2` for `[M-H]-`. For a disconnected record with several distinct carbon-containing components or none, give the intended analyte as a single structure. An explicit intact-ion label must match the structure's charge, including its magnitude (for example `[M]2+`).
 
-## Characterization paragraphs
+## <a id="characterization-paragraphs"></a>🧲 Characterization paragraphs
 
 <!-- example: call characterization_text -->
 ```json
@@ -108,7 +108,7 @@ For a salt, `input_formula` covers the entire drawn record, `formula` describes 
 - Read the warnings with the user before the paragraph goes into a manuscript. **A warning is a question about the data, not a correction: do not add, drop or round a peak to make a check pass.**
 - `output_path` ends in `.txt` (one line per compound), `.md` or `.json`, and is never overwritten.
 
-## Materials tables for a batch of reactions
+## <a id="materials-tables-for-a-batch-of-reactions"></a>⚗️ Materials tables for a batch of reactions
 
 <!-- example: call si_materials_tables -->
 ```json
@@ -120,7 +120,7 @@ For a salt, `input_formula` covers the entire drawn record, `formula` describes 
 
 Up to 100 reactions per call; each entry is a reaction string, a record, `{"cdxml": path}` (one table per reaction step, labelled `<file>, step N`) or `{"label", "reaction", "options"}`. A record may fix its own amount with one of `equiv`, `mmol`, `mass_mg` or `volume_ml`, plus optional `name`, `role`, `density_g_ml`, `concentration_m` (a stock solution) and `purity`; products take `isolated_mg` or `yield_percent`. Options: `scale_mmol` (limiting reactant, default 1), `limiting` (reactant index, default 0), `molarity` (of the limiting reagent in the first solvent, default 0.2), `hrms` (default true, the first product's HRMS line), `adduct` and `ionization`, and `map_atoms` (default false) with `map_method` (default `auto`) to add a "Bond changes" line from atom mapping; every reaction goes to the mapper in one call (see Atom mapping), and `reagent_safety` (default false) adds a "Safety reminders" block (GHS pictograms, H-statements, boiling and flash point per reactant, reagent and solvent, plus SMARTS structural alerts for reactive functional groups, with unindexed species without alerts listed as not listed) and a `hazards` CSV column. The safety data come from an offline 138-entry curated table of common solvents, pyrophorics, oxidants, acids/bases, coupling reagents and catalysts, supplemented by SMARTS structural-alert matching for arbitrary structures; **a species that is not in the table and triggers no SMARTS alert is "not listed", never "safe"**, and the table is a reminder, not a substitute for the supplier's SDS. Common solvents and liquid reagents get a density from a built-in table; do not invent a molecular weight or a density for the others. Each table lists material, role, MW, equiv, mmol, mass and volume, the concentration, atom economy and reaction mass efficiency, the product's isolated mass and yield and its HRMS line, and a procedure sentence. A reaction that cannot be read is reported with its error while the rest continue. `output_path` ends in `.md`, `.csv` (long format, one row per material), `.html` (printable, no external loads) or `.json`. **Amounts the user did not give are assumed defaults, listed per reaction in `warnings`; say so.**
 
-## Route summary: overall yield and cumulative PMI
+## <a id="route-summary-overall-yield-and-cumulative-pmi"></a>🧭 Route summary: overall yield and cumulative PMI
 
 <!-- example: call route_summary -->
 ```json
@@ -137,7 +137,7 @@ Steps are listed in the order they are run; the last one makes the final product
 - A missing yield or mass gives `null` for that figure plus a warning, never a guess. If a solvent has no known mass (no density) the PMI is flagged `lower_bound`. **Say so when quoting the number.**
 - `output_path` ends in `.md`, `.csv` (one row per step), or `.json`, and is never overwritten.
 
-## Atom mapping
+## <a id="atom-mapping"></a>⚗️ Atom mapping
 
 <!-- example: call map_reaction_atoms -->
 ```json
@@ -167,7 +167,7 @@ Three options build on a finished mapping (they also work on each entry of a lis
 - `classify: true` adds `reaction_class`: the first of 19 generic templates (amide formation or coupling, sulfonamide, ester formation, esterification, anhydride acylation, Suzuki-type coupling, aryl amination, N- and O-alkylation, reductive amination, carbonyl reduction, alcohol oxidation, ester hydrolysis, Boc deprotection, nitro reduction, C=C hydrogenation, azide-alkyne cycloaddition, Diels-Alder) that makes the drawn products from the drawn structures, with `matches` (every template that fits and the species it used). Reagents drawn as agents can take part. It reads structures only, never conditions, so "Aryl amination (SNAr or Pd/Cu-catalysed C-N coupling)" is a label for the bond change, not a claim about the catalyst. No fitting template gives `name: null` and "unclassified"; say so, do not name a reaction type yourself. Salt or tautomer forms of the products are not matched.
 - `map_numbers_into_scheme: "work/scheme-mapped.cdxml"` (one drawn reaction, `{"cdxml": path}`) writes a copy of the drawing with each map number as a small label beside its atom on both sides, placed in the free space around atoms, bonds and text. The original is untouched and the file is never overwritten; `scheme_path` in the answer names it. Check the picture (`render_cdxml_files`) when an atom label such as H2N is crowded.
 
-## Export every structure in a file
+## <a id="export-every-structure-in-a-file"></a>⚛️ Export every structure in a file
 
 <!-- example: call export_structures -->
 ```json
@@ -180,7 +180,7 @@ Choose `.sdf` or `.sd` to retain the original public SD tags, explicit hydrogen 
 
 Structures with R groups or other generic atoms are listed without an InChI and the result says so. Binary CDX needs `convert_cdx_cdxml`, Office files need `extract_cdxml_from_office`. Because the fragments come from the saved file, this also works as a read-back: export, then compare with the SMILES the drawing was built from.
 
-## Structure to name
+## <a id="structure-to-name"></a>⚛️ Structure to name
 
 <!-- example: call structure_to_name needs=chemdraw -->
 ```json

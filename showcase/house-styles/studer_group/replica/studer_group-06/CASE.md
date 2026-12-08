@@ -1,4 +1,4 @@
-# Studer group: radical probe with Fe-H hydrogen atom transfer, Fig. 3B
+# 📄 Studer group: radical probe with Fe-H hydrogen atom transfer, Fig. 3B
 
 Source: Studer et al., *Nat. Commun.* **2024**, "Iron-catalyzed radical Markovnikov hydrohalogenation and hydroazidation of alkenes". DOI: [10.1038/s41467-024-51706-x](https://doi.org/10.1038/s41467-024-51706-x).
 
@@ -6,7 +6,7 @@ Licence: CC BY 4.0. The reference crop (`reference.png`) is reproduced under tha
 
 Drawing style: the `studer_group` house style in `brief.json` (base preset `nature`; bold compound labels, yield after the product label, inline plus, abbreviated groups, red new bond); see `cdx.py styles studer_group`.
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 Panel B, the radical-probe scheme: diene **10** and bromide **2a** (1.2 equiv) with Fe(acac)3 (10 mol %) and PhSiH3 (1.0 equiv) in MeOH at rt for 48 h give **11** in 49% yield (cis:trans = 9.1:1). The reagents are above the arrow, the solvent, temperature and time below it, as in the paper. The panel heading "C. Hydroazidation of a-pinene" at the foot of the crop belongs to the next panel and is not drawn.
 
@@ -18,16 +18,16 @@ Structures were read from the crop and checked with RDKit (no OCSR run):
 
 Brief tries: v1 used the bare label `2a`; v2 used a dummy atom `[*]` for X; v3 (submitted) adds the `(1.2 eq.)` annotation to 2a. v2 was rejected because the dummy atom is drawn as R and blocks the atom mapping, so no bond is coloured.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/studer_group/replica/studer_group-06/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` offline and writes `figure.cdxml` and `validation.json`. `rendered.png` is the desktop ChemDraw rendering of the submitted brief, downscaled to 1200 px wide.
 
-## Comparison
+## <a id="comparison"></a>✅ Comparison
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 
 Claimed conventions: 20. Matched after audit: 13 (the replicator claimed 16; see Audit).
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - Ring orientation: the paper has the quaternary C(CO2Et)2 carbon at the top apex; the replica rotates the ring so the quaternary carbon sits on the right and the CH2Br arm points left.
 - New-bond colour: `draw_figure` coloured every bond formed in the atom mapping. The ring-closing C-C bond between the two ring CH carbons is red, which the paper draws black. The transferred hydrogen of the methyl group is not drawn at all, so the red C-H bond of the paper is missing.
@@ -64,7 +64,7 @@ Claimed conventions: 20. Matched after audit: 13 (the replicator claimed 16; see
 - Left-hand ester on 10 is spelled CO2Et; the paper spells it EtO2C.
 - The step does not balance as drawn: the tool names the missing fragment C5H8O2 (the 2a radical remainder, plus the H from PhSiH3, which is not a species in the brief). The paper does not draw by-products either, so nothing was added.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - `new_bond_color` applies to every bond the atom mapping finds as formed; there is no way to colour only the transferred H or only the new C-X bond, so a ring-closing C-C bond turns red here.
 - Explicit hydrogens are removed when the SMILES is read, so a transferred H cannot be drawn or coloured, and hydrogens are not mapped.
@@ -75,7 +75,7 @@ Claimed conventions: 20. Matched after audit: 13 (the replicator claimed 16; see
 - No control of product ring orientation or apex position.
 - The left-hand ester spelling is the known right-flowing spelling; it needs Clean Up Structure on the file to match the paper.
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Re-checked by pixel measurement and zoomed crops of reference.png and rendered.png, and by reading the toolkit code (house_styles.py, figure_house.py). Corrected matched count: 13 of 20 (the replicator claimed 16). Rows changed: compound_label_face, abbreviate_groups Me, abbreviate_groups OMe (and CO2Et scope widened to 10 and 11), and the two cited pixel rows. The rows kept as yes (label colour, yield placement convention, yield format, inline plus, reagent colour, arrow style, plus sign, substrate colours, conditions split, arrow ratio, bond/cap ratio, line width, label font) rest on the image; the ratios are rough (about 1 px error on a 12 to 17 px cap height).
 

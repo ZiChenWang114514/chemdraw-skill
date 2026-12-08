@@ -1,20 +1,20 @@
-# jmed_chem
+# 🎨 jmed_chem
 
 Figure house style of Journal of Medicinal Chemistry (ACS), measured from open-access figures. Base preset: acs1996.
 
-## Sources
+## <a id="sources"></a>📚 Sources
 
 - Baldwin, Ward et al., J. Med. Chem. 2025 (Discovery of MDI-114215: a potent and selective LIMK inhibitor to treat fragile X syndrome). DOI 10.1021/acs.jmedchem.4c02694. Licence CC BY 4.0.
 - Cottrell et al., J. Med. Chem. 2025 (Discovery of TNG462: a highly potent and selective MTA-cooperative PRMT5 inhibitor). DOI 10.1021/acs.jmedchem.4c03067. Licence CC BY 4.0.
 
-## Measurements
+## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.25 (seven crops 2.14 to 2.35, median 2.27)
 - Line width / bond length: 0.07 (seven crops 0.055 to 0.071, median 0.067)
 - Bold wedge width / bond length: None
 - Arrow length / bond length: 3.0 (crops 2.7, 3.0 and 4.8; median 3.0)
 
-## Conventions
+## <a id="conventions"></a>📐 Conventions
 
 - compound_label_face: bold (reaction-scheme numbers; structure-panel captions are plain names, see figure_types.structure_panel)
 - compound_label_color: #000000
@@ -32,7 +32,7 @@ Figure house style of Journal of Medicinal Chemistry (ACS), measured from open-a
 - arrow_style: plain
 - show_plus_sign: True
 
-## Signature features
+## <a id="signature-features"></a>✍️ Signature features
 
 - only a lower-case step letter (a, b, c; pairs such as b,c or i,j) above each arrow; reagents, conditions and yields are not drawn on the scheme
 - short arrows, about three bond lengths, with a filled triangular head
@@ -40,7 +40,7 @@ Figure house style of Journal of Medicinal Chemistry (ACS), measured from open-a
 - multistep routes laid out in rows, branching with vertical and diagonal arrows that also carry only a letter
 - black only; no colour, boxes or shading on synthetic schemes
 
-## Figure types
+## <a id="figure-types"></a>🖼️ Figure types
 
 ### reaction_scheme
 
@@ -119,7 +119,7 @@ Crops: evidence/jmed_chem-06.png, evidence/jmed_chem-07.png
 
 Notes: one paper; in PMC most J. Med. Chem. tables are HTML text and only the core is an image (as in the TNG462 paper). The core with its R and A labels is in crop 07 only (crop 06 shows the table alone). The grid style and the pIC50 format rest on crop 06 alone, since crop 07 shows only the core.
 
-## Evidence crops
+## <a id="evidence-crops"></a>🔬 Evidence crops
 
 - evidence/jmed_chem-01.png: Scheme 1, Baldwin, Ward et al., J. Med. Chem. 2025
 - evidence/jmed_chem-02.png: Scheme 5, top two rows, Baldwin, Ward et al., J. Med. Chem. 2025

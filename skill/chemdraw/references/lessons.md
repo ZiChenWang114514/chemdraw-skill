@@ -1,8 +1,8 @@
-# Lessons and fixes
+# 📝 Lessons and fixes
 
 Observed failures and the fix that worked. Read only the relevant row.
 
-## Everyday drawing
+## <a id="everyday-drawing"></a>🖼️ Everyday drawing
 
 | Symptom | Fix |
 | --- | --- |
@@ -15,7 +15,7 @@ Observed failures and the fix that worked. Read only the relevant row.
 | Figures look inconsistent in a Word document | Insert every 300 dpi PNG at native size (px / 300 × 2.54 cm) so bond length and font size match across figures. |
 | A figure "looked fine" in the log but was wrong | Open every rendered PNG and look at it before reporting. |
 
-## Reconstruction
+## <a id="reconstruction"></a>🎯 Reconstruction
 
 | Symptom | Fix |
 | --- | --- |
@@ -27,7 +27,7 @@ Observed failures and the fix that worked. Read only the relevant row.
 | Native open fails with no output or `NoneType ... SaveAs` | The XML declaration said `utf8`; it must be `UTF-8`. |
 | Time lost restyling | Settle structure and depth before typography; reuse unchanged crops. |
 
-## Markush
+## <a id="markush"></a>⚛️ Markush
 
 | Symptom | Fix |
 | --- | --- |

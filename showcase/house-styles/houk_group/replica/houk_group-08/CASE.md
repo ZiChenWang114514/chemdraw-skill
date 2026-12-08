@@ -1,4 +1,4 @@
-# Houk group (Nat. Commun. 2022): Rh-catalysed cyclisation of an N-allyl bicyclobutane amine (Fig. 1, reaction scheme)
+# 📄 Houk group (Nat. Commun. 2022): Rh-catalysed cyclisation of an N-allyl bicyclobutane amine (Fig. 1, reaction scheme)
 
 Source: Chen, Wipf, Houk et al., "How mono- and diphosphine ligands alter regioselectivity of the Rh-catalyzed annulative cleavage of bicyclo[1.1.0]butanes", *Nat. Commun.* **2022**. DOI: [10.1038/s41467-022-34837-x](https://doi.org/10.1038/s41467-022-34837-x).
 
@@ -8,13 +8,13 @@ Drawing style: the `houk_group` house style in `brief.json` (base preset ACS Doc
 
 Figure type: `reaction_scheme` (the card's section for this crop).
 
-## What is reproduced
+## <a id="what-is-reproduced"></a>🎯 What is reproduced
 
 The main scheme at the top of Fig. 1: substrate **1** under catalyst and ligand (written as `cat, L`) in PhMe at 110 °C gives the two products **2** and **3** drawn inline with a plus sign. Conditions are the placeholders printed above and below the arrow. The yields from entry (1) are written under the arrow as a single line (`2 87%, 3 8%`).
 
 The entry table under the scheme (entries (1) and (2), with their catalyst and ligand names and the second row of yields, `2 (<1%)` and `3 (83%)`) is not drawn. Entry (2) is therefore absent.
 
-## Structures
+## <a id="structures"></a>⚛️ Structures
 
 Read by hand from a 2x zoom of the crop. OCSR was not run. Relative stereochemistry comes from the wedge and hash bonds in the crop, converted to SMILES with RDKit from 2D coordinates.
 
@@ -26,15 +26,15 @@ Read by hand from a 2x zoom of the crop. OCSR was not run. Relative stereochemis
 
 The step is a 1 to (2 + 3) product mixture. draw_figure reports `Step 1 does not balance as drawn` for it. This is expected for a mixture of isomers and is the tool gap listed below.
 
-## Replay
+## <a id="replay"></a>▶️ Replay
 
-```
+```bash
 python skill/chemdraw/scripts/cdx.py draw skill/chemdraw/assets/house-styles/houk_group/replica/houk_group-08/brief.json NEW_DIR/figure.cdxml --render
 ```
 
 `replay.py` in this folder runs `draw_figure` on `brief.json` offline and writes `figure.cdxml` and `validation.json` to a new folder. Compare the PNG with `reference.png`; `rendered.png` is the ChemDraw rendering from the first attempt.
 
-## Convention check
+## <a id="convention-check"></a>📋 Convention check
 
 | convention or signature feature | paper | replica | match |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ python skill/chemdraw/scripts/cdx.py draw skill/chemdraw/assets/house-styles/hou
 
 Of the 12 conventions the card claims for this crop, 6 match: Ts and Ph abbreviation, inline plus, plus sign, plain arrow, black reagent text and the conditions split. The 6 that do not match: compound label face bold and compound label colour black (the paper crop has no labels under the structures, so there is nothing to match against), arrow length, catalyst drawn as a structure, yield rows under the products, and parenthesised yield format. The other rows are not claimed by the card for this crop and are reported for completeness.
 
-## Differences from the paper
+## <a id="differences-from-the-paper"></a>🔀 Differences from the paper
 
 - The entry table (1) and (2) is omitted. Entry (2), with dppe, the second catalyst and the yields `2 (<1%)` and `3 (83%)`, is not drawn.
 - Yields are one line under the arrow. The paper gives them as rows under each product, aligned with its column, and parenthesised.
@@ -68,7 +68,7 @@ Of the 12 conventions the card claims for this crop, 6 match: Ts and Ph abbrevia
 - Compound labels 1, 2 and 3 are drawn under the structures and under the substrate. The paper crop has none of these; its only numbered labels are in the yield table below the scheme.
 - The SMILES for 2 and 3 fix one enantiomer. The drawing shows relative configuration only.
 
-## Tool gaps
+## <a id="tool-gaps"></a>🧩 Tool gaps
 
 - A single substrate with several products (a product mixture) is treated as a reaction. draw_figure then reports `Step 1 does not balance as drawn`, which is not the case for an isomer mixture. The brief has no way to mark a mixture or a selectivity.
 - A step has one `yield` string. Per-product yields cannot be attached to each product's column, and there is no entry-row table (entries (1), (2) with a reagent column and aligned yields).
@@ -81,13 +81,13 @@ Of the 12 conventions the card claims for this crop, 6 match: Ts and Ph abbrevia
 - No way to suppress compound labels under structures for a scheme like this one. The brief gives every species a `label`, and no option to hide it was seen in brief.json. Not checked against the tool source.
 - No entry-table construct under a scheme (entry number, reagent line, aligned yields). Only the single `yield` string on the step exists.
 
-## Attempts
+## <a id="attempts"></a>🔁 Attempts
 
 1. `brief.json` with the yield as `2 87%, 3 8%`. Rendered; checks passed; readback matched 3 structures; `style.applied` lists bold labels, plus sign, black reagent text and Ts/Ph abbreviation.
 2. Yield changed to `2 (87%), 3 (8%)` in the brief (`brief_t2.json`, not kept in the case folder). Failed twice with environment memory errors (see tool gaps). Not verified.
 
 
-## Audit
+## <a id="audit"></a>🔎 Audit
 
 Checked on 2026-11-07 by reading reference.png, rendered.png, brief.json and the house-style card, plus 2x to 4x crops of both images. Overclaims corrected in the convention table:
 

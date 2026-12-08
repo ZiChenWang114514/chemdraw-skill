@@ -1,4 +1,4 @@
-# Interface Catalog
+# 🧩 Interface Catalog
 
 For ChemDraw's own interfaces (ChemScript, COM, CDXML elements, menu commands), and for an operation no route in SKILL.md covers.
 
@@ -19,7 +19,7 @@ For ChemDraw's own interfaces (ChemScript, COM, CDXML elements, menu commands), 
 
 The `interface-*` pages and the recipes are generated (`cdx.py sync`) from what the installed ChemDraw reports about itself. Every row carries a tier: T1 has a dedicated tool, T2 has a recipe that was run, T3 is documented only. Do not call a T3 member as if it were verified; state that it is untested.
 
-## Inspect or edit CDXML objects
+## <a id="inspect-or-edit-cdxml-objects"></a>✅ Inspect or edit CDXML objects
 
 For any object other than the molecules and schemes the drawing tools produce (text, shapes, tables, bioshapes, plasmid maps, annotations, chemical properties), or to change one attribute of an existing file:
 
@@ -28,7 +28,7 @@ For any object other than the molecules and schemes the drawing tools produce (t
 3. `set`, `add` and `delete` write a new CDXML (never the input) and keep every element, attribute and comment they do not touch, in order. Use `dry_run` first on a large selector. An attribute the catalog does not list is refused unless `allow_unknown` is set; delete refuses an object that a bond, bracket or graphic still points at.
 4. The result is a structural edit. ChemDraw draws an atom's saved label text as it is, so changing `Charge`, `Element` or `NumHydrogens` on a labelled atom does not change what is drawn (the result warns about it); edit the label's `s` text as well. Render the result with `render_to_png`, look at the image, and compare molecules with `compare_molecules` when atoms or bonds changed.
 
-## Drive ChemDraw through COM
+## <a id="drive-chemdraw-through-com"></a>🧰 Drive ChemDraw through COM
 
 For a ChemDraw object or measurement no dedicated tool covers (document or selection formula and masses, atom and bond properties, ChemDraw's own Clean Up), and only on Windows with ChemDraw installed (`chemdraw_com_call` does not exist on macOS):
 

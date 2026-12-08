@@ -1,8 +1,8 @@
-# DECIMER 2 API Reference
+# 🔍 DECIMER 2 API Reference
 
 Verified against the live service and official sources on 2026-07-11.
 
-## Two Different APIs
+## <a id="two-different-apis"></a>🧰 Two Different APIs
 
 ### DECIMER 2.8.0 Python API
 
@@ -63,7 +63,7 @@ Official live contract and documentation:
 - OpenAPI 3.1: https://api.naturalproducts.net/latest/openapi.json
 - Swagger UI: https://api.naturalproducts.net/latest/docs
 
-## Response Handling
+## <a id="response-handling"></a>🧰 Response Handling
 
 The OpenAPI schema currently declares:
 
@@ -108,7 +108,7 @@ The skill client normalizes output to:
 }
 ```
 
-## Skill Usage
+## <a id="skill-usage"></a>🧰 Skill Usage
 
 <!-- example: commands -->
 ```bash
@@ -130,7 +130,7 @@ In PowerShell, set the variable first (`$env:DECIMER_API_URL = "https://ocsr.exa
 
 Limits: `DECIMER_API_MAX_IMAGE_BYTES` (25 MiB), `DECIMER_API_MAX_IMAGE_PIXELS` (40,000,000), `DECIMER_API_MAX_RESPONSE_BYTES` (2 MiB).
 
-## Diagnosing failed requests
+## <a id="diagnosing-failed-requests"></a>🆘 Diagnosing failed requests
 
 Expected failures (HTTP status, connection errors, invalid images, refused upload) come back as `ok=false` with a readable `error`. For a bare `tool_execution_failed`, read the worker log named by its `error_id` (`cdx.py doctor --paths`).
 
@@ -138,7 +138,7 @@ HTTP 502/503/504 is a gateway or service problem, not a local installation probl
 
 A successful response says nothing about accuracy: check segmentation and every predicted structure against the image.
 
-## Notes
+## <a id="notes"></a>📝 Notes
 
 - The client follows only same-origin HTTPS redirects and decodes the image locally before upload; the MIME type comes from the decoded format.
 - The public contract states no rate limit or retention policy.
