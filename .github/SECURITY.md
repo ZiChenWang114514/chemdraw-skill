@@ -1,16 +1,16 @@
-# Security Policy
+# 🔒 Security Policy
 
-## Supported Versions
+## <a id="supported-versions"></a>📦 Supported Versions
 
 Security fixes target the latest commit on the default branch and the latest GitHub release, when one exists. Older snapshots may not receive backports.
 
-## Reporting
+## <a id="reporting"></a>📮 Reporting
 
 Do not publish credentials, private chemistry, laboratory records, or exploit details in a public issue. Use GitHub's private vulnerability reporting or a private security advisory for this repository. If that feature is unavailable, contact the repository owner through GitHub without attaching sensitive artifacts.
 
 Include the affected version, tool name, minimal synthetic reproduction, expected impact, and whether a third-party upload or file overwrite is involved. Replace real molecules and documents with non-sensitive fixtures whenever possible.
 
-## Security Boundaries
+## <a id="security-boundaries"></a>🛡️ Security Boundaries
 
 - This repository does not sandbox ChemDraw, Microsoft Office, Python dependencies, or the agent host itself.
 - For image-recognition tasks, the Skill sends task images and relevant crops to remote DECIMER using `confirm_upload=true` without an additional upload prompt. Explicit offline/no-upload instructions disable this route. The low-level API defaults to no upload until the caller sets the flag. Users remain responsible for task authorization and service terms.

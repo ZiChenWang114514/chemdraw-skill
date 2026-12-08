@@ -25,10 +25,10 @@
 
 | | |
 | --- | --- |
-| **你给它** | 一句反应描述、一份 JSON 简报、一张 CSV 或 Excel 底物表、一张文献反应式截图，或一段专利马库什（Markush）权利要求 |
-| **你得到** | 按 **28 种实测的期刊与课题组画法风格**（*JACS*、*Angew. Chem.*、*Nature*、*Science*、*ACS Document 1996*、Baran、MacMillan、Studer 等）画好的原生 ChemDraw 图，或 Word、PowerPoint 里可编辑的对象 |
-| **还能做** | ChemDraw 自带的**化学计量表**、**ACS 格式的表征文字**，以及 **15 个按需安装的本地引擎**，用于结构识别（OCSR）、逆合成和核磁预测 |
-| **怎么核对** | 每个结构都来自名称解析、文件解析或你给的文件，保存后的文档再用 RDKit 和 ChemScript 读回核对 |
+| 📥 **你给它** | 一句反应描述、一份 JSON 简报、一张 CSV 或 Excel 底物表、一张文献反应式截图，或一段专利马库什（Markush）权利要求 |
+| 🎁 **你得到** | 按 **28 种实测的期刊与课题组画法风格**（*JACS*、*Angew. Chem.*、*Nature*、*Science*、*ACS Document 1996*、Baran、MacMillan、Studer 等）画好的原生 ChemDraw 图，或 Word、PowerPoint 里可编辑的对象 |
+| ➕ **还能做** | ChemDraw 自带的**化学计量表**、**ACS 格式的表征文字**，以及 **15 个按需安装的本地引擎**，用于结构识别（OCSR）、逆合成和核磁预测 |
+| 🔍 **怎么核对** | 每个结构都来自名称解析、文件解析或你给的文件，保存后的文档再用 RDKit 和 ChemScript 读回核对 |
 
 > [!NOTE]
 > **桌面版 ChemDraw 可选。** 需要 64 位 Python 3.10 至 3.13。没有 ChemDraw 仍可得到可编辑的 CDXML、结构核对和报告；原生 PNG 渲染、`.cdx` 文件和 Office 对象需要它。
@@ -36,7 +36,7 @@
 > [!TIP]
 > **为什么不让大模型直接写 SMILES，再用 RDKit 画图？** 凭记忆写出的 SMILES 常常是另一个化合物（少了抗衡离子、丢了手性中心），RDKit 画出的图片也无法在 ChemDraw 或 Word 里继续编辑。
 
-## 作品展示
+## <a id="作品展示"></a>🖼️ 作品展示
 
 每张卡片都是本仓库里某个可编辑 `.cdxml` 文件的 ChemDraw 原生渲染。点击卡片可在[指南](docs/guide.zh-cn.md#作品展示)里查看它的流程、源数据和核对记录。
 
@@ -44,36 +44,36 @@
   <tr>
     <td width="33%" align="center" valign="top">
       <a href="docs/guide.zh-cn.md#期刊与课题组画法风格"><img src="assets/readme/gallery/house-style-chemdraw.png" alt="按 Studer 课题组画法风格重画的一张已发表自由基探针反应式，新生成的键为红色"></a>
-      <br><b>28 种画法风格</b><br><sub>量自 179 张开放许可插图；47 个文献复刻案例</sub>
+      <br>🎨 <b>28 种画法风格</b><br><sub>量自 179 张开放许可插图；47 个文献复刻案例</sub>
     </td>
     <td width="33%" align="center" valign="top">
       <a href="docs/guide.zh-cn.md#paper-scheme-demo"><img src="assets/readme/gallery/paper-scheme-chemdraw.png" alt="已发表的反应路线重建为可编辑的 ChemDraw 文档"></a>
-      <br><b>论文反应路线到 ChemDraw</b><br><sub>从图片重建结构、反应条件、收率和化合物编号</sub>
+      <br>📄 <b>论文反应路线到 ChemDraw</b><br><sub>从图片重建结构、反应条件、收率和化合物编号</sub>
     </td>
     <td width="33%" align="center" valign="top">
       <a href="docs/guide.zh-cn.md#markush-demo"><img src="assets/readme/markush/comparison.png" alt="专利 Markush 附图与可编辑的 ChemDraw 重建并排"></a>
-      <br><b>专利 Markush 通式</b><br><sub>专利附图（左）与原生重建（右）</sub>
+      <br>📜 <b>专利 Markush 通式</b><br><sub>专利附图（左）与原生重建（右）</sub>
     </td>
   </tr>
   <tr>
     <td width="33%" align="center" valign="top">
       <a href="docs/guide.zh-cn.md#mechanism-demo"><img src="assets/readme/gallery/mechanism.png" alt="sceptrin 反应机理的 ChemDraw 原生重建"></a>
-      <br><b>反应机理</b><br><sub>电子箭头、电荷和抗衡离子</sub>
+      <br>⚗️ <b>反应机理</b><br><sub>电子箭头、电荷和抗衡离子</sub>
     </td>
     <td width="33%" align="center" valign="top">
       <a href="docs/guide.zh-cn.md#acs1996-drawings"><img src="assets/readme/gallery/acs1996.png" alt="由 JSON 规格生成的 ACS Document 1996 氢化反应图"></a>
-      <br><b>试卷与讲义插图</b><br><sub>用紧凑的 JSON 规格画 ACS Document 1996 格式</sub>
+      <br>🎓 <b>试卷与讲义插图</b><br><sub>用紧凑的 JSON 规格画 ACS Document 1996 格式</sub>
     </td>
     <td width="33%" align="center" valign="top">
       <a href="docs/guide.zh-cn.md#scientific-drawings-demo"><img src="assets/readme/gallery/tlc-apparatus.png" alt="原生 TLC 板与回流装置"></a>
-      <br><b>TLC 与装置图</b><br><sub>原生薄层板、Rf 值和 ChemDraw 模板</sub>
+      <br>🧫 <b>TLC 与装置图</b><br><sub>原生薄层板、Rf 值和 ChemDraw 模板</sub>
     </td>
   </tr>
 </table>
 
-## 快速开始
+## <a id="快速开始"></a>🚀 快速开始
 
-**把这一行贴给你的 Agent。** 几分钟内它会装好 Skill 和运行时，自检本机，再把结果告诉你。
+👉 **把这一行贴给你的 Agent。** 几分钟内它会装好 Skill 和运行时，自检本机，再把结果告诉你。
 
 ```text
 按 https://zichenwang114514.github.io/chemdraw-skill/install.md 安装 ChemDraw Skill
@@ -81,7 +81,7 @@
 
 <!-- prerequisites -->
 <details>
-<summary><b>前提与可选参数</b>（64 位 Python 3.10 至 3.13，约 760 MB 磁盘，桌面版 ChemDraw 可选）</summary>
+<summary>📋 <b>前提与可选参数</b>（64 位 Python 3.10 至 3.13，约 760 MB 磁盘，桌面版 ChemDraw 可选）</summary>
 <br>
 
 | 项目 | 说明 |
@@ -93,7 +93,7 @@
 
 </details>
 
-**然后让它画图。** 把下面任意一段贴给你的 Agent。
+💬 **然后让它画图。** 把下面任意一段贴给你的 Agent。
 
 ```text
 用 ChemDraw Skill 画水杨酸 + Ac2O -> 阿司匹林（H2SO4 催化，室温，2 h，85%），用 acs_jacs 风格，输出可编辑的 CDXML 并渲染 300 dpi PNG。
@@ -107,7 +107,7 @@
 用 ChemDraw Skill 对 "OCc1ccccc1.CC(=O)Cl>CCN(CC)CC.ClCCl>CC(=O)OCc1ccccc1" 运行 ChemDraw 的化学计量表，并把用量读回为 JSON。
 ```
 
-手边没有 Agent？同一个入口也能在终端里直接用：
+⌨️ 手边没有 Agent？同一个入口也能在终端里直接用：
 
 ```bash
 python $HOME/.claude/skills/chemdraw/scripts/cdx.py resolve aspirin Cs2CO3 --offline   # 不需要 ChemDraw
@@ -118,7 +118,7 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>C
 ```
 
 <details>
-<summary><b>手动安装、其他 Agent、项目级安装、插件包与 MCP</b></summary>
+<summary>🛠️ <b>手动安装、其他 Agent、项目级安装、插件包与 MCP</b></summary>
 <br>
 
 **手动安装。** 步骤与 [Agent 安装指南](docs/install.md) 相同。安装脚本可用 Python 3.9+ 运行，会自己找到 64 位 Python 3.10 至 3.13 来建运行时。
@@ -152,40 +152,40 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py doctor
 
 </details>
 
-## 可以让它做什么
+## <a id="可以让它做什么"></a>🧪 可以让它做什么
 
 每个请求都走同样的四步：接收请求或数据；让每个结构都有来源（名称解析、文件解析或你给的文件）；生成原生 CDXML；再用 RDKit 和 ChemScript 把保存的文件读回核对。
 
 | 你想要 | 命令或工具 | 详情 |
 | --- | --- | --- |
-| 一句话或 JSON 简报生成新图，套用 28 种画法风格之一 | `cdx.py draw`、`cdx.py styles` | [绘制与排版新图](docs/guide.zh-cn.md#绘制与排版新图) |
-| ACS Document 1996 格式的试卷与讲义插图 | `cdx.py build` | [ACS 1996 绘图](docs/guide.zh-cn.md#acs1996-drawings) |
-| 从 CSV 或 Excel 生成底物拓展图和 SAR 图 | `cdx.py draw`，配底物拓展简报 | [绘制与排版新图](docs/guide.zh-cn.md#绘制与排版新图) |
-| 把论文图或专利 Markush 权利要求复刻成可编辑的 CDXML | `cdx.py decimer`、`cdx.py markush` | [复刻论文反应图](docs/guide.zh-cn.md#复刻论文反应图) |
-| 化学计量、SI 表格、HRMS 与表征文字、原子映射 | `cdx.py calc`、`cdx.py report` | [反应计算器与化学报告](docs/guide.zh-cn.md#反应计算器与化学报告) |
-| 从图片或 PDF 读结构、逆合成、产物和核磁位移 | `cdx.py ocsr`、`cdx.py engines` | [15 个按需安装的引擎](docs/guide.zh-cn.md#预测与分析引擎) |
-| Word 和 PowerPoint 里可编辑的 ChemDraw 对象 | `cdx.py office-edit` | [全部能力](docs/guide.zh-cn.md#支持的工作) |
-| TLC 板、装置图、核磁谱图、LCMS 孔板报告 | `cdx.py call` 或直接向 Agent 提出请求 | [原生科研绘图](docs/guide.zh-cn.md#scientific-drawings-demo) |
+| ✏️ 一句话或 JSON 简报生成新图，套用 28 种画法风格之一 | `cdx.py draw`、`cdx.py styles` | [绘制与排版新图](docs/guide.zh-cn.md#绘制与排版新图) |
+| 🎓 ACS Document 1996 格式的试卷与讲义插图 | `cdx.py build` | [ACS 1996 绘图](docs/guide.zh-cn.md#acs1996-drawings) |
+| 📊 从 CSV 或 Excel 生成底物拓展图和 SAR 图 | `cdx.py draw`，配底物拓展简报 | [绘制与排版新图](docs/guide.zh-cn.md#绘制与排版新图) |
+| 📄 把论文图或专利 Markush 权利要求复刻成可编辑的 CDXML | `cdx.py decimer`、`cdx.py markush` | [复刻论文反应图](docs/guide.zh-cn.md#复刻论文反应图) |
+| 🧮 化学计量、SI 表格、HRMS 与表征文字、原子映射 | `cdx.py calc`、`cdx.py report` | [反应计算器与化学报告](docs/guide.zh-cn.md#反应计算器与化学报告) |
+| 🔮 从图片或 PDF 读结构、逆合成、产物和核磁位移 | `cdx.py ocsr`、`cdx.py engines` | [15 个按需安装的引擎](docs/guide.zh-cn.md#预测与分析引擎) |
+| 📝 Word 和 PowerPoint 里可编辑的 ChemDraw 对象 | `cdx.py office-edit` | [全部能力](docs/guide.zh-cn.md#支持的工作) |
+| 🧫 TLC 板、装置图、核磁谱图、LCMS 孔板报告 | `cdx.py call` 或直接向 Agent 提出请求 | [原生科研绘图](docs/guide.zh-cn.md#scientific-drawings-demo) |
 
-## 运行要求
+## <a id="运行要求"></a>🧰 运行要求
 
-- **Python。** 共享运行时需要 64 位 Python 3.10 至 3.13（约 760 MB）。安装脚本本身可用 Python 3.9+ 运行。
-- **没有 ChemDraw。** 仍可得到可编辑的 CDXML、结构核对、识别、报告和批量计算，Windows、macOS 和 Linux 都可以。
-- **有桌面版 ChemDraw（Windows 或 macOS）。** 增加原生 300 dpi PNG 渲染、`.cdx` 文件、可交互的化学计量表和 Word 或 PowerPoint 对象。Linux 没有 ChemDraw 的对接。
-- **引擎按需安装。** 你同意之前不会下载任何东西；每个引擎 2 MB 到 8.5 GB。
+- 🐍 **Python。** 共享运行时需要 64 位 Python 3.10 至 3.13（约 760 MB）。安装脚本本身可用 Python 3.9+ 运行。
+- 🆓 **没有 ChemDraw。** 仍可得到可编辑的 CDXML、结构核对、识别、报告和批量计算，Windows、macOS 和 Linux 都可以。
+- 🖥️ **有桌面版 ChemDraw（Windows 或 macOS）。** 增加原生 300 dpi PNG 渲染、`.cdx` 文件、可交互的化学计量表和 Word 或 PowerPoint 对象。Linux 没有 ChemDraw 的对接。
+- 📦 **引擎按需安装。** 你同意之前不会下载任何东西；每个引擎 2 MB 到 8.5 GB。
 
 [平台表、各项目标的要求和 macOS 说明](docs/guide.zh-cn.md#平台支持)在指南里。
 
-## 文档
+## <a id="文档"></a>📚 文档
 
-- [安装、排错与运行说明](docs/guide.zh-cn.md)，含作品展示、各类工作流、引擎结果、常见问题和升级说明
-- [中文快速开始](docs/zh-cn.md)和[英文安装指南](docs/guide.md)
-- [Skill 入口与按意图路由](skill/chemdraw/SKILL.md)（Skill 本体在 [`skill/chemdraw`](skill/chemdraw)）
-- [Agent 集成](skill/chemdraw/references/agent-integration.md)，以及[命令速查](docs/guide.zh-cn.md#cdxpy-命令速查)
-- [Toolkit 说明](toolkit/README.md)（`cdxml_toolkit` Python 包）和自动生成的[工具参考](toolkit/docs/mcp-tools.md)
-- [贡献指南](.github/contributing.md)、[安全策略](.github/SECURITY.md)、[网站源码](docs/website.md)
+- 📖 [安装、排错与运行说明](docs/guide.zh-cn.md)，含作品展示、各类工作流、引擎结果、常见问题和升级说明
+- 🌏 [中文快速开始](docs/zh-cn.md)和[英文安装指南](docs/guide.md)
+- 🧭 [Skill 入口与按意图路由](skill/chemdraw/SKILL.md)（Skill 本体在 [`skill/chemdraw`](skill/chemdraw)）
+- 🔌 [Agent 集成](skill/chemdraw/references/agent-integration.md)，以及[命令速查](docs/guide.zh-cn.md#cdxpy-命令速查)
+- 🧰 [Toolkit 说明](toolkit/README.md)（`cdxml_toolkit` Python 包）和自动生成的[工具参考](toolkit/docs/mcp-tools.md)
+- 🤝 [贡献指南](.github/contributing.md)、[安全策略](.github/SECURITY.md)、[网站源码](docs/website.md)
 
-## 许可证
+## <a id="许可证"></a>⚖️ 许可证
 
 | 内容 | 许可 |
 | --- | --- |
@@ -197,4 +197,4 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py doctor
 
 这是一个独立的社区项目，与 Revvity、Anthropic、OpenAI、Google、GitHub、Microsoft、Anysphere、OpenCode 维护者，以及上游 `cdxml-toolkit`、MCP Python SDK、RDKit 和 DECIMER 的维护者均无隶属或背书关系。
 
-<p align="right"><a href="#top">回到顶部 ↑</a></p>
+<p align="right"><a href="#top">⬆️ 回到顶部</a></p>

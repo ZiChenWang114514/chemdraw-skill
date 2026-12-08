@@ -1,8 +1,8 @@
-# ChemDraw Skill 安装与运维
+# 📘 ChemDraw Skill 安装与运维
 
 本 Skill 适用于任何能读取本地说明文件并执行 shell 命令的 agent。所有操作都经由同一个入口 `skill/chemdraw/scripts/cdx.py`。各 agent 的 Skill 目录、运行时发现顺序、命令白名单见 [agent 集成](../skill/chemdraw/references/agent-integration.md)；命令参考就是 `cdx.py COMMAND --help`。
 
-## 首次安装
+## <a id="首次安装"></a>🚀 首次安装
 
 最快的办法是交给 Agent：把 README 里那一行贴给它，它会照 [Agent 安装指南](install.md) 完成安装。下面的手动步骤与之相同。
 
@@ -40,7 +40,7 @@ export CHEMDRAW_MCP_PYTHON=<venv>/bin/python      # 仅当 <venv> 不在 cdx.py 
 
 `install_runtime.py --print-requirement` 只打印依赖声明而不安装；`--toolkit-path <目录>`（`install.py` 也接受）可从其他 toolkit 源码目录构建。开发 toolkit 时，可在运行时中执行 `python -m pip install -e "./toolkit[dev]"` 进行可编辑安装。
 
-## 检查安装
+## <a id="检查安装"></a>🩺 检查安装
 
 ```bash
 python <skill>/scripts/cdx.py doctor              # 版本、可选依赖、漂移、能力矩阵
@@ -56,15 +56,15 @@ python <skill>/scripts/cdx.py doctor --log latest # 查看最近一次 cdx.py �
 
 处理保密或需要离线的内容时设置 `CHEMDRAW_OFFLINE=1`：此后 PubChem 查询、Java 运行时下载以及 DECIMER 图片上传都会被拒绝（见 [operations](../skill/chemdraw/references/operations.md#environment-variables)）。
 
-## 可选的预测引擎
+## <a id="可选的预测引擎"></a>📦 可选的预测引擎
 
 `cdx.py engines` 列出可用的引擎：用多个模型读取结构图片、在 PDF 中找出结构，以及预测产物、前体、合成路线、反应条件和 1H/13C 化学位移。`cdx.py engines --recommend ocsr` 会说明某个需求值得安装什么、各需要多大空间，不会下载任何东西。`cdx.py install-engines --bundle ocsr-standard`（也可写引擎名或 `--task ocsr`，先加 `--dry-run` 查看体积）会在你同意后把每个引擎装进各自的独立环境，`cdx.py remove-engines NAME --yes` 可再把它删掉；模型文件只下载一次并按固定哈希校验，之后每次运行都不联网。每个引擎占用从 2 MB 到约 8.5 GB 不等（最大的是 RetroChimera，运行时还需要约 14 GB 空闲内存）；Windows 上的体积包含 CUDA 版 PyTorch，只用 CPU 时会小一些。`decimer-local` 在本机运行 DECIMER 模型，直接装进工具包运行环境。有 NVIDIA 显卡时引擎会使用显卡，设置 `CHEMDRAW_ENGINE_DEVICE=cpu` 可关闭。单次调用是干净的独立进程；批量输入或多步搜索（或加 `--accel on`、设置 `CHEMDRAW_ACCEL`）会让模型常驻在仅限本机回环的工作进程中供下次调用使用，`cdx.py stop-daemons` 可结束它。每次回复都会记录 `execution.device`。在无需引擎的科研与分析工作流中，一维 NMR 可通过 `nmrglue` 原生加载 Bruker `1r`/`fid`、JCAMP-DX `.jdx`/`.dx`、JEOL `.jdf` 和 Varian/Agilent `.fid` 及 CSV/FT 数据，LCMS 工作流则支持解析 Waters PDF、OpenLynx `.rpt`、Waters `.raw`、Shimadzu `.daml`、Agilent `report.txt` 和开放格式 `mzML`/`mzXML`，并提供 Cl/Br `M+2` 同位素核对与内标（`IS`）归一化。`CHEMDRAW_ENGINE_HOME` 用来把引擎装到其他磁盘，之后要一直保留这个设置。结果都标注为模型预测。对同一张图意见不一致的引擎会并排显示，不会被合并。MolParser 的权重不得用于商业用途，RetroChimera 仅限研究用途，Reacon 的作者未声明许可，因此只在你要求时才从其仓库下载。详情、限制以及评估后未纳入的引擎见[引擎说明](../skill/chemdraw/references/engines.md)。
 
-## 绘图风格
+## <a id="绘图风格"></a>🎨 绘图风格
 
 每张图都接受一个 `style` 名称，可写在 draw、scope 或 mechanism 说明、compose 清单或 `cdx.py build` 规格里，也可用 `cdx.py draw --style NAME` 指定（也支持 `cdx.py draw --name aspirin out.cdxml --style acs_jacs --render`、`cdx.py draw --reaction ... --compact` 或 `--number --properties mw,formula` 等零 JSON 快捷参数）。`cdx.py styles` 列出从 ChemDraw 自带样式表读出的 16 个尺寸预设（键长、线宽、字体；默认 `acs1996`），以及 28 个画法风格（期刊、出版社、专利、教材和课题组），它们在预设之上写明每家怎么画 23 类图，测自 179 张开放许可图片截图；说明文件还能为单张图设定标题、分图字母、说明文字、框和颜色；`cdx.py styles NAME` 打印单个风格卡片及其证据，MCP 客户端可从 `chemdraw://style-guide/{name}` 读取。详见[期刊与课题组画法风格](#期刊与课题组画法风格)和[风格图库](../showcase/house-styles/gallery/README.md)，图库还列出按各自风格重画的 47 张已发表的图。
 
-## ChemDraw 接口覆盖
+## <a id="chemdraw-接口覆盖"></a>🧩 ChemDraw 接口覆盖
 
 本 Skill 为 Windows 上的 ChemDraw 22.2 建立了接口目录，并为每一条说明受支持的程度。目录覆盖四层：ChemScript SDK、ChemDraw 的 COM 自动化对象、CDXML 文档模型和菜单命令。每一条都有一个等级：
 
@@ -83,11 +83,11 @@ python <skill>/scripts/cdx.py doctor --log latest # 查看最近一次 cdx.py �
 
 不能由此推出的结论：上述数字只在 Windows 上的 ChemDraw 22.2.0 中核对过。macOS 只回答 ChemScript 操作和 SDK 的一个子集，其他 ChemDraw 版本可能不同，二进制 CDX 文件通过 ChemDraw 转换而不是直接编辑，菜单命令（例如 NMR 预测）也没有开放为工具，因为 ChemDraw 只有在可见窗口中才能运行它们；唯一的例外是 Analyze Stoichiometry，`stoichiometry_grid` 会在一个短暂显示的独立 ChemDraw 窗口中运行它。`chemdraw_com_call` 拒绝打印、剪贴板、菜单对象和首选项修改，并且只有在明确允许文件访问时才写文件。
 
-## MCP（可选）
+## <a id="mcp可选"></a>🔌 MCP（可选）
 
 命令行已覆盖全部工具，不需要常驻服务器。偏好 MCP 的客户端可以注册 `<runtime-python> -m cdxml_toolkit.mcp_runtime`（无需 profile 参数，或在安装时加上 `--mcp` 自动注册）；`cdx.py doctor` 会打印运行时路径。MCP 服务同时注册了 `@mcp.resource`（`chemdraw://references/{slug}`、`chemdraw://templates/{slug}`、`chemdraw://style-guide/{preset}`，以及交互式 MCP Apps `ui://cdxml-toolkit/molstar-viewer.html` 与 `ui://cdxml-toolkit/drawing-studio.html`，对应工具 `view_molecule_3d` 与 `open_drawing_studio`）和 `@mcp.prompt`（`draw_reaction_scheme`、`reconstruct_figure`、`analyze_nmr_and_lcms`、`build_acs1996_figure`）协议端点，以及非破坏性桌面 ChemDraw 活动窗口连接工具 `live_chemdraw_session` 和 `build_acs_figure`。远程 Windows 主机见[运维说明](../skill/chemdraw/references/operations.md#remote-http-only-when-asked)中的 HTTP 一节。
 
-## 开发验证
+## <a id="开发验证"></a>✅ 开发验证
 
 ```powershell
 python skill/chemdraw/scripts/cdx.py sync       # toolkit 改动后执行：重新生成全部生成文件并更新 runtime.json（--check 仅检查）
@@ -98,7 +98,7 @@ python scripts/ci_local.py --all                # 不管有没有改动，全部
 
 请把最终结构回读与视觉比对分开验证。只阅读相关的[工作流](../skill/chemdraw/SKILL.md)；精确接口以[生成的签名](../skill/chemdraw/references/mcp-signatures.md)为准。不要把化学数据、源文件和凭据写进日志或公开仓库。仓库内容开源（[AGPL-3.0-only 与 CC BY-SA 4.0](../LICENSING)，上游工具包代码保留 [MIT](../toolkit/LICENSE)）；依赖与桌面软件保留各自的条款。
 
-## `cdx.py` 命令速查
+## <a id="cdxpy-命令速查"></a>⌨️ `cdx.py` 命令速查
 
 Agent 和人都只调用一个入口 `cdx.py`。任何 Python 都能启动它，它会自己切换到 toolkit 运行时里执行。
 
@@ -126,7 +126,7 @@ python <skill>/scripts/cdx.py tools                                       # 列�
 python <skill>/scripts/cdx.py doctor --text                               # 能力检查与运行日志（--log latest）
 ```
 
-## 支持的工作
+## <a id="支持的工作"></a>🧪 支持的工作
 
 每个请求都走同样的四步：接收请求或数据；让每个结构都有来源（名称解析、文件解析或你给的文件）；生成原生 CDXML；再用 RDKit 和 ChemScript 把保存的文件读回核对。在这之上有五类工作：
 
@@ -166,7 +166,7 @@ python <skill>/scripts/cdx.py doctor --text                               # 能�
 
 </details>
 
-## 作品展示
+## <a id="作品展示"></a>🖼️ 作品展示
 
 每张卡片都是本仓库里某个可编辑 `.cdxml` 文件的 ChemDraw 原生渲染。点击卡片可查看它的流程、源数据和核对记录。
 
@@ -227,7 +227,7 @@ python <skill>/scripts/cdx.py doctor --text                               # 能�
   </tr>
 </table>
 
-## 绘制与排版新图
+## <a id="绘制与排版新图"></a>✏️ 绘制与排版新图
 
 结构已知、图还不存在时，一个请求就能画出来、套好风格并核对。
 
@@ -385,7 +385,7 @@ python skill/chemdraw/scripts/cdx.py build skill/chemdraw/assets/acs1996/example
 
 缩写仍是真正的 `GenericNickname` 节点，下标和连接方向都正确；中文用中文字体，拉丁字母、数字和符号保持 Arial（[ACS 1996 绘图指南](../skill/chemdraw/references/acs1996-drawings.md)）。
 
-## 复刻论文反应图
+## <a id="复刻论文反应图"></a>📄 复刻论文反应图
 
 从整张图出发，按八步进行，每一步都留下可以检查的东西：
 
@@ -419,7 +419,7 @@ python skill/chemdraw/scripts/cdx.py build skill/chemdraw/assets/acs1996/example
 - **哪些内容会离开本机。** 识别时只把你选中的裁剪图上传到 DECIMER 接口。`cdx.py decimer --preflight` 会先列出这些文件，离线模式下什么都不发送。
 - **离线重建。** `python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/paper-reconstructions/rebuild.py ./paper-figures-output` 可重建下文的两张复杂路线图，不必重新识别（[重建示例](../skill/chemdraw/assets/paper-reconstructions/README.md)）。
 
-## 反应计算器与化学报告
+## <a id="反应计算器与化学报告"></a>🧮 反应计算器与化学报告
 
 这些工具从你提供的结构（SMILES、MOL/SDF 或 CDXML）出发。精确的化学计量在桌面版 ChemDraw 里算；其余的用 RDKit，在任何系统上都能运行。所有工具都不覆盖已有文件。
 
@@ -452,7 +452,7 @@ python <skill>/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>CCN(CC)CC.ClCCl>CC(=O)OC
 
 输入与规则见[化学报告指南](../skill/chemdraw/references/chemistry-reports.md)。
 
-## 主打案例
+## <a id="主打案例"></a>⭐ 主打案例
 
 真实的论文图和实验数据。每个案例都有原生预览、与参考图的对比和可编辑的下载文件。
 
@@ -540,7 +540,7 @@ python <skill>/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>CCN(CC)CC.ClCCl>CC(=O)OC
 101–112：[可编辑 CDXML](../assets/readme/synthesis-101-112/figure.cdxml), [与原图对比](../assets/readme/synthesis-101-112/comparison-full.png), [核对详情](../assets/readme/synthesis-101-112/provenance.json)<br>
 113–122：[可编辑 CDXML](../assets/readme/synthesis-113-122/figure.cdxml), [与原图对比](../assets/readme/synthesis-113-122/comparison-full.png), [核对详情](../assets/readme/synthesis-113-122/provenance.json)
 
-## 预测与分析引擎
+## <a id="预测与分析引擎"></a>🔮 预测与分析引擎
 
 十五个按需安装的引擎，用来识别结构图像、从 PDF 里切出结构，以及预测逆合成路线、产物、反应条件和 1H/13C 化学位移。
 
@@ -676,7 +676,7 @@ python <skill>/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>CCN(CC)CC.ClCCl>CC(=O)OC
 
 </details>
 
-## 平台支持
+## <a id="平台支持"></a>💻 平台支持
 
 可移植的部分（CDXML 生成与编辑、RDKit 核对、命令行和 MCP）在 Windows、macOS 和 Linux 上都能运行。原生 ChemDraw 在 Windows 上通过 COM 驱动，在 macOS 上通过 AppleScript 驱动，工具和输出相同。
 
@@ -711,7 +711,7 @@ ChemDraw、Microsoft Office、ChemScript 和 DECIMER 模型权重都不随本项
 
 **macOS 方面需要帮助。** macOS 路径在 ChemDraw 26.0、macOS 26.6 和 Apple 芯片上测试过。欢迎反馈这些情况：Intel Mac 和其他 ChemDraw 版本，通过 Microsoft 365 for macOS 生成 PDF 预览，以及已模拟的 `StructureData`、`ReactionData` 和 `LargestCommonSubstructure` 之外的 ChemScript SDK 成员。请提交有针对性的 issue 或 pull request，写明 macOS 版本、芯片、ChemDraw 版本号、权限提示、命令输出和一个最小复现文件；不要提交受版权保护的论文、凭据或需要许可的 ChemDraw 资源（[贡献指南](../.github/contributing.md)）。
 
-## 测试与安全
+## <a id="测试与安全"></a>🔒 测试与安全
 
 - **持续检查。** 每个 pull request、合并和发版都会运行 `validate.yml`：分发规则，Windows（Python 3.13）和 Linux（Python 3.12）上的 toolkit 测试，Windows 上的 Skill 测试，以及对安装后 wheel 的冒烟测试。原生 ChemDraw、ChemScript 和 Office 自动化在一台有许可的 Windows 工作站和 macOS 26.6（Apple 芯片，ChemDraw 26.0）上检查，不在 CI 里。
 - **不覆盖文件。** 工具写到新路径；除非你明确要求，否则遇到已有文件就拒绝。
@@ -719,7 +719,7 @@ ChemDraw、Microsoft Office、ChemScript 和 DECIMER 模型权重都不随本项
 - **引擎相互隔离。** 可选引擎装在各自的环境里离线运行，下载内容按哈希固定，每条输出都标明是预测。
 - **远程 HTTP 需要认证。** 需要 bearer token、主机白名单，以及加密隧道或 HTTPS 代理（[安全策略](../.github/SECURITY.md)）。
 
-## 常见问题
+## <a id="常见问题"></a>❓ 常见问题
 
 <details>
 <summary><b>哪些 Agent 能用？必须有 ChemDraw 或 MCP 吗？</b></summary>
@@ -753,7 +753,7 @@ ChemDraw、Microsoft Office、ChemScript 和 DECIMER 模型权重都不随本项
 
 </details>
 
-## 升级到 0.8.0
+## <a id="升级到-080"></a>⬆️ 升级到 0.8.0
 
 - **MCP 服务默认列出 26 个工具**（`standard` 配置），不再是全部 71 个。用 `--profile full` 启动服务或设置 `CHEMDRAW_MCP_PROFILE=full` 可得到其余工具；`cdx.py call` 在两种配置下都能调用每个工具。
 - **返回结果统一成一种结构。** 只有工具执行完成且检查通过时 `ok` 才为 true；失败时带有 `error`，其中有 `code`、`message` 和 `hint`；没通过化学检查的结果放在 `rejected_result` 里返回。`cdx.py` 的退出码与 `ok` 一致。

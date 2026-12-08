@@ -25,10 +25,10 @@
 
 | | |
 | --- | --- |
-| **You give** | A reaction in plain words, a JSON brief, a CSV or Excel substrate table, a crop of a published scheme, or a patent Markush claim |
-| **You get** | A native ChemDraw figure in one of **28 measured journal and research-group house styles** (*JACS*, *Angew. Chem.*, *Nature*, *Science*, *ACS Document 1996*, Baran, MacMillan, Studer and more), or a live Word or PowerPoint object |
-| **Also** | ChemDraw's **stoichiometry calculator**, **ACS characterization text**, and **15 opt-in local engines** for structure recognition (OCSR), retrosynthesis and NMR prediction |
-| **Checked by** | Every structure comes from a resolver, a parser or your file, and the saved document is read back with RDKit and ChemScript |
+| 📥 **You give** | A reaction in plain words, a JSON brief, a CSV or Excel substrate table, a crop of a published scheme, or a patent Markush claim |
+| 🎁 **You get** | A native ChemDraw figure in one of **28 measured journal and research-group house styles** (*JACS*, *Angew. Chem.*, *Nature*, *Science*, *ACS Document 1996*, Baran, MacMillan, Studer and more), or a live Word or PowerPoint object |
+| ➕ **Also** | ChemDraw's **stoichiometry calculator**, **ACS characterization text**, and **15 opt-in local engines** for structure recognition (OCSR), retrosynthesis and NMR prediction |
+| 🔍 **Checked by** | Every structure comes from a resolver, a parser or your file, and the saved document is read back with RDKit and ChemScript |
 
 > [!NOTE]
 > **Desktop ChemDraw is optional.** You need 64-bit Python 3.10 to 3.13. Without ChemDraw you still get editable CDXML, structure checks and reports; native PNG rendering, `.cdx` files and Office objects need it.
@@ -36,7 +36,7 @@
 > [!TIP]
 > **Why not let the model write SMILES and draw them with RDKit?** A SMILES recalled from memory is often a different compound (a missing counter-ion, a lost stereocentre), and an RDKit picture cannot be edited in ChemDraw or Word.
 
-## Gallery
+## <a id="gallery"></a>🖼️ Gallery
 
 Every card is a native ChemDraw render of an editable `.cdxml` file in this repository. Click a card for its workflow, source data and verification record in the [guide](docs/guide.md#gallery).
 
@@ -44,36 +44,36 @@ Every card is a native ChemDraw render of an editable `.cdxml` file in this repo
   <tr>
     <td width="33%" align="center" valign="top">
       <a href="docs/guide.md#journal-and-group-house-styles"><img src="assets/readme/gallery/house-style-chemdraw.png" alt="A published radical-probe scheme redrawn in the Studer group house style, new bonds in red"></a>
-      <br><b>28 house styles</b><br><sub>Measured from 179 openly licensed figures; 47 literature replicas</sub>
+      <br>🎨 <b>28 house styles</b><br><sub>Measured from 179 openly licensed figures; 47 literature replicas</sub>
     </td>
     <td width="33%" align="center" valign="top">
       <a href="docs/guide.md#paper-scheme-demo"><img src="assets/readme/gallery/paper-scheme-chemdraw.png" alt="A published reaction scheme rebuilt as an editable ChemDraw document"></a>
-      <br><b>Paper scheme to ChemDraw</b><br><sub>Structures, conditions, yields and labels rebuilt from the image</sub>
+      <br>📄 <b>Paper scheme to ChemDraw</b><br><sub>Structures, conditions, yields and labels rebuilt from the image</sub>
     </td>
     <td width="33%" align="center" valign="top">
       <a href="docs/guide.md#markush-demo"><img src="assets/readme/markush/comparison.png" alt="Patent Markush figure next to its editable ChemDraw rebuild"></a>
-      <br><b>Patent Markush structure</b><br><sub>Patent figure (left) and native rebuild (right)</sub>
+      <br>📜 <b>Patent Markush structure</b><br><sub>Patent figure (left) and native rebuild (right)</sub>
     </td>
   </tr>
   <tr>
     <td width="33%" align="center" valign="top">
       <a href="docs/guide.md#mechanism-demo"><img src="assets/readme/gallery/mechanism.png" alt="Native ChemDraw reconstruction of the sceptrin mechanism"></a>
-      <br><b>Reaction mechanism</b><br><sub>Electron arrows, charges and counterions</sub>
+      <br>⚗️ <b>Reaction mechanism</b><br><sub>Electron arrows, charges and counterions</sub>
     </td>
     <td width="33%" align="center" valign="top">
       <a href="docs/guide.md#exam-and-lecture-drawings-in-acs-document-1996-style"><img src="assets/readme/gallery/acs1996.png" alt="ACS Document 1996 hydrogenation drawing built from a JSON spec"></a>
-      <br><b>Exam and lecture figures</b><br><sub>ACS Document 1996 style from a compact JSON spec</sub>
+      <br>🎓 <b>Exam and lecture figures</b><br><sub>ACS Document 1996 style from a compact JSON spec</sub>
     </td>
     <td width="33%" align="center" valign="top">
       <a href="docs/guide.md#scientific-drawings-demo"><img src="assets/readme/gallery/tlc-apparatus.png" alt="Native TLC plate and reflux apparatus"></a>
-      <br><b>TLC and apparatus</b><br><sub>Native plates, Rf values and ChemDraw templates</sub>
+      <br>🧫 <b>TLC and apparatus</b><br><sub>Native plates, Rf values and ChemDraw templates</sub>
     </td>
   </tr>
 </table>
 
-## Quick start
+## <a id="quick-start"></a>🚀 Quick start
 
-**Paste this line into your agent.** It installs the Skill and its runtime, checks the machine and reports back in a few minutes.
+👉 **Paste this line into your agent.** It installs the Skill and its runtime, checks the machine and reports back in a few minutes.
 
 ```text
 Install ChemDraw Skill by following https://zichenwang114514.github.io/chemdraw-skill/install.md
@@ -81,7 +81,7 @@ Install ChemDraw Skill by following https://zichenwang114514.github.io/chemdraw-
 
 <!-- prerequisites -->
 <details>
-<summary><b>Prerequisites and optional flags</b> (64-bit Python 3.10 to 3.13, about 760 MB of disk, desktop ChemDraw optional)</summary>
+<summary>📋 <b>Prerequisites and optional flags</b> (64-bit Python 3.10 to 3.13, about 760 MB of disk, desktop ChemDraw optional)</summary>
 <br>
 
 | Item | What to know |
@@ -93,7 +93,7 @@ Install ChemDraw Skill by following https://zichenwang114514.github.io/chemdraw-
 
 </details>
 
-**Then ask for a figure.** Paste one of these into your agent.
+💬 **Then ask for a figure.** Paste one of these into your agent.
 
 ```text
 Use the ChemDraw Skill to draw salicylic acid + Ac2O -> aspirin (H2SO4 cat., rt, 2 h, 85%) in acs_jacs style as editable CDXML and render a 300 dpi PNG.
@@ -107,7 +107,7 @@ Use the ChemDraw Skill to reproduce ./scheme.png as editable CDXML, match the or
 Use the ChemDraw Skill to run ChemDraw's stoichiometry grid on "OCc1ccccc1.CC(=O)Cl>CCN(CC)CC.ClCCl>CC(=O)OCc1ccccc1" and read back the amounts as JSON.
 ```
 
-No agent at hand? The same entry point works from a terminal:
+⌨️ No agent at hand? The same entry point works from a terminal:
 
 ```bash
 python $HOME/.claude/skills/chemdraw/scripts/cdx.py resolve aspirin Cs2CO3 --offline   # needs no ChemDraw
@@ -118,7 +118,7 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>C
 ```
 
 <details>
-<summary><b>Install by hand, other agents, project installs, the plugin archive and MCP</b></summary>
+<summary>🛠️ <b>Install by hand, other agents, project installs, the plugin archive and MCP</b></summary>
 <br>
 
 **Install by hand.** These are the steps in the [agent install guide](docs/install.md). The installer runs on Python 3.9+ and finds a 64-bit Python 3.10 to 3.13 for the runtime by itself.
@@ -152,40 +152,40 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py doctor
 
 </details>
 
-## What you can ask for
+## <a id="what-you-can-ask-for"></a>🧪 What you can ask for
 
 Every request goes through the same four stages: take the request or data, ground each structure in a resolver, parser or file, build native CDXML, then read the saved file back with RDKit and ChemScript.
 
 | You want | Command or tool | Details |
 | --- | --- | --- |
-| A new figure from one sentence or a JSON brief, in one of 28 house styles | `cdx.py draw`, `cdx.py styles` | [Draw and style new figures](docs/guide.md#draw-and-style-new-figures) |
-| Exam and lecture drawings in ACS Document 1996 style | `cdx.py build` | [ACS 1996 drawings](docs/guide.md#exam-and-lecture-drawings-in-acs-document-1996-style) |
-| Substrate-scope or SAR figures from CSV or Excel | `cdx.py draw` with a scope brief | [Data-driven figures](docs/guide.md#draw-and-style-new-figures) |
-| A paper figure or a patent Markush claim rebuilt as editable CDXML | `cdx.py decimer`, `cdx.py markush` | [Reproduce a paper figure](docs/guide.md#reproduce-a-paper-figure) |
-| Stoichiometry, SI tables, HRMS and characterization text, atom maps | `cdx.py calc`, `cdx.py report` | [Reaction calculator and reports](docs/guide.md#reaction-calculator-and-chemistry-reports) |
-| Structures read from images or PDFs, retrosynthesis, products, NMR shifts | `cdx.py ocsr`, `cdx.py engines` | [15 opt-in engines](docs/guide.md#prediction-and-analysis-engines) |
-| Live ChemDraw objects in Word and PowerPoint | `cdx.py office-edit` | [Full capability list](docs/guide.md#what-it-handles) |
-| TLC plates, apparatus, NMR spectra, LCMS plate reports | `cdx.py call` or an agent request | [Native scientific drawings](docs/guide.md#scientific-drawings-demo) |
+| ✏️ A new figure from one sentence or a JSON brief, in one of 28 house styles | `cdx.py draw`, `cdx.py styles` | [Draw and style new figures](docs/guide.md#draw-and-style-new-figures) |
+| 🎓 Exam and lecture drawings in ACS Document 1996 style | `cdx.py build` | [ACS 1996 drawings](docs/guide.md#exam-and-lecture-drawings-in-acs-document-1996-style) |
+| 📊 Substrate-scope or SAR figures from CSV or Excel | `cdx.py draw` with a scope brief | [Data-driven figures](docs/guide.md#draw-and-style-new-figures) |
+| 📄 A paper figure or a patent Markush claim rebuilt as editable CDXML | `cdx.py decimer`, `cdx.py markush` | [Reproduce a paper figure](docs/guide.md#reproduce-a-paper-figure) |
+| 🧮 Stoichiometry, SI tables, HRMS and characterization text, atom maps | `cdx.py calc`, `cdx.py report` | [Reaction calculator and reports](docs/guide.md#reaction-calculator-and-chemistry-reports) |
+| 🔮 Structures read from images or PDFs, retrosynthesis, products, NMR shifts | `cdx.py ocsr`, `cdx.py engines` | [15 opt-in engines](docs/guide.md#prediction-and-analysis-engines) |
+| 📝 Live ChemDraw objects in Word and PowerPoint | `cdx.py office-edit` | [Full capability list](docs/guide.md#what-it-handles) |
+| 🧫 TLC plates, apparatus, NMR spectra, LCMS plate reports | `cdx.py call` or an agent request | [Native scientific drawings](docs/guide.md#scientific-drawings-demo) |
 
-## Requirements
+## <a id="requirements"></a>🧰 Requirements
 
-- **Python.** A 64-bit Python 3.10 to 3.13 for the shared runtime (about 760 MB). The installer itself runs on Python 3.9+.
-- **Without ChemDraw.** You still get editable CDXML, structure checks, recognition, reports and the batch calculators, on Windows, macOS and Linux.
-- **With desktop ChemDraw (Windows or macOS).** You add native 300 dpi PNG rendering, `.cdx` files, the interactive stoichiometry grid and Word or PowerPoint objects. Linux has no ChemDraw bridge.
-- **Engines are opt-in.** Nothing downloads until you agree; each engine takes 2 MB to 8.5 GB.
+- 🐍 **Python.** A 64-bit Python 3.10 to 3.13 for the shared runtime (about 760 MB). The installer itself runs on Python 3.9+.
+- 🆓 **Without ChemDraw.** You still get editable CDXML, structure checks, recognition, reports and the batch calculators, on Windows, macOS and Linux.
+- 🖥️ **With desktop ChemDraw (Windows or macOS).** You add native 300 dpi PNG rendering, `.cdx` files, the interactive stoichiometry grid and Word or PowerPoint objects. Linux has no ChemDraw bridge.
+- 📦 **Engines are opt-in.** Nothing downloads until you agree; each engine takes 2 MB to 8.5 GB.
 
 The [platform table, per-goal requirements and macOS notes](docs/guide.md#platform-support) are in the guide.
 
-## Documentation
+## <a id="documentation"></a>📚 Documentation
 
-- [Installation, troubleshooting and operations](docs/guide.md), with the gallery, workflows, engine results, FAQ and upgrade notes
-- [Quick start in Chinese](docs/zh-cn.md) and the [Chinese guide](docs/guide.zh-cn.md)
-- [Skill entry point and routing by intent](skill/chemdraw/SKILL.md) (the Skill itself lives in [`skill/chemdraw`](skill/chemdraw))
-- [Agent integration](skill/chemdraw/references/agent-integration.md), and the [command cheat sheet](docs/guide.md#cdxpy-command-cheat-sheet)
-- [Toolkit README](toolkit/README.md) for the `cdxml_toolkit` Python package, and the generated [tool reference](toolkit/docs/mcp-tools.md)
-- [Contributing guide](.github/contributing.md), [security policy](.github/SECURITY.md), [website source](docs/website.md)
+- 📖 [Installation, troubleshooting and operations](docs/guide.md), with the gallery, workflows, engine results, FAQ and upgrade notes
+- 🌏 [Quick start in Chinese](docs/zh-cn.md) and the [Chinese guide](docs/guide.zh-cn.md)
+- 🧭 [Skill entry point and routing by intent](skill/chemdraw/SKILL.md) (the Skill itself lives in [`skill/chemdraw`](skill/chemdraw))
+- 🔌 [Agent integration](skill/chemdraw/references/agent-integration.md), and the [command cheat sheet](docs/guide.md#cdxpy-command-cheat-sheet)
+- 🧰 [Toolkit README](toolkit/README.md) for the `cdxml_toolkit` Python package, and the generated [tool reference](toolkit/docs/mcp-tools.md)
+- 🤝 [Contributing guide](.github/contributing.md), [security policy](.github/SECURITY.md), [website source](docs/website.md)
 
-## License
+## <a id="license"></a>⚖️ License
 
 | Part | License |
 | --- | --- |
@@ -197,4 +197,4 @@ The [platform table, per-goal requirements and macOS notes](docs/guide.md#platfo
 
 This is an independent community project. It is not affiliated with or endorsed by Revvity, Anthropic, OpenAI, Google, GitHub, Microsoft, Anysphere, the OpenCode maintainers, or the maintainers of the upstream `cdxml-toolkit`, the MCP Python SDK, RDKit or DECIMER.
 
-<p align="right"><a href="#top">Back to top ↑</a></p>
+<p align="right"><a href="#top">⬆️ Back to top</a></p>

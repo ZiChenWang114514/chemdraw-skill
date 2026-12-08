@@ -1,8 +1,8 @@
-# Landing page
+# 🌐 Landing page
 
 The project website lives at <https://zichenwang114514.github.io/chemdraw-skill/> (Chinese) and <https://zichenwang114514.github.io/chemdraw-skill/en/> (English), with the Molecule Lab at `lab/` under each. It is a static site served by GitHub Pages from the `site/` folder; the READMEs remain the authoritative project description, and the website summarises them for people arriving from a search engine.
 
-## Layout
+## <a id="layout"></a>📐 Layout
 
 | Path | Purpose |
 | --- | --- |
@@ -25,7 +25,7 @@ The project website lives at <https://zichenwang114514.github.io/chemdraw-skill/
 
 The home pages and the Lab pages all carry `canonical` and `hreflang` links to each other and Open Graph tags; the home pages also carry JSON-LD (`SoftwareSourceCode` with a `featureList`, `HowTo` for the three-step install, `FAQPage`). The FAQ on the two home pages must stay in step with each other and, where the README answers the same question, with the README. Each answer opens with a `<p class="lead">` that answers the question, then short paragraphs or a list inside `.answer`. Each entry has a stable `id` (`faq-…`) that deep links use. The JSON-LD answer is the visible text word for word, with blocks joined by one space; `FaqTests` checks this and the length of each paragraph.
 
-## Design system
+## <a id="design-system"></a>🎨 Design system
 
 The tokens at the top of `styles.css` are the whole vocabulary, and `DesignSystemTests` in `tests/test_site.py` holds the file to them.
 
@@ -46,11 +46,11 @@ The tokens at the top of `styles.css` are the whole vocabulary, and `DesignSyste
 - Page moves use view transitions, and hash jumps use `glide`. All of it falls back to an immediate change, and neither runs under `prefers-reduced-motion`.
 - `@media (scripting: enabled)` reserves the room the hero's export row, palette and theme switch will take, so the page does not jump as `editor.js` loads. Keep it in step with those parts.
 
-## Deployment
+## <a id="deployment"></a>🚢 Deployment
 
 `.github/workflows/pages.yml` runs on every push to `main` that touches `site/`, the gallery images or the workflow itself, and can be started by hand from the Actions tab. It assembles `_site/`, deploys it with `actions/deploy-pages`, then pings IndexNow so Bing recrawls the four pages. The repository's Pages source is set to "GitHub Actions"; no `gh-pages` branch exists.
 
-## Preview locally
+## <a id="preview-locally"></a>👀 Preview locally
 
 The pages reference `gallery/…` and `styles.css` relative to the site root, so mirror the deploy layout:
 
@@ -64,13 +64,13 @@ python -m http.server 8642 --directory /tmp/site
 
 Check both colour schemes and a 390 px viewport before pushing; the hero and the agent log are the parts most likely to overflow on narrow screens.
 
-## Tests
+## <a id="tests"></a>✅ Tests
 
 `.github/workflows/site.yml` runs the repository checks with the browser on any change to the site. A pull request that changes only these files skips `validate.yml`; a merge to `main` still runs it.
 
 `python -m unittest tests.test_site` checks the chemistry in Node and, when RDKit is installed, reads every exported structure back. With `SITE_BROWSER=1` it also serves the deploy layout and runs `tests/site_smoke.mjs`, which plays the site in headless Chrome with trusted mouse, keyboard and touch input: every level to three stars, one daily-only molecule on a starter in the hero and in the Lab (with a faked date), one level by keyboard alone, bond drags, clipboard, a real download, share links, the hunts, broken and refused storage, viewer gestures and 390 px at both colour schemes. It needs Node 22 or later and Chrome (`CHROME` names the browser). The `site` job in `site.yml` runs all of this.
 
-## Editing rules
+## <a id="editing-rules"></a>✏️ Editing rules
 
 - Change both language pages together, as for the READMEs.
 - Keep the `<title>` and `meta description` short: the title under 60 characters, the description under about 160.
@@ -103,6 +103,6 @@ Check both colour schemes and a 390 px viewport before pushing; the hero and the
 - The theme switch follows the system until an override is picked, and clears `localStorage` again when toggled back to the system preference; a one-line script in each page's `<head>` applies the stored value and updates `<meta name="color-scheme">` before first paint. Dark colours are defined twice in `styles.css` (system preference and explicit choice); change both.
 - Do not add analytics or third-party scripts without a note in the footer; the page currently loads nothing from outside the site.
 
-## Search console
+## <a id="search-console"></a>🔎 Search console
 
 Bing Webmaster Tools verification can use a `<meta name="msvalidate.01">` tag in both pages' `<head>`; no such tag is committed yet, so add it when Bing issues the code. After verifying, submit `sitemap.xml` once; later changes are picked up through IndexNow.
