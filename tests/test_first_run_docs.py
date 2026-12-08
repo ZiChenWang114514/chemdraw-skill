@@ -16,12 +16,13 @@ SITE_PAGES = ("site/en/index.html", "site/index.html")
 CANONICAL_INSTALL = "python scripts/install.py --agent claude agents --runtime --apply"
 # What a new user copies: one line for their agent, which then follows the agent install guide.
 AGENT_GUIDE = "docs/install.md"
-AGENT_GUIDE_URL = "https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/" + AGENT_GUIDE
+# The site publishes the guide at its root (pages.yml), which keeps the line short.
+AGENT_GUIDE_URL = "https://zichenwang114514.github.io/chemdraw-skill/install.md"
 AGENT_LINES = {
     "README.md": f"Install ChemDraw Skill by following {AGENT_GUIDE_URL}",
-    "README.zh-cn.md": f"\u6309 {AGENT_GUIDE_URL} \u7684\u8bf4\u660e\u5e2e\u6211\u5b89\u88c5 ChemDraw Skill",
+    "README.zh-cn.md": f"\u6309 {AGENT_GUIDE_URL} \u5b89\u88c5 ChemDraw Skill",
     "site/en/index.html": f"Install ChemDraw Skill by following {AGENT_GUIDE_URL}",
-    "site/index.html": f"\u6309 {AGENT_GUIDE_URL} \u7684\u8bf4\u660e\u5e2e\u6211\u5b89\u88c5 ChemDraw Skill",
+    "site/index.html": f"\u6309 {AGENT_GUIDE_URL} \u5b89\u88c5 ChemDraw Skill",
 }
 # Agents the site names; its FAQ must name each of them too.
 SITE_AGENTS = ("Claude Code", "Codex", "Gemini CLI", "GitHub Copilot", "Cursor", "OpenCode", "Kimi CLI", "pi")
@@ -48,11 +49,18 @@ class FirstRunDocsTests(unittest.TestCase):
     def test_the_first_thing_to_copy_is_one_line_for_the_agent(self):
         for page, line in AGENT_LINES.items():
             text = _text(page)
-            # The site repeats the line once in its JSON-LD install steps.
-            self.assertEqual(text.count(line), 1 if page.endswith(".md") else 2, page)
+            # The site shows it in the hero and in the quick start, and repeats it in its JSON-LD install steps.
+            self.assertEqual(text.count(line), 1 if page.endswith(".md") else 3, page)
             # Manual commands may follow (README keeps them collapsed), never come first.
             if "git clone" in text:
                 self.assertLess(text.index(line), text.index("git clone"), page)
+
+    def test_the_site_publishes_the_agent_guide_where_the_line_points(self):
+        workflow = _text(".github/workflows/pages.yml")
+        self.assertIn(f"cp {AGENT_GUIDE} _site/install.md", workflow)
+        self.assertIn(f'- "{AGENT_GUIDE}"', workflow)
+        # Served from the site, the guide cannot use links relative to the repository.
+        self.assertNotRegex(_text(AGENT_GUIDE), r"\]\((?!https?://)")
 
     def test_the_agent_guide_installs_verifies_and_reports(self):
         guide = _text(AGENT_GUIDE)

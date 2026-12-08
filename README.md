@@ -17,13 +17,13 @@
 
 <p align="center">
   <b>English</b> &nbsp;/&nbsp; <a href="README.zh-cn.md">&#31616;&#20307;&#20013;&#25991;</a>
-  &nbsp;&nbsp;
-  <a href="#quick-start"><b>Quick start</b></a>, <a href="#gallery">Gallery</a>, <a href="#what-you-can-ask-for">Capabilities</a>, <a href="#requirements">Requirements</a>, <a href="docs/guide.md">Guide</a>, <a href="https://zichenwang114514.github.io/chemdraw-skill/en/"><b>Website</b></a>
+  <br>
+  <a href="#quick-start"><b>Quick start</b></a> &nbsp;/&nbsp; <a href="#gallery">Gallery</a> &nbsp;/&nbsp; <a href="#what-you-can-ask-for">Capabilities</a> &nbsp;/&nbsp; <a href="#requirements">Requirements</a> &nbsp;/&nbsp; <a href="docs/guide.md">Guide</a> &nbsp;/&nbsp; <a href="https://zichenwang114514.github.io/chemdraw-skill/en/"><b>Website</b></a>
 </p>
 
 **ChemDraw Skill** lets an AI coding agent produce editable native ChemDraw documents (`.cdxml` and `.cdx`) and live Word or PowerPoint objects, not static images or SMILES recalled from memory. It works with **Claude Code**, **Codex**, **Gemini CLI**, **GitHub Copilot**, **Cursor**, **OpenCode** and any other agent that runs shell commands or speaks MCP.
 
-| Step | What happens |
+| | |
 | --- | --- |
 | **You give** | A reaction in plain words, a JSON brief, a CSV or Excel substrate table, a crop of a published scheme, or a patent Markush claim |
 | **You get** | A native ChemDraw figure in one of **28 measured journal and research-group house styles** (*JACS*, *Angew. Chem.*, *Nature*, *Science*, *ACS Document 1996*, Baran, MacMillan, Studer and more), or a live Word or PowerPoint object |
@@ -73,10 +73,10 @@ Every card is a native ChemDraw render of an editable `.cdxml` file in this repo
 
 ## Quick start
 
-**Paste this one line into your agent.** It installs the Skill and its runtime, checks the machine and tells you what it found. It works in Claude Code, Codex, Gemini CLI, GitHub Copilot, Cursor, OpenCode, Kimi and any other agent that can run shell commands.
+**Paste this line into your agent.** It installs the Skill and its runtime, checks the machine and reports back in a few minutes.
 
 ```text
-Install ChemDraw Skill by following https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/docs/install.md
+Install ChemDraw Skill by following https://zichenwang114514.github.io/chemdraw-skill/install.md
 ```
 
 <!-- prerequisites -->

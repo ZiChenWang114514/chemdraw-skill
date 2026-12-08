@@ -1142,7 +1142,7 @@ class DesignSystemTests(unittest.TestCase):
 
     MARGIN_SCALE = {0, 4, 8, 12, 16, 24, 32, 48, 64}
     WEIGHTS = {"400", "500", "600", "700", "inherit"}
-    FAMILIES = {"var(--sans)", "var(--display)", "var(--mono)", "var(--chem)", "inherit"}
+    FAMILIES = {"var(--sans)", "var(--display)", "var(--text)", "var(--mono)", "var(--chem)", "inherit"}
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -1265,49 +1265,49 @@ class PinnedTitleAndTypeTests(unittest.TestCase):
         self.assertRegex(self.css, r"\.lab-window \{[^}]*overflow: clip;")  # hidden would make it the scroller
         self.assertIn('<header class="chap-head">', (SITE / "lab.js").read_text(encoding="utf-8"))
 
-    def test_each_text_stack_pairs_a_latin_and_a_chinese_face_of_one_class(self) -> None:
+    def test_each_stack_names_the_anthropic_face_then_source_han_sans(self) -> None:
         stack = lambda name: re.search(rf"--{name}: ([^;]+);", self.css).group(1)
-        serif, sans = stack("display-base"), stack("sans-base")
-        self.assertTrue(serif.rstrip().endswith("serif") and not serif.rstrip().endswith("sans-serif"))
-        self.assertTrue(sans.rstrip().endswith("sans-serif"))
-        self.assertLess(serif.index('"Skill Serif"'), serif.index('"Noto Serif SC"'))
-        self.assertIn('"Songti SC"', serif)
-        for chinese in ('"PingFang SC"', '"Microsoft YaHei"', '"Noto Sans CJK SC"'):
-            self.assertIn(chinese, sans)
-        for generic in ("mono", "chem"):  # Chinese inside code and drawn labels stays sans, not the browser's default serif
-            self.assertIn('"PingFang SC"', stack(generic))
+        for name, face, generic in (("sans-base", "Anthropic Sans Text", "sans-serif"),
+                                    ("serif-base", "Anthropic Serif Text", "serif"),
+                                    ("mono", "Anthropic Mono", "monospace")):
+            value = stack(name)
+            with self.subTest(stack=name):
+                self.assertTrue(value.startswith(f'"{face}"'), value)
+                self.assertTrue(value.rstrip().endswith(generic) and not (generic == "serif" and value.rstrip().endswith("sans-serif")))
+                # Chinese is always the sans, never a Song or serif face
+                self.assertLess(value.index('"Source Han Sans SC"'), value.index('"Microsoft YaHei"'))
+                self.assertNotRegex(value, r"Song|SimSun|Serif SC|Serif CJK")
+        self.assertIn("--display: var(--sans-base);", self.css)
+        self.assertIn("--text: var(--serif-base);", self.css)
         self.assertNotIn("Schibsted", self.css)
 
-    def test_chinese_puts_its_own_face_first(self) -> None:
+    def test_chinese_sets_all_text_in_the_sans(self) -> None:
         zh = re.search(r"html:lang\(zh\) \{([^}]*)\}", self.css).group(1)
-        self.assertIn('--display: "Noto Serif SC", var(--display-base)', zh)
         self.assertIn('--sans: "CJK punctuation", var(--sans-base)', zh)
+        self.assertIn("--display: var(--sans)", zh)
+        self.assertIn("--text: var(--sans)", zh)
         self.assertNotIn("CJK punctuation", re.search(r"html:lang\(en\) \{[^}]*\}", self.css).group(0))
 
-    def test_headings_use_the_one_weight_the_serif_files_carry(self) -> None:
+    def test_english_prose_is_the_serif(self) -> None:
+        self.assertRegex(self.css, r"main :is\(p, li, figcaption, blockquote, td\)[^{]*\{ font-family: var\(--text\); \}")
+        self.assertIn("font-size-adjust: from-font", self.css)
+
+    def test_headings_are_semibold_and_never_faux_bold(self) -> None:
         for selector, _, value in DesignSystemTests.declarations_of(self.css, "font-weight"):
             if selector in ("h2", ".hero h1"):
                 self.assertEqual(value, "600")
         self.assertGreaterEqual(self.css.count("font-synthesis: none"), 4)  # brand, hero h1, h2, Lab h1: never a faux bold
 
-    def test_font_files_licences_and_preloads(self) -> None:
-        files = re.findall(r'url\("fonts/([^"]+)"\)', self.css)
-        self.assertEqual(sorted(files), ["noto-serif-sc-heading.woff2", "skill-serif-latin.woff2"])
-        for name in files:
-            self.assertTrue((SITE / "fonts" / name).is_file(), name)
-            self.assertLess((SITE / "fonts" / name).stat().st_size, 60_000, name)
-        for licence in ("OFL-source-serif-4.txt", "OFL-noto-serif-sc.txt"):
-            self.assertIn("SIL Open Font License", (SITE / "fonts" / licence).read_text(encoding="utf-8"))
-        self.assertEqual(sorted(p.name for p in (SITE / "fonts").iterdir()), sorted(files + ["OFL-source-serif-4.txt", "OFL-noto-serif-sc.txt"]))
-        pages = {PAGES["zh"]: 2, LAB_PAGES["zh"]: 2, PAGES["en"]: 1, LAB_PAGES["en"]: 1}
-        for path, expected in pages.items():
+    def test_fonts_are_named_not_downloaded(self) -> None:
+        raw = (SITE / "styles.css").read_text(encoding="utf-8")
+        self.assertNotRegex(raw, r"url\(\"?[^)]*\.(woff2?|ttf|otf)")
+        for face in re.findall(r"@font-face\s*\{[^}]*\}", raw):
+            self.assertIn("local(", face)
+        for path in (*PAGES.values(), *LAB_PAGES.values(), SITE / "404.html"):
             html = path.read_text(encoding="utf-8")
-            hrefs = re.findall(r'<link rel="preload" href="([^"]+)" as="font" type="font/woff2" crossorigin>', html)
             with self.subTest(page=path.relative_to(SITE).as_posix()):
-                self.assertEqual(len(hrefs), expected)
-                for href in hrefs:
-                    self.assertTrue((path.parent / href).resolve().is_file(), href)
-                self.assertLess(html.index("preload"), html.index("styles.css"))
+                self.assertNotIn('as="font"', html)
+                self.assertNotIn("fonts.googleapis", html)
 
     @staticmethod
     def font_build():
@@ -1326,17 +1326,6 @@ class PinnedTitleAndTypeTests(unittest.TestCase):
                 raise
             self.skipTest("fontTools with brotli is not installed")
 
-    def test_every_heading_character_is_in_the_trimmed_fonts(self) -> None:
-        chinese, latin = (font.getBestCmap() for font in self.fonts())
-        build = self.font_build()
-        text = {language: build.heading_text(language) for language in ("zh", "en")}
-        self.assertIn("\u62c6", text["zh"])  # a chapter title, only ever written by lab.js
-        self.assertIn("\u6768", text["zh"])  # from a task name, in the words the home page does not even load
-        missing = [c for c in text["zh"] if build.is_chinese(c) and ord(c) not in chinese]
-        missing += [c for c in text["zh"] + text["en"] if not build.is_chinese(c) and ord(c) not in latin and ord(c) not in chinese]
-        self.assertFalse(missing, "add them with: python scripts/build_site_fonts.py")
-        self.assertIn(ord("\u03b3"), latin)  # gamma in a compound name must not send an English page to the Chinese font
-
     def test_a_trimmed_font_does_not_carry_the_reserved_name(self) -> None:
         for font in self.fonts():
             names = [r.toUnicode() for r in font["name"].names if r.nameID not in (0, 7)]  # the copyright and the trademark notice stay
@@ -1353,13 +1342,6 @@ class PinnedTitleAndTypeTests(unittest.TestCase):
             self.assertIn(f"{years} {holder}", head)
         head = (SITE / "fonts" / "OFL-source-serif-4.txt").read_text(encoding="utf-8").split("\n\n")[0]
         self.assertIn("Reserved Font Name", head)
-
-    def test_the_chinese_face_is_not_fetched_for_anything_else(self) -> None:
-        face = re.search(r'@font-face \{\s*font-family: "Noto Serif SC";[^}]*\}', self.css).group(0)
-        self.assertRegex(face, r"unicode-range: [^;]*U\+3400-9FFF")
-        self.assertNotIn("U+0", face)  # no Latin, no Greek
-        self.assertIn("U+03B1-03B4", re.search(r'@font-face \{\s*font-family: "Skill Serif";[^}]*\}', self.css).group(0))
-
 
 class AccessibilityTests(unittest.TestCase):
     """The checks axe-core and Lighthouse made by hand, kept so they stay fixed."""
@@ -1386,9 +1368,9 @@ class AccessibilityTests(unittest.TestCase):
         rule = re.search(r'\.filters button\[aria-pressed="true"\] span \{([^}]*)\}', css).group(1)
         self.assertNotIn("opacity", rule)
 
-    def test_the_clone_command_scrolls_by_keyboard(self) -> None:
+    def test_the_agent_line_is_reachable_by_keyboard(self) -> None:
         for page in ("index.html", "en/index.html"):
-            self.assertRegex((SITE / page).read_text(encoding="utf-8"), r'<code id="clone" tabindex="0"')
+            self.assertRegex((SITE / page).read_text(encoding="utf-8"), r'<code id="agent-line" tabindex="0"')
 
 
 class GalleryImageTests(unittest.TestCase):

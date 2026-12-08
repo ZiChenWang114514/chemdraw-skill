@@ -17,13 +17,13 @@
 
 <p align="center">
   <a href="README.md">English</a> &nbsp;/&nbsp; <b>简体中文</b>
-  &nbsp;&nbsp;
-  <a href="#快速开始"><b>快速开始</b></a>、<a href="#作品展示">作品展示</a>、<a href="#可以让它做什么">支持的工作</a>、<a href="#运行要求">运行要求</a>、<a href="docs/guide.zh-cn.md">指南</a>、<a href="https://zichenwang114514.github.io/chemdraw-skill/"><b>官网</b></a>
+  <br>
+  <a href="#快速开始"><b>快速开始</b></a> &nbsp;/&nbsp; <a href="#作品展示">作品展示</a> &nbsp;/&nbsp; <a href="#可以让它做什么">支持的工作</a> &nbsp;/&nbsp; <a href="#运行要求">运行要求</a> &nbsp;/&nbsp; <a href="docs/guide.zh-cn.md">指南</a> &nbsp;/&nbsp; <a href="https://zichenwang114514.github.io/chemdraw-skill/"><b>官网</b></a>
 </p>
 
 **ChemDraw Skill** 让 AI 编程 Agent 直接产出原生可编辑的 ChemDraw 文档（`.cdxml` 与 `.cdx`）和 Word、PowerPoint 里可继续编辑的对象，不给无法修改的图片，也不凭记忆写 SMILES。它适用于 **Claude Code**、**Codex**、**Gemini CLI**、**GitHub Copilot**、**Cursor**、**OpenCode**，以及任何能运行命令行或支持 MCP 的 Agent。
 
-| 环节 | 内容 |
+| | |
 | --- | --- |
 | **你给它** | 一句反应描述、一份 JSON 简报、一张 CSV 或 Excel 底物表、一张文献反应式截图，或一段专利马库什（Markush）权利要求 |
 | **你得到** | 按 **28 种实测的期刊与课题组画法风格**（*JACS*、*Angew. Chem.*、*Nature*、*Science*、*ACS Document 1996*、Baran、MacMillan、Studer 等）画好的原生 ChemDraw 图，或 Word、PowerPoint 里可编辑的对象 |
@@ -73,10 +73,10 @@
 
 ## 快速开始
 
-**把这一行贴给你的 Agent。** 它会装好 Skill 和运行时，自检本机，再告诉你结果。Claude Code、Codex、Gemini CLI、GitHub Copilot、Cursor、OpenCode、Kimi 以及其他能执行 shell 命令的 Agent 都适用。
+**把这一行贴给你的 Agent。** 几分钟内它会装好 Skill 和运行时，自检本机，再把结果告诉你。
 
 ```text
-按 https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/docs/install.md 的说明帮我安装 ChemDraw Skill
+按 https://zichenwang114514.github.io/chemdraw-skill/install.md 安装 ChemDraw Skill
 ```
 
 <!-- prerequisites -->

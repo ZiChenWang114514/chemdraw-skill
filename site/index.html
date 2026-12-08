@@ -32,8 +32,6 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light"){document.documentElement.dataset.theme=t;document.querySelector('meta[name="color-scheme"]').content=t}}catch(e){}</script>
-<link rel="preload" href="fonts/skill-serif-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/noto-serif-sc-heading.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="expect" href="#hero-doc" blocking="render">
 <link rel="stylesheet" href="styles.css">
 <script type="speculationrules">{"prefetch":[{"where":{"selector_matches":".nav a:not(.gh):not([href^='#']), .lab-teaser a"},"eagerness":"moderate"}]}</script>
@@ -66,7 +64,7 @@
       "name": "在 Claude Code 或 Codex 中安装 ChemDraw Skill",
       "totalTime": "PT5M",
       "step": [
-        { "@type": "HowToStep", "name": "安装", "text": "把这一行贴给 Agent：按 https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/docs/install.md 的说明帮我安装 ChemDraw Skill" },
+        { "@type": "HowToStep", "name": "安装", "text": "把这一行贴给 Agent：按 https://zichenwang114514.github.io/chemdraw-skill/install.md 安装 ChemDraw Skill" },
         { "@type": "HowToStep", "name": "直接对 Agent 说", "text": "用 ChemDraw Skill 把阿司匹林画成可编辑 CDXML，用 ChemDraw 原生渲染并给我看 PNG。" }
       ]
     },
@@ -149,9 +147,10 @@
         <div><dt>化学与文档工作流</dt><dd>19</dd></div>
         <div><dt>双读取器回读核对</dt><dd>100%</dd></div>
       </dl>
-      <div class="install">
-        <code id="clone" tabindex="0">git clone https://github.com/ZiChenWang114514/chemdraw-skill.git</code>
-        <button class="copy" type="button" data-done-label="已复制" data-copy="#clone">复制</button>
+      <div class="install agent">
+        <span class="install-label">发给 Agent</span>
+        <code id="agent-line" tabindex="0">按 https://zichenwang114514.github.io/chemdraw-skill/install.md 安装 ChemDraw Skill</code>
+        <button class="copy" type="button" data-done-label="已复制" data-copy="#agent-line">复制</button>
       </div>
       <div class="actions">
         <a class="btn primary" href="#start">一行安装</a>
@@ -414,15 +413,16 @@ Bonds:   13</code></pre></details></div>
   <div class="wrap start">
     <div class="head">
       <h2>一行安装</h2>
-      <p class="note">把下面这一行贴给 Claude Code、Codex、Gemini CLI、Cursor 或任何能执行 shell 命令的 Agent。它会装好 Skill 和运行时，自检本机，再告诉你结果。想自己动手安装，照<a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/docs/install.md">安装指南</a>做即可。</p>
+      <p class="note">Agent 会装好 Skill 和运行时，自检本机，再把结果告诉你，通常几分钟就好。想自己动手，照同一份<a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/docs/install.md">安装指南</a>做即可。</p>
     </div>
     <div>
       <ol>
         <li>
           <h3>把这一行贴给 Agent</h3>
-          <div class="say-wrap">
-            <p class="say" id="q1">按 https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/docs/install.md 的说明帮我安装 ChemDraw Skill</p>
-            <button class="btn sm" type="button" data-done-label="已复制" data-copy="#q1">复制</button>
+          <div class="install agent">
+            <span class="install-label">发给 Agent</span>
+            <code id="q1" tabindex="0">按 https://zichenwang114514.github.io/chemdraw-skill/install.md 安装 ChemDraw Skill</code>
+            <button class="copy" type="button" data-done-label="已复制" data-copy="#q1">复制</button>
           </div>
         </li>
         <li>

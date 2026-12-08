@@ -56,4 +56,4 @@ Reply with three short points:
 - **Your Skill folder is not where the installer put it.** Rerun step 3 with `--destination <your skills folder>/chemdraw` instead of `--agent`.
 - **You do not discover Skills at all.** Install with `--destination <any folder>/chemdraw`, then add this line to your instruction file (`AGENTS.md`, `GEMINI.md`, a rules file or the system prompt): `For chemical structures, reactions, ChemDraw/CDXML files or chemistry figures, read <that folder>/SKILL.md first and follow it.`
 
-Project-scoped installs, the plugin archive, MCP registration and the full list of Skill folders are in [agent integration](../skill/chemdraw/references/agent-integration.md).
+Project-scoped installs, the plugin archive, MCP registration and the full list of Skill folders are in [agent integration](https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/skill/chemdraw/references/agent-integration.md).

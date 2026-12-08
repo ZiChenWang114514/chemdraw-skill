@@ -7,6 +7,7 @@ on:
     paths:
       - "site/**"
       - "assets/readme/gallery/**"
+      - "docs/install.md"
       - ".github/workflows/pages.yml"
 
 permissions:
@@ -34,6 +35,7 @@ jobs:
           mkdir _site
           cp -r site/. _site/
           cp -r assets/readme/gallery _site/gallery
+          cp docs/install.md _site/install.md   # the page the one-line agent install points to
           touch _site/.nojekyll
           sed -i "s#<lastmod>[^<]*</lastmod>#<lastmod>$(date -u +%F)</lastmod>#g" _site/sitemap.xml
 
