@@ -1,5 +1,12 @@
 <a id="top"></a>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/hero-dark.svg">
+    <img src="./assets/readme/hero.svg" width="100%" alt="ChemDraw Skill turns plain chemistry briefs, spreadsheets or paper crops into editable native ChemDraw CDXML and CDX files across 28 journal and research-group house styles, verified by RDKit and ChemScript.">
+  </picture>
+</p>
+
 ## <a id="quick-start"></a>🚀 Quick start
 
 👉 **Paste this line into your agent.** It installs the Skill and its runtime, checks the machine and reports back in a few minutes.
@@ -80,13 +87,6 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py doctor
 - **Agents that do not discover `SKILL.md`** need one line in their instruction file that points to it. MCP setup is in [agent integration](skill/chemdraw/references/agent-integration.md).
 
 </details>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/hero-dark.svg">
-    <img src="./assets/readme/hero.svg" width="100%" alt="ChemDraw Skill turns plain chemistry briefs, spreadsheets or paper crops into editable native ChemDraw CDXML and CDX files across 28 journal and research-group house styles, verified by RDKit and ChemScript.">
-  </picture>
-</p>
 
 <p align="center">
   <a href="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml"><img src="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml/badge.svg?style=flat" height="20" alt="Validate workflow status"></a>

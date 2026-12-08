@@ -1,5 +1,12 @@
 <a id="top"></a>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/hero-dark.svg">
+    <img src="./assets/readme/hero.svg" width="100%" alt="ChemDraw Skill 把自然语言描述、数据表格或文献截图变成原生可编辑的 ChemDraw CDXML 与 CDX 文件，支持 28 种期刊与课题组画法风格，并由 RDKit 与 ChemScript 读回核对。">
+  </picture>
+</p>
+
 ## <a id="快速开始"></a>🚀 快速开始
 
 👉 **把这一行贴给你的 Agent。** 几分钟内它会装好 Skill 和运行时，自检本机，再把结果告诉你。
@@ -80,13 +87,6 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py doctor
 - **不会自动发现 `SKILL.md` 的 Agent** 需要在它的指令文件里加一行指向 `SKILL.md`。MCP 配置见 [Agent 集成](skill/chemdraw/references/agent-integration.md)。
 
 </details>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/hero-dark.svg">
-    <img src="./assets/readme/hero.svg" width="100%" alt="ChemDraw Skill 把自然语言描述、数据表格或文献截图变成原生可编辑的 ChemDraw CDXML 与 CDX 文件，支持 28 种期刊与课题组画法风格，并由 RDKit 与 ChemScript 读回核对。">
-  </picture>
-</p>
 
 <p align="center">
   <a href="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml"><img src="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml/badge.svg?style=flat" height="20" alt="Validate 工作流状态"></a>
