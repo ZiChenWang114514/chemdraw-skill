@@ -65,8 +65,7 @@
       "name": "Install ChemDraw Skill for Claude Code or Codex",
       "totalTime": "PT5M",
       "step": [
-        { "@type": "HowToStep", "name": "Install", "text": "git clone https://github.com/ZiChenWang114514/chemdraw-skill.git, then run python scripts/install.py --agent claude agents --runtime --apply inside the folder." },
-        { "@type": "HowToStep", "name": "See what works on this machine", "text": "Run python $HOME/.claude/skills/chemdraw/scripts/cdx.py doctor." },
+        { "@type": "HowToStep", "name": "Install", "text": "Paste into your agent: Install ChemDraw Skill by following https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/docs/install.md" },
         { "@type": "HowToStep", "name": "Ask your agent", "text": "Use ChemDraw Skill to draw aspirin as editable CDXML, render it natively in ChemDraw and show me the PNG." }
       ]
     },
@@ -154,7 +153,7 @@
         <button class="copy" type="button" data-done-label="Copied" data-copy="#clone">Copy</button>
       </div>
       <div class="actions">
-        <a class="btn primary" href="#start">Install in three steps</a>
+        <a class="btn primary" href="#start">Install with one line</a>
         <a class="btn" href="#gallery">Explore showcase</a>
         <a class="btn" href="https://github.com/ZiChenWang114514/chemdraw-skill">GitHub source</a>
       </div>
@@ -413,58 +412,32 @@ Bonds:   13</code></pre></details></div>
 <section id="start">
   <div class="wrap start">
     <div class="head">
-      <h2>Start in three steps</h2>
-      <p class="note">Pick your agent and system and the commands update to match. For project-level installs and other options, see <a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/skill/chemdraw/references/agent-integration.md">agent integration</a>.</p>
+      <h2>Install with one line</h2>
+      <p class="note">Paste the line below into Claude Code, Codex, Gemini CLI, Cursor or any agent that can run shell commands. It installs the Skill and its runtime, checks this machine and tells you what it found. To install by hand, follow the <a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/docs/install.md">install guide</a> yourself.</p>
     </div>
     <div>
+      <ol>
+        <li>
+          <h3>Paste this into your agent</h3>
+          <div class="say-wrap">
+            <p class="say" id="q1">Install ChemDraw Skill by following https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/docs/install.md</p>
+            <button class="btn sm" type="button" data-done-label="Copied" data-copy="#q1">Copy</button>
+          </div>
+        </li>
+        <li>
+          <h3>Then ask for a figure</h3>
+          <div class="say-wrap">
+            <p class="say" id="q2">Use ChemDraw Skill to draw aspirin as editable CDXML, render it natively in ChemDraw and show me the PNG.</p>
+            <button class="btn sm" type="button" data-done-label="Copied" data-copy="#q2">Copy prompt</button>
+          </div>
+        </li>
+      </ol>
       <ul class="prereq">
-        <li><b>ChemDraw</b>Native rendering, step 3's PNG and Office embedding need licensed desktop ChemDraw on Windows or macOS; without it you can still build, check structures and run the calculators.</li>
+        <li><b>ChemDraw</b>Native rendering, the PNG preview and Office embedding need licensed desktop ChemDraw on Windows or macOS; without it you can still build, check structures and run the calculators.</li>
         <li><b>Python</b>The installer runs on Python 3.9+ and automatically locates a 64-bit Python 3.10–3.13 for an isolated runtime on Windows, macOS or Linux.</li>
         <li><b>Disk space</b>The default full runtime takes about 760 MB; pass <code>--extras</code> with no names to install the lightweight core only.</li>
         <li><b>Optional tools</b>Add <code>--opsin</code> for OPSIN name-to-structure (needs Java, fetched automatically on Windows); OCR in the <code>image</code> extra needs Tesseract.</li>
       </ul>
-      <div class="choose" hidden>
-        <fieldset>
-          <legend>Agent</legend>
-          <div class="seg">
-            <label><input type="radio" name="agent" value="claude" data-dir=".claude/skills" checked><span>Claude Code</span></label>
-            <label><input type="radio" name="agent" value="agents" data-dir=".agents/skills"><span>Codex</span></label>
-            <label><input type="radio" name="agent" value="gemini" data-dir=".gemini/skills"><span>Gemini CLI</span></label>
-            <label><input type="radio" name="agent" value="copilot" data-dir=".copilot/skills"><span>GitHub Copilot</span></label>
-            <label><input type="radio" name="agent" value="cursor" data-dir=".cursor/skills"><span>Cursor</span></label>
-            <label><input type="radio" name="agent" value="opencode" data-dir=".config/opencode/skills"><span>OpenCode</span></label>
-            <label><input type="radio" name="agent" value="kimi" data-dir=".kimi-code/skills"><span>Kimi CLI</span></label>
-            <label><input type="radio" name="agent" value="pi" data-dir=".pi/agent/skills"><span>pi</span></label>
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>System</legend>
-          <div class="seg">
-            <label><input type="radio" name="os" value="windows" checked><span>Windows</span></label>
-            <label><input type="radio" name="os" value="macos"><span>macOS</span></label>
-            <label><input type="radio" name="os" value="linux"><span>Linux</span></label>
-          </div>
-        </fieldset>
-      </div>
-      <ol>
-        <li>
-          <h3>Install</h3>
-          <pre class="code"><button class="copy" type="button" data-done-label="Copied" data-copy="#q1">Copy</button><code id="q1">git clone https://github.com/ZiChenWang114514/chemdraw-skill.git
-cd chemdraw-skill
-<span data-var="python">python</span> scripts/install.py --agent <span data-var="agent">claude</span> --runtime --apply</code></pre>
-        </li>
-        <li>
-          <h3>See what works on this machine</h3>
-          <pre class="code"><button class="copy" type="button" data-done-label="Copied" data-copy="#q2">Copy</button><code id="q2"><span data-var="python">python</span> <span data-var="home">$HOME/.claude/skills</span>/chemdraw/scripts/cdx.py doctor</code></pre>
-        </li>
-        <li>
-          <h3>Ask your agent</h3>
-          <div class="say-wrap">
-            <p class="say" id="q3">Use ChemDraw Skill to draw aspirin as editable CDXML, render it natively in ChemDraw and show me the PNG.</p>
-            <button class="btn sm" type="button" data-done-label="Copied" data-copy="#q3">Copy prompt</button>
-          </div>
-        </li>
-      </ol>
     </div>
   </div>
 </section>

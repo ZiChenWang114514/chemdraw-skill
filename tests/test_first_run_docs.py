@@ -12,8 +12,19 @@ ROOT = Path(__file__).resolve().parents[1]
 README_PAGES = ("README.md", "README.zh-cn.md")
 GUIDE_PAGES = ("docs/guide.md", "docs/guide.zh-cn.md")
 SITE_PAGES = ("site/en/index.html", "site/index.html")
-# The one install command a new user copies; README and guide must show the same line.
+# The manual install command; README (in its collapsed manual section) and guide show the same line.
 CANONICAL_INSTALL = "python scripts/install.py --agent claude agents --runtime --apply"
+# What a new user copies: one line for their agent, which then follows the agent install guide.
+AGENT_GUIDE = "docs/install.md"
+AGENT_GUIDE_URL = "https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/" + AGENT_GUIDE
+AGENT_LINES = {
+    "README.md": f"Install ChemDraw Skill by following {AGENT_GUIDE_URL}",
+    "README.zh-cn.md": f"\u6309 {AGENT_GUIDE_URL} \u7684\u8bf4\u660e\u5e2e\u6211\u5b89\u88c5 ChemDraw Skill",
+    "site/en/index.html": f"Install ChemDraw Skill by following {AGENT_GUIDE_URL}",
+    "site/index.html": f"\u6309 {AGENT_GUIDE_URL} \u7684\u8bf4\u660e\u5e2e\u6211\u5b89\u88c5 ChemDraw Skill",
+}
+# Agents the site names; its FAQ must name each of them too.
+SITE_AGENTS = ("Claude Code", "Codex", "Gemini CLI", "GitHub Copilot", "Cursor", "OpenCode", "Kimi CLI", "pi")
 PREREQUISITES = "<!-- prerequisites -->"
 
 
@@ -21,11 +32,12 @@ def _text(name: str) -> str:
     return (ROOT / name).read_text(encoding="utf-8")
 
 
-def _installer_agents() -> dict:
+def _installer_agents(every: bool = False) -> dict:
+    """The installer's agents; `every` adds aliases such as `codex`."""
     spec = importlib.util.spec_from_file_location("chemdraw_install_docs", ROOT / "scripts" / "install.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.AGENTS
+    return module.ALL_AGENTS if every else module.AGENTS
 
 
 def _fences(text: str) -> list[str]:
@@ -33,12 +45,23 @@ def _fences(text: str) -> list[str]:
 
 
 class FirstRunDocsTests(unittest.TestCase):
-    def test_site_install_picker_matches_the_installer_agents(self):
-        agents = _installer_agents()
-        expected = {name: folders[0] for name, folders in agents.items()}
-        for page in SITE_PAGES:
-            picker = dict(re.findall(r'name="agent" value="([^"]+)" data-dir="([^"]+)"', _text(page)))
-            self.assertEqual(picker, expected, page)
+    def test_the_first_thing_to_copy_is_one_line_for_the_agent(self):
+        for page, line in AGENT_LINES.items():
+            text = _text(page)
+            # The site repeats the line once in its JSON-LD install steps.
+            self.assertEqual(text.count(line), 1 if page.endswith(".md") else 2, page)
+            # Manual commands may follow (README keeps them collapsed), never come first.
+            if "git clone" in text:
+                self.assertLess(text.index(line), text.index("git clone"), page)
+
+    def test_the_agent_guide_installs_verifies_and_reports(self):
+        guide = _text(AGENT_GUIDE)
+        for needed in ("git clone", "scripts/install.py --agent <you> --runtime --apply", "auto", "cdx.py doctor",
+                       "--python", "--destination", "SKILL.md"):
+            self.assertIn(needed, guide)
+        names = re.findall(r"`([a-z]+)`", guide.split("## 3. Install", 1)[1].split("```", 1)[0])
+        unknown = [name for name in names if name not in _installer_agents(every=True) and name != "auto"]
+        self.assertEqual(unknown, [])
 
     def test_readme_and_guide_name_every_installer_agent(self):
         for page in README_PAGES + GUIDE_PAGES:
@@ -54,12 +77,15 @@ class FirstRunDocsTests(unittest.TestCase):
         for page in README_PAGES:
             text = _text(page)
             self.assertIn(PREREQUISITES, text, page)
-            first_step = "**1. Install" if page == "README.md" else "**1. \u5b89\u88c5"
-            self.assertLess(text.index(PREREQUISITES), text.index(first_step), page)
+            first_request = "**Then ask" if page == "README.md" else "**\u7136\u540e"
+            self.assertLess(text.index(PREREQUISITES), text.index(first_request), page)
         for page in SITE_PAGES:
             text = _text(page)
             self.assertIn('class="prereq"', text, page)
-            self.assertLess(text.index('class="prereq"'), text.index('class="say"'), page)
+            # On the site the agent line comes first; the prerequisites sit in the same section.
+            start = text.index('<section id="start">')
+            self.assertLess(start, text.index('class="prereq"'), page)
+            self.assertLess(text.index('class="prereq"'), text.index("</section>", start), page)
 
     def test_prerequisites_name_what_a_new_user_must_bring(self):
         for page in README_PAGES + SITE_PAGES:

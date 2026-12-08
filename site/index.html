@@ -66,8 +66,7 @@
       "name": "在 Claude Code 或 Codex 中安装 ChemDraw Skill",
       "totalTime": "PT5M",
       "step": [
-        { "@type": "HowToStep", "name": "安装", "text": "git clone https://github.com/ZiChenWang114514/chemdraw-skill.git，进入目录后运行 python scripts/install.py --agent claude agents --runtime --apply。" },
-        { "@type": "HowToStep", "name": "检查本机能用哪些功能", "text": "运行 python $HOME/.claude/skills/chemdraw/scripts/cdx.py doctor。" },
+        { "@type": "HowToStep", "name": "安装", "text": "把这一行贴给 Agent：按 https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/docs/install.md 的说明帮我安装 ChemDraw Skill" },
         { "@type": "HowToStep", "name": "直接对 Agent 说", "text": "用 ChemDraw Skill 把阿司匹林画成可编辑 CDXML，用 ChemDraw 原生渲染并给我看 PNG。" }
       ]
     },
@@ -155,7 +154,7 @@
         <button class="copy" type="button" data-done-label="已复制" data-copy="#clone">复制</button>
       </div>
       <div class="actions">
-        <a class="btn primary" href="#start">三步安装</a>
+        <a class="btn primary" href="#start">一行安装</a>
         <a class="btn" href="#gallery">浏览作品与风格</a>
         <a class="btn" href="https://github.com/ZiChenWang114514/chemdraw-skill">GitHub 源码</a>
       </div>
@@ -414,58 +413,32 @@ Bonds:   13</code></pre></details></div>
 <section id="start">
   <div class="wrap start">
     <div class="head">
-      <h2>三步开始使用</h2>
-      <p class="note">选择 Agent 和系统后，右边的命令会随之改写。安装到项目目录等其他用法见 <a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/skill/chemdraw/references/agent-integration.md">Agent 接入说明</a>。</p>
+      <h2>一行安装</h2>
+      <p class="note">把下面这一行贴给 Claude Code、Codex、Gemini CLI、Cursor 或任何能执行 shell 命令的 Agent。它会装好 Skill 和运行时，自检本机，再告诉你结果。想自己动手安装，照<a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/docs/install.md">安装指南</a>做即可。</p>
     </div>
     <div>
+      <ol>
+        <li>
+          <h3>把这一行贴给 Agent</h3>
+          <div class="say-wrap">
+            <p class="say" id="q1">按 https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/docs/install.md 的说明帮我安装 ChemDraw Skill</p>
+            <button class="btn sm" type="button" data-done-label="已复制" data-copy="#q1">复制</button>
+          </div>
+        </li>
+        <li>
+          <h3>然后让它画图</h3>
+          <div class="say-wrap">
+            <p class="say" id="q2">用 ChemDraw Skill 把阿司匹林画成可编辑 CDXML，用 ChemDraw 原生渲染并给我看 PNG。</p>
+            <button class="btn sm" type="button" data-done-label="已复制" data-copy="#q2">复制提示词</button>
+          </div>
+        </li>
+      </ol>
       <ul class="prereq">
-        <li><b>ChemDraw</b>原生渲染、第 3 步的 PNG 和 Office 嵌入需要 Windows 或 macOS 上已授权的桌面版 ChemDraw；无桌面版时仍可构建、检查结构并使用计算器。</li>
+        <li><b>ChemDraw</b>原生渲染、PNG 预览 和 Office 嵌入需要 Windows 或 macOS 上已授权的桌面版 ChemDraw；无桌面版时仍可构建、检查结构并使用计算器。</li>
         <li><b>Python</b>安装脚本需要 Python 3.9+，会自动定位 64 位 Python 3.10–3.13 创建独立运行时，支持 Windows、macOS 与 Linux。</li>
         <li><b>磁盘空间</b>默认完整运行时约占 760 MB；传入不带名称的 <code>--extras</code> 可仅安装轻量核心依赖。</li>
         <li><b>可选工具</b>加 <code>--opsin</code> 启用 OPSIN 名称转结构（需 Java，Windows 自动下载）；<code>image</code> 依赖组的文字识别需 Tesseract。</li>
       </ul>
-      <div class="choose" hidden>
-        <fieldset>
-          <legend>Agent</legend>
-          <div class="seg">
-            <label><input type="radio" name="agent" value="claude" data-dir=".claude/skills" checked><span>Claude Code</span></label>
-            <label><input type="radio" name="agent" value="agents" data-dir=".agents/skills"><span>Codex</span></label>
-            <label><input type="radio" name="agent" value="gemini" data-dir=".gemini/skills"><span>Gemini CLI</span></label>
-            <label><input type="radio" name="agent" value="copilot" data-dir=".copilot/skills"><span>GitHub Copilot</span></label>
-            <label><input type="radio" name="agent" value="cursor" data-dir=".cursor/skills"><span>Cursor</span></label>
-            <label><input type="radio" name="agent" value="opencode" data-dir=".config/opencode/skills"><span>OpenCode</span></label>
-            <label><input type="radio" name="agent" value="kimi" data-dir=".kimi-code/skills"><span>Kimi CLI</span></label>
-            <label><input type="radio" name="agent" value="pi" data-dir=".pi/agent/skills"><span>pi</span></label>
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>系统</legend>
-          <div class="seg">
-            <label><input type="radio" name="os" value="windows" checked><span>Windows</span></label>
-            <label><input type="radio" name="os" value="macos"><span>macOS</span></label>
-            <label><input type="radio" name="os" value="linux"><span>Linux</span></label>
-          </div>
-        </fieldset>
-      </div>
-      <ol>
-        <li>
-          <h3>安装</h3>
-          <pre class="code"><button class="copy" type="button" data-done-label="已复制" data-copy="#q1">复制</button><code id="q1">git clone https://github.com/ZiChenWang114514/chemdraw-skill.git
-cd chemdraw-skill
-<span data-var="python">python</span> scripts/install.py --agent <span data-var="agent">claude</span> --runtime --apply</code></pre>
-        </li>
-        <li>
-          <h3>检查本机能用哪些功能</h3>
-          <pre class="code"><button class="copy" type="button" data-done-label="已复制" data-copy="#q2">复制</button><code id="q2"><span data-var="python">python</span> <span data-var="home">$HOME/.claude/skills</span>/chemdraw/scripts/cdx.py doctor</code></pre>
-        </li>
-        <li>
-          <h3>直接对 Agent 说</h3>
-          <div class="say-wrap">
-            <p class="say" id="q3">用 ChemDraw Skill 把阿司匹林画成可编辑 CDXML，用 ChemDraw 原生渲染并给我看 PNG。</p>
-            <button class="btn sm" type="button" data-done-label="已复制" data-copy="#q3">复制提示词</button>
-          </div>
-        </li>
-      </ol>
     </div>
   </div>
 </section>

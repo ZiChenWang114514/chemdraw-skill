@@ -74,6 +74,7 @@ class DistributionTests(unittest.TestCase):
             ".github/ISSUE_TEMPLATE/feature_request.yml",
             "docs/guide.md",
             "docs/guide.zh-cn.md",
+            "docs/install.md",
             "docs/zh-cn.md",
             "scripts/check_prerequisites.ps1",
             "scripts/install.py",
@@ -107,6 +108,7 @@ class DistributionTests(unittest.TestCase):
                 ".github/pull_request_template.md",
                 "docs/guide.md",
                 "docs/guide.zh-cn.md",
+                "docs/install.md",
                 "docs/zh-cn.md",
                 "docs/website.md",
                 "evals/README.md",
@@ -261,7 +263,7 @@ class DistributionTests(unittest.TestCase):
     def test_agent_names_only_appear_in_installation_documents(self) -> None:
         # The Skill is client-neutral; agents are named only where users pick an install target.
         brands = re.compile(r"\b(co" + r"dex|open" + r"ai|gemini|copilot|opencode)\b", re.IGNORECASE)
-        allowed = {"README.md", "README.zh-cn.md", "docs/guide.md", "docs/guide.zh-cn.md",
+        allowed = {"README.md", "README.zh-cn.md", "docs/guide.md", "docs/guide.zh-cn.md", "docs/install.md",
                    "site/index.html", "site/en/index.html",
                    "scripts/ci_local.py", "scripts/install.py",
                    "skill/chemdraw/references/agent-integration.md",

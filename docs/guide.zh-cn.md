@@ -4,6 +4,8 @@
 
 ## 首次安装
 
+最快的办法是交给 Agent：把 README 里那一行贴给它，它会照 [Agent 安装指南](install.md) 完成安装。下面的手动步骤与之相同。
+
 构建运行时需要 64 位 Python 3.10–3.13（3.12 为已测试版本）；安装器本身可在任意 Python 3.9+ 上运行。Python 3.14 及更新版本目前尚未被内置工具包支持：如果你的机器上只有 3.14，请先安装 3.12（例如 `uv python install 3.12`），或用 `--python <解释器>` 指定。可移植的 CDXML/RDKit 工作不需要任何桌面软件，可在 Windows、macOS 和 Linux 上运行。原生输出需要已激活的桌面版 ChemDraw（Windows，或 ChemDraw for macOS）；Office 与 ChemScript 只在对应工作流中才需要。
 
 ```bash

@@ -218,27 +218,6 @@ if (runBtn && words) {
   runBtn.hidden = false;
 }
 
-// Install picker: rewrite the commands for the chosen agent and system. Each agent
-// option carries its installer flag as its value and its Skill folder in data-dir.
-const picker = document.querySelector(".choose");
-if (picker) {
-  const fill = (name, value) =>
-    document.querySelectorAll(`[data-var="${name}"]`).forEach((el) => { el.textContent = value; });
-  const update = () => {
-    const agent = picker.querySelector("[name=agent]:checked");
-    const windows = picker.querySelector("[name=os]:checked").value === "windows";
-    fill("python", windows ? "python" : "python3");
-    fill("agent", agent.value);
-    fill("home", "$HOME/" + agent.dataset.dir);
-  };
-  const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
-  const os = /mac/i.test(platform) ? "macos" : /linux|x11/i.test(platform) ? "linux" : /win/i.test(platform) ? "windows" : null;
-  if (os) picker.querySelector(`[name=os][value=${os}]`).checked = true;
-  picker.addEventListener("change", update);
-  picker.hidden = false;
-  update();
-}
-
 // Jumps inside a page: a short glide instead of a long roll past every figure. A far jump
 // hops to one screen away first. The wheel, a touch or a key takes the page back at once.
 function glide(target) {

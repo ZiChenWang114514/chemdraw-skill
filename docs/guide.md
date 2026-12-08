@@ -4,6 +4,8 @@ The Skill works with any agent that can read local instructions and run shell co
 
 ## First-time setup
 
+The quickest way is to let your agent do it: paste the line from the README into the agent, and it follows the [agent install guide](install.md). The manual steps below are the same.
+
 You need a 64-bit Python 3.10–3.13 to build the runtime (3.12 is the tested version); the installer itself runs on any Python 3.9+. Python 3.14 and newer are not supported by the bundled toolkit yet: if that is your only Python, install 3.12 first (for example `uv python install 3.12`) or pass `--python <interpreter>`. Portable CDXML/RDKit work needs no desktop application and runs on Windows, macOS and Linux. Native output requires activated desktop ChemDraw (Windows, or ChemDraw for macOS); Office and ChemScript are needed only for their workflows.
 
 ```bash

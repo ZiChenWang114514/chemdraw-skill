@@ -73,7 +73,11 @@
 
 ## 快速开始
 
-三步：安装，自检，发出第一个请求。
+**把这一行贴给你的 Agent。** 它会装好 Skill 和运行时，自检本机，再告诉你结果。Claude Code、Codex、Gemini CLI、GitHub Copilot、Cursor、OpenCode、Kimi 以及其他能执行 shell 命令的 Agent 都适用。
+
+```text
+按 https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/docs/install.md 的说明帮我安装 ChemDraw Skill
+```
 
 <!-- prerequisites -->
 <details>
@@ -89,23 +93,7 @@
 
 </details>
 
-**1. 安装。** 安装脚本可用 Python 3.9+ 运行，会自己找到 64 位 Python 3.10 至 3.13 来建运行时。
-
-```bash
-git clone https://github.com/ZiChenWang114514/chemdraw-skill.git
-cd chemdraw-skill
-python scripts/install.py --agent claude agents --runtime --apply
-```
-
-去掉 `--apply` 可先预览安装位置。如果机器上只有 Python 3.14+，请安装 3.12（例如 `uv python install 3.12`），或用 `--python <解释器>` 指定。
-
-**2. 自检。** doctor 会报告桌面版 ChemDraw、Office、Python 功能组和已安装的引擎。
-
-```bash
-python $HOME/.claude/skills/chemdraw/scripts/cdx.py doctor
-```
-
-**3. 发出第一个请求。** 把下面任意一段贴给你的 Agent。
+**然后让它画图。** 把下面任意一段贴给你的 Agent。
 
 ```text
 用 ChemDraw Skill 画水杨酸 + Ac2O -> 阿司匹林（H2SO4 催化，室温，2 h，85%），用 acs_jacs 风格，输出可编辑的 CDXML 并渲染 300 dpi PNG。
@@ -130,8 +118,24 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>C
 ```
 
 <details>
-<summary><b>其他 Agent、项目级安装、插件包与 MCP</b></summary>
+<summary><b>手动安装、其他 Agent、项目级安装、插件包与 MCP</b></summary>
 <br>
+
+**手动安装。** 步骤与 [Agent 安装指南](docs/install.md) 相同。安装脚本可用 Python 3.9+ 运行，会自己找到 64 位 Python 3.10 至 3.13 来建运行时。
+
+```bash
+git clone https://github.com/ZiChenWang114514/chemdraw-skill.git
+cd chemdraw-skill
+python scripts/install.py --agent claude agents --runtime --apply
+```
+
+去掉 `--apply` 可先预览安装位置。如果机器上只有 Python 3.14+，请安装 3.12（例如 `uv python install 3.12`），或用 `--python <解释器>` 指定。
+
+doctor 会报告桌面版 ChemDraw、Office、Python 功能组和已安装的引擎。
+
+```bash
+python $HOME/.claude/skills/chemdraw/scripts/cdx.py doctor
+```
 
 | `--agent` | Skill 目录 | 由谁读取 |
 | --- | --- | --- |

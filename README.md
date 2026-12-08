@@ -73,7 +73,11 @@ Every card is a native ChemDraw render of an editable `.cdxml` file in this repo
 
 ## Quick start
 
-Three steps: install, check the machine, send a first request.
+**Paste this one line into your agent.** It installs the Skill and its runtime, checks the machine and tells you what it found. It works in Claude Code, Codex, Gemini CLI, GitHub Copilot, Cursor, OpenCode, Kimi and any other agent that can run shell commands.
+
+```text
+Install ChemDraw Skill by following https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/docs/install.md
+```
 
 <!-- prerequisites -->
 <details>
@@ -89,23 +93,7 @@ Three steps: install, check the machine, send a first request.
 
 </details>
 
-**1. Install.** The installer runs on Python 3.9+ and finds a 64-bit Python 3.10 to 3.13 for the runtime by itself.
-
-```bash
-git clone https://github.com/ZiChenWang114514/chemdraw-skill.git
-cd chemdraw-skill
-python scripts/install.py --agent claude agents --runtime --apply
-```
-
-Leave out `--apply` to preview the target folders first. If Python 3.14+ is your only interpreter, install 3.12 (for example `uv python install 3.12`) or pass `--python <interpreter>`.
-
-**2. Check your machine.** The doctor reports desktop ChemDraw, Office, the Python extras and the installed engines.
-
-```bash
-python $HOME/.claude/skills/chemdraw/scripts/cdx.py doctor
-```
-
-**3. Send a first request.** Paste one of these into your agent.
+**Then ask for a figure.** Paste one of these into your agent.
 
 ```text
 Use the ChemDraw Skill to draw salicylic acid + Ac2O -> aspirin (H2SO4 cat., rt, 2 h, 85%) in acs_jacs style as editable CDXML and render a 300 dpi PNG.
@@ -130,8 +118,24 @@ python $HOME/.claude/skills/chemdraw/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>C
 ```
 
 <details>
-<summary><b>Other agents, project installs, the plugin archive and MCP</b></summary>
+<summary><b>Install by hand, other agents, project installs, the plugin archive and MCP</b></summary>
 <br>
+
+**Install by hand.** These are the steps in the [agent install guide](docs/install.md). The installer runs on Python 3.9+ and finds a 64-bit Python 3.10 to 3.13 for the runtime by itself.
+
+```bash
+git clone https://github.com/ZiChenWang114514/chemdraw-skill.git
+cd chemdraw-skill
+python scripts/install.py --agent claude agents --runtime --apply
+```
+
+Leave out `--apply` to preview the target folders first. If Python 3.14+ is your only interpreter, install 3.12 (for example `uv python install 3.12`) or pass `--python <interpreter>`.
+
+The doctor reports desktop ChemDraw, Office, the Python extras and the installed engines.
+
+```bash
+python $HOME/.claude/skills/chemdraw/scripts/cdx.py doctor
+```
 
 | `--agent` | Skill folder | Discovered by |
 | --- | --- | --- |
