@@ -271,6 +271,8 @@ document.addEventListener("click", (e) => {
 
 const mobileNav = document.getElementById("mobile-nav");
 if (mobileNav) {
+  const menuBtn = document.querySelector(".menu-btn");
+  mobileNav.addEventListener("toggle", (e) => menuBtn?.setAttribute("aria-expanded", String(e.newState === "open")));
   matchMedia("(min-width: 861px)").addEventListener("change", (e) => {
     if (e.matches) mobileNav.hidePopover?.();
   });

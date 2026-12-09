@@ -753,7 +753,8 @@ class InteractionMarkupTests(unittest.TestCase):
                 # Example requests come before the quick start, so the prerequisites are named ahead of them.
                 note = html.index('class="try-note"')
                 self.assertLess(note, html.index('<details class="try">'))
-                self.assertIn('href="#start"', html[note:note + 300])
+                self.assertIn('href="#prereq"', html[note:note + 300])
+                self.assertIn('class="prereq" id="prereq"', html)
                 self.assertIn("ChemDraw", html[note:note + 300])
                 chips = re.findall(r'data-filter="(\w+)"', html)
                 self.assertEqual(chips[0], "all")

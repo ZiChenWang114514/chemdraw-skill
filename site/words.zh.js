@@ -87,7 +87,7 @@ globalThis.ChemWords = {
  },
  "tip": {
   "atom": "{name}，{h} 个隐含氢，价键 {used} / {max}",
-  "bond": "{pair}，{order}键"
+  "bond": "{pair}，{order}"
  },
  "faq": {
   "expand": "全部展开",
@@ -132,7 +132,7 @@ globalThis.ChemWords = {
  "bonded": "已成键。",
  "alreadyBonded": "这两个原子已经连着了。",
  "cursorAtom": "{sym}，{n} 根键",
- "cursorBond": "{order}键",
+ "cursorBond": "{order}",
  "linkCopied": "分享链接已复制。",
  "link": "分享链接：{url}",
  "tooBig": "结构太大，放不进链接。",

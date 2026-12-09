@@ -342,7 +342,7 @@ button { font: inherit; color: inherit; }
 .lede { font-size: var(--fs-lg); color: var(--ink-2); max-width: 35rem; margin: 0 0 24px; }
 
 .proof {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
   max-width: 35rem; margin: 0 0 24px;
   border: 1px solid var(--rule); border-radius: var(--r-md);
   background: color-mix(in oklab, var(--canvas) 84%, var(--sheet));
@@ -357,11 +357,6 @@ button { font: inherit; color: inherit; }
 .proof dd {
   margin: 0; font-size: var(--fs-xl); font-weight: 600; line-height: 1.15;
   color: var(--ink); font-variant-numeric: tabular-nums;
-}
-@media (max-width: 560px) {
-  .proof { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .proof div:nth-child(3) { border-left: 0; }
-  .proof div:nth-child(n + 3) { border-top: 1px solid var(--grid); }
 }
 
 .install {
@@ -702,7 +697,7 @@ h2 {
 h3 { font-size: var(--fs-lg); line-height: 1.4; margin: 0 0 4px; letter-spacing: -.005em; }
 .head p { margin: 0; color: var(--ink-2); font-size: var(--fs-md); }
 .head p + p { margin-top: 12px; }
-:is(.hero-line, .head p, .panel > p, .step p, .cap-body > p, .calc-body li, .calc-shot figcaption, .answer > p, .answer li, .not-found p, footer p) { text-wrap: pretty; }
+:is(.head p, .panel > p, .step p, .calc-body li, .calc-shot figcaption, .answer > p, .answer li, .not-found p, footer p) { text-wrap: pretty; }
 
 /* Pinned titles. Every section keeps its title in view while its content scrolls past.
    Beside the content (split layouts) the title waits in its column. Where the content needs the
@@ -1220,7 +1215,6 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
   .palette button { width: 22px; height: 22px; }
   .palette svg { width: 15px; height: 15px; }
   .doc-canvas { padding: 12px 10px 10px; }
-  .analysis { font-size: 10.5px; }
   .status { min-height: 4.2em; }
   .log { padding-inline: 14px; font-size: var(--fs-xs); }
   .log li { grid-template-columns: 6rem minmax(0, 1fr); gap: 6px; }

@@ -827,7 +827,7 @@
   "huntBest": "最好成绩 {n} / 8",
   "huntMirror": "这张图左右翻转了。",
   "huntAtom": "{sym} 原子",
-  "huntBond": "{order}键",
+  "huntBond": "{order}",
   "huntKinds": {
    "element": "元素写错了。",
    "ringN": "环上的碳被写成了氮。",

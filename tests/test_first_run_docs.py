@@ -49,8 +49,8 @@ class FirstRunDocsTests(unittest.TestCase):
     def test_the_first_thing_to_copy_is_one_line_for_the_agent(self):
         for page, line in AGENT_LINES.items():
             text = _text(page)
-            # The site shows it in the hero and in the quick start, and repeats it in its JSON-LD install steps.
-            self.assertEqual(text.count(line), 1 if page.endswith(".md") else 3, page)
+            # The site shows it in the hero and in the quick start.
+            self.assertEqual(text.count(line), 1 if page.endswith(".md") else 2, page)
             # Manual commands may follow (README keeps them collapsed), never come first.
             if "git clone" in text:
                 self.assertLess(text.index(line), text.index("git clone"), page)

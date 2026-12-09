@@ -34,7 +34,7 @@ jobs:
         run: |
           mkdir _site
           cp -r site/. _site/
-          cp -r assets/readme/gallery _site/gallery
+          mkdir -p _site/gallery && cp assets/readme/gallery/*.webp _site/gallery/   # the pages show only the WebP copies
           cp docs/install.md _site/install.md   # the page the one-line agent install points to
           touch _site/.nojekyll
           sed -i "s#<lastmod>[^<]*</lastmod>#<lastmod>$(date -u +%F)</lastmod>#g" _site/sitemap.xml
@@ -54,5 +54,5 @@ jobs:
           key=$(ls site | grep -E '^[0-9a-f]{32}\.txt$' | sed 's/\.txt$//')
           curl -sS -o /dev/null -w "IndexNow HTTP %{http_code}\n" \
             -H "Content-Type: application/json; charset=utf-8" \
-            -d "{\"host\":\"zichenwang114514.github.io\",\"key\":\"$key\",\"keyLocation\":\"${base}${key}.txt\",\"urlList\":[\"${base}\",\"${base}en/\",\"${base}lab/\",\"${base}en/lab/\"]}" \
+            -d "{\"host\":\"zichenwang114514.github.io\",\"key\":\"$key\",\"keyLocation\":\"${base}${key}.txt\",\"urlList\":[\"${base}\",\"${base}en/\",\"${base}lab/\",\"${base}en/lab/\",\"${base}install.md\",\"${base}llms.txt\"]}" \
             https://api.indexnow.org/indexnow
