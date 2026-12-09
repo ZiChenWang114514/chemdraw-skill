@@ -42,7 +42,7 @@ For full styling (runs, highlights, boxes, atom colours, scope panels, mechanism
 }
 ```
 
-- `species` lists every structure with an `id` and either `smiles` (used as given) or `name` (curated reagent table, then PubChem unless `CHEMDRAW_OFFLINE=1`). A name that cannot be resolved stops the run and nothing is written; give a SMILES instead. Do not guess a SMILES to get past this.
+- `species` lists every structure with an `id` and either `smiles` (used as given) or `name` (curated reagent table, then PubChem unless `CHEMDRAW_OFFLINE=1`). A name that cannot be resolved stops the run and nothing is written; give a SMILES instead.
   - **Coordination/dative bonds (`Order="dative"`):** transition-metal complexes, borane-amine adducts, and Lewis acid-base pairs support native dative bonds (`Order="dative"` in CDXML) via RDKit dative SMILES (`->`, for example `[NH3]->[BH3]`) or explicit `dative_bonds: [[donor_atom_idx, acceptor_atom_idx], ...]` on a species record.
   - **Radicals:** open-shell radical species in SMILES (for example `[CH2]c1ccccc1`, `[O]C(C)(C)C`, or carbenes) preserve their radical state (`Radical="Doublet"`, `"Singlet"`, or `"Triplet"` on the CDXML `<n>` node) and pair with visible radical dot symbols and 1-electron fishhook arrows (`electrons: 1`).
 - `steps` take `substrates`, `products`, `above` / `below` (text lines), `yield` and `arrow` (`solid`, `dashed`, `failed`, `reversible` for an equilibrium, `resonance` for a double-headed arrow). A product of one step may be the substrate of the next; list the steps in any order and the tool works out the route:
@@ -72,7 +72,7 @@ A three-step route, one id per compound:
   ]
 }
 ```
-- `style` names a journal preset (default `acs1996`) or a house style, and a species can carry its own colour, abbreviations, orientation, caption and box: see [figure styles](figure-styles.md).
+- `style` names a style preset (default `acs1996`) or a house style, and a species can carry its own colour, abbreviations, orientation, caption and box: see [figure styles](figure-styles.md).
 
 
 Read the report before you answer:
@@ -167,7 +167,7 @@ cdx.py draw brief.json new.cdxml --render      # the old brief with that species
 
 ## <a id="checks"></a>✅ Checks
 
-1. Read the per-fragment `chemistry_validation` in the result; anything other than `preserved` means a structure changed while drawing.
+1. Confirm each fragment's `chemistry_validation` is `preserved`.
 2. For a balanced-reaction check run `check_reaction_balance` on the same species; it names a missing by-product but never draws one.
 3. Render with `cdx.py render FILE.cdxml` and look at the PNG for clipped labels, arrows running into structures and plus signs touching atoms.
 

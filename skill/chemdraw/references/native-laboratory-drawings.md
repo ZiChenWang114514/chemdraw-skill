@@ -2,7 +2,7 @@
 
 Build [editable equipment drawings](#apparatus-and-instruments) from installed ChemDraw templates, retaining their curves, groups, colors and object references. [TLC plates](#tlc) use native `tlcplate`, `tlclane` and `tlcspot` objects. If an equipment template is missing, report the gap or use a native template supplied by the user.
 
-These commands require the toolkit's `cdxml_toolkit.scientific` module. Native conversion and preview also require an activated ChemDraw installation. If `cdx.py py -m cdxml_toolkit.scientific --help` fails, the runtime is older than this Skill: report it with the rebuild step from `cdx.py doctor` (`runtime_hint`) and change the runtime only when the user asks for installation.
+These commands require the toolkit's `cdxml_toolkit.scientific` module (a missing module means an older runtime: see [failure modes](operations.md#failure-modes)). Native conversion and preview also require an activated ChemDraw installation.
 
 ## <a id="apparatus-and-instruments"></a>🧲 Apparatus and instruments
 
@@ -43,7 +43,7 @@ Minimal assembly specification (page indexes must come from the inspected librar
 
 <!-- example: commands -->
 ```console
-cdx.py py -m cdxml_toolkit.scientific apparatus --spec apparatus.json --output apparatus.cdxml
+cdx.py scientific apparatus apparatus.json apparatus.cdxml
 ```
 
 Template paths are relative to the specification. Use a new output path. Keep proprietary template libraries on the licensed host; do not bundle the complete libraries with a public demo. Share the assembly recipe and the resulting drawing as appropriate.
@@ -52,7 +52,7 @@ Template paths are relative to the specification. Use a new output path. Keep pr
 
 <!-- example: commands -->
 ```console
-cdx.py py -m cdxml_toolkit.scientific tlc --spec tlc.json --output tlc.cdxml
+cdx.py scientific tlc tlc.json tlc.cdxml
 ```
 
 Use measured or explicitly illustrative Rf values. Do not infer purity from spot intensity. For image measurement, calibrate the origin and solvent front along the same development axis, then project each spot onto that axis. Preserve lane order and distinguish co-spots from separate samples.

@@ -54,7 +54,7 @@ Run `next`, answer, `submit` in a loop until `next` reports `done`. Each task pr
 | Task | What the model does |
 | --- | --- |
 | `labels` | Types the text of each numbered box in `labels.png`, for example `(R^{A})_{n}` or `NH`. |
-| `labels_check` | Looks at the read-back image and lists wrong or unboxed text. |
+| `labels_check` | Looks at the readback image and lists wrong or unboxed text. |
 | `review:N` | Compares the source with marks against the native redraw (and `diff.png`), and reports `missing_bonds`, `extra_bonds`, `bond_orders` and `text` by mark id. Empty lists accept. At most 3 rounds. |
 | `definitions:NAME` | Turns one claim clause (already cut out by code) into `values` and `count_range`. |
 

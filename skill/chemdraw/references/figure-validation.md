@@ -9,7 +9,7 @@ cdx.py py -m cdxml_toolkit.mcp_runtime.figure_tools validate_figure --arguments 
 
 Pass absolute paths for `input_path` and a new `output_dir`. Set `native=true` for native saving and `cross_reader=true` for a two-reader comparison. Both default to false, and `cross_reader` requires `native`.
 
-The output folder contains `report.json` and any files saved by ChemDraw. Set `render_png=true` to request a native preview. The `render` record gives its path, SHA-256 and status. `visual_review=pending` remains until someone inspects the image.
+The output folder contains `report.json` and any files saved by ChemDraw. Set `render_png=true` to request a native PNG. The `render` record gives its path, SHA-256 and status. `visual_review=pending` remains until someone inspects the image.
 
 - **Basic:** XML references (including reaction step participants, arrows, annotations and atom maps), molecule inventory, connectivity, formal charge, specified stereo.
 - **Native:** CDXML → CDX → CDXML, then the inventories are compared. The source is untouched.
@@ -21,9 +21,9 @@ For structural corrections, `modify_molecule.diff` gives `status`, `atom_changes
 
 ## <a id="check-which-atom-the-bond-reaches"></a>✅ Check which atom the bond reaches
 
-On the native preview, follow the bond into each terminal label. An alcohol on the left reads **HO–** and an alcohol on the right **–OH**. The oxygen faces the bond in both drawings. The same check applies to H₂N–/–NH₂ and MeO–/–OMe. For a vertical or crowded bond, inspect the attached element and the positions of the surrounding text. Subscripts count the preceding element and isotope masses stay with their element.
+On the native PNG, follow the bond into each terminal label. An alcohol on the left reads **HO–** and an alcohol on the right **–OH**. The oxygen faces the bond in both drawings. The same check applies to H₂N–/–NH₂ and MeO–/–OMe. For a vertical or crowded bond, inspect the attached element and the positions of the surrounding text. Subscripts count the preceding element and isotope masses stay with their element.
 
-ChemDraw can rearrange the tokens of an automatic atom label when opening the file. Its stored formula starts with the attachment element. Rebuild older generated figures from their source brief, then inspect the native render. Preserve the spelling of custom nicknames and captions. [IUPAC graphical recommendations](https://iupac.qmul.ac.uk/drawing/drawing.html#GR21) / [CDXML label justification](https://iupac.github.io/IUPAC-FAIRSpec/cdx_sdk/properties/LabelJustification.htm)
+ChemDraw can rearrange the tokens of an automatic atom label when opening the file. Its stored formula starts with the attachment element. Rebuild older generated figures from their source brief, then inspect the native PNG. Preserve the spelling of custom nicknames and captions. [IUPAC graphical recommendations](https://iupac.qmul.ac.uk/drawing/drawing.html#GR21) / [CDXML label justification](https://iupac.github.io/IUPAC-FAIRSpec/cdx_sdk/properties/LabelJustification.htm)
 
 For a custom abbreviation with two or more bonds, supply an expansion with numbered connection points. In the Python CDXML builder, `abbrev_smiles="[*:2]OC[*:1]"` and `abbrev_attachments=[f_index, cl_index]` connect F to the carbon at port 1 and Cl to the oxygen at port 2. Swapping the indices changes the connectivity. Check it again after expanding the label or reopening the CDX.
 

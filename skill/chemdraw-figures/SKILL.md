@@ -1,6 +1,6 @@
 ---
 name: chemdraw-figures
-description: Style reference library of 97 published chemistry figures rebuilt as editable ChemDraw CDXML, with measured journal and research-group style presets. Use before drawing a new scheme, mechanism, catalytic cycle, scope table or retrosynthesis to find a similar published figure to follow or adapt; when the user names a journal or group style (for example "Baran style", "JACS look", grey boxes, bold compound numbers); and when replicating a figure from the literature. Works with the chemdraw Skill, which does the drawing. Not for drawing without a style question, or for non-chemistry figures.
+description: Style reference library of 97 published chemistry figures rebuilt as editable ChemDraw CDXML, with journal and group style presets measured from those figures. Use when a scheme, mechanism, catalytic cycle, scope table or retrosynthesis should follow or match a published layout; when the user names a journal or group style (for example "Baran style", "JACS look", grey boxes, bold compound numbers); and when replicating a figure from the literature. Works with the chemdraw Skill, which does the drawing. Not for plain drawing with no style or layout reference, or for non-chemistry figures.
 ---
 
 # 🎨 ChemDraw figures
@@ -12,7 +12,7 @@ A companion to the `chemdraw` Skill. It holds editable CDXML rebuilds of figures
 ## <a id="find-a-reference"></a>📚 Find a reference
 
 1. Read [the catalog](references/catalog.md): figures grouped by type (reaction scheme, mechanism, catalytic cycle, substrate scope, retrosynthesis, total synthesis, structure panel and more).
-2. For filters, load `<skill>/data/index.json`. Each entry has `id`, `doi`, `journal`, `group`, `year`, `types`, `desc_en`, `style`, `differences` and `gallery`.
+2. To filter, grep `<skill>/data/index.json` for the value (for example `"journal": "Nature"` or a type id) and read the surrounding entry; do not load the whole file. Each entry has `id`, `doi`, `journal`, `group`, `year`, `figure_label`, `types`, `desc_en`, `style`, `differences` and `gallery`.
 3. Look at `templates/ID/thumb.png` before choosing; show the user the candidates with their DOI.
 
 ## <a id="adapt-a-template"></a>🧭 Adapt a template

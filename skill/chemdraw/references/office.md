@@ -1,23 +1,14 @@
 # 📎 ChemDraw objects in Office files
 
-[Inspect or extract](#steps) the ChemDraw objects in a Word, PowerPoint or Excel file, then choose the matching [replacement, embedding or template tool](#entry-points). See [scheme conversion and rendering](scheme-drawing.md#a-scheme-file-that-already-exists) for the extracted CDXML and [molecule comparison](molecules.md#compare-molecules-or-use-chemscript) for ChemScript. Run `cdx.py sig TOOL` for exact parameters.
+[Inspect or extract](#steps) the ChemDraw objects in a Word, PowerPoint or Excel file, then replace, embed or fill a template. See [scheme conversion and rendering](scheme-drawing.md#a-scheme-file-that-already-exists) for the extracted CDXML and [molecule comparison](molecules.md#compare-molecules-or-use-chemscript) for ChemScript. Run `cdx.py sig TOOL` for exact parameters.
 
 ## <a id="steps"></a>🧭 Steps
 
-1. Use `inspect_chemdraw_objects_in_office` when object identity, host location, geometry, or selective replacement matters. Use `extract_cdxml_from_office` for simple bulk extraction.
+1. Use `inspect_chemdraw_objects_in_office` when object identity, host location, geometry, or selective replacement matters: it binds each stable object ID to its host XML, OLE relationship and position, and emits numbered CDXML and optional PNG previews. Use `extract_cdxml_from_office` for simple bulk extraction; it publishes only when every object validates.
 2. Modify and native-render the extracted CDXML. Keep the inspection manifest; replacements refer to its object IDs.
-3. Use `replace_chemdraw_objects_in_office` to update selected objects in place. Replacement CDXML paths must remain relative to the replacement manifest; inspect the staged PDF preview when requested. Each object keeps its frame, so act on any warning that a replacement will be distorted. Pass `resize_frames=True` to size each replaced object's frame to its new drawing instead. To let the user edit one object by hand in ChemDraw (Office for macOS has no double-click editing), use `cdx.py office-edit DOCUMENT --object N`, then `cdx.py office-edit DOCUMENT --finish`.
+3. Use `replace_chemdraw_objects_in_office` to update selected objects in place; host XML, relationship IDs, order and unselected parts are kept. Replacement CDXML paths must remain relative to the replacement manifest; inspect the staged PDF preview when requested. Each object keeps its frame, so act on any warning that a replacement will be distorted. Pass `resize_frames=True` to size each replaced object's frame to its new drawing instead. To let the user edit one object by hand in ChemDraw (Office for macOS has no double-click editing), use `cdx.py office-edit DOCUMENT --object N`, then `cdx.py office-edit DOCUMENT --finish`.
 4. Create a new one-object file with `embed_cdxml_in_office`, create a new collection with `batch_embed_cdxml_in_office`, or preserve an existing template through `fill_office_template`. The single-object tool rejects an existing Office target because the upstream builder cannot preserve its content.
 5. Verify the OOXML package opens, keeps its OLE relationships and geometry, and contains editable ChemDraw objects rather than flat images.
-
-## <a id="entry-points"></a>🧰 Entry points
-
-- Extract editable Office objects: tool `extract_cdxml_from_office`. Extraction validates every object in a staging directory and publishes the directory only when all objects succeed.
-- Inspect objects before targeted edits: tool `inspect_chemdraw_objects_in_office`. It binds each stable object ID to the host XML, OLE relationship, embedding part, preview relationship, host position, and geometry, then emits numbered CDXML and optional PNG previews.
-- Replace selected objects without moving them: tool `replace_chemdraw_objects_in_office`. It replaces the selected ChemDraw OLE and linked EMF preview at their existing package paths while preserving host XML, relationship IDs, order, geometry, and all unselected parts. Because the frame is kept, a drawing with a different width-to-height ratio is stretched; the result then carries a warning naming the object.
-- Create a new Office file with one editable object: tool `embed_cdxml_in_office`; it rejects existing Office targets.
-- Create a PPTX/DOCX collection: tool `batch_embed_cdxml_in_office`.
-- Fill a template manifest: tool `fill_office_template`.
 
 When a user needs to keep editing a shared document, verify the object after the final Office save. Reinspect the document, extract the edited object, compare its chemical structure with the intended change, and check the updated preview. Record the Office application and platform used. A package-only probe verifies embedding and relationships; cross-platform editability requires an actual round trip in the target Office hosts.
 
@@ -31,6 +22,6 @@ All ChemDraw, Word, and PowerPoint automation runs through an ASCII-only native 
 
 ChemDraw COM may fail when registration is missing, documents are locked, unsupported CDXML is opened, or Python bitness selects a different registered automation server than the interactive installation. Office conversion must fail if any required input is missing or if generated OLE data, package relationships, or requested object counts are incomplete. Selective replacement also rejects source-hash drift, duplicate or unknown IDs, missing preview relationships, unsafe paths, existing outputs, and failed Office PDF export; staged outputs are rolled back together. Never replace editable OLE with a flat image without explicit permission.
 
-## <a id="do-not-use-directly"></a>🆘 Do not use directly
+## <a id="do-not-use-directly"></a>⛔ Do not use directly
 
-Do not call `_chemscript_server` commands, construct CFB/OLE bytes ad hoc, or claim full GUI automation. Do not use RDKit fallback as the final fidelity check for reactions or Office output. Catalog coverage does not mean that every SDK overload has been chemically validated with every possible input; inspect outputs and test representative examples for the intended operation.
+Do not call `_chemscript_server` commands, construct CFB/OLE bytes ad hoc, or claim full GUI automation. Do not use RDKit fallback as the final fidelity check for reactions or Office output.

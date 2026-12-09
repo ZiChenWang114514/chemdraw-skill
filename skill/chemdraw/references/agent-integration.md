@@ -1,6 +1,6 @@
 # 🔌 Agent integration
 
-From a repository checkout, [install the Skill for an agent](#install-for-an-agent) that can read files and run shell commands. The open Agent Skills layout contains `SKILL.md`, `references/`, `scripts/` and `assets/`. The [runtime](#runtime) supplies the toolkit, and [command permissions](#command-permissions) describe what the host needs to allow.
+Setup only; drawing tasks do not need this page. From a repository checkout, [install the Skill for an agent](#install-for-an-agent) that can read files and run shell commands. The open Agent Skills layout contains `SKILL.md`, `references/`, `scripts/` and `assets/`. The [runtime](#runtime) supplies the toolkit, and [command permissions](#command-permissions) describe what the host needs to allow.
 
 Image reconstruction needs vision or a human reviewer. Native output needs licensed desktop ChemDraw with COM on Windows or AppleScript on macOS. On the first macOS call, grant the requested [Automation permission](operations.md#macos).
 
@@ -112,7 +112,7 @@ On PowerShell or `cmd.exe`, prefer `cdx.py resolve`, `cdx.py inspect`, `cdx.py r
 
 Subagents load the same Skill. Give them the `cdx.py` command form, never a guessed interpreter path. Native work is serialized by the ChemDraw lock however many agents run.
 
-## <a id="inline-2d-studio-across-coding-agents"></a>🖌️ Inline 2D Studio across coding agents
+## <a id="inline-2d-studio-across-coding-agents"></a>🖌️ Inline 2D studio across coding agents
 
 Every coding agent renders interactive tools through one of five host surfaces; `open_drawing_studio` and `cdx.py studio` emit the artifacts for all five from one shared HTML fragment core:
 

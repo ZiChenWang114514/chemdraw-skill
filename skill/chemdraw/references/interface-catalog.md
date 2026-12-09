@@ -4,7 +4,7 @@ Look up the native interface that owns an object or operation. Start with the [S
 
 | Need | Authority |
 | --- | --- |
-| Exact live tool names and parameters | [mcp-signatures.md](mcp-signatures.md) or `cdx.py sig NAME` |
+| Exact live tool names and parameters | `cdx.py sig TOOL` (all names: `cdx.py tools`); full table in [mcp-signatures.md](mcp-signatures.md): look up, do not read whole |
 | Runtime, installation, failures, and which of two tools to take | [operations.md](operations.md) |
 | Python modules and their public symbols (repository only) | `toolkit/docs/public-inventory.md`, then one shard |
 | ChemScript SDK types and members | [interface-chemscript.md](interface-chemscript.md), then `cdx.py catalog chemscript TYPE` |

@@ -2,7 +2,7 @@
 
 Choose the supplied data or grounded molecule first. The [example runner](#fast-examples) exercises editable drawings and plots. For measured data, start with [NMR input inspection](#nmr-inspect-data-before-analysis) and check the actual outputs before making scientific claims. [Lab analysis](lab-analysis.md) covers extraction from NMR reports.
 
-These commands require `cdxml_toolkit.scientific` and the `scientific` extra. `cdx.py doctor` lists missing extras. A missing module indicates an older runtime. Report the rebuild step from `cdx.py doctor` and change the runtime only when installation is requested.
+These commands require `cdxml_toolkit.scientific` and the `scientific` extra; `cdx.py doctor` lists missing extras. A missing module means an older runtime: see [failure modes](operations.md#failure-modes).
 
 | Request | Execute | Deliver |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ The [NMR JSON example](../assets/scientific/nmr.json) uses integration ranges fr
 
 <!-- example: commands -->
 ```console
-cdx.py py -m cdxml_toolkit.scientific plot --spec plot.json --output plot-results
+cdx.py scientific plot plot.json plot-results
 ```
 
 The JSON requires `x_label` and `y_label` plus either a single-series `input`, `x_column`, `y_column` or a multi-series `series` list (`[{"label": "Cat. A", "input": "a.csv", "x_column": "time_s", "y_column": "conv", "color": "#1b4f72", "style": "both"}, ...]`) for multi-series plot overlays (`style` may be `"line"`, `"scatter"`, or `"both"` with legend and distinct palette colors across SVG, PNG, and editable CDXML). `title` and `reverse_x` are optional. Input paths are relative to the JSON. Label units and distinguish simulated from experimental data. Native CDXML and SVG/PNG share axis limits and ticks. The CDXML display may use a peak-preserving envelope, while the exported CSV keeps all samples. Do not analyze reduced display coordinates as if they were the original data.
@@ -81,7 +81,7 @@ The JSON requires `x_label` and `y_label` plus either a single-series `input`, `
 
 <!-- example: commands -->
 ```console
-cdx.py py -m cdxml_toolkit.scientific mechanism --spec mechanism.json --output mechanism.cdxml
+cdx.py scientific mechanism mechanism.json mechanism.cdxml
 ```
 
 Use the [complete substitution example](../assets/scientific/mechanism.json). Each molecule supplies a grounded SMILES or structure `file`, `id` and explicit `coordinates` in atom order. Each electron arrow has `source` and `target` anchors with a molecule ID and either `atom` or `bond: [i,j]`; optional offsets shift endpoints. Two Bezier `controls` shape the curve; `electrons` is 1 or 2. Endpoint anchors follow atom positions; absolute control points must be reviewed after moving a structure.

@@ -1,6 +1,6 @@
 # 🧮 Chemistry reports
 
-Use a resolved structure, MOL/SDF file or CDXML fragment to calculate properties, check reaction quantities or prepare a characterization record. The reporting tools read the supplied structures. RDKit supplies the portable calculations. Structure naming and native ChemDraw property reports have the platform requirements listed below. [Full tool signatures](mcp-signatures.md)
+Use a resolved structure, MOL/SDF file or CDXML fragment to calculate properties, check reaction quantities or prepare a characterization record. The reporting tools read the supplied structures. RDKit supplies the portable calculations. Structure naming and native ChemDraw property reports have the platform requirements listed below. Exact parameters: `cdx.py sig TOOL`.
 
 | Report | Tool |
 | --- | --- |
@@ -34,11 +34,7 @@ All of them accept `output_path` (never overwritten) and return their data inlin
 
 ## <a id="lcms-file-parsing-clbr-m2-isotope-verification-and-internal-standard-is-normalization"></a>🧲 LCMS file parsing, Cl/Br `M+2` isotope verification, and internal standard (`IS`) normalization
 
-For experimental LCMS datasets (`parse_analysis_file`, `analyze_lcms_series`, and `format_lab_entry` with `lcms_files`), the parser supports:
-
-- **Supported LCMS formats:** Waters MassLynx PDF reports, Waters OpenLynx `.rpt` text reports, Waters `.raw` directories (`_HEADER.TXT` metadata, `_INLET.INF`, and `.rpt` / `.txt` sidecars), Shimadzu LabSolutions `.daml` XML files, Agilent ChemStation / OpenLab `Report.TXT` (and `.D` directories), and open `mzML` / `mzXML` spectra (zlib/base64 binary array decoding for TIC/BPC chromatograms and MS1 scans).
-- **Cl/Br `M+2` isotope verification:** when a target structure or formula contains chlorine or bromine, observed MS1 peak clusters are checked for the expected `[M+H]+` / `[M+2+H]+` spacing ($\Delta m/z \approx 1.997\text{ Da}$) and intensity ratio ($32\%$ per Cl, $97.3\%$ per Br). When the spectrum carries intensities and the cluster fits, the identified peak's `isotope_verified` holds a note such as `M/M+2 isotope cluster verified (I(M+2)/I(M)=0.98 for 1Br,0Cl)`; otherwise it is empty.
-- **Internal standard (`IS`) normalization:** multi-run tracking (`analyze_lcms_series`) accepts `internal_standard_rt` (retention time in min, $\pm 0.08\text{ min}$ window) or `internal_standard_mw` so target peak areas are reported both as raw UV area% and normalized `area / IS_area` ratios across timepoints or condition screens.
+See [Lab analysis](lab-analysis.md).
 
 ## <a id="reaction-balance"></a>⚗️ Reaction balance
 
@@ -148,12 +144,12 @@ Steps are listed in the order they are run; the last one makes the final product
 `map_reaction_atoms` pairs product heavy atoms with reactant atoms. Hydrogens are not mapped, and the result is bookkeeping, not a mechanism: pericyclic reactions and rearrangements can be mapped differently from the textbook arrows. Three `method` values:
 
 - `mcs` (built in, nothing to install): repeated maximum-common-substructure matching (rings stay rings unless nothing else is left), keeping the pairing with the fewest unmapped product atoms, then the fewest bond changes. It lists atoms with several equally good sources instead of guessing.
-- `localmapper` and `rxnmapper` (optional learned mappers, run locally, nothing is uploaded): LocalMapper is trained on human-corrected reaction-centre labels; RXNMapper reads atom pairing from a transformer's attention. Both decide every atom. RXNMapper returns a `confidence` (a warning is added below 0.8; it is often low for cross-couplings and olefinations) and LocalMapper a `confident` flag: read them before trusting the map.
+- `localmapper` and `rxnmapper` (optional learned mappers, run locally, nothing is uploaded): both decide every atom. RXNMapper returns a `confidence` (a warning is added below 0.8; it is often low for cross-couplings and olefinations) and LocalMapper a `confident` flag: read them before trusting the map.
 - `auto` (default): LocalMapper, then RXNMapper, then `mcs`; a mapper that fails falls back with a warning. `available_methods` in the result lists what is installed. Naming an uninstalled mapper is an error that points to the install command.
 
 Install the learned mappers once with `cdx.py install-mappers` (or `rxnmapper` / `localmapper` alone; `--dry-run` shows the plan, `--status` what is installed), or with `scripts/install.py --runtime --mapping --apply`. Each gets its own environment beside the runtime, so their pinned PyTorch stacks never disturb it: several hundred MB each, and LocalMapper needs Python 3.10 to 3.12 (a suitable interpreter is found, or fetched through `uv` when present). `compare: true` runs every installed method and adds a `comparison` with the product atoms they disagree on; where the methods differ, show the user both and let them decide.
 
-Measured on a laptop CPU (a 43-atom peptide coupling and larger): `mcs` takes under 0.3 s up to 94 product atoms, including symmetric chains and a ring with several equivalent sources. Each learned-mapper call starts its own process and loads its model, which costs 10 to 35 s (the first RXNMapper call after installing was the slowest). So give several reactions as one list: `"reaction": [...]` (at most 100 entries, each a reaction or `{"label", "reaction"}`; a drawing with several steps gives one entry per step) reaches each mapper in a single call and answers with `reactions`, one entry per reaction (`ok: false` and an `error` for one that fails, such as one over the size limit, while the rest continue). Four reactions took about 15 s as one list and 55 to 60 s as four separate calls. A list takes `.json` or `.smi` output (one mapped reaction per line), not `.svg`, and the options apply to the whole list.
+`mcs` takes under 0.3 s up to 94 product atoms, including symmetric chains and a ring with several equivalent sources. Each learned-mapper call starts its own process and loads its model, which costs 10 to 35 s (the first RXNMapper call after installing was the slowest). So give several reactions as one list: `"reaction": [...]` (at most 100 entries, each a reaction or `{"label", "reaction"}`; a drawing with several steps gives one entry per step) reaches each mapper in a single call and answers with `reactions`, one entry per reaction (`ok: false` and an `error` for one that fails, such as one over the size limit, while the rest continue). Four reactions took about 15 s as one list and 55 to 60 s as four separate calls. A list takes `.json` or `.smi` output (one mapped reaction per line), not `.svg`, and the options apply to the whole list.
 
 - `mapped_reaction` is the reaction SMILES with atom map numbers; `map` is the per-atom table; `bond_changes` lists formed, broken and order-changed bonds; `unmapped_reactant_atoms` are the leaving groups.
 - `status`: `complete`; `incomplete` when product atoms have no source in the reactants (a reagent may be missing, try `include_agents`, or the reaction is unbalanced); `ambiguous` (`mcs` only) when product atoms could come from several reactant atoms at the same cost. Ambiguous atoms are left unmapped and listed with their candidates; `resolve_ambiguity: true` accepts a fixed tie-break and warns. **Do not present a tie-break as the true mapping, and do not resolve an ambiguity silently.**
@@ -178,7 +174,7 @@ The source can be a CDXML, MOL, SDF (`.sdf` or `.sd`), SMILES (`.smi` or `.smile
 
 Choose `.sdf` or `.sd` to retain the original public SD tags, explicit hydrogen atoms and their coordinates in each record. Existing tags keep their values, including tags named `Formula`, `SMILES`, `InChI` or `InChIKey`. The returned structure table contains newly calculated values. Other output formats are `.csv`, `.json`, `.smi` and `.md`. Set `options.include_molblock` to include each original structure as a MOL block.
 
-Structures with R groups or other generic atoms are listed without an InChI and the result says so. Binary CDX needs `convert_cdx_cdxml`, Office files need `extract_cdxml_from_office`. Because the fragments come from the saved file, this also works as a read-back: export, then compare with the SMILES the drawing was built from.
+Structures with R groups or other generic atoms are listed without an InChI and the result says so. Binary CDX needs `convert_cdx_cdxml`, Office files need `extract_cdxml_from_office`. Because the fragments come from the saved file, this also works as a readback: export, then compare with the SMILES the drawing was built from.
 
 ## <a id="structure-to-name"></a>⚛️ Structure to name
 

@@ -1,6 +1,6 @@
 # 🔍 Image reconstruction
 
-Rebuild the source as editable CDXML and compare its native preview with the original image. Use supplied CDX/CDXML or trusted structures directly when available. For a raster-only figure, [inventory the page](#1-read-the-whole-image) before [recognizing individual crops](#2-crop-and-recognize). For a later revision, [reuse the reviewed structures and repair the changed regions](#repeated-structures-and-local-repairs).
+Rebuild the source as editable CDXML and compare its native PNG with the original image. Use supplied CDX/CDXML or trusted structures directly when available. For a raster-only figure, [inventory the page](#1-read-the-whole-image) before [recognizing individual crops](#2-crop-and-recognize). For a later revision, [reuse the reviewed structures and repair the changed regions](#repeated-structures-and-local-repairs).
 
 ## <a id="1-read-the-whole-image"></a>🧭 1. Read the whole image
 
@@ -27,9 +27,11 @@ Look at each crop: terminal labels (OMe, CN, …) and stereobonds must be comple
 
 A parseable SMILES is only a candidate. Before any typography, fix connectivity, bond orders, charges and abbreviation subgraphs:
 
-<!-- example: commands -->
-```bash
-cdx.py call modify_molecule --json '{"mol_json": {"smiles": "<recognized>"}, "operation": "set_smiles", "new_smiles": "<corrected>", "description": "A: source shows OH, recognized as methyl"}'
+Write the arguments to `op.json`, then run `cdx.py call modify_molecule --args op.json`:
+
+<!-- example: fragment -->
+```json
+{"mol_json": {"smiles": "<recognized>"}, "operation": "set_smiles", "new_smiles": "<corrected>", "description": "A: source shows OH, recognized as methyl"}
 ```
 
 `<corrected>` is the recognized SMILES with only the change you can point to in the image (here one methyl replaced by OH); do not write a new SMILES from memory. Prefer an operation that states the change (`name_surgery`, `smarts`) when one fits. When the compound has a name or number in the source text, `resolve_name` gives an independent structure to compare with. Read the returned diff status: the diff must show exactly the intended change, and a null MCS or `partial`/`not_completed` does not mean "no change".
@@ -59,7 +61,7 @@ For an exact source orientation, replace `position` with `coordinates` — one `
 
 <!-- example: commands -->
 ```bash
-cdx.py call compose_chemical_figure --json '{"manifest_path": "<abs>/figure.json", "output_path": "<abs>/figure.cdxml"}'
+cdx.py call compose_chemical_figure -a manifest_path=figure.json -a output_path=figure.cdxml
 ```
 
 R/X abbreviations must be real atom subgraphs with attachment points (see the runnable examples); there is no generic `abbreviations` manifest field.
@@ -80,7 +82,7 @@ Keep the condition wording and order, structure labels and yield scope ("70% (3 
 
 For each arrow, record the source region, legible conditions and yield; mark unreadable fields as unresolved. Keep structural recognition and transcription of caption text separate.
 
-Deliver the editable CDXML and the preview, plus any open questions. If you copy either file to a chat attachment or delivery folder, compare its SHA-256 with the artifact recorded by the tool and open the delivered copy. If the chat cannot access it, copy the original tool output to an accessible destination and verify the copy. For bridges, charge symbols or stereo-sensitive edits, also run [saved-file validation](figure-validation.md).
+Deliver as in [SKILL.md acceptance](../SKILL.md#acceptance), plus the open questions.
 
 ## <a id="many-structures-subagents-and-small-contexts"></a>⚛️ Many structures, subagents and small contexts
 
@@ -148,14 +150,14 @@ A cache `spec` contains `source_image`, `crop`, `definitions`, `parameters`, `ve
 ## <a id="one-image-or-crop"></a>🔬 One image or crop
 
 1. Default to the DECIMER API (`cdx.py decimer CROP.png`), including when local weights are installed, following the upload rule in [SKILL.md](../SKILL.md).
-2. Offline or no-upload work: `cdx.py ocsr CROP.png --no-upload` with the local engines that are installed ([engines.md](engines.md)). Do not install local models or silently switch to them after an API failure; follow the bounded retry guidance in [decimer-api.md](decimer-api.md).
-3. Inspect every candidate and validation warning; never select by position alone. For a second opinion, or when DECIMER output fails review, run `cdx.py ocsr CROP.png --engines molscribe,molnextr,molvec` (installed engines only; see [engines.md](engines.md)) as a second opinion shown next to DECIMER, not a replacement. Engines that disagree leave `agreed_smiles` empty: decide from the image, not by majority. A PDF with many structures: `extract_structures_from_document`.
+2. Offline or no-upload work: set `CHEMDRAW_OFFLINE=1`, then `cdx.py ocsr CROP.png --no-upload --engines molscribe,molvec`, naming only engines that are installed ([engines.md](engines.md)). Do not install local models or silently switch to them after an API failure; follow the bounded retry guidance in [decimer-api.md](decimer-api.md).
+3. Inspect every candidate and validation warning; never select by position alone. For a second opinion, or when DECIMER output fails review, run `cdx.py ocsr CROP.png --engines molscribe,molvec` (installed engines only) as a second opinion shown next to DECIMER, not a replacement. Disagreement rule: [engines.md](engines.md#reading-a-structure-image). A PDF with many structures: `extract_structures_from_document`.
 4. For a complete reaction screenshot, crop and recognize each species as above, then rebuild the reaction with `render_scheme`. No tool assigns reactant, reagent and product roles from an image, so read them from the arrow layout yourself and state any role you could not decide.
 
 ## <a id="tools-behind-recognition-reaction-files-and-scheme-reading"></a>🧰 Tools behind recognition, reaction files and scheme reading
 
 - Image recognition: `cdx.py decimer` or `cdx.py ocsr` as in the steps above (tools `recognize_structure` and `extract_structures_via_decimer_api`).
-- Looking for structures in an uncropped image: tool `extract_structures_from_image` (local DECIMER segmentation). Do not fall back to local models after an API failure.
+- Looking for structures in an uncropped image: tool `extract_structures_from_image` (local DECIMER segmentation).
 - Existing CDXML: tool `parse_scheme`; Python `perception.scheme_reader.read_scheme` for deeper reading.
 - SciFinder export: tool `parse_scifinder_rdf`.
 - Large/disconnected scheme: tool `segment_large_scheme`.
@@ -165,4 +167,4 @@ OCSR returns candidate SMILES plus validation metadata; segmentation and candida
 
 Local OCSR fails without model weights. Remote OCSR rejects undecodable images, oversized data, unconfirmed upload, invalid endpoint/limits, timeout, and unusable responses. Treat multiple candidates as unresolved. `reaction_image_to_cdxml` remains unregistered because candidate-to-role mapping is not reliably supported.
 
-Do not infer atom connectivity with general vision. Do not use LLM refinement as chemical truth. Do not publish developer audit/report generators as ordinary tools.
+Do not infer atom connectivity with general vision. Do not use LLM refinement as chemical truth.
