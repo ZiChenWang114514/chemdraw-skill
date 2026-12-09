@@ -180,7 +180,7 @@ ENGINES = {
         'size': '4.7 GB environment with the CUDA build of PyTorch (about 1.5 GB with the CPU build), 0.6 GB weights',
     },
     'retrochimera': {
-        'title': 'RetroChimera + Syntheseus', 'does': 'retrosynthesis, single step and routes (Microsoft Research, with Syntheseus)', 'gpu': True, 'task': 'retrosynthesis', 'kind': 'local', 'license': 'MIT',
+        'title': 'RetroChimera + Syntheseus', 'does': 'retrosynthesis, single step and routes (Microsoft Research, with Syntheseus)', 'gpu': True, 'task': 'retrosynthesis', 'kind': 'local', 'license': 'MIT (code); research use only (model, stated by the authors)',
         'python': (10, 10), 'module': 'retrochimera',
         'requirements': ['torch==2.2.2', 'torch_geometric==2.5.2', 'pytorch-lightning==2.2.2', 'torchmetrics<0.11', 'h5py',
                          'scipy<1.12', 'rdkit', 'numpy<2', 'pebble~=5.2.0', 'loky', 'omegaconf', 'more_itertools', 'tqdm',

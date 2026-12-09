@@ -940,7 +940,7 @@ def _failure(errors: list[str], **extra) -> dict:
 
 
 def draw_figure(brief: dict | str, output_path: str | None = None, render: bool = False) -> dict:
-    """Draw a reaction scheme from a brief and check it, in one call.
+    """Draw a reaction scheme, scope panel, mechanism or molecule grid from a brief (its kind field), and check it, in one call.
 
     brief is an object (or its JSON text) the caller writes from the user's request:
     species [{id, smiles or name, label?, ring_fills?, atom_halos?, ts_bracket?, color?,

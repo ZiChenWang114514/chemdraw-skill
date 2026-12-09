@@ -16,14 +16,19 @@ def _command(argv: list[str]) -> str:
     """The `cdx.py` command this run came from: all three share this one parser."""
     if '--remove' in argv:
         return 'cdx.py remove-engines'
-    return 'cdx.py engines' if ('--recommend' in argv or '--stop-daemons' in argv) else 'cdx.py install-engines'
+    return 'cdx.py engines' if ('--recommend' in argv or '--stop-daemons' in argv or '--status' in argv) else 'cdx.py install-engines'
 
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
-    parser = argparse.ArgumentParser(prog=_command(argv), description=(
-        'Install optional prediction engines, each in its own environment under '
-        f'{env.home()} (hundreds of MB to a few GB each, with weights). Nothing is uploaded.'))
+    if '--remove' in argv:
+        description = 'Delete installed prediction engines (a dry run unless --yes).'
+    elif any(flag in argv for flag in ('--status', '--recommend', '--stop-daemons')):
+        description = 'List the optional prediction engines and their disk use.'
+    else:
+        description = ('Install optional prediction engines, each in its own environment under '
+                       f'{env.home()} (hundreds of MB to a few GB each, with weights). Nothing is uploaded.')
+    parser = argparse.ArgumentParser(prog=_command(argv), description=description)
     parser.add_argument('engines', nargs='*', metavar='ENGINE', help=f'{", ".join(ENGINES)}')
     tasks = sorted({spec['task'] for spec in ENGINES.values() if spec['kind'] in LOCAL})
     parser.add_argument('--task', help=f'install every local engine of one task: {", ".join(tasks)}')

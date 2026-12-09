@@ -53,7 +53,7 @@
       "new_bond_color": "Dark red new bonds appear in crop 02 (C-NO2 bond, #800000, Gandeepan et al.), crop 04 (bonds to be formed, #8A3123) and crop 05 (two new C-C bonds of 13, dark red on thin lines, Xiao et al.). The hex differs between papers; author choice, not a journal rule.",
       "highlight_fill": "light blue ring fill #BEDAFF in crops 02 and 03 only (one paper); the substrate_scope and catalytic_cycle sections carry the same fill.",
       "arrow_style": "plain in crops 01, 02 and 05. Crop 07 (a mechanism, Scheme 5 of Chusov et al.) uses equilibrium double arrows in its top row; mechanism figures are outside this top-level convention.",
-      "base_preset": "nature is closest on the three ratios; the journal does not redraw author figures, so ratios vary between papers (bond/cap 1.95 in crop 05, 2.48 in crop 02).",
+      "base_preset": "nature is closest on the three ratios; the ratios vary between papers (bond/cap 1.95 in crop 05, 2.48 in crop 02).",
       "measured": "Only crops 02 and 05 carry measurements and they disagree. bond/atom-label cap: 2.48 (crop 02: 28.5/11.5) vs 1.95 (crop 05: 19.5/10), card 2.2 is the mean. line/bond: 0.070 vs 0.067, card 0.068 is the mean. bold/bond: 0.123 vs 0.205, card 0.16 is the mean. arrow/bond: 8.3 (crop 02: 236/28.5) vs 4.6 (crop 05: 89/19.5), card 6.4 is the mean. The values are averages of two crops, not values supported by a majority."
     }
   },
@@ -182,7 +182,7 @@
         "evidence/beilstein_joc-01.png",
         "evidence/beilstein_joc-05.png"
       ],
-      "notes": "colours are chosen by the authors; the journal imposes no palette. yield_format rests on crop 05 (step yield in parentheses). Crop 01 product yields are {value}% on the product labels and are recorded under substrate_scope, so the scheme-level format is not {value}%."
+      "notes": "colours are chosen by the authors; the four papers use different colours, so no palette is recorded. yield_format rests on crop 05 (step yield in parentheses). Crop 01 product yields are {value}% on the product labels and are recorded under substrate_scope, so the scheme-level format is not {value}%."
     },
     "substrate_scope": {
       "conventions": {

@@ -601,7 +601,7 @@ def polish_reaction_scheme(
     reference_cdxml: Optional[str] = None,
     render_preview: bool = True,
 ) -> dict[str, Any]:
-    """Run the audited deterministic polishing pipeline on a CDXML scheme."""
+    """Polish a CDXML scheme with layout, condition merging and optional ELN alignment (merge_conditions, eln_csv). Use clean_scheme_layout for layout only."""
     if approach not in _CLEANUP_APPROACHES:
         raise ValueError(f"Unsupported approach: {approach}")
     if align_mode not in _ALIGN_MODES:
@@ -1408,7 +1408,10 @@ def segment_large_scheme(
     output_path: Optional[str] = None,
     verbose: bool = False,
 ) -> dict[str, Any]:
-    """Segment a disconnected or multi-panel CDXML scheme into logical regions."""
+    """Segment a disconnected or multi-panel CDXML scheme into logical regions.
+
+    Returns ok, outputs (json: path of the segments JSON), warnings and metadata (complexity, segments).
+    """
     source = _source(cdxml_path, suffixes=(".cdxml",))
     destination = _destination(source, output_path, tag="segments", suffix=".json")
     from cdxml_toolkit.perception.scheme_segmenter import classify_scheme_complexity, segment_scheme
