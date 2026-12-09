@@ -7,13 +7,13 @@
   </picture>
 </p>
 
-**ChemDraw Skill** 可以把一句反应描述、一张底物表或一幅论文截图画成可编辑的 ChemDraw 文档。让 Agent 先画出反应式，再打开 CDXML 调整化学键、修改标注，或把图放进论文。
+**ChemDraw Skill** 是一个 Agent 技能包，可以把一句反应描述、一张底物表或一幅论文截图画成可编辑的 ChemDraw（.cdxml）反应式。让 Agent 先画出反应式，再用 ChemDraw 打开 CDXML 调整化学键、修改标注，或把图放进论文。
 
 [English](README.md) &nbsp;/&nbsp; [作品展示](#作品展示) &nbsp;/&nbsp; [使用指南](docs/guide.zh-cn.md) &nbsp;/&nbsp; [分子实验室](https://zichenwang114514.github.io/chemdraw-skill/lab/)
 
 ## <a id="快速开始"></a>🚀 快速开始
 
-把下面这行发给 Claude Code、Codex 或其他受支持的 Agent，它会安装 Skill 并检查本机环境。
+把下面这行发给 Claude Code、Codex 或其他能执行命令行的 Agent。安装需要 64 位 Python 3.10 到 3.13 和约 760 MB 磁盘空间。
 
 ```text
 按 https://zichenwang114514.github.io/chemdraw-skill/install.md 安装 ChemDraw Skill
@@ -25,11 +25,11 @@
 
 共享运行时需要 64 位 Python 3.10–3.13 和约 760 MB 磁盘空间。Windows、macOS 和 Linux 都能生成、读取可编辑的 CDXML。导出原生 PNG 需要在 Windows 或 macOS 上安装并激活桌面版 ChemDraw。
 
-只写 `--extras` 可安装最小核心，`--extras publication office` 可选择两个功能组。离线解析 IUPAC 名称需要 `--opsin` 和 Java，文字识别使用 Tesseract。[安装选项](docs/install.md)
+只写 `--extras` 可安装最小核心，`--extras publication office` 可选择两个功能组。离线解析 IUPAC 名称需要 `--opsin` 和 Java，文字识别使用 Tesseract。[安装选项](docs/guide.zh-cn.md#首次安装)
 
 </details>
 
-**然后让它画一张反应式。** 这里的条件和收率由绘图者给定。
+**然后让它画一张反应式。** 如果 Agent 还没发现 Skill，先新建一个会话。这里的条件和收率由绘图者给定。
 
 > 请画出水杨酸与乙酸酐生成阿司匹林的反应。箭头上方标“H₂SO₄ (cat.)”，下方标“rt, 2 h”，产率标为 85%。保存为可编辑的 CDXML。如果本机有桌面版 ChemDraw，再导出一张 PNG。
 
@@ -78,7 +78,7 @@ python skill/chemdraw/scripts/cdx.py inspect toolkit/tests/runtime/data/aspirin-
 | CSV 或 Excel 底物表 | [绘制底物拓展图或构效关系图](skill/chemdraw/references/data-driven-figures.md) |
 | 论文截图或专利权利要求 | [核对图像识别结果](docs/guide.zh-cn.md#复刻论文反应图) / [绘制 Markush 通式](skill/chemdraw/references/markush.md) |
 | 反应数据或表征数据 | [计算化学计量、HRMS，整理支持信息表格](docs/guide.zh-cn.md#反应计算器与化学报告) |
-| 需要做预测的结构 | [选择结构识别、逆合成和核磁预测所用的 15 个可选引擎](docs/guide.zh-cn.md#预测与分析引擎) |
+| 需要做预测的结构 | [选择图像结构识别、逆合成和核磁预测所用的 15 个可选引擎](docs/guide.zh-cn.md#预测与分析引擎) |
 | Word 或 PowerPoint 文件 | [检查、嵌入或替换可编辑的 ChemDraw 对象](skill/chemdraw/references/office.md) |
 
 核对结构时，先确定每个分子来自输入文件、名称解析结果，还是经人工复核的图像。保存后读回文件，可以检查结构是否保留。再看原生渲染图，可以检查标注位置、交叉键和箭头方向。[保存后的文件如何核对](skill/chemdraw/references/figure-validation.md)
@@ -94,19 +94,19 @@ python skill/chemdraw/scripts/cdx.py inspect toolkit/tests/runtime/data/aspirin-
 <details>
 <summary>手动安装、受支持的 Agent 和可选组件</summary>
 
-安装脚本支持 Python 3.9 及以上版本，会自动寻找适用的运行时解释器。在终端执行以下命令。去掉 `--apply` 可先查看安装位置。
+安装脚本支持 Python 3.9 及以上版本，会自动寻找适用的运行时解释器。在终端执行以下命令。去掉 `--apply` 可先查看安装位置。macOS 和 Linux 上请把 `python` 换成 `python3`。
 
 ```bash
 git clone https://github.com/ZiChenWang114514/chemdraw-skill.git
 cd chemdraw-skill
 python scripts/install.py --agent claude agents --runtime --apply
-python skill/chemdraw/scripts/cdx.py doctor
+python skill/chemdraw/scripts/cdx.py doctor --text
 ```
 
 - **Agent 目录。** `claude` 安装到 Claude Code 目录。`agents` 安装到 Codex、Gemini CLI、GitHub Copilot、Cursor 和 OpenCode 等客户端共享的 Agent Skills 目录。单独安装可选 `gemini`、`copilot`、`cursor`、`opencode`、`kimi` 和 `pi`。
-- **其他客户端。** `codex`、`zcode`、`dsh`、`qoder`、`codebuddy`、`lingma`、`comate`、`bailian`、`qwen`、`trae`、`windsurf`、`cline`、`roo`、`goose`、`kiro`、`aider`、`amp`、`continue`、`zed`、`openhands`、`antigravity`。
+- **其他客户端。** `codex`、`zcode`、`dsh`、`qoder`、`codebuddy`、`lingma`、`comate`、`bailian`、`qwen`、`trae`、`windsurf`、`cline`、`roo`、`goose`、`kiro`、`aider`、`amp`、`continue`、`zed`、`openhands`、`antigravity`、`codegeex`。
 - **项目安装与 MCP。** `--project <repo>` 安装到项目，`--destination <folder>` 指定其他目录，加 `--mcp` 可注册服务。[Agent 集成](skill/chemdraw/references/agent-integration.md)
-- **共享运行时。** 用 `--python` 指定解释器，用 `python scripts/install.py --runtime-only --apply` 更新已装的运行时。安装 Claude Code 插件包后，也可用后一条命令补装运行时。[安装与升级](docs/guide.zh-cn.md#首次安装)
+- **共享运行时。** 用 `--python` 指定解释器，用 `python scripts/install.py --runtime-only --apply` 更新已装的运行时。后一条命令也会为 Claude Code 插件包安装运行时。[安装与升级](docs/guide.zh-cn.md#首次安装)
 - **可选工具。** `--mapping` 会在独立环境里安装原子映射工具。预测引擎按需逐个安装。[引擎要求](skill/chemdraw/references/engines.md) / [编辑器扩展](vscode/README.md)
 
 </details>

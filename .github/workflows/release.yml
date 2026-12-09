@@ -61,5 +61,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           prerelease=""
-          case "$GITHUB_REF_NAME" in *a*|*b*|*rc*) prerelease="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" dist/* --generate-notes --verify-tag $prerelease
+          case "$GITHUB_REF_NAME" in *a[0-9]*|*b[0-9]*|*rc*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --title "ChemDraw Skill $GITHUB_REF_NAME" --generate-notes --verify-tag $prerelease

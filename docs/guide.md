@@ -9,7 +9,10 @@ Use this guide to install the Skill, draw an editable structure and check what w
 | A new installation | [Set up the runtime](#first-time-setup) and [check this machine](#check-the-installation). |
 | A compound name, SMILES or reaction | [Draw an editable figure](#draw-and-style-new-figures) or find a [command example](#cdxpy-command-cheat-sheet). |
 | A published figure | [Rebuild it from the source image](#reproduce-a-paper-figure) and compare the saved structures and layout. |
-| Reagent amounts or analytical data | [Calculate and report](#reaction-calculator-and-chemistry-reports) or inspect [measured examples and model predictions](#prediction-and-analysis-engines). |
+| A patent Markush claim | [Rebuild the generic structure](#markush-demo) as CDXML, CXSMILES and V3000 MOL. |
+| Reagent amounts or analytical data | [Calculate and report](#reaction-calculator-and-chemistry-reports), or draw [spectra, TLC plates and apparatus](#scientific-drawings-demo). |
+| A structure image or a prediction task | [Choose an opt-in engine](#prediction-and-analysis-engines) and compare it with measured examples. |
+| A Word or PowerPoint file | `cdx.py office-edit` embeds live ChemDraw objects ([Office workflow](../skill/chemdraw/references/office.md)). |
 
 For Skill folders, runtime discovery and command permissions, see [agent integration](../skill/chemdraw/references/agent-integration.md). Run `cdx.py COMMAND --help` for individual flags.
 
@@ -23,14 +26,21 @@ Install ChemDraw Skill by following https://zichenwang114514.github.io/chemdraw-
 
 To install by hand, use the commands below. The [agent installation instructions](install.md) cover the same workflow.
 
-You need a 64-bit Python 3.10–3.13 to build the runtime (3.12 is the tested version); the installer itself runs on any Python 3.9+. Python 3.14 and newer are not supported by the bundled toolkit yet: if that is your only Python, install 3.12 first (for example `uv python install 3.12`) or pass `--python <interpreter>`. Portable CDXML/RDKit work needs no desktop application and runs on Windows, macOS and Linux. Native output requires activated desktop ChemDraw (Windows, or ChemDraw for macOS); Office and ChemScript are needed only for their workflows.
+You need a 64-bit Python 3.10–3.13 to build the runtime (3.12 is the tested version); the installer itself runs on any Python 3.9+. Python 3.14 and newer are not supported by the bundled toolkit yet: if that is your only Python, install 3.12 first (for example `uv python install 3.12`) or pass `--python <interpreter>`. Portable work on CDXML (ChemDraw's XML file format) with RDKit needs no desktop application and runs on Windows, macOS and Linux. Native output requires activated desktop ChemDraw (Windows, or ChemDraw for macOS); Office and ChemScript are needed only for their workflows.
+
+On macOS and Linux, use `python3` in place of `python`.
 
 ```bash
 git clone https://github.com/ZiChenWang114514/chemdraw-skill.git
 cd chemdraw-skill
-pwsh ./scripts/check_prerequisites.ps1 -Capabilities core,native     # optional read-only Windows host report
 python scripts/install.py --agent claude agents --runtime            # preview
 python scripts/install.py --agent claude agents --runtime --apply    # install Skill copies + shared runtime
+```
+
+Optional, Windows with PowerShell 7, a read-only host report:
+
+```powershell
+pwsh ./scripts/check_prerequisites.ps1 -Capabilities core,native
 ```
 
 The installer reports the destination of each Skill copy. Run `doctor` from the installed `chemdraw` folder, shown as `<skill>` in the commands below.
@@ -39,10 +49,11 @@ The installer reports the destination of each Skill copy. Run `doctor` from the 
 <summary>Agent names, installation paths and upgrades</summary>
 
 - **Agent.** `--agent auto` detects existing folders. The primary targets are `claude`, `agents` (the shared `~/.agents/skills` folder), `gemini`, `copilot`, `cursor`, `opencode`, `kimi` and `pi`. You can pass several together.
-- **Aliases.** The installer also accepts `codex`, `antigravity`, `windsurf`, `cline`, `roo`, `goose`, `trae`, `kiro`, `aider`, `amp`, `qwen`, `continue`, `zed` and `openhands`. Add `--mcp --apply` to register the toolkit in supported MCP configurations.
+- **Aliases.** The installer also accepts the client names listed in [agent integration](../skill/chemdraw/references/agent-integration.md). Add `--mcp --apply` to register the toolkit in supported MCP configurations.
 - **Destination.** Use `--project <repo>` for project-scoped copies or `--destination <folder>` for a specific Skill path. `--runtime-only --apply` updates just the shared runtime.
 - **Runtime.** Choose a base interpreter with `--python <interpreter>`, a virtual environment location with `--runtime-dir`, and dependency groups with `--extras`. The default includes all extras applicable to the operating system. If the base interpreter was removed, `--rebuild-runtime` recreates the environment.
 - **Upgrade record.** The report gives the toolkit commit in `runtime.toolkit_source` and warns if it trails the remote default branch as of the last fetch.
+- **Remove.** Remove engines first with `cdx.py remove-engines NAME --yes`, then delete the folders listed under `installations` and `companion_installations` in the install report and the runtime folder given in `runtime.venv`.
 
 The installer stages and verifies both `chemdraw` and the data-only `chemdraw-figures` companion. It backs up existing copies outside all Skill folders, restores them on failure and writes `manifest.json` for later drift checks. All copies share one runtime, reused on upgrade. If a custom location or an older adjacent `chemdraw-venv` affects discovery, it records the intended runtime in `runtime.local.json` in each copy and the checkout. Git ignores this file, and the installer removes it once ordinary discovery works.
 
@@ -51,7 +62,7 @@ The installer stages and verifies both `chemdraw` and the data-only `chemdraw-fi
 ### macOS
 
 ```bash
-python3 scripts/install.py --agent claude agents --runtime --opsin --apply   # also fetch the OPSIN JAR (SHA-256 verified)
+python3 scripts/install.py --agent claude agents --runtime --opsin --apply   # also fetch OPSIN, the offline name-to-structure parser (SHA-256 verified)
 python3 scripts/install.py --runtime --mapping --apply                       # optional: RXNMapper and LocalMapper atom mapping (several hundred MB)
 python3 skill/chemdraw/scripts/cdx.py doctor --native --office --chemscript
 ```
@@ -84,28 +95,6 @@ Allow the `python <skill>/scripts/cdx.py` prefix once in your agent's command al
 
 For confidential or offline work set `CHEMDRAW_OFFLINE=1`: PubChem lookups, the Java runtime download and DECIMER image uploads are then refused ([operations](../skill/chemdraw/references/operations.md#environment-variables)).
 
-## <a id="optional-prediction-engines"></a>📦 Optional prediction engines
-
-Use `cdx.py engines --recommend ocsr` for a recommendation and estimated download size. Run `cdx.py engines` to list readers, PDF segmentation and predictors for products, precursors, routes, conditions and NMR shifts. [Compare engines and recorded outcomes](#prediction-and-analysis-engines)
-
-- **Install.** After the user agrees, run `cdx.py install-engines --bundle ocsr-standard`, name individual engines, or select `--task ocsr`. Add `--dry-run` to preview size. Remove an installed engine with `cdx.py remove-engines NAME --yes`.
-- **Storage.** Downloads are pinned by hash. Engines usually have isolated environments. `decimer-local` uses the toolkit runtime. Installations range from 2 MB to about 8.5 GB on Windows with CUDA PyTorch. CPU installs are smaller. RetroChimera needs about 14 GB free memory. To move the files to another drive, set `CHEMDRAW_ENGINE_HOME` before installation and keep it set.
-- **Execution.** Installed local models run offline. Supported engines use NVIDIA GPUs when available. Set `CHEMDRAW_ENGINE_DEVICE=cpu` to use the CPU. Each reply records `execution.device`. Individual calls use fresh processes. Batch jobs, multi-step searches and `--accel on` or `CHEMDRAW_ACCEL` can reuse a loopback-only worker. Stop it with `cdx.py stop-daemons`.
-- **Interpretation and licences.** Outputs are labelled predictions. Image readers that disagree are shown side by side. MolParser weights are non-commercial. RetroChimera is for research use. Reacon's authors state no licence, and it is downloaded from their repository only on request. [Engine details and exclusions](../skill/chemdraw/references/engines.md)
-
-### Instrument data without an engine
-
-The 1D NMR workflow reads Bruker `1r`/`fid`, JCAMP-DX `.jdx`/`.dx`, JEOL `.jdf`, Varian/Agilent `.fid` and CSV/FT data, including native formats via `nmrglue`. LCMS accepts Waters PDF, OpenLynx `.rpt`, Waters `.raw`, Shimadzu `.daml`, Agilent `report.txt` and open `mzML`/`mzXML` formats. The workflow supports Cl/Br `M+2` isotope checks and internal-standard (`IS`) normalization.
-
-## <a id="drawing-styles"></a>🎨 Drawing styles
-
-Pick a measurement preset for bond lengths, line widths and fonts, or a house style for conventions such as label placement and figure composition. By default the Skill uses the `acs1996` preset.
-
-- **Find a style.** `cdx.py styles` lists 16 stock ChemDraw presets and 28 house styles. The house-style cards cover 23 figure types measured from 179 openly licensed figure crops. Inspect a card and its sources with `cdx.py styles NAME` or the MCP resource `chemdraw://style-guide/{name}`.
-- **Apply it.** Pass `--style NAME` to `cdx.py draw`, or set `style` in a draw, scope or mechanism brief, compose manifest or `cdx.py build` spec. A brief can set titles, panel letters, captions, boxes and colours. Direct draw options include `--reaction` with `--compact` and `--number --properties mw,formula`.
-
-Browse the [journal and group conventions](#journal-and-group-house-styles) and the [gallery of cards and redrawn figures](../showcase/house-styles/gallery/README.md).
-
 ## <a id="chemdraw-interface-coverage"></a>🧩 ChemDraw interface coverage
 
 The Skill catalogues what ChemDraw 22.2 exposes on Windows and states, for every entry, how far it is supported. Four layers are covered: the ChemScript SDK, ChemDraw's COM automation objects, the CDXML document model and the menu commands. Each entry has a tier:
@@ -127,18 +116,7 @@ What this does not claim: the numbers were checked on ChemDraw 22.2.0 for Window
 
 ## <a id="mcp-optional"></a>🔌 MCP (optional)
 
-The command line covers every tool, so no server is required. Clients that prefer MCP can register `<runtime-python> -m cdxml_toolkit.mcp_runtime` (no profile flag needed, or pass `--mcp` to `scripts/install.py`); `cdx.py doctor` prints the runtime path. The MCP server also registers `@mcp.resource` (`chemdraw://references/{slug}`, `chemdraw://templates/{slug}`, `chemdraw://style-guide/{preset}`, and interactive MCP Apps `ui://cdxml-toolkit/molstar-viewer.html` + `ui://cdxml-toolkit/drawing-studio.html` powered by `view_molecule_3d` and `open_drawing_studio`) and `@mcp.prompt` (`draw_reaction_scheme`, `reconstruct_figure`, `analyze_nmr_and_lcms`, `build_acs1996_figure`) protocol endpoints, plus `live_chemdraw_session` (non-destructive live desktop ChemDraw window integration) and `build_acs_figure`. For a remote Windows host, see the HTTP section of [operations](../skill/chemdraw/references/operations.md#remote-http-only-when-asked).
-
-## <a id="development-validation"></a>✅ Development validation
-
-```powershell
-python skill/chemdraw/scripts/cdx.py sync       # after a toolkit change: generated files and runtime.json (--check verifies)
-python scripts/ci_local.py                      # the checks a pull request runs whose inputs changed since they passed
-python scripts/ci_local.py skill                # one stage only (portable, skill, toolkit)
-python scripts/ci_local.py --all                # every check, whatever changed
-```
-
-Validate final structure readback separately from visual comparison. Read only the relevant [workflow](../skill/chemdraw/SKILL.md); exact interfaces live in the [generated signatures](../skill/chemdraw/references/mcp-signatures.md). Keep chemistry, source files and credentials out of logs and public repositories. Repository content is open source under [AGPL-3.0-only and CC BY-SA 4.0](../LICENSING) (upstream toolkit code retains [MIT](../toolkit/LICENSE)); dependencies and desktop software retain their own terms.
+The command line covers every tool, so no server is required. Clients that prefer MCP can register `<runtime-python> -m cdxml_toolkit.mcp_runtime` (no profile flag needed, or pass `--mcp` to `scripts/install.py`); `cdx.py doctor` prints the runtime path. The MCP server also registers `@mcp.resource` (`chemdraw://references/{slug}`, `chemdraw://templates/{slug}`, `chemdraw://style-guide/{preset}`, and interactive MCP Apps `ui://cdxml-toolkit/molstar-viewer.html` + `ui://cdxml-toolkit/drawing-studio.html` powered by `view_molecule_3d` and `open_drawing_studio`) and `@mcp.prompt` (`draw_reaction_scheme`, `reconstruct_figure`, `analyze_nmr_and_lcms`, `build_acs1996_figure`) protocol endpoints, plus `live_chemdraw_session` (non-destructive live desktop ChemDraw window integration) and `build_acs_figure`. Exact tool interfaces are in the [generated signatures](../skill/chemdraw/references/mcp-signatures.md). For a remote Windows host, see the HTTP section of [operations](../skill/chemdraw/references/operations.md#remote-http-only-when-asked).
 
 ## <a id="cdxpy-command-cheat-sheet"></a>⌨️ `cdx.py` command cheat sheet
 
@@ -148,17 +126,17 @@ Agents and people call one entry point, `cdx.py`. Any Python can start it; it re
 # Resolve and draw
 python <skill>/scripts/cdx.py resolve aspirin                             # name/SMILES/CAS -> SMILES, formula, MW
 python <skill>/scripts/cdx.py draw --name aspirin aspirin.cdxml --style acs_jacs --render
-python <skill>/scripts/cdx.py draw --smiles "c1ccccc1,CC(=O)O" grid.cdxml --columns 2 --number --properties mw,formula --render
+python <skill>/scripts/cdx.py draw --smiles "c1ccccc1" --smiles "CC(=O)O" grid.cdxml --columns 2 --number --properties --render
 python <skill>/scripts/cdx.py draw --reaction "CC(=O)O.CCO>O=S(=O)(O)O>CCOC(C)=O" --yield "88%" rxn.cdxml --render
 
 # Styles, inspection and stoichiometry
 python <skill>/scripts/cdx.py styles                                      # list 16 presets + 28 house styles
 python <skill>/scripts/cdx.py inspect rxn.cdxml                           # structures, formulas, MW, topology
-python <skill>/scripts/cdx.py report "OCc1ccccc1.CC(=O)Cl>>CC(=O)OCc1ccccc1" --balance
-python <skill>/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>CC(=O)OCc1ccccc1"
+python <skill>/scripts/cdx.py report --balance "OCc1ccccc1.CC(=O)Cl>>CC(=O)OCc1ccccc1.Cl"
+python <skill>/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>CC(=O)OCc1ccccc1.Cl"
 
 # Recognition, Office and diagnostics
-python <skill>/scripts/cdx.py ocsr figure_crop.png                        # structure recognition (or decimer)
+python <skill>/scripts/cdx.py ocsr figure_crop.png                        # uploads to the DECIMER API; --engines NAME --no-upload stays local
 python <skill>/scripts/cdx.py render figure.cdxml                         # native 300 dpi PNG
 python <skill>/scripts/cdx.py office-edit deck.pptx                       # embed or update live ChemDraw objects
 python <skill>/scripts/cdx.py call resolve_name -a query=aspirin          # any registered tool, key=value arguments
@@ -167,107 +145,6 @@ python <skill>/scripts/cdx.py molstar aspirin                             # 3D M
 python <skill>/scripts/cdx.py tools                                       # list the registered tools
 python <skill>/scripts/cdx.py doctor --text                               # capability check and run log (--log latest)
 ```
-
-## <a id="what-it-handles"></a>🧪 What it handles
-
-Every request goes through the same four stages: take the request or data, ground each structure in a resolver, parser or file, build native CDXML, then read the saved file back with RDKit and ChemScript. Five workflows sit on top of them:
-
-| Workflow | Start from | You get |
-| --- | --- | --- |
-| **Draw a new figure** | [One request](#one-command-figures), [28 house styles](#journal-and-group-house-styles), [ACS 1996 specs](#exam-and-lecture-drawings-in-acs-document-1996-style), [CSV or Excel](#data-driven-publication-figures) | A `.cdxml` checked by read-back and a native 300 dpi `.png` |
-| **Rebuild an existing figure** | [A paper scheme](#reproduce-a-paper-figure), [a patent Markush claim](#markush-demo) | Editable `.cdxml`, `.cxsmiles` and a side-by-side comparison |
-| **Run chemistry arithmetic** | [Stoichiometry, SI tables, characterization and mapping](#reaction-calculator-and-chemistry-reports) | ChemDraw's grid as JSON, ACS paragraphs, PMI and atom maps |
-| **Predict and recognise** | [15 opt-in engines](#prediction-and-analysis-engines) | OCSR, retrosynthesis, product and NMR candidates, each labelled as a prediction |
-| **Publish into Office** | `cdx.py office-edit` | Live ChemDraw objects in Word and PowerPoint, with a PDF preview |
-
-<details>
-<summary><b>Full capability list by area</b></summary>
-<br>
-
-| Area | What you get |
-| --- | --- |
-| **Structures and reactions** | Resolve names, CAS numbers and SMILES; draw, edit, clean, merge, segment, convert and render CDXML or CDX without disturbing open ChemDraw windows. |
-| **New figures from a request** | Single reactions, linear, convergent and divergent routes, catalytic cycles, substrate-scope panels and mechanisms, drawn and checked in one pass. |
-| **Journal and group styles** | 28 empirical house styles measured from 179 openly licensed figures across 23 figure types, on top of 16 stock ChemDraw presets. |
-| **Exam, lecture and paper figures** | ACS Document 1996 drawings from compact JSON: `GenericNickname` abbreviations, CJK notes, boxed codes, orbital lobes, TS brackets and 3D templates (chair, Newman, Haworth, Fischer). |
-| **Data-driven figures** | Substrate-scope and SAR panels bound to CSV or XLSX by compound ID, so later data updates keep manual ChemDraw edits. |
-| **Reaction mechanisms** | Curved full- and half-headed arrows routed from the electron moves you list, with exact coordinates, charges and counterions. |
-| **Patent Markush structures** | Generic structures from a patent figure and its claims (R groups, variable rings, multicentre bonds, repeat counts), exported as CDXML, CXSMILES and V3000 MOL. |
-| **Image recognition** | Candidate structures with confidence scores and bounding boxes, from the DECIMER API or local weights. |
-| **Engines and predictions** | 15 opt-in engines in their own environments: 6 OCSR readers, PDF segmentation, retrosynthesis, forward products, reaction conditions and 1H/13C shifts. |
-| **Calculators and reports** | ChemDraw stoichiometry grids with JSON read-back, batch SI materials tables with PMI, HRMS and ACS characterization text, 138-entry GHS safety reminders, route yield and atom mapping. |
-| **TLC and apparatus** | Native TLC plates (lanes, spots, Rf, co-spots, stains, 2D plates) and laboratory apparatus assembled from ChemDraw templates. |
-| **Spectra and plots** | Processed 1D NMR (Bruker, JCAMP-DX, JEOL, Varian/Agilent) with peak picking, integration, solvent flags, zoom insets and stacked plots; numerical data as curves. |
-| **Experimental records** | LCMS plate and chromatogram reports (Waters, OpenLynx, Shimadzu, Agilent, mzML/mzXML) with Cl/Br `M+2` checks, internal-standard ratios and 24- and 96-well heatmaps; SciFinder RDF. |
-| **Molecule comparison** | RDKit fingerprint similarity everywhere; exact stereochemical identity through ChemScript (Windows) or ChemDraw (macOS). |
-| **Office documents** | Live editable ChemDraw objects in desktop Word and PowerPoint on Windows and macOS. |
-| **ChemScript and ChemDraw interfaces** | A bridge to the Windows ChemScript SDK and an audited catalog of ChemDraw 22.2 COM objects, CDXML elements and menu commands ([details](guide.md#chemdraw-interface-coverage)). |
-| **Remote workstation access** | An optional authenticated Streamable HTTP server for a Windows ChemDraw host, with health and Prometheus endpoints. |
-
-`cdx.py tools` prints the registered tools; the generated [public inventory](../toolkit/docs/public-inventory.md) lists the audited symbols of the bundled toolkit.
-
-</details>
-
-## <a id="gallery"></a>🖼️ Gallery
-
-Every card is a native ChemDraw render of an editable `.cdxml` file in this repository. Click a card for its workflow, source data and verification record.
-
-<table>
-  <tr>
-    <td colspan="3" align="center">
-      <a href="#journal-and-group-house-styles"><img src="../assets/readme/gallery/house-style-chemdraw.png" width="82%" alt="A published radical-probe scheme redrawn in the Studer group house style, new bonds in red"></a>
-      <br><b>28 empirical journal &amp; group house styles + 16 ChemDraw presets</b><br><sub>Measured from 179 openly licensed figures across 23 figure types; 47 literature replicas record what each style reproduces and where it differs</sub>
-    </td>
-  </tr>
-  <tr>
-    <td colspan="3" align="center">
-      <a href="#paper-scheme-demo"><img src="../assets/readme/gallery/paper-scheme-original.png" alt="Original published reaction scheme"></a>
-      <br><sub>Original paper figure</sub><br><br>
-      <a href="#paper-scheme-demo"><img src="../assets/readme/gallery/paper-scheme-chemdraw.png" alt="The same scheme rebuilt as an editable ChemDraw document"></a>
-      <br><b>Paper reaction scheme → editable ChemDraw</b><br><sub>Five structures, conditions, yields and compound labels rebuilt from the image</sub>
-    </td>
-  </tr>
-  <tr>
-    <td colspan="3" align="center">
-      <a href="#markush-demo"><img src="../assets/readme/markush/comparison.png" alt="Patent Markush figure next to its editable ChemDraw rebuild"></a>
-      <br><b>Patent Markush structure → editable ChemDraw</b><br><sub>Patent figure (left) and native rebuild (right): R groups, variable rings, a multicentre bond and repeat counts</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="33%" align="center" valign="top">
-      <a href="#complex-synthesis-demo"><img src="../assets/readme/gallery/complex-synthesis.png" alt="Complex multi-step synthesis scheme rebuilt in ChemDraw"></a>
-      <br><b>Complex synthesis</b><br><sub>Full multi-step scheme with mechanism arrows</sub>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="#mechanism-demo"><img src="../assets/readme/gallery/mechanism.png" alt="Native ChemDraw reconstruction of the sceptrin mechanism"></a>
-      <br><b>Reaction mechanism</b><br><sub>Electron arrows, charges and counterions</sub>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="#stereo-reconstruction-demo"><img src="../assets/readme/gallery/twenty-structures.png" alt="Twenty-structure synthesis scheme reconstructed in ChemDraw"></a>
-      <br><b>Twenty-structure synthesis</b><br><sub>Stereo agreement across chemistry readers: 20/20</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="33%" align="center" valign="top">
-      <a href="#exam-and-lecture-drawings-in-acs-document-1996-style"><img src="../assets/readme/gallery/acs1996.png" alt="ACS Document 1996 hydrogenation drawing built from a JSON spec"></a>
-      <br><b>Exam and lecture figures</b><br><sub>ACS Document 1996 style from a compact JSON spec</sub>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="#scientific-drawings-demo"><img src="../assets/readme/gallery/tlc-apparatus.png" alt="Native TLC plate and reflux apparatus"></a>
-      <br><b>TLC and apparatus</b><br><sub>Native plates, Rf values and ChemDraw templates</sub>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="#scientific-drawings-demo"><img src="../assets/readme/gallery/nmr.png" alt="Editable experimental NMR spectrum"></a>
-      <br><b>Spectra and plots</b><br><sub>Processed 1D NMR and numerical data as curves</sub>
-    </td>
-  </tr>
-  <tr>
-    <td colspan="3" align="center">
-      <a href="#prediction-and-analysis-engines"><img src="../assets/readme/engines/retro/route-aizynthfinder.png" width="60%" alt="A predicted two-step route drawn in ChemDraw"></a>
-      <br><b>Predictions from opt-in engines</b><br><sub>Retrosynthesis, products and NMR shifts, checked against recorded lab routes and measured spectra, misses kept</sub>
-    </td>
-  </tr>
-</table>
 
 ## <a id="draw-and-style-new-figures"></a>✏️ Draw and style new figures
 
@@ -294,7 +171,7 @@ Ask in one sentence, such as *"Draw aspirin from salicylic acid and acetic anhyd
 ```
 
 ```bash
-python skill/chemdraw/scripts/cdx.py draw brief.json aspirin.cdxml --render
+python <skill>/scripts/cdx.py draw brief.json aspirin.cdxml --render
 ```
 
 <p align="center"><img src="../assets/readme/draw/scheme.png" width="85%" alt="Salicylic acid and acetic anhydride react with catalytic sulfuric acid at room temperature for 2 hours to give aspirin in 85% yield"></p>
@@ -329,7 +206,7 @@ The brief schema and the report fields are in [drawing a new reaction scheme](..
 
 ### Journal and group house styles
 
-One `style` parameter selects from two layers:
+One `style` setting selects from two layers. Pass `--style NAME` to `cdx.py draw`, or set `style` in a draw, scope or mechanism brief, a compose manifest or a `cdx.py build` spec.
 
 - **16 measurement presets** read from ChemDraw's stock style sheets (`acs1996` by default, plus `wiley`, `rsc`, `nature`, `synthesis` and 11 others). They set bond length, line width and fonts only.
 - **28 empirical house-style cards** for 13 journals, 7 publishers, patents and textbooks, and 8 research groups, measured from 179 figure crops in 81 openly licensed papers and textbooks. A convention is recorded only when at least two crops agree.
@@ -337,9 +214,9 @@ One `style` parameter selects from two layers:
 Together the cards cover 23 figure types; each card covers between 1 and 7 of them. Layout, numbering, abbreviations, arrow and line geometry and colours are applied automatically; conventions the tool cannot draw yet come back as finishing guidance.
 
 ```bash
-python skill/chemdraw/scripts/cdx.py styles                 # presets and house styles
-python skill/chemdraw/scripts/cdx.py styles studer_group    # one card with its evidence
-python skill/chemdraw/scripts/cdx.py draw brief.json out.cdxml --style studer_group --render
+python <skill>/scripts/cdx.py styles                 # presets and house styles
+python <skill>/scripts/cdx.py styles studer_group    # one card with its evidence
+python <skill>/scripts/cdx.py draw brief.json out.cdxml --style studer_group --render
 ```
 
 <table>
@@ -404,7 +281,7 @@ One Suzuki coupling, one brief, six house styles:
 
 - **47 literature replicas.** 47 published figures were redrawn from briefs and archived with their reference crop, brief and native render. Each `CASE.md` lists what is reproduced and every difference from the paper; no case is a complete match ([style gallery and replica index](../showcase/house-styles/gallery/README.md#literature-replicas)).
 - **Evidence is kept.** Each style folder stores its CC BY evidence crops and source DOIs, and every draw report says which conventions were applied or skipped and why. The styles are measured conventions, not official publisher templates, and copy no source artwork.
-- **One figure, one-off styling.** A brief can set `title`, `panel_label`, per-species colours, abbreviations, orientation, captions and boxes without changing the card. MCP clients read a card at `chemdraw://style-guide/{name}`.
+- **One figure, one-off styling.** A brief can set `title`, `panel_label`, per-species colours, abbreviations, orientation, captions and boxes without changing the card. MCP clients read a card at `chemdraw://style-guide/{preset}`.
 - **Abbreviation direction.** A terminal ester reads MeO₂C– on the left and –CO₂Me on the right. Fixed names such as Bpin keep their spelling. Inspect the native rendering, then expand the abbreviation or reopen the CDX to check its connectivity.
 
 <a id="data-driven-publication-figures"></a>
@@ -418,7 +295,7 @@ Build substrate-scope and SAR panels from a CSV or XLSX table (XLSX needs the `p
 Write the figure as a compact JSON spec (SMILES with abbreviation nodes such as `C10H21`, conditions, arrows, bold compound codes and Chinese notes) and get editable ACS 1996 CDXML with a native PNG:
 
 ```bash
-python skill/chemdraw/scripts/cdx.py build skill/chemdraw/assets/acs1996/example.json example.cdxml --render
+python <skill>/scripts/cdx.py build <skill>/assets/acs1996/example.json example.cdxml --render
 ```
 
 <p align="center"><img src="../skill/chemdraw/assets/acs1996/example.png" width="80%" alt="ACS Document 1996 reaction drawn from a JSON spec: an alpha,beta-unsaturated ester with a C10H21 abbreviation is hydrogenated with H2 and Pd/C"></p>
@@ -457,9 +334,9 @@ Three openly licensed schemes are rebuilt end to end, each with its reference cr
 | Ni-catalysed electroreductive arylation, *Nat. Commun.* 2025 | `nature_portfolio` | [CASE.md](../skill/chemdraw/assets/paper-replica/nat-commun-ni-ereductive/CASE.md) |
 
 - **Guides.** [Image reconstruction guide](../skill/chemdraw/references/image-visual-review.md), [task template](../skill/chemdraw/assets/paper-replica/task-template.json), [worked example](../skill/chemdraw/assets/paper-replica/example/CASE.md), and 47 more redrawn figures in the [style gallery](../showcase/house-styles/gallery/README.md#literature-replicas).
-- **Helpers.** Crop, mask and comparison tools that keep the region-to-result mapping; coordinate tracing for folded chains and bridged rings; explicit stereo edits by atom index with read-back; fixed-coordinate assembly of the final scheme.
+- **Helpers.** Crop, mask and comparison tools that keep the region-to-result mapping; coordinate tracing for folded chains and bridged rings; explicit stereo edits by atom index with readback; fixed-coordinate assembly of the final scheme.
 - **What leaves your machine.** Recognition uploads only the crops you select to the DECIMER API. `cdx.py decimer --preflight` lists them first, and offline mode sends nothing.
-- **Offline rebuild.** `python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/paper-reconstructions/rebuild.py ./paper-figures-output` rebuilds the two complex schemes shown below without repeating recognition ([rebuild example](../skill/chemdraw/assets/paper-reconstructions/README.md)).
+- **Offline rebuild.** `python <skill>/scripts/cdx.py py <skill>/assets/paper-reconstructions/rebuild.py ./paper-figures-output` rebuilds the two complex schemes shown below without repeating recognition ([rebuild example](../skill/chemdraw/assets/paper-reconstructions/README.md)).
 
 ## <a id="reaction-calculator-and-chemistry-reports"></a>🧮 Reaction calculator and chemistry reports
 
@@ -536,7 +413,7 @@ Eight numbered structures and six chloride counterions keep their atoms, stereoc
 
 ![Patent Markush figure (left) and its native ChemDraw rebuild (right)](../assets/readme/markush/comparison.png)
 
-`cdx.py markush` rebuilds a generic structure from a patent figure and its claim text: R groups and linkers, variable rings, multicentre position-variation bonds and repeat counts. The agent transcribes labels, checks a read-back image and maps the claim clauses; deterministic code does the geometry, the CDXML and the CXSMILES and V3000 export. Here the output matches the hand-written reference atom for atom.
+`cdx.py markush` rebuilds a generic structure from a patent figure and its claim text: R groups and linkers, variable rings, multicentre position-variation bonds and repeat counts. The agent transcribes labels, checks a readback image and maps the claim clauses; deterministic code does the geometry, the CDXML and the CXSMILES and V3000 export. Here the output matches the hand-written reference atom for atom.
 
 [Editable CDXML](../assets/readme/markush/markush.cdxml), [Markush spec](../assets/readme/markush/markush.json), [CXSMILES](../assets/readme/markush/markush.cxsmiles), [V3000 molfile](../assets/readme/markush/markush.mol), [Verification and limits](../assets/readme/markush/provenance.json), [Workflow](../skill/chemdraw/references/markush.md)
 
@@ -584,10 +461,12 @@ Two full schemes with editable structures. Every compound number, reaction condi
 
 ## <a id="prediction-and-analysis-engines"></a>🔮 Prediction and analysis engines
 
-Fifteen opt-in engines read structure images, cut structures out of PDFs, and predict retrosynthetic routes, products, reaction conditions and 1H/13C shifts.
+Fifteen opt-in engines read structure images (optical structure recognition, OCSR), cut structures out of PDFs, and predict retrosynthetic routes, products, reaction conditions and 1H/13C shifts. `cdx.py engines` lists them, and `cdx.py engines --recommend ocsr` recommends engines for a task with their download size.
 
-- **Nothing downloads until you agree.** Each engine lives in its own environment. `cdx.py engines --recommend NEED` shows what a task needs, and `CHEMDRAW_ENGINE_HOME` moves the storage to another disk.
-- **Local and labelled.** Only `decimer-api` sends an image over the network; the 14 local engines run offline once installed. Every output is marked as a model prediction, and engines that disagree are shown side by side, never merged.
+- **Install.** Nothing downloads until the user agrees. Then run `cdx.py install-engines --bundle ocsr-standard`, name individual engines, or select `--task ocsr`. Add `--dry-run` to preview size. Remove an installed engine with `cdx.py remove-engines NAME --yes`.
+- **Storage.** Downloads are pinned by hash. Engines usually have isolated environments; `decimer-local` uses the toolkit runtime. RetroChimera needs about 14 GB free memory. To move the files to another drive, set `CHEMDRAW_ENGINE_HOME` before installation and keep it set.
+- **Execution.** Only `decimer-api` sends an image over the network; the 14 local engines run offline once installed. Supported engines use NVIDIA GPUs when available. Set `CHEMDRAW_ENGINE_DEVICE=cpu` to use the CPU. Each reply records `execution.device`. Individual calls use fresh processes. Batch jobs, multi-step searches and `--accel on` or `CHEMDRAW_ACCEL` can reuse a loopback-only worker. Stop it with `cdx.py stop-daemons`.
+- **Interpretation.** Every output is marked as a model prediction, and engines that disagree are shown side by side, never merged. The licences are in the table below. [Engine details and exclusions](../skill/chemdraw/references/engines.md)
 
 ### The fifteen engines
 
@@ -719,9 +598,13 @@ No engine is needed. The 24-well Waters report and plate map from the PyParse ex
 
 <img src="../assets/readme/engines/lcms/panel/page-001.png" alt="Four wells of the plate with their expected mass, found ion, retention time, purity and PyParse values">
 
-Retention time and purity agree with PyParse's own output to 0.01 in 23 wells. In the other well, B6, the toolkit takes the peak that carries the intact [M+H]<sup>+</sup> (92.9%) and PyParse takes the fragment peak (7.1%); [match_plate.py](../assets/readme/engines/lcms/match_plate.py) shows the rule. The LCMS tools also read OpenLynx `.rpt`, Waters PDF and `.raw` folders, Shimadzu `.daml`, Agilent `report.txt` and `mzML`/`mzXML`, check Cl/Br `M+2` isotope patterns and track internal-standard ratios over time.
+Retention time and purity agree with PyParse's own output to 0.01 in 23 wells. In the other well, B6, the toolkit takes the peak that carries the intact [M+H]<sup>+</sup> (92.9%) and PyParse takes the fragment peak (7.1%); [match_plate.py](../assets/readme/engines/lcms/match_plate.py) shows the rule.
 
 </details>
+
+### Instrument data without an engine
+
+The 1D NMR workflow reads Bruker `1r`/`fid`, JCAMP-DX `.jdx`/`.dx`, JEOL `.jdf`, Varian/Agilent `.fid` and CSV/FT data, including native formats via `nmrglue`. LCMS accepts Waters PDF, OpenLynx `.rpt`, Waters `.raw`, Shimadzu `.daml`, Agilent `report.txt` and open `mzML`/`mzXML` formats. The workflow supports Cl/Br `M+2` isotope checks and tracks internal-standard (`IS`) ratios.
 
 ## <a id="platform-support"></a>💻 Platform support
 
@@ -796,13 +679,13 @@ No. The 28 house styles are conventions measured from openly licensed figures, o
 <summary><b>How far can I trust the safety reminders and the engines?</b></summary>
 <br>
 
-`reagent_safety` is a bench reminder for 138 common reagents plus structural alerts. A compound outside the table reports `"not listed"`, never `"safe"`, and the supplier's SDS decides. The [15 optional engines](#the-fifteen-engines) return candidates: agreement between independent models is a hint, and disagreement means review by hand. Respect the upstream licences (`molparser` non-commercial, `retrochimera` research only, `reacon` none stated).
+`reagent_safety` is a bench reminder for 138 common reagents plus structural alerts; the supplier's SDS decides. The [15 optional engines](#the-fifteen-engines) return candidates: agreement between independent models is a hint, and disagreement means review by hand. Respect the upstream licences (`molparser` non-commercial, `retrochimera` research only, `reacon` none stated).
 
 </details>
 
 ## <a id="upgrading-to-080"></a>⬆️ Upgrading to 0.8.0
 
-- **MCP servers list 26 tools by default** (the `standard` profile) instead of all 71. Start the server with `--profile full` or set `CHEMDRAW_MCP_PROFILE=full` for the rest; `cdx.py call` reaches every tool either way.
+- **MCP servers list 27 tools by default** (the `standard` profile) instead of all 71. Start the server with `--profile full` or set `CHEMDRAW_MCP_PROFILE=full` for the rest; `cdx.py call` reaches every tool either way.
 - **Results have one shape.** `ok` is true only when the tool finished and its checks passed; a failure carries `error` with `code`, `message` and `hint`, and a result that failed a chemistry check is returned under `rejected_result`. The exit code of `cdx.py` follows `ok`.
 - **Names resolve in a fixed order.** A name that only the secondary abbreviation table knows is marked low confidence or not resolved. Each result reports `source_tier`, `components` and unspecified stereocentres.
 - **One layout was removed.** `render_scheme` no longer accepts `numbered-parallel`.

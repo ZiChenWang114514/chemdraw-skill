@@ -19,4 +19,4 @@ Rules that a program can check are tests, not prose here: `python scripts/ci_loc
 
 ## <a id="public-text"></a>📝 Public text
 
-Write for readers without conversation history: no internal experiment identifiers, stage names, handoff notes, session references or work logs. Chinese pages are real translations kept in step with their English pages. Markdown pages follow [docs/markdown-style.md](docs/markdown-style.md): one palette emoji on each H1 and H2, an anchor on each H2, a language on each code fence.
+Write for readers without conversation history: no internal experiment identifiers, stage names, handoff notes, session references or work logs. Chinese pages are real translations kept in step with their English pages. Markdown pages follow [docs/markdown-style.md](docs/markdown-style.md).

@@ -1,10 +1,18 @@
 {
   "name": "chemdraw-studio",
   "displayName": "ChemDraw 2D Studio & Mol* 3D Workbench",
-  "description": "Reaxys / SciFinder-grade 2D chemical structure & substructure query editor, native .cdxml / .mol visual custom editors, 3D Mol* conformer viewer, and universal AI Coding Agent chat bridge.",
+  "description": "Edit .cdxml, .mol and .sdf structures in a 2D ChemDraw-style studio, view 3D models with Mol*, and hand drawings to AI coding agents.",
   "version": "0.7.0",
   "publisher": "chemdraw-skill",
   "license": "SEE LICENSE IN LICENSE.txt",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ZiChenWang114514/chemdraw-skill"
+  },
+  "homepage": "https://zichenwang114514.github.io/chemdraw-skill/en/",
+  "bugs": {
+    "url": "https://github.com/ZiChenWang114514/chemdraw-skill/issues"
+  },
   "icon": "media/icon.png",
   "engines": {
     "vscode": "^1.85.0"
@@ -23,8 +31,8 @@
     "molstar",
     "smiles",
     "smarts",
-    "reaxys",
-    "scifinder",
+    "rdkit",
+    "ai-agent",
     "molecule",
     "coding-agent"
   ],

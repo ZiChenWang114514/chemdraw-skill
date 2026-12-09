@@ -5,7 +5,7 @@ For a change to the Skill, start with the installed runtime and the distribution
 ## <a id="development-setup"></a>🛠️ Development setup
 
 1. Fork and clone the repository, then open its root directory.
-2. Install the shared runtime with `python scripts/install.py --runtime-only --apply`. For manual setup, see the [installation guide](../docs/guide.md#first-time-setup).
+2. Install a runtime for this checkout with `python scripts/install.py --runtime-only --apply`. For manual setup, see the [installation guide](../docs/guide.md#first-time-setup).
 3. Run the distribution check, Skill tests and environment report before editing.
 
 ```bash
@@ -14,13 +14,13 @@ python skill/chemdraw/scripts/cdx.py py -m pytest skill/chemdraw/tests -q
 python skill/chemdraw/scripts/cdx.py doctor
 ```
 
-[Native ChemDraw, Office and network-dependent checks](../docs/guide.md#development-validation)
+Native ChemDraw and Office checks need a licensed desktop install and run outside CI, with `python skill/chemdraw/scripts/cdx.py doctor --native --office`. Check structure readback separately from visual comparison.
 
 ## <a id="change-rules"></a>📏 Change rules
 
 - **Behaviour.** Start a fix or new behaviour with a failing test. Preserve public tool names, commands and response contracts, or document the breaking change in the pull request.
-- **Checks.** Run `python scripts/ci_local.py` for checks whose inputs changed since they last passed. Add `--all` for the full run.
-- **Files.** Use shareable fixtures. Keep credentials, licensed installers and binaries, private Office documents, model weights and engine environments out of the repository.
+- **Checks.** Run `python scripts/ci_local.py` for checks whose inputs changed since they last passed. Name a stage (`portable`, `skill` or `toolkit`) to run only that one, or add `--all` for the full run.
+- **Files.** Use shareable fixtures. Keep private chemistry, source files and credentials out of logs. Keep credentials, licensed installers and binaries, private Office documents, model weights and engine environments out of the repository.
 
 [Repository instructions](../AGENTS.md)
 
@@ -41,7 +41,7 @@ After changes to public interfaces, the tool registry or interface catalogues, r
 ## <a id="issues-and-pull-requests"></a>💬 Issues and pull requests
 
 - **Bug report.** Use the issue form. Include the operating system, Python and ChemDraw versions, the failing command and sanitized output that another contributor can reproduce.
-- **Feature proposal.** Describe one task and the output the user needs.
+- **Feature request.** Describe one task and the output the user needs.
 - **Pull request.** Explain the user-visible change. List the checks run and any skipped checks. A native automation claim needs evidence from licensed ChemDraw. Keep network-dependent tests opt-in.
 
 Keep technical discussion respectful and focused on the change. Harassment, discriminatory language, threats and disclosure of anyone's private information are unacceptable.
