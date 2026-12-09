@@ -7,7 +7,7 @@
   "tools": [
     {
       "name": "analyze_lcms_series",
-      "signature": "(files: list[str], output_path: Optional[str] = None, rt_tolerance: float = 0.02, mz_tolerance: float = 0.5, trend_threshold: float = 0.2, ignore_instrument: bool = False, internal_standard_mw: Optional[float] = None, internal_standard_rt: Optional[float] = None, internal_standard_name: str = 'IS') -> dict[str, typing.Any]",
+      "signature": "(files: list[str], output_path: str | None = None, rt_tolerance: float = 0.02, mz_tolerance: float = 0.5, trend_threshold: float = 0.2, ignore_instrument: bool = False, internal_standard_mw: float | None = None, internal_standard_rt: float | None = None, internal_standard_name: str = 'IS') -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": null,
       "timeout_seconds": null,
@@ -15,7 +15,7 @@
     },
     {
       "name": "assemble_lab_book",
-      "signature": "(input_dir: str, experiment: Optional[str] = None, tracking_json: Optional[str] = None, output_path: Optional[str] = None) -> dict[str, typing.Any]",
+      "signature": "(input_dir: str, experiment: str | None = None, tracking_json: str | None = None, output_path: str | None = None) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": null,
       "timeout_seconds": null,
@@ -39,7 +39,7 @@
     },
     {
       "name": "build_acs_figure",
-      "signature": "(spec: dict[str, typing.Any] | str, output_path: str | None = None, render: bool = False) -> dict[str, typing.Any]",
+      "signature": "(spec: dict[str, Any] | str, output_path: str | None = None, render: bool = False) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": null,
       "timeout_seconds": null,
@@ -95,7 +95,7 @@
     },
     {
       "name": "clean_scheme_layout",
-      "signature": "(input_path: str, output_path: Optional[str] = None, approach: str = 'chemdraw_mimic', render_preview: bool = True) -> dict[str, typing.Any]",
+      "signature": "(input_path: str, output_path: str | None = None, approach: str = 'chemdraw_mimic', render_preview: bool = True) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": "chemdraw_com",
       "timeout_seconds": null,
@@ -119,7 +119,7 @@
     },
     {
       "name": "compare_nmr_shifts",
-      "signature": "(smiles: str, experimental_1h: Optional[list[float]] = None, experimental_13c: Optional[list[float]] = None, predicted_result: Optional[dict[str, Any]] = None, solvent: str = 'CDCl3', engines: str = '', outlier_threshold_1h: float = 0.5, outlier_threshold_13c: float = 5.0) -> dict[str, typing.Any]",
+      "signature": "(smiles: str, experimental_1h: list[float] | None = None, experimental_13c: list[float] | None = None, predicted_result: dict[str, Any] | None = None, solvent: str = 'CDCl3', engines: str = '', outlier_threshold_1h: float = 0.5, outlier_threshold_13c: float = 5.0) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": null,
       "timeout_seconds": null,
@@ -135,7 +135,7 @@
     },
     {
       "name": "convert_cdx_cdxml",
-      "signature": "(input_path: str, output_path: Optional[str] = None) -> dict",
+      "signature": "(input_path: str, output_path: str | None = None) -> dict",
       "group": "official",
       "resource_class": "chemdraw_com",
       "timeout_seconds": null,
@@ -151,7 +151,7 @@
     },
     {
       "name": "discover_experiment_files",
-      "signature": "(input_dir: str, experiment: Optional[str] = None, output_path: Optional[str] = None) -> dict[str, typing.Any]",
+      "signature": "(input_dir: str, experiment: str | None = None, output_path: str | None = None) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": null,
       "timeout_seconds": null,
@@ -163,11 +163,11 @@
       "group": "extended",
       "resource_class": "chemdraw_com",
       "timeout_seconds": 300,
-      "description": "Draw a reaction scheme from a brief and check it, in one call.\n\nbrief is an object (or its JSON text) the caller writes from the user's request:\nspecies [{id, smiles or name, label?, ring_fills?, atom_halos?, ts_bracket?, color?,\natom_colors?, bond_colors?, abbreviate?, orientation?, caption?, box?}],\nsteps [{substrates [ids], products [ids], above [lines], below [lines], yield,\narrow solid|dashed|failed|reversible|resonance, ts_bracket? (a species id)}], optional layout\n(e.g. \"catalytic-cycle\"), max_width (points, default 504, the width of a double-column\nACS page), wrap (how a route too wide for one row continues: \"serpentine\", the default,\nturns down with a vertical arrow so each intermediate is drawn once; \"repeat\" starts\neach row by redrawing the last product; \"none\" keeps one row) and steps_per_row, title and panel_label (a bold letter before the title, e.g. \"a\"), both drawn\nabove the figure at its left edge; kind defaults to \"scheme\". style names a built-in journal preset\nfrom ChemDraw's stock style sheets (default \"acs1996\"; others include \"wiley\", \"rsc\",\n\"nature\"; chemdraw://style-guide/{preset} lists its settings): the scheme is laid out at\nACS geometry and then rescaled to the preset's bond length, and max_width is the width\nof the styled figure. A plain \"acs1996\" scheme also follows the ACS layout: each arrow is\ncentred on its conditions with one bond length to spare at each end (2.5 bond lengths\nat least), structures are straightened before their shared scaffolds are aligned, and\nthe yield goes under the step's first product, below its number (in a catalytic cycle\nit stays by the arrow); other presets and house styles keep their own layout. style may\ninstead name a house style (`cdx.py styles` lists them): its drawing conventions\n(bold compound numbers, yield placement, stacked substrates,\nabbreviated groups, substrate and new-bond colours, bold arrows) are applied to the\nscheme and then its base preset; the report's style lists what was applied and skipped.\nScope panels take the base preset, the compound-number face and colour, the card's\nabbreviations and its measured geometry; mechanisms and catalytic cycles also\ntake the card's figure_types colours and arrow weights. The steps may\nform a linear route, a convergent route (arms that merge), one starting material with\nseveral products (divergent), or a closed catalytic-cycle (a loop of >= 3 steps or\nlayout=\"catalytic-cycle\"), in any order; the report names the layout used, and steps\nthat fit none of these are refused. Species entries may also specify optional visual\ndecorations: ring_fills ([{ring_index, color, style, inset}]), atom_halos ([{atoms,\ncolor, radius}]), or ts_bracket (true or {superscript, bracket_type, lip_size}) to\nwrap the species fragment in a [...] transition-state bracket with a top-right double\ndagger; a step's ts_bracket names the bracketed species id (true is refused). Atom and\nring indices are RDKit indices of the species SMILES. A species may also be painted:\ncolor (hex) for the whole structure, atom_colors [{atoms [i...], color}] (a bond between\ntwo listed atoms takes the colour too) and bond_colors [{bonds [[i, j]...], color}];\nabbreviate lists groups to contract (e.g. [\"OTf\", \"Bpin\"]; it replaces the house style's\nlist for that species, and [] keeps it unabbreviated); orientation flip_horizontal,\nflip_vertical or rotate_180 mirrors or turns the structure about its centre, wedges kept\ncorrect. A condition line may be text, a run {text, color?, bold?, italic?} or a list of\nruns that make one line, so a catalyst can be coloured or a reagent set in italics; the\ntitle and a species' caption (a line under its compound number) take the same forms. A\nspecies' box (true, or {color, fill, style solid|dashed, rounded}) frames the structure\nand the text under it, with an optional fill drawn behind it.\nOnly the conditions in the brief are drawn; a\nstep without any is reported, never filled in. Structures given as SMILES are used\nas they are; names go through the curated reagent table and, when the network is\nallowed, PubChem; a name that cannot be resolved stops the run. A species that gives\nboth a name and a SMILES stops the run when the name resolves offline to a different\nstructure. Pd(PPh3)4, Pd(dppf)Cl2, ferrocene, Grubbs II and Wilkinson's catalyst\n(by name or structure) are drawn as connected complexes, with donor bonds and eta-5\nring attachments. Each step is checked for atom balance, counting reagents above the\narrow that are species ids or resolvable names (a missing by-product is named, not\ndrawn, and the report's balanced is false; checks_passed is about the drawing and does\nnot depend on it), the layout is measured\nfor overlaps, tiny text and width, and one automatic re-layout is tried if that\nfails; the report says what changed and what still fails. The saved file is read back\nand its structures compared with the brief. For schemes, cleanup_reaction defaults\nto true. ChemDraw's Clean Up Reaction is attempted for eligible layouts. Set\ncleanup_reaction to false to keep the generated layout. reaction_cleanup reports\nwhether the native layout was applied and why the generated layout was kept.\nrender=True also renders a PNG with\nChemDraw and returns its path; without ChemDraw the report says native: not_run. The\nfile is never written over an existing one: without output_path a fresh name is made\nin the temp directory, and an existing output_path is refused.\n\nkind \"scope\" draws a substrate-scope panel instead: species [{id, smiles or name,\nlabel?, group?, values {field: text}, color?, atom_colors?, bond_colors?, abbreviate?}],\noptional fields [{key, label?, unit?}] (default:\nthe keys used in values), conditions, footnotes, title, width_mm and height_mm. The\nstructures are packed onto as many editable pages as needed, grouped in first-seen\norder, each label and value bound to its structure; a missing value is drawn as a\ndash and listed in the notes. output_path is then a new folder (page-001.cdxml, ...;\nPNGs in png/ with render=True) and the report lists the pages.\n\nkind \"mechanism\" draws the structures of a mechanism with the curved arrows the brief\nlists: species [{id, smiles or name, label?}] and steps [{substrates, products, above?,\nbelow?, arrow?, moves [{from, to, electrons?}]}] drawn in the order given. A move runs\nfrom {species, atom} or {species, bond [i, j]} to the same kind of end, in species that\nare substrates of the step; atoms are numbered from 0 in SMILES order (the report lists\nthem) and electrons is 2 (full head, default) or 1 (half head). Nothing is inferred: a\nstep without moves is refused, a two-electron arrow that starts on an atom without a lone\npair or charge is drawn and flagged, and the arrows are checked for passing through\nanother atom (one automatic re-layout). A step with one substrate and one product\ncontinues the same row with the intermediate drawn once; any other step starts a new\nrow, with its substrates drawn again. show_atom_numbers=true prints the atom numbers on a\ndraft so the moves can be checked.\n\nkind \"molecule\" (also \"structures\" or \"structure_panel\") draws a single molecule or a\nmulti-structure grid without reaction arrows: species [{id?, smiles or name, label?,\ncaption?, orientation?, ring_fills?, atom_halos?, ts_bracket?, box?, color?,\natom_colors?, bond_colors?, abbreviate?}], optional columns (structures per row),\nnumbering (\"arabic\", \"roman\", \"letter\", \"plain_roman\", \"int_number\", etc.),\nproperties (true or [\"formula\", \"mw\", \"exact_mass\"]), max_width, title, panel_label\nand style, with the same grounding, house styles, structure_panel conventions, lint,\nsemantic read-back and optional native rendering as a scheme."
+      "description": "Draw a reaction scheme from a brief and check it, in one call.\n\nbrief is an object (or its JSON text) the caller writes from the user's request:\nspecies [{id, smiles or name, label?, ring_fills?, atom_halos?, ts_bracket?, color?,\natom_colors?, bond_colors?, abbreviate?, orientation?, caption?, box?}],\nsteps [{substrates [ids], products [ids], above [lines], below [lines], yield,\narrow solid|dashed|failed|reversible|resonance, ts_bracket? (a species id)}], optional layout\n(e.g. \"catalytic-cycle\"), max_width (points, default 504, the width of a double-column\nACS page), wrap (how a route too wide for one row continues: \"serpentine\", the default,\nturns down with a vertical arrow so each intermediate is drawn once; \"repeat\" starts\neach row by redrawing the last product; \"none\" keeps one row) and steps_per_row, title and panel_label (a bold letter before the title, e.g. \"a\"), both drawn\nabove the figure at its left edge; kind defaults to \"scheme\". style names a built-in style preset\nfrom ChemDraw's stock style sheets (default \"acs1996\"; others include \"wiley\", \"rsc\",\n\"nature\"; chemdraw://style-guide/{preset} lists its settings): the scheme is laid out at\nACS geometry and then rescaled to the preset's bond length, and max_width is the width\nof the styled figure. A plain \"acs1996\" scheme also follows the ACS layout: each arrow is\ncentred on its conditions with one bond length to spare at each end (2.5 bond lengths\nat least), structures are straightened before their shared scaffolds are aligned, and\nthe yield goes under the step's first product, below its number (in a catalytic cycle\nit stays by the arrow); other presets and house styles keep their own layout. style may\ninstead name a house style (`cdx.py styles` lists them): its drawing conventions\n(bold compound numbers, yield placement, stacked substrates,\nabbreviated groups, substrate and new-bond colours, bold arrows) are applied to the\nscheme and then its base preset; the report's style lists what was applied and skipped.\nScope panels take the base preset, the compound-number face and colour, the house style's\nabbreviations and its measured geometry; mechanisms and catalytic cycles also\ntake the house style's figure_types colours and arrow weights. The steps may\nform a linear route, a convergent route (arms that merge), one starting material with\nseveral products (divergent), or a closed catalytic-cycle (a loop of >= 3 steps or\nlayout=\"catalytic-cycle\"), in any order; the report names the layout used, and steps\nthat fit none of these are refused. Species entries may also specify optional visual\ndecorations: ring_fills ([{ring_index, color, style, inset}]), atom_halos ([{atoms,\ncolor, radius}]), or ts_bracket (true or {superscript, bracket_type, lip_size}) to\nwrap the species fragment in a [...] transition-state bracket with a top-right double\ndagger; a step's ts_bracket names the bracketed species id (true is refused). Atom and\nring indices are RDKit indices of the species SMILES. A species may also be painted:\ncolor (hex) for the whole structure, atom_colors [{atoms [i...], color}] (a bond between\ntwo listed atoms takes the colour too) and bond_colors [{bonds [[i, j]...], color}];\nabbreviate lists groups to contract (e.g. [\"OTf\", \"Bpin\"]; it replaces the house style's\nlist for that species, and [] keeps it unabbreviated); orientation flip_horizontal,\nflip_vertical or rotate_180 mirrors or turns the structure about its centre, wedges kept\ncorrect. A condition line may be text, a run {text, color?, bold?, italic?} or a list of\nruns that make one line, so a catalyst can be coloured or a reagent set in italics; the\ntitle and a species' caption (a line under its compound number) take the same forms. A\nspecies' box (true, or {color, fill, style solid|dashed, rounded}) frames the structure\nand the text under it, with an optional fill drawn behind it.\nOnly the conditions in the brief are drawn; a\nstep without any is reported, never filled in. Structures given as SMILES are used\nas they are; names go through the curated reagent table and, when the network is\nallowed, PubChem; a name that cannot be resolved stops the run. A species that gives\nboth a name and a SMILES stops the run when the name resolves offline to a different\nstructure. Pd(PPh3)4, Pd(dppf)Cl2, ferrocene, Grubbs II and Wilkinson's catalyst\n(by name or structure) are drawn as connected complexes, with donor bonds and eta-5\nring attachments. Each step is checked for atom balance, counting reagents above the\narrow that are species ids or resolvable names (a missing by-product is named, not\ndrawn, and the report's balanced is false; checks_passed is about the drawing and does\nnot depend on it), the layout is measured\nfor overlaps, tiny text and width, and one automatic re-layout is tried if that\nfails; the report says what changed and what still fails. The saved file is read back\nand its structures compared with the brief. For schemes, cleanup_reaction defaults\nto true. ChemDraw's Clean Up Reaction is attempted for eligible layouts. Set\ncleanup_reaction to false to keep the generated layout. reaction_cleanup reports\nwhether the native layout was applied and why the generated layout was kept.\nrender=True also renders a PNG with\nChemDraw and returns its path; without ChemDraw the report says native: not_run. The\nfile is never written over an existing one: without output_path a fresh name is made\nin the temp directory, and an existing output_path is refused.\n\nkind \"scope\" draws a substrate-scope panel instead: species [{id, smiles or name,\nlabel?, group?, values {field: text}, color?, atom_colors?, bond_colors?, abbreviate?}],\noptional fields [{key, label?, unit?}] (default:\nthe keys used in values), conditions, footnotes, title, width_mm and height_mm. The\nstructures are packed onto as many editable pages as needed, grouped in first-seen\norder, each label and value bound to its structure; a missing value is drawn as a\ndash and listed in the notes. output_path is then a new folder (page-001.cdxml, ...;\nPNGs in png/ with render=True) and the report lists the pages.\n\nkind \"mechanism\" draws the structures of a mechanism with the curved arrows the brief\nlists: species [{id, smiles or name, label?}] and steps [{substrates, products, above?,\nbelow?, arrow?, moves [{from, to, electrons?}]}] drawn in the order given. A move runs\nfrom {species, atom} or {species, bond [i, j]} to the same kind of end, in species that\nare substrates of the step; atoms are numbered from 0 in SMILES order (the report lists\nthem) and electrons is 2 (full head, default) or 1 (half head). Nothing is inferred: a\nstep without moves is refused, a two-electron arrow that starts on an atom without a lone\npair or charge is drawn and flagged, and the arrows are checked for passing through\nanother atom (one automatic re-layout). A step with one substrate and one product\ncontinues the same row with the intermediate drawn once; any other step starts a new\nrow, with its substrates drawn again. show_atom_numbers=true prints the atom numbers on a\ndraft so the moves can be checked.\n\nkind \"molecule\" (also \"structures\" or \"structure_panel\") draws a single molecule or a\nmulti-structure grid without reaction arrows: species [{id?, smiles or name, label?,\ncaption?, orientation?, ring_fills?, atom_halos?, ts_bracket?, box?, color?,\natom_colors?, bond_colors?, abbreviate?}], optional columns (structures per row),\nnumbering (\"arabic\", \"roman\", \"letter\", \"plain_roman\", \"int_number\", etc.),\nproperties (true or [\"formula\", \"mw\", \"exact_mass\"]), max_width, title, panel_label\nand style, with the same grounding, house styles, structure_panel conventions, lint,\nsemantic readback and optional native rendering as a scheme."
     },
     {
       "name": "draw_molecule",
-      "signature": "(mol_json: dict, output_path: Optional[str] = None, layout_from: Optional[str] = None, layout_atom_map: Optional[list] = None) -> dict",
+      "signature": "(mol_json: dict, output_path: str | None = None, layout_from: str | None = None, layout_atom_map: list | None = None) -> dict",
       "group": "official",
       "resource_class": null,
       "timeout_seconds": null,
@@ -199,7 +199,7 @@
     },
     {
       "name": "extract_cdxml_from_office",
-      "signature": "(file_path: str, output_dir: Optional[str] = None) -> dict",
+      "signature": "(file_path: str, output_dir: str | None = None) -> dict",
       "group": "official",
       "resource_class": "chemdraw_com",
       "timeout_seconds": null,
@@ -207,7 +207,7 @@
     },
     {
       "name": "extract_structures_from_document",
-      "signature": "(path: str, out_dir: str, pages: Optional[list[int]] = None, engines: str = 'molscribe,molvec', segmenter: str = 'auto', dpi: int = 200, confirm_upload: bool = False, hand_drawn: bool = False) -> dict[str, typing.Any]",
+      "signature": "(path: str, out_dir: str, pages: list[int] | None = None, engines: str = 'molscribe,molvec', segmenter: str = 'auto', dpi: int = 200, confirm_upload: bool = False, hand_drawn: bool = False) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": null,
       "timeout_seconds": 3600,
@@ -219,11 +219,11 @@
       "group": "official",
       "resource_class": null,
       "timeout_seconds": null,
-      "description": "Extract chemical structures from an image using DECIMER.\n\nTakes a PNG, JPG, or PDF image and returns SMILES + confidence scores +\nbounding boxes for every detected chemical structure. Segments the image\ninto individual structure regions automatically. Optionally detects nearby\ntext labels via OCR.\n\nDECIMER models download on first run (~570 MB to ~/.data/DECIMER-V2/).\nRequires: DECIMER, opencv-python, and optionally pytesseract/easyocr.\n\nThe returned SMILES should be passed through resolve_name or modify_molecule\nto verify and enrich — DECIMER SMILES may not be canonical and can have\nlow confidence for complex structures.\n\nArgs:\n    image_path:    Path to PNG, JPG, or PDF file.\n    detect_labels: Attempt OCR detection of text labels near structures.\n                   Requires pytesseract or easyocr; labels are null without\n                   an OCR library. Default True.\n\nReturns:\n    Dict with keys: ok, image_path, structures (list of: smiles, confidence\n    in [0,1], bbox [x0,y0,x1,y1], label or null). Returns {ok: False,\n    error: \"...\"} if DECIMER is not installed or extraction fails."
+      "description": "Extract chemical structures from an image using local DECIMER models (offline); the default remote API is extract_structures_via_decimer_api.\n\nTakes a PNG, JPG, or PDF image and returns SMILES + confidence scores +\nbounding boxes for every detected chemical structure. Segments the image\ninto individual structure regions automatically. Optionally detects nearby\ntext labels via OCR.\n\nDECIMER models download on first run (~570 MB to ~/.data/DECIMER-V2/).\nRequires: DECIMER, opencv-python, and optionally pytesseract/easyocr.\n\nThe returned SMILES should be passed through resolve_name or modify_molecule\nto verify and enrich — DECIMER SMILES may not be canonical and can have\nlow confidence for complex structures.\n\nArgs:\n    image_path:    Path to PNG, JPG, or PDF file.\n    detect_labels: Attempt OCR detection of text labels near structures.\n                   Requires pytesseract or easyocr; labels are null without\n                   an OCR library. Default True.\n\nReturns:\n    Dict with keys: ok, image_path, structures (list of: smiles, confidence\n    in [0,1], bbox [x0,y0,x1,y1], label or null). Returns {ok: False,\n    error: \"...\"} if DECIMER is not installed or extraction fails."
     },
     {
       "name": "extract_structures_via_decimer_api",
-      "signature": "(image_path: str, hand_drawn: bool = False, output_path: Optional[str] = None, timeout_seconds: int = 600, confirm_upload: bool = False, approved_sha256: Optional[str] = None, approved_origin: Optional[str] = None) -> dict[str, typing.Any]",
+      "signature": "(image_path: str, hand_drawn: bool = False, output_path: str | None = None, timeout_seconds: int = 600, confirm_upload: bool = False, approved_sha256: str | None = None, approved_origin: str | None = None) -> dict[str, typing.Any]",
       "group": "remote",
       "resource_class": null,
       "timeout_seconds": null,
@@ -231,7 +231,7 @@
     },
     {
       "name": "fill_office_template",
-      "signature": "(template_path: str, manifest_path: str, output_path: Optional[str] = None) -> dict[str, typing.Any]",
+      "signature": "(template_path: str, manifest_path: str, output_path: str | None = None) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": "chemdraw_com",
       "timeout_seconds": null,
@@ -239,7 +239,7 @@
     },
     {
       "name": "format_lab_entry",
-      "signature": "(entries_json: Union[list[dict], dict, str], output_path: Optional[str] = None) -> dict",
+      "signature": "(entries_json: list[dict] | dict | str, output_path: str | None = None) -> dict",
       "group": "official",
       "resource_class": null,
       "timeout_seconds": null,
@@ -263,7 +263,7 @@
     },
     {
       "name": "inspect_chemdraw_objects_in_office",
-      "signature": "(input_path: str, output_dir: Optional[str] = None, render_previews: bool = True) -> dict[str, typing.Any]",
+      "signature": "(input_path: str, output_dir: str | None = None, render_previews: bool = True) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": "chemdraw_com",
       "timeout_seconds": null,
@@ -271,7 +271,7 @@
     },
     {
       "name": "inspect_chemscript_sdk",
-      "signature": "(query: Optional[str] = None, type_name: Optional[str] = None, include_infrastructure: bool = False, offset: int = 0, limit: int = 100, output_path: Optional[str] = None) -> dict[str, typing.Any]",
+      "signature": "(query: str | None = None, type_name: str | None = None, include_infrastructure: bool = False, offset: int = 0, limit: int = 100, output_path: str | None = None) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": null,
       "timeout_seconds": 240,
@@ -335,7 +335,7 @@
     },
     {
       "name": "merge_reaction_schemes",
-      "signature": "(input_paths: list[str], output_path: Optional[str] = None, mode: str = 'auto', equiv_mode: str = 'default', reference_cdxml: Optional[str] = None, allow_adjacent: bool = True, render_preview: bool = True, force_sequential: bool = False) -> dict[str, typing.Any]",
+      "signature": "(input_paths: list[str], output_path: str | None = None, mode: str = 'auto', equiv_mode: str = 'default', reference_cdxml: str | None = None, allow_adjacent: bool = True, render_preview: bool = True, force_sequential: bool = False) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": "chemdraw_com",
       "timeout_seconds": null,
@@ -343,7 +343,7 @@
     },
     {
       "name": "modify_molecule",
-      "signature": "(mol_json: dict, operation: str, add: Optional[List[dict]] = None, remove: Optional[List[str]] = None, new_smiles: Optional[str] = None, new_name: Optional[str] = None, reaction_name: Optional[str] = None, reagent: Optional[dict] = None, smarts: Optional[str] = None, description: Optional[str] = None) -> dict",
+      "signature": "(mol_json: dict, operation: str, add: List[dict] | None = None, remove: List[str] | None = None, new_smiles: str | None = None, new_name: str | None = None, reaction_name: str | None = None, reagent: dict | None = None, smarts: str | None = None, description: str | None = None) -> dict",
       "group": "official",
       "resource_class": null,
       "timeout_seconds": 90,
@@ -367,7 +367,7 @@
     },
     {
       "name": "parse_analysis_file",
-      "signature": "(pdf_path: str, output_path: Optional[str] = None) -> dict",
+      "signature": "(pdf_path: str, output_path: str | None = None) -> dict",
       "group": "official",
       "resource_class": null,
       "timeout_seconds": null,
@@ -375,7 +375,7 @@
     },
     {
       "name": "parse_reaction",
-      "signature": "(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, output_path: Optional[str] = None) -> dict",
+      "signature": "(cdxml: str | None = None, cdx: str | None = None, csv: str | None = None, rxn: str | None = None, input_dir: str | None = None, output_path: str | None = None) -> dict",
       "group": "official",
       "resource_class": "chemdraw_com",
       "timeout_seconds": null,
@@ -383,7 +383,7 @@
     },
     {
       "name": "parse_scheme",
-      "signature": "(cdxml_path: str, output_path: Optional[str] = None) -> dict",
+      "signature": "(cdxml_path: str, output_path: str | None = None) -> dict",
       "group": "official",
       "resource_class": null,
       "timeout_seconds": null,
@@ -391,7 +391,7 @@
     },
     {
       "name": "parse_scifinder_rdf",
-      "signature": "(input_path: str, resolve_cas: bool = False, output_path: Optional[str] = None, confirm_pubchem: bool = False) -> dict[str, typing.Any]",
+      "signature": "(input_path: str, resolve_cas: bool = False, output_path: str | None = None, confirm_pubchem: bool = False) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": null,
       "timeout_seconds": null,
@@ -399,7 +399,7 @@
     },
     {
       "name": "polish_reaction_scheme",
-      "signature": "(input_path: str, output_path: Optional[str] = None, merge_conditions: bool = True, approach: str = 'chemdraw_mimic', align_mode: str = 'rdkit', eln_csv: Optional[str] = None, reference_cdxml: Optional[str] = None, render_preview: bool = True) -> dict[str, typing.Any]",
+      "signature": "(input_path: str, output_path: str | None = None, merge_conditions: bool = True, approach: str = 'chemdraw_mimic', align_mode: str = 'rdkit', eln_csv: str | None = None, reference_cdxml: str | None = None, render_preview: bool = True) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": "chemdraw_com",
       "timeout_seconds": null,
@@ -407,7 +407,7 @@
     },
     {
       "name": "predict_conditions",
-      "signature": "(reactants: str, products: str, engine: Optional[str] = None, count: int = 5, timeout_seconds: int = 900) -> dict[str, typing.Any]",
+      "signature": "(reactants: str, products: str, engine: str | None = None, count: int = 5, timeout_seconds: int = 900) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": null,
       "timeout_seconds": 1200,
@@ -415,7 +415,7 @@
     },
     {
       "name": "predict_nmr",
-      "signature": "(smiles: str, nucleus: str = '1H', solvent: str = 'chloroform', frequency_mhz: float = 400.0, engine: Optional[str] = None, output_path: Optional[str] = None, timeout_seconds: int = 900, experimental_1h: Optional[list[float]] = None, experimental_13c: Optional[list[float]] = None) -> dict[str, typing.Any]",
+      "signature": "(smiles: str, nucleus: str = '1H', solvent: str = 'chloroform', frequency_mhz: float = 400.0, engine: str | None = None, output_path: str | None = None, timeout_seconds: int = 900, experimental_1h: list[float] | None = None, experimental_13c: list[float] | None = None) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": null,
       "timeout_seconds": 1200,
@@ -423,7 +423,7 @@
     },
     {
       "name": "predict_products",
-      "signature": "(reactants: str, reagents: Optional[str] = None, engine: Optional[str] = None, count: int = 5, timeout_seconds: int = 600) -> dict[str, typing.Any]",
+      "signature": "(reactants: str, reagents: str | None = None, engine: str | None = None, count: int = 5, timeout_seconds: int = 600) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": null,
       "timeout_seconds": 900,
@@ -431,7 +431,7 @@
     },
     {
       "name": "predict_retrosynthesis",
-      "signature": "(product: str, engine: Optional[str] = None, steps: str = 'single', count: int = 5, time_limit: int = 60, timeout_seconds: int = 900, output_cdxml: str = '') -> dict[str, typing.Any]",
+      "signature": "(product: str, engine: str | None = None, steps: str = 'single', count: int = 5, time_limit: int = 60, timeout_seconds: int = 900, output_cdxml: str = '') -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": null,
       "timeout_seconds": 1200,
@@ -455,7 +455,7 @@
     },
     {
       "name": "recognize_structure",
-      "signature": "(image_path: str, engines: str = 'decimer-api', hand_drawn: bool = False, output_path: Optional[str] = None, timeout_seconds: int = 600, confirm_upload: bool = False, approved_sha256: Optional[str] = None, approved_origin: Optional[str] = None) -> dict[str, typing.Any]",
+      "signature": "(image_path: str, engines: str = 'decimer-api', hand_drawn: bool = False, output_path: str | None = None, timeout_seconds: int = 600, confirm_upload: bool = False, approved_sha256: str | None = None, approved_origin: str | None = None) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": null,
       "timeout_seconds": 1800,
@@ -463,7 +463,7 @@
     },
     {
       "name": "render_cdxml_files",
-      "signature": "(input_paths: list[str], output_dir: Optional[str] = None, format: str = 'png', dpi: int = 300) -> dict[str, typing.Any]",
+      "signature": "(input_paths: list[str], output_dir: str | None = None, format: str = 'png', dpi: int = 300) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": "chemdraw_com",
       "timeout_seconds": null,
@@ -471,7 +471,7 @@
     },
     {
       "name": "render_scheme",
-      "signature": "(yaml_text: Optional[str] = None, compact_text: Optional[str] = None, json_path: Optional[str] = None, layout: str = 'auto', output_path: Optional[str] = None) -> str",
+      "signature": "(yaml_text: str | None = None, compact_text: str | None = None, json_path: str | None = None, layout: str = 'auto', output_path: str | None = None) -> str",
       "group": "official",
       "resource_class": null,
       "timeout_seconds": null,
@@ -479,7 +479,7 @@
     },
     {
       "name": "render_to_png",
-      "signature": "(cdxml_path: str, output_path: Optional[str] = None) -> dict",
+      "signature": "(cdxml_path: str, output_path: str | None = None) -> dict",
       "group": "official",
       "resource_class": "chemdraw_com",
       "timeout_seconds": null,
@@ -487,7 +487,7 @@
     },
     {
       "name": "replace_chemdraw_objects_in_office",
-      "signature": "(input_path: str, replacements_manifest: str, output_path: Optional[str] = None, render_pdf_preview: bool = False, resize_frames: bool = False) -> dict[str, typing.Any]",
+      "signature": "(input_path: str, replacements_manifest: str, output_path: str | None = None, render_pdf_preview: bool = False, resize_frames: bool = False) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": "chemdraw_com",
       "timeout_seconds": null,
@@ -527,7 +527,7 @@
     },
     {
       "name": "segment_large_scheme",
-      "signature": "(cdxml_path: str, output_path: Optional[str] = None, verbose: bool = False) -> dict[str, typing.Any]",
+      "signature": "(cdxml_path: str, output_path: str | None = None, verbose: bool = False) -> dict[str, typing.Any]",
       "group": "extended",
       "resource_class": null,
       "timeout_seconds": null,
@@ -559,7 +559,7 @@
     },
     {
       "name": "summarize_reaction",
-      "signature": "(json_path: str, species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict",
+      "signature": "(json_path: str, species_fields: List[str] | None = None, top_fields: List[str] | None = None, eln_fields: List[str] | None = None) -> dict",
       "group": "official",
       "resource_class": null,
       "timeout_seconds": null,

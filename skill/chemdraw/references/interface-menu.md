@@ -7,7 +7,7 @@ Read from the menus of a running ChemDraw, verified on 22.2.0/win: 12 menus, 140
 The id is the `CommandID` that `IChemOfficeMenuItem.Execute` takes through COM. A command acts on the current selection, and whether it is enabled depends on that selection, so a list of enabled commands is not part of the catalog.
 ChemDraw runs menu commands only from a visible window, so on Windows a tool exists only where one was built for that command: `stoichiometry_grid` runs Analyze Stoichiometry in a private window shown briefly. On macOS `Clean Up Structure`, `Convert Name to Structure` and Analyze Stoichiometry run through the application menu (see [operations.md](operations.md)).
 
-Tiers: **T1** A dedicated tool does the operation. **T2** Reachable through a generic tool, with a recipe that was run and checked. **T3** Documented. Not opened as a tool, or reachable only through a generic tool without a verified recipe. Rows: T1 1, T2 0, T3 158.
+Tiers: **T1** A dedicated tool does the operation. **T2** Reachable through a generic tool, with a recipe that was run and checked. **T3** Documented. Not opened as a tool, or reachable only through a generic tool without a verified recipe. Rows: T1 1, T2 0, T3 158, of 159 rows.
 
 ## File
 
@@ -162,8 +162,8 @@ Tiers: **T1** A dedicated tool does the operation. **T2** Reachable through a ge
 
 - Other... — id 209
 - By Element — id 210
-- Show Highlight Colors Toolbar — id 24710
-- Show Ring Fill Colors Toolbar — id 24711
+- Show Highlight Colors Toolbar — id 24710, same command as View
+- Show Ring Fill Colors Toolbar — id 24711, same command as View
 
 ## Search
 

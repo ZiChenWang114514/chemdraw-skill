@@ -79,9 +79,9 @@
 
 ## `catalog.render`
 
-- **function**, line 368: `lookup(layer: str, name: str, blocks: dict[str, list[tuple[str, str]]] | None = None) -> dict[str, Any]` - The block of the type called ``name``, or the type names that contain it.
-- **function**, line 359: `member_blocks(catalogs: dict[str, dict[str, Any]] | None = None, recipes: list[dict[str, Any]] | None = None, classification: dict[str, Any] | None = None) -> dict[str, list[tuple[str, str]]]` - ``{layer: [(type name, Markdown block listing its members)]}`` for the layers that have members.
-- **function**, line 351: `render_all(catalogs: dict[str, dict[str, Any]] | None = None, recipes: list[dict[str, Any]] | None = None, classification: dict[str, Any] | None = None) -> dict[str, str]` - No public docstring in the audited version.
+- **function**, line 378: `lookup(layer: str, name: str, blocks: dict[str, list[tuple[str, str]]] | None = None) -> dict[str, Any]` - The block of the type called ``name``, or the type names that contain it.
+- **function**, line 369: `member_blocks(catalogs: dict[str, dict[str, Any]] | None = None, recipes: list[dict[str, Any]] | None = None, classification: dict[str, Any] | None = None) -> dict[str, list[tuple[str, str]]]` - ``{layer: [(type name, Markdown block listing its members)]}`` for the layers that have members.
+- **function**, line 361: `render_all(catalogs: dict[str, dict[str, Any]] | None = None, recipes: list[dict[str, Any]] | None = None, classification: dict[str, Any] | None = None) -> dict[str, str]` - No public docstring in the audited version.
 
 ## `characterization`
 
@@ -582,11 +582,11 @@
 ## `mcp_runtime.tool_registry`
 
 - **function**, line 38: `build_acs_figure(spec: dict[str, Any] | str, output_path: str | None = None, render: bool = False) -> dict[str, Any]` - Build an ACS Document 1996 CDXML figure from an acs_builder JSON spec.
-- **function**, line 376: `build_registry(profile: str | None = None) -> dict[str, ToolSpec]` - No public docstring in the audited version.
-- **function**, line 435: `load_tool(name: str) -> ToolSpec | None` - One tool's spec, importing only the module that defines it.
-- **function**, line 286: `normalize_profile(profile: str | None = None) -> str` - Return the canonical profile name; None means CHEMDRAW_MCP_PROFILE or the default.
-- **function**, line 391: `render_manifest() -> str` - The generated tool manifest: where each tool lives, what it accepts and how long it may run.
-- **function**, line 421: `tool_manifest() -> dict[str, dict[str, Any]]` - The committed manifest's tool table; empty when the file is missing or unreadable.
+- **function**, line 379: `build_registry(profile: str | None = None) -> dict[str, ToolSpec]` - No public docstring in the audited version.
+- **function**, line 438: `load_tool(name: str) -> ToolSpec | None` - One tool's spec, importing only the module that defines it.
+- **function**, line 289: `normalize_profile(profile: str | None = None) -> str` - Return the canonical profile name; None means CHEMDRAW_MCP_PROFILE or the default.
+- **function**, line 394: `render_manifest() -> str` - The generated tool manifest: where each tool lives, what it accepts and how long it may run.
+- **function**, line 424: `tool_manifest() -> dict[str, dict[str, Any]]` - The committed manifest's tool table; empty when the file is missing or unreadable.
 - **class**, line 139: `ToolSpec` - No public docstring in the audited version.
 
 ## `mcp_runtime.tool_worker`

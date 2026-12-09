@@ -18,20 +18,20 @@
 
 ## `mcp_server.server`
 
-- **function**, line 978: `convert_cdx_cdxml(input_path: str, output_path: Optional[str] = None) -> dict` - Convert bidirectionally between CDX (binary) and CDXML (XML) formats.
-- **function**, line 401: `draw_molecule(mol_json: dict, output_path: Optional[str] = None, layout_from: Optional[str] = None, layout_atom_map: Optional[list] = None) -> dict` - Render a single molecule to a standalone CDXML document.
-- **function**, line 1341: `embed_cdxml_in_office(cdxml_path: str, office_path: str, output_path: Optional[str] = None) -> dict` - Embed a CDXML file as an editable ChemDraw OLE object in PPTX or DOCX.
-- **function**, line 1252: `extract_cdxml_from_office(file_path: str, output_dir: Optional[str] = None) -> dict` - Extract embedded ChemDraw objects from a PPTX, DOCX, XLS, or XLSX file.
-- **async function**, line 825: `extract_structures_from_image(image_path: str, detect_labels: bool = True) -> dict` - Extract chemical structures from an image using DECIMER.
-- **function**, line 1120: `format_lab_entry(entries_json: Union[List[dict], dict, str], output_path: Optional[str] = None) -> dict` - Format a list of entry dicts into a structured lab book text entry.
-- **function**, line 1602: `http_bind_host(host)` - The address the HTTP transport listens on: this machine only.
-- **function**, line 255: `modify_molecule(mol_json: dict, operation: str, add: Optional[List[dict]] = None, remove: Optional[List[str]] = None, new_smiles: Optional[str] = None, new_name: Optional[str] = None, reaction_name: Optional[str] = None, reagent: Optional[dict] = None, smarts: Optional[str] = None, description: Optional[str] = None) -> dict` - Analyze or transform a molecule with structural verification.
-- **function**, line 1043: `parse_analysis_file(pdf_path: str, output_path: Optional[str] = None) -> dict` - Parse an LCMS or NMR analysis file to extract peaks and data.
-- **function**, line 648: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, output_path: Optional[str] = None) -> dict` - Parse reaction files into a semantic JSON descriptor.
-- **function**, line 908: `parse_scheme(cdxml_path: str, output_path: Optional[str] = None) -> dict` - Parse a CDXML reaction scheme into a structured description.
-- **function**, line 476: `render_scheme(yaml_text: Optional[str] = None, compact_text: Optional[str] = None, json_path: Optional[str] = None, layout: str = 'auto', output_path: Optional[str] = None) -> str` - Render an editable chemical reaction scheme with per-fragment chemical validation.
-- **function**, line 1536: `render_to_png(cdxml_path: str, output_path: Optional[str] = None) -> dict` - Render a CDXML file to PNG using ChemDraw.
-- **function**, line 209: `resolve_name(query: str, use_network: bool = True) -> dict` - Resolve any chemical identifier to a rich molecule descriptor.
-- **function**, line 1457: `search_compound(smiles: str, experiment_dir: str, similarity_threshold: float = 0.85) -> dict` - Search for a compound across experiment JSON files by SMILES similarity.
-- **function**, line 754: `summarize_reaction(json_path: str, species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Return a compact, context-efficient view of a reaction JSON file.
-- **class**, line 153: `UnknownOperation` - An operation that is neither a known operation nor a reaction template.
+- **function**, line 979: `convert_cdx_cdxml(input_path: str, output_path: Optional[str] = None) -> dict` - Convert bidirectionally between CDX (binary) and CDXML (XML) formats.
+- **function**, line 402: `draw_molecule(mol_json: dict, output_path: Optional[str] = None, layout_from: Optional[str] = None, layout_atom_map: Optional[list] = None) -> dict` - Render a single molecule to a standalone CDXML document.
+- **function**, line 1342: `embed_cdxml_in_office(cdxml_path: str, office_path: str, output_path: Optional[str] = None) -> dict` - Embed a CDXML file as an editable ChemDraw OLE object in PPTX or DOCX.
+- **function**, line 1253: `extract_cdxml_from_office(file_path: str, output_dir: Optional[str] = None) -> dict` - Extract embedded ChemDraw objects from a PPTX, DOCX, XLS, or XLSX file.
+- **async function**, line 826: `extract_structures_from_image(image_path: str, detect_labels: bool = True) -> dict` - Extract chemical structures from an image using local DECIMER models (offline); the default remote API is extract_structures_via_decimer_api.
+- **function**, line 1121: `format_lab_entry(entries_json: Union[List[dict], dict, str], output_path: Optional[str] = None) -> dict` - Format a list of entry dicts into a structured lab book text entry.
+- **function**, line 1603: `http_bind_host(host)` - The address the HTTP transport listens on: this machine only.
+- **function**, line 256: `modify_molecule(mol_json: dict, operation: str, add: Optional[List[dict]] = None, remove: Optional[List[str]] = None, new_smiles: Optional[str] = None, new_name: Optional[str] = None, reaction_name: Optional[str] = None, reagent: Optional[dict] = None, smarts: Optional[str] = None, description: Optional[str] = None) -> dict` - Analyze or transform a molecule with structural verification.
+- **function**, line 1044: `parse_analysis_file(pdf_path: str, output_path: Optional[str] = None) -> dict` - Parse an LCMS or NMR analysis file to extract peaks and data.
+- **function**, line 649: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, output_path: Optional[str] = None) -> dict` - Parse reaction files into a semantic JSON descriptor.
+- **function**, line 909: `parse_scheme(cdxml_path: str, output_path: Optional[str] = None) -> dict` - Parse a CDXML reaction scheme into a structured description.
+- **function**, line 477: `render_scheme(yaml_text: Optional[str] = None, compact_text: Optional[str] = None, json_path: Optional[str] = None, layout: str = 'auto', output_path: Optional[str] = None) -> str` - Render an editable chemical reaction scheme with per-fragment chemical validation.
+- **function**, line 1537: `render_to_png(cdxml_path: str, output_path: Optional[str] = None) -> dict` - Render a CDXML file to PNG using ChemDraw.
+- **function**, line 210: `resolve_name(query: str, use_network: bool = True) -> dict` - Resolve any chemical identifier to a rich molecule descriptor.
+- **function**, line 1458: `search_compound(smiles: str, experiment_dir: str, similarity_threshold: float = 0.85) -> dict` - Search for a compound across experiment JSON files by SMILES similarity.
+- **function**, line 755: `summarize_reaction(json_path: str, species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Return a compact, context-efficient view of a reaction JSON file.
+- **class**, line 154: `UnknownOperation` - An operation that is neither a known operation nor a reaction template.
