@@ -1,4 +1,15 @@
-# 📄 JACS Au 2024: Pd-catalysed amination, top reaction of the figure (acs_jacs-04)
+# 📄 Palladium-catalysed amination in water (JACS Au, 2024)
+
+[![Palladium-catalysed amination in water, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
 
 Source: K. S. Iyer, R. D. Kavthe, R. M. Lammert, J. R. Yirak, B. H. Lipshutz, "Ligated Pd-Catalyzed Aminations of Aryl/Heteroaryl Halides with Aliphatic Amines under Sustainable Aqueous Micellar Conditions", *JACS Au* **2024**, *4*, 680-689. DOI: [10.1021/jacsau.3c00742](https://doi.org/10.1021/jacsau.3c00742).
 
@@ -23,7 +34,7 @@ All three SMILES were checked with RDKit (valid, formulas C7H7BrO, C17H18F2N2, C
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/acs_jacs/replica/acs_jacs-04/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/acs_jacs/replica/acs_jacs-04/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

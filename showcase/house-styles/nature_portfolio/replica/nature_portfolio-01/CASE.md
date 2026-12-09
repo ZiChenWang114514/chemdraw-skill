@@ -1,8 +1,19 @@
 # 📄 Nature Portfolio: Table 1 scheme, electrochemical Ni-catalysed coupling of 1a and 2a
 
+[![Electrochemical nickel-catalysed cross-coupling, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Wang et al., *Nat. Commun.* **2025**, *16*, 1108. DOI: [10.1038/s41467-025-56377-w](https://doi.org/10.1038/s41467-025-56377-w).
 
-Licence: CC BY 4.0. The reference crop (`reference.png`) is a copy of `skill/chemdraw/assets/house-styles/nature_portfolio/evidence/nature_portfolio-01.png`.
+Licence: CC BY 4.0. The reference crop (`reference.png`) is a copy of `showcase/house-styles/nature_portfolio/evidence/nature_portfolio-01.png`.
 
 Drawing style: the `nature_portfolio` house style (base preset `nature`), card `toolkit/cdxml_toolkit/publication/house_styles/nature_portfolio.json`. `brief.json` sets `"style": "nature_portfolio"`.
 
@@ -23,7 +34,7 @@ The structures were read from the crop by eye (no OCSR run); the three SMILES pa
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/nature_portfolio/replica/nature_portfolio-01/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/nature_portfolio/replica/nature_portfolio-01/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

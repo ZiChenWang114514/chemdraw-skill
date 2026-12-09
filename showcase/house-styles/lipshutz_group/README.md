@@ -1,12 +1,20 @@
-# 🎨 lipshutz_group
+# 🎨 Lipshutz group (UC Santa Barbara)
 
 Reaction-scheme house style of the Lipshutz group (University of California, Santa Barbara), measured from open-access figures. Base preset: acs1996.
 
+[![Suzuki coupling drawn in the Lipshutz group (UC Santa Barbara) house style](../gallery/house-lipshutz_group.png)](../gallery/house-lipshutz_group.png)
+
+[Style gallery](../gallery/README.md) / [`lipshutz_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/lipshutz_group.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Palladium-catalysed amination scope](replica/lipshutz_group-01/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- Iyer, Lipshutz et al., JACS Au 2024, 4, 680. DOI 10.1021/jacsau.3c00742. Licence CC BY 4.0.
-- Freiberg, Lipshutz et al., Chem. Sci. 2023, 14, 3462. DOI 10.1039/d3sc00198a. Licence CC BY 3.0.
-- Lipshutz et al., J. Am. Chem. Soc. 2023 (Introducing Savie: a biodegradable surfactant). DOI 10.1021/jacs.2c13444. Licence CC BY 4.0.
+- Iyer, Lipshutz et al., JACS Au 2024, 4, 680. DOI [10.1021/jacsau.3c00742](https://doi.org/10.1021/jacsau.3c00742). Licence CC BY 4.0.
+- Freiberg, Lipshutz et al., Chem. Sci. 2023, 14, 3462. DOI [10.1039/d3sc00198a](https://doi.org/10.1039/d3sc00198a). Licence CC BY 3.0.
+- Lipshutz et al., J. Am. Chem. Soc. 2023 (Introducing Savie: a biodegradable surfactant). DOI [10.1021/jacs.2c13444](https://doi.org/10.1021/jacs.2c13444). Licence CC BY 4.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -52,6 +60,6 @@ Notes:
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/lipshutz_group-01.png: Figure 3, amination scope, Iyer, Lipshutz et al., JACS Au 2024, 4, 680
-- evidence/lipshutz_group-02.png: Scheme 8, Freiberg, Lipshutz et al., Chem. Sci. 2023, 14, 3462
-- evidence/lipshutz_group-03.png: Figure 5B, aminations, Lipshutz et al., J. Am. Chem. Soc. 2023
+- [Crop 01](evidence/lipshutz_group-01.png): Figure 3, amination scope, Iyer, Lipshutz et al., JACS Au 2024, 4, 680
+- [Crop 02](evidence/lipshutz_group-02.png): Scheme 8, Freiberg, Lipshutz et al., Chem. Sci. 2023, 14, 3462
+- [Crop 03](evidence/lipshutz_group-03.png): Figure 5B, aminations, Lipshutz et al., J. Am. Chem. Soc. 2023

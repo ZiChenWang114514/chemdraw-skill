@@ -1,27 +1,37 @@
-# 🌐 Landing page
+# 🌐 Maintain the project website
 
-The project website lives at <https://zichenwang114514.github.io/chemdraw-skill/> (Chinese) and <https://zichenwang114514.github.io/chemdraw-skill/en/> (English), with the Molecule Lab at `lab/` under each. It is a static site served by GitHub Pages from the `site/` folder; the READMEs remain the authoritative project description, and the website summarises them for people arriving from a search engine.
+The [Chinese homepage](https://zichenwang114514.github.io/chemdraw-skill/) and [English homepage](https://zichenwang114514.github.io/chemdraw-skill/en/) introduce the Skill and host the interactive Molecule Lab. GitHub Pages serves the static files from `site/`. The [project README](../README.md) defines the capabilities described on the site.
+
+[Preview a change locally](#preview-locally) / [Run the site checks](#tests) / [Deploy](#deployment)
 
 ## <a id="layout"></a>📐 Layout
 
-| Path | Purpose |
-| --- | --- |
-| `site/index.html` | Chinese page, the canonical home. |
-| `site/en/index.html` | English page. Same structure and shared stylesheet; the `<html lang>` drives the copy-button labels. |
-| `site/styles.css`, `site/app.js` | Shared styles (light and dark) and the page behaviours: copy buttons (including step 3's ready-to-send prompt), the before/after slider (it swings once when first seen) and its tabs, the theme switch, the responsive `#mobile-nav` top-layer popover (`popover="auto"`) at `<= 860 px`, the scroll-in of the reaction arrows, the "Run it" replay of the four steps, the install picker, the chapter progress bar with the current section synced across `.nav` and `.mobile-nav`, `glide` for jumps inside a page, the FAQ search and deep links, the grid that lights up around the pointer, the 2-column Bento capability explorer combining category chips with live keyword search and copyable example requests, and the figure viewer. `flashDone` is the one confirmation of a copy. The page reads completely without the script. |
-| `site/chem.js` | The chemistry with no page in it, shared by the browser and Node: the molecule table (`MOLS`) and the starting skeletons (`STARTERS`), `analyse`, the exporters, `cleanUp`, `applyTool` and `previewMarkup`, `formulaDelta`, drawing to an SVG string, the levels, the daily-only molecules (`DAILIES`), `graphKey`, the daily pick and streak, the error hunt, the isomer sets, share links and the progress store. |
-| `site/editor.js` | The structure editor as `ChemEditor.mount`, which both the hero and the Lab use: five molecules you can bond, rename, grow, move, erase and clean up, by mouse, touch or keyboard, with undo and redo, the Analysis caption and the readback line recomputed from the canvas, and the rule that decides a win. It copies the drawing as SMILES, saves it as ACS Document 1996 CDXML and copies a share link. The end of the file is the hero, including today's molecule. |
-| `site/lab/index.html`, `site/en/lab/index.html`, `site/lab.js` | The Molecule Lab: daily molecule, route map, error hunt, isomer hunt, collection, sketchpad and badges. The hash names the mode (`#daily`, `#levels`, `#level-<id>`, `#hunt`, `#isomers-<formula>`, `#dex`, `#free`, `#s=<drawing>`), so every mode can be linked and the Back button works. |
-| `site/words.zh.js`, `site/words.en.js` | The words the home page's scripts show, as one JSON object behind `globalThis.ChemWords`, loaded before them. The two files must have the same keys. |
-| `site/daily.zh.js`, `site/daily.en.js` | The words only the game needs: the name, task, hint and fact of every level and daily, and the Lab's words, as one JSON object (`tasks`, `lab`) that the file merges into `ChemWords.challenge.tasks` and `ChemWords.lab`. The Lab pages load it right after `words.<lang>.js`. The home pages load it from `editor.js` when the daily is opened (or pointed at), so they do not pay for it otherwise; keep it out of their `<script>` tags. The two files must have the same keys. |
-| `tests/daily_sources.json` | Where every starter and daily molecule came from: PubChem CID and published SMILES, the OPSIN reading of its name (`opsin: null` with an `opsinNote` when OPSIN could not confirm it), and for each daily the page behind its fact. `tests/test_site.py` drives the answers from it. |
-| `site/cursors/` | The four tool cursors, 32 by 32 with the crosshair at 8,8 and a white halo so they read on both themes. |
-| `site/fonts/` | Two trimmed SIL OFL heading faces with their licences, built by `python scripts/build_site_fonts.py`. Only `scripts/social_card.html` (the social preview images) uses them; the site itself downloads no fonts. |
-| `site/og.png`, `site/og-en.png`, `site/favicon.svg`, `site/apple-touch-icon.png` | Link preview cards (1200×630) of the Chinese and English pages, and icons. The cards and `assets/readme/social-preview.png` (1280×640, for the repository's Settings > Social preview) are built by `scripts/build_social_cards.py` from `scripts/social_card.html`. |
-| `site/sitemap.xml`, `site/robots.txt` | Search engine files. `lastmod` is refreshed on every deploy. |
-| `site/<32 hex chars>.txt` | IndexNow key file. The deploy workflow reads the key from this filename; do not rename it without updating Bing Webmaster Tools. |
-| `site/404.html` | Served by GitHub Pages for unknown paths. |
-| `assets/readme/gallery/` | Gallery images. The READMEs use the PNGs and the pages use the WebP copy beside each one, about a fifth of the weight. Make a copy with `cwebp -q 88 -m 6 -sharp_yuv` or `cwebp -lossless -z 9`, whichever is smaller (tables come out smaller lossless), and read the small text in the viewer afterwards. `GalleryImageTests` fails if a copy is missing or no longer shows its PNG. The deploy copies the folder to `/gallery/`. |
+### Pages and interactions
+
+- **Homepage.** The [Chinese](../site/index.html) and [English](../site/en/index.html) pages share a layout. The page language controls copy-button labels.
+- **Appearance and navigation.** [styles.css](../site/styles.css) and [app.js](../site/app.js) control the theme, mobile navigation, gallery, install picker, FAQ and copy buttons.
+- **Molecule Lab.** The [Chinese](../site/lab/index.html) and [English](../site/en/lab/index.html) pages use [lab.js](../site/lab.js) for the daily molecule, route map, hunts, collection, sketchpad and badges.
+- **Interface strings.** `site/words.zh.js` and `site/words.en.js` expose the same keys on `globalThis.ChemWords`. The two `site/daily.<lang>.js` files hold task names, hints, facts and Lab strings.
+
+The homepage remains readable without scripts. At 860 px and below, `#mobile-nav` uses a top-layer popover. `app.js` synchronises the active chapter in both menus, handles in-page jumps with `glide`, and uses `flashDone` to confirm copies. It also handles the comparison slider and tabs, replay of the four reaction steps, pointer grid, category and text filters, copyable capability examples and the figure viewer.
+
+The Lab exposes each mode in the URL fragment so deep links and Back work. Its modes include `#daily`, `#levels`, `#level-<id>`, `#hunt`, `#isomers-<formula>`, `#dex`, `#free` and `#s=<drawing>`. Lab pages load the daily strings after the main language file. The homepage loads them from `editor.js` on demand when the daily molecule is opened or pointed at. Keep homepage script tags limited to the main strings.
+
+### Structures and evidence
+
+- **Chemistry and export.** [chem.js](../site/chem.js) holds the molecule tables, graph analysis, coordinate cleanup, SVG drawing, `applyTool` and `previewMarkup`, `formulaDelta`, exporters and structure comparison. It also defines challenge and daily molecules, streaks, error and isomer hunts, share links and progress storage. The browser and Node use the same code.
+- **Editor.** [editor.js](../site/editor.js) exposes `ChemEditor.mount` to both the homepage and the Lab. Mouse, touch and keyboard edits update the formula and readback caption. The editor supports undo and redo, SMILES copy, ACS Document 1996 CDXML download and drawing links. The homepage setup and daily molecule entry are at the end of the file.
+- **Source records.** [Daily molecule sources](../tests/daily_sources.json) record PubChem CIDs, published SMILES, OPSIN readings and daily fact sources. An unconfirmed OPSIN reading has `opsin: null` and an `opsinNote`. Site tests check the chemistry against these records.
+
+<details>
+<summary>Gallery images, fonts, previews and search files</summary>
+
+- **Gallery.** The READMEs reference PNGs in `assets/readme/gallery/`. The website uses nearby WebP copies, deployed under `/gallery/`. Compare `cwebp -q 88 -m 6 -sharp_yuv` with `cwebp -lossless -z 9`, keep the smaller legible file, then inspect the small text in the viewer. `GalleryImageTests` checks each copy against its PNG.
+- **Cursors and fonts.** The four 32 × 32 tool cursors in `site/cursors/` have a hotspot at (8, 8) and a white halo. `site/fonts/` contains two trimmed SIL OFL faces and their licences, built by `scripts/build_site_fonts.py`. Only the social card template loads them.
+- **Link previews.** `scripts/build_social_cards.py` renders `scripts/social_card.html` into the 1200 × 630 site cards (`site/og.png`, `site/og-en.png`) and the 1280 × 640 repository preview (`assets/readme/social-preview.png`). The site icons are `site/favicon.svg` and `site/apple-touch-icon.png`.
+- **Discovery.** `site/sitemap.xml` and `site/robots.txt` support search engines. Deployments refresh `lastmod`. The IndexNow key comes from the filename `site/<32 hex chars>.txt`; coordinate any rename with Bing Webmaster Tools. GitHub Pages serves `site/404.html` for unknown paths.
+
+</details>
 
 The home pages and the Lab pages all carry `canonical` and `hreflang` links to each other and Open Graph tags; the home pages also carry JSON-LD (`SoftwareSourceCode` with a `featureList`, `HowTo` for the three-step install, `FAQPage`). The FAQ on the two home pages must stay in step with each other and, where the README answers the same question, with the README. Each answer opens with a `<p class="lead">` that answers the question, then short paragraphs or a list inside `.answer`. Each entry has a stable `id` (`faq-…`) that deep links use. The JSON-LD answer is the visible text word for word, with blocks joined by one space; `FaqTests` checks this and the length of each paragraph.
 
@@ -48,7 +58,7 @@ The tokens at the top of `styles.css` are the whole vocabulary, and `DesignSyste
 
 ## <a id="deployment"></a>🚢 Deployment
 
-`.github/workflows/pages.yml` runs on every push to `main` that touches `site/`, the gallery images or the workflow itself, and can be started by hand from the Actions tab. It assembles `_site/`, deploys it with `actions/deploy-pages`, then pings IndexNow so Bing recrawls the four pages. The repository's Pages source is set to "GitHub Actions"; no `gh-pages` branch exists.
+`.github/workflows/pages.yml` runs on every push to `main` that touches `site/`, the gallery images, `docs/install.md` or the workflow itself, and can be started by hand from the Actions tab. It assembles `_site/`, deploys it with `actions/deploy-pages`, then pings IndexNow so Bing recrawls the four pages. The repository's Pages source is set to "GitHub Actions"; no `gh-pages` branch exists.
 
 ## <a id="preview-locally"></a>👀 Preview locally
 
@@ -57,7 +67,8 @@ The pages reference `gallery/…` and `styles.css` relative to the site root, so
 ```bash
 mkdir -p /tmp/site/chemdraw-skill
 cp -r site/. /tmp/site/chemdraw-skill/
-cp -r assets/readme/gallery /tmp/site/chemdraw-skill/gallery
+cp -r assets/readme/gallery /tmp/site/chemdraw-skill/
+cp docs/install.md /tmp/site/chemdraw-skill/install.md
 python -m http.server 8642 --directory /tmp/site
 # open http://localhost:8642/chemdraw-skill/
 ```
@@ -72,6 +83,8 @@ Check both colour schemes and a 390 px viewport before pushing; the hero and the
 
 ## <a id="editing-rules"></a>✏️ Editing rules
 
+### Page content and source structures
+
 - Change both language pages together, as for the READMEs.
 - Keep the `<title>` and `meta description` short: the title under 60 characters, the description under about 160.
 - The hero window starts as a static SVG of aspirin, which is what readers see without scripts. With scripts, `editor.js` redraws the canvas from its molecule table. Every molecule in the table, the formula it declares and the caption it produces are checked by `tests/test_site.py`; the caption masses use the same atomic weights as `resolve_name`, so they agree with the numbers in the "How it works" command panels.
@@ -79,9 +92,13 @@ Check both colour schemes and a 390 px viewport before pushing; the hero and the
 - Add a molecule by adding a `data-mol` tab to both home pages, a name in both word files and an entry in `MOLS`. The entry is a name, the SMILES that `cdx.py call resolve_name` returns for it, its formula, atoms `[symbol, x, y]` and bonds `[from, to, order]` in Kekule form, on a 323 by 262 canvas. Coordinates came from RDKit (`Compute2DCoords` with CoordGen, principal axis horizontal, bond length 62 shrunk to fit with a margin); aspirin keeps ChemDraw's own layout. Only C, N, O, S, F, Cl and Br are supported.
 - The editor's exporters are plain functions (`toSmiles`, `toCdxml`, `cleanUp`) in `chem.js` that `tests/test_site.py` runs in Node. The SMILES of every table molecule and the CDXML read back through RDKit must match the molecule's `smiles`. `toCdxml` follows `cdxml_builder`: same ACS style values, `NeedsClean` on labelled atoms so ChemDraw lays the labels out itself. Check a native render when it changes.
 - `applyTool` is the only place a tool's result is decided. The click carries out its plan and `previewMarkup` draws the same plan, so a preview cannot disagree with a click. Do not edit a graph for a tool anywhere else. A plan with `g: null` is a refusal and shows `not-allowed`. Previews, atom tips and the grid need `hover: hover` with `pointer: fine`, and the error hunt has none of them because they would give the answer away.
+### Keyboard, touch and phone layouts
+
 - Hotkeys follow ChemDraw: with the pointer or the keyboard cursor on an atom, C, N, O, S, F or L (Cl); on a bond, 1, 2 or 3; Delete on either. Tool keys (V, B, A, R, E) stay inside the window. Do not give a tool a key that is also an element key. The canvas takes focus: the arrows walk between atoms and bonds, Enter or Space applies the tool and Shift with an arrow nudges an atom. Anything added to the editor must work this way too, and goes in `shortcuts.rows` in both word files, which `?` lists.
 - Touch on an atom with the bond tool draws a bond; touch anywhere else scrolls the page. Browsers ignore `touch-action` on shapes inside an SVG, so `editor.js` stops the scroll in `touchmove`.
 - On a screen of 860 px or less the side panel falls below the canvas, so `lab.js` keeps the task, the moves against the par and the formula still needed in a `.quest` strip above the canvas, and brings the panel into view after the win burst. Add anything a player needs while drawing to that strip too.
+### Levels, daily molecules and progress
+
 - A level is an entry in `CHALLENGES` (chapter, start molecule and the moves that solve it) plus a `name`, `task`, `hint` and `fact` under `tasks` in both `daily.<lang>.js`, and its compound's published SMILES in `CHALLENGE_ANSWERS` in `tests/test_site.py`. The target is defined by the moves, never by a hand-written SMILES in the page; the test proves the moves reach the named compound and that its CDXML reads back as that compound. Answers are compared with `graphKey`, which ignores layout and Kekule form but separates isomers and keeps over-valent atoms apart. A hint must work with a finger, so it names tools rather than hover-plus-key.
 - A `fact` is a claim shown as true on a public page. Keep it to one or two plain sentences about the compound itself, no dosing or medical advice, and check it against a reference before adding it.
 - Scoring: only chemical edits count as moves; Clean Up and moving atoms do not, Undo takes one back and Restart clears the count. A run of element or bond-order changes to one atom or bond is one move, so three stars need no hover keys. A win needs the right structure and no over-valent atom. Three stars is the level's own number of moves or fewer without the hint, two is more moves without the hint, one is any win with the hint.
@@ -93,6 +110,8 @@ Check both colour schemes and a 390 px viewport before pushing; the hero and the
 - The isomer hunt counts constitutional isomers only, and the page says so. `ISOMER_COUNTS` in the tests is checked by exhaustive construction.
 - A share link carries the drawing in `#s=`. `decodeDrawing` is the only way in: symbols reach `innerHTML`, so it accepts listed elements only, whole bond orders, valid indices, numeric coordinates on the canvas and a size limit. Do not loosen it.
 - Progress stays in `localStorage` under `chemdraw-skill-lab`, versioned, in this browser only, and the Lab says so. `parseStore` checks every field, and a broken or refused store must never stop a page.
+### Examples, figures and installation
+
 - Each row of the capability list has a `data-kind` (the same sequence on both pages, one chip per kind in `.filters`) and an example request in `details.try`. The `.try-note` line above the list names what the requests need and links to the quick start, so the prerequisites still come before the first request. Keep the requests to things the Skill does, in the voice of someone asking an agent; a condition in a request is something the asker supplied.
 - Images with `data-zoom` open in the figure viewer, which takes its caption from the `figcaption` of the surrounding figure.
 - "Run it" types out whatever is in the four command panels, so it needs no separate script when those panels change. Without motion it opens all four at once.

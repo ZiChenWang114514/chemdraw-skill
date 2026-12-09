@@ -1,5 +1,16 @@
 # 📄 JACS Au: photochemical dimerisation of VCZ to t-DCZCB in continuous flow (Figure 4, flow setup)
 
+[![Photochemical dimerisation in continuous flow, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Landfester et al., *JACS Au* **2025** (Photoactive PFA coating through fluorophilic interactions for continuous flow photochemistry). DOI: [10.1021/jacsau.5c00804](https://doi.org/10.1021/jacsau.5c00804). Licence: CC BY 4.0 (from the house-style card); reference crop reproduced under that licence.
 
 Crop: `evidence/jacs_au-05.png` (copied to `reference.png`, 661 x 185 px), Figure 4 of the paper.
@@ -27,7 +38,7 @@ OCSR was not run; the structures are simple and were read directly from the crop
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/jacs_au/replica/jacs_au-05/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/jacs_au/replica/jacs_au-05/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

@@ -1,13 +1,22 @@
-# 🎨 jchem_educ
+# 🎨 Journal of Chemical Education (ACS)
 
 Teaching-figure house style of the Journal of Chemical Education (ACS), measured from CC BY articles. Base preset: acs1996.
 
+[![Suzuki coupling drawn in the Journal of Chemical Education (ACS) house style](../gallery/house-jchem_educ.png)](../gallery/house-jchem_educ.png)
+
+[Style gallery](../gallery/README.md) / [`jchem_educ` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/jchem_educ.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Deuteration of watermelon ketone](replica/jchem_educ-01/CASE.md)
+- [Hyperconjugation and resonance pairs](replica/jchem_educ-03/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- Deufel, van Gemmeren et al., J. Chem. Educ. 2024 (Deuteration of arenes via Pd-catalyzed C-H activation: a lesson in nondirected C-H activation). DOI 10.1021/acs.jchemed.4c00270. Licence CC BY 4.0.
-- Birchall, Clark, Biagini et al., J. Chem. Educ. 2021 (Himic anhydride: a retro Diels-Alder reaction for the organic laboratory and an accompanying NMR study). DOI 10.1021/acs.jchemed.1c00661. Licence CC BY 4.0.
-- Elliott et al., J. Chem. Educ. 2026 (Exploring the interface of hyperconjugation and polarizability). DOI 10.1021/acs.jchemed.6c00708. Licence CC BY 4.0.
-- Elliott et al., J. Chem. Educ. 2026 (Rethinking the nature and extent of inductive effects in organic compounds). DOI 10.1021/acs.jchemed.6c00141. Licence CC BY 4.0.
+- Deufel, van Gemmeren et al., J. Chem. Educ. 2024 (Deuteration of arenes via Pd-catalyzed C-H activation: a lesson in nondirected C-H activation). DOI [10.1021/acs.jchemed.4c00270](https://doi.org/10.1021/acs.jchemed.4c00270). Licence CC BY 4.0.
+- Birchall, Clark, Biagini et al., J. Chem. Educ. 2021 (Himic anhydride: a retro Diels-Alder reaction for the organic laboratory and an accompanying NMR study). DOI [10.1021/acs.jchemed.1c00661](https://doi.org/10.1021/acs.jchemed.1c00661). Licence CC BY 4.0.
+- Elliott et al., J. Chem. Educ. 2026 (Exploring the interface of hyperconjugation and polarizability). DOI [10.1021/acs.jchemed.6c00708](https://doi.org/10.1021/acs.jchemed.6c00708). Licence CC BY 4.0.
+- Elliott et al., J. Chem. Educ. 2026 (Rethinking the nature and extent of inductive effects in organic compounds). DOI [10.1021/acs.jchemed.6c00141](https://doi.org/10.1021/acs.jchemed.6c00141). Licence CC BY 4.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -60,7 +69,7 @@ Signature features:
 - ligand names in bold, coloured L1 teal #005474 and L2 orange #D87C5C, with Pd(OAc)2 in black (crop 01)
 - auxiliary structure (HFIP) drawn below the arrow in light grey, with D2O in bold (crop 01)
 
-Crops: evidence/jchem_educ-01.png, evidence/jchem_educ-02.png
+Crops: [Crop 01](evidence/jchem_educ-01.png), [Crop 02](evidence/jchem_educ-02.png)
 
 Notes: no yields on either crop's arrows; the solvent, ligand and HFIP features rest on crop 01 alone; the arrow length spread (5.4 to 9.2 bond lengths) is recorded under the top-level measured notes
 
@@ -83,7 +92,7 @@ Signature features:
 - charges as circled + and - signs; lone pairs not drawn
 - a coloured caption under each pair naming the effect, blue #4C5C98 Arial
 
-Crops: evidence/jchem_educ-03.png
+Crops: [Crop 03](evidence/jchem_educ-03.png)
 
 Notes: rests on one crop; the circled charge also appears in crop 04. No transition states drawn
 
@@ -102,7 +111,7 @@ Signature features:
 - each sp3 carbon of the chain carries one bold wedge H and one hashed H, and the left terminal carbon also has a plain H; bonds of interest labelled a and b in orange-red (crop 05)
 - explanations as plain text joined to the model by thin leader lines (crop 04 only)
 
-Crops: evidence/jchem_educ-04.png, evidence/jchem_educ-05.png
+Crops: [Crop 04](evidence/jchem_educ-04.png), [Crop 05](evidence/jchem_educ-05.png)
 
 Notes: model_style and the leader-line feature rest on crop 04 alone. Crop 05 is a planar zigzag with wedge and hash bonds, not a perspective model, and has no text or leader lines. No CC BY J. Chem. Educ. article found in Europe PMC with a chair, Newman, Fischer, Zimmerman-Traxler or Felkin-Anh drawing; only perspective wedge/hash models are evidenced
 
@@ -120,7 +129,7 @@ Signature features:
 - deuterium percentages per position in bold teal #006C88, structure on a light grey #ECECEC box (crop 07)
 - position letters X and A in teal with a teal dot on carbon A (crop 07)
 
-Crops: evidence/jchem_educ-06.png, evidence/jchem_educ-07.png
+Crops: [Crop 06](evidence/jchem_educ-06.png), [Crop 07](evidence/jchem_educ-07.png)
 
 Notes: shift_color from crop 06; crop 07 uses teal for %D values, so the colour varies by article. highlight_fill #ECECEC rests on crop 07 alone (the grey box behind the structure). Crop 07 shows no yield and no DTot values, and its lack of atom numbers agrees with numbering_style none
 
@@ -143,18 +152,18 @@ Signature features:
 - partial charges written in red (δ−, δ+, δδ+) on the structures, and bond-dipole arrows in blue, double-headed with crossing ticks (crop 09)
 - take-home statements in blue #0000FC plain text as footnote lines below the panel (crop 09)
 
-Crops: evidence/jchem_educ-08.png, evidence/jchem_educ-09.png
+Crops: [Crop 08](evidence/jchem_educ-08.png), [Crop 09](evidence/jchem_educ-09.png)
 
 Notes: neither crop has panel letters; layouts differ (square diagram vs side-by-side pair). The legend title lines are dark slate, navy and red in crop 08, one per box
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/jchem_educ-01.png: Figure 3 (reaction rows), Deufel, van Gemmeren et al., J. Chem. Educ. 2024
-- evidence/jchem_educ-02.png: Scheme 1, Birchall, Clark, Biagini et al., J. Chem. Educ. 2021
-- evidence/jchem_educ-03.png: Figure 5, Elliott et al., J. Chem. Educ. 2026
-- evidence/jchem_educ-04.png: Figure 3, Elliott et al., J. Chem. Educ. 2026
-- evidence/jchem_educ-05.png: Figure 15 (structure only), Elliott et al., J. Chem. Educ. 2026
-- evidence/jchem_educ-06.png: Figure 4, Elliott et al., J. Chem. Educ. 2026
-- evidence/jchem_educ-07.png: Figure 4 (structure box), Deufel, van Gemmeren et al., J. Chem. Educ. 2024
-- evidence/jchem_educ-08.png: Figure 2, Deufel, van Gemmeren et al., J. Chem. Educ. 2024
-- evidence/jchem_educ-09.png: Figure 16, Elliott et al., J. Chem. Educ. 2026
+- [Crop 01](evidence/jchem_educ-01.png): Figure 3 (reaction rows), Deufel, van Gemmeren et al., J. Chem. Educ. 2024
+- [Crop 02](evidence/jchem_educ-02.png): Scheme 1, Birchall, Clark, Biagini et al., J. Chem. Educ. 2021
+- [Crop 03](evidence/jchem_educ-03.png): Figure 5, Elliott et al., J. Chem. Educ. 2026
+- [Crop 04](evidence/jchem_educ-04.png): Figure 3, Elliott et al., J. Chem. Educ. 2026
+- [Crop 05](evidence/jchem_educ-05.png): Figure 15 (structure only), Elliott et al., J. Chem. Educ. 2026
+- [Crop 06](evidence/jchem_educ-06.png): Figure 4, Elliott et al., J. Chem. Educ. 2026
+- [Crop 07](evidence/jchem_educ-07.png): Figure 4 (structure box), Deufel, van Gemmeren et al., J. Chem. Educ. 2024
+- [Crop 08](evidence/jchem_educ-08.png): Figure 2, Deufel, van Gemmeren et al., J. Chem. Educ. 2024
+- [Crop 09](evidence/jchem_educ-09.png): Figure 16, Elliott et al., J. Chem. Educ. 2026

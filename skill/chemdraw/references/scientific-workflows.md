@@ -1,6 +1,8 @@
 # 🔬 Scientific workflows
 
-These commands need the `cdxml_toolkit.scientific` module and the `scientific` extra (`cdx.py doctor` lists missing extras). If the module is missing, the runtime is older than this Skill; report the rebuild step from `cdx.py doctor` and change the runtime only when the user asks for installation. Do not confuse this processed-spectrum interface with the older NMR-report extraction interfaces. Start from the supplied data or grounded molecule; inspect actual outputs before making scientific claims.
+Choose the supplied data or grounded molecule first. The [example runner](#fast-examples) exercises editable drawings and plots. For measured data, start with [NMR input inspection](#nmr-inspect-data-before-analysis) and check the actual outputs before making scientific claims. [Lab analysis](lab-analysis.md) covers extraction from NMR reports.
+
+These commands require `cdxml_toolkit.scientific` and the `scientific` extra. `cdx.py doctor` lists missing extras. A missing module indicates an older runtime. Report the rebuild step from `cdx.py doctor` and change the runtime only when installation is requested.
 
 | Request | Execute | Deliver |
 | --- | --- | --- |

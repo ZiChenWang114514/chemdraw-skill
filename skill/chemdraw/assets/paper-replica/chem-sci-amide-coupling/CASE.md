@@ -1,5 +1,16 @@
 # 📄 Chemical Science paper replica: DPDTC synthesis
 
+[![DPDTC synthesis in Scheme 1, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [Rebuild editable CDXML](#replay)
+
 Source: K. M. Freiberg, R. D. Kavthe, R. M. Thomas, D. M. Fialho, P. Dee, M. Scurria and B. H. Lipshutz, Direct formation of amide/peptide bonds from carboxylic acids: no traditional coupling reagents, 1-pot, and green, *Chem. Sci.*, 2023, **14**, 3462-3469. DOI: [10.1039/d3sc00198a](https://doi.org/10.1039/d3sc00198a).
 
 Licence: CC BY 3.0 (as stated), © the authors 2023; reference crop reproduced under that licence.

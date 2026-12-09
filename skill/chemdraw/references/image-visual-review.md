@@ -1,6 +1,6 @@
 # 🔍 Image reconstruction
 
-Goal: editable CDXML plus a native preview that matches the source image. Prefer existing CDX/CDXML or trusted structures; skip recognition when native structures are available.
+Rebuild the source as editable CDXML and compare its native preview with the original image. Use supplied CDX/CDXML or trusted structures directly when available. For a raster-only figure, [inventory the page](#1-read-the-whole-image) before [recognizing individual crops](#2-crop-and-recognize). For a later revision, [reuse the reviewed structures and repair the changed regions](#repeated-structures-and-local-repairs).
 
 ## <a id="1-read-the-whole-image"></a>🧭 1. Read the whole image
 

@@ -1,13 +1,12 @@
 # 🧩 Interface Catalog
 
-For ChemDraw's own interfaces (ChemScript, COM, CDXML elements, menu commands), and for an operation no route in SKILL.md covers.
+Look up the native interface that owns an object or operation. Start with the [Skill’s task index](../SKILL.md) for a routine drawing or editing task. For lower-level work, jump to [CDXML object editing](#inspect-or-edit-cdxml-objects) or [ChemDraw COM automation](#drive-chemdraw-through-com).
 
 | Need | Authority |
 | --- | --- |
 | Exact live tool names and parameters | [mcp-signatures.md](mcp-signatures.md) or `cdx.py sig NAME` |
-| Python modules behind the tools | `toolkit/docs/public-inventory.md` (repository only) |
 | Runtime, installation, failures, and which of two tools to take | [operations.md](operations.md) |
-| Every public Python symbol (repository only) | `toolkit/docs/public-inventory.md`, then one shard |
+| Python modules and their public symbols (repository only) | `toolkit/docs/public-inventory.md`, then one shard |
 | ChemScript SDK types and members | [interface-chemscript.md](interface-chemscript.md), then `cdx.py catalog chemscript TYPE` |
 | ChemDraw COM objects (`Application`, `Document`, `Objects`, ...) | [interface-com.md](interface-com.md), then `cdx.py catalog com TYPE` |
 | CDXML elements, attributes and their evidence | [interface-cdxml-model.md](interface-cdxml-model.md), then `cdx.py catalog cdxml ELEMENT` |

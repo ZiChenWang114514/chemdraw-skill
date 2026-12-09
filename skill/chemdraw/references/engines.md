@@ -1,6 +1,8 @@
 # 🔮 Prediction Engines
 
-Optional engines for reading structure images with more than one model, finding the structures in a PDF, and predicting products, precursors, reaction conditions and NMR shifts. Everything here is a **model prediction**: results carry `provenance: "model_prediction"`, are never merged or picked silently, and must be checked before they reach a figure or a report. Signatures: [mcp-signatures.md](mcp-signatures.md).
+Optional engines can [read a structure image with several models](#reading-a-structure-image), [find structures in a PDF](#structures-in-a-pdf), or [predict products, precursors, conditions and NMR shifts](#predictions). See the [installation choices](#when-to-offer-an-engine-and-how-to-install-it) before selecting a download.
+
+Each result carries `provenance: "model_prediction"`. Keep candidates separate, record any choice between them and check each result before using it in a figure or report. [Full tool signatures](mcp-signatures.md)
 
 <!-- example: commands -->
 ```bash

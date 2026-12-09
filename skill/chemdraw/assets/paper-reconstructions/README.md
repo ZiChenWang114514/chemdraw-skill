@@ -1,10 +1,21 @@
 # 📄 Editable paper-figure reconstructions
 
-Run `cdx.py py <skill>/assets/paper-reconstructions/rebuild.py NEW_DIR` (the skill runtime already contains `cdxml-toolkit` and `lxml`). This offline example assembles native molecular fragments, abbreviations, text, brackets and electron arrows. It does not repeat image recognition or require network access. Render the resulting CDXML through installed ChemDraw for a native preview.
+Rebuild two complete synthesis layouts from native ChemDraw fragments, abbreviations, text, brackets and electron arrows. The second layout uses a shared OR representation for compounds 113/114. The source artwork belongs to the original paper and carries separate rights.
 
-Both complete layouts are provided, including the shared OR representation for compounds 113/114. Component molecular inventories must remain unchanged during assembly. Coordinates belong to these examples and are not general drawing rules.
+| Layout | Editable components | Output |
+| --- | --- | --- |
+| Compounds 101–112 | [Structures, side chains and conditions](components/101-112/) | `synthesis-101-112.cdxml` |
+| Compounds 113–122 | [Structures and conditions](components/113-122/) | `synthesis-113-122.cdxml` |
 
-The reader comparison below records the stereochemistry of every component. Source artwork belongs to the original paper and is not covered by the repository license.
+## <a id="rebuild-the-layouts"></a>▶️ Rebuild the layouts
+
+The [assembly script](rebuild.py) uses the [component list and page sizes](cases.json) in the skill runtime, which includes `cdxml-toolkit` and `lxml`. It runs offline from the saved components. The coordinates belong to these examples. The script checks that assembly preserves each component's molecular inventory.
+
+```bash
+cdx.py py <skill>/assets/paper-reconstructions/rebuild.py NEW_DIR
+```
+
+Replace `<skill>` with the installed skill folder and `NEW_DIR` with a new output directory. Open the CDXML in ChemDraw or render it through desktop ChemDraw for a native preview. The accompanying `assembly.json` records the component and inventory checks.
 
 ## <a id="stereochemistry-review"></a>✅ Stereochemistry review
 

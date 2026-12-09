@@ -1,6 +1,6 @@
 # 🗂️ Compact Text Syntax Reference
 
-The compact text syntax is a concise alternative to YAML for describing reaction schemes. Think "Mermaid for reaction schemes" — you can describe a complete scheme in a few lines of plain text.
+Write a reaction as a line of text with named structures, arrows and conditions, then render it as editable CDXML. Try the example below or open a complete [single-step source](showcase/29_compact_syntax_linear.txt) and its [ChemDraw preview](showcase/29_compact_syntax_linear.png). The [YAML reference](YAML_SYNTAX.md) describes the same renderer’s structured input.
 
 ```text
 ArBr: {Brc1ncnc2sccc12}

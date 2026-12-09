@@ -1,4 +1,15 @@
-# 📄 jmed_chem-03: TNG462 final fragment coupling (Scheme 8, last row)
+# 📄 Final fragment coupling to TNG462 (Scheme 8, last row)
+
+[![Final fragment coupling in the synthesis of TNG462, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
 
 Source: Cottrell et al., "Discovery of TNG462: a highly potent and selective MTA-cooperative PRMT5 inhibitor", *J. Med. Chem.* 2025. DOI: [10.1021/acs.jmedchem.4c03067](https://doi.org/10.1021/acs.jmedchem.4c03067). Licence: CC BY 4.0. Reference crop: `evidence/jmed_chem-03.png` (Scheme 8, synthesis of TNG462).
 
@@ -21,7 +32,7 @@ The SMILES were checked with RDKit (formulas C19H27N3O7 for 88, C19H27N3S for 92
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/jmed_chem/replica/jmed_chem-03/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/jmed_chem/replica/jmed_chem-03/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

@@ -1,5 +1,16 @@
 # 📄 Nat. Commun. replica: enantioselective electroreductive benzylic arylation
 
+[![Electroreductive arylation in Table 1, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [Rebuild editable CDXML](#replay)
+
 Source: Y.-Z. Wang, B. Sun, J.-F. Guo, X.-Y. Zhu, Y.-C. Gu, Y.-P. Han, C. Ma, T.-S. Mei, Enantioselective reductive cross-couplings to forge C(sp2)–C(sp3) bonds by merging electrochemistry with nickel catalysis, *Nat. Commun.* **2025**, *16*, 1108. DOI: [10.1038/s41467-025-56377-w](https://doi.org/10.1038/s41467-025-56377-w).
 
 Licence: CC BY 4.0, © the authors 2025; reference crop reproduced under that licence.

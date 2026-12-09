@@ -2,7 +2,9 @@
 
 ## <a id="when-to-load"></a>📌 When To Load
 
-Load for installation, upgrade, a tool failure, choosing between two overlapping tools, worker timeout, ChemDraw COM, ChemDraw for macOS, ChemScript, DECIMER, or path problems. Agent setup and the command reference are in [agent integration](agent-integration.md).
+Start with the [health check](#health-check) for a runtime failure, worker timeout, missing ChemScript or DECIMER, or a path problem. For setup, check the [requirements by capability](#requirements-by-capability) and follow [install or upgrade](#install-or-upgrade). Platform-specific details cover ChemDraw COM, [macOS](#macos) and [hosts without ChemDraw](#no-chemdraw-on-this-host).
+
+Use the [tool comparison](#which-tool-when-two-overlap) when two commands overlap. [Agent integration](agent-integration.md) covers host setup and the command line.
 
 ## <a id="health-check"></a>🩺 Health check
 

@@ -1,13 +1,21 @@
-# 🎨 sarpong_group
+# 🎨 Sarpong group (UC Berkeley)
 
 Reaction-scheme house style of the Sarpong group (UC Berkeley), measured from open-access figures. Base preset: nature.
 
+[![Suzuki coupling drawn in the Sarpong group (UC Berkeley) house style](../gallery/house-sarpong_group.png)](../gallery/house-sarpong_group.png)
+
+[Style gallery](../gallery/README.md) / [`sarpong_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/sarpong_group.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Proposed flavin photocatalytic cycle](replica/sarpong_group-04/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- Sarpong et al., Nat. Commun. 2024 (Late-stage benzenoid-to-troponoid skeletal modification of the cephalotanes: total synthesis of harringtonolide). DOI 10.1038/s41467-024-48586-6. Licence CC BY 4.0.
-- Sarpong et al., J. Am. Chem. Soc. 2023 (Photo- and metal-mediated deconstructive approaches to cyclic aliphatic amine diversification). DOI 10.1021/jacs.3c01318. Licence CC BY 4.0.
-- Sarpong et al., J. Am. Chem. Soc. 2026 (Strategic applications of single-atom skeletal editing in natural product synthesis). DOI 10.1021/jacs.6c04423. Licence CC BY 4.0.
-- Sarpong and Hoffmann et al., Angew. Chem. Int. Ed. 2020 (A case for bond-network analysis in the synthesis of bridged polycyclic complex molecules: hetidine and hetisine alkaloids). DOI 10.1002/anie.201909656. Licence CC BY 4.0.
+- Sarpong et al., Nat. Commun. 2024 (Late-stage benzenoid-to-troponoid skeletal modification of the cephalotanes: total synthesis of harringtonolide). DOI [10.1038/s41467-024-48586-6](https://doi.org/10.1038/s41467-024-48586-6). Licence CC BY 4.0.
+- Sarpong et al., J. Am. Chem. Soc. 2023 (Photo- and metal-mediated deconstructive approaches to cyclic aliphatic amine diversification). DOI [10.1021/jacs.3c01318](https://doi.org/10.1021/jacs.3c01318). Licence CC BY 4.0.
+- Sarpong et al., J. Am. Chem. Soc. 2026 (Strategic applications of single-atom skeletal editing in natural product synthesis). DOI [10.1021/jacs.6c04423](https://doi.org/10.1021/jacs.6c04423). Licence CC BY 4.0.
+- Sarpong and Hoffmann et al., Angew. Chem. Int. Ed. 2020 (A case for bond-network analysis in the synthesis of bridged polycyclic complex molecules: hetidine and hetisine alkaloids). DOI [10.1002/anie.201909656](https://doi.org/10.1002/anie.201909656). Licence CC BY 4.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -42,14 +50,14 @@ Reaction-scheme house style of the Sarpong group (UC Berkeley), measured from op
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/sarpong_group-01.png: Figure 1A, Sarpong et al., Nat. Commun. 2024
-- evidence/sarpong_group-02.png: Figure 1C, Sarpong et al., Nat. Commun. 2024
-- evidence/sarpong_group-03.png: Figure 2B, Sarpong et al., Nat. Commun. 2024
-- evidence/sarpong_group-04.png: Figure 2B (proposed mechanism), Sarpong et al., J. Am. Chem. Soc. 2023
-- evidence/sarpong_group-05.png: Figure 3 (scope of reaction), Sarpong et al., J. Am. Chem. Soc. 2023
-- evidence/sarpong_group-06.png: Figure 3, Sarpong et al., J. Am. Chem. Soc. 2026
-- evidence/sarpong_group-07.png: Scheme 1, Sarpong and Hoffmann et al., Angew. Chem. Int. Ed. 2020
-- evidence/sarpong_group-08.png: Figure 6, Sarpong and Hoffmann et al., Angew. Chem. Int. Ed. 2020
+- [Crop 01](evidence/sarpong_group-01.png): Figure 1A, Sarpong et al., Nat. Commun. 2024
+- [Crop 02](evidence/sarpong_group-02.png): Figure 1C, Sarpong et al., Nat. Commun. 2024
+- [Crop 03](evidence/sarpong_group-03.png): Figure 2B, Sarpong et al., Nat. Commun. 2024
+- [Crop 04](evidence/sarpong_group-04.png): Figure 2B (proposed mechanism), Sarpong et al., J. Am. Chem. Soc. 2023
+- [Crop 05](evidence/sarpong_group-05.png): Figure 3 (scope of reaction), Sarpong et al., J. Am. Chem. Soc. 2023
+- [Crop 06](evidence/sarpong_group-06.png): Figure 3, Sarpong et al., J. Am. Chem. Soc. 2026
+- [Crop 07](evidence/sarpong_group-07.png): Scheme 1, Sarpong and Hoffmann et al., Angew. Chem. Int. Ed. 2020
+- [Crop 08](evidence/sarpong_group-08.png): Figure 6, Sarpong and Hoffmann et al., Angew. Chem. Int. Ed. 2020
 
 ## <a id="figure-types"></a>🖼️ Figure types
 
@@ -67,7 +75,7 @@ Signature features:
 - name with bold number in parentheses, step count below in bold italic teal #0C5C61
 - core skeleton in a thin grey frame with grey ring letters A-E
 
-Crops: evidence/sarpong_group-01.png
+Crops: [Crop 01](evidence/sarpong_group-01.png)
 
 Notes: one crop (01); unambiguous. highlight_fill is the flat #CCCCCC grey box behind the common intermediate at the right edge of the crop (one crop).
 
@@ -91,7 +99,7 @@ Signature features:
 - teal dot #0C5C60 on the reacting carbon
 - dashed grey frame around the pathway with an underlined bullet title
 
-Crops: evidence/sarpong_group-02.png, evidence/sarpong_group-03.png
+Crops: [Crop 02](evidence/sarpong_group-02.png), [Crop 03](evidence/sarpong_group-03.png)
 
 Notes: no double-dagger transition-state marks on the structures. Crop 03 has energy-profile labels TS1 (11.7) and TS2-C (10.1) at its bottom edge; they belong to the energy profile, not the mechanism. formal_charge_style plain comes from crop 03 only (N2+ and the BF3 anion on 21); crop 02 has no charged atom.
 
@@ -115,7 +123,7 @@ Signature features:
 - blue lightbulb in a blue #092DFF ring at the excitation step
 - radical dots in blue
 
-Crops: evidence/sarpong_group-04.png
+Crops: [Crop 04](evidence/sarpong_group-04.png)
 
 Notes: one crop (JACS 2023, crop 04). cycle_shape circle: a closed ring of black arcs, broken where the side arrows enter and leave. intermediate_label_style bold_letter is the nearest value: the labels are bold number.letter (2.A, 2.B*, 1.B) and no enum value covers number.letter.
 
@@ -136,7 +144,7 @@ Signature features:
 - bold label and yield (e.g. '3b: 62%', label and yield on one line) under the product
 - section title over a violet #C385DB rule
 
-Crops: evidence/sarpong_group-05.png
+Crops: [Crop 05](evidence/sarpong_group-05.png)
 
 Notes: one crop; no selectivity values. No conditions appear in the crop, so conditions_position is null. No variation colour: the crop has no magenta below the title and the new CHO is black; the magenta is the title colour only.
 
@@ -157,7 +165,7 @@ Signature features:
 - target name in bold italic black under the final structure (crop 06 only)
 - changed atoms in crimson #A10E3D (crop 06, review) or new bonds in blue #2758A5 (crop 07, Angew)
 
-Crops: evidence/sarpong_group-06.png, evidence/sarpong_group-07.png
+Crops: [Crop 06](evidence/sarpong_group-06.png), [Crop 07](evidence/sarpong_group-07.png)
 
 Notes: variation_color null: crop 06 colours changed atoms crimson and crop 07 colours new bonds blue, so the colour differs between papers. Yield under the arrow in crop 06 only (crop 07 shows none). 'N steps' sits above the arrow in crop 06 and below it in crop 07. The prepared-in and target-name features are crop 06 only; crop 07 has neither, and the target names in crop 06 are black, not blue.
 
@@ -176,6 +184,6 @@ Signature features:
 - strategic bonds as thick red #EA3735 and green #42B54F bonds on the skeleton instead of retro arrows; the crop does not say what green marks
 - ring letters in blue and carbon numbers in small black digits
 
-Crops: evidence/sarpong_group-08.png
+Crops: [Crop 08](evidence/sarpong_group-08.png)
 
 Notes: one crop; bond-network analysis; no open retro arrows. disconnection_color covers the red bonds only; green bonds (14a and the lower-right structure) also appear, with no rule given in the figure.

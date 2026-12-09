@@ -1,56 +1,75 @@
 # 📘 ChemDraw Skill 快速上手
 
-本指南适用于任何能读取本地说明文件并执行 shell 命令的 AI Agent；涉及文献或专利截图重建时，还需 Agent 支持看图（或由人工并排复核）。
+第一次使用，可以从阿司匹林开始。把名称交给 Agent，拿到可在 ChemDraw 中继续编辑的 CDXML，再核对从文件读回的结构。安装了桌面版 ChemDraw 的电脑还可以生成原生 PNG 预览。
+
+[中文首页](../README.zh-cn.md) / [完整中文指南](guide.zh-cn.md) / [English guide](guide.md)
 
 ## <a id="安装"></a>🚀 安装
 
-**1. 一键安装**（安装脚本在 Python 3.9+ 上运行，会自动查找本机 64 位 Python 3.10–3.13 构建共享工具包环境）：
+**让 Agent 安装。** 把下面这句话发给能读取本地文件并执行命令的 Agent。安装结束后，它会告诉你 Skill 的位置和本机可用的功能。
+
+```text
+按 https://zichenwang114514.github.io/chemdraw-skill/install.md 安装 ChemDraw Skill
+```
+
+**画第一张图。** 如果当前会话还没发现 Skill，先新建一个会话，然后发送下面的请求。
+
+```text
+使用 ChemDraw Skill 解析阿司匹林，保存为可编辑的 aspirin.cdxml。请从保存的文件读回结构，报告核对结果和文件路径。如果本机有桌面版 ChemDraw，再生成并查看 PNG。
+```
+
+<details>
+<summary>手动安装、检查环境和试用反应计算器</summary>
+
+在 Windows 使用 `python`，在 macOS 或 Linux 可将下列命令中的 `python` 换成 `python3`。示例安装到 Claude 与共享 Agent 目录。第一条安装命令预览目录，第二条执行安装。
 
 ```bash
 git clone https://github.com/ZiChenWang114514/chemdraw-skill.git
 cd chemdraw-skill
-python scripts/install.py --agent claude agents --runtime          # 仅预览路径
-python scripts/install.py --agent claude agents --runtime --apply  # 正式安装
+python scripts/install.py --agent claude agents --runtime
+python scripts/install.py --agent claude agents --runtime --apply
 ```
 
-**2. 检查本机能力**：
+把下列路径替换为安装报告中以 `chemdraw` 结尾的实际目录，保留引号。
 
 ```bash
-python $HOME/.claude/skills/chemdraw/scripts/cdx.py doctor
+python "<安装目录>/scripts/cdx.py" doctor
 ```
 
-**3. 第一次使用**（直接复制发给你的 Agent）：
-
-```text
-使用 ChemDraw Skill 解析阿司匹林并生成可编辑的 CDXML。如果有原生 ChemDraw，请渲染并查看 PNG，同时报告结构回读结果和输出路径。
-```
-
-如果想先体验 ChemDraw 自带的反应计算器，可运行：
+本机有桌面版 ChemDraw 时，还可以打开原生反应计算器工作流。
 
 ```bash
-python $HOME/.claude/skills/chemdraw/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>CC(=O)OCc1ccccc1"
+python "<安装目录>/scripts/cdx.py" calc "OCc1ccccc1.CC(=O)Cl>>CC(=O)OCc1ccccc1"
 ```
+
+更多安装目标、运行时选项和故障排查见[首次安装](guide.zh-cn.md#首次安装)与 [Agent 集成说明](../skill/chemdraw/references/agent-integration.md)。
+
+</details>
 
 <a id="开始之前"></a>
 
 ## <a id="环境与可选组件说明"></a>🧰 环境与可选组件说明
 
-- **桌面版 ChemDraw（可选）。** 原生 300 dpi PNG 渲染、CDX 转换、交互式化学计量表和 Word/PowerPoint 对象需要 Windows 或 macOS 上已授权的桌面版 ChemDraw。未安装时，Skill 仍可生成、编辑、识别和校验 `.cdxml` 结构，并运行批量计算工具（[有哪些差别](../skill/chemdraw/references/operations.md#no-chemdraw-on-this-host)）。
-- **Python。** 工具包运行时需要 64 位 Python **3.10–3.13**；暂不支持 Python 3.14 及更新版本（若本机只有 3.14+，可先执行 `uv python install 3.12` 或传 `--python <解释器>`）。
-- **磁盘空间。** 默认共享虚拟环境约 760 MB；`--extras` 不带名字只装核心部分，`--extras publication office` 仅加装指定分组。
-- **按需扩展参数：**
-  - `--opsin`：启用离线英文命名转结构（Windows 首次使用自动下载 Java，macOS 和 Linux 需自装 Java）。
-  - `--mapping`：在各自独立环境中安装机器学习原子映射后端（RXNMapper、LocalMapper）。
-  - `image` 扩展中的文字识别依赖 Tesseract 程序。
-- **可选识别与预测引擎：** 默认不随安装下载。先运行 `cdx.py engines --recommend 需求` 查看推荐引擎与占用空间（2 MB 至约 8.5 GB；RetroChimera 另需约 14 GB 空闲内存），确认后再执行 `cdx.py install-engines --bundle 名称`。安装前设置并长期保留 `CHEMDRAW_ENGINE_HOME` 可将引擎存放在其他磁盘（详见[引擎说明](../skill/chemdraw/references/engines.md)）。
+| 要完成的任务 | 所需环境 |
+| --- | --- |
+| 生成、编辑或核对 CDXML | 安装器支持 Python 3.9+。共享运行时需要 64 位 Python 3.10–3.13，默认约占 760 MB。只有 3.14+ 时，可先运行 `uv python install 3.12`，安装时用 `--python` 指定解释器。 |
+| 渲染原生 300 dpi PNG、转换 CDX、制作交互式化学计量表 | 需要 Windows 或 macOS 上已授权的桌面版 ChemDraw。Office 对象还需要对应的桌面 Office 环境。[各平台能力](guide.zh-cn.md#平台支持) |
+| 复刻文献图或专利截图 | Agent 需要支持看图，也可以由人工将原图与重建图并排核对。[复核方法](../skill/chemdraw/references/image-visual-review.md) |
 
-其他 Agent 的安装目录、手动创建运行时与故障排查见[首次安装](guide.zh-cn.md#首次安装)和 [Agent 集成说明](../skill/chemdraw/references/agent-integration.md)。
+<details>
+<summary>按需安装离线命名、原子映射或预测引擎</summary>
+
+- **依赖组。** `--extras` 不带名称时只安装核心依赖，`--extras publication office` 只加装指定组。`image` 的文字识别功能需要 Tesseract。
+- **名称与映射。** `--opsin` 启用离线英文命名解析，Windows 首次使用自动下载 Java，macOS 和 Linux 需自行安装 Java。`--mapping` 会在独立环境安装 RXNMapper 和 LocalMapper。
+- **识别与预测。** 默认安装不下载可选引擎。`cdx.py engines --recommend 需求` 显示适用引擎及占用空间。单个引擎约 2 MB 至 8.5 GB，RetroChimera 还需要约 14 GB 空闲内存。确认后用 `cdx.py install-engines --bundle 名称` 安装。需要放在另一块磁盘时，安装前设置 `CHEMDRAW_ENGINE_HOME` 并长期保留该变量。[引擎说明](../skill/chemdraw/references/engines.md)
+
+</details>
 
 ## <a id="常用工作流导航"></a>🧭 常用工作流导航
 
-- **从零绘制新反应或底物拓展图：** 支持 `cdx.py resolve`、`cdx.py draw --name` / `--smiles` / `--reaction`，或由一句话生成 JSON 说明文件绘制单步反应、线性/汇聚/发散路线、催化循环（`catalytic-cycle`）、底物拓展网格与弯箭头机理；用 `--style nature_portfolio` / `--style baran_group` 切换 28 种期刊与课题组画法风格（`cdx.py styles` 查看全部）。详见[绘制新反应图](../skill/chemdraw/references/scheme-drawing.md)。
-- **试卷与讲义插图（含缩写、代号与中文批注）：** 见 [ACS 1996 绘图指南](../skill/chemdraw/references/acs1996-drawings.md)。
-- **文献反应图复刻：** 通读整图 → 裁切结构 → DECIMER 识别 → 匹配取向 → 左右对照 → 修正化学 → 组装版面 → 原生预览，详见[图像复刻指南](../skill/chemdraw/references/image-visual-review.md)。
-- **谱图与实验记录：** 支持一维 NMR（Bruker `1r`/`fid`、JCAMP-DX、JEOL、Varian、CSV）与 LCMS（Waters PDF/OpenLynx `.rpt`/`.raw`、Shimadzu `.daml`、Agilent `report.txt`、`mzML`/`mzXML`）。
-
-[记录模板](../skill/chemdraw/assets/paper-replica/task-template.json) | [可运行示例](../skill/chemdraw/assets/paper-replica/example/CASE.md) | [工作流路由](../skill/chemdraw/SKILL.md)
+| 手头的材料 | 下一步 |
+| --- | --- |
+| 化合物名称、SMILES、反应或底物清单 | [绘制反应、路线与底物拓展图](../skill/chemdraw/references/scheme-drawing.md)。用 `cdx.py styles` 查看期刊与课题组风格。 |
+| 带缩写、代号或中文批注的试题 | [按 ACS 1996 格式绘制讲义和试卷插图](../skill/chemdraw/references/acs1996-drawings.md)。 |
+| 论文截图和化合物标号 | [按原图复刻并核对结构](../skill/chemdraw/references/image-visual-review.md)。可对照[已完成的案例](../skill/chemdraw/assets/paper-replica/example/CASE.md)，或下载[记录模板](../skill/chemdraw/assets/paper-replica/task-template.json)。 |
+| 一维 NMR 或 LCMS 仪器数据 | 在[仪器数据说明](guide.zh-cn.md#无需预测引擎的仪器数据)核对输入格式，包括 Bruker、JCAMP-DX、JEOL、Varian、Waters、Shimadzu、Agilent 和 mzML/mzXML。 |

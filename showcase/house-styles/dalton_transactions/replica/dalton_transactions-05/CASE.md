@@ -1,5 +1,16 @@
 # 📄 Dalton Transactions: Mn(III)/Mn(V) alcohol oxidation cycle (Scheme 4)
 
+[![Manganese-catalysed alcohol oxidation, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Albrecht et al., *Dalton Trans.* 2023 (Manganese(III) complexes stabilized with N-heterocyclic carbene ligands for alcohol oxidation catalysis). DOI: [10.1039/d3dt01013a](https://doi.org/10.1039/d3dt01013a).
 
 Licence: CC BY 3.0 (from the house-style card). The reference crop is reproduced under that licence.
@@ -15,7 +26,7 @@ Not reproduced: the resonance partner **B** (Mn(IV)-O•), which the cycle layou
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/dalton_transactions/replica/dalton_transactions-05/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/dalton_transactions/replica/dalton_transactions-05/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

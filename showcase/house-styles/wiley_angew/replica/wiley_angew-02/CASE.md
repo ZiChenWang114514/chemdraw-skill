@@ -1,8 +1,19 @@
-# 📄 Rowett et al.: Figure 2B reaction scheme (wiley_angew, crop 02)
+# 📄 Reaction scheme in Figure 2B (Rowett et al.)
+
+[![Reaction scheme in Rowett et al., Figure 2B, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
 
 Source: A. Rowett, B. Sweeting, D. M. Heard and C. W. Lennox, *Angew. Chem. Int. Ed.* **2024**, *63*, e202400570. DOI: [10.1002/anie.202400570](https://doi.org/10.1002/anie.202400570).
 
-Licence: CC BY 4.0, reference crop reproduced under that licence. Card: `skill/chemdraw/assets/house-styles/wiley_angew/` (house style `wiley_angew`, base preset `wiley`).
+Licence: CC BY 4.0, reference crop reproduced under that licence. Style card: [measured conventions](../../README.md) (house style `wiley_angew`, base preset `wiley`).
 
 Figure type: `reaction_scheme`. The card has no `figure_types` section, so only its top-level conventions apply (see Differences).
 
@@ -21,7 +32,7 @@ SMILES were checked with RDKit (formulas C8H7FO, C7H8O, C14H11FO2). They match t
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/wiley_angew/replica/wiley_angew-02/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/wiley_angew/replica/wiley_angew-02/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

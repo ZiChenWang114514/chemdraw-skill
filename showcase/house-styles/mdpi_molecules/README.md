@@ -1,12 +1,21 @@
-# 🎨 mdpi_molecules
+# 🎨 Molecules (MDPI)
 
 Reaction-scheme house style of Molecules (MDPI), measured from open-access figures. Base preset: acs1996.
 
+[![Suzuki coupling drawn in the Molecules (MDPI) house style](../gallery/house-mdpi_molecules.png)](../gallery/house-mdpi_molecules.png)
+
+[Style gallery](../gallery/README.md) / [`mdpi_molecules` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/mdpi_molecules.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Reductive cyanation with cyanogen bromide](replica/mdpi_molecules-01/CASE.md)
+- [Proposed nickel catalytic cycle](replica/mdpi_molecules-04/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- Wu et al., Molecules 2024 (Nickel-catalyzed reductive cyanation of aryl halides and epoxides with cyanogen bromide). DOI 10.3390/molecules29246016. Licence CC BY 4.0.
-- Wünsch et al., Molecules 2025 (Structure-activity relationship studies of tetracyclic pyrrolocarbazoles inhibiting heterotetrameric CK2). DOI 10.3390/molecules30010063. Licence CC BY 4.0.
-- Sun et al., Molecules 2024 (Isolation and structure elucidation of new metabolites from the Mariana-Trench-associated fungus Aspergillus sp. SY2601). DOI 10.3390/molecules29020459. Licence CC BY 4.0.
+- Wu et al., Molecules 2024 (Nickel-catalyzed reductive cyanation of aryl halides and epoxides with cyanogen bromide). DOI [10.3390/molecules29246016](https://doi.org/10.3390/molecules29246016). Licence CC BY 4.0.
+- Wünsch et al., Molecules 2025 (Structure-activity relationship studies of tetracyclic pyrrolocarbazoles inhibiting heterotetrameric CK2). DOI [10.3390/molecules30010063](https://doi.org/10.3390/molecules30010063). Licence CC BY 4.0.
+- Sun et al., Molecules 2024 (Isolation and structure elucidation of new metabolites from the Mariana-Trench-associated fungus Aspergillus sp. SY2601). DOI [10.3390/molecules29020459](https://doi.org/10.3390/molecules29020459). Licence CC BY 4.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -55,7 +64,7 @@ Signature features:
 - introduced group in bold blue #0000FF, new bond red #FF0000
 - thin grey #BDBDBD frame around the scheme in crop 01
 
-Crops: evidence/mdpi_molecules-01.png.
+Crops: [Crop 01](evidence/mdpi_molecules-01.png).
 
 Notes: one crop; frame and teal section bars are author choices
 
@@ -74,7 +83,7 @@ Signature features:
 - step letters (a), (b), (c) in parentheses above each arrow, reagents in the caption
 - plain black structures, bold compound labels with ": R = H" variations
 
-Crops: evidence/mdpi_molecules-02.png.
+Crops: [Crop 02](evidence/mdpi_molecules-02.png).
 
 Notes: one crop (02); the step letters sit above each arrow, which is letter_above_arrow
 
@@ -99,7 +108,7 @@ Signature features:
 - full-width black rule under the header reaction
 - bold-italic note after the compound number on some entries (2f', from cholesterol, 32%; 2g', from DL-Menthol, 81%; 2i', CF102 intermediate, 75%; 2j', Fulvestrant intermediate, 67%)
 
-Crops: evidence/mdpi_molecules-03.png.
+Crops: [Crop 03](evidence/mdpi_molecules-03.png).
 
 Notes: one crop; the crop is cut at the left edge, so the six-column count is not confirmed (at least five columns are visible); yield_format {value}% leaves out the halide qualifier (X = I) or (X = Br) that every yield carries
 
@@ -120,7 +129,7 @@ Signature features:
 - intermediates named by bold blue #0000FF capital letters below each species
 - thin black arcs with small arrowheads; reagents enter on short curved arrows
 
-Crops: evidence/mdpi_molecules-04.png.
+Crops: [Crop 04](evidence/mdpi_molecules-04.png).
 
 Notes: one crop (04); two circular cycles side by side, Ni (A to E) and Mn (F to I), with an epoxide side path (3 to 6) and a rearrangement to 4
 
@@ -139,7 +148,7 @@ Signature features:
 - core structures drawn above the table with R and R' positions
 - cyclic or N-heteroaryl R groups drawn as small structures in the R column (rows 15 to 17); other R groups written as text (OEt, NHCH3, NHCH2C6H5, NH(CH2)2-indol-3-yl)
 
-Crops: evidence/mdpi_molecules-05.png.
+Crops: [Crop 05](evidence/mdpi_molecules-05.png).
 
 Notes: one crop; typeset MDPI table (serif body text); activity_format applies to the KD′ column only (mean ± SD in nM); the Ki column holds single values in µM and the test-concentration column is in µM
 
@@ -156,15 +165,15 @@ Signature features:
 - grid of black natural-product structures, no colour
 - bold numbers under each structure; a scaffold carrying several R groups shares one caption, e.g. "25. R = alpha-OH; 26. R = beta-OH"
 
-Crops: evidence/mdpi_molecules-06.png.
+Crops: [Crop 06](evidence/mdpi_molecules-06.png).
 
 Notes: one crop
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/mdpi_molecules-01.png: Scheme 1, Wu et al., Molecules 2024
-- evidence/mdpi_molecules-02.png: Scheme 1, Wünsch et al., Molecules 2025
-- evidence/mdpi_molecules-03.png: Scheme 2, Wu et al., Molecules 2024
-- evidence/mdpi_molecules-04.png: Scheme 6, Wu et al., Molecules 2024
-- evidence/mdpi_molecules-05.png: Table 1, Wünsch et al., Molecules 2025
-- evidence/mdpi_molecules-06.png: Figure 1, Sun et al., Molecules 2024
+- [Crop 01](evidence/mdpi_molecules-01.png): Scheme 1, Wu et al., Molecules 2024
+- [Crop 02](evidence/mdpi_molecules-02.png): Scheme 1, Wünsch et al., Molecules 2025
+- [Crop 03](evidence/mdpi_molecules-03.png): Scheme 2, Wu et al., Molecules 2024
+- [Crop 04](evidence/mdpi_molecules-04.png): Scheme 6, Wu et al., Molecules 2024
+- [Crop 05](evidence/mdpi_molecules-05.png): Table 1, Wünsch et al., Molecules 2025
+- [Crop 06](evidence/mdpi_molecules-06.png): Figure 1, Sun et al., Molecules 2024

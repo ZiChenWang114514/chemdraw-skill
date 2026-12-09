@@ -1,8 +1,19 @@
 # 📄 RSC house style replica: Pd-catalysed annulation of a 2-vinylbenzoic acid with an alkyne (entry 3a)
 
+[![Palladium-catalysed annulation with an alkyne, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Cen et al., "Edge Article", *Chem. Sci.* **2024**, DOI: [10.1039/d4sc05429f](https://doi.org/10.1039/d4sc05429f). Licence: CC BY 3.0 (from the card `rsc_journals.json`); the reference crop is reproduced under that licence.
 
-Figure: Table 2, the scope table header (reaction scheme 1 + 2 to 3, with conditions) and the first scope entry 3a. Crop: `skill/chemdraw/assets/house-styles/rsc_journals/evidence/rsc_journals-01.png` (copied here as `reference.png`).
+Figure: Table 2, the scope table header (reaction scheme 1 + 2 to 3, with conditions) and the first scope entry 3a. Crop: `showcase/house-styles/rsc_journals/evidence/rsc_journals-01.png` (copied here as `reference.png`).
 
 Drawing style: `rsc_journals` house style (base preset `rsc`); `brief.json` sets `"style": "rsc_journals"`.
 

@@ -1,14 +1,22 @@
-# 🎨 polymer_chemistry
+# 🎨 Polymer Chemistry (RSC)
 
 Figure house style of Polymer Chemistry (RSC), measured from CC BY figures. Base preset: rsc.
 
+[![Suzuki coupling drawn in the Polymer Chemistry (RSC) house style](../gallery/house-polymer_chemistry.png)](../gallery/house-polymer_chemistry.png)
+
+[Style gallery](../gallery/README.md) / [`polymer_chemistry` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/polymer_chemistry.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Ring-opening polymerisation of N-acylated oxazepanones](replica/polymer_chemistry-01/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- Besenius et al., Polym. Chem. 2025 (1,4-Oxazepan-7-one trifluoroacetate: a modular monomer precursor for functional and biodegradable poly(amino esters)). DOI 10.1039/d5py00522a. Licence CC BY 3.0.
-- Konkolewicz et al., Polym. Chem. 2026 (Vinyl ether maleic acid block copolymers for tunable lipid nanodiscs). DOI 10.1039/d5py00767d. Licence CC BY 3.0.
-- Zuhorn et al., Polym. Chem. 2025 (Solvent and temperature effects in photoiniferter RAFT polymerisation of PEG methacrylate). DOI 10.1039/d5py00300h. Licence CC BY 3.0.
-- Kodger et al., Polym. Chem. 2022 (Linear-bottlebrush-linear triblock copolymer towards architecturally tunable soft materials). DOI 10.1039/d2py00841f. Licence CC BY 3.0.
-- Maynard et al., Polym. Chem. 2026 (Biomolecule-polymer conjugates by organometallic bioconjugation and ATRP). DOI 10.1039/d6py00714g. Licence CC BY 3.0.
+- Besenius et al., Polym. Chem. 2025 (1,4-Oxazepan-7-one trifluoroacetate: a modular monomer precursor for functional and biodegradable poly(amino esters)). DOI [10.1039/d5py00522a](https://doi.org/10.1039/d5py00522a). Licence CC BY 3.0.
+- Konkolewicz et al., Polym. Chem. 2026 (Vinyl ether maleic acid block copolymers for tunable lipid nanodiscs). DOI [10.1039/d5py00767d](https://doi.org/10.1039/d5py00767d). Licence CC BY 3.0.
+- Zuhorn et al., Polym. Chem. 2025 (Solvent and temperature effects in photoiniferter RAFT polymerisation of PEG methacrylate). DOI [10.1039/d5py00300h](https://doi.org/10.1039/d5py00300h). Licence CC BY 3.0.
+- Kodger et al., Polym. Chem. 2022 (Linear-bottlebrush-linear triblock copolymer towards architecturally tunable soft materials). DOI [10.1039/d2py00841f](https://doi.org/10.1039/d2py00841f). Licence CC BY 3.0.
+- Maynard et al., Polym. Chem. 2026 (Biomolecule-polymer conjugates by organometallic bioconjugation and ATRP). DOI [10.1039/d6py00714g](https://doi.org/10.1039/d6py00714g). Licence CC BY 3.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -64,7 +72,7 @@ Signature features:
 - block copolymer cartoons: PS blocks red #C80000, PDMS grafts and the end-capped pre-polymer blue #0050D0 wavy chains, the soft PDMS backbone black, functional pendants as magenta #F800F8 dots (crop 05)
 - monomer colours carried into the polymer segments: maleic anhydride blue #1010F8, vinyl ether red #F80000, butyl acrylate magenta #F810F8, RAFT end group olive #98A030 (crop 03)
 
-Crops: evidence/polymer_chemistry-01.png, evidence/polymer_chemistry-03.png, evidence/polymer_chemistry-05.png, evidence/polymer_chemistry-06.png. variation_color left null: colour coding marks blocks, not substrate variation
+Crops: [Crop 01](evidence/polymer_chemistry-01.png), [Crop 03](evidence/polymer_chemistry-03.png), [Crop 05](evidence/polymer_chemistry-05.png), [Crop 06](evidence/polymer_chemistry-06.png). variation_color left null: colour coding marks blocks, not substrate variation
 
 ### reaction_scheme
 
@@ -82,7 +90,7 @@ Signature features:
 - rows marked with bold panel letters a) b) (crop 02) or A B C (crop 03)
 - substituent options listed as R = with wavy-bond fragments, boxed in crop 06
 
-Crops: evidence/polymer_chemistry-01.png, evidence/polymer_chemistry-02.png, evidence/polymer_chemistry-03.png, evidence/polymer_chemistry-06.png. no yields on polymerisation schemes
+Crops: [Crop 01](evidence/polymer_chemistry-01.png), [Crop 02](evidence/polymer_chemistry-02.png), [Crop 03](evidence/polymer_chemistry-03.png), [Crop 06](evidence/polymer_chemistry-06.png). no yields on polymerisation schemes
 
 ### mechanism
 
@@ -102,7 +110,7 @@ Signature features:
 - equilibria drawn with long half-headed double arrows; radicals as dots; monomer addition as a curved arrow labelled M (crop 04)
 - chains abbreviated as Pm and Pn, the RAFT agent Z group as Z (crop 04)
 
-Crops: evidence/polymer_chemistry-04.png. one crop; the propagation step carries one curved arrow from the radical to M, and the equilibria are half-headed arrows
+Crops: [Crop 04](evidence/polymer_chemistry-04.png). one crop; the propagation step carries one curved arrow from the radical to M, and the equilibria are half-headed arrows
 
 ### concept_panel
 
@@ -121,14 +129,14 @@ Signature features:
 - macromolecules and biomolecules as rounded pills: PEG green, ATRP Polymer blue, Biomolecule grey, each with a gradient (crop 07)
 - claim text in green italics #2A9068 between converging graft-from and graft-to lines (crop 07)
 
-Crops: evidence/polymer_chemistry-07.png. one crop
+Crops: [Crop 07](evidence/polymer_chemistry-07.png). one crop
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/polymer_chemistry-01.png: Scheme 1, Besenius et al., Polym. Chem. 2025
-- evidence/polymer_chemistry-02.png: Figure 1, Besenius et al., Polym. Chem. 2025
-- evidence/polymer_chemistry-03.png: Scheme 1, Konkolewicz et al., Polym. Chem. 2026
-- evidence/polymer_chemistry-04.png: Scheme 1, Zuhorn et al., Polym. Chem. 2025
-- evidence/polymer_chemistry-05.png: Figure 1, Kodger et al., Polym. Chem. 2022
-- evidence/polymer_chemistry-06.png: Figure 2a, Maynard et al., Polym. Chem. 2026
-- evidence/polymer_chemistry-07.png: Scheme 1, Maynard et al., Polym. Chem. 2026
+- [Crop 01](evidence/polymer_chemistry-01.png): Scheme 1, Besenius et al., Polym. Chem. 2025
+- [Crop 02](evidence/polymer_chemistry-02.png): Figure 1, Besenius et al., Polym. Chem. 2025
+- [Crop 03](evidence/polymer_chemistry-03.png): Scheme 1, Konkolewicz et al., Polym. Chem. 2026
+- [Crop 04](evidence/polymer_chemistry-04.png): Scheme 1, Zuhorn et al., Polym. Chem. 2025
+- [Crop 05](evidence/polymer_chemistry-05.png): Figure 1, Kodger et al., Polym. Chem. 2022
+- [Crop 06](evidence/polymer_chemistry-06.png): Figure 2a, Maynard et al., Polym. Chem. 2026
+- [Crop 07](evidence/polymer_chemistry-07.png): Scheme 1, Maynard et al., Polym. Chem. 2026

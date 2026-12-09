@@ -1,20 +1,20 @@
 # 🧮 Chemistry reports
 
-These tools answer the questions people ask after a structure is drawn: what are its numbers, how do I write its HRMS line, does the reaction balance, which atom becomes which, how much of everything do I weigh out (for one reaction or a whole SI), what is in this file, and what is it called. They read grounded structures (SMILES, MOL/SDF, CDXML fragments) and never recognize, guess or edit a structure. All compute with RDKit except the name tool, which asks ChemDraw. Exact signatures: [mcp-signatures.md](mcp-signatures.md).
+Use a resolved structure, MOL/SDF file or CDXML fragment to calculate properties, check reaction quantities or prepare a characterization record. The reporting tools read the supplied structures. RDKit supplies the portable calculations. Structure naming and native ChemDraw property reports have the platform requirements listed below. [Full tool signatures](mcp-signatures.md)
 
-| Question | Tool |
+| Report | Tool |
 | --- | --- |
-| Formula, masses, expected MS peaks, drug-likeness for one or many structures | `molecule_report` |
-| Does this reaction conserve atoms and charge? What is missing? Amounts for a given scale? | `check_reaction_balance` |
-| How much of each reagent, solvent and product for this reaction, in ChemDraw's own stoichiometry grid that I can type amounts into, and its numbers read back | `stoichiometry_grid`, `cdx.py calc` (needs desktop ChemDraw, except reading back) |
-| An HRMS characterization sentence (`HRMS (ESI) m/z calcd for ... [M+Na]+ ...`) | `hrms_line` |
-| A whole characterization paragraph (appearance, Rf, mp, rotation, IR, 1H/13C NMR, HRMS) in ACS order, with the peak counts checked | `characterization_text` |
-| The experimental-section materials table and procedure sentence for a batch of reactions | `si_materials_tables` |
-| Overall yield and cumulative PMI / E-factor of a multi-step route | `route_summary` |
-| Which reactant atom does each product atom come from? What bonds change? | `map_reaction_atoms` |
-| Give me every structure in this CDXML/SDF as SMILES, InChI or a table | `export_structures` |
-| What is the name of this structure? | `structure_to_name` (needs ChemScript or ChemDraw for macOS) |
-| What does ChemDraw give for formula, masses, elemental analysis, logP and molar refractivity? | `chemdraw_chemical_properties` (needs ChemScript on Windows or ChemDraw for macOS, which gives no logP or molar refractivity; no RDKit substitute) |
+| [Molecular formula, masses, adducts and drug-likeness](#property-sheet-and-ms-peaks) | `molecule_report` |
+| [Reaction balance, missing atoms and amounts at a chosen scale](#reaction-balance) | `check_reaction_balance` |
+| [An editable stoichiometry grid and its amounts](#chemdraw-stoichiometry-grid) | `stoichiometry_grid`, `cdx.py calc` (needs desktop ChemDraw, except reading back) |
+| [An HRMS characterization line](#hrms-characterization-lines) | `hrms_line` |
+| [An ACS characterization paragraph with peak-count checks](#characterization-paragraphs) | `characterization_text` |
+| [Materials table and procedure for a batch of reactions](#materials-tables-for-a-batch-of-reactions) | `si_materials_tables` |
+| [Overall yield and cumulative PMI or E-factor](#route-summary-overall-yield-and-cumulative-pmi) | `route_summary` |
+| [Reactant-to-product atom mapping and bond changes](#atom-mapping) | `map_reaction_atoms` |
+| [All structures in a CDXML/SDF as SMILES, InChI or a table](#export-every-structure-in-a-file) | `export_structures` |
+| [Name of a drawn structure](#structure-to-name) | `structure_to_name` (needs ChemScript or ChemDraw for macOS) |
+| Native ChemDraw formula, masses, elemental analysis, logP and molar refractivity | `chemdraw_chemical_properties` (needs ChemScript on Windows or ChemDraw for macOS, which gives no logP or molar refractivity; no RDKit substitute) |
 
 All of them accept `output_path` (never overwritten) and return their data inline, so a small result needs no file. Use the zero-JSON shortcut `cdx.py report` for properties (`cdx.py report aspirin a.cdxml` prints formula, masses, logP, TPSA and adduct m/z per structure; `--full` adds every descriptor), HRMS (`cdx.py report aspirin --hrms --adduct "[M+Na]+"`), reaction balance (`cdx.py report --balance "CCO.CC(=O)O>>CCOC(C)=O"`), or atom mapping (`cdx.py report --map rxn.cdxml`), `cdx.py inspect FILE` to read structures out of a file, or `cdx.py call TOOL -a key=val` / `--args args.json` for batch options.
 

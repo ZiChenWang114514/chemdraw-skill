@@ -1,5 +1,16 @@
 # 📄 US 10,519,146 B2: Method 1, steps 5 to 8 (Lanman et al., Amgen)
 
+[![Steps 5–8 of US patent 10,519,146, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Lanman et al. (Amgen), US 10,519,146 B2, 2019 (KRAS G12C inhibitors and methods of using the same), Method 1, steps 5 to 8 (continued). Evidence crop: `evidence/uspto_patents-07.png` in the `uspto_patents` card.
 
 Licence: public domain (US patent), as stated in the card.
@@ -26,7 +37,7 @@ Not reproduced: the `-continued` header, the `R4(PG) = ...` and `R4(acyl) = ...`
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/uspto_patents/replica/uspto_patents-07/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/uspto_patents/replica/uspto_patents-07/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

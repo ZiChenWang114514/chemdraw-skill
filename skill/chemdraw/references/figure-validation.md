@@ -1,13 +1,15 @@
 # ✅ Saved-file figure validation
 
-Use for the final CDXML, and always for bridges, charge symbols and stereo-sensitive edits. Native saving goes through the locked worker.
+Validate the **saved CDXML** before delivery, especially after edits involving [bridge bonds](#check-which-atom-the-bond-reaches), charges or [stereochemistry](#stereo-disagreement-and-native-save-hydrogen-loss). Use [structure readback](#verify-the-smiles-from-a-drawing) to check the chemical identity. The locked worker handles native saving.
 
 <!-- example: commands -->
 ```bash
 cdx.py py -m cdxml_toolkit.mcp_runtime.figure_tools validate_figure --arguments check.json
 ```
 
-Arguments: `input_path`, a new `output_dir`, optional `native` (default false) and `cross_reader` (default false; needs `native`). Use absolute paths. The output folder holds `report.json` and the saved native files. Set `render_png=true` to request a native preview. The report records its path, SHA-256 and status under `render`. A successful render leaves `visual_review=pending` until someone inspects the image.
+Pass absolute paths for `input_path` and a new `output_dir`. Set `native=true` for native saving and `cross_reader=true` for a two-reader comparison. Both default to false, and `cross_reader` requires `native`.
+
+The output folder contains `report.json` and any files saved by ChemDraw. Set `render_png=true` to request a native preview. The `render` record gives its path, SHA-256 and status. `visual_review=pending` remains until someone inspects the image.
 
 - **Basic:** XML references (including reaction step participants, arrows, annotations and atom maps), molecule inventory, connectivity, formal charge, specified stereo.
 - **Native:** CDXML → CDX → CDXML, then the inventories are compared. The source is untouched.

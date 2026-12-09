@@ -1,6 +1,6 @@
 # 📝 Lessons and fixes
 
-Observed failures and the fix that worked. Read only the relevant row.
+Find an observed symptom and the fix that worked for [everyday drawing](#everyday-drawing), [image reconstruction](#reconstruction) or [Markush structures](#markush). For installation and runtime diagnostics, start with the [health check](operations.md#health-check).
 
 ## <a id="everyday-drawing"></a>🖼️ Everyday drawing
 

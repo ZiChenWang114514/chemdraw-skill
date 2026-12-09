@@ -1,8 +1,8 @@
 # 🔬 Scientific drawings and spectrum analysis
 
-Generate editable TLC plates, assemble native ChemDraw apparatus templates, analyze processed 1D NMR spectra, draw plots from numerical data, and annotate mechanisms with atom- or bond-anchored electron arrows.
+Generate [editable TLC plates](#native-tlc), assemble [apparatus templates](#native-apparatus-and-instruments), analyze [processed 1D NMR spectra](#real-nmr-data), draw [numerical plots](#scientific-plots) or anchor [mechanism arrows](#mechanisms) to atoms and bonds. The [example runner](examples/scientific/run_examples.py) builds the sample outputs from the checked-in specifications.
 
-Install the optional numerical dependencies:
+From `toolkit/`, install the optional numerical dependencies and run the examples in a new output directory.
 
 ```console
 python -m pip install -e ".[scientific]"

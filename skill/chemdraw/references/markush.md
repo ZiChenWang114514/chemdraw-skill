@@ -1,6 +1,6 @@
 # 🧩 Patent Markush structures
 
-A Markush (generic) structure has variable labels (R^1, X, L^2), variable attachment points (a group drawn into a ring, `(R^B)_q`), variable rings (a circle labelled "A") and repeat counts. A plain SMILES cannot hold these, so a Markush is kept as a **`markush.json` spec**. The spec compiles to:
+Use a [Markush specification](#spec-format) to preserve variable labels (R^1, X, L^2), attachment points (including `(R^B)_q` drawn into a ring), variable rings (a circle labelled “A”) and repeat counts. For a patent figure with accompanying text, start with the [image and claims workflow](#image--claims-workflow-built-for-small-models). The `markush.json` spec carries information a plain SMILES cannot encode and compiles to the following files.
 
 - `markush.cxsmiles`: CXSMILES with `$...$` atom labels, `m:` variable attachment and `LN:` repeat counts. Code writes this text itself, because RDKit drops `m:` when it writes CXSMILES.
 - `markush.mol`: a V3000 molfile with `ENDPTS` bonds.

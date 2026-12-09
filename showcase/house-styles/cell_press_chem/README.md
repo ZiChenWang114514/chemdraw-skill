@@ -1,12 +1,21 @@
-# 🎨 cell_press_chem
+# 🎨 Cell Press chemistry journals (Chem, Chem Catalysis)
 
 Reaction-scheme house style of the Cell Press chemistry journals (Chem, Chem Catalysis), measured from open-access CC BY figures. Base preset: wiley.
 
+[![Suzuki coupling drawn in the Cell Press chemistry journals (Chem, Chem Catalysis) house style](../gallery/house-cell_press_chem.png)](../gallery/house-cell_press_chem.png)
+
+[Style gallery](../gallery/README.md) / [`cell_press_chem` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/cell_press_chem.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Cycloaddition in a rotaxane synthesis](replica/cell_press_chem-01/CASE.md)
+- [Synthesis of a silicon(IV) complex](replica/cell_press_chem-02/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- Goldup et al., Chem 2020 (Synthesis of a mechanically planar chiral rotaxane ligand for enantioselective catalysis). DOI 10.1016/j.chempr.2020.02.006. Licence CC BY 4.0.
-- Greb et al., Chem 2021 (An isolable, crystalline complex of square-planar silicon(IV)). DOI 10.1016/j.chempr.2021.05.002. Licence CC BY 4.0.
-- Smith et al., Chem Catal. 2025 (Photocatalysis as a mechanistic probe for the Staudinger beta-lactam synthesis). DOI 10.1016/j.checat.2025.101493. Licence CC BY 4.0.
+- Goldup et al., Chem 2020 (Synthesis of a mechanically planar chiral rotaxane ligand for enantioselective catalysis). DOI [10.1016/j.chempr.2020.02.006](https://doi.org/10.1016/j.chempr.2020.02.006). Licence CC BY 4.0.
+- Greb et al., Chem 2021 (An isolable, crystalline complex of square-planar silicon(IV)). DOI [10.1016/j.chempr.2021.05.002](https://doi.org/10.1016/j.chempr.2021.05.002). Licence CC BY 4.0.
+- Smith et al., Chem Catal. 2025 (Photocatalysis as a mechanistic probe for the Staudinger beta-lactam synthesis). DOI [10.1016/j.checat.2025.101493](https://doi.org/10.1016/j.checat.2025.101493). Licence CC BY 4.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -63,7 +72,7 @@ Signature features:
 - multistep schemes number the steps (1. AT-CuAAC) with the yield under the arrow (crop 01)
 - components colour coded by origin (red #CB181B, green, blue #4068AD) and kept in those colours through the scheme (crop 01)
 
-Crops: evidence/cell_press_chem-01.png, evidence/cell_press_chem-02.png, evidence/cell_press_chem-03.png.
+Crops: [Crop 01](evidence/cell_press_chem-01.png), [Crop 02](evidence/cell_press_chem-02.png), [Crop 03](evidence/cell_press_chem-03.png).
 
 Notes: conditions placement differs between the three crops (see conventions.notes). The yield format is a tie in this section (crop 01 has no space, crop 02 has one); the top-level no-space form is kept. Crop 03 shows no yield.
 
@@ -85,7 +94,7 @@ Signature features:
 - fragment colour coding by origin: green ester and enol-ester part #336510, blue aryl group on the cyclopropane #4068AD (crop 04)
 - varied position marked by a teal dot #529DBD on the general structure (crop 03)
 
-Crops: evidence/cell_press_chem-03.png, evidence/cell_press_chem-04.png.
+Crops: [Crop 03](evidence/cell_press_chem-03.png), [Crop 04](evidence/cell_press_chem-04.png).
 
 Notes: selectivity_format rests on crop 04 alone (one crop, unambiguous; the placeholders are the de and ee values). Crop 03 shows no yield or selectivity; the >20:1 d.r. is written in crop 08, a mechanism figure. scope_layout grid rests on crop 04; crop 03 is a single linear scheme with a range label, which no scope_layout value describes. conditions_position is None: crop 03 puts catalyst and solvent above the arrow and light and time below, while crop 04 gives conditions only in the caption.
 
@@ -109,7 +118,7 @@ Signature features:
 - small step boxes (ISC, EnT) filled warm grey #F0EDE8 (crop 05)
 - the caption of intermediate 5 is enclosed by a blue #336E90 outline box (crop 08)
 
-Crops: evidence/cell_press_chem-05.png, evidence/cell_press_chem-08.png.
+Crops: [Crop 05](evidence/cell_press_chem-05.png), [Crop 08](evidence/cell_press_chem-08.png).
 
 Notes: both crops are from one Chem Catalysis paper. ts_marker and intermediate_label_style are None because the crops disagree: crop 05 writes TS names as plain bold text with no bracket or dagger and letters its species (3A, 3B, 3C); crop 08 brackets its species, puts the dagger on the bracket of 3 only, and numbers them (3, 4, 5). highlight_fill #F0EDE8 rests on crop 05 alone, where it fills the ISC and EnT boxes (577 px). Crop 08 highlights with a blue outline instead; the schema has no key for an outline.
 
@@ -133,7 +142,7 @@ Signature features:
 - intermediates I and II labelled with bold Roman numerals; the third intermediate is unlabelled; empty centre (crop 07)
 - photocatalyst cycles drawn as a small side loop of black arcs with the excited states as text labels (crop 05)
 
-Crops: evidence/cell_press_chem-07.png, evidence/cell_press_chem-05.png.
+Crops: [Crop 07](evidence/cell_press_chem-07.png), [Crop 05](evidence/cell_press_chem-05.png).
 
 Notes: the full cycle rests on crop 07; crop 05 only shows a small photocatalyst loop. The bold_roman style applies to the labelled intermediates I and II in crop 07.
 
@@ -156,17 +165,17 @@ Signature features:
 - small EnT box filled warm grey #F0EDE8 beside the vertical EnT arrow
 - 1TS-IV and 1TS-V paths drawn as blue #0000FE curves
 
-Crops: evidence/cell_press_chem-06.png.
+Crops: [Crop 06](evidence/cell_press_chem-06.png).
 
 Notes: rests on one crop. energy_label is None: the axis reads G_rel (relative Gibbs energy, 3A = 0.0), and the schema has no relative-G value; delta_G would misstate the axis. Pathway colours are the black main path, the dark red anti-3TS-I path (darkest pixels #7A0000, antialiased; mode #7C0000) and the blue #0000FE curves (66 exact pixels). Units are written kcal mol-1 (mapped to kcal/mol).
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/cell_press_chem-01.png: Scheme 1, Goldup et al., Chem 2020
-- evidence/cell_press_chem-02.png: Figure 2A, Greb et al., Chem 2021
-- evidence/cell_press_chem-03.png: Figure 3 top, Smith et al., Chem Catal. 2025
-- evidence/cell_press_chem-04.png: Figure 3, Goldup et al., Chem 2020
-- evidence/cell_press_chem-05.png: Figure 4A, Smith et al., Chem Catal. 2025
-- evidence/cell_press_chem-06.png: Figure 4B, Smith et al., Chem Catal. 2025
-- evidence/cell_press_chem-07.png: Figure 4A, Goldup et al., Chem 2020
-- evidence/cell_press_chem-08.png: Figure 1C, Smith et al., Chem Catal. 2025
+- [Crop 01](evidence/cell_press_chem-01.png): Scheme 1, Goldup et al., Chem 2020
+- [Crop 02](evidence/cell_press_chem-02.png): Figure 2A, Greb et al., Chem 2021
+- [Crop 03](evidence/cell_press_chem-03.png): Figure 3 top, Smith et al., Chem Catal. 2025
+- [Crop 04](evidence/cell_press_chem-04.png): Figure 3, Goldup et al., Chem 2020
+- [Crop 05](evidence/cell_press_chem-05.png): Figure 4A, Smith et al., Chem Catal. 2025
+- [Crop 06](evidence/cell_press_chem-06.png): Figure 4B, Smith et al., Chem Catal. 2025
+- [Crop 07](evidence/cell_press_chem-07.png): Figure 4A, Goldup et al., Chem 2020
+- [Crop 08](evidence/cell_press_chem-08.png): Figure 1C, Smith et al., Chem Catal. 2025

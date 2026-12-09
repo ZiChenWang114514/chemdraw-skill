@@ -1,5 +1,16 @@
 # 📄 List group Figure 4e (crop 05): cationic-shift catalytic cycle, top half
 
+[![Catalytic cycle for asymmetric cationic shifts, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: List et al., *Nature* 2024, "Catalytic asymmetric cationic shifts of aliphatic hydrocarbons", DOI [10.1038/s41586-023-06826-7](https://doi.org/10.1038/s41586-023-06826-7). Figure 4e. Licence CC BY 4.0 (from the `list_group` card). Reference crop: `reference.png` (copy of `evidence/list_group-05.png`).
 
 Drawing style: the `list_group` house style (base preset `nature`), figure type `catalytic_cycle`.
@@ -68,7 +79,7 @@ Matched: 6 of the 12 convention rows (compound_label_face, compound_label_color,
 
 ## <a id="replay"></a>▶️ Replay
 
-    python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/list_group/replica/list_group-05/replay.py NEW_DIR
+    python skill/chemdraw/scripts/cdx.py py showcase/house-styles/list_group/replica/list_group-05/replay.py NEW_DIR
     python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 
 `replay.py` redraws `brief.json` offline. It does not change the readback result above.

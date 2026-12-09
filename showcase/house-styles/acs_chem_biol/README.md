@@ -1,12 +1,21 @@
-# 🎨 acs_chem_biol
+# 🎨 ACS Chemical Biology
 
 House style of ACS Chemical Biology, measured from open-access figures. Base preset: acs1996.
 
+[![Suzuki coupling drawn in the ACS Chemical Biology house style](../gallery/house-acs_chem_biol.png)](../gallery/house-acs_chem_biol.png)
+
+[Style gallery](../gallery/README.md) / [`acs_chem_biol` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/acs_chem_biol.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Late-stage bromination of a tryptophan residue](replica/acs_chem_biol-05/CASE.md)
+- [Click assembly of LIMK degraders](replica/acs_chem_biol-06/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- Bridge et al., ACS Chem. Biol. 2026 (Enzymatic bromination of native peptides for late-stage structural diversification via Suzuki-Miyaura coupling). DOI 10.1021/acschembio.6c00269. Licence CC BY 4.0.
-- Azeez et al., ACS Chem. Biol. 2026 (Discovery and development of a potent LIMK2 isoform-specific degrader). DOI 10.1021/acschembio.6c00137. Licence CC BY 4.0.
-- Sun et al., ACS Chem. Biol. 2026 (Metabolism of epigenetic ribonucleosides leads to nucleolar stress and cytotoxicity). DOI 10.1021/acschembio.5c00656. Licence CC BY 4.0.
+- Bridge et al., ACS Chem. Biol. 2026 (Enzymatic bromination of native peptides for late-stage structural diversification via Suzuki-Miyaura coupling). DOI [10.1021/acschembio.6c00269](https://doi.org/10.1021/acschembio.6c00269). Licence CC BY 4.0.
+- Azeez et al., ACS Chem. Biol. 2026 (Discovery and development of a potent LIMK2 isoform-specific degrader). DOI [10.1021/acschembio.6c00137](https://doi.org/10.1021/acschembio.6c00137). Licence CC BY 4.0.
+- Sun et al., ACS Chem. Biol. 2026 (Metabolism of epigenetic ribonucleosides leads to nucleolar stress and cytotoxicity). DOI [10.1021/acschembio.5c00656](https://doi.org/10.1021/acschembio.5c00656). Licence CC BY 4.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -57,7 +66,7 @@ Signature features:
 - PROTAC linkers drawn with the variable (CH2)n segment in pink #EE3E77, the two ligands in black (crop 06)
 - nucleoside modifications in blue #4C6BFD on a mostly black core (crops 03, 04); in crop 03 the core atoms or bonds a modification changes are blue too (N1 of m1A, N7 of m7G, C6 oxygen of I, ring bonds of Psi and D)
 
-Crops: evidence/acs_chem_biol-01.png, evidence/acs_chem_biol-03.png, evidence/acs_chem_biol-04.png, evidence/acs_chem_biol-05.png, evidence/acs_chem_biol-06.png
+Crops: [Crop 01](evidence/acs_chem_biol-01.png), [Crop 03](evidence/acs_chem_biol-03.png), [Crop 04](evidence/acs_chem_biol-04.png), [Crop 05](evidence/acs_chem_biol-05.png), [Crop 06](evidence/acs_chem_biol-06.png)
 
 Notes: peptide_style is null because the crops disagree. Ribose drawn as a flat furanose rather than Haworth or chair, so sugar_projection null.
 
@@ -74,7 +83,7 @@ Signature features:
 - same core repeated in a grid with a short name under each; the varied group is coloured blue, and where a modification changes the core, the affected core atoms or bonds are blue too (crop 03)
 - R-group key in a thin grey rectangle: R = followed by blue fragments with names (crop 04)
 
-Crops: evidence/acs_chem_biol-03.png, evidence/acs_chem_biol-04.png
+Crops: [Crop 03](evidence/acs_chem_biol-03.png), [Crop 04](evidence/acs_chem_biol-04.png)
 
 Notes: both crops from one paper; the R-group key is in crop 04 only
 
@@ -93,7 +102,7 @@ Signature features:
 - two-level bold header with grouped targets (LIMK1, LIMK2) above unit-bearing columns such as SPR KD (nM)
 - thin horizontal rules at the header and section breaks, no vertical rules
 
-Crops: evidence/acs_chem_biol-02.png
+Crops: [Crop 02](evidence/acs_chem_biol-02.png)
 
 Notes: one crop; activities as bare numbers with units in the header
 
@@ -112,15 +121,15 @@ Signature features:
 - enzyme or catalyst name above the arrow, concentrations stacked (10 uM 4V, 10 mM NaBr) (crop 01)
 - step titles in italic above a thin grey rule over each arrow (crop 01)
 
-Crops: evidence/acs_chem_biol-01.png, evidence/acs_chem_biol-05.png, evidence/acs_chem_biol-06.png
+Crops: [Crop 01](evidence/acs_chem_biol-01.png), [Crop 05](evidence/acs_chem_biol-05.png), [Crop 06](evidence/acs_chem_biol-06.png)
 
 Notes: yield_format from crop 01 only, the only scheme with yields. Sampled colours: magenta about #D21579, pink about #F64883.
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/acs_chem_biol-01.png: Figure 4b, Bridge et al., ACS Chem. Biol. 2026
-- evidence/acs_chem_biol-02.png: Figure 2A, Azeez et al., ACS Chem. Biol. 2026
-- evidence/acs_chem_biol-03.png: Figure 1B, Sun et al., ACS Chem. Biol. 2026
-- evidence/acs_chem_biol-04.png: Figure 1D, Sun et al., ACS Chem. Biol. 2026
-- evidence/acs_chem_biol-05.png: Figure 1, Bridge et al., ACS Chem. Biol. 2026
-- evidence/acs_chem_biol-06.png: Figure 1C, Azeez et al., ACS Chem. Biol. 2026
+- [Crop 01](evidence/acs_chem_biol-01.png): Figure 4b, Bridge et al., ACS Chem. Biol. 2026
+- [Crop 02](evidence/acs_chem_biol-02.png): Figure 2A, Azeez et al., ACS Chem. Biol. 2026
+- [Crop 03](evidence/acs_chem_biol-03.png): Figure 1B, Sun et al., ACS Chem. Biol. 2026
+- [Crop 04](evidence/acs_chem_biol-04.png): Figure 1D, Sun et al., ACS Chem. Biol. 2026
+- [Crop 05](evidence/acs_chem_biol-05.png): Figure 1, Bridge et al., ACS Chem. Biol. 2026
+- [Crop 06](evidence/acs_chem_biol-06.png): Figure 1C, Azeez et al., ACS Chem. Biol. 2026

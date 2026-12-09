@@ -1,11 +1,15 @@
-# 🎨 baran_group
+# 🎨 Baran group (Scripps Research)
 
 Reaction-scheme house style of the Baran group (Scripps Research), measured from open-access figures. Base preset: acs1996.
 
+[![Suzuki coupling drawn in the Baran group (Scripps Research) house style](../gallery/house-baran_group.png)](../gallery/house-baran_group.png)
+
+[Style gallery](../gallery/README.md) / [`baran_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/baran_group.json) / [Evidence crops](evidence/)
+
 ## <a id="sources"></a>📚 Sources
 
-- Baran et al., J. Am. Chem. Soc. 2024 (Simplified modular access to enantiopure 1,2-aminoalcohols via Ni-electrocatalytic decarboxylative arylation). DOI 10.1021/jacs.3c14119. Licence CC BY 4.0.
-- Baran et al., Nature 2026 (C-glycoside synthesis through radical cross-coupling of glycohydrazides). DOI 10.1038/s41586-026-10807-x. Licence CC BY 4.0.
+- Baran et al., J. Am. Chem. Soc. 2024 (Simplified modular access to enantiopure 1,2-aminoalcohols via Ni-electrocatalytic decarboxylative arylation). DOI [10.1021/jacs.3c14119](https://doi.org/10.1021/jacs.3c14119). Licence CC BY 4.0.
+- Baran et al., Nature 2026 (C-glycoside synthesis through radical cross-coupling of glycohydrazides). DOI [10.1038/s41586-026-10807-x](https://doi.org/10.1038/s41586-026-10807-x). Licence CC BY 4.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -47,6 +51,6 @@ Reaction-scheme house style of the Baran group (Scripps Research), measured from
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/baran_group-01.png: Figure 2A, Baran et al., J. Am. Chem. Soc. 2024
-- evidence/baran_group-02.png: Figure 3 middle band, Baran et al., J. Am. Chem. Soc. 2024
-- evidence/baran_group-03.png: Figure 2b first row, Baran et al., Nature 2026
+- [Crop 01](evidence/baran_group-01.png): Figure 2A, Baran et al., J. Am. Chem. Soc. 2024
+- [Crop 02](evidence/baran_group-02.png): Figure 3 middle band, Baran et al., J. Am. Chem. Soc. 2024
+- [Crop 03](evidence/baran_group-03.png): Figure 2b first row, Baran et al., Nature 2026

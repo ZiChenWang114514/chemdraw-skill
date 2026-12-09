@@ -1,6 +1,17 @@
 # 📄 OpenStax Chemistry: cis and trans [Co(H2O)4Cl2]+ (Figure 19.21)
 
-Source: Flowers, Theopold, Langley, Robinson et al., *OpenStax Chemistry* (2015), section 19.2 Coordination Chemistry of Transition Metals, Figure 19.21. Licence CC BY 4.0. No DOI is recorded on the card. The crop is `skill/chemdraw/assets/house-styles/openstax_chemistry/evidence/openstax_chemistry-04.png` (copied as `reference.png`).
+[![Cis and trans isomers of a cobalt complex, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
+Source: Flowers, Theopold, Langley, Robinson et al., *OpenStax Chemistry* (2015), section 19.2 Coordination Chemistry of Transition Metals, Figure 19.21. Licence CC BY 4.0. No DOI is recorded on the card. The crop is `showcase/house-styles/openstax_chemistry/evidence/openstax_chemistry-04.png` (copied as `reference.png`).
 
 House style: `openstax_chemistry` (card in `toolkit/cdxml_toolkit/publication/house_styles/openstax_chemistry.json`), figure type `coordination_complex` (also `stereo_model`, since the crop is cited under both).
 

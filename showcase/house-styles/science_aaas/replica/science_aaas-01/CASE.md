@@ -1,5 +1,16 @@
 # 📄 Sci. Adv. amide formation in PBS/EtOH (Fig. 3 header, reaction scheme)
 
+[![Amide formation in phosphate-buffered saline and ethanol, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Choudhary, Zhang and Lin, *Sci. Adv.* **2024**, *10*, eadp7544. DOI: [10.1126/sciadv.adp7544](https://doi.org/10.1126/sciadv.adp7544). Licence: CC BY 4.0 (from the house-style card). The reference crop is `reference.png` (Fig. 3, scope of amine).
 
 Figure type: `reaction_scheme` (the header row of the figure, above the scope rows). The card `toolkit/cdxml_toolkit/publication/house_styles/science_aaas.json` has no `figure_types` section, so the figure type and the reaction-scheme conventions come from the top-level card conventions and the observations of this crop.

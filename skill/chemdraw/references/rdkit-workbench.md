@@ -1,6 +1,6 @@
 # 🧮 RDKit workbench
 
-Use `rdkit_workbench(molecules, operation, options, output_path)` for batch chemical analysis and controlled stereochemical editing. Inputs must be grounded structures; returned candidates can feed drawing tools. It writes JSON with source semantic keys, atom indices, candidates, warnings and truncation flags. It does not modify source files.
+Use `rdkit_workbench(molecules, operation, options, output_path)` to analyze grounded structures or edit a specified stereocentre. Choose an [operation](#operations), then [inspect the atom indices](#inspect-and-edit) before an edit. The JSON report contains the source semantic keys, atom indices, candidates, warnings and truncation flags. Source files are preserved, and candidates can feed the drawing tools.
 
 ## <a id="operations"></a>🧰 Operations
 
@@ -20,7 +20,9 @@ Use `rdkit_workbench(molecules, operation, options, output_path)` for batch chem
 
 Options are given in `options` (a flat object); unknown keys are refused. With `operation: "inspect"`, edit keys switch to `edit_structure`, `edit_smarts`/`smarts` to `edit_smarts`, `wedges` to `read_wedges`, `reference_image` to `depict_like` and `r_groups`/`r_groups_by_label` to `enumerate_markush`. `set_stereo` with `configurations` alone (`{"3": "R"}`, zero-based atom index strings to `R`, `S` or `unspecified`) is the checked CIP edit above; with edit keys it runs as `edit_structure`. `max_results` (1..128, default 32) bounds every enumeration.
 
-Example arguments for an already grounded MOL file:
+## <a id="inspect-and-edit"></a>✏️ Inspect and edit
+
+Run `cdx.py call rdkit_workbench --args args.json` with a grounded MOL file. These arguments request atom indices and a MOL block in the output.
 
 <!-- example: call rdkit_workbench -->
 ```json
@@ -44,5 +46,3 @@ First inspect, then select exact atom indices for set_stereo. Inspect its before
 For same-scaffold figure series, combine `mcs` inspection with `compose_chemical_figure` molecule `align_to` / `alignment_mode: mcs`, and use `grid` for a compound or substrate-scope panel. Explicit reference coordinates override automatic layouts when reproducing a journal conformation.
 
 Limits are enforced: 1..128 input molecules, 1000 atoms per molecule, bounded enumerations, and MCS timeout. Inputs are local; these operations do not upload chemistry. Results use zero-based input atom order. Canonical SMILES may reorder atoms, so never reuse old indices against a canonicalized candidate without reinspection.
-
-Run it with `cdx.py call rdkit_workbench --args args.json`.

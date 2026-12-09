@@ -1,5 +1,16 @@
 # 📄 Glorius group (JACS 2024): reagent synthesis panel (A), Figure 2A
 
+[![Reagent synthesis in Figure 2A, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Gutierrez, Glorius et al., *J. Am. Chem. Soc.* 2024 (gamma-Amino alcohols via energy transfer enabled Brook rearrangement), Figure 2A. DOI: [10.1021/jacs.4c01667](https://doi.org/10.1021/jacs.4c01667). Licence: CC BY 4.0 (from the house-style card).
 
 Reference crop: `reference.png` (copy of `evidence/glorius_group-01.png`).
@@ -28,7 +39,7 @@ Structures (SMILES in `brief.json`), read by eye from the crop; no OCSR was run,
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/glorius_group/replica/glorius_group-01/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/glorius_group/replica/glorius_group-01/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

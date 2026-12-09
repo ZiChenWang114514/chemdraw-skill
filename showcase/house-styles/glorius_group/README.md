@@ -1,13 +1,22 @@
-# 🎨 glorius_group
+# 🎨 Glorius group (University of Münster)
 
 Figure house style of the Glorius group (University of Münster), photocatalysis and energy transfer, measured from open-access figures. Base preset: acs1996.
 
+[![Suzuki coupling drawn in the Glorius group (University of Münster) house style](../gallery/house-glorius_group.png)](../gallery/house-glorius_group.png)
+
+[Style gallery](../gallery/README.md) / [`glorius_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/glorius_group.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Reagent synthesis in Figure 2A](replica/glorius_group-01/CASE.md)
+- [Phenothiazine sulfoxide photocatalytic cycle](replica/glorius_group-05/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- Gutierrez, Glorius et al., J. Am. Chem. Soc. 2024 (gamma-Amino alcohols via energy transfer enabled Brook rearrangement). DOI 10.1021/jacs.4c01667. Licence CC BY 4.0.
-- Glorius et al., J. Am. Chem. Soc. 2025 (Cyclic bifunctional reagents enabling a strain-release-driven formal [3+2] cycloaddition). DOI 10.1021/jacs.4c18080. Licence CC BY 4.0.
-- Wenger, Glorius et al., J. Am. Chem. Soc. 2025 (Phenothiazine sulfoxides as active photocatalysts for the synthesis of gamma-lactones). DOI 10.1021/jacs.5c01988. Licence CC BY 4.0.
-- Glorius et al., Chem. Sci. 2023 (Metal-free photosensitized radical relay 1,4-carboimination across two distinct olefins). DOI 10.1039/d2sc06497a. Licence CC BY 3.0.
+- Gutierrez, Glorius et al., J. Am. Chem. Soc. 2024 (gamma-Amino alcohols via energy transfer enabled Brook rearrangement). DOI [10.1021/jacs.4c01667](https://doi.org/10.1021/jacs.4c01667). Licence CC BY 4.0.
+- Glorius et al., J. Am. Chem. Soc. 2025 (Cyclic bifunctional reagents enabling a strain-release-driven formal [3+2] cycloaddition). DOI [10.1021/jacs.4c18080](https://doi.org/10.1021/jacs.4c18080). Licence CC BY 4.0.
+- Wenger, Glorius et al., J. Am. Chem. Soc. 2025 (Phenothiazine sulfoxides as active photocatalysts for the synthesis of gamma-lactones). DOI [10.1021/jacs.5c01988](https://doi.org/10.1021/jacs.5c01988). Licence CC BY 4.0.
+- Glorius et al., Chem. Sci. 2023 (Metal-free photosensitized radical relay 1,4-carboimination across two distinct olefins). DOI [10.1039/d2sc06497a](https://doi.org/10.1039/d2sc06497a). Licence CC BY 3.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -61,7 +70,7 @@ Signature features:
 - dashed rectangle drawn around one box: the reagent S5 in crop 01, or the whole general reaction (1 + 2 to 3) in crop 02
 - mint dots #92F2C4 on the reacting CH2 of reagent 2 and of product 3 (crop 02), drawn on the atom rather than as a ring fill
 
-Crops: evidence/glorius_group-01.png, evidence/glorius_group-02.png.
+Crops: [Crop 01](evidence/glorius_group-01.png), [Crop 02](evidence/glorius_group-02.png).
 
 Notes: variation colour agrees in crops 01 and 02 (same paper); yield_format is null because neither crop shows a yield (the yield format is in substrate_scope, crop 03); the conditions split by step is in crop 01 only.
 
@@ -83,7 +92,7 @@ Signature features:
 - conserved product core drawn in dark green #0B5234 with a pale grey fill #DEE2E5 inside the ring
 - yield line 3a, 69% (70%) with isolated yield then NMR yield in parentheses
 
-Crops: evidence/glorius_group-03.png.
+Crops: [Crop 03](evidence/glorius_group-03.png).
 
 Notes: one crop; the conventions are unambiguous in it. selectivity_format is null because no d.r. is shown. highlight_fill is the product core ring fill (#DEE2E5), the key the tool applies; the mint section tabs (#73EDB0) are signature features, not a highlight. scope_layout is kept as grid_with_core, the nearest value, but crop 03 is one row with one shared 3b to 3f core, not a two-dimensional grid.
 
@@ -104,7 +113,7 @@ Signature features:
 - radical steps shown with straight reaction arrows, no electron-pushing curved arrows
 - mint dots #92F2C4 on the migrating CH2 of the Brook rearrangement (crop 02), drawn on the atom, not as a ring fill
 
-Crops: evidence/glorius_group-02.png, evidence/glorius_group-06.png.
+Crops: [Crop 02](evidence/glorius_group-02.png), [Crop 06](evidence/glorius_group-06.png).
 
 Notes: no curved electron-pushing arrows in either crop, so arrow colour and weight are not set; crop 06 mixes bold letters (A, B) with IM1 and IM2; crop 02 labels its intermediates 2' and 2''; no single intermediate label style, so it is not set
 
@@ -128,7 +137,7 @@ Signature features:
 - boxed centre label giving the quantum yield (Phi rxn = 0.55)
 - violet lamp icon #6331BC on a pair of equilibrium arrows for photoexcitation of the catalyst
 
-Crops: evidence/glorius_group-05.png.
+Crops: [Crop 05](evidence/glorius_group-05.png).
 
 Notes: one crop
 
@@ -152,15 +161,15 @@ Signature features:
 - inset boxes with thin grey frames for competing transition states; spin densities on pink #EB659D circles
 - pale grey ring fill #DEE2E5 on the isoxazolone 1a ring and the product 13a ring; dark green #244E41 bonds on the 13a core; a double-slash break mark on the connector from MECP-2 to 13a
 
-Crops: evidence/glorius_group-04.png.
+Crops: [Crop 04](evidence/glorius_group-04.png).
 
 Notes: one crop; transition states are named TS in the label, not marked with a double dagger
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/glorius_group-01.png: Figure 2A, Gutierrez, Glorius et al., J. Am. Chem. Soc. 2024
-- evidence/glorius_group-02.png: Figure 1E, Gutierrez, Glorius et al., J. Am. Chem. Soc. 2024
-- evidence/glorius_group-03.png: Figure 4 top, Glorius et al., J. Am. Chem. Soc. 2025
-- evidence/glorius_group-04.png: Figure 3, Glorius et al., J. Am. Chem. Soc. 2025
-- evidence/glorius_group-05.png: Figure 4A, Wenger, Glorius et al., J. Am. Chem. Soc. 2025
-- evidence/glorius_group-06.png: Fig. 1E, Glorius et al., Chem. Sci. 2023
+- [Crop 01](evidence/glorius_group-01.png): Figure 2A, Gutierrez, Glorius et al., J. Am. Chem. Soc. 2024
+- [Crop 02](evidence/glorius_group-02.png): Figure 1E, Gutierrez, Glorius et al., J. Am. Chem. Soc. 2024
+- [Crop 03](evidence/glorius_group-03.png): Figure 4 top, Glorius et al., J. Am. Chem. Soc. 2025
+- [Crop 04](evidence/glorius_group-04.png): Figure 3, Glorius et al., J. Am. Chem. Soc. 2025
+- [Crop 05](evidence/glorius_group-05.png): Figure 4A, Wenger, Glorius et al., J. Am. Chem. Soc. 2025
+- [Crop 06](evidence/glorius_group-06.png): Fig. 1E, Glorius et al., Chem. Sci. 2023

@@ -1,4 +1,15 @@
-# 📄 cell_press_chem: Figure 2A, synthesis of silicon(IV) complex 2 (reaction_scheme)
+# 📄 Synthesis of silicon(IV) complex 2 (Figure 2A)
+
+[![Synthesis of a silicon(IV) complex, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
 
 Source: K. Greb et al., "An isolable, crystalline complex of square-planar silicon(IV)", *Chem* 2021. DOI: [10.1016/j.chempr.2021.05.002](https://doi.org/10.1016/j.chempr.2021.05.002). Licence: CC BY 4.0. The reference crop (`reference.png`) is `evidence/cell_press_chem-02.png` from the house style card. The full-text XML used to check the chemistry is the PMC8367297 record (`D:\workspace\chemdraw-papers\house-cell_press_chem-4`).
 
@@ -24,7 +35,7 @@ The crop puts "1 eq. Na[B(C6F5)4]" above the arrow and "rt, CH2Cl2, 78 %", "- Na
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/cell_press_chem/replica/cell_press_chem-02/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/cell_press_chem/replica/cell_press_chem-02/replay.py NEW_DIR
 ```
 
 `brief.json` is the final brief (third variant). `rendered.png` is that brief drawn with desktop ChemDraw (1200 px wide). `replay.py` was not run separately; it calls the same `draw_figure` as `cdx.py draw`, which was run on this brief.

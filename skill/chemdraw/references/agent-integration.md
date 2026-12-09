@@ -1,6 +1,8 @@
 # 🔌 Agent integration
 
-The Skill follows the open Agent Skills layout (a folder with `SKILL.md`, `references/`, `scripts/`, `assets/`) and needs only two things from an agent: it can read the files and run shell commands. Image reconstruction also needs vision (or a human reviewer). Native ChemDraw output needs licensed desktop ChemDraw: COM on Windows, or ChemDraw for macOS through AppleScript (the first call asks for the macOS Automation permission; see [operations](operations.md#macos)).
+From a repository checkout, [install the Skill for an agent](#install-for-an-agent) that can read files and run shell commands. The open Agent Skills layout contains `SKILL.md`, `references/`, `scripts/` and `assets/`. The [runtime](#runtime) supplies the toolkit, and [command permissions](#command-permissions) describe what the host needs to allow.
+
+Image reconstruction needs vision or a human reviewer. Native output needs licensed desktop ChemDraw with COM on Windows or AppleScript on macOS. On the first macOS call, grant the requested [Automation permission](operations.md#macos).
 
 ## <a id="install-for-an-agent"></a>🚀 Install for an agent
 

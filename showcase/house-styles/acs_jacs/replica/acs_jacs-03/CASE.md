@@ -1,5 +1,16 @@
 # 📄 Qing et al.: isotope-labelling row of Scheme 3 (control experiments)
 
+[![Isotope labelling in Scheme 3, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Qing et al., *Org. Lett.* **2024**, *26*, 9215. DOI: [10.1021/acs.orglett.4c03212](https://doi.org/10.1021/acs.orglett.4c03212). Licence: CC BY 4.0 (from the `acs_jacs` card). The reference crop `reference.png` is reproduced under that licence.
 
 Drawing style: the `acs_jacs` house style (bold compound labels, Kekule rings, inline plus, reagents above and conditions below; base preset ACS Document 1996). The card has no `figure_types` section, so the top-level conventions are the only ones applied. The card's `measured` block is stored, but no drawing code reads it, so the geometry comes from the base preset alone.
@@ -23,7 +34,7 @@ The top row (radical trapping, TEMPO, 1a + 2 giving 3a) is not drawn; see "Tool 
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/acs_jacs/replica/acs_jacs-03/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/acs_jacs/replica/acs_jacs-03/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

@@ -1,6 +1,6 @@
 # ⚗️ Reaction schemes
 
-Use this for a reaction, a multi-step route, conditions and yields: a new figure from known structures, or a scheme file that already exists. For a figure to copy from an image, see [image reconstruction](image-visual-review.md).
+Use a [drawing brief](#one-call-draw_figure) for a new reaction or multi-step route with known structures, conditions and yields. For an existing drawing, [inspect or clean the scheme](#a-scheme-file-that-already-exists) or [change one group](#change-one-group-in-a-scheme-that-exists). For a source image, start with [image reconstruction](image-visual-review.md).
 
 ## <a id="which-tool"></a>🧰 Which tool
 
@@ -24,7 +24,7 @@ cdx.py draw --compact scheme.dsl scheme.cdxml --render   # Compact Scheme DSL vi
 
 New single-step reactions with a solid forward arrow use ChemDraw’s **Structure → Clean Up Reaction** on a temporary copy when the desktop application is available. This also applies to an ordinary JSON scheme brief. On macOS cleanup runs in a separate ChemDraw process. Windows requires an available private COM session. If ChemDraw is already running on Windows or isolation cannot be verified, the initial drawing is delivered with the reason in the report. To retain the generated layout, use `--no-cleanup` or set `"cleanup_reaction": false` in the brief. Multi-step routes, mechanisms, specialized arrows, atom-mapped reactions, house-style layouts and explicitly styled species keep their requested placement. For a paper replica with hand-positioned objects, use the figure manifest or native template workflow.
 
-For full styling (runs, highlights, boxes, atom colours, scope panels, mechanisms), turn the request into a brief, then run `cdx.py draw brief.json out.cdxml --render` (or `draw_figure(brief=..., output_path=..., render=true)`). You decide what the user asked for; the tool grounds the structures, checks the chemistry and the geometry, and reports what it verified. It draws one reaction, a linear route, a convergent route (arms that merge into one step) or one starting material with several products. A substrate-scope panel, a mechanism, and a standalone molecule or structure grid (kind: "molecule" / "structure_panel") each have their own brief, described after the report table below.
+For full styling (runs, highlights, boxes, atom colours, scope panels, mechanisms), turn the request into a brief, then run `cdx.py draw brief.json out.cdxml --render` (or `draw_figure(brief=..., output_path=..., render=true)`). You decide what the user asked for; the tool grounds the structures, checks the chemistry and the geometry, and reports what it verified. It draws one reaction, a linear route, a convergent route (arms that merge into one step) or one starting material with several products. A substrate-scope panel, a mechanism, and a standalone molecule or structure grid (kind: "molecule" / "structure_panel") each have their own [brief and examples](scope-mechanism-figures.md).
 
 <!-- example: call draw_figure arg=brief output_path=scheme.cdxml -->
 ```json

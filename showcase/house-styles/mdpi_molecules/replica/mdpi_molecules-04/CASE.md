@@ -1,5 +1,16 @@
 # 📄 Molecules (MDPI): proposed Ni catalytic cycle, Scheme 6 (left cycle)
 
+[![Proposed nickel catalytic cycle, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Wu et al., Molecules 2024 (Nickel-catalyzed reductive cyanation of aryl halides and epoxides with cyanogen bromide), Scheme 6. DOI [10.3390/molecules29246016](https://doi.org/10.3390/molecules29246016). Licence CC BY 4.0, as recorded on the house-style card. `reference.png` is a copy of `evidence/mdpi_molecules-04.png`.
 
 Figure type: `catalytic_cycle` of the `mdpi_molecules` card (house style on the acs1996 base preset, `layout: "catalytic-cycle"`).

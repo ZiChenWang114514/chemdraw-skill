@@ -1,4 +1,15 @@
-# 📄 Nat. Commun. 2022: competitive TS panels (Fig. 6), house style houk_group
+# 📄 Competing transition states in Figure 6 (Houk group, Nat. Commun., 2022)
+
+[![Competing transition states in Figure 6, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
 
 Source: Chen, Wipf, Houk et al., *Nature Communications* 2022, 13, article 10.1038/s41467-022-34837-x ("How mono- and diphosphine ligands alter regioselectivity of the Rh-catalyzed annulative cleavage of bicyclo[1.1.0]butanes"). Licence: CC BY 4.0 (from the house card). Evidence crop: `evidence/houk_group-05.png` (copied to `reference.png`).
 
@@ -27,7 +38,7 @@ Coordinates: each evidence-crop zoom pixel was scaled by 0.147 pt, so one bond (
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/houk_group/replica/houk_group-05/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/houk_group/replica/houk_group-05/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

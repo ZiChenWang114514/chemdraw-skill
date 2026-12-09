@@ -1,6 +1,15 @@
-# 🎨 uspto_patents
+# 🎨 US patents and published applications (USPTO)
 
 Drawing house style of US patents and published applications, measured from the page images of pharmaceutical patents (US government works, public domain). Base preset: j_mol_mod.
+
+[![Suzuki coupling drawn in the US patents and published applications (USPTO) house style](../gallery/house-uspto_patents.png)](../gallery/house-uspto_patents.png)
+
+[Style gallery](../gallery/README.md) / [`uspto_patents` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/uspto_patents.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Scheme I of US patent 9,732,080](replica/uspto_patents-05/CASE.md)
+- [Steps 5–8 of US patent 10,519,146](replica/uspto_patents-07/CASE.md)
 
 ## <a id="sources"></a>📚 Sources
 
@@ -45,15 +54,15 @@ Drawing house style of US patents and published applications, measured from the 
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/uspto_patents-01.png: col. 6, formula I and Ar1 definition, Hadida-Ruah et al.
-- evidence/uspto_patents-02.png: col. 57, formula (I) and definitions, Lanman et al.
-- evidence/uspto_patents-03.png: Table 1, entry 1-1, Lanman et al.
-- evidence/uspto_patents-04.png: Table 1, compounds 1 to 5 (fragment), Hadida-Ruah et al.
-- evidence/uspto_patents-05.png: Scheme I, Hadida-Ruah et al.
-- evidence/uspto_patents-06.png: Method 1, steps 1 to 4, Lanman et al.
-- evidence/uspto_patents-07.png: Method 1, steps 5 to 8 (continued), Lanman et al.
-- evidence/uspto_patents-08.png: Table 5, Hadida-Ruah et al.
-- evidence/uspto_patents-09.png: col. 5, Compound 1 atropisomer P, Chaves et al.
+- [Crop 01](evidence/uspto_patents-01.png): col. 6, formula I and Ar1 definition, Hadida-Ruah et al.
+- [Crop 02](evidence/uspto_patents-02.png): col. 57, formula (I) and definitions, Lanman et al.
+- [Crop 03](evidence/uspto_patents-03.png): Table 1, entry 1-1, Lanman et al.
+- [Crop 04](evidence/uspto_patents-04.png): Table 1, compounds 1 to 5 (fragment), Hadida-Ruah et al.
+- [Crop 05](evidence/uspto_patents-05.png): Scheme I, Hadida-Ruah et al.
+- [Crop 06](evidence/uspto_patents-06.png): Method 1, steps 1 to 4, Lanman et al.
+- [Crop 07](evidence/uspto_patents-07.png): Method 1, steps 5 to 8 (continued), Lanman et al.
+- [Crop 08](evidence/uspto_patents-08.png): Table 5, Hadida-Ruah et al.
+- [Crop 09](evidence/uspto_patents-09.png): col. 5, Compound 1 atropisomer P, Chaves et al.
 
 ## <a id="figure-types"></a>🖼️ Figure types
 
@@ -73,7 +82,7 @@ Signature features:
 - attachment points shown by a wavy line across the bond
 - variable definitions as running justified text beginning wherein ..., not a table
 
-Crops: evidence/uspto_patents-01.png, evidence/uspto_patents-02.png
+Crops: [Crop 01](evidence/uspto_patents-01.png), [Crop 02](evidence/uspto_patents-02.png)
 
 Notes: two patents agree on all of these; black only. Ring shape varies within the two crops (loop, circle, hexagon), so all three forms are listed
 
@@ -93,7 +102,7 @@ Signature features:
 - single structure in body text with no table, caption or example number (crop 09)
 - no highlighting of varied substituents; stereo shown by bold wedges with small italic (S) and P descriptors (crop 09)
 
-Crops: evidence/uspto_patents-03.png, evidence/uspto_patents-04.png, evidence/uspto_patents-09.png
+Crops: [Crop 03](evidence/uspto_patents-03.png), [Crop 04](evidence/uspto_patents-04.png), [Crop 09](evidence/uspto_patents-09.png)
 
 Notes: labels are example numbers, so intermediate_label_style is left null. The table caption and header rules rest on crop 03 alone; crop 04 is a fragment from another patent and shows only the top rule; crop 09 has no table, so the table features do not apply to it
 
@@ -113,7 +122,7 @@ Signature features:
 - either lower-case letters beside the arrow keyed to a footnote line a) SOCl2, DMF (cat.), DCM; b) ... or reagent words above the arrow with Step n below (the words may straddle the arrow, crop 07)
 - no yields, no colour
 
-Crops: evidence/uspto_patents-05.png, evidence/uspto_patents-06.png, evidence/uspto_patents-07.png
+Crops: [Crop 05](evidence/uspto_patents-05.png), [Crop 06](evidence/uspto_patents-06.png), [Crop 07](evidence/uspto_patents-07.png)
 
 Notes: Roman-numeral labelling seen only for the final formula I in crop 05; intermediates in crops 06 and 07 are unlabelled. The arrow-length spread is recorded in the card's conventions.notes.arrow_length
 
@@ -132,6 +141,6 @@ Signature features:
 - a rule under the legend block and a heavier rule under the column header row
 - centred columns Compd. No., Binned EC50, Binned Max Efficacy; no structures in the table
 
-Crops: evidence/uspto_patents-08.png
+Crops: [Crop 08](evidence/uspto_patents-08.png)
 
 Notes: one crop; the second legend line sets the bins for Binned Max Efficacy

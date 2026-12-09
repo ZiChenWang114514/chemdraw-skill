@@ -1,12 +1,20 @@
-# 🎨 list_group
+# 🎨 List group (MPI für Kohlenforschung)
 
 Reaction-scheme house style of the List group (MPI für Kohlenforschung), measured from open-access figures. Base preset: nature.
 
+[![Suzuki coupling drawn in the List group (MPI für Kohlenforschung) house style](../gallery/house-list_group.png)](../gallery/house-list_group.png)
+
+[Style gallery](../gallery/README.md) / [`list_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/list_group.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Catalytic cycle for asymmetric cationic shifts](replica/list_group-05/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- List et al., Nature 2023 (Catalytic asymmetric synthesis of cannabinoids and menthol from neral). DOI 10.1038/s41586-023-05747-9. Licence CC BY 4.0.
-- List et al., Nature 2022 (Organocatalytic stereoselective cyanosilylation of small ketones). DOI 10.1038/s41586-022-04531-5. Licence CC BY 4.0.
-- List et al., Nature 2024 (Catalytic asymmetric cationic shifts of aliphatic hydrocarbons). DOI 10.1038/s41586-023-06826-7. Licence CC BY 4.0.
+- List et al., Nature 2023 (Catalytic asymmetric synthesis of cannabinoids and menthol from neral). DOI [10.1038/s41586-023-05747-9](https://doi.org/10.1038/s41586-023-05747-9). Licence CC BY 4.0.
+- List et al., Nature 2022 (Organocatalytic stereoselective cyanosilylation of small ketones). DOI [10.1038/s41586-022-04531-5](https://doi.org/10.1038/s41586-022-04531-5). Licence CC BY 4.0.
+- List et al., Nature 2024 (Catalytic asymmetric cationic shifts of aliphatic hydrocarbons). DOI [10.1038/s41586-023-06826-7](https://doi.org/10.1038/s41586-023-06826-7). Licence CC BY 4.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -49,13 +57,13 @@ Notes:
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/list_group-01.png: Figure 1a,b, List et al., Nature 2023
-- evidence/list_group-02.png: Figure 2 top, List et al., Nature 2022
-- evidence/list_group-03.png: Figure 3, List et al., Nature 2024
-- evidence/list_group-04.png: Figure 4a, List et al., Nature 2022
-- evidence/list_group-05.png: Figure 4e, List et al., Nature 2024
-- evidence/list_group-06.png: Figure 4d, List et al., Nature 2022
-- evidence/list_group-07.png: Figure 4e, List et al., Nature 2023
+- [Crop 01](evidence/list_group-01.png): Figure 1a,b, List et al., Nature 2023
+- [Crop 02](evidence/list_group-02.png): Figure 2 top, List et al., Nature 2022
+- [Crop 03](evidence/list_group-03.png): Figure 3, List et al., Nature 2024
+- [Crop 04](evidence/list_group-04.png): Figure 4a, List et al., Nature 2022
+- [Crop 05](evidence/list_group-05.png): Figure 4e, List et al., Nature 2024
+- [Crop 06](evidence/list_group-06.png): Figure 4d, List et al., Nature 2022
+- [Crop 07](evidence/list_group-07.png): Figure 4e, List et al., Nature 2023
 
 ## <a id="figure-types"></a>🖼️ Figure types
 
@@ -73,7 +81,7 @@ Signature features:
 - yield, d.r. and e.r. stacked to the right of the product: '76% yield', 'd.r. > 20:1', 'e.r. = 99:1'
 - teal #CCE6E6 disc behind the key product, inside a grey #ECECEC backing around the overview scheme
 
-Crops: evidence/list_group-01.png
+Crops: [Crop 01](evidence/list_group-01.png)
 
 Notes: one crop (crop 01); the yield format, the teal disc and the grey backing are read from that single unambiguous crop. The section value overrides the top-level yield format.
 
@@ -94,7 +102,7 @@ Signature features:
 - category titles centred between thin grey horizontal rules, e.g. 'Aliphatic ketones' (crop 02); crop 03 has a left-aligned plain title and no rules
 - footnote letters as superscripts after the yield (crop 02) or on the compound label (crop 03, 3k^a)
 
-Crops: evidence/list_group-02.png, evidence/list_group-03.png
+Crops: [Crop 02](evidence/list_group-02.png), [Crop 03](evidence/list_group-03.png)
 
 Notes: both crops agree on the e.r. format ('{value} e.r.'). highlight_fill stays null: the grey panel in crop 03 is a two-tone background (#F0F0F0 behind the scheme, #F7F7F7 behind the catalyst), not a highlight, and crop 02 has none.
 
@@ -118,7 +126,7 @@ Signature features:
 - products in purple #800080, disfavoured path marked with a red cross
 - IDPi catalyst drawn with steel-blue #457898 backbone arcs; no substituent dots in this crop
 
-Crops: evidence/list_group-04.png
+Crops: [Crop 04](evidence/list_group-04.png)
 
 Notes: computed mechanism without curved arrows (crop 04, one crop). Grey #EFEFEF highlight boxes sit behind the ketone at the TS1 and TS1' positions. Labels are bold prefix plus number (TS0, INT1, TS1', INT2); the schema has no bold alphanumeric value, so bold_number is the nearest, and this is a schema limit.
 
@@ -142,7 +150,7 @@ Signature features:
 - catalyst drawn schematically; backbone arcs steel-blue #457898 in crop 06 but black in crop 05
 - bracketed intermediates with bold roman labels I-IV (crop 05)
 
-Crops: evidence/list_group-05.png, evidence/list_group-06.png
+Crops: [Crop 05](evidence/list_group-05.png), [Crop 06](evidence/list_group-06.png)
 
 Notes: roman labels in crop 05 only. catalyst_color is left unset because the two crops disagree (crop 06 steel-blue, crop 05 black). highlight_fill #F9F9F9 is the grey box behind intermediate II in crop 05 (one crop); the crop 06 step-name boxes are #E7E7E7 label backgrounds and are not set here.
 
@@ -163,6 +171,6 @@ Signature features:
 - bold navy #000086 species labels above, values below each bar
 - y axis 'Free energy (kcal mol-1)', x axis 'Reaction coordinate'
 
-Crops: evidence/list_group-07.png
+Crops: [Crop 07](evidence/list_group-07.png)
 
 Notes: one crop (crop 07). energy_label is left unset: the y axis reads 'Free energy (kcal mol-1)' and the species values carry no delta symbol, and the schema has no value for an unlabelled energy.

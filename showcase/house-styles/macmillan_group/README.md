@@ -1,11 +1,20 @@
-# 🎨 macmillan_group
+# 🎨 MacMillan group (Princeton University)
 
 Reaction-scheme house style of the MacMillan group (Princeton University), measured from open-access figures. Base preset: acs1996. The card's measured values are recorded for reference; the drawing code uses the acs1996 preset and does not read them.
 
+[![Suzuki coupling drawn in the MacMillan group (Princeton University) house style](../gallery/house-macmillan_group.png)](../gallery/house-macmillan_group.png)
+
+[Style gallery](../gallery/README.md) / [`macmillan_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/macmillan_group.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [Vinyl ether oxyalkylation by triple radical sorting](replica/macmillan_group-02/CASE.md)
+- [Gram-scale oxyalkylation of an alkene](replica/macmillan_group-03/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- MacMillan et al., J. Am. Chem. Soc. 2026 (A general photoredox platform for the hydroarylation of olefins). DOI 10.1021/jacs.6c14333. Licence CC BY 4.0.
-- MacMillan et al., J. Am. Chem. Soc. 2026 (Oxyalkylation of alkenes via triple radical sorting). DOI 10.1021/jacs.6c03814. Licence CC BY 4.0.
+- MacMillan et al., J. Am. Chem. Soc. 2026 (A general photoredox platform for the hydroarylation of olefins). DOI [10.1021/jacs.6c14333](https://doi.org/10.1021/jacs.6c14333). Licence CC BY 4.0.
+- MacMillan et al., J. Am. Chem. Soc. 2026 (Oxyalkylation of alkenes via triple radical sorting). DOI [10.1021/jacs.6c03814](https://doi.org/10.1021/jacs.6c03814). Licence CC BY 4.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -47,6 +56,6 @@ Reaction-scheme house style of the MacMillan group (Princeton University), measu
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/macmillan_group-01.png: Scope figure, unactivated alkenes rows, MacMillan et al., J. Am. Chem. Soc. 2026 (substrate_scope)
-- evidence/macmillan_group-02.png: Scope figure, top scheme, MacMillan et al., J. Am. Chem. Soc. 2026 (reaction_scheme and substrate_scope)
-- evidence/macmillan_group-03.png: Scope figure, gram-scale scheme, MacMillan et al., J. Am. Chem. Soc. 2026 (reaction_scheme)
+- [Crop 01](evidence/macmillan_group-01.png): Scope figure, unactivated alkenes rows, MacMillan et al., J. Am. Chem. Soc. 2026 (substrate_scope)
+- [Crop 02](evidence/macmillan_group-02.png): Scope figure, top scheme, MacMillan et al., J. Am. Chem. Soc. 2026 (reaction_scheme and substrate_scope)
+- [Crop 03](evidence/macmillan_group-03.png): Scope figure, gram-scale scheme, MacMillan et al., J. Am. Chem. Soc. 2026 (reaction_scheme)

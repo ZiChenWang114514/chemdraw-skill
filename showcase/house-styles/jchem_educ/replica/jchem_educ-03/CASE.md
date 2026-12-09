@@ -1,5 +1,16 @@
 # 📄 J. Chem. Educ.: hyperconjugation resonance pairs (Figure 5, middle row)
 
+[![Hyperconjugation and resonance pairs, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: Elliott et al., "Exploring the interface of hyperconjugation and polarizability", *J. Chem. Educ.* **2026**. DOI: [10.1021/acs.jchemed.6c00708](https://doi.org/10.1021/acs.jchemed.6c00708).
 
 Licence: CC BY 4.0. The reference crop (`reference.png`, Figure 5) is reproduced under that licence.
@@ -28,7 +39,7 @@ The positive hyperconjugation pair (tert-butyl cation and isobutene with H+), th
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/jchem_educ/replica/jchem_educ-03/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/jchem_educ/replica/jchem_educ-03/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

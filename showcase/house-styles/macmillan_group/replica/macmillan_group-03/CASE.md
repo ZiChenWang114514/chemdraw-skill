@@ -1,5 +1,16 @@
 # 📄 MacMillan group, JACS 2026: gram-scale scheme (oxyalkylation of alkenes)
 
+[![Gram-scale oxyalkylation of an alkene, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+
 Source: MacMillan et al., *J. Am. Chem. Soc.* 2026, DOI [10.1021/jacs.6c03814](https://doi.org/10.1021/jacs.6c03814) (Oxyalkylation of alkenes via triple radical sorting). Licence: CC BY 4.0, reference crop reproduced under that licence.
 
 Figure type: `reaction_scheme` (the "Gram-Scale Reaction" panel under the scope figure).
@@ -28,7 +39,7 @@ Not reproduced: the "Gram-Scale Reaction" heading box, the grey rounded callout 
 `replay.py` runs `draw_figure` on `brief.json` with `CHEMDRAW_OFFLINE=1` and writes `figure.cdxml` and `validation.json` to a new folder. Compare the PNG with `reference.png`; `rendered.png` is the desktop ChemDraw render of the first (and only) brief run, downscaled to 1200 px wide.
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/macmillan_group/replica/macmillan_group-03/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/macmillan_group/replica/macmillan_group-03/replay.py NEW_DIR
 ```
 
 Brief runs: one run with `--render` (report: `checks_passed` true, readback `matched`, 4 structures, native rendered, one balance warning). No second try was made. The remaining differences come from the card and the tools (icons, colours, callout box, label size), not from the brief, so a different brief could not close them.

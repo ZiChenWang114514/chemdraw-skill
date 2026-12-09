@@ -1,10 +1,27 @@
 # 📘 ChemDraw Skill 安装与运维
 
-本 Skill 适用于任何能读取本地说明文件并执行 shell 命令的 agent。所有操作都经由同一个入口 `skill/chemdraw/scripts/cdx.py`。各 agent 的 Skill 目录、运行时发现顺序、命令白名单见 [agent 集成](../skill/chemdraw/references/agent-integration.md)；命令参考就是 `cdx.py COMMAND --help`。
+本指南从安装讲起，带你生成可编辑的化学结构，并从保存的文件中核对结构。只要 Agent 能读取本地说明、执行 shell 命令，就可以和终端用户一样，通过 `cdx.py` 完成这些操作。
+
+[项目首页](../README.zh-cn.md) / [English guide](guide.md)
+
+| 你手上有什么？ | 从哪里开始？ |
+| --- | --- |
+| 刚安装的环境 | [安装共享运行时](#首次安装)，然后[检查本机能力](#检查安装)。 |
+| 化合物名称、SMILES 或反应式 | [绘制可编辑图件](#绘制与排版新图)，或按[命令速查](#cdxpy-命令速查)运行示例。 |
+| 论文中的反应图 | [从原图重建](#复刻论文反应图)，逐项核对保存的结构与版面。 |
+| 试剂用量或实验数据 | [生成计算表和报告](#反应计算器与化学报告)，或查看[实测数据和模型预测的对照案例](#预测与分析引擎)。 |
+
+各 Agent 的 Skill 目录、运行时查找顺序和命令权限见 [Agent 集成](../skill/chemdraw/references/agent-integration.md)。运行 `cdx.py COMMAND --help` 可查某条命令的参数。
 
 ## <a id="首次安装"></a>🚀 首次安装
 
-最快的办法是交给 Agent：把 README 里那一行贴给它，它会照 [Agent 安装指南](install.md) 完成安装。下面的手动步骤与之相同。
+把下面这句话发给 Agent，它会完成安装并检查本机环境。
+
+```text
+按 https://zichenwang114514.github.io/chemdraw-skill/install.md 安装 ChemDraw Skill
+```
+
+手动安装请使用下方命令。[Agent 安装说明](install.md)列出了相同的步骤。
 
 构建运行时需要 64 位 Python 3.10–3.13（3.12 为已测试版本）；安装器本身可在任意 Python 3.9+ 上运行。Python 3.14 及更新版本目前尚未被内置工具包支持：如果你的机器上只有 3.14，请先安装 3.12（例如 `uv python install 3.12`），或用 `--python <解释器>` 指定。可移植的 CDXML/RDKit 工作不需要任何桌面软件，可在 Windows、macOS 和 Linux 上运行。原生输出需要已激活的桌面版 ChemDraw（Windows，或 ChemDraw for macOS）；Office 与 ChemScript 只在对应工作流中才需要。
 
@@ -16,9 +33,20 @@ python scripts/install.py --agent claude agents --runtime            # 预览
 python scripts/install.py --agent claude agents --runtime --apply    # 安装 Skill 副本 + 共享运行时
 ```
 
-`--agent` 可以指定 `auto`（自动检测本机已存在的 agent 目录），或同时指定主目标 `claude`、`agents`（大多数 agent 都会读取的共享目录 `~/.agents/skills`）、`gemini`、`copilot`、`cursor`、`opencode`、`kimi` 和 `pi` 以及扩展 harness 别名 `codex`、`antigravity`、`windsurf`、`cline`、`roo`、`goose`、`trae`、`kiro`、`aider`、`amp`、`qwen`、`continue`、`zed`、`openhands`（搭配 `--mcp --apply` 可同步写入各客户端 MCP 配置）；`--project <仓库>` 改为安装项目级副本，`--destination <目录>` 可安装到任意位置，而 `--runtime-only --apply` 只从当前仓库更新共享运行时而不复制 Skill 目录。自动检测找不到合适解释器时用 `--python <解释器>` 指定基础解释器，`--extras` 选择 toolkit 的可选依赖组（默认安装适用于当前操作系统的全部依赖组），`--runtime-dir` 可改变共享 venv 的位置。安装报告会写明运行时所用的 toolkit 提交（`runtime.toolkit_source`），并在该 toolkit 落后于远端默认分支（以上次 fetch 为准）时给出警告。如果 venv 已无法启动，例如它的基础解释器被删除，可用 `--rebuild-runtime` 重新创建。
+安装报告列出每份 Skill 的实际目录。下文中的 `<skill>` 指安装后的 `chemdraw` 目录，可以在其中运行 `doctor` 检查环境。
 
-安装器还会在每个 `chemdraw` 目录旁安装只含数据的配套 Skill `chemdraw-figures`（已发表图件的模板和样式预设，不含运行时），暂存、备份和链接的处理方式相同。安装器会先暂存并校验每一份副本，把已有安装移到共享备份目录（位于所有 Skill 目录之外），失败时自动还原，然后为所有副本安装一次运行时，并写入 `manifest.json` 以便日后检测漂移。重复运行即升级 Skill 并复用 venv。当 `cdx.py` 自己不会选中这个 venv 时（它放在自定义位置，或者 Skill 目录旁边还有一个会优先被选中的旧版 `chemdraw-venv`），安装器会把 `runtime.local.json` 写入每份副本和当前仓库检出目录（该文件已被 Git 忽略），因此在仓库里直接运行 `cdx.py` 也会用上它；不再需要的旧 `runtime.local.json` 会被删除。
+<details>
+<summary>选择 Agent、安装目录与升级方式</summary>
+
+- **Agent。** `--agent auto` 检测已有目录。主要目标有 `claude`、`agents`（共享目录 `~/.agents/skills`）、`gemini`、`copilot`、`cursor`、`opencode`、`kimi` 和 `pi`，可同时指定多个。
+- **别名。** 也可指定 `codex`、`antigravity`、`windsurf`、`cline`、`roo`、`goose`、`trae`、`kiro`、`aider`、`amp`、`qwen`、`continue`、`zed`、`openhands`。搭配 `--mcp --apply` 可在支持的客户端中注册工具包的 MCP 配置。
+- **安装目录。** `--project <仓库>` 安装到项目，`--destination <目录>` 指定 Skill 的路径，`--runtime-only --apply` 单独更新共享运行时。
+- **运行时。** 用 `--python <解释器>` 指定基础解释器，`--runtime-dir` 选择虚拟环境的位置，`--extras` 选择依赖组。默认安装适用于当前系统的所有扩展。如果基础解释器已删除，可以用 `--rebuild-runtime` 重建环境。
+- **升级记录。** 安装报告的 `runtime.toolkit_source` 显示工具包提交号。如果该版本落后于上次拉取的远端默认分支，报告会给出提示。
+
+安装器会暂存并校验 `chemdraw` 及其仅含数据的图库 `chemdraw-figures`。已有副本备份到所有 Skill 目录之外，安装失败时自动还原。`manifest.json` 用于检查文件变化，升级时可复用共享运行时。若自定义路径或相邻的旧 `chemdraw-venv` 影响自动发现，安装器会在各份副本及仓库目录写入 `runtime.local.json`，记录所选运行时。Git 会忽略这个文件，恢复正常发现后安装器会清除它。
+
+</details>
 
 ### macOS
 
@@ -58,11 +86,25 @@ python <skill>/scripts/cdx.py doctor --log latest # 查看最近一次 cdx.py �
 
 ## <a id="可选的预测引擎"></a>📦 可选的预测引擎
 
-`cdx.py engines` 列出可用的引擎：用多个模型读取结构图片、在 PDF 中找出结构，以及预测产物、前体、合成路线、反应条件和 1H/13C 化学位移。`cdx.py engines --recommend ocsr` 会说明某个需求值得安装什么、各需要多大空间，不会下载任何东西。`cdx.py install-engines --bundle ocsr-standard`（也可写引擎名或 `--task ocsr`，先加 `--dry-run` 查看体积）会在你同意后把每个引擎装进各自的独立环境，`cdx.py remove-engines NAME --yes` 可再把它删掉；模型文件只下载一次并按固定哈希校验，之后每次运行都不联网。每个引擎占用从 2 MB 到约 8.5 GB 不等（最大的是 RetroChimera，运行时还需要约 14 GB 空闲内存）；Windows 上的体积包含 CUDA 版 PyTorch，只用 CPU 时会小一些。`decimer-local` 在本机运行 DECIMER 模型，直接装进工具包运行环境。有 NVIDIA 显卡时引擎会使用显卡，设置 `CHEMDRAW_ENGINE_DEVICE=cpu` 可关闭。单次调用是干净的独立进程；批量输入或多步搜索（或加 `--accel on`、设置 `CHEMDRAW_ACCEL`）会让模型常驻在仅限本机回环的工作进程中供下次调用使用，`cdx.py stop-daemons` 可结束它。每次回复都会记录 `execution.device`。在无需引擎的科研与分析工作流中，一维 NMR 可通过 `nmrglue` 原生加载 Bruker `1r`/`fid`、JCAMP-DX `.jdx`/`.dx`、JEOL `.jdf` 和 Varian/Agilent `.fid` 及 CSV/FT 数据，LCMS 工作流则支持解析 Waters PDF、OpenLynx `.rpt`、Waters `.raw`、Shimadzu `.daml`、Agilent `report.txt` 和开放格式 `mzML`/`mzXML`，并提供 Cl/Br `M+2` 同位素核对与内标（`IS`）归一化。`CHEMDRAW_ENGINE_HOME` 用来把引擎装到其他磁盘，之后要一直保留这个设置。结果都标注为模型预测。对同一张图意见不一致的引擎会并排显示，不会被合并。MolParser 的权重不得用于商业用途，RetroChimera 仅限研究用途，Reacon 的作者未声明许可，因此只在你要求时才从其仓库下载。详情、限制以及评估后未纳入的引擎见[引擎说明](../skill/chemdraw/references/engines.md)。
+先用 `cdx.py engines --recommend ocsr` 查看识别任务需要的引擎和预计下载体积。`cdx.py engines` 列出结构图识别、PDF 分割，以及产物、前体、路线、条件和核磁位移预测等引擎。[比较引擎与实测结果](#预测与分析引擎)
+
+- **安装。** 经用户同意后，用 `cdx.py install-engines --bundle ocsr-standard` 安装，也可以直接指定引擎名或选择 `--task ocsr`。添加 `--dry-run` 可预览占用空间，`cdx.py remove-engines NAME --yes` 可移除已安装的引擎。
+- **存储。** 下载文件按固定哈希校验。多数引擎使用独立环境，`decimer-local` 使用工具包运行时。Windows 的 CUDA PyTorch 安装约占 2 MB 至 8.5 GB，CPU 版较小。RetroChimera 运行时还需要约 14 GB 空闲内存。要安装到其他磁盘，请在安装前设置并保留 `CHEMDRAW_ENGINE_HOME`。
+- **运行。** 本地模型安装后可离线运行。支持 NVIDIA GPU 的引擎会在有可用显卡时使用它。可用 `CHEMDRAW_ENGINE_DEVICE=cpu` 指定 CPU，每次返回的 `execution.device` 会记录实际设备。单次调用使用独立进程，批量输入、多步搜索或启用 `--accel on`、`CHEMDRAW_ACCEL` 时可复用仅监听本机回环地址的工作进程，用 `cdx.py stop-daemons` 结束。
+- **结果与许可。** 模型输出标记为预测，不同识图引擎的分歧会并排列出。MolParser 权重仅限非商业用途，RetroChimera 仅限研究用途。Reacon 的作者未声明许可，仅在用户要求时从其仓库下载。[引擎详情与收录范围](../skill/chemdraw/references/engines.md)
+
+### 无需预测引擎的仪器数据
+
+一维 NMR 支持 Bruker `1r`/`fid`、JCAMP-DX `.jdx`/`.dx`、JEOL `.jdf`、Varian/Agilent `.fid` 和 CSV/FT 数据，可通过 `nmrglue` 读取原生格式。LCMS 工作流接受 Waters PDF、OpenLynx `.rpt`、Waters `.raw`、Shimadzu `.daml`、Agilent `report.txt` 以及开放格式 `mzML`/`mzXML`，支持 Cl/Br `M+2` 同位素核对与内标（`IS`）归一化。
 
 ## <a id="绘图风格"></a>🎨 绘图风格
 
-每张图都接受一个 `style` 名称，可写在 draw、scope 或 mechanism 说明、compose 清单或 `cdx.py build` 规格里，也可用 `cdx.py draw --style NAME` 指定（也支持 `cdx.py draw --name aspirin out.cdxml --style acs_jacs --render`、`cdx.py draw --reaction ... --compact` 或 `--number --properties mw,formula` 等零 JSON 快捷参数）。`cdx.py styles` 列出从 ChemDraw 自带样式表读出的 16 个尺寸预设（键长、线宽、字体；默认 `acs1996`），以及 28 个画法风格（期刊、出版社、专利、教材和课题组），它们在预设之上写明每家怎么画 23 类图，测自 179 张开放许可图片截图；说明文件还能为单张图设定标题、分图字母、说明文字、框和颜色；`cdx.py styles NAME` 打印单个风格卡片及其证据，MCP 客户端可从 `chemdraw://style-guide/{name}` 读取。详见[期刊与课题组画法风格](#期刊与课题组画法风格)和[风格图库](../showcase/house-styles/gallery/README.md)，图库还列出按各自风格重画的 47 张已发表的图。
+尺寸预设控制键长、线宽与字体，默认使用 `acs1996`。期刊和课题组风格还规定标签摆放和图面编排等细节。
+
+- **选择风格。** `cdx.py styles` 列出 16 个 ChemDraw 预设和 28 个画法风格。风格卡覆盖 23 类图，数据来自对 179 张开放许可插图局部的测量。运行 `cdx.py styles NAME` 可查看一张卡及其来源，MCP 客户端也可读取 `chemdraw://style-guide/{name}`。
+- **应用风格。** 运行 `cdx.py draw` 时加 `--style NAME`，或在 draw、scope、mechanism 说明、compose 清单或 `cdx.py build` 规格中设置 `style`。说明文件可设置标题、分图字母、图注、边框和颜色。直接绘制反应时可用 `--reaction` 和 `--compact`，绘制结构网格时可用 `--number --properties mw,formula`。
+
+可逐项查看[期刊与课题组画法风格](#期刊与课题组画法风格)，或在[风格图库](../showcase/house-styles/gallery/README.md)对照风格卡和重绘的文献图。
 
 ## <a id="chemdraw-接口覆盖"></a>🧩 ChemDraw 接口覆盖
 
@@ -549,6 +591,9 @@ python <skill>/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>CCN(CC)CC.ClCCl>CC(=O)OC
 
 ### 十五个引擎一览
 
+<details>
+<summary>比较引擎的安装大小、许可与 GPU 支持</summary>
+
 | 引擎 | 用途 | 磁盘 | 许可 | GPU |
 | --- | --- | --- | --- | --- |
 | `decimer-api` | 图像转结构，远程服务 | 无 | MIT | 否 |
@@ -566,6 +611,8 @@ python <skill>/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>CCN(CC)CC.ClCCl>CC(=O)OC
 | `magnet` | 1H 与 13C 化学位移 | 5.4 GB | MIT | 是 |
 | `nmrnet-pp` | 1H 与 13C 化学位移，第二个模型 | 4.5 GB | 代码 MIT，权重 CC BY 4.0 | 是 |
 | `reacon` | 催化剂、溶剂和试剂组合 | 3.6 GB | 作者未声明许可 | 是 |
+
+</details>
 
 大小按 Windows 加 CUDA 版 PyTorch 计；CPU 安装更小（[完整注册表](../skill/chemdraw/references/engines.md)）。下面的案例在一台 Windows 笔记本（RTX 5090）上运行，对照核对过的结构、实验记录或实测谱图，没做对的全部保留（[结果与来源](../assets/readme/engines/provenance.json)）。耗时包含模型加载；`--accel on` 会保留一个常驻进程，重复调用 `predict products` 的耗时由 13.7 s 降到 0.6 s。
 

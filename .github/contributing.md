@@ -1,43 +1,47 @@
-# 🤝 Contributing
+# 🤝 Contributing to ChemDraw Skill
 
-Contributions should keep the Skill focused, portable, and verifiable on a real Windows/ChemDraw installation.
+For a change to the Skill, start with the installed runtime and the distribution checks below. Toolkit development has a separate test suite. For documentation, follow the [Markdown style guide](../docs/markdown-style.md). For a vulnerability, use the [private reporting instructions](SECURITY.md#reporting).
 
-## <a id="development-setup"></a>🛠️ Development Setup
+## <a id="development-setup"></a>🛠️ Development setup
 
-1. Fork and clone the repository.
-2. Install a runtime: `python scripts/install.py --runtime-only --apply` (or create one by hand with `install_runtime.py`, see the guide).
-3. Run the baseline validation before making changes.
+1. Fork and clone the repository, then open its root directory.
+2. Install the shared runtime with `python scripts/install.py --runtime-only --apply`. For manual setup, see the [installation guide](../docs/guide.md#first-time-setup).
+3. Run the distribution check, Skill tests and environment report before editing.
 
-```powershell
+```bash
 python scripts/validate_distribution.py
 python skill/chemdraw/scripts/cdx.py py -m pytest skill/chemdraw/tests -q
 python skill/chemdraw/scripts/cdx.py doctor
 ```
 
-See the [project guide](../docs/guide.md#development-validation) for native ChemDraw, Office, and network-gated checks.
+[Native ChemDraw, Office and network-dependent checks](../docs/guide.md#development-validation)
 
-## <a id="change-rules"></a>📏 Change Rules
+## <a id="change-rules"></a>📏 Change rules
 
-`AGENTS.md` lists the rules for every change; the rest are tests, and `python scripts/ci_local.py` runs those whose inputs changed before you push (`--all` runs every one). In short: add a failing test before a fix or a new behaviour, keep public tool names, `cdx.py` commands and response contracts unless the pull request documents a breaking change, and do not commit credentials, proprietary binaries, ChemDraw installers, Office files with private data, model weights or engine environments.
+- **Behaviour.** Start a fix or new behaviour with a failing test. Preserve public tool names, commands and response contracts, or document the breaking change in the pull request.
+- **Checks.** Run `python scripts/ci_local.py` for checks whose inputs changed since they last passed. Add `--all` for the full run.
+- **Files.** Use shareable fixtures. Keep credentials, licensed installers and binaries, private Office documents, model weights and engine environments out of the repository.
+
+[Repository instructions](../AGENTS.md)
 
 ## <a id="toolkit-toolkit"></a>🧰 Toolkit (`toolkit/`)
 
-`toolkit/` holds the `cdxml_toolkit` package that the Skill runs on. It keeps its own `pyproject.toml`, tests and generated MCP reference.
+The Skill uses the `cdxml_toolkit` package in this directory. It has its own project configuration, tests and generated MCP reference.
 
-```powershell
+```bash
 cd toolkit
 python -m pip install -e ".[dev,windows,office,analysis,image,scientific]"
 python -m pytest -m "not network" -q
 ```
 
-Preserve stereochemistry, isotopes, formal charges, atom mapping and CDXML document validity. Mark tests that need the network with `@pytest.mark.network`, and keep native tests separate from portable ones. After changing the tool registry, public interfaces or the interface catalogs, run `python skill/chemdraw/scripts/cdx.py sync` (after updating the runtime); `sync --check` fails on any drift.
+Check stereochemistry, isotopes, formal charges, atom mapping and CDXML validity. Mark network-dependent tests with `@pytest.mark.network` and keep native tests separate from portable ones.
 
-## <a id="issues-and-pull-requests"></a>💬 Issues and Pull Requests
+After changes to public interfaces, the tool registry or interface catalogues, refresh the runtime. From the repository root run `python skill/chemdraw/scripts/cdx.py sync` to regenerate the reference files. Use `sync --check` to detect drift. [Toolkit maintenance](../toolkit/docs/maintenance.md)
 
-Use the repository issue forms for reproducible bugs and focused feature proposals. Include the operating system, Python version, ChemDraw version, exact command, and sanitized error output when relevant.
+## <a id="issues-and-pull-requests"></a>💬 Issues and pull requests
 
-Pull requests should be small enough to review, explain user-visible behavior changes, and list the validation actually run. Native automation claims require evidence from a licensed ChemDraw installation; network-dependent tests must remain opt-in.
+- **Bug report.** Use the issue form. Include the operating system, Python and ChemDraw versions, the failing command and sanitized output that another contributor can reproduce.
+- **Feature proposal.** Describe one task and the output the user needs.
+- **Pull request.** Explain the user-visible change. List the checks run and any skipped checks. A native automation claim needs evidence from licensed ChemDraw. Keep network-dependent tests opt-in.
 
-Be respectful and keep technical discussion focused on the work. Harassment, discriminatory language, threats, and disclosure of another person's private information are not acceptable.
-
-Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
+Keep technical discussion respectful and focused on the change. Harassment, discriminatory language, threats and disclosure of anyone's private information are unacceptable.

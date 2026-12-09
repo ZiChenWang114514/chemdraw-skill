@@ -1,4 +1,15 @@
-# 📄 houk_group-07: Scheme 4, row 1 (1,1-dimethylcyclohexane oxidation)
+# 📄 Oxidation of 1,1-dimethylcyclohexane (Scheme 4, row 1)
+
+[![Oxidation of 1,1-dimethylcyclohexane, redrawn in ChemDraw](rendered.png)](rendered.png)
+
+<details>
+<summary>Compare the published figure</summary>
+
+[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
+
+</details>
+
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
 
 ## <a id="source"></a>📚 Source
 
@@ -17,7 +28,7 @@ SMILES checked with RDKit: `CC1(C)CCCCC1` (S6), `CC1(C)CCCCC1=O` (P6-O, 2,2-dime
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/house-styles/houk_group/replica/houk_group-07/replay.py NEW_DIR
+python skill/chemdraw/scripts/cdx.py py showcase/house-styles/houk_group/replica/houk_group-07/replay.py NEW_DIR
 python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
 ```
 

@@ -1,13 +1,22 @@
-# 🎨 natural_product_reports
+# 🎨 Natural Product Reports (RSC)
 
 House style of Natural Product Reports (RSC), measured from open-access figures. Base preset: rsc.
 
+[![Suzuki coupling drawn in the Natural Product Reports (RSC) house style](../gallery/house-natural_product_reports.png)](../gallery/house-natural_product_reports.png)
+
+[Style gallery](../gallery/README.md) / [`natural_product_reports` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/natural_product_reports.json) / [Evidence crops](evidence/)
+
+**Published figures redrawn in this style**
+
+- [The NucGS step in nucleocidin biosynthesis](replica/natural_product_reports-03/CASE.md)
+- [Route to dragmacidin B](replica/natural_product_reports-06/CASE.md)
+
 ## <a id="sources"></a>📚 Sources
 
-- Williams et al., Nat. Prod. Rep. 2022 (Maleidride biosynthesis: construction of dimeric anhydrides). DOI 10.1039/d2np00041e. Licence CC BY 3.0.
-- Miller et al., Nat. Prod. Rep. 2024 (Purine nucleoside antibiotics: recent synthetic advances harnessing chemistry and biology). DOI 10.1039/d3np00051f. Licence CC BY 3.0.
-- Wang, Tang et al., Nat. Prod. Rep. 2023 (Dehydroamino acid residues in bioactive natural products). DOI 10.1039/d3np00041a. Licence CC BY 3.0.
-- Tepe et al., Nat. Prod. Rep. 2024 (Advances in the total synthesis of bis- and tris-indole alkaloids containing N-heterocyclic linker moieties). DOI 10.1039/d4np00012a. Licence CC BY 3.0.
+- Williams et al., Nat. Prod. Rep. 2022 (Maleidride biosynthesis: construction of dimeric anhydrides). DOI [10.1039/d2np00041e](https://doi.org/10.1039/d2np00041e). Licence CC BY 3.0.
+- Miller et al., Nat. Prod. Rep. 2024 (Purine nucleoside antibiotics: recent synthetic advances harnessing chemistry and biology). DOI [10.1039/d3np00051f](https://doi.org/10.1039/d3np00051f). Licence CC BY 3.0.
+- Wang, Tang et al., Nat. Prod. Rep. 2023 (Dehydroamino acid residues in bioactive natural products). DOI [10.1039/d3np00041a](https://doi.org/10.1039/d3np00041a). Licence CC BY 3.0.
+- Tepe et al., Nat. Prod. Rep. 2024 (Advances in the total synthesis of bis- and tris-indole alkaloids containing N-heterocyclic linker moieties). DOI [10.1039/d4np00012a](https://doi.org/10.1039/d4np00012a). Licence CC BY 3.0.
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -62,7 +71,7 @@ Signature features:
 - atoms changed by the enzyme coloured: red #D8151F for the new oxygen atoms in crop 01, dark blue in crops 03 and 04 (added sugar, new exocyclic alkene)
 - intermediates labelled with bold numbers (crop 01); in crops 03 and 04 the trivial name of the changed compound is in italic dark blue #074383 (crop 03: compound 44 only; crop 04: both compound names), with the number in parentheses after it
 
-Crops: evidence/natural_product_reports-01.png, evidence/natural_product_reports-03.png, evidence/natural_product_reports-04.png
+Crops: [Crop 01](evidence/natural_product_reports-01.png), [Crop 03](evidence/natural_product_reports-03.png), [Crop 04](evidence/natural_product_reports-04.png)
 
 Notes: enzyme_label_style boxed: crops 03 and 04 (dark-blue rounded box with blue text); crop 01, from another paper, sets the enzyme names in bold italic blue above the arrow with no box. variation_color takes the value shared by most crops: #074383 in crops 03 and 04 (one paper); crop 01 (another paper) colours the new oxygen atoms red #D8151F. The drawing tools do not apply biosynthesis conventions.
 
@@ -81,7 +90,7 @@ Signature features:
 - ribosomal peptides as chains of grey circles with three-letter codes, modified residues coloured magenta #FB1AE0 and blue, thioether bridges as coloured lines (crop 05)
 - nonribosomal lipopeptides as full skeletal structures with the dehydro residue in red #FC332F (crop 08)
 
-Crops: evidence/natural_product_reports-03.png, evidence/natural_product_reports-04.png, evidence/natural_product_reports-05.png, evidence/natural_product_reports-08.png
+Crops: [Crop 03](evidence/natural_product_reports-03.png), [Crop 04](evidence/natural_product_reports-04.png), [Crop 05](evidence/natural_product_reports-05.png), [Crop 08](evidence/natural_product_reports-08.png)
 
 Notes: sugar_projection and peptide_style vary with the molecule; both forms occur, so None. variation_color None: the coloured atoms differ by purpose and crop (dark blue added sugar in crops 03 and 04, magenta modified residues in crop 05, red dehydro residue in crop 08), so no value is shared by most crops.
 
@@ -100,7 +109,7 @@ Signature features:
 - a lavender #C9C9FD fill sits behind the maleidride and nonadride groups only; the octadride and heptadride boxes stand on white (crop 02)
 - each natural product: name with a bold number, organism in italic under it, activity in plain text below (crops 05, 08)
 
-Crops: evidence/natural_product_reports-02.png, evidence/natural_product_reports-05.png, evidence/natural_product_reports-08.png
+Crops: [Crop 02](evidence/natural_product_reports-02.png), [Crop 05](evidence/natural_product_reports-05.png), [Crop 08](evidence/natural_product_reports-08.png)
 
 Notes: highlight_fill rests on crop 02 only (exact flat pixels #C9C9FD in that crop); crops 05 and 08 have no fill. intermediate_label_style bold_number rests on the bold compound numbers of crops 05 and 08; crop 02 has no numbers. variation_color None: crop 08 colours the dehydro residue red #FC332F and crop 05 colours modified residues magenta, so no value is shared by most crops.
 
@@ -120,17 +129,17 @@ Signature features:
 - final target in a thin rounded rectangle with its name and bold number (crop 06 only; the final compound of crop 07 is not boxed)
 - long route folded into a U, with one arrow running right to left (crop 07); unisolated intermediates in square brackets (crop 07)
 
-Crops: evidence/natural_product_reports-06.png, evidence/natural_product_reports-07.png
+Crops: [Crop 06](evidence/natural_product_reports-06.png), [Crop 07](evidence/natural_product_reports-07.png)
 
 Notes: two crops from one review.
 
 ## <a id="evidence-crops"></a>🔬 Evidence crops
 
-- evidence/natural_product_reports-01.png: Scheme 24, Williams et al., Nat. Prod. Rep. 2022
-- evidence/natural_product_reports-02.png: Fig. 1a, Williams et al., Nat. Prod. Rep. 2022
-- evidence/natural_product_reports-03.png: Fig. 6, Miller et al., Nat. Prod. Rep. 2024
-- evidence/natural_product_reports-04.png: Fig. 3, Miller et al., Nat. Prod. Rep. 2024
-- evidence/natural_product_reports-05.png: Fig. 5, Wang, Tang et al., Nat. Prod. Rep. 2023
-- evidence/natural_product_reports-06.png: Scheme 25, Tepe et al., Nat. Prod. Rep. 2024
-- evidence/natural_product_reports-07.png: Scheme 10, Tepe et al., Nat. Prod. Rep. 2024
-- evidence/natural_product_reports-08.png: Fig. 14, Wang, Tang et al., Nat. Prod. Rep. 2023
+- [Crop 01](evidence/natural_product_reports-01.png): Scheme 24, Williams et al., Nat. Prod. Rep. 2022
+- [Crop 02](evidence/natural_product_reports-02.png): Fig. 1a, Williams et al., Nat. Prod. Rep. 2022
+- [Crop 03](evidence/natural_product_reports-03.png): Fig. 6, Miller et al., Nat. Prod. Rep. 2024
+- [Crop 04](evidence/natural_product_reports-04.png): Fig. 3, Miller et al., Nat. Prod. Rep. 2024
+- [Crop 05](evidence/natural_product_reports-05.png): Fig. 5, Wang, Tang et al., Nat. Prod. Rep. 2023
+- [Crop 06](evidence/natural_product_reports-06.png): Scheme 25, Tepe et al., Nat. Prod. Rep. 2024
+- [Crop 07](evidence/natural_product_reports-07.png): Scheme 10, Tepe et al., Nat. Prod. Rep. 2024
+- [Crop 08](evidence/natural_product_reports-08.png): Fig. 14, Wang, Tang et al., Nat. Prod. Rep. 2023

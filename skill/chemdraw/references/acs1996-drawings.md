@@ -1,6 +1,10 @@
 # 🎓 ACS Document 1996 drawings (exams, lectures, papers)
 
-Use `scripts/acs_builder.py` when a figure needs things a plain molecule drawing does not give: abbreviation nodes such as C10H21 or C6H13 with correct subscripts, Chinese annotations, bold compound codes in boxes, reaction arrows with conditions, resonance pairs, charges, radicals and lone pairs. For a single unlabeled molecule `draw_molecule` is enough; for exact reproduction of a paper figure use the [figure manifest](publication-figures.md).
+Build an editable ACS Document 1996 figure from a [JSON specification](#from-a-json-spec) with `scripts/acs_builder.py`. It supports subscripted abbreviation nodes such as C10H21 or C6H13, Chinese annotations, boxed compound codes, reaction arrows and conditions, resonance pairs, charges, radicals and lone pairs.
+
+[Example specification](../assets/acs1996/example.json) / [Editable CDXML](../assets/acs1996/example.cdxml) / [ChemDraw preview](../assets/acs1996/example.png)
+
+For a single unlabeled molecule, use `draw_molecule`. For a fixed-layout paper figure, use the [figure manifest](publication-figures.md).
 
 The style is fixed to ACS Document 1996: bond 14.4 pt, line 0.6, bold 2.0, hash spacing 2.5, margin 1.6, Arial 10 pt labels and captions. Coordinates are points, x right, y down.
 

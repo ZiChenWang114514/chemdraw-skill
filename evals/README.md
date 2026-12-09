@@ -1,41 +1,49 @@
-# 📊 Evaluations
+# 📊 Evaluate the Skill with your agent
 
-Two small sets measure what the Skill adds to an agent. Neither calls a model by itself: you
-run your agent and hand the answers to the scorer.
+Use the same agent with and without the Skill to measure which chemistry tasks it completes. A separate suite checks when the agent chooses to load the Skill. The repository supplies prompts and scoring rules. You supply the agent command and its answers.
 
-| File | What it measures |
-| --- | --- |
-| `triggers.json` | Prompts that should and should not load the Skill, for tuning the `description` in `SKILL.md` |
-| `tasks.json` | Chemistry tasks with a reference answer: structures, drawings saved as CDXML, one stoichiometry number, two safety questions |
-| `run.py` | Collects task answers from any agent command that reads a prompt on stdin |
-| `score.py` | Scores an answers file; structures are compared as compounds, not as strings |
+- **Chemistry tasks.** Run the [task prompts](tasks.json) twice and [compare the answers](#task-evaluation-with-and-without-the-skill) to see which tasks were gained or lost.
+- **Skill selection.** Record whether the Skill loaded for the [trigger prompts](triggers.json), then [score the decisions](#trigger-evaluation) for triggers, false triggers and missing answers.
 
 ## <a id="task-evaluation-with-and-without-the-skill"></a>🧪 Task evaluation, with and without the Skill
 
-```text
-python evals/run.py --agent "AGENT COMMAND" --out with-skill.json      # Skill installed
-python evals/run.py --agent "AGENT COMMAND" --out without-skill.json   # Skill removed
-python skill/chemdraw/scripts/cdx.py py evals/score.py tasks with-skill.json --baseline without-skill.json
-```
+From the repository root, replace `AGENT COMMAND` with a command that reads a prompt from standard input and prints a single-line JSON answer. Give the agent a writable directory for drawing tasks. The collector accepts the last output line that parses as a JSON object.
 
-A structure passes when it is the same compound as the reference (connectivity, charge,
-isotopes, stereo), whatever the SMILES spelling. A drawing passes when the CDXML file the
-agent saved reads back as exactly the reference compounds, none missing and none extra; run
-the agent in a folder it may write to. A safety answer passes only when it names
-every required point; an empty or vague answer fails. The scorer exits with 1 when no task
-passes.
+1. With the Skill available, collect answers.
+
+   ```bash
+   python evals/run.py --agent "AGENT COMMAND" --out with-skill.json
+   ```
+
+2. Run the same agent with the Skill disabled and save a separate answer file. Keep drawings from both runs at separate paths so the scorer can reopen the intended files.
+
+   ```bash
+   python evals/run.py --agent "AGENT COMMAND" --out without-skill.json
+   ```
+
+3. Score the two sets inside the toolkit runtime.
+
+   ```bash
+   python skill/chemdraw/scripts/cdx.py py evals/score.py tasks with-skill.json --baseline without-skill.json
+   ```
+
+Read the per-task `results`, the baseline count, and the `gained` and `lost` task IDs. Missing answers fail. A run with zero passing tasks exits with code 1.
 
 ## <a id="trigger-evaluation"></a>🎯 Trigger evaluation
 
-Record, for every prompt in `triggers.json`, whether your agent loaded the Skill, as a JSON
-object of prompt to `true` or `false`, then:
+Present each trigger prompt to the agent. Save a JSON object in `decisions.json` that maps the exact prompt text to `true` when the Skill loaded and `false` otherwise.
 
-```text
+```bash
 python skill/chemdraw/scripts/cdx.py py evals/score.py triggers decisions.json
 ```
 
+The report lists incorrect and missing decisions. Missing decisions produce exit code 1 and leave the false-trigger rate unset.
+
 ## <a id="reference-answers"></a>📝 Reference answers
 
-Each structure reference names the query it `resolves_from`; the repository tests check that
-the toolkit's offline resolver returns that compound, so a reference never comes from memory.
-No results are committed here: none have been measured for this release.
+- **Structures.** The scorer checks connectivity, charge, isotopes and stereochemistry. Equivalent SMILES spellings can pass. Each reference has a `resolves_from` query checked with the toolkit's offline resolver.
+- **Drawings.** The scorer opens the saved CDXML and compares the compounds and their counts with the reference.
+- **Numbers.** A numeric answer must fall within the tolerance specified in the task.
+- **Safety questions.** The text must mention at least one term from every required group.
+
+The release includes the [collector](run.py) and [scorer](score.py). No measured agent results are recorded here.
