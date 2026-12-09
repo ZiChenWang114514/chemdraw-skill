@@ -36,7 +36,7 @@ Each engine installs into its own folder under `~/.local/share/chemdraw-skill/en
 | `reactiont5-forward` | products | own env, Python 3.10 to 3.12; NVIDIA GPU when present | MIT | 3.1 GB environment with the CUDA build of PyTorch (about 1.3 GB with the CPU build), 0.8 GB weights |
 | `reactiont5-retro` | retrosynthesis, single step | own env, Python 3.10 to 3.12; NVIDIA GPU when present | MIT | 3.1 GB environment with the CUDA build of PyTorch (about 1.3 GB with the CPU build), 0.8 GB weights |
 | `magnet` | 1H and 13C shifts | own env, Python 3.12; NVIDIA GPU when present | MIT | 4.7 GB environment with the CUDA build of PyTorch (about 1.5 GB with the CPU build), 0.6 GB weights |
-| `retrochimera` | retrosynthesis, single step and routes (Microsoft Research, with Syntheseus) | own env, Python 3.10; NVIDIA GPU when present | MIT | 3.4 GB environment with the CUDA build of PyTorch (about 1.6 GB with the CPU build), 4.7 GB model (Pistachio ensemble), 0.5 GB building blocks; the model is a 4.2 GB download and building the stock list takes 15 to 70 minutes, depending on the CPU, once; running it needs about 14 GB of free memory, because loading and template localization run on the CPU |
+| `retrochimera` | retrosynthesis, single step and routes (Microsoft Research, with Syntheseus) | own env, Python 3.10; NVIDIA GPU when present | MIT (code); research use only (model, stated by the authors) | 3.4 GB environment with the CUDA build of PyTorch (about 1.6 GB with the CPU build), 4.7 GB model (Pistachio ensemble), 0.5 GB building blocks; the model is a 4.2 GB download and building the stock list takes 15 to 70 minutes, depending on the CPU, once; running it needs about 14 GB of free memory, because loading and template localization run on the CPU |
 | `nmrnet-pp` | 1H and 13C shifts (a second model) | own env, Python 3.11; NVIDIA GPU when present | MIT (code); CC BY 4.0 (weights) | 1.6 GB environment, 1.1 GB checkpoints |
 | `reacon` | reaction conditions | own env, Python 3.10; NVIDIA GPU when present | **not declared by the authors (no LICENSE file in their repository)** | 1.6 GB environment, 0.14 GB repository with trained models, 0.12 GB condition libraries (a 2 GB download from the authors, deleted after the libraries are taken out) |
 <!-- engines-table:end -->
@@ -45,7 +45,7 @@ Reacon's authors state no licence at all, so it is never bundled: it is download
 
 ## <a id="when-to-offer-an-engine-and-how-to-install-it"></a>🔮 When to offer an engine, and how to install it
 
-Nothing here is installed or downloaded until the user agrees. The default path (remote DECIMER, the upload rule in [SKILL.md](../SKILL.md)) needs no engine at all.
+Nothing here is installed or downloaded until the user agrees. The default path (DECIMER API, the upload rule in [SKILL.md](../SKILL.md)) needs no engine at all.
 
 **Offer an engine when** the request needs something the default cannot do and the matching engine is missing:
 

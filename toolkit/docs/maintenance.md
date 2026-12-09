@@ -44,7 +44,7 @@ through `toolkit_fingerprint` in the same file. After any change under
 1. If a tool was added, removed or moved, or its parameters, timeout or lock changed,
    regenerate the tool manifest from `toolkit/`:
    `python -m cdxml_toolkit.mcp_runtime.generate_reference --tool-manifest`
-   (`tests/runtime/test_tools_only_registry.py` fails while it is stale). It is toolkit
+   (`toolkit/tests/runtime/test_tools_only_registry.py` fails while it is stale). It is toolkit
    source, so it belongs to the same commit. Then commit the toolkit change.
 2. Run `python skill/chemdraw/scripts/cdx.py sync` and commit what it wrote. It
    refreshes every generated file, writes the new `toolkit_fingerprint`, and sets
@@ -63,7 +63,7 @@ again on `main`.
 | Capability | Maintained environment |
 | --- | --- |
 | Portable CDXML and RDKit behavior | Windows, Python 3.10-3.13 |
-| MCP server | MCP Python SDK 1.x and 2.x; core and community profiles |
+| MCP server | MCP Python SDK 1.x and 2.x; the core server and the standard, full, office, analysis and chemscript profiles |
 | ChemDraw COM and ChemScript | Licensed Windows workstation |
 | Editable Office objects | Desktop Word and PowerPoint on Windows |
 | DECIMER recognition | Optional `decimer` dependency group and local weights |
@@ -91,7 +91,7 @@ python skill/chemdraw/scripts/cdx.py install-mappers --status
 python skill/chemdraw/scripts/cdx.py py skill/chemdraw/scripts/smoke_all_tools.py --output-dir /tmp/smoke   # every tool once
 ```
 
-Open `/tmp/render/amide_amounts.png` and check that the amounts sit below the
+Open `/tmp/render/amide_grid.png` and check that the amounts sit below the
 compound numbers without touching them.
 
 ## <a id="compatibility-policy"></a>🛠️ Compatibility policy
@@ -127,7 +127,7 @@ approved GitHub environment.
 1. Verify the PyPI `0.5.17` source archive against upstream history.
 2. Reserve the community distribution on PyPI and configure Trusted Publishing.
 3. Keep the 15 core tool names compatible and review result changes during prereleases.
-4. Run the manually triggered native workflow on an activated, self-hosted Windows runner.
+4. On a licensed Windows workstation with activated ChemDraw, Word and PowerPoint, run python skill/chemdraw/scripts/cdx.py doctor --native --office --chemscript by hand and record the result.
 5. Regenerate MCP Markdown and JSON references whenever the registry changes.
 
 ## <a id="mcp-runtime-maintenance"></a>🛠️ MCP runtime maintenance
@@ -143,6 +143,3 @@ approved GitHub environment.
   newer runtimes still exclude each other.
 - `docs/mcp-tools.md` and `docs/mcp-schema.json` are generated files. CI rejects drift.
   After a registry change also run `cdx.py sync` for the Skill.
-- The native workflow requires a self-hosted runner carrying the `chemdraw` label,
-  a current GitHub Actions runner, an activated desktop ChemDraw installation,
-  and desktop Word and PowerPoint.

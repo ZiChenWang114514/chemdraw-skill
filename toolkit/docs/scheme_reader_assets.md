@@ -7,7 +7,7 @@ Parse a CDXML scheme and reuse its [species, reaction steps and topology](#2-dat
 ## <a id="1-quick-start--parse-any-cdxml-scheme"></a>💡 1. Quick Start — Parse Any CDXML Scheme
 
 ```python
-from cdxml_toolkit.scheme_reader import read_scheme
+from cdxml_toolkit.perception.scheme_reader import read_scheme
 
 desc = read_scheme("path/to/scheme.cdxml", use_chemscript=True)
 
@@ -24,6 +24,7 @@ def read_scheme(
     use_network: bool = True,       # PubChem lookups for text labels
     use_chemscript: bool = False,   # ChemScript IUPAC names + abbreviation resolution
     verbose: bool = False,
+    segment: bool = False,
 ) -> SchemeDescription
 ```
 
@@ -49,6 +50,9 @@ class SpeciesRecord:
     mw: Optional[float]                 # molecular weight
     label: Optional[str]               # compound number ("1", "2a", "(iv)")
     iupac_name: Optional[str]          # IUPAC name (ChemScript or lookup)
+    aligned_iupac: Optional[str]
+    is_solvent: bool
+    equiv_text: Optional[str]
     text_category: Optional[str]       # for text species: "chemical",
                                         #   "condition_ref", "citation",
                                         #   "bioactivity", "conditions_block"
@@ -76,6 +80,7 @@ class StepRecord:
     yield_text: Optional[str]          # "72%", "quant."
     arrow_style: str                   # "solid" | "dashed" | "failed"
     arrow_cdxml_id: Optional[str]
+    molecular_diff_text: Optional[str]
 ```
 
 ### `SchemeDescription` — complete scheme output
@@ -92,6 +97,11 @@ class SchemeDescription:
     steps: List[StepRecord]
     narrative: str
     warnings: List[str]
+    scope_entries: List[ScopeEntry]
+    sub_schemes: List["SchemeDescription"]
+    layout_pattern: Optional[str]
+    parse_method: str
+    assignment_confidences: Dict[str, float]
 ```
 
 **Serialization:**
@@ -109,7 +119,7 @@ SchemeDescription.from_dict(d)        # → SchemeDescription
 ### Via ChemScript (best quality, requires ChemDraw 16 on Windows)
 
 ```python
-from cdxml_toolkit.chemscript_bridge import ChemScriptBridge
+from cdxml_toolkit.chemdraw.chemscript_bridge import ChemScriptBridge
 
 cs = ChemScriptBridge()
 iupac = cs.get_name("c1ccc2nc(N3CCOCC3)ccc2c1")
@@ -138,7 +148,7 @@ to SMILES via PubChem API. This is used when `use_network=True`.
 ## <a id="4-reagent-database--namesmiles-resolution--role-classification"></a>⚗️ 4. Reagent Database — Name/SMILES Resolution + Role Classification
 
 ```python
-from cdxml_toolkit.reagent_db import get_reagent_db
+from cdxml_toolkit.resolve.reagent_db import get_reagent_db
 
 db = get_reagent_db()
 
@@ -149,7 +159,7 @@ db.role_for_name("cs2co3")            # → "base"
 db.role_for_name("thf")               # → "solvent"
 
 # Name → display name
-db.display_for_name("pd2dba3")        # → "Pd₂(dba)₃"
+db.display_for_name("pd2dba3")        # → "Pd2dba3"
 db.resolve_display("dppf")            # → "dppf" (or display if known)
 
 # SMILES → role
@@ -157,7 +167,7 @@ db.role_for_smiles("[Cs+].[Cs+].[O-]C(=O)[O-]")  # → "base"
 
 # Full entry lookup
 db.entry_for_name("cs2co3")
-# → {"display": "Cs₂CO₃", "smiles": "...", "role": "base", "aliases": [...]}
+# → {"display": "Cs2CO3", "smiles": "...", "role": "base", "aliases": [...]}
 
 db.entry_for_smiles("C1CCOC1")
 # → {"display": "THF", "smiles": "C1CCOC1", "role": "solvent", ...}
@@ -167,7 +177,7 @@ db.smiles_role_display("C1CCOC1")     # → ("solvent", "THF")
 ```
 
 **Two-tier architecture:**
-- **Tier 1** (`reagent_abbreviations.json`, ~172 entries): Curated, has roles
+- **Tier 1** (`reagent_abbreviations.json`, ~202 entries): Curated, has roles
 - **Tier 2** (`chemscanner_abbreviations.json`, ~5,800 entries): ChemScanner-derived, no roles
 
 **Available roles:** `catalyst`, `ligand`, `base`, `lewis_acid`, `solvent`,
@@ -251,7 +261,7 @@ toolkit/experiments/scheme_dsl/showcase/
 └── 30_compact_syntax_multistep.cdxml
 ```
 
-Each has a matching `.yaml` DSL source and a pre-rendered `.cdxml` output.
+Each has a matching DSL source (`.yaml`, or `.txt` for 29 and 30) and a pre-rendered `.cdxml` output.
 
 ### Real-world CDXML (extracted from DOCX/PPTX)
 
@@ -265,7 +275,7 @@ The real-world test set is private laboratory data and is not part of this repos
 └── extracted_pptx\*.cdxml         # Extracted from PPTX
 ```
 
-Extraction tool: `cdxml_toolkit.ole_extractor.extract_from_office()`
+Extraction tool: `cdxml_toolkit.office.ole_extractor.extract_from_office()`
 
 ### Verification report
 
@@ -309,7 +319,7 @@ results = batch_enrich_schemes([(0, desc1), (1, desc2), ...])
 ## <a id="10-condition-token-classification"></a>⚗️ 10. Condition Token Classification
 
 ```python
-from cdxml_toolkit.reaction_parser import _is_condition_token
+from cdxml_toolkit.perception.reaction_parser import _is_condition_token
 
 _is_condition_token("reflux")    # True
 _is_condition_token("24 h")     # True
@@ -347,13 +357,13 @@ product_smiles  = [desc.species[pid].smiles for pid in step.product_ids
 db = get_reagent_db()
 entry = db.entry_for_name("pd(dppf)cl2")
 if entry:
-    print(entry["smiles"], entry["display"])  # → SMILES, "Pd(dppf)Cl₂"
+    print(entry["smiles"], entry["display"])  # → SMILES, "Pd(dppf)Cl2"
 ```
 
 ### Parse a scheme from DOCX/PPTX
 
 ```python
-from cdxml_toolkit.ole_extractor import extract_from_office
+from cdxml_toolkit.office.ole_extractor import extract_from_office
 
 cdxml_paths = extract_from_office("report.pptx", "output_dir/",
                                    output_format="cdxml", convert_method="auto")

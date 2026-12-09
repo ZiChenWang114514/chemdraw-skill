@@ -9,7 +9,7 @@ Tools: `71`
 
 ## Extended Tools
 
-### `analyze_lcms_series(files: list[str], output_path: str | None = None, rt_tolerance: float = 0.02, mz_tolerance: float = 0.5, trend_threshold: float = 0.2, ignore_instrument: bool = False, internal_standard_mw: float | None = None, internal_standard_rt: float | None = None, internal_standard_name: str = 'IS') -> dict[str, typing.Any]`
+### `analyze_lcms_series(files: list[str], output_path: Optional[str] = None, rt_tolerance: float = 0.02, mz_tolerance: float = 0.5, trend_threshold: float = 0.2, ignore_instrument: bool = False, internal_standard_mw: Optional[float] = None, internal_standard_rt: Optional[float] = None, internal_standard_name: str = 'IS') -> dict[str, typing.Any]`
 
 Analyze a time series of standard LCMS data (PDF, .rpt, .daml, report.txt, mzML/mzXML or Waters .raw).
 
@@ -18,7 +18,7 @@ every sample inside an OpenLynx .rpt is one timepoint, so one multi-sample .rpt 
 ``internal_standard_mw`` (exact mass) and/or ``internal_standard_rt`` (minutes) name an internal standard
 (labeled by ``internal_standard_name``, default ``"IS"``): each species is then also reported relative to it.
 
-### `assemble_lab_book(input_dir: str, experiment: str | None = None, tracking_json: str | None = None, output_path: str | None = None) -> dict[str, typing.Any]`
+### `assemble_lab_book(input_dir: str, experiment: Optional[str] = None, tracking_json: Optional[str] = None, output_path: Optional[str] = None) -> dict[str, typing.Any]`
 
 Assemble a deterministic lab-book entry from experiment files.
 
@@ -37,9 +37,9 @@ as compare_molecules names them), with an optional unique ``pair_id``.
 
 Create PPTX or DOCX containing editable ChemDraw OLE objects.
 
-### `build_acs_figure(spec: dict[str, Any] | str, output_path: str | None = None, render: bool = False) -> dict[str, typing.Any]`
+### `build_acs_figure(spec: dict[str, typing.Any] | str, output_path: str | None = None, render: bool = False) -> dict[str, typing.Any]`
 
-Build an ACS Document 1996 CDXML figure from an acs_builder JSON spec.
+Build a figure from a hand-written acs_builder JSON spec. For a reaction scheme from a brief, use draw_figure instead.
 
 Supports molecule, conformer (chair, newman, haworth, fischer, norbornane), text,
 arrow, box, and label_box objects, plus ring_fills, atom_halos, multi_attachments,
@@ -49,6 +49,9 @@ Args:
     spec: Spec dict, JSON string, or path to a .json spec file.
     output_path: Optional destination .cdxml path (never overwrites an existing file).
     render: If True, also render a native 300 dpi PNG beside the CDXML when ChemDraw is available.
+
+Returns:
+    ok, output_path, cdxml_path, png_path, native_render (ok, unrendered_draft or not_requested), warnings, artifacts.
 
 ### `characterization_text(compounds: list[dict], options: dict | None = None, output_path: str | None = None) -> dict`
 
@@ -164,7 +167,7 @@ objects outside the edit are unchanged and that no duplicate id or dangling refe
 appeared; a failed check writes nothing. The edit is structural: render the result
 with ChemDraw before treating it as a final figure.
 
-### `clean_scheme_layout(input_path: str, output_path: str | None = None, approach: str = 'chemdraw_mimic', render_preview: bool = True) -> dict[str, typing.Any]`
+### `clean_scheme_layout(input_path: str, output_path: Optional[str] = None, approach: str = 'chemdraw_mimic', render_preview: bool = True) -> dict[str, typing.Any]`
 
 Clean an existing CDXML reaction layout without changing the source file.
 
@@ -180,7 +183,7 @@ fail comparison. This evaluates appearance only, never chemical identity.
 
 Compare two molecule representations using ChemScript identity and RDKit Tanimoto fingerprints.
 
-### `compare_nmr_shifts(smiles: str, experimental_1h: list[float] | None = None, experimental_13c: list[float] | None = None, predicted_result: dict[str, Any] | None = None, solvent: str = 'CDCl3', engines: str = '', outlier_threshold_1h: float = 0.5, outlier_threshold_13c: float = 5.0) -> dict[str, typing.Any]`
+### `compare_nmr_shifts(smiles: str, experimental_1h: Optional[list[float]] = None, experimental_13c: Optional[list[float]] = None, predicted_result: Optional[dict[str, Any]] = None, solvent: str = 'CDCl3', engines: str = '', outlier_threshold_1h: float = 0.5, outlier_threshold_13c: float = 5.0) -> dict[str, typing.Any]`
 
 Compare experimental 1H and/or 13C NMR shifts against predicted or topological groups for `smiles`.
 
@@ -191,7 +194,7 @@ remain available offline.
 
 ### `compose_chemical_figure(manifest_path: str, output_path: str) -> dict`
 
-Compose editable CDXML using explicit point coordinates and grounded molecules.
+Compose editable CDXML using explicit point coordinates and grounded molecules. For a reaction scheme from a brief, use draw_figure instead.
 
 Read the Skill publication-figures reference for the JSON manifest schema.
 Supports molecules with exact atom coordinates or template alignment, CIP/
@@ -207,13 +210,13 @@ which override the preset.
 
 Report local runtime capabilities; native probes are explicit and temporary.
 
-### `discover_experiment_files(input_dir: str, experiment: str | None = None, output_path: str | None = None) -> dict[str, typing.Any]`
+### `discover_experiment_files(input_dir: str, experiment: Optional[str] = None, output_path: Optional[str] = None) -> dict[str, typing.Any]`
 
 Discover and classify files belonging to one experiment.
 
 ### `draw_figure(brief: dict | str, output_path: str | None = None, render: bool = False) -> dict`
 
-Draw a reaction scheme from a brief and check it, in one call.
+Draw a reaction scheme, scope panel, mechanism or molecule grid from a brief (its kind field), and check it, in one call.
 
 brief is an object (or its JSON text) the caller writes from the user's request:
 species [{id, smiles or name, label?, ring_fills?, atom_halos?, ts_bracket?, color?,
@@ -331,7 +334,7 @@ structure. Output formats are .csv, .json, .smi, .sdf/.sd and .md. SDF output pr
 SD properties and explicit H coordinates. Existing source properties take precedence.
 At most 2000 structures. Identity comes from the structure as stored; nothing is recognised or edited.
 
-### `extract_structures_from_document(path: str, out_dir: str, pages: list[int] | None = None, engines: str = 'molscribe,molvec', segmenter: str = 'auto', dpi: int = 200, confirm_upload: bool = False, hand_drawn: bool = False) -> dict[str, typing.Any]`
+### `extract_structures_from_document(path: str, out_dir: str, pages: Optional[list[int]] = None, engines: str = 'molscribe,molvec', segmenter: str = 'auto', dpi: int = 200, confirm_upload: bool = False, hand_drawn: bool = False) -> dict[str, typing.Any]`
 
 Find every structure on a PDF (pages are 1-based, up to 50) or an image, read each with several engines.
 
@@ -341,7 +344,7 @@ each segment only with confirm_upload). Writes crops, `structures.json` and a `c
 puts each crop beside the structures the engines read, into a new `out_dir`. Segments where the engines
 disagree are listed in `needs_review`. Segmentation can miss, merge or split structures: look at the sheet.
 
-### `fill_office_template(template_path: str, manifest_path: str, output_path: str | None = None) -> dict[str, typing.Any]`
+### `fill_office_template(template_path: str, manifest_path: str, output_path: Optional[str] = None) -> dict[str, typing.Any]`
 
 Fill PPTX/DOCX text and editable ChemDraw placeholders from a manifest.
 
@@ -368,11 +371,11 @@ never overwritten. At most 256 structures. input_formula describes the entire re
 formula describes the parent used for HRMS. For salts, supply a single analyte structure
 if the carbon-containing component is ambiguous. The values are calculated, never measured.
 
-### `inspect_chemdraw_objects_in_office(input_path: str, output_dir: str | None = None, render_previews: bool = True) -> dict[str, typing.Any]`
+### `inspect_chemdraw_objects_in_office(input_path: str, output_dir: Optional[str] = None, render_previews: bool = True) -> dict[str, typing.Any]`
 
 Inventory editable ChemDraw objects and extract numbered CDXML previews.
 
-### `inspect_chemscript_sdk(query: str | None = None, type_name: str | None = None, include_infrastructure: bool = False, offset: int = 0, limit: int = 100, output_path: str | None = None) -> dict[str, typing.Any]`
+### `inspect_chemscript_sdk(query: Optional[str] = None, type_name: Optional[str] = None, include_infrastructure: bool = False, offset: int = 0, limit: int = 100, output_path: Optional[str] = None) -> dict[str, typing.Any]`
 
 Catalog every public ChemScript type/member, with filtering or a complete JSON export.
 
@@ -473,7 +476,7 @@ Check a markush.json spec; every error says what to change.
 ``warnings`` lists atoms that cannot carry all the groups required on them:
 the spec still draws, but ``markush_enumerate`` could build no member.
 
-### `merge_reaction_schemes(input_paths: list[str], output_path: str | None = None, mode: str = 'auto', equiv_mode: str = 'default', reference_cdxml: str | None = None, allow_adjacent: bool = True, render_preview: bool = True, force_sequential: bool = False) -> dict[str, typing.Any]`
+### `merge_reaction_schemes(input_paths: list[str], output_path: Optional[str] = None, mode: str = 'auto', equiv_mode: str = 'default', reference_cdxml: Optional[str] = None, allow_adjacent: bool = True, render_preview: bool = True, force_sequential: bool = False) -> dict[str, typing.Any]`
 
 Merge parallel, sequential, or unrelated CDXML reaction schemes.
 
@@ -503,15 +506,15 @@ Outputs both a standalone/MCP-App HTML document (``html_path``) and a pure inlin
 fragment without document tags (``fragment_path``) so conversational agent hosts can
 mount the 2D molecular canvas directly inline inside an assistant reply.
 
-### `parse_scifinder_rdf(input_path: str, resolve_cas: bool = False, output_path: str | None = None, confirm_pubchem: bool = False) -> dict[str, typing.Any]`
+### `parse_scifinder_rdf(input_path: str, resolve_cas: bool = False, output_path: Optional[str] = None, confirm_pubchem: bool = False) -> dict[str, typing.Any]`
 
 Parse SciFinder RDF and optionally enrich CAS data over the network.
 
-### `polish_reaction_scheme(input_path: str, output_path: str | None = None, merge_conditions: bool = True, approach: str = 'chemdraw_mimic', align_mode: str = 'rdkit', eln_csv: str | None = None, reference_cdxml: str | None = None, render_preview: bool = True) -> dict[str, typing.Any]`
+### `polish_reaction_scheme(input_path: str, output_path: Optional[str] = None, merge_conditions: bool = True, approach: str = 'chemdraw_mimic', align_mode: str = 'rdkit', eln_csv: Optional[str] = None, reference_cdxml: Optional[str] = None, render_preview: bool = True) -> dict[str, typing.Any]`
 
-Run the audited deterministic polishing pipeline on a CDXML scheme.
+Polish a CDXML scheme with layout, condition merging and optional ELN alignment (merge_conditions, eln_csv). Use clean_scheme_layout for layout only.
 
-### `predict_conditions(reactants: str, products: str, engine: str | None = None, count: int = 5, timeout_seconds: int = 900) -> dict[str, typing.Any]`
+### `predict_conditions(reactants: str, products: str, engine: Optional[str] = None, count: int = 5, timeout_seconds: int = 900) -> dict[str, typing.Any]`
 
 Rank catalyst, solvent and reagent combinations for a reaction (reactants and products as SMILES).
 
@@ -521,7 +524,7 @@ Options list a catalyst, up to two solvents and up to three reagents with a scor
 reactions. They are candidates only: no temperature, time, amounts or yield, and a new reaction type may
 be answered poorly.
 
-### `predict_nmr(smiles: str, nucleus: str = '1H', solvent: str = 'chloroform', frequency_mhz: float = 400.0, engine: str | None = None, output_path: str | None = None, timeout_seconds: int = 900, experimental_1h: list[float] | None = None, experimental_13c: list[float] | None = None) -> dict[str, typing.Any]`
+### `predict_nmr(smiles: str, nucleus: str = '1H', solvent: str = 'chloroform', frequency_mhz: float = 400.0, engine: Optional[str] = None, output_path: Optional[str] = None, timeout_seconds: int = 900, experimental_1h: Optional[list[float]] = None, experimental_13c: Optional[list[float]] = None) -> dict[str, typing.Any]`
 
 Predict 1H and/or 13C chemical shifts (`nucleus` "1H", "13C" or "both") of one molecule in a solvent.
 
@@ -539,7 +542,7 @@ whatever `nucleus` says, and `experimental_comparison` lists each predicted grou
 measured peak, the signed and absolute error, the mean and largest error per nucleus and `outliers`
 (over 0.5 ppm for 1H, 5 ppm for 13C). It is a candidate assignment: confirm it with 2D NMR.
 
-### `predict_products(reactants: str, reagents: str | None = None, engine: str | None = None, count: int = 5, timeout_seconds: int = 600) -> dict[str, typing.Any]`
+### `predict_products(reactants: str, reagents: Optional[str] = None, engine: Optional[str] = None, count: int = 5, timeout_seconds: int = 600) -> dict[str, typing.Any]`
 
 Predict likely products of a reaction from reactant SMILES (dot-separated) with a learned model.
 
@@ -547,7 +550,7 @@ Engine: reactiont5-forward (local; install with `cdx.py install-engines reaction
 to `count` ranked candidates with beam scores and ready `reactions` (A.B>>P). These are predictions,
 not literature facts; the true product may not be among them.
 
-### `predict_retrosynthesis(product: str, engine: str | None = None, steps: str = 'single', count: int = 5, time_limit: int = 60, timeout_seconds: int = 900, output_cdxml: str = '') -> dict[str, typing.Any]`
+### `predict_retrosynthesis(product: str, engine: Optional[str] = None, steps: str = 'single', count: int = 5, time_limit: int = 60, timeout_seconds: int = 900, output_cdxml: str = '') -> dict[str, typing.Any]`
 
 Suggest precursors (steps="single") or full routes to purchasable stock (steps="multi") for a target.
 
@@ -577,7 +580,7 @@ Analyze and edit grounded molecules: inspect, stereoisomers, tautomers, mcs,
 r_groups, set_stereo, edit_structure, edit_smarts, read_wedges, depict_like,
 enumerate_markush.
 
-### `recognize_structure(image_path: str, engines: str = 'decimer-api', hand_drawn: bool = False, output_path: str | None = None, timeout_seconds: int = 600, confirm_upload: bool = False, approved_sha256: str | None = None, approved_origin: str | None = None) -> dict[str, typing.Any]`
+### `recognize_structure(image_path: str, engines: str = 'decimer-api', hand_drawn: bool = False, output_path: Optional[str] = None, timeout_seconds: int = 600, confirm_upload: bool = False, approved_sha256: Optional[str] = None, approved_origin: Optional[str] = None) -> dict[str, typing.Any]`
 
 Read one structure image with one or several OCSR engines and compare the answers.
 
@@ -590,11 +593,11 @@ and sets `needs_review`. Nothing is picked silently; compare every structure wit
 Remote engines follow the same upload rule as extract_structures_via_decimer_api (preflight, consent,
 offline refusal); local engines never upload.
 
-### `render_cdxml_files(input_paths: list[str], output_dir: str | None = None, format: str = 'png', dpi: int = 300) -> dict[str, typing.Any]`
+### `render_cdxml_files(input_paths: list[str], output_dir: Optional[str] = None, format: str = 'png', dpi: int = 300) -> dict[str, typing.Any]`
 
 Render one or more CDXML files through native ChemDraw (COM or macOS).
 
-### `replace_chemdraw_objects_in_office(input_path: str, replacements_manifest: str, output_path: str | None = None, render_pdf_preview: bool = False, resize_frames: bool = False) -> dict[str, typing.Any]`
+### `replace_chemdraw_objects_in_office(input_path: str, replacements_manifest: str, output_path: Optional[str] = None, render_pdf_preview: bool = False, resize_frames: bool = False) -> dict[str, typing.Any]`
 
 Replace selected ChemDraw OLE contents and previews without moving them.
 
@@ -639,9 +642,11 @@ processed spectrum, plots from the supplied columns. Output is written to a stag
 location and published only when the workflow succeeds; an existing output_path is never
 replaced.
 
-### `segment_large_scheme(cdxml_path: str, output_path: str | None = None, verbose: bool = False) -> dict[str, typing.Any]`
+### `segment_large_scheme(cdxml_path: str, output_path: Optional[str] = None, verbose: bool = False) -> dict[str, typing.Any]`
 
 Segment a disconnected or multi-panel CDXML scheme into logical regions.
+
+Returns ok, outputs (json: path of the segments JSON), warnings and metadata (complexity, segments).
 
 ### `si_materials_tables(reactions: list, options: dict | None = None, output_path: str | None = None) -> dict`
 
@@ -721,7 +726,7 @@ self-contained standalone HTML viewer path.
 
 ## Official Tools
 
-### `convert_cdx_cdxml(input_path: str, output_path: str | None = None) -> dict`
+### `convert_cdx_cdxml(input_path: str, output_path: Optional[str] = None) -> dict`
 
 Convert bidirectionally between CDX (binary) and CDXML (XML) formats.
 
@@ -745,9 +750,9 @@ Returns:
     Dict with keys: ok, input, output (absolute path to written file).
     Returns {ok: False, error: "..."} if conversion fails.
 
-Safety override: Convert CDX/CDXML through a validated no-overwrite staging file.
+Convert CDX/CDXML through a validated no-overwrite staging file.
 
-### `draw_molecule(mol_json: dict, output_path: str | None = None, layout_from: str | None = None, layout_atom_map: list | None = None) -> dict`
+### `draw_molecule(mol_json: dict, output_path: Optional[str] = None, layout_from: Optional[str] = None, layout_atom_map: Optional[list] = None) -> dict`
 
 Render a single molecule to a standalone CDXML document.
 
@@ -780,7 +785,7 @@ Returns:
     Dict with keys: ok, cdxml (CDXML document string), and output_path if
     a path was specified. Returns {ok: False, error: "..."} on failure.
 
-Safety override: Draw a molecule through a validated no-overwrite staging file.
+Draw a molecule through a validated no-overwrite staging file.
 
 ### `embed_cdxml_in_office(cdxml_path: str, office_path: str, output_path: str | None = None) -> dict`
 
@@ -808,9 +813,9 @@ Returns:
     Office file), format ("pptx" or "docx"), num_objects_embedded.
     Returns {ok: False, error: "..."} if embedding fails.
 
-Safety override: Create a new validated PPTX or DOCX and reject all existing targets.
+Create a new validated PPTX or DOCX and reject all existing targets.
 
-### `extract_cdxml_from_office(file_path: str, output_dir: str | None = None) -> dict`
+### `extract_cdxml_from_office(file_path: str, output_dir: Optional[str] = None) -> dict`
 
 Extract embedded ChemDraw objects from a PPTX, DOCX, XLS, or XLSX file.
 
@@ -831,16 +836,18 @@ Returns:
     cdxml_output, cdx_output, error for each extracted object).
     Returns {ok: False, error: "..."} if extraction fails entirely.
 
-Safety override: Extract every object transactionally; publish nothing on partial failure.
+Extract every object transactionally; publish nothing on partial failure.
 
 ### `extract_structures_from_image(image_path: str, detect_labels: bool = True) -> dict`
 
-Extract chemical structures from an image using local DECIMER models (offline); the default remote API is extract_structures_via_decimer_api.
+Extract chemical structures from an image using local DECIMER models (offline).
 
 Takes a PNG, JPG, or PDF image and returns SMILES + confidence scores +
 bounding boxes for every detected chemical structure. Segments the image
 into individual structure regions automatically. Optionally detects nearby
 text labels via OCR.
+
+Use recognize_structure to compare several engines, extract_structures_from_document for a multi-page PDF, and extract_structures_via_decimer_api for the remote service.
 
 DECIMER models download on first run (~570 MB to ~/.data/DECIMER-V2/).
 Requires: DECIMER, opencv-python, and optionally pytesseract/easyocr.
@@ -860,12 +867,12 @@ Returns:
     in [0,1], bbox [x0,y0,x1,y1], label or null). Returns {ok: False,
     error: "..."} if DECIMER is not installed or extraction fails.
 
-### `format_lab_entry(entries_json: list[dict] | dict | str, output_path: str | None = None) -> dict`
+### `format_lab_entry(entries_json: Union[list[dict], dict, str], output_path: Optional[str] = None) -> dict`
 
 Format a list of entry dicts into a structured lab book text entry.
 
 Takes a list of typed entry dicts (or a JSON string) and produces a
-formatted lab book entry.  The tool re-parses LCMS PDFs to fill in
+formatted lab book entry.  The tool re-parses LCMS reports to fill in
 exact numbers — you only provide peak identifications (name, approximate
 RT, ion) as search keys.
 
@@ -927,9 +934,9 @@ Returns:
     Dict with keys: ok, text (formatted lab book entry string).
     When output_path is provided, returns {ok, output_path, size} instead.
 
-Safety override: Format a lab entry and atomically publish verified text.
+Format a lab entry and atomically publish verified text.
 
-### `modify_molecule(mol_json: dict, operation: str, add: List[dict] | None = None, remove: List[str] | None = None, new_smiles: str | None = None, new_name: str | None = None, reaction_name: str | None = None, reagent: dict | None = None, smarts: str | None = None, description: str | None = None) -> dict`
+### `modify_molecule(mol_json: dict, operation: str, add: Optional[List[dict]] = None, remove: Optional[List[str]] = None, new_smiles: Optional[str] = None, new_name: Optional[str] = None, reaction_name: Optional[str] = None, reagent: Optional[dict] = None, smarts: Optional[str] = None, description: Optional[str] = None) -> dict`
 
 Analyze or transform a molecule with structural verification.
 
@@ -983,7 +990,7 @@ Returns:
     output_name, aligned_names, diff (atoms_added, atoms_removed,
     atoms_changed, mcs_smarts, delta_formula, delta_mw), formula, mw.
 
-### `parse_analysis_file(pdf_path: str, output_path: str | None = None) -> dict`
+### `parse_analysis_file(pdf_path: str, output_path: Optional[str] = None) -> dict`
 
 Parse an LCMS or NMR analysis file to extract peaks and data.
 
@@ -993,9 +1000,6 @@ files, Waters .raw folders, and MestReNova NMR PDFs. Returns structured peak dat
 identification or NMR characterisation. A .rpt holds one or many samples:
 one sample returns the same dict as a PDF report, several return
 {source_format, sample_count, samples: [report, ...]}.
-
-This module is under active development. If unavailable, the tool returns
-a graceful error rather than crashing.
 
 Args:
     pdf_path:    Path to an LCMS file (.pdf, .rpt, .daml, report.txt, .mzML/.mzXML or a Waters .raw folder) or NMR PDF.
@@ -1008,11 +1012,11 @@ Returns:
     When output_path is provided, returns {ok, output_path, size}.
     Returns {ok: False, error: "..."} if module unavailable or parse fails.
 
-Safety override: Parse an analysis file and atomically publish verified JSON.
+Parse an analysis file and atomically publish verified JSON.
 
-### `parse_reaction(cdxml: str | None = None, cdx: str | None = None, csv: str | None = None, rxn: str | None = None, input_dir: str | None = None, output_path: str | None = None) -> dict`
+### `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, output_path: Optional[str] = None) -> dict`
 
-Parse reaction files into a semantic JSON descriptor.
+Parse reaction files (CDXML, CDX, CSV, RXN) into species with roles and ELN data. For only a drawn scheme's steps and labels, use parse_scheme.
 
 Extracts every species with canonical SMILES, role classification (using
 Schneider fingerprint scoring for reactant/reagent binary, plus curated
@@ -1039,9 +1043,9 @@ Returns:
     formula, mw, etc.), conditions, and eln_data.
     When output_path is provided, returns {ok, output_path} instead.
 
-Safety override: Parse a reaction and atomically publish its JSON descriptor.
+Parse a reaction and atomically publish its JSON descriptor.
 
-### `parse_scheme(cdxml_path: str, output_path: str | None = None) -> dict`
+### `parse_scheme(cdxml_path: str, output_path: Optional[str] = None) -> dict`
 
 Parse a CDXML reaction scheme into a structured description.
 
@@ -1067,9 +1071,9 @@ Returns:
     (human-readable summary), and optionally sub_schemes for multi-panel
     files. When output_path is provided, returns {ok, output_path, size}.
 
-Safety override: Parse a scheme and atomically publish its JSON descriptor.
+Parse a scheme and atomically publish its JSON descriptor.
 
-### `render_scheme(yaml_text: str | None = None, compact_text: str | None = None, json_path: str | None = None, layout: str = 'auto', output_path: str | None = None) -> str`
+### `render_scheme(yaml_text: Optional[str] = None, compact_text: Optional[str] = None, json_path: Optional[str] = None, layout: str = 'auto', output_path: Optional[str] = None) -> str`
 
 Render an editable chemical reaction scheme with per-fragment chemical validation.
 
@@ -1079,7 +1083,7 @@ Call with NO arguments to see the full YAML schema and compact syntax reference.
 - yaml_text:    Write YAML with structures (ID + SMILES) and steps
                 (substrates, products, above/below arrow).
 - compact_text: Write Compact Scheme DSL ("Mermaid for reaction schemes"):
-                @layout linear|sequential|stacked|divergent|catalytic-cycle,
+                @layout linear|sequential|stacked-rows|divergent|catalytic-cycle,
                 ID: {SMILES} "label", A + B -->|a| C (or ..> dashed, X> no-go),
                 above:/below: annotations, and run[1]: 85% yield tables.
 - json_path:    Path to reaction JSON from parse_reaction (auto-layout).
@@ -1107,9 +1111,9 @@ Returns:
     when output_path is provided, or YAML schema reference if called with
     no arguments.
 
-Safety override: Render a scheme (yaml_text, compact_text with @layout/-->/..>/X>/run[1], or json_path) through a validated no-overwrite staging file.
+Render a scheme (yaml_text, compact_text with @layout/-->/..>/X>/run[1], or json_path) through a validated no-overwrite staging file.
 
-### `render_to_png(cdxml_path: str, output_path: str | None = None) -> dict`
+### `render_to_png(cdxml_path: str, output_path: Optional[str] = None) -> dict`
 
 Render a CDXML file to PNG using ChemDraw.
 
@@ -1132,7 +1136,7 @@ Returns:
     Returns {ok: False, error: "..."} if ChemDraw COM is unavailable
     or rendering fails.
 
-Safety override: Render CDXML to a validated PNG through a staging file.
+Render CDXML to a validated PNG through a staging file.
 
 ### `resolve_name(query: str, use_network: bool = True) -> dict`
 
@@ -1168,9 +1172,6 @@ exact matches and structurally similar compounds above the given Tanimoto
 threshold. Useful for finding related experiments, checking if a compound
 has been made before, or tracing a compound through a multi-step synthesis.
 
-This module is under active development. If unavailable, the tool returns
-a graceful error rather than crashing.
-
 Args:
     smiles:               SMILES string of the compound to search for.
                           Use resolve_name to get a validated SMILES first.
@@ -1182,7 +1183,7 @@ Returns:
     (list with similarity scores), total_files_searched.
     Returns {ok: False, error: "..."} if module unavailable or search fails.
 
-### `summarize_reaction(json_path: str, species_fields: List[str] | None = None, top_fields: List[str] | None = None, eln_fields: List[str] | None = None) -> dict`
+### `summarize_reaction(json_path: str, species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict`
 
 Return a compact, context-efficient view of a reaction JSON file.
 
@@ -1220,7 +1221,7 @@ Returns:
 
 ## Remote Tools
 
-### `extract_structures_via_decimer_api(image_path: str, hand_drawn: bool = False, output_path: str | None = None, timeout_seconds: int = 600, confirm_upload: bool = False, approved_sha256: str | None = None, approved_origin: str | None = None) -> dict[str, typing.Any]`
+### `extract_structures_via_decimer_api(image_path: str, hand_drawn: bool = False, output_path: Optional[str] = None, timeout_seconds: int = 600, confirm_upload: bool = False, approved_sha256: Optional[str] = None, approved_origin: Optional[str] = None) -> dict[str, typing.Any]`
 
 Default image-recognition tool: use the remote DECIMER API.
 

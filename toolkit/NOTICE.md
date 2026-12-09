@@ -43,7 +43,7 @@ with abbreviation data from RDKit's `rdAbbreviations.GetDefaultAbbreviations()`
 ## <a id="reagent-database"></a>🗃️ Reagent Database
 
 The file `reagent_abbreviations.json` is an original curated database of
-approximately 172 reagent entries commonly used in medicinal chemistry,
+202 reagent entries commonly used in medicinal chemistry,
 compiled by the upstream project author under the MIT License; any community additions by ZiChenWang114514 are licensed under the AGPL-3.0-only.
 
 ## <a id="opsin-optional-name-to-structure-tool"></a>🏷️ OPSIN (optional name-to-structure tool)
