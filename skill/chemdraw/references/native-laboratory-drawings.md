@@ -46,7 +46,7 @@ Minimal assembly specification (page indexes must come from the inspected librar
 cdx.py scientific apparatus apparatus.json apparatus.cdxml
 ```
 
-Template paths are relative to the specification. Use a new output path. Keep proprietary template libraries on the licensed host; do not bundle the complete libraries with a public demo. Share the assembly recipe and the resulting drawing as appropriate.
+Template paths are relative to the specification. Use a new output path. Keep proprietary template libraries on the licensed host; do not bundle the complete libraries with a public demo. Share the JSON specification and the output CDXML and PNG.
 
 ## <a id="tlc"></a>🧲 TLC
 

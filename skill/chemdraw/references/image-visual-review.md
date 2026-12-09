@@ -34,19 +34,19 @@ Write the arguments to `op.json`, then run `cdx.py call modify_molecule --args o
 {"mol_json": {"smiles": "<recognized>"}, "operation": "set_smiles", "new_smiles": "<corrected>", "description": "A: source shows OH, recognized as methyl"}
 ```
 
-`<corrected>` is the recognized SMILES with only the change you can point to in the image (here one methyl replaced by OH); do not write a new SMILES from memory. Prefer an operation that states the change (`name_surgery`, `smarts`) when one fits. When the compound has a name or number in the source text, `resolve_name` gives an independent structure to compare with. Read the returned diff status: the diff must show exactly the intended change, and a null MCS or `partial`/`not_completed` does not mean "no change".
+`<corrected>` is the recognized SMILES with only the change you can point to in the image (here one methyl replaced by OH); do not write a new SMILES from memory. Use `set_smiles` for an OCSR correction and state the change in its description. Use `smarts` only for a reaction-type transform, and `name_surgery` only for a change stated as an IUPAC prefix. When the compound has a name or number in the source text, `resolve_name` gives an independent structure to compare with. Read the returned diff status: the diff must show exactly the intended change, and a null MCS or `partial`/`not_completed` does not mean "no change".
 
 ### Atom-index & stereochemical surgery with `rdkit_workbench`
 
 When OCSR returns a structure that needs targeted atom/bond edits, wedge/dash inspection, or 2D orientation alignment to match the source crop, use `rdkit_workbench`:
 
 - **`edit_structure`:** apply deterministic graph edits by zero-based atom index (`set_atom`, `set_bond`, `add_group`, `remove_atoms`, `set_ez` for $E/Z$ alkene geometry) with full valence and sanitisation checks.
-- **`read_wedges`:** read back 2D wedge/dash/wavy bond directions (`BEGINWEDGE`, `BEGINDASH`, `UNKNOWN`), CIP ($R$/$S$, $E$/$Z$) labels, and narrow-end / wide-end atom indices from a CDXML or MOL file.
+- **`read_wedges`:** set stereocentres from wedges you read off the drawing (a `wedges` list of atom, neighbor and kind, optional `positions`) and return CIP labels; see [rdkit-workbench](rdkit-workbench.md).
 - **`depict_like`:** align a molecule onto a reference template (or search 16 candidate rotation/flip orientations) to match the source drawing's ring and substituent orientation while recomputing stereo wedges consistently.
 - **`enumerate_markush`:** expand R-group tables and variable attachment points into concrete member structures.
-- **`visual_checkpoints` & `diagnose_smiles_error`:** generate structured visual inspection checklists (ring sizes, hetero-labels, wedge narrow ends, charges) and pinpoint syntax/valence errors in broken OCSR SMILES strings.
+- **Checkpoints and diagnosis:** `rdkit_workbench` results carry a `checkpoints` list (ring sizes, hetero-labels, wedge narrow ends, charges) to check by eye. An unparseable SMILES returns a `diagnosis` naming the syntax or valence error instead of a structure.
 
-At every crossing decide: occluded solid bond (keep one bond, set depth with `crossings`), dashed bond, or hashed wedge. A crossing never creates an atom. See [publication figures](publication-figures.md) for `crossings` and bond-display edits.
+At every crossing decide: occluded solid bond (keep one bond, set depth with `crossings`), dashed bond, or hashed wedge. See [publication figures](publication-figures.md) for `crossings` and bond-display edits.
 
 Place molecules with `compose_chemical_figure`:
 
@@ -150,7 +150,7 @@ A cache `spec` contains `source_image`, `crop`, `definitions`, `parameters`, `ve
 ## <a id="one-image-or-crop"></a>🔬 One image or crop
 
 1. Default to the DECIMER API (`cdx.py decimer CROP.png`), including when local weights are installed, following the upload rule in [SKILL.md](../SKILL.md).
-2. Offline or no-upload work: set `CHEMDRAW_OFFLINE=1`, then `cdx.py ocsr CROP.png --no-upload --engines molscribe,molvec`, naming only engines that are installed ([engines.md](engines.md)). Do not install local models or silently switch to them after an API failure; follow the bounded retry guidance in [decimer-api.md](decimer-api.md).
+2. Offline or no-upload work: set `CHEMDRAW_OFFLINE=1`, then `cdx.py ocsr CROP.png --no-upload --engines molscribe,molvec`, naming only engines that are installed ([engines.md](engines.md)). After an API failure, follow the bounded retry guidance in [decimer-api.md](decimer-api.md) and never switch engines silently (SKILL.md rule 5).
 3. Inspect every candidate and validation warning; never select by position alone. For a second opinion, or when DECIMER output fails review, run `cdx.py ocsr CROP.png --engines molscribe,molvec` (installed engines only) as a second opinion shown next to DECIMER, not a replacement. Disagreement rule: [engines.md](engines.md#reading-a-structure-image). A PDF with many structures: `extract_structures_from_document`.
 4. For a complete reaction screenshot, crop and recognize each species as above, then rebuild the reaction with `render_scheme`. No tool assigns reactant, reagent and product roles from an image, so read them from the arrow layout yourself and state any role you could not decide.
 
@@ -159,9 +159,8 @@ A cache `spec` contains `source_image`, `crop`, `definitions`, `parameters`, `ve
 - Image recognition: `cdx.py decimer` or `cdx.py ocsr` as in the steps above (tools `recognize_structure` and `extract_structures_via_decimer_api`).
 - Looking for structures in an uncropped image: tool `extract_structures_from_image` (local DECIMER segmentation).
 - Existing CDXML: tool `parse_scheme`; Python `perception.scheme_reader.read_scheme` for deeper reading.
-- SciFinder export: tool `parse_scifinder_rdf`.
 - Large/disconnected scheme: tool `segment_large_scheme`.
-- ELN/CDX/RXN/CSV: tool `parse_reaction` and `summarize_reaction`.
+- Reaction files, SciFinder RDF and CAS enrichment: see [lab analysis](lab-analysis.md).
 
 OCSR returns candidate SMILES plus validation metadata; segmentation and candidate order do not establish chemical role. RDF parsing rejects empty reaction sets. CAS enrichment is networked and requires `resolve_cas=true` together with `confirm_pubchem=true`; metadata reports candidate and resolved counts. Scheme reading returns serializable species, steps, topology, and narrative.
 

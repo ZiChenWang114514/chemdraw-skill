@@ -30,7 +30,7 @@ Turn instrument reports, experiment folders and reaction exports (ELN or SciFind
 
 ## <a id="failure-modes"></a>🆘 Failure modes
 
-Reject unsupported PDFs, XML that is not a Shimadzu `.daml`, and text that is neither an OpenLynx `.rpt` nor an Agilent ChemStation `report.txt`, missing experiment identity, nonpositive tolerances, ambiguous acquisition order presented as certain, and inferred peaks or integrations. Expected-mass matches are not confirmed identities. Byproducts from FlowER (a reaction-outcome prediction model, enabled with `predict_byproducts=True`) are predictions: label them so and never enable them silently.
+Reject unsupported PDFs, XML that is not a Shimadzu `.daml`, and text that is neither an OpenLynx `.rpt` nor an Agilent ChemStation `report.txt`, missing experiment identity, nonpositive tolerances, ambiguous acquisition order presented as certain, and inferred peaks or integrations. Expected-mass matches are not confirmed identities. Byproducts from FlowER (a reaction-outcome prediction model) are predictions: label them so. Enable them only in Python with `mass_resolver.extract_expected_masses(..., predict_byproducts=True)` or with the procedure_writer `--predict-byproducts` flag; no MCP tool sets this, and never enable them silently.
 
 ## <a id="do-not-use-directly"></a>⛔ Do not use directly
 

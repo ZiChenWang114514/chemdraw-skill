@@ -1,4 +1,4 @@
-# 📊 Evaluate the Skill with your agent
+# 🧪 Evaluate the Skill with your agent
 
 Use the same agent with and without the Skill to measure which chemistry tasks it completes. A separate suite checks when the agent chooses to load the Skill. The repository supplies prompts and scoring rules. You supply the agent command and its answers.
 
@@ -15,7 +15,7 @@ From the repository root, replace `AGENT COMMAND` with a command that reads a pr
    python evals/run.py --agent "AGENT COMMAND" --out with-skill.json
    ```
 
-2. Run the same agent with the Skill disabled and save a separate answer file. Keep drawings from both runs at separate paths so the scorer can reopen the intended files.
+2. Run the same agent with the Skill disabled, for example with an agent profile where the Skill is not installed, and save a separate answer file. Each drawing answer gives the path of its CDXML file under the `cdxml` key, so have the agent save the drawings of each run in its own folder, such as `drawings/with-skill/` and `drawings/without-skill/`.
 
    ```bash
    python evals/run.py --agent "AGENT COMMAND" --out without-skill.json
@@ -29,7 +29,7 @@ From the repository root, replace `AGENT COMMAND` with a command that reads a pr
 
 Read the per-task `results`, the baseline count, and the `gained` and `lost` task IDs. Missing answers fail. A run with zero passing tasks exits with code 1.
 
-## <a id="trigger-evaluation"></a>🎯 Trigger evaluation
+## <a id="trigger-evaluation"></a>🧪 Trigger evaluation
 
 Present each trigger prompt to the agent. Save a JSON object in `decisions.json` that maps the exact prompt text to `true` when the Skill loaded and `false` otherwise.
 

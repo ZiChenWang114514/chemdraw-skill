@@ -1,4 +1,8 @@
-"""Build immutable local task packets, without dispatching agents or accepting chemistry."""
+"""Build immutable local task packets, without dispatching agents or accepting chemistry.
+
+Arguments: MANIFEST is the task manifest JSON. OUTPUT is the new packet directory; an existing path is refused.
+--config CONFIG.json optionally sets any of these keys (default in parentheses): parallel (false), max_subagents (4), structures_per_task (1), max_ocsr_requests (2), max_native_workers (1), max_structure_retries (1), host_capacity (1), supports_subagents (false), context ({}). Any other key is refused.
+"""
 import argparse
 import json
 import re
@@ -91,9 +95,9 @@ def build_packets(manifest_path, output_dir, config_path=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('manifest')
-    parser.add_argument('output')
-    parser.add_argument('--config')
+    parser.add_argument('manifest', help='task manifest JSON')
+    parser.add_argument('output', help='new packet directory, must not exist')
+    parser.add_argument('--config', help='optional JSON object with the configuration keys listed in the module docstring')
     args = parser.parse_args()
     print(json.dumps(build_packets(args.manifest, args.output, args.config)))
 

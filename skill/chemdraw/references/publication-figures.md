@@ -2,7 +2,7 @@
 
 Use the [figure manifest](#manifest-v1) when a figure needs exact coordinates, drawing objects or a preserved native template. For a paper screenshot, start with [image reconstruction](image-visual-review.md) and complete segmentation and recognition before looking up placement fields here. For lecture or exam material, see [ACS 1996 drawings](acs1996-drawings.md).
 
-Use `compose_chemical_figure(manifest_path, output_path)` for exact placement, mechanism graphics, compound grids, and preservation of a native template. Use `render_scheme` for ordinary automatic reaction layout. Use `compare_figure_images` after native rendering to quantify reference differences.
+Use `compose_chemical_figure(manifest_path, output_path)` for exact placement, mechanism graphics, compound grids, and preservation of a native template. Use `draw_figure` for automatic reaction layout and `render_scheme` for compact text (routing table: [scheme drawing](scheme-drawing.md#which-tool)). Use `compare_figure_images` after native rendering to quantify reference differences.
 
 ## <a id="reference-first-workflow"></a>🧭 Reference-first workflow
 
@@ -113,7 +113,7 @@ The same applies to `rdkit_workbench` and `compare_figure_images`. Native render
 - [RDKit CDXML support](https://www.rdkit.org/docs/cppapi/namespaceRDKit_1_1v2_1_1CDXMLParser.html): CDXML coverage is partial, not a full native-format implementation.
 - [CDX SDK archive maintained by IUPAC FAIRSpec](https://iupac.github.io/IUPAC-FAIRSpec/cdx_sdk/TableOfProperties.htm): native curve, arrow, color and graphic properties.
 
-Fresh generation rejects radical, axial and non-tetrahedral stereo encodings; use a native template for those. Fischer/Newman/Haworth/chair layouts need explicit coordinates or a native template; there is no automatic projection conversion.
+Fresh generation rejects non-tetrahedral stereo encodings; use a native template for those. Fischer/Newman/Haworth/chair layouts need explicit coordinates or a native template; there is no automatic projection conversion.
 
 ## <a id="native-bond-display-and-crossing-edits"></a>✏️ Native bond display and crossing edits
 

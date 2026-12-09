@@ -26,7 +26,7 @@ The worked example ships with the Skill: `<skill>/assets/markush/indole-macrocyc
 ```json
 {"version": 1,
  "fragments": [{"id": "ind", "template": "indole", "double": [["C2","C3"], ["C3a","C7a"], ["C4","C5"], ["C6","C7"]]}],
- "atoms": [{"id": "Z", "label": "Z"}, {"id": "nh", "element": "N", "h": 1},
+ "atoms": [{"id": "Z", "label": "Z"}, {"id": "nh", "element": "N", "h": 1}, {"id": "ca", "element": "C"},
            {"id": "ringA", "label": "A", "kind": "variable_ring"}],
  "bonds": [["ind:N1", "Z"], ["ind:C3", "nh"], {"a": "ca", "b": "nh", "display": "arc"}],
  "variable_position": [{"group": "RB", "label": "(R^{B})_{q}", "count": "q", "on": ["ind:C4", "ind:C6", "ind:C7"]}],

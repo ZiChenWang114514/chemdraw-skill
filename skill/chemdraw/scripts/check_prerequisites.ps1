@@ -509,7 +509,7 @@ if ($SkipChemDraw -or -not $windowsNativeRequested) {
         if ($managedDll -and $nativeDll) {
             Add-Check -Name 'chemscript_files' -Status 'pass' -Required $chemScriptRequested `
                 -Detail "Managed: $($managedDll.Name); native: $($nativeDll.Name)" `
-                -Help 'Verify the bridge with cdx.py doctor --chemscript after the runtime is installed.'
+                -Help 'Verify the bridge with python <skill folder>/scripts/cdx.py doctor --chemscript after the runtime is installed.'
         } else {
             Add-Check -Name 'chemscript_files' `
                 -Status $(if ($chemScriptRequested) { 'fail' } else { 'warning' }) `
@@ -585,7 +585,7 @@ $requiredSkipped = @($checks | Where-Object {
 })
 $ok = $blockingChecks.Count -eq 0 -and $requiredSkipped.Count -eq 0
 if ($ok) {
-    Add-NextStep 'Run scripts/install.py --agent <name> --runtime --apply, then cdx.py doctor. No MCP registration is needed; the command line covers every tool.'
+    Add-NextStep 'Run python scripts/install.py --agent <name> --runtime --apply, then python <skill folder>/scripts/cdx.py doctor. No MCP registration is needed; the command line covers every tool.'
 }
 
 $report = [pscustomobject][ordered]@{

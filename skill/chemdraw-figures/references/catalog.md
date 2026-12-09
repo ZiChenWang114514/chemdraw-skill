@@ -262,7 +262,7 @@ Browse editable figure templates by drawing type. Each record links the CDXML an
 | --- | --- |
 | **02-1**<br>[Preview](../templates/02-1/thumb.png) / [CDXML](../templates/02-1/figure.cdxml) | **Shenvi** / *Nature*, 2019<br>Structures of bilobalide 1, picrotoxinin 2, ginkgolide 3 and ginkgotoxin 4. Compound 5 with embedded symmetry, linked by 10 steps including 3 redox steps to a 7-carbon fragment and a symmetric diester; molecular surfaces mark buried and surface protons and the buried hydroxyl of 1, with an 'Inside out' arrow and H2O. Comparison of two prior routes: a 24-step route (refs 18, 19) gives (–)-1 and rac-1 with 11 redox steps, and a 17-step route (ref 20) gives rac-1 with 8 redox steps. |
 
-## <a id="sar-table"></a>📊 Sar table
+## <a id="sar-table"></a>📊 SAR table
 
 | Figure and files | Published figure |
 | --- | --- |

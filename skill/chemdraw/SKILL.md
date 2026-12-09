@@ -29,7 +29,7 @@ Use `cdx.py tools` / `cdx.py sig TOOL` for signatures, `cdx.py render a.cdxml` f
 
 1. Structures come from the user, a resolver, a parser or a reviewed OCSR candidate. Never write a SMILES from memory: resolve the name (`cdx.py resolve`). A SMILES that parses is not thereby the right molecule.
 2. Change a structure with `modify_molecule` and read its diff; a comparison that did not complete is not "no change". Set stereo by atom index with `rdkit_workbench`.
-3. Never overwrite or move an existing file, even at a named path: save beside it as `result-2.cdxml` and state the new path.
+3. Never overwrite or move an existing file, even at a named path (except render's own PNG): save beside it as `result-2.cdxml` and state the new path.
 4. Upload rule: task images and crops go to the DECIMER API (`cdx.py decimer IMAGE`) without asking, unless marked unpublished, under review, confidential or a patent draft (ask once first). If the user wants offline or no-upload work, never upload and set `CHEMDRAW_OFFLINE=1` ([operations](references/operations.md#environment-variables)).
 5. Never switch models or endpoints silently, and never upgrade a model unasked. Offer optional engines with `cdx.py engines --recommend TASK`; install only with consent ([engines](references/engines.md)).
 6. In an image a crossing is not an atom. Tell occluded solid bonds, repeated dashes and hashed wedges apart, and check each wedge's narrow end against the source.

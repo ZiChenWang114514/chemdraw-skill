@@ -1,6 +1,6 @@
 ---
 name: chemdraw-figures
-description: Style reference library of 97 published chemistry figures rebuilt as editable ChemDraw CDXML, with journal and group style presets measured from those figures. Use when a scheme, mechanism, catalytic cycle, scope table or retrosynthesis should follow or match a published layout; when the user names a journal or group style (for example "Baran style", "JACS look", grey boxes, bold compound numbers); and when replicating a figure from the literature. Works with the chemdraw Skill, which does the drawing. Not for plain drawing with no style or layout reference, or for non-chemistry figures.
+description: Style reference library of 97 published chemistry figures rebuilt as editable ChemDraw CDXML, with journal and group style presets measured from those figures. Use when a scheme, mechanism, catalytic cycle, scope table or retrosynthesis should follow or match a published layout; when the user names a journal or group style (for example "Baran style", "JACS look", grey boxes, bold compound numbers); and when replicating a figure from the literature. Works with the ChemDraw Skill, which does the drawing. Not for plain drawing with no style or layout reference, or for non-chemistry figures.
 ---
 
 # 🎨 ChemDraw figures
@@ -12,7 +12,7 @@ A companion to the `chemdraw` Skill. It holds editable CDXML rebuilds of figures
 ## <a id="find-a-reference"></a>📚 Find a reference
 
 1. Read [the catalog](references/catalog.md): figures grouped by type (reaction scheme, mechanism, catalytic cycle, substrate scope, retrosynthesis, total synthesis, structure panel and more).
-2. To filter, grep `<skill>/data/index.json` for the value (for example `"journal": "Nature"` or a type id) and read the surrounding entry; do not load the whole file. Each entry has `id`, `doi`, `journal`, `group`, `year`, `figure_label`, `types`, `desc_en`, `style`, `differences` and `gallery`.
+2. To filter, grep `<skill>/data/index.json` for the value (for example `"journal": "Nature"` or a type id) with context, for example `grep -n -B3 -A60 '"journal": "Nature"' <skill>/data/index.json` (widen -A if an entry is cut off); do not load the whole file. Each entry has `id`, `doi`, `journal`, `group`, `year`, `figure_label`, `types`, `desc_en`, `style`, `differences` and `gallery`.
 3. Look at `templates/ID/thumb.png` before choosing; show the user the candidates with their DOI.
 
 ## <a id="adapt-a-template"></a>🧭 Adapt a template
@@ -30,7 +30,7 @@ Use the journal layer for sizes and the group layer for colours and conventions;
 
 ## <a id="replicate-a-literature-figure"></a>🎯 Replicate a literature figure
 
-Start from the closest template by type and journal, reuse its drawing helpers (shaded spheres, retrosynthesis arrows, cut marks, ORTEP-style atoms, crossing tubes) and list every remaining difference from the original, as each entry's `differences` does.
+Start from the closest template by type and journal, copy the matching drawn groups from its figure.cdxml (shaded spheres, retrosynthesis arrows, cut marks, ORTEP-style atoms, crossing tubes), keep their styling and list every remaining difference from the original, as each entry's `differences` does.
 
 ## <a id="reporting"></a>📊 Reporting
 

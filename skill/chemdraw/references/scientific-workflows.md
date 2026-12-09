@@ -8,8 +8,8 @@ These commands require `cdxml_toolkit.scientific` and the `scientific` extra; `c
 | --- | --- | --- |
 | TLC or laboratory apparatus | `tlc`, `apparatus` ([Native laboratory drawings](native-laboratory-drawings.md)) | Native editable TLC/template objects (`auto_cospot`, stain palettes, `mode="2d"` 2D TLC) and ChemDraw preview |
 | Processed 1D NMR analysis | `nmr` | Input hash, processing record, peak/integral tables and plots (`inset_region`) |
-| Stacked multi-spectrum NMR | `stack_nmr` | Stacked time-course / step-by-step NMR comparison (`build_stacked_nmr_cdxml`) |
-| LCMS 24/96-well purity plate | `lcms_plate` | High-throughput screening 24/96-well purity heatmap (`build_lcms_plate_cdxml`) |
+| Stacked multi-spectrum NMR | `stack_nmr` | Stacked time-course / step-by-step NMR comparison |
+| LCMS 24/96-well purity plate | `lcms_plate` | High-throughput screening 24/96-well purity heatmap |
 | Numerical scientific plot | `plot` | SVG, PNG, full data CSV and editable CDXML |
 | Explicit mechanism | `mechanism` | Grounded molecule graphs and atom/bond-anchored electron arrows |
 
@@ -40,7 +40,7 @@ This produces TLC, substitution-mechanism and simulated kinetic-plot examples. T
    - **Deuterated residual solvent peak flagging (`1H` and `13C`):** set `solvent` (for example `"CDCl3"`, `"DMSO-d6"`, `"CD3OD"`, `"D2O"`, `"CD2Cl2"`, `"acetone-d6"`, `"CD3CN"`, `"THF-d8"`, `"C6D6"`, `"toluene-d8"`) to flag residual solvent and dissolved H2O/HDO peaks in both `1H` and `13C` peak tables (`is_solvent: true`, `solvent_assignment`) and exclude them from compound peak counts.
    - **Multiplet splitting ($J$-coupling extraction):** when `spectrometer_frequency_mhz` is supplied (or read automatically from vendor metadata), adjacent sub-peaks are grouped into multiplets (`s`, `d`, `t`, `q`, `dd`, `dt`, `td`, `m`) with `center_ppm` and extracted `j_couplings_hz` in Hz.
    - **NMR zoom insets (`inset_region`):** pass `inset_region: [high_ppm, low_ppm]` (for example `[7.8, 7.1]`) to render an expanded zoom inset box above the main spectrum in the SVG, PNG, and editable CDXML outputs.
-5. Run the command and inspect the plotted spectrum for a distorted baseline, missing peaks or inappropriate integration limits. Report assignments as unperformed unless separately supported by evidence. To match measured peaks to a model prediction, give `predict_nmr` the measured ppm lists (`experimental_1h`, `experimental_13c`): it returns a model-assisted candidate assignment per peak with errors and outliers ([engines.md](engines.md#predictions)).
+5. Run the command and inspect the plotted spectrum for a distorted baseline, missing peaks or inappropriate integration limits. Do not report a peak assignment unless 2D NMR or a reference supports it. To match measured peaks to a model prediction, give `predict_nmr` the measured ppm lists (`experimental_1h`, `experimental_13c`): it returns a model-assisted candidate assignment per peak with errors and outliers ([engines.md](engines.md#predictions)).
 
 <!-- example: commands -->
 ```console
@@ -58,8 +58,8 @@ cdx.py scientific stack_nmr stack_nmr.json stacked.cdxml
 
 ### TLC (`auto_cospot`, stain palettes, `mode="2d"`) & LCMS well plates (`lcms_plate`)
 
-- **TLC (`tlc`):** `draw_tlc` supports automatic co-spot lane generation (`"auto_cospot": true`), chemical stain palettes (`"stain": "uv254" | "kmno4" | "cam" | "ninhydrin" | "anisaldehyde" | "iodine" | "pma"`), and 2D stability TLC (`"mode": "2d"` with diagonal decomposition reference line and first/second-dimension spots).
-- **LCMS 24/96-well purity plates (`lcms_plate` / `build_lcms_plate_cdxml`):** render high-throughput screening plates (`"plate_format": 24` for 4 x 6 or `96` for 8 x 12; without it the size follows the well IDs) colored by target product purity %. `wells` is a list of records, each with a `well` ID and a `purity` (or `area_pct` / `product_pct`), and optionally `rt` and `found_ion` (`{"plate_format": 24, "wells": [{"well": "A1", "purity": 94.2, "rt": 1.32}]}`); `input` may instead name a JSON file of that shape or a folder of LCMS reports:
+- **TLC (`tlc`):** the `tlc` operation (`cdx.py scientific tlc SPEC.json OUTPUT`) supports automatic co-spot lane generation (`"auto_cospot": true`), chemical stain palettes (`"stain": "uv254" | "kmno4" | "cam" | "ninhydrin" | "anisaldehyde" | "iodine" | "pma"`), and 2D stability TLC (`"mode": "2d"` with diagonal decomposition reference line and first/second-dimension spots).
+- **LCMS 24/96-well purity plates (`lcms_plate`):** render high-throughput screening plates (`"plate_format": 24` for 4 x 6 or `96` for 8 x 12; without it the size follows the well IDs) colored by target product purity %. `wells` is a list of records, each with a `well` ID and a `purity` (or `area_pct` / `product_pct`), and optionally `rt` and `found_ion` (`{"plate_format": 24, "wells": [{"well": "A1", "purity": 94.2, "rt": 1.32}]}`); `input` may instead name a JSON file of that shape or a folder of LCMS reports:
 
 <!-- example: commands -->
 ```console

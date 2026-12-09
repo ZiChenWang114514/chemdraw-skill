@@ -115,11 +115,11 @@ Compact text, one scheme in a few lines:
 - `(85%)` after the last product is the yield, printed under the arrow.
 - `above:` and `below:` take quoted text lines or bare structure IDs (drawn as structures). For several steps use `step 1:`, `step 2:` blocks, or `-->|a|` with an `@conditions` block of lettered conditions.
 - `run: "2.15 g" -> "1.60 g, 72% yield"` (or `run[1]: ...` for step 1) adds per-run scale and yield annotations; each run line needs exactly one `->`.
-- Directives start with `@`: `@layout linear|sequential|divergent|convergent|stacked-rows|numbered-parallel`, `@wrap repeat|serpentine|none`, `@steps_per_row N`, `@max_row_width PT`, `@title "..."`.
+- Directives start with `@`: `@layout linear|sequential|divergent|convergent|stacked-rows|catalytic-cycle`, `@wrap repeat|serpentine|none`, `@steps_per_row N`, `@max_row_width PT`, `@title "..."`.
 
 ### Compact Scheme DSL (`compact_text` — "Mermaid for reaction schemes")
 
-`compact_text` lets you write complete multi-step schemes and divergent routes in a concise declarative syntax. A label is written `label "..."` after the SMILES, and a scheme has one reaction chain line. Catalytic cycles are not a `render_scheme` layout; draw them with `draw_figure` and `"layout": "catalytic-cycle"` (see above).
+`compact_text` lets you write complete multi-step schemes and divergent routes in a concise declarative syntax. A label is written `label "..."` after the SMILES, and a scheme has one reaction chain line. Catalytic cycles also have a `render_scheme` layout, `@layout catalytic-cycle`, but it draws only the first substrate of each step on the ring and does not draw the other reactants or products as structures. Use `draw_figure` with `"layout": "catalytic-cycle"` (see above) when those species need structures.
 
 <!-- example: call render_scheme arg=compact_text output_path=route.cdxml -->
 ```text
