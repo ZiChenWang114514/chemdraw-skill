@@ -46,13 +46,25 @@ def test_a_server_lists_the_standard_set_by_default_and_says_how_to_get_the_rest
     standard = tool_registry.build_registry("standard")
     full = tool_registry.build_registry("full")
     assert tool_registry.DEFAULT_PROFILE == "standard"
-    assert 20 <= len(standard) <= 26 < len(full)
+    assert 20 <= len(standard) <= 27 < len(full)
     assert {"resolve_name", "draw_figure", "rdkit_workbench", "render_to_png", "diagnose_runtime",
             "get_toolkit_capabilities"} <= set(standard) < set(full)
     server = mcp_server.build_server()
     assert {tool.name for tool in asyncio.run(server.list_tools())} == set(standard)
     assert "--profile full" in server.instructions and f"{len(standard)} of {len(full)}" in server.instructions
     assert "--profile full" not in mcp_server.build_server(profile="full").instructions
+
+
+def test_the_standard_set_lists_the_default_remote_recognition_tool_beside_the_local_one():
+    # Task images go to the DECIMER API by default, so the default listing must offer that tool.
+    standard = tool_registry.build_registry("standard")
+    assert {"extract_structures_via_decimer_api", "extract_structures_from_image"} <= set(standard)
+
+
+def test_server_instructions_name_draw_figure_and_use_no_long_dash():
+    instructions = mcp_server.build_server().instructions
+    assert "draw_figure" in instructions
+    assert "—" not in instructions
 
 
 def test_failure_logs_and_native_temp_use_neutral_folders(tmp_path):

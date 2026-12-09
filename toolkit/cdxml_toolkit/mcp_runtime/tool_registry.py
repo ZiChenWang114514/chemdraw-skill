@@ -244,6 +244,9 @@ PROFILE_EXTENSION_TOOLS = {
         "diagnose_runtime",
         "draw_figure",
         "export_structures",
+        # Task images go to the DECIMER API by default; extract_structures_from_image is the
+        # local (offline) alternative and is already in the core set.
+        "extract_structures_via_decimer_api",
         "molecule_report",
         "open_drawing_studio",  # the two interactive apps exist only through MCP
         "rdkit_workbench",

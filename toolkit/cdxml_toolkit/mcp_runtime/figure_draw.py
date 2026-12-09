@@ -951,7 +951,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     ACS page), wrap (how a route too wide for one row continues: "serpentine", the default,
     turns down with a vertical arrow so each intermediate is drawn once; "repeat" starts
     each row by redrawing the last product; "none" keeps one row) and steps_per_row, title and panel_label (a bold letter before the title, e.g. "a"), both drawn
-    above the figure at its left edge; kind defaults to "scheme". style names a built-in journal preset
+    above the figure at its left edge; kind defaults to "scheme". style names a built-in style preset
     from ChemDraw's stock style sheets (default "acs1996"; others include "wiley", "rsc",
     "nature"; chemdraw://style-guide/{preset} lists its settings): the scheme is laid out at
     ACS geometry and then rescaled to the preset's bond length, and max_width is the width
@@ -964,9 +964,9 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     (bold compound numbers, yield placement, stacked substrates,
     abbreviated groups, substrate and new-bond colours, bold arrows) are applied to the
     scheme and then its base preset; the report's style lists what was applied and skipped.
-    Scope panels take the base preset, the compound-number face and colour, the card's
+    Scope panels take the base preset, the compound-number face and colour, the house style's
     abbreviations and its measured geometry; mechanisms and catalytic cycles also
-    take the card's figure_types colours and arrow weights. The steps may
+    take the house style's figure_types colours and arrow weights. The steps may
     form a linear route, a convergent route (arms that merge), one starting material with
     several products (divergent), or a closed catalytic-cycle (a loop of >= 3 steps or
     layout="catalytic-cycle"), in any order; the report names the layout used, and steps
@@ -1037,7 +1037,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     numbering ("arabic", "roman", "letter", "plain_roman", "int_number", etc.),
     properties (true or ["formula", "mw", "exact_mass"]), max_width, title, panel_label
     and style, with the same grounding, house styles, structure_panel conventions, lint,
-    semantic read-back and optional native rendering as a scheme.
+    semantic readback and optional native rendering as a scheme.
     """
     brief, errors = _read_brief(brief)
     if brief is not None and brief.get("kind") in ("molecule", "structures", "structure_panel"):

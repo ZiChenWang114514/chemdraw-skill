@@ -40,9 +40,9 @@ python skill/chemdraw/scripts/cdx.py doctor --text
 
 | Profile | Tools | Focus |
 | --- | ---: | --- |
-| `standard` (default) | 26 | Core tools, figure drawing, RDKit workbench, checks, diagnosis and the two interactive apps |
+| `standard` (default) | 27 | Core tools, figure drawing, RDKit workbench, remote DECIMER recognition, checks, diagnosis and the two interactive apps |
 | `full` | 71 | Complete local and remote collection |
-| `core` | 16 | Compatible core tools plus capability discovery |
+| `core` | 16 | The 15 compatible core tools plus `get_toolkit_capabilities` |
 | `office` | 21 | Office inspection, replacement, templates and batch embedding |
 | `analysis` | 21 | Experiment discovery, LCMS series, lab books, SciFinder RDF and scientific workflows |
 | `chemscript` | 22 | Molecule comparison, controlled ChemScript SDK access and ChemDraw chemical properties |
@@ -81,7 +81,7 @@ cdxml-mcp --transport streamable-http --host 0.0.0.0 --port 8029 `
   --allowed-origin https://trusted-client.example
 ```
 
-Remote binding requires a bearer key and an explicit host list. `/health` contains no molecule data; `/metrics` requires authentication when the server is remotely reachable. The built-in listener has no TLS; use an encrypted tunnel or HTTPS reverse proxy.
+Remote binding requires a bearer key and an explicit host list. `/health` contains no molecule data; `/metrics` requires authentication when the server is remotely reachable. The built-in listener has no TLS; use an encrypted tunnel or HTTPS reverse proxy. See the [security policy](../.github/SECURITY.md).
 
 ## <a id="development"></a>🛠️ Development
 

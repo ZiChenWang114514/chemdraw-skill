@@ -1,6 +1,6 @@
 """ACS Document 1996 CDXML writer for exam, lecture and paper figures.
 
-Fixed style: Arial 10 pt, bond 14.4 pt, line 0.6, bold 2.0, hash spacing 2.5,
+Default style: Arial 10 pt, bond 14.4 pt, line 0.6, bold 2.0, hash spacing 2.5,
 margin 1.6. RDKit supplies 2D coordinates; this module adds what plain
 draw_molecule does not: abbreviation nodes (C10H21, OMe...) with correct
 subscripts and label direction, rich-text markup ({i:}{b:}{bi:}{sub:}{sup:}),
@@ -725,7 +725,7 @@ def build_from_spec(spec_path, output_path=None):
       {"type": "label_box", "at": [100, 150], "text": "B"}
     ], "style": "acs1996"}
 
-    The optional "style" names a built-in journal preset from ChemDraw's stock style
+    The optional "style" names a built-in style preset from ChemDraw's stock style
     sheets (acs1996, wiley, rsc, nature, ...; `cdx.py styles` lists them).  The figure
     is built at ACS geometry and then rescaled to the preset's bond length.
     """

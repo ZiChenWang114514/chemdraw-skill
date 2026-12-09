@@ -65,10 +65,11 @@ mcp = FastMCP(
     instructions=(
         "Chemistry toolkit for parsing, rendering, and reasoning about reaction schemes. "
         "Core workflow: parse_reaction → summarize_reaction (inspect) → render_scheme. "
-        "For structure work: resolve_name → modify_molecule → draw_molecule → render_scheme. "
+        "For a scheme from a brief use draw_figure (draws and checks in one call); "
+        "for one molecule use resolve_name → modify_molecule → draw_molecule. "
         "Convention: atom-contributing species (reactants, products, key reagents) get drawn "
         "structures; text-only labels are for reagents/conditions. Use (IUPAC name + MW) as "
-        "compound identifiers, not LLM-generated SMILES — always resolve names first."
+        "compound identifiers, not LLM-generated SMILES. Always resolve names first."
     ),
 )
 
@@ -826,7 +827,7 @@ async def extract_structures_from_image(
     image_path: str,
     detect_labels: bool = True,
 ) -> dict:
-    """Extract chemical structures from an image using DECIMER.
+    """Extract chemical structures from an image using local DECIMER models (offline); the default remote API is extract_structures_via_decimer_api.
 
     Takes a PNG, JPG, or PDF image and returns SMILES + confidence scores +
     bounding boxes for every detected chemical structure. Segments the image
