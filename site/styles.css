@@ -6,7 +6,7 @@
 
    Design tokens live in :root and tests/test_site.py keeps the rest of the file to
    them: four radii, six text sizes plus the headline clamps, four weights, four
-   families, one spacing scale for margins and two shadows. Reach for a token; if none
+   families, one spacing scale for margins and three shadows. Reach for a token; if none
    fits, change the token. docs/website.md has the rules. */
 
 /* Type. Headings and interface text are Anthropic Sans Text, English prose is Anthropic Serif
@@ -393,7 +393,7 @@ button { font: inherit; color: inherit; }
 .copy[data-done], .copy[data-done]:hover { color: transparent; }
 .copy[data-done]::after { background: var(--code-var); }
 
-.actions { display: flex; flex-wrap: wrap; flex-wrap: balance; gap: 12px; margin-top: 16px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 /* The one button: 40 px, or 32 with .sm; outlined, .primary or .ghost */
 .btn {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -774,7 +774,7 @@ h3 { font-size: var(--fs-lg); line-height: 1.4; margin: 0 0 4px; letter-spacing:
   position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
   opacity: 0; cursor: ew-resize;
 }
-.compare input:focus-visible + .seam { box-shadow: 0 0 0 3px var(--teal-wash); }
+.compare input:focus-visible + .seam { box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--teal); }
 .compare-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: var(--fs-xs); color: var(--mute); margin-top: 12px; }
 .compare-legend span {
   display: inline-flex; align-items: center; gap: 4px;
@@ -960,7 +960,7 @@ h3 { font-size: var(--fs-lg); line-height: 1.4; margin: 0 0 4px; letter-spacing:
 @media (max-width: 680px) { .caps { grid-template-columns: minmax(0, 1fr); } }
 
 /* Filter chips above the list, styled like the install picker */
-.filters { display: flex; flex-wrap: wrap; flex-wrap: balance; gap: 6px; margin: 0 0 24px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 24px; }
 .filters[hidden] { display: none; }
 .filters button {
   display: inline-flex; align-items: center; gap: 8px; cursor: pointer; min-height: 32px;
@@ -1228,6 +1228,7 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
   .palette svg { width: 20px; height: 20px; }
   :is(.faq-search, .cap-search) input { font-size: var(--fs-md); }
   .menu-btn { width: 40px; height: 40px; }
+  .theme, .nav .gh, .doc-tabs button, .replay, .lb-tools button, .faq-link { min-width: 44px; min-height: 44px; }
 }
 @media (pointer: coarse) and (scripting: enabled) { .hero .doc { grid-template-columns: 44px minmax(0, 1fr); } }
 .start .prereq {
@@ -1456,7 +1457,7 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
 }
 .not-found h1 { font-size: var(--fs-xl); margin: 0 0 12px; }
 .not-found p { color: var(--ink-2); margin: 0 0 16px; }
-.not-found-actions { display: flex; flex-wrap: wrap; flex-wrap: balance; gap: 12px; margin: 24px 0; }
+.not-found-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0; }
 .not-found-meta { color: var(--mute); font-size: var(--fs-sm); margin: 0; }
 @media (prefers-reduced-motion: no-preference) { .toast { transition: opacity var(--t-med) var(--ease), translate var(--t-med) var(--ease); } }
 
@@ -1497,3 +1498,8 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes slide-in { from { opacity: 0; transform: translateX(var(--from, 12px)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .works figure, .lab-teaser li a, .filters button, .doc-tabs button, .replay, .palette button, .copy, .theme { transition: none; }
+  .works figure:hover, .lab-teaser li a:hover, .filters button:active, .palette button:active:not(:disabled), .replay:active, .theme:active, .copy:active { transform: none; }
+}

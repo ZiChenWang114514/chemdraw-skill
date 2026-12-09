@@ -51,6 +51,7 @@
       "url": "https://zichenwang114514.github.io/chemdraw-skill/",
       "codeRepository": "https://github.com/ZiChenWang114514/chemdraw-skill",
       "programmingLanguage": "Python",
+      "version": "0.8.0",
       "runtimePlatform": ["Windows", "macOS", "Linux"],
       "license": "https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/LICENSE",
       "keywords": "ChemDraw, CDXML, CDX, AI agent, Claude Code, Codex, MCP, chemical structure drawing, SAR, substrate scope, journal house style, JACS style, Nature style, literature figure reproduction",
@@ -61,14 +62,18 @@
     {
       "@type": "FAQPage",
       "mainEntity": [
+        { "@type": "Question", "name": "ChemDraw Skill 是什么？",
+          "acceptedAnswer": { "@type": "Answer", "text": "一套免费开源的指令，让 AI Agent 写出可编辑的 ChemDraw 文件。 Agent 通过 cdx.py 运行命令来绘制、编辑、检查和渲染 .cdxml 文件，并把保存下来的文件重新读回检查。原生渲染和 Office 嵌入需要桌面版 ChemDraw。" } },
+        { "@type": "Question", "name": "免费吗？",
+          "acceptedAnswer": { "@type": "Answer", "text": "代码免费开源，适用 AGPL-3.0-only。 ChemDraw 本身是 Revvity 的独立授权产品。部分预测引擎有自己的使用条款，见下方关于预测引擎的问题。" } },
         { "@type": "Question", "name": "任意 AI Agent 都能使用这个 ChemDraw Skill 吗？",
           "acceptedAnswer": { "@type": "Answer", "text": "可以。Agent 只需要能读取 Skill 指令并执行命令行。 所有工具都通过 cdx.py 运行。 能自动发现 Skill 的 Agent：安装脚本会把 Skill 放到 Claude Code、Codex、Gemini CLI、GitHub Copilot、Cursor、OpenCode、Kimi CLI、pi 等 Agent 能发现的目录。 不支持自动发现的 Agent：在它的指令文件里指向 SKILL.md 即可。" } },
         { "@type": "Question", "name": "必须使用 MCP 服务吗？",
-          "acceptedAnswer": { "@type": "Answer", "text": "不需要。命令行覆盖全部工具。 命令行保留同样的工作进程隔离、ChemDraw 原生锁和超时控制。需要类型化工具调用的客户端仍可使用 MCP。" } },
+          "acceptedAnswer": { "@type": "Answer", "text": "不需要。命令行覆盖全部工具。 命令行保留同样的工作进程隔离、ChemDraw 原生锁和超时控制。需要类型化工具调用的客户端仍可注册随附的 MCP 服务。" } },
         { "@type": "Question", "name": "能从 Excel 实验数据生成 SAR 图和底物拓展图吗？",
           "acceptedAnswer": { "@type": "Answer", "text": "可以。将可信结构与 CSV/XLSX 数据绑定，生成可编辑的构效关系（SAR）图或底物拓展图。 更新数据时保留无关的手工布局修改。见数据驱动绘图指南。" } },
         { "@type": "Question", "name": "它会编造反应条件或推测机理吗？",
-          "acceptedAnswer": { "@type": "Answer", "text": "不会。按需求画的图，条件、收率和实测数值只取自你给的内容。 缺的数值保持缺失，并在报告里说明。 解析不了的名称会被拒绝，而不是猜一个。 机理只按你列出的电子转移绘制。箭头起点没有孤对电子或电荷时会提醒，但不会判断机理本身对不对。 见绘制新反应图。" } },
+          "acceptedAnswer": { "@type": "Answer", "text": "不会。按需求画的图，条件、收率和实测数值只取自你给的内容。 缺的数值保持缺失，并在报告里说明。 解析不了的名称会被拒绝，而不是猜一个。 机理只按你列出的电子转移绘制。箭头起点没有孤对电子或电荷时会提醒，但不会判断机理本身对不对。 预测的产物、前体和催化剂或溶剂候选来自预测引擎，并标注为预测。 见绘制新反应图。" } },
         { "@type": "Question", "name": "能按 Nature、JACS 或我们课题组的风格画图吗？",
           "acceptedAnswer": { "@type": "Answer", "text": "可以，内置 28 个期刊与课题组画法风格，量不到的习惯保持默认，不去猜。 尺寸预设取自 ChemDraw 自带的样式表，共 16 个，用 cdx.py styles 列出。 28 个画法风格覆盖期刊、出版社、专利、教材和课题组，习惯测自 81 篇开放许可论文和教材中的 179 张图。 每个风格按 23 类图分节，并展示按原风格重画的 47 张已发表的图；配套的 chemdraw-figures Skill 另收录 50 篇论文的 97 幅插图作为模板。 见样式图库。" } },
         { "@type": "Question", "name": "能帮我算每种试剂该称多少吗？",
@@ -78,7 +83,7 @@
         { "@type": "Question", "name": "能把文献里的结构图复刻成可编辑 ChemDraw 文件吗？",
           "acceptedAnswer": { "@type": "Answer", "text": "可以，输出可编辑 CDXML 和 ChemDraw 原生预览。 论文图复刻流程结合 DECIMER 结构识别、结构确认、版式重建与原生视觉复核。见重建指南。 只有你选中的裁剪图会上传到 DECIMER API。设置 CHEMDRAW_OFFLINE=1 后，任何内容都不会离开本机，图片上传和 PubChem 查询都会被拒绝。 已安装的本地引擎可以改在本机识图，也可以多给一份识别结果。各引擎的结果只做比对，不会合并。" } },
         { "@type": "Question", "name": "预测引擎需要什么？结果能信到什么程度？",
-          "acceptedAnswer": { "@type": "Answer", "text": "需要磁盘空间和一次联网安装；结果只当候选，要自己核对。 每个引擎 2 MB 到约 8.5 GB，经你同意才安装，之后离线运行。 冷启动单次调用需 3 到 155 秒；批量输入和多步搜索会保留常驻工作进程，重复调用更快。 案例里引擎找回了记录的产物和部分前体，也漏掉另一些。 许可：MolParser 权重仅限非商业，RetroChimera 仅供研究，Reacon 无许可证。 各案例的输入、输出和耗时见使用指南。" } },
+          "acceptedAnswer": { "@type": "Answer", "text": "需要磁盘空间和一次联网安装；结果只当候选，要自己核对。 每个引擎 2 MB 到约 8.5 GB，经你同意才安装，之后离线运行。 冷启动单次调用需 3 到 155 秒；批量输入和多步搜索会保留常驻工作进程，重复调用更快。 案例里 ReactionT5 三个正向反应都把记录的产物排在第一位，Reacon 三个都没找回记录的条件，逆合成引擎对三个目标中的两个找回了已知前体。 许可：MolParser 权重仅限非商业，RetroChimera 仅供研究，Reacon 的作者未声明许可，使用前需核实。 各案例的输入、输出和耗时见使用指南。" } },
         { "@type": "Question", "name": "没有安装 ChemDraw 能用吗？",
           "acceptedAnswer": { "@type": "Answer", "text": "部分能用：可以生成和检查 CDXML，原生功能需要 ChemDraw。 不需要 ChemDraw：跨平台的 cdxml-toolkit 运行时在 Windows、macOS、Linux 上生成和检查 CDXML。 需要 Windows 或 macOS 上已授权的桌面版 ChemDraw：原生渲染、ChemScript 检查和 Office 嵌入。" } }
       ]
@@ -98,10 +103,11 @@
     </a>
     <nav class="nav" aria-label="主导航">
       <a class="hide-sm" href="#gallery">作品</a>
+      <a class="hide-sm" href="#how">四步核验</a>
       <a class="hide-sm" href="#capabilities">能做什么</a>
-      <a href="#start">快速开始</a>
+      <a href="#start">安装</a>
       <a class="hide-sm" href="#calculator">计算器</a>
-      <a href="lab/">实验室</a>
+      <a href="lab/">分子实验室</a>
       <a class="hide-sm" href="#faq">常见问题</a>
       <a href="en/" hreflang="en" lang="en">EN</a>
       <a class="gh" href="https://github.com/ZiChenWang114514/chemdraw-skill"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
@@ -112,9 +118,9 @@
       <a href="#gallery">作品</a>
       <a href="#how">四步核验</a>
       <a href="#capabilities">能做什么</a>
-      <a href="#start">快速开始</a>
+      <a href="#start">安装</a>
       <a href="#calculator">计算器</a>
-      <a href="lab/">实验室</a>
+      <a href="lab/">分子实验室</a>
       <a href="#faq">常见问题</a>
       <hr>
       <a href="en/" hreflang="en" lang="en">English</a>
@@ -136,7 +142,7 @@
       <p class="copy-note" role="status" data-copy-note></p>
       <p class="eyebrow"><span>CDXML / ChemScript / RDKit</span> 面向科研绘图的 AI Skill</p>
       <h1>让 AI 画出可编辑的 ChemDraw 结构式</h1>
-      <p class="lede">说出分子名称、反应式或文献截图，Agent 先查证化学结构，再写出原生 CDXML、交由 ChemDraw 渲染并双读取器回读核对。打开来就是一份普通的 ChemDraw 文档，原子、化学键与化学计量表随时可以接着改。</p>
+      <p class="lede">说出分子名称、反应式或文献截图，Agent 先查证化学结构，再写出原生 CDXML、交由 ChemDraw 渲染，再用两个独立的读取器回读核对。打开的就是一份普通的 ChemDraw 文档，原子、化学键与化学计量表随时可以接着改。</p>
       <dl class="proof">
         <div><dt>期刊与课题组画法风格</dt><dd>28</dd></div>
         <div><dt>ChemDraw 尺寸预设</dt><dd>16</dd></div>
@@ -147,7 +153,7 @@
         <a class="btn" href="#gallery">浏览作品与风格</a>
         <a class="btn" href="https://github.com/ZiChenWang114514/chemdraw-skill">GitHub 源码</a>
       </div>
-      <p class="agents">适用于 <b>Claude Code</b>、<b>Codex</b>、<b>Gemini CLI</b>、<b>GitHub Copilot</b>、<b>Cursor</b>、<b>OpenCode</b>，以及任何能执行命令行的 Agent。免费开源。原生渲染需要桌面版 ChemDraw；没有它，Agent 照样能写出并检查可编辑的 CDXML。</p>
+      <p class="agents">适用于 <b>Claude Code</b>、<b>Codex</b>、<b>Gemini CLI</b>、<b>GitHub Copilot</b>、<b>Cursor</b>、<b>OpenCode</b>，以及任何能执行命令行的 Agent。免费开源。ChemDraw 本身另有授权，部分预测引擎有自己的使用条款（见常见问题中关于预测的问题）。原生渲染需要桌面版 ChemDraw；没有它，Agent 照样能写出并检查可编辑的 CDXML。</p>
     </div>
 
     <figure class="doc" id="hero-doc" aria-label="示例：一个小型结构式编辑器。Agent 画好的阿司匹林，你可以接着改">
@@ -163,13 +169,13 @@
       </div>
       <div class="challenge" aria-live="polite" hidden></div>
       <div class="palette" role="toolbar" aria-label="绘图工具" aria-orientation="vertical" hidden>
-        <button type="button" data-tool="move" aria-pressed="false" aria-label="移动" data-tip="移动 (V)"><svg viewBox="0 0 20 20"><path class="fill" d="M5 3l10 8.2-4.3.6 2.5 4.6-1.9 1-2.5-4.7L5 15.6z"/></svg></button>
-        <button type="button" data-tool="bond" aria-pressed="true" aria-label="化学键" data-tip="化学键 (B)"><svg viewBox="0 0 20 20"><path d="M4 16L16 4" stroke-width="2"/></svg></button>
-        <button type="button" data-tool="atom" aria-pressed="false" aria-label="原子" data-tip="原子 (A)"><svg viewBox="0 0 20 20"><text x="5" y="15">A</text></svg></button>
-        <button type="button" data-tool="ring" aria-pressed="false" aria-label="苯环" data-tip="苯环 (R)"><svg viewBox="0 0 20 20"><path d="M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5z"/><path d="M10 5.4l4.1 2.4M14.1 12.2L10 14.6M5.9 12.2V7.8"/></svg></button>
-        <button type="button" data-tool="erase" aria-pressed="false" aria-label="橡皮" data-tip="橡皮 (E)"><svg viewBox="0 0 20 20"><path d="M3.8 12.2l7.6-7.6 4.6 4.6-6.4 6.4H6.2z"/><path d="M8.2 7.8l4.6 4.6"/></svg></button>
-        <button type="button" data-tool-action="clean" aria-label="整理结构" data-tip="整理结构 (Ctrl+Shift+K)"><svg viewBox="0 0 20 20"><path d="M10 3l5.6 3.25v6.5L10 16l-5.6-3.25v-6.5z"/><path d="M15.5 2.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" class="fill"/></svg></button>
-        <button type="button" data-undo disabled aria-label="撤销" data-tip="撤销 (Ctrl+Z)"><svg viewBox="0 0 20 20"><path d="M5 8h7a3.5 3.5 0 0 1 0 7H8"/><path d="M8 4.8L4.8 8 8 11.2"/></svg></button>
+        <button type="button" data-tool="move" aria-pressed="false" aria-label="移动" data-tip="移动（V）"><svg viewBox="0 0 20 20"><path class="fill" d="M5 3l10 8.2-4.3.6 2.5 4.6-1.9 1-2.5-4.7L5 15.6z"/></svg></button>
+        <button type="button" data-tool="bond" aria-pressed="true" aria-label="化学键" data-tip="化学键（B）"><svg viewBox="0 0 20 20"><path d="M4 16L16 4" stroke-width="2"/></svg></button>
+        <button type="button" data-tool="atom" aria-pressed="false" aria-label="原子" data-tip="原子（A）"><svg viewBox="0 0 20 20"><text x="5" y="15">A</text></svg></button>
+        <button type="button" data-tool="ring" aria-pressed="false" aria-label="苯环" data-tip="苯环（R）"><svg viewBox="0 0 20 20"><path d="M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5z"/><path d="M10 5.4l4.1 2.4M14.1 12.2L10 14.6M5.9 12.2V7.8"/></svg></button>
+        <button type="button" data-tool="erase" aria-pressed="false" aria-label="橡皮" data-tip="橡皮（E）"><svg viewBox="0 0 20 20"><path d="M3.8 12.2l7.6-7.6 4.6 4.6-6.4 6.4H6.2z"/><path d="M8.2 7.8l4.6 4.6"/></svg></button>
+        <button type="button" data-tool-action="clean" aria-label="整理结构" data-tip="整理结构（Ctrl+Shift+K）"><svg viewBox="0 0 20 20"><path d="M10 3l5.6 3.25v6.5L10 16l-5.6-3.25v-6.5z"/><path d="M15.5 2.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" class="fill"/></svg></button>
+        <button type="button" data-undo disabled aria-label="撤销" data-tip="撤销（Ctrl+Z）"><svg viewBox="0 0 20 20"><path d="M5 8h7a3.5 3.5 0 0 1 0 7H8"/><path d="M8 4.8L4.8 8 8 11.2"/></svg></button>
       </div>
       <div class="doc-canvas" id="doc-canvas" role="tabpanel">
         <svg class="mol" viewBox="0 0 323 262" role="img" aria-label="阿司匹林的骨架结构式">
@@ -375,24 +381,24 @@ Bonds:   13</code></pre></details></div>
     <div>
       <dl class="caps">
         <div data-kind="draw"><dt><span class="cap-tag">绘图</span>结构与反应</dt><dd>用 <code>cdx.py resolve</code> 解析名称与标识符；绘制、编辑、清理、检查（<code>cdx.py inspect</code>）、合并、拆分与渲染 CDXML / CDX，并可非破坏性连接桌面 ChemDraw 活动窗口与 MCP 端点。<details class="try"><summary>试着这样说</summary><p class="ask">把这个 CDX 文件转成 CDXML，清理结构后用 ChemDraw 渲染成 PNG。</p></details></dd></div>
-        <div data-kind="read"><dt><span class="cap-tag">读图复刻</span>论文图复刻</dt><dd>裁剪原图、DECIMER 识别、并排比对，结合 16 方向模板对齐（depict_like）、楔形键回读（read_wedges）与原子索引/E/Z 编辑（edit_structure）还原版式。<details class="try"><summary>试着这样说</summary><p class="ask">把这张论文截图里的反应路线复刻成可编辑的 ChemDraw 文件，并和原图并排对比。</p></details></dd></div>
+        <div data-kind="read"><dt><span class="cap-tag">读图复刻</span>论文图复刻</dt><dd>裁剪原图、DECIMER 识别、并排比对，结合 16 方向模板对齐、楔形键与虚线键回读，以及按原子索引和 E/Z 构型编辑，还原版式。<details class="try"><summary>试着这样说</summary><p class="ask">把这张论文截图里的反应路线复刻成可编辑的 ChemDraw 文件，并和原图并排对比。</p></details></dd></div>
         <div data-kind="read"><dt><span class="cap-tag">读图复刻</span>专利 Markush</dt><dd>从专利附图与权利要求提取通式结构，同步输出 CXSMILES、V3000 molfile 和可编辑 CDXML。<details class="try"><summary>试着这样说</summary><p class="ask">从这张专利图和权利要求里提取 Markush 通式，给我 CXSMILES、V3000 molfile 和 CDXML。</p></details></dd></div>
         <div data-kind="draw"><dt><span class="cap-tag">绘图</span>按需求新画图</dt><dd>从一句话或反应 SMILES（<code>cdx.py draw --reaction ...</code>、<code>--compact</code>）绘制单步反应、线性/汇聚/发散或催化循环路线与底物拓展图。条件只取自你的输入，缺项不补。<details class="try"><summary>试着这样说</summary><p class="ask">画苯甲醇被 PCC 氧化成苯甲醛的反应，条件写 PCC、CH<sub>2</sub>Cl<sub>2</sub>、室温，渲染后检查一遍。</p></details></dd></div>
         <div data-kind="draw"><dt><span class="cap-tag">绘图</span>试卷与讲义</dt><dd>由 JSON 生成 ACS 1996 插图，支持缩写节点、中文注释、带框编号、环着色与药效团光晕、η<sup>n</sup> 多点配位键、[…]‡ 过渡态方括号、轨道瓣及椅式/Newman/Haworth/Fischer 构象模板。<details class="try"><summary>试着这样说</summary><p class="ask">按 ACS Document 1996 画一道题：环己烯加氢生成环己烷，产物下面放一个带框的编号。</p></details></dd></div>
-        <div data-kind="draw"><dt><span class="cap-tag">绘图</span>期刊与课题组画法</dt><dd>内置 16 个 ChemDraw 尺寸预设（<code>cdx.py styles</code>）与测自 179 张论文图的 28 个期刊、专利、教材及课题组画法风格（覆盖 JACS、Nature、Science、Baran、MacMillan、Studer 等 23 类图）。详见含 47 张重绘对比的<a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/showcase/house-styles/gallery/README.md">样式图库</a>。<details class="try"><summary>试着这样说</summary><p class="ask">按 Studer 课题组的习惯画这个反应，新键标红、收率写在编号后面，渲染后给我看。</p></details></dd></div>
-        <div data-kind="data"><dt><span class="cap-tag">数据与文档</span>SAR 与底物拓展</dt><dd>将可信结构绑定 CSV / Excel 实验数据，生成可持续更新的构效关系（SAR）图与底物拓展图，刷新数据时保留手工排版。<details class="try"><summary>试着这样说</summary><p class="ask">用 scope.xlsx 里的结构和收率生成底物拓展图，每个化合物下面标编号和收率。</p></details></dd></div>
-        <div data-kind="calc"><dt><span class="cap-tag">计算</span>比较与性质</dt><dd>精确身份与相似度比较；<code>cdx.py report</code> 一步输出含 MS 加合物、HRMS 写法与 logP 的性质表；反应配平检查并指出缺失副产物；ChemDraw 命名自动回读核对。<details class="try"><summary>试着这样说</summary><p class="ask">这两个 SMILES 是同一个化合物吗？再列出它们的分子量、logP 和 [M+H]<sup>+</sup>。</p></details></dd></div>
+        <div data-kind="draw"><dt><span class="cap-tag">绘图</span>期刊与课题组画法</dt><dd>内置 16 个 ChemDraw 尺寸预设（<code>cdx.py styles</code>）与 28 个期刊、专利、教材及课题组画法风格（测自 81 篇开放许可论文和教材中的 179 张图，覆盖 JACS、Nature、Science、Baran、MacMillan、Studer 等 23 类图）。详见含 47 张重绘对比的<a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/showcase/house-styles/gallery/README.md">样式图库</a>。<details class="try"><summary>试着这样说</summary><p class="ask">按 Studer 课题组的习惯画这个反应，新键标红、收率写在编号后面，渲染后给我看。</p></details></dd></div>
+        <div data-kind="data"><dt><span class="cap-tag">数据与文档</span>SAR 与底物拓展</dt><dd>将可信结构绑定 CSV 或 Excel 实验数据，生成可持续更新的构效关系（SAR）图与底物拓展图，刷新数据时保留手工排版。<details class="try"><summary>试着这样说</summary><p class="ask">用 scope.xlsx 里的结构和收率生成底物拓展图，每个化合物下面标编号和收率。</p></details></dd></div>
+        <div data-kind="calc"><dt><span class="cap-tag">计算</span>比较与性质</dt><dd>精确身份与相似度比较；<code>cdx.py report</code> 一步输出含 MS 加合物、HRMS 写法与 logP 的性质表；反应配平检查并指出缺失副产物；ChemDraw 生成的命名会经解析回读核对。<details class="try"><summary>试着这样说</summary><p class="ask">这两个 SMILES 是同一个化合物吗？再列出它们的分子量、logP 和 [M+H]<sup>+</sup>。</p></details></dd></div>
         <div data-kind="calc"><dt><span class="cap-tag">计算</span>反应计算器</dt><dd>调用 ChemDraw 原生化学计量表并将结果读回为结构化数据；无 ChemDraw 时可生成最多 100 个反应的 SI 原料表，含浓度、原子经济性、PMI 及 138 条试剂安全提示。<details class="try"><summary>试着这样说</summary><p class="ask">给苯甲醇和乙酰氯的乙酰化反应打开 ChemDraw 化学计量表，苯甲醇用 1.08 g。</p></details></dd></div>
         <div data-kind="data"><dt><span class="cap-tag">数据与文档</span>表征文字</dt><dd>生成 HRMS 表征句与按 ACS 顺序排列的完整实验表征段落（外观、Rf、熔点、旋光、IR、核磁、HRMS），按结构核对峰数，异常只提醒不篡改。<details class="try"><summary>试着这样说</summary><p class="ask">把这份核磁和 HRMS 数据整理成按 ACS 顺序的表征段落，并按结构核对峰数。</p></details></dd></div>
         <div data-kind="calc"><dt><span class="cap-tag">计算</span>路线收率与 PMI</dt><dd>计算线性或汇聚多步合成路线的总收率与累计过程质量强度（PMI），缺失步骤保持留空并明确提示。<details class="try"><summary>试着这样说</summary><p class="ask">这条四步线性路线每步收率是 85%、72%、90%、64%，投料在 materials.xlsx 里，算总收率和累计 PMI。</p></details></dd></div>
         <div data-kind="calc"><dt><span class="cap-tag">计算</span>原子映射</dt><dd>内置方法对歧义如实报告，也可一键安装 RXNMapper 与 LocalMapper；输出断键/成键、反应中心 SMARTS 与反应类型，并将映射编号写入副本。<details class="try"><summary>试着这样说</summary><p class="ask">给这个反应做原子映射，告诉我哪些键断了、哪些键生成了，并把映射编号写进图的副本。</p></details></dd></div>
-        <div data-kind="draw"><dt><span class="cap-tag">绘图</span>反应机理</dt><dd>严格按你列出的电子转移步骤绘制弯箭头，或依据显式原子坐标复刻电子转移箭头、形式电荷与抗衡离子。<details class="try"><summary>试着这样说</summary><p class="ask">按我列的电子转移画酯的碱性水解机理：OH<sup>−</sup> 进攻羰基碳，C=O 的 π 电子移到氧上，再回推并离去烷氧基。</p></details></dd></div>
-        <div data-kind="draw"><dt><span class="cap-tag">绘图</span>TLC 与装置</dt><dd>原生 TLC 板、泳道、斑点与 Rf 计算，支持自动共点（auto_cospot）、KMnO<sub>4</sub>/茚三酮/茴香醛/I<sub>2</sub> 显色配色与二维 TLC，以及 ChemDraw 装置模板组装。<details class="try"><summary>试着这样说</summary><p class="ask">画一块 TLC 板：三条泳道依次是原料、共点和反应液，斑点 Rf 分别是 0.62 和 0.35。</p></details></dd></div>
-        <div data-kind="data"><dt><span class="cap-tag">数据与文档</span>谱图与实验记录</dt><dd>一维 NMR（Bruker、JCAMP-DX、JEOL、Varian、CSV）寻峰、积分、局部放大与多谱堆叠（stack_nmr）；解析 Waters/Shimadzu/Agilent/mzML LCMS（含 Cl/Br 同位素核对）与 SciFinder RDF。<details class="try"><summary>试着这样说</summary><p class="ask">对这份 <sup>1</sup>H NMR 数据寻峰，积分 6.8–7.4 ppm 区间，输出可编辑的 ChemDraw 谱图。</p></details></dd></div>
+        <div data-kind="draw"><dt><span class="cap-tag">绘图</span>反应机理</dt><dd>严格按你列出的电子转移步骤绘制弯箭头，或依据显式原子坐标复刻电子转移箭头、形式电荷与抗衡离子。<details class="try"><summary>试着这样说</summary><p class="ask">按我列的电子转移画酯的碱性水解机理：OH<sup>−</sup> 进攻羰基碳，C=O 的 π 电子移到氧上，随后形成 C=O 并离去烷氧基。</p></details></dd></div>
+        <div data-kind="draw"><dt><span class="cap-tag">绘图</span>TLC 与装置</dt><dd>原生 TLC 板、泳道、斑点与 Rf 计算，支持自动共点、KMnO<sub>4</sub>/茚三酮/茴香醛/I<sub>2</sub> 显色配色与二维 TLC，以及 ChemDraw 装置模板组装。<details class="try"><summary>试着这样说</summary><p class="ask">画一块 TLC 板：三条泳道依次是原料、共点和反应液，斑点 Rf 分别是 0.62 和 0.35。</p></details></dd></div>
+        <div data-kind="data"><dt><span class="cap-tag">数据与文档</span>谱图与实验记录</dt><dd>一维 NMR（Bruker、JCAMP-DX、JEOL、Varian、CSV）寻峰、积分、局部放大与多谱堆叠对比；解析 Waters/Shimadzu/Agilent/mzML LCMS（含 Cl/Br 同位素核对）与 SciFinder RDF。<details class="try"><summary>试着这样说</summary><p class="ask">对这份 <sup>1</sup>H NMR 数据寻峰，积分 6.8–7.4 ppm 区间，输出可编辑的 ChemDraw 谱图。</p></details></dd></div>
         <div data-kind="data"><dt><span class="cap-tag">数据与文档</span>Word 与 PPT</dt><dd>在 Windows 或 macOS 上将结构式与反应路线作为可双击编辑的原生 ChemDraw 对象嵌入 Word 与 PowerPoint 文档。<details class="try"><summary>试着这样说</summary><p class="ask">把 route.cdxml 作为可编辑的 ChemDraw 对象放进一页 PowerPoint 幻灯片。</p></details></dd></div>
-        <div data-kind="read"><dt><span class="cap-tag">读图复刻</span>多引擎识图与 PDF 抽取</dt><dd>经你同意后按需安装：用 MolScribe、MolNexTR、MolParser、MolVec 与 DECIMER 并排比对同一张图，批量抽取 PDF 结构并生成核对联系表，常驻工作进程加速重复调用。<details class="try"><summary>试着这样说</summary><p class="ask">用本地所有引擎读这张结构图，告诉我它们哪里不一致，再把这份 PDF 里的结构都抽出来。</p></details></dd></div>
-        <div data-kind="calc"><dt><span class="cap-tag">计算</span>反应与路线预测</dt><dd>本地运行 AiZynthFinder、SynPlanner、RetroChimera、ReactionT5 与 Reacon 给出前体、多步路线、产物和催化溶剂候选，结果全程离线且显式标明为“预测”。<details class="try"><summary>试着这样说</summary><p class="ask">用本地逆合成引擎给这个目标分子找前体和两条路线，画成 ChemDraw 路线图，并标明是预测。</p></details></dd></div>
-        <div data-kind="data"><dt><span class="cap-tag">数据与文档</span>核磁预测与 LCMS 板</dt><dd>玻尔兹曼加权 MagNET 与 NMRNet++ 预测 <sup>1</sup>H / <sup>13</sup>C 位移并与实测谱做候选归属比对；对照孔板图核查整块 OpenLynx 报告并输出 24/96 孔板纯度热力图（lcms_plate）。<details class="try"><summary>试着这样说</summary><p class="ask">预测咖啡因的 1H 和 13C 位移并和这份实测谱图对比，再检查这份 OpenLynx 报告里每个孔有没有预期产物。</p></details></dd></div>
+        <div data-kind="read"><dt><span class="cap-tag">读图复刻</span>多引擎识图与 PDF 抽取</dt><dd>经你同意后按需安装：用 MolScribe、MolNexTR、MolParser、MolVec 与 DECIMER 并排比对同一张图，批量抽取 PDF 结构并生成对照表，常驻工作进程加速重复调用。<details class="try"><summary>试着这样说</summary><p class="ask">用本地所有引擎读这张结构图，告诉我它们哪里不一致，再把这份 PDF 里的结构都抽出来。</p></details></dd></div>
+        <div data-kind="calc"><dt><span class="cap-tag">计算</span>反应与路线预测</dt><dd>本地运行 AiZynthFinder、SynPlanner、RetroChimera、ReactionT5 与 Reacon 给出前体、多步路线、产物和催化溶剂候选，每个引擎在一次性安装后离线运行，所有输出都标明为“预测”。<details class="try"><summary>试着这样说</summary><p class="ask">用本地逆合成引擎给这个目标分子找前体和两条路线，画成 ChemDraw 路线图，并标明是预测。</p></details></dd></div>
+        <div data-kind="data"><dt><span class="cap-tag">数据与文档</span>核磁预测与 LCMS 板</dt><dd>玻尔兹曼加权 MagNET 与 NMRNet++ 预测 <sup>1</sup>H / <sup>13</sup>C 位移并与实测谱做候选归属比对；对照孔板图核查整块 OpenLynx 报告并输出 24/96 孔板纯度热力图。<details class="try"><summary>试着这样说</summary><p class="ask">预测咖啡因的 1H 和 13C 位移并和这份实测谱图对比，再检查这份 OpenLynx 报告里每个孔有没有预期产物。</p></details></dd></div>
       </dl>
       <p class="cap-empty" hidden>没有匹配的工作流。试试切换上方的类别标签或换个关键词。</p>
     </div>
@@ -448,10 +454,10 @@ Bonds:   13</code></pre></details></div>
       </figure>
       <ul>
         <li><b>完整化学计量字段</b>自动核算反应物与试剂的当量、质量、摩尔浓度、密度、体积和物质的量，以及产物的理论产量、实测质量、纯度与收率。</li>
-        <li><b>真实回读，拒绝心算</b><code>cdx.py calc --read</code> 将保存后的计量表作为结构化数据读回（读回无需 ChemDraw，生成需桌面版），确保 Agent 直接引用 ChemDraw 数值。</li>
+        <li><b>回读真实数值，不靠心算</b><code>cdx.py calc --read</code> 将保存后的计量表作为结构化数据读回（读回无需 ChemDraw，生成需桌面版），确保 Agent 直接引用 ChemDraw 数值。</li>
         <li><b>非破坏性写入</b>始终将化学计量表写入新副本，绝不覆盖或污染原始反应文件。</li>
         <li><b>无 ChemDraw 时的 SI 原料表</b>可为最多 100 个反应计算投料、浓度、原子经济性与 PMI（默认值均显式标注），并附内置试剂安全提示（未收录物质绝不标为安全，请以 SDS 为准）。</li>
-        <li><b>实验报告全套工具</b>同步支持按 ACS 顺序排列并核对核磁峰数的表征段落、多步路线总收率与累计 PMI，以及带反应类型标注的原子映射。</li>
+        <li><b>表征与报告工具</b>同步支持按 ACS 顺序排列并核对核磁峰数的表征段落、多步路线总收率与累计 PMI，以及带反应类型标注的原子映射。</li>
       </ul>
     </div>
   </div>
@@ -468,7 +474,7 @@ Bonds:   13</code></pre></details></div>
     <ul>
       <li><a href="lab/#daily"><b>今日分子</b>每天一题，从常见骨架出发改造目标分子并记录连续天数。</a></li>
       <li><a href="lab/#levels"><b>路线图</b>20 道进阶关卡，把五个基础分子一步步改造成新化合物。</a></li>
-      <li><a href="lab/#hunt"><b>找错</b>当一回 readback，对照真值揪出 Agent 结构图里的唯一错误。</a></li>
+      <li><a href="lab/#hunt"><b>找错</b>做一次回读核对，对照真值揪出 Agent 结构图里的唯一错误。</a></li>
       <li><a href="lab/#isomers"><b>异构体</b>从空白画布出发，不重不漏地画出给定分子式的全部构造异构体。</a></li>
     </ul>
   </div>
@@ -485,6 +491,20 @@ Bonds:   13</code></pre></details></div>
     </div>
     <div>
       <div class="faq" id="faq-list">
+      <details id="faq-what">
+        <summary>ChemDraw Skill 是什么？</summary>
+        <div class="answer">
+          <p class="lead">一套免费开源的指令，让 AI Agent 写出可编辑的 ChemDraw 文件。</p>
+          <p>Agent 通过 <code>cdx.py</code> 运行命令来绘制、编辑、检查和渲染 <code>.cdxml</code> 文件，并把保存下来的文件重新读回检查。原生渲染和 Office 嵌入需要桌面版 ChemDraw。</p>
+        </div>
+      </details>
+      <details id="faq-free">
+        <summary>免费吗？</summary>
+        <div class="answer">
+          <p class="lead">代码免费开源，适用 AGPL-3.0-only。</p>
+          <p>ChemDraw 本身是 Revvity 的独立授权产品。部分预测引擎有自己的使用条款，见下方关于预测引擎的问题。</p>
+        </div>
+      </details>
       <details id="faq-agents" open>
         <summary>任意 AI Agent 都能使用这个 ChemDraw Skill 吗？</summary>
         <div class="answer">
@@ -500,7 +520,7 @@ Bonds:   13</code></pre></details></div>
         <summary>必须使用 MCP 服务吗？</summary>
         <div class="answer">
           <p class="lead">不需要。命令行覆盖全部工具。</p>
-          <p>命令行保留同样的工作进程隔离、ChemDraw 原生锁和超时控制。需要类型化工具调用的客户端仍可使用 MCP。</p>
+          <p>命令行保留同样的工作进程隔离、ChemDraw 原生锁和超时控制。需要类型化工具调用的客户端仍可注册随附的 MCP 服务。</p>
         </div>
       </details>
       <details id="faq-sar">
@@ -518,6 +538,7 @@ Bonds:   13</code></pre></details></div>
             <li>缺的数值保持缺失，并在报告里说明。</li>
             <li>解析不了的名称会被拒绝，而不是猜一个。</li>
             <li>机理只按你列出的电子转移绘制。箭头起点没有孤对电子或电荷时会提醒，但不会判断机理本身对不对。</li>
+            <li>预测的产物、前体和催化剂或溶剂候选来自预测引擎，并标注为预测。</li>
           </ul>
           <p>见<a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/skill/chemdraw/references/scheme-drawing.md">绘制新反应图</a>。</p>
         </div>
@@ -570,8 +591,8 @@ Bonds:   13</code></pre></details></div>
           <ul>
             <li>每个引擎 2 MB 到约 8.5 GB，经你同意才安装，之后离线运行。</li>
             <li>冷启动单次调用需 3 到 155 秒；批量输入和多步搜索会保留常驻工作进程，重复调用更快。</li>
-            <li>案例里引擎找回了记录的产物和部分前体，也漏掉另一些。</li>
-            <li>许可：MolParser 权重仅限非商业，RetroChimera 仅供研究，Reacon 无许可证。</li>
+            <li>案例里 ReactionT5 三个正向反应都把记录的产物排在第一位，Reacon 三个都没找回记录的条件，逆合成引擎对三个目标中的两个找回了已知前体。</li>
+            <li>许可：MolParser 权重仅限非商业，RetroChimera 仅供研究，Reacon 的作者未声明许可，使用前需核实。</li>
           </ul>
           <p>各案例的输入、输出和耗时见<a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/docs/guide.zh-cn.md#预测与分析引擎">使用指南</a>。</p>
         </div>

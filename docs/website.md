@@ -33,7 +33,7 @@ The Lab exposes each mode in the URL fragment so deep links and Back work. Its m
 
 </details>
 
-The home pages and the Lab pages all carry `canonical` and `hreflang` links to each other and Open Graph tags; the home pages also carry JSON-LD (`SoftwareSourceCode` with a `featureList`, `HowTo` for the three-step install, `FAQPage`). The FAQ on the two home pages must stay in step with each other and, where the README answers the same question, with the README. Each answer opens with a `<p class="lead">` that answers the question, then short paragraphs or a list inside `.answer`. Each entry has a stable `id` (`faq-…`) that deep links use. The JSON-LD answer is the visible text word for word, with blocks joined by one space.
+The home pages and the Lab pages all carry `canonical` and `hreflang` links to each other and Open Graph tags; the home pages also carry JSON-LD (`SoftwareSourceCode` with a `featureList`, `FAQPage`). The FAQ on the two home pages must stay in step with each other and, where the README answers the same question, with the README. Each answer opens with a `<p class="lead">` that answers the question, then short paragraphs or a list inside `.answer`. Each entry has a stable `id` (`faq-…`) that deep links use. The JSON-LD answer is the visible text word for word, with blocks joined by one space.
 
 ## <a id="design-system"></a>🎨 Design system
 
@@ -58,7 +58,7 @@ The tokens in the `:root` block of `styles.css` are the whole vocabulary, and th
 
 ## <a id="deployment"></a>🚢 Deployment
 
-`.github/workflows/pages.yml` runs on every push to `main` that touches `site/`, the gallery images, `docs/install.md` or the workflow itself, and can be started by hand from the Actions tab. It assembles `_site/`, deploys it with `actions/deploy-pages`, then pings IndexNow so Bing recrawls the four pages. The repository's Pages source is set to "GitHub Actions"; no `gh-pages` branch exists.
+`.github/workflows/pages.yml` runs on every push to `main` that touches `site/`, the gallery images, `docs/install.md` or the workflow itself, and can be started by hand from the Actions tab. It assembles `_site/`, deploys it with `actions/deploy-pages`, then pings IndexNow for the four pages, `install.md` and `llms.txt`, so Bing recrawls them. The repository's Pages source is set to "GitHub Actions"; no `gh-pages` branch exists.
 
 ## <a id="preview-locally"></a>👀 Preview locally
 
@@ -124,4 +124,4 @@ Check both colour schemes and a 390 px viewport before pushing; the hero and the
 
 ## <a id="search-console"></a>🔎 Search console
 
-Google Search Console and Bing Webmaster Tools verify with a meta tag (`google-site-verification`, `msvalidate.01`) in the `<head>` of `site/index.html` and `site/en/index.html`. After verifying, submit `sitemap.xml` once in each console; IndexNow picks up later changes for Bing.
+Google Search Console and Bing Webmaster Tools verification is not in the site yet. When each console issues its token, add its meta tag (`google-site-verification` or `msvalidate.01`) to the `<head>` of `site/index.html` and `site/en/index.html`, after the robots meta line, then verify. Once verified, submit `sitemap.xml` once in each console; IndexNow picks up later changes for Bing.

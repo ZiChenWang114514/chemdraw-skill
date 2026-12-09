@@ -234,7 +234,9 @@ if (runBtn && words) {
 
 // Jumps inside a page: a short glide instead of a long roll past every figure. A far jump
 // hops to one screen away first. The wheel, a touch or a key takes the page back at once.
+let glideFrame = 0;
 function glide(target) {
+  cancelAnimationFrame(glideFrame);
   const offset = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0)
     + (parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
   const goal = () => Math.max(0, target.getBoundingClientRect().top + scrollY - offset);
@@ -242,18 +244,17 @@ function glide(target) {
   const gap = goal() - scrollY;
   if (Math.abs(gap) > innerHeight * 2) scrollTo(0, goal() - Math.sign(gap) * innerHeight);
   const from = scrollY, start = performance.now();
-  let frame = 0;
   const stop = () => {
-    cancelAnimationFrame(frame);
+    cancelAnimationFrame(glideFrame);
     for (const type of ["wheel", "touchstart", "keydown"]) removeEventListener(type, stop);
   };
   const step = (now) => {
     const t = Math.max(0, Math.min(1, (now - start) / 360));
     scrollTo(0, from + (goal() - from) * (1 - (1 - t) ** 3));
-    if (t < 1) frame = requestAnimationFrame(step); else stop();
+    if (t < 1) glideFrame = requestAnimationFrame(step); else stop();
   };
   for (const type of ["wheel", "touchstart", "keydown"]) addEventListener(type, stop, { passive: true });
-  frame = requestAnimationFrame(step);
+  glideFrame = requestAnimationFrame(step);
 }
 
 document.addEventListener("click", (e) => {
@@ -422,10 +423,7 @@ if (faq && words) {
     const link = Object.assign(document.createElement("button"), { type: "button", className: "faq-link", title: L.link });
     link.setAttribute("aria-label", L.link);
     link.innerHTML = `<svg class="chain" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2-2a2.6 2.6 0 0 0-3.7-3.7l-.8.8M9.2 6.8a2.6 2.6 0 0 0-3.7 0l-2 2a2.6 2.6 0 0 0 3.7 3.7l.8-.8"/></svg><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>`;
-    link.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(new URL(`#${d.id}`, location.href).href);
-      flashDone(link);
-    });
+    link.addEventListener("click", () => copyText(new URL(`#${d.id}`, location.href).href, link, L.copied));
     row.append(d, link);
   }
 

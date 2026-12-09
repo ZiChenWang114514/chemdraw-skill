@@ -234,9 +234,9 @@ async function main() {
   await type("zzzz");
   check("an empty search offers a way forward", await run(`!document.querySelector(".faq-empty").hidden && !!document.querySelector(".faq-empty a")`));
   await type("");
-  check("clearing the search restores the list", (await shownQuestions()) === 10 && (await count(".faq details[open]")) === 1 && (await count(".faq mark")) === 0);
+  check("clearing the search restores the list", (await shownQuestions()) === 12 && (await count(".faq details[open]")) === 1 && (await count(".faq mark")) === 0);
   await click("[data-faq-all]");
-  check("expand all opens every answer", (await count(".faq details[open]")) === 10);
+  check("expand all opens every answer", (await count(".faq details[open]")) === 12);
   await sleep(320);
   await click("[data-faq-all]");
   check("expand all closes them again", (await count(".faq details[open]")) === 0);
@@ -248,7 +248,7 @@ async function main() {
   check("a deep link opens its answer", await run(`document.querySelector("#faq-safety").open`));
   await send("Emulation.setScriptExecutionDisabled", { value: true });
   await open("");
-  check("without scripts the FAQ still reads", (await count(".faq details .lead")) === 10 && await run(`getComputedStyle(document.querySelector(".faq-tools")).display === "none"`));
+  check("without scripts the FAQ still reads", (await count(".faq details .lead")) === 12 && await run(`getComputedStyle(document.querySelector(".faq-tools")).display === "none"`));
   await send("Emulation.setScriptExecutionDisabled", { value: false });
 
   // Capability explorer (category chips + live search) and step-3 prompt copy

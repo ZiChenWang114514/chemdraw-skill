@@ -93,7 +93,8 @@ globalThis.ChemWords = {
   "expand": "全部展开",
   "collapse": "全部收起",
   "count": "{n} 个结果",
-  "link": "复制这个问题的链接"
+  "link": "复制这个问题的链接",
+  "copied": "已复制链接。"
  },
  "caps": {
   "count": "显示 {n} / {total} 项"

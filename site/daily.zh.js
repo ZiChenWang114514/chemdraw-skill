@@ -759,6 +759,7 @@
   "par": "最少步数",
   "delta": "分子式还差",
   "deltaJoin": "、",
+  "questJoin": "，",
   "deltaDone": "分子式已一致，再看连接方式",
   "target": "目标分子式",
   "starsLabel": "{n} 颗星（共 3 颗）",
@@ -791,11 +792,11 @@
    },
    "complete": {
     "title": "路线走完",
-    "text": "完成全部 20 关。"
+    "text": "完成全部 {levels} 关。"
    },
    "readback": {
     "title": "readback 全对",
-    "text": "找错模式连过 8 题。"
+    "text": "找错模式连过 {rounds} 题。"
    },
    "isomers": {
     "title": "一个不漏",
@@ -812,8 +813,6 @@
   },
   "badgeUnlocked": "解锁成就：{title}",
   "badgeView": "查看",
-  "huntIntro": "Agent 交来的图里有一处错。对照正确结构，点出错的原子或键。这些结构是故意改错的，只用于游戏。",
-  "huntStart": "开始一局",
   "huntAgain": "再来一局",
   "huntNext": "下一题",
   "huntRound": "第 {n} 题，共 {total} 题",
@@ -823,10 +822,10 @@
   "huntFound": "找到了：{kind}",
   "huntMiss": "这里没错，再看看。",
   "huntOver": "这局过了 {n} 题，最好成绩 {best} 题。",
-  "huntClear": "8 题全对。readback 就是这样抓住错误的。",
-  "huntBest": "最好成绩 {n} / 8",
+  "huntClear": "{rounds} 题全对。readback 就是这样抓住错误的。",
+  "huntBest": "最好成绩 {n} / {rounds}",
   "huntMirror": "这张图左右翻转了。",
-  "huntAtom": "{sym} 原子",
+  "huntAtomInfo": "{sym} 原子，{bonds} 个键，{h} 个 H",
   "huntBond": "{order}",
   "huntKinds": {
    "element": "元素写错了。",
@@ -843,8 +842,6 @@
   "isoSeen": "这个已经找到过了。",
   "isoDone": "全部找齐了。",
   "isoClear": "清空画布",
-  "isoHint": "当前分子式 {formula}",
-  "isoEmpty": "空白画布",
   "freeIntro": "随便画，复制 SMILES、下载 CDXML，或者把结构做成链接发给别人。",
   "freeLoad": "从这里开始",
   "freeBlank": "空白画布",
@@ -853,11 +850,10 @@
   "reset": "清除进度",
   "resetConfirm": "再点一次确认清除",
   "resetDone": "进度已清除。",
-  "prog": "进度只保存在这个浏览器里，不会上传。",
   "from": "起始分子",
   "dbe": "DBE",
-  "isoSplitRing": "已找到：环 {ring}，链 {chain}",
-  "isoSplitO": "已找到：-OH {oh}，-O- {ether}"
+  "isoSplitRing": "环 {ring}，链 {chain}",
+  "isoSplitO": "-OH {oh}，-O- {ether}"
  }
 };
   Object.assign(globalThis.ChemWords.challenge.tasks, daily.tasks);

@@ -93,7 +93,8 @@ globalThis.ChemWords = {
   "expand": "Expand all",
   "collapse": "Collapse all",
   "count": "{n} found",
-  "link": "Copy a link to this question"
+  "link": "Copy a link to this question",
+  "copied": "Link copied."
  },
  "caps": {
   "count": "Showing {n} of {total}"

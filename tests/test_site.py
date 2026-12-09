@@ -1023,8 +1023,8 @@ class FaqTests(unittest.TestCase):
     def test_both_languages_ask_the_same_questions(self) -> None:
         ids = [[entry[0] for entry in faq_entries(language)] for language in PAGES]
         self.assertEqual(ids[0], ids[1])
-        self.assertEqual(len(ids[0]), 10)
-        self.assertEqual(len(set(ids[0])), 10)
+        self.assertEqual(len(ids[0]), 12)
+        self.assertEqual(len(set(ids[0])), 12)
         self.assertTrue(all(i.startswith("faq-") for i in ids[0]))
 
     def test_structured_data_quotes_the_page_word_for_word(self) -> None:

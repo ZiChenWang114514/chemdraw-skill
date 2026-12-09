@@ -128,7 +128,7 @@
 
   function paintQuest(c, g, moves) {
     const left = stillNeeded(g, targetOf(c));
-    quest.lastChild.textContent = `${L.moves} ${moves} / ${c.solve.length} \u00b7 ${left === L.deltaDone ? left : `${L.delta} ${left}`}`;
+    quest.lastChild.textContent = `${L.moves} ${moves} / ${c.solve.length}${L.questJoin}${left === L.deltaDone ? left : `${L.delta} ${left}`}`;
   }
 
   function missionFor(c, title, sub) {
@@ -260,7 +260,7 @@
       const i = +el.dataset.atom;
       el.setAttribute("tabindex", "0");
       el.setAttribute("role", "button");
-      el.setAttribute("aria-label", `${fmt(L.huntAtom, { sym: g.atoms[i].s })}, ${neighbours(g)[i].length}, H${info.hyd[i]}`);
+      el.setAttribute("aria-label", fmt(L.huntAtomInfo, { sym: g.atoms[i].s, bonds: neighbours(g)[i].length, h: info.hyd[i] }));
     });
     svg.querySelectorAll("[data-bond]").forEach((el) => {
       const b = g.bonds[+el.dataset.bond];
@@ -292,7 +292,7 @@
     board.querySelector("[data-act=hunt-start]").textContent = L.huntAgain;
     board.querySelector("[data-act=hunt-start]").hidden = false;
     board.querySelector("[data-act=hunt-next]").hidden = true;
-    board.querySelector(".hunt-best").textContent = fmt(L.huntBest, { n: best });
+    board.querySelector(".hunt-best").textContent = fmt(L.huntBest, { n: best, rounds: ROUNDS });
     game.over = true;
   }
 
@@ -309,7 +309,7 @@
       board.querySelector("[data-act=hunt-next]").focus();
       if (game.cleared === ROUNDS) {
         burst(board.querySelector(".hunt-drawn"));
-        endGame(L.huntClear);
+        endGame(fmt(L.huntClear, { rounds: ROUNDS }));
       }
     } else {
       game.lives--;
@@ -324,6 +324,7 @@
     game = { rounds: makeHunt(Math.floor(Math.random() * 2 ** 32)), at: 0, lives: 3, cleared: 0, found: false, over: false };
     board.querySelector("[data-act=hunt-start]").hidden = true;
     paintRound();
+    board.querySelector(".hunt-canvas [data-atom], .hunt-canvas [data-bond]")?.focus({ preventScroll: true });
   }
   board.querySelector(".hunt-canvas").addEventListener("click", (e) => huntPick(e.target));
   board.querySelector(".hunt-canvas").addEventListener("keydown", (e) => {
@@ -332,7 +333,7 @@
 
   function showHunt() {
     view("hunt", "hunt");
-    if (store.data.hunt.best) board.querySelector(".hunt-best").textContent = fmt(L.huntBest, { n: store.data.hunt.best });
+    if (store.data.hunt.best) board.querySelector(".hunt-best").textContent = fmt(L.huntBest, { n: store.data.hunt.best, rounds: ROUNDS });
   }
 
   // ---- isomer hunt ------------------------------------------------------------------
@@ -355,7 +356,8 @@
       <p class="task">${L.isoIntro}</p>
       <p class="sub">${L.isoPick}</p>
       <div class="chips">${chips}</div>
-      <p class="sub" data-iso-count>${found.length >= set.count ? L.isoDone : fmt(L.isoProgress, { n: found.length, total: set.count })}, ${split}</p>
+      <p class="sub" data-iso-count>${found.length >= set.count ? L.isoDone : fmt(L.isoProgress, { n: found.length, total: set.count })}</p>
+      <p class="sub">${split}</p>
       <ol class="slots">${slots}</ol>
       <div class="acts"><button type="button" class="btn sm" data-act="iso-clear">${L.isoClear}</button></div>`;
   }
@@ -401,7 +403,7 @@
       </li>`;
     }).join("");
     const have = store.data.badges;
-    const badges = BADGES.map((b) => `<li class="${have.includes(b) ? "on" : ""}${newBadges.includes(b) ? " fresh" : ""}"><b>${L.badges[b].title}</b><span>${L.badges[b].text}</span></li>`).join("");
+    const badges = BADGES.map((b) => `<li class="${have.includes(b) ? "on" : ""}${newBadges.includes(b) ? " fresh" : ""}"><b>${L.badges[b].title}</b><span>${fmt(L.badges[b].text, { levels: CHALLENGES.length, rounds: ROUNDS })}</span></li>`).join("");
     root.querySelector("[data-view=dex]").innerHTML = `
       <p class="intro">${L.dexIntro}</p>
       ${Object.keys(store.data.levels).length ? "" : `<p class="intro"><a href="#levels">${L.dexEmpty}</a></p>`}
@@ -473,7 +475,9 @@
       return;
     }
     const clear = () => { delete document.documentElement.dataset.slide; };
-    const dir = modes.indexOf(openTab()) < modes.indexOf(before) ? "back" : "next";
+    const h = location.hash.slice(1);
+    const name = h.startsWith("s=") ? "free" : h.startsWith("level-") ? "levels" : h.startsWith("isomers-") ? "isomers" : (h || "daily");
+    const dir = Math.max(0, modes.findIndex((m) => m.dataset.mode === name)) < modes.indexOf(before) ? "back" : "next";
     const vt = document.startViewTransition(() => {
       route();
       document.documentElement.dataset.slide = dir;
@@ -505,6 +509,7 @@
       game.at++;
       game.found = false;
       paintRound();
+      board.querySelector(".hunt-canvas [data-atom], .hunt-canvas [data-bond]")?.focus({ preventScroll: true });
     } else if (name === "iso-clear") {
       editor.show(blank(), location.hash.slice(9) || ISOMERS[0].formula, location.hash.slice(9) || ISOMERS[0].formula);
     } else if (name === "dex-save") {

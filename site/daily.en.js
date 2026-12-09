@@ -759,6 +759,7 @@
   "par": "Fewest moves",
   "delta": "Formula still needs",
   "deltaJoin": ", ",
+  "questJoin": ", ",
   "deltaDone": "Formula matches; check the connections",
   "target": "Target formula",
   "starsLabel": "{n} of 3 stars",
@@ -791,11 +792,11 @@
    },
    "complete": {
     "title": "End of the route",
-    "text": "Solve all 20 levels."
+    "text": "Solve all {levels} levels."
    },
    "readback": {
     "title": "Perfect readback",
-    "text": "Clear all 8 rounds of Spot the error."
+    "text": "Clear all {rounds} rounds of Spot the error."
    },
    "isomers": {
     "title": "None missed",
@@ -812,8 +813,6 @@
   },
   "badgeUnlocked": "Badge unlocked: {title}",
   "badgeView": "View",
-  "huntIntro": "The agent’s drawing has one error. Compare it with the correct structure and click the wrong atom or bond. These structures are wrong on purpose, for this game only.",
-  "huntStart": "Start a game",
   "huntAgain": "Play again",
   "huntNext": "Next round",
   "huntRound": "Round {n} of {total}",
@@ -823,10 +822,10 @@
   "huntFound": "Found it: {kind}",
   "huntMiss": "Nothing wrong there. Look again.",
   "huntOver": "You cleared {n} rounds. Your best is {best}.",
-  "huntClear": "All 8 rounds cleared. That is how a readback catches an error.",
-  "huntBest": "Best {n} of 8",
+  "huntClear": "All {rounds} rounds cleared. That is how a readback catches an error.",
+  "huntBest": "Best {n} of {rounds}",
   "huntMirror": "This drawing is mirrored.",
-  "huntAtom": "{sym} atom",
+  "huntAtomInfo": "{sym} atom, {bonds} bonds, {h} H",
   "huntBond": "{order} bond",
   "huntKinds": {
    "element": "The wrong element.",
@@ -843,8 +842,6 @@
   "isoSeen": "You already found that one.",
   "isoDone": "You found them all.",
   "isoClear": "Clear the canvas",
-  "isoHint": "Current formula {formula}",
-  "isoEmpty": "Blank canvas",
   "freeIntro": "Draw anything, then copy its SMILES, save it as CDXML or turn it into a link.",
   "freeLoad": "Start from",
   "freeBlank": "Blank canvas",
@@ -853,11 +850,10 @@
   "reset": "Clear progress",
   "resetConfirm": "Click again to clear",
   "resetDone": "Progress cleared.",
-  "prog": "Your progress stays in this browser and is never uploaded.",
   "from": "Starting molecule",
   "dbe": "DBE",
-  "isoSplitRing": "Found: {ring} ring, {chain} chain",
-  "isoSplitO": "Found: {oh} -OH, {ether} -O-"
+  "isoSplitRing": "Rings {ring}, open chains {chain}",
+  "isoSplitO": "-OH {oh}, -O- {ether}"
  }
 };
   Object.assign(globalThis.ChemWords.challenge.tasks, daily.tasks);
