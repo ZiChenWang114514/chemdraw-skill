@@ -22,7 +22,7 @@ Drawing house style of Organic Process Research & Development (ACS), measured fr
 - Bond length / atom-label cap height: 2.0 (crop 03: 2.1; crop 05: 1.9)
 - Line width / bond length: 0.085 (crop 03: 0.082; crop 05: 0.088)
 - Bold wedge width / bond length: None
-- Arrow length / bond length: 8.0 (crop 03: 7.3; crop 05: 9.0; mean 8.2)
+- Arrow length / bond length: 8.0 (crop 03 7.3, crop 05 9.0; kept at 8.0 between them rather than their mean of 8.2)
 - Label font: Arial|Helvetica
 
 ## <a id="conventions"></a>📐 Conventions

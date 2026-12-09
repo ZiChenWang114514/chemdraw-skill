@@ -1,6 +1,6 @@
 # 🎨 Royal Society of Chemistry house style
 
-How reaction schemes are drawn in RSC journals (Chemical Science, Chemical Communications, Organic & Biomolecular Chemistry, Green Chemistry), measured from open-access figures. The `rsc_journals` style uses the `rsc` base preset.
+How reaction schemes are drawn in RSC journals (Chemical Science, Chemical Communications, Organic & Biomolecular Chemistry, Green Chemistry), measured from open-access figures in two Chem. Sci. papers; the other journals are not sampled separately. The `rsc_journals` style uses the `rsc` base preset.
 
 [![Suzuki coupling drawn in the Royal Society of Chemistry house style](../gallery/house-rsc_journals.png)](../gallery/house-rsc_journals.png)
 

@@ -13,9 +13,9 @@ Drawing house style of US patents and published applications, measured from the 
 
 ## <a id="sources"></a>📚 Sources
 
-- Hadida-Ruah et al. (Vertex), US 9,732,080 B2, 2017 (Modulators of ATP-binding cassette transporters). US 9,732,080 B2. Licence public domain (US patent).
-- Lanman et al. (Amgen), US 10,519,146 B2, 2019 (KRAS G12C inhibitors and methods of using the same). US 10,519,146 B2. Licence public domain (US patent).
-- Chaves et al. (Amgen), US 11,236,091 B2, 2022 (Solid state forms). US 11,236,091 B2. Licence public domain (US patent).
+- Hadida-Ruah et al. (Vertex), US 9,732,080 B2, 2017 (Modulators of ATP-binding cassette transporters). Licence public domain (US patent).
+- Lanman et al. (Amgen), US 10,519,146 B2, 2019 (KRAS G12C inhibitors and methods of using the same). Licence public domain (US patent).
+- Chaves et al. (Amgen), US 11,236,091 B2, 2022 (Solid state forms). Licence public domain (US patent).
 
 ## <a id="measurements"></a>📏 Measurements
 
@@ -24,7 +24,7 @@ Drawing house style of US patents and published applications, measured from the 
 - Bold wedge width / bond length: 0.2 (wedge wide end in crop 09; the bold ring bonds there are about 0.07 to 0.12, so this value describes wedges)
 - Arrow length / bond length: 4.0 (long reagent arrows: crop 06 mean 4.4, crop 07 mean 3.3; the short lettered arrows of crop 05, about 1.5, are a different arrow type)
 - Label font: Times New Roman
-- Atom label size estimate: 7.5 pt, carried over from the earlier 3.0 ratio and not re-derived (the crops carry no point scale)
+- Atom label size estimate: 7.5 pt (the crops carry no point scale)
 
 ## <a id="conventions"></a>📐 Conventions
 
@@ -124,7 +124,7 @@ Signature features:
 
 Crops: [Crop 05](evidence/uspto_patents-05.png), [Crop 06](evidence/uspto_patents-06.png), [Crop 07](evidence/uspto_patents-07.png)
 
-Notes: Roman-numeral labelling seen only for the final formula I in crop 05; intermediates in crops 06 and 07 are unlabelled. The arrow-length spread is recorded in the card's conventions.notes.arrow_length
+Notes: Roman-numeral labelling seen only for the final formula I in crop 05; intermediates in crops 06 and 07 are unlabelled. The arrow-length spread is recorded in the card notes
 
 ### sar_table
 

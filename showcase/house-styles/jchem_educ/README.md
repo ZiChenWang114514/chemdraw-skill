@@ -30,7 +30,7 @@ Teaching-figure house style of the Journal of Chemical Education (ACS), measured
 - compound_label_face: None (bold numbers in crop 01 only among the reaction-scheme crops; crop 02 has names, not numbers)
 - compound_label_color: #000000
 - compound_label_italic_suffix: None (italic d suffix in crop 01 only among the reaction-scheme crops)
-- yield_placement: None (no crop shows a yield; the earlier 72% note was wrong)
+- yield_placement: None (no crop shows a yield)
 - yield_format: None
 - conditions_split: None (reagents above and HFIP and D2O below in crop 01 only)
 - substrate_layout: None (inline plus in crop 02 only)

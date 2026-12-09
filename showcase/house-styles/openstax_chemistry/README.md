@@ -18,7 +18,7 @@ House style of the OpenStax Chemistry textbooks, measured from the CC BY 4.0 fir
 - Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015, section 20.1 Hydrocarbons. Licence CC BY 4.0.
 - Flowers, Theopold, Langley, Robinson et al., OpenStax Chemistry 2015, section 20.4 Amines and Amides. Licence CC BY 4.0.
 
-Chemistry 2e, Chemistry: Atoms First 2e and Organic Chemistry are now CC BY-NC-SA 4.0 and were not used.
+The other OpenStax chemistry titles were not used.
 
 ## <a id="measurements"></a>📏 Measurements
 

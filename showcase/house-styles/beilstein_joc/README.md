@@ -35,17 +35,17 @@ Only crops 02 and 05 carry measurements and they disagree; each value is the mea
 - yield_placement: after_product_label (after the product label in both scope crops (01, 02); in the total-synthesis scheme (05) the yield is under the arrow in parentheses. Two agreeing crops (01, 02) hold the value; crop 05 is the exception and is recorded under total_synthesis.)
 - yield_separator: None (no single separator: crop 02 uses a colon (2a: 69%); crop 01 uses a comma in R = ... rows (3c R = OCF3, 69%) and a space for single compounds (3m 43%).)
 - yield_format: {value}% ({value}% in the product labels of the scope crops (01, 02); the step yield in the multistep scheme (05) is ({value}%) and is recorded under reaction_scheme and total_synthesis.)
-- conditions_split: None (Crops 01 and 02 put the base or AgNO3 below the arrow with the solvent (Cs2CO3 and H2O in 01; AgNO3 in 02); only crop 05 puts all reagents above and the solvent below. Two agreeing crops are needed, so null.)
+- conditions_split: None (Crops 01 and 02 put the base or AgNO3 below the arrow with the solvent (Cs2CO3 and H2O in 01; AgNO3 in 02); only crop 05 puts all reagents above and the solvent below.)
 - substrate_layout: None (Crop 01 (1a + 2b-q) is inline_plus; crop 04 (retrosynthesis, 7 over 8 with a plus) is stacked_plus. Crops 02 and 05 show a single substrate. The crops disagree, so null.)
 - abbreviate_groups: ['OMe', 'tBu', 'Ph', 'CO2Me']
 - aromatic_rings: kekule
 - new_bond_color: None (Dark red new bonds appear in crop 02 (C-NO2 bond, #800000, Gandeepan et al.), crop 04 (bonds to be formed, #8A3123) and crop 05 (two new C-C bonds of 13, dark red on thin lines, Xiao et al.). The hex differs between papers; author choice, not a journal rule.)
 - substrate_colors: None
 - highlight_fill: None (light blue ring fill #BEDAFF in crops 02 and 03 only (one paper); the substrate_scope and catalytic_cycle sections carry the same fill.)
-- reagent_text_color: None (Author colouring: NO2, NO3 and HNO3 in red in crops 02 and 03; Ni in dark red in crop 04 (#8A0004); reagent text black in crops 01 and 05. The journal sets no colour, so null.)
+- reagent_text_color: None (Author colouring: NO2, NO3 and HNO3 in red in crops 02 and 03; Ni in dark red in crop 04 (#8A0004); reagent text black in crops 01 and 05. The four papers use different author colours, so null.)
 - arrow_style: plain (plain in crops 01, 02 and 05. Crop 07 (a mechanism, Scheme 5 of Chusov et al.) uses equilibrium double arrows in its top row; mechanism figures are outside this top-level convention.)
 - show_plus_sign: True
-- base_preset: nature is closest on the three ratios; the journal does not redraw author figures, so ratios vary between papers (bond/cap 1.95 in crop 05, 2.48 in crop 02).
+- base_preset: nature is closest on the three ratios; the ratios vary between papers (bond/cap 1.95 in crop 05, 2.48 in crop 02).
 
 ## <a id="signature-features"></a>✍️ Signature features
 
@@ -73,7 +73,7 @@ Signature features:
 
 Crops: [Crop 01](evidence/beilstein_joc-01.png), [Crop 05](evidence/beilstein_joc-05.png).
 
-Notes: colours are chosen by the authors; the journal imposes no palette. yield_format rests on crop 05 (step yield in parentheses). Crop 01 product yields are {value}% on the product labels and are recorded under substrate_scope, so the scheme-level format is not {value}%.
+Notes: colours are chosen by the authors; the four papers use different colours, so no palette is recorded. yield_format rests on crop 05 (step yield in parentheses). Crop 01 product yields are {value}% on the product labels and are recorded under substrate_scope, so the scheme-level format is not {value}%.
 
 ### substrate_scope
 

@@ -22,7 +22,7 @@ House style of ACS Chemical Biology, measured from open-access figures. Base pre
 - Bond length / atom-label cap height: 2.0
 - Line width / bond length: 0.05
 - Bold wedge width / bond length: 0.18
-- Arrow length / bond length: 3.0 (crop 05 about 3.2, crop 01 about 2.6; the earlier 4.2 used a 105 px arrow that crop 05 does not show)
+- Arrow length / bond length: 3.0 (crop 05 about 3.2, crop 01 about 2.6)
 
 ## <a id="conventions"></a>📐 Conventions
 

@@ -1,6 +1,6 @@
 # 🎨 MacMillan group (Princeton University)
 
-Reaction-scheme house style of the MacMillan group (Princeton University), measured from open-access figures. Base preset: acs1996. The card's measured values are recorded for reference; the drawing code uses the acs1996 preset and does not read them.
+Reaction-scheme house style of the MacMillan group (Princeton University), measured from open-access figures. Base preset: acs1996.
 
 [![Suzuki coupling drawn in the MacMillan group (Princeton University) house style](../gallery/house-macmillan_group.png)](../gallery/house-macmillan_group.png)
 

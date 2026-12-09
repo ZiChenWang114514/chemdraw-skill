@@ -73,8 +73,7 @@ Signature features:
 
 Crops: [Crop 01](evidence/natural_product_reports-01.png), [Crop 03](evidence/natural_product_reports-03.png), [Crop 04](evidence/natural_product_reports-04.png)
 
-Notes: enzyme_label_style boxed: crops 03 and 04 (dark-blue rounded box with blue text); crop 01, from another paper, sets the enzyme names in bold italic blue above the arrow with no box. variation_color takes the value shared by most crops: #074383 in crops 03 and 04 (one paper); crop 01 (another paper) colours the new oxygen atoms red #D8151F. The drawing tools do not apply biosynthesis conventions.
-
+Notes: enzyme_label_style boxed: crops 03 and 04 (dark-blue rounded box with blue text); crop 01, from another paper, sets the enzyme names in bold italic blue above the arrow with no box. variation_color takes the value shared by most crops: #074383 in crops 03 and 04 (one paper); crop 01 (another paper) colours the new oxygen atoms red #D8151F.
 ### biomolecule
 
 Conventions:
