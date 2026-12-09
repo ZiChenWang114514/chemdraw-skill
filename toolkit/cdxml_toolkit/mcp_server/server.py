@@ -292,10 +292,10 @@ def modify_molecule(
         "set_name"     — Set the display name. Pass new_name=.
         "reaction"     — Apply a named template. Pass reaction_name= and
                          optionally reagent={"smiles": ...} for binary reactions
-                         (coupling, etc.). Call operation=reaction without
-                         reaction_name to list every template name; an operation
-                         that names a template, such as "suzuki", is also matched
-                         to it.
+                         (coupling, etc.). Template names come from the Python
+                         API cdxml_toolkit.naming.mol_builder.list_reactions()
+                         (not a tool); an operation that names a template, such
+                         as "suzuki", is also matched to it.
 
     Args:
         mol_json: Source molecule dict with at least {"smiles": "..."}.
