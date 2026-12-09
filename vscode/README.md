@@ -1,4 +1,4 @@
-# 🖌️ ChemDraw 2D Studio and Mol* 3D Workbench
+# 🖌️ ChemDraw 2D Studio & Mol* 3D Workbench
 
 Edit ChemDraw (.cdxml), MOL and SDF structures in a 2D studio, or inspect PDB, mmCIF and XYZ models in 3D with Mol*, in any VS Code-family editor. From the drawing canvas, **Transfer to Agent** saves an editable structure and copies a prompt for the active chat.
 

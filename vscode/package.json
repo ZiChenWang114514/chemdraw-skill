@@ -72,7 +72,7 @@
         {
           "type": "webview",
           "id": "chemdraw.sidebarStudio",
-          "name": "2D Structure & Query Pad"
+          "name": "2D Structure & Query Studio"
         },
         {
           "id": "chemdraw.quickActions",

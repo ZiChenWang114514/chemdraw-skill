@@ -176,7 +176,9 @@ python <skill>/scripts/cdx.py draw brief.json aspirin.cdxml --render
 
 <p align="center"><img src="../assets/readme/draw/scheme.png" width="85%" alt="Salicylic acid and acetic anhydride react with catalytic sulfuric acid at room temperature for 2 hours to give aspirin in 85% yield"></p>
 
-For a single step you can skip the file: `cdx.py draw --reaction "A.B>reagent>C" out.cdxml` (add `--compact` for tight multi-step or narrow-column layouts). The same command draws four kinds of figure:
+The check also flags step 1 as unbalanced, because the by-product acetic acid is not drawn in this example. That flag is expected; the tool never adds a missing by-product to the drawing silently.
+
+For a single step you can skip the file: `cdx.py draw --reaction "A.B>reagent>C" out.cdxml`. For a hand-written multi-step layout, pass a Compact Scheme DSL file instead: `cdx.py draw --compact scheme.dsl scheme.cdxml --render` ([drawing a new reaction scheme](../skill/chemdraw/references/scheme-drawing.md)). `cdx.py draw` also draws four kinds of figure:
 
 | Figure | The brief lists | You get |
 | --- | --- | --- |
@@ -486,7 +488,7 @@ Fifteen opt-in engines read structure images (optical structure recognition, OCS
 | `synplanner` | retrosynthesis, routes | 4.8 GB | MIT | yes |
 | `reactiont5-forward` | products | 3.9 GB | MIT | yes |
 | `reactiont5-retro` | single-step retrosynthesis | 3.9 GB | MIT | yes |
-| `retrochimera` | single-step retrosynthesis and routes | 8.5 GB | research use only | yes |
+| `retrochimera` | single-step retrosynthesis and routes | 8.5 GB | code MIT, model research use only | yes |
 | `magnet` | 1H and 13C shifts | 5.4 GB | MIT | yes |
 | `nmrnet-pp` | 1H and 13C shifts, second model | 4.5 GB | code MIT, weights CC BY 4.0 | yes |
 | `reacon` | catalyst, solvent and reagent sets | 3.6 GB | none stated by the authors | yes |

@@ -33,6 +33,12 @@ Replace `<you>` with your installer name. Options include `claude` for Claude Co
 Preview first by running the command without `--apply`, and show the user the destinations. With `auto` the installer writes a copy into every agent folder it finds, so name the agent when you know it.
 
 ```bash
+python scripts/install.py --agent <you> --runtime
+```
+
+That preview writes nothing. Show the user the destinations listed under `installations` in its JSON, then run the apply command.
+
+```bash
 python scripts/install.py --agent <you> --runtime --apply
 ```
 
@@ -48,7 +54,9 @@ Replace `<skill>` below with the installed directory ending in `chemdraw`, keepi
 python "<skill>/scripts/cdx.py" doctor
 ```
 
-The `cdx.py doctor` report covers desktop ChemDraw, Office, Python extras and optional engines. Its `capabilities.chemdraw` field reads `available` when desktop ChemDraw is found; `missing` is not a failure. On Linux or a computer without a ChemDraw licence, the Skill can still create, edit and check CDXML files. Mention the available capabilities in the handoff.
+The `cdx.py doctor` report covers desktop ChemDraw, Office, Python extras and optional engines. Its `capabilities.chemdraw` field reads `available` when desktop ChemDraw is found; `missing` and `unverified` are not failures. `unverified` means the default run did not check that capability; `cdx.py doctor --office` or `cdx.py doctor --chemscript` checks it. The `--text` form lists only the capabilities that are not available. On Linux or a computer without a ChemDraw licence, the Skill can still create, edit and check CDXML files. Mention the available capabilities in the handoff.
+
+The report ends with `healthy` false and exit code 1 when any check fails, such as `signatures_current`; the `Checks` line of the text form names the failing check. Warning lines that start with `Stale Skill copy` name older copies in other agent folders. They do not change `healthy`, so tell the user about them and update or remove those copies.
 
 ## <a id="5-tell-the-user"></a>💬 5. Tell the user
 
@@ -62,7 +70,7 @@ Reply with three short points.
 
 | What happened | How to continue |
 | --- | --- |
-| The installer found no compatible Python | Ask the user, then install Python 3.12 and repeat step 3 with `--python <path to it>`. |
+| The installer found no compatible Python | Ask the user, then install Python 3.12 and repeat step 3 with `--python <path to it>`. Find that path with `uv python find 3.12`, or the equivalent on the user's system; the interpreter must be 64-bit. |
 | A network or proxy error interrupted the download | Repeat step 3. The installer reuses completed downloads. |
 | The agent reads Skills from a different directory | Replace `--agent` with `--destination "<your skills folder>/chemdraw"`. |
 | The agent has no Skill discovery | Install with `--destination "<any folder>/chemdraw"` and add the instruction below to the agent's instructions. |

@@ -532,9 +532,9 @@ def record_runtime(skills, python):
 def parse(argv):
     p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0],
                                 formatter_class=argparse.RawDescriptionHelpFormatter,
-                                epilog='Agents: ' + ', '.join(f'{k} (~/{u}, <project>/{q})'
-                                                             for k, (u, q) in ALL_AGENTS.items()))
-    p.add_argument('--agent', nargs='+', choices=sorted([*ALL_AGENTS, 'auto']), default=['claude'],
+                                epilog='Agents:\n' + '\n'.join(f'  {k} (~/{u}, <project>/{q})'
+                                                              for k, (u, q) in sorted(ALL_AGENTS.items())))
+    p.add_argument('--agent', nargs='+', metavar='AGENT', choices=sorted([*ALL_AGENTS, 'auto']), default=['claude'],
                    help='agent Skill folder(s) to install into, or auto to detect existing agent folders (default: claude)')
     p.add_argument('--project', help='install into this project instead of the home folder')
     p.add_argument('--destination', nargs='+', help='explicit Skill folder(s); overrides --agent/--project')
@@ -1037,8 +1037,7 @@ def main(argv=None):
         else:
             hint = 'Dry-run proposal only (nothing written). Re-run with --apply to perform this installation.'
         record['apply_hint'] = hint
-        if sys.stderr.isatty():
-            log(hint)
+        log(hint)
         print(json.dumps(record, indent=2))
         return 0
 

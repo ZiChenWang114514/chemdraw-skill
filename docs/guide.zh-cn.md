@@ -176,7 +176,9 @@ python <skill>/scripts/cdx.py draw brief.json aspirin.cdxml --render
 
 <p align="center"><img src="../assets/readme/draw/scheme.png" width="85%" alt="水杨酸与乙酸酐在催化量硫酸、室温下反应 2 小时，以 85% 收率得到阿司匹林"></p>
 
-单步反应可以不写文件：`cdx.py draw --reaction "A.B>reagent>C" out.cdxml`（多步或窄栏排版加 `--compact`）。同一条命令能画四类图：
+检查结果还会把第 1 步标为未配平，因为副产物乙酸没有画在这个例子里。这属于预期情况；工具从不会悄悄把缺少的副产物画进图中。
+
+单步反应可以不写文件：`cdx.py draw --reaction "A.B>reagent>C" out.cdxml`。手写的多步排版可以传入 Compact Scheme DSL 文件：`cdx.py draw --compact 方案.dsl 方案.cdxml --render`（见[绘制新的反应式](../skill/chemdraw/references/scheme-drawing.md)）。`cdx.py draw` 能画四类图：
 
 | 图 | 说明里列什么 | 你得到什么 |
 | --- | --- | --- |
@@ -200,7 +202,7 @@ python <skill>/scripts/cdx.py draw brief.json aspirin.cdxml --render
 - **版面经过测量。** 出现重叠、文字过小或超出页宽时，自动用更宽松的布局重排一次，并记入报告。
 - **文件安全。** 从不覆盖已有文件。没有桌面版 ChemDraw 时，结果会标为未渲染的草稿；发表前请先看原生 PNG。
 
-说明的完整格式和报告字段见[绘制新的反应路线](../skill/chemdraw/references/scheme-drawing.md)。
+说明的完整格式和报告字段见[绘制新的反应式](../skill/chemdraw/references/scheme-drawing.md)。
 
 <a id="期刊与课题组画法风格"></a>
 
@@ -231,7 +233,7 @@ python <skill>/scripts/cdx.py draw brief.json out.cdxml --style studer_group --r
 <p align="center"><img src="../assets/readme/gallery/house-styles.png" width="88%" alt="同一个 Suzuki 偶联按六种画法风格绘制：acs_jacs、nature_portfolio、baran_group、macmillan_group、science_aaas 和 glorius_group"></p>
 
 <details>
-<summary><b>28 种风格一览</b></summary>
+<summary><b>28 种画法风格一览</b></summary>
 <br>
 
 **出版社、专利与教材**
@@ -282,7 +284,7 @@ python <skill>/scripts/cdx.py draw brief.json out.cdxml --style studer_group --r
 - **47 个文献复刻案例。** 47 张已发表的图按说明重画，并连同参考图、说明和原生渲染一起存档。每个 `CASE.md` 列出复现了什么，以及与原文的每一处差异；没有一个案例是完全一致的（[风格图库与复刻索引](../showcase/house-styles/gallery/README.md#literature-replicas)）。
 - **依据都留着。** 每个风格目录保存它的 CC BY 依据图和来源 DOI，每份绘图报告都写明套用或跳过了哪些惯例及原因。这些风格是实测得到的惯例，不是出版社的官方模板，也不复制原图。
 - **单张图的临时样式。** 说明里可以设置 `title`、`panel_label`、各物种的颜色、缩写、朝向、说明文字和方框，不必改动卡片。MCP 客户端通过 `chemdraw://style-guide/{preset}` 读取卡片。
-- **ChemDraw 的已知限制。** 左侧连接的缩写位置是对的，但 ChemDraw 会把其中一些按从左到右书写（`CO2Me` 而不是 `MeO2C`），执行 **Clean Up Structure** 后才会改过来。
+- **缩写方向。** 左侧的末端酯读作 MeO₂C–，右侧的读作 –CO₂Me。Bpin 等固定缩写保持原样。请查看原生渲染，再展开缩写或重新打开 CDX 核对连接。
 
 <a id="从数据生成可持续修改的论文图"></a>
 
@@ -486,7 +488,7 @@ python <skill>/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>CCN(CC)CC.ClCCl>CC(=O)OC
 | `synplanner` | 逆合成，多步路线 | 4.8 GB | MIT | 是 |
 | `reactiont5-forward` | 产物预测 | 3.9 GB | MIT | 是 |
 | `reactiont5-retro` | 单步逆合成 | 3.9 GB | MIT | 是 |
-| `retrochimera` | 单步逆合成与多步路线 | 8.5 GB | 仅限科研 | 是 |
+| `retrochimera` | 单步逆合成与多步路线 | 8.5 GB | 代码 MIT，模型仅限科研 | 是 |
 | `magnet` | 1H 与 13C 化学位移 | 5.4 GB | MIT | 是 |
 | `nmrnet-pp` | 1H 与 13C 化学位移，第二个模型 | 4.5 GB | 代码 MIT，权重 CC BY 4.0 | 是 |
 | `reacon` | 催化剂、溶剂和试剂组合 | 3.6 GB | 作者未声明许可 | 是 |
