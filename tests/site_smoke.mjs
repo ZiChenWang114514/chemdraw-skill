@@ -331,7 +331,7 @@ async function main() {
   await move(await where(ringTool));
   await sleep(320);
   const hovered = await tipOf(ringTool);
-  check("a tool shows its name and key on hover", hovered[0].includes("(R)") && hovered[1] === 1, hovered);
+  check("a tool shows its name and key on hover", /[(（]R[)）]/.test(hovered[0]) && hovered[1] === 1, hovered);
   await move(await where(canvas));
   await run(`document.querySelector('.doc [data-tool="atom"]').focus()`);
   await press("Tab");
