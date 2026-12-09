@@ -34,6 +34,16 @@ def test_wheel_project_urls_point_to_the_active_repository_and_issue_tracker() -
     assert urls["Repository"] == repository
     assert urls["Issues"] == f"{repository}/issues"
     assert urls["Upstream"] == "https://github.com/leehiufung911/cdxml-toolkit"
+    assert urls["Documentation"] == "https://zichenwang114514.github.io/chemdraw-skill/en/"
+
+
+def test_index_metadata_names_the_file_format_and_every_supported_system() -> None:
+    project = tomllib.loads(PYPROJECT)["project"]
+    assert {"cdxml", "chemdraw", "mcp"} <= set(project["keywords"])
+    # Editable CDXML work runs on Windows, macOS and Linux (README.md requirements table).
+    systems = {c for c in project["classifiers"] if c.startswith("Operating System ::")}
+    assert systems == {"Operating System :: Microsoft :: Windows", "Operating System :: MacOS",
+                       "Operating System :: POSIX :: Linux"}
 
 
 def _extras_reached(name: str, extras: dict[str, list[str]]) -> set[str]:

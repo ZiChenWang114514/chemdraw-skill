@@ -1480,7 +1480,7 @@ def test_fuzzy_suggestions_next_free_path_and_doctor_log_and_text(tmp_path, monk
     with mock.patch.object(cdx, '_worker', return_value={'ok': True, 'result': {'ok': True, 'outputs': {'capabilities': {'chemdraw': {'status': 'available'}}}}}):
         assert cdx.main(['doctor', '--text']) == 0
     txt = capsys.readouterr().out
-    assert 'ChemDraw Skill' in txt and 'healthy=True' in txt and 'chemdraw=available' in txt
+    assert 'ChemDraw Skill' in txt and 'healthy=True' in txt and 'Capabilities: 1 available' in txt
 
 
 def test_doctor_warns_on_stale_skill_copy_and_shows_chemscript_hint(tmp_path, monkeypatch, capsys):

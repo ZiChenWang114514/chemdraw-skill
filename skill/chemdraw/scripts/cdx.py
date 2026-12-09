@@ -182,7 +182,8 @@ def _ensure_runtime(argv):
     sys.stderr.write(
         'cdx.py: no working cdxml-toolkit runtime found.\n'
         f'Looked for: {", ".join(searched)} (candidates whose interpreter does not start are skipped).\n'
-        + ''.join(f'- {line}\n' for line in install_help()))
+        + ''.join(f'- {line}\n' for line in install_help())
+        + f'The runtime needs a 64-bit Python 3.10 to 3.13; this Python is {sys.version.split()[0]}.\n')
     raise SystemExit(EXIT_NO_RUNTIME)
 
 
@@ -562,6 +563,9 @@ def cmd_tools(ns):
         names = [name for name in sorted(reg) if needle in name.lower()]
     else:
         names = sorted(reg)
+    if query and not names:
+        print('No tool matches the query. Run cdx.py tools to list them all.', file=sys.stderr)
+        return 1
     if ns.detail == 'summary':
         print(f'{len(names)} tools: ' + ', '.join(names))
         return 0
@@ -774,7 +778,7 @@ def cmd_scientific(ns):
     spec = getattr(ns, 'spec_opt', None) or getattr(ns, 'spec_pos', None)
     output = getattr(ns, 'output_opt', None) or getattr(ns, 'output_pos', None)
     if not spec or not output:
-        raise SystemExit('scientific requires SPEC.json and OUTPUT')
+        raise SystemExit(f'scientific needs SPEC.json and OUTPUT, e.g. cdx.py scientific {ns.operation} spec.json OUTPUT')
     from cdxml_toolkit.scientific import __main__ as sci_main
     main_fn = getattr(sci_main, 'main', None)
     if callable(main_fn):
@@ -943,6 +947,10 @@ def cmd_draw(ns):
     full = getattr(ns, 'full', False)
     summary_only = getattr(ns, 'summary', False)
     brief_arg = ns.brief
+    for smiles in smiles_list:  # a comma is never part of a SMILES (CXSMILES extensions follow a space)
+        if ',' in smiles.split(' ', 1)[0]:
+            raise SystemExit(f'draw: --smiles takes one SMILES; repeat the flag for each structure, e.g. '
+                             f'--smiles {" --smiles ".join(p.strip() for p in smiles.split(",") if p.strip())}')
     if number is not None and number not in DRAW_NUMBER_STYLES:
         if (number.lower().endswith('.cdxml') or '/' in number or '\\' in number) and brief_arg is None and ns.output is None:
             brief_arg = number
@@ -992,6 +1000,9 @@ def cmd_draw(ns):
         output_path = ns.output if ns.output is not None else brief_arg
     elif smiles_list or name_list:
         if brief_arg is not None and ns.output is not None:
+            if not brief_arg.lower().endswith('.json'):
+                raise SystemExit(f'draw: unexpected argument {brief_arg!r}; with --name or --smiles give only the '
+                                 'output .cdxml (--properties and --render take no value)')
             raise SystemExit('draw: cannot combine a brief JSON file with --name or --smiles')
         if brief_arg and brief_arg.lower().endswith('.json') and Path(brief_arg).is_file():
             raise SystemExit('draw: cannot combine a brief JSON file with --name or --smiles')
@@ -1447,7 +1458,7 @@ def cmd_decimer(ns):
     """Alias of `cdx.py ocsr IMAGE --engines decimer-api`."""
     return cmd_ocsr(argparse.Namespace(
         image=ns.image, engines='decimer-api', hand_drawn=ns.hand_drawn, preflight=ns.preflight, no_upload=False,
-        timeout=ns.timeout, out=ns.out, accel=None))
+        timeout=ns.timeout, out=ns.out, accel=None, full=ns.full, summary=ns.summary))
 
 
 def cmd_molstar(ns):
@@ -1460,6 +1471,8 @@ def cmd_molstar(ns):
     if ns.smiles:
         kwargs['smiles'] = ns.smiles
     if ns.pdb:
+        if not re.fullmatch(r'[0-9][0-9A-Za-z]{3}', ns.pdb):
+            raise SystemExit('molstar: --pdb needs a 4-character PDB ID, e.g. 1CRN')
         kwargs['pdb_id'] = ns.pdb
     if ns.output:
         kwargs['output_path'] = ns.output
@@ -1721,7 +1734,9 @@ def cmd_catalog(ns):
     if found.get('ok'):
         sys.stdout.write(found['text'].rstrip('\n') + '\n')
         return 0
-    print(json.dumps(found, indent=2, ensure_ascii=False))
+    print(found['error'], file=sys.stderr)
+    if found.get('matches'):
+        print('Matches: ' + ', '.join(found['matches']), file=sys.stderr)
     return 1
 
 
@@ -1836,7 +1851,7 @@ def _format_doctor_text(report, healthy):
         f"Runtime: {report.get('runtime')}",
         f"Checks: runtime_matches_skill={report.get('runtime_matches_skill')}, "
         f"signatures_current={report.get('signatures_current')}, "
-        f"catalog_current={report.get('catalog_current')}, installation={report.get('installation')!r}",
+        f"catalog_current={report.get('catalog_current')}, installation={report.get('installation')}",
     ]
     missing_extras = {k: v for k, v in (report.get('extras') or {}).items() if v != 'ok'}
     lines.append(
@@ -1844,14 +1859,41 @@ def _format_doctor_text(report, healthy):
                       if missing_extras else 'all installed extras ok')
     )
     caps = report.get('capabilities') or {}
-    if caps:
-        lines.append('Capabilities: ' + ', '.join(f'{k}={v}' for k, v in caps.items()))
-    for w in report.get('warnings') or ():
+    if caps:  # the JSON report keeps every capability; the summary names only what is not available
+        missing = {k: v for k, v in caps.items() if v != 'available'}
+        line = f'Capabilities: {len(caps) - len(missing)} available'
+        if missing:
+            line += '; not available: ' + ', '.join(f'{k}={v}' for k, v in missing.items())
+        probes = [flag for name, flag in (('chemscript', '--chemscript'), ('office', '--office'))
+                  if missing.get(name) == 'unverified']
+        if probes:
+            line += '. Verify with cdx.py doctor ' + ' or '.join(probes)
+        lines.append(line)
+    warnings = report.get('warnings') or ()
+    stale = [w for w in warnings if w.startswith('Stale Skill copy at')]
+    for w in warnings:
+        if w in stale and len(stale) > 1:
+            continue
         lines.append(f'Warning: {w}')
+    if len(stale) > 1:  # the JSON report keeps every copy; the text names the count and the first one
+        lines.append(
+            f"Warning: {len(stale)} installed Skill copies are older than this runtime (first: {stale[0]}). "
+            'Update them from the repository checkout with: python scripts/install.py --agent auto --apply'
+        )
     if report.get('runtime_hint'):
         lines.append('Next: ' + report['runtime_hint'])
     if report.get('chemscript_hint'):
         lines.append('Next: ' + report['chemscript_hint'])
+    if report.get('signatures_current') is False:
+        lines.append(
+            'Next: the generated reference files in this Skill do not match this runtime; reinstall from the '
+            'repository checkout with: python scripts/install.py --agent auto --apply (maintainers run cdx.py sync there).'
+        )
+    if report.get('catalog_current') is False:
+        lines.append(
+            'Next: the ChemDraw interface catalog in this Skill is stale; reinstall from the repository checkout '
+            'with: python scripts/install.py --agent auto --apply (maintainers run cdx.py sync there).'
+        )
     return '\n'.join(lines)
 
 
@@ -2088,7 +2130,8 @@ def cmd_ocsr(ns):
     result = _worker('recognize_structure', kwargs)
     if ns.preflight:
         result = _preflight_report(result)
-    return _emit('recognize_structure', result, ns.out)
+    return _emit('recognize_structure', result, ns.out,
+                 full=getattr(ns, 'full', False), summary_only=getattr(ns, 'summary', False))
 
 
 PREDICT = {  # task: (tool, the argument SMILES fills, a working example)
@@ -2142,7 +2185,8 @@ def cmd_predict(ns):
         kwargs['output_path'] = ns.output_csv
     if not kwargs.get(field) or (ns.task == 'conditions' and not kwargs.get('products')):
         raise SystemExit(f'Say which molecules to predict for, for example: {example}')
-    return _emit(tool, _worker(tool, kwargs), getattr(ns, 'out', None))
+    return _emit(tool, _worker(tool, kwargs), getattr(ns, 'out', None),
+                 full=getattr(ns, 'full', False), summary_only=getattr(ns, 'summary', False))
 
 
 def _add_output_mode_flags(parser):
@@ -2158,16 +2202,20 @@ PASS_THROUGH = ('py', 'calc', 'install-engines', 'remove-engines', 'install-mapp
 
 
 def build_parser():
-    p = argparse.ArgumentParser(prog='cdx.py', description=__doc__.split('\n')[0])
+    p = argparse.ArgumentParser(
+        prog='cdx.py', description=__doc__.split('\n')[0],
+        epilog='Start here: cdx.py doctor --text, then cdx.py draw --name aspirin aspirin.cdxml --render. '
+               'Each command explains itself: cdx.py COMMAND --help.')
     sub = p.add_subparsers(dest='cmd', required=True, metavar='command')
     s = sub.add_parser('tools', help='list registered tools')
     s.add_argument('query', nargs='?', default=None, help='case-insensitive substring filter')
-    s.add_argument('--detail', choices=['full', 'summary'], default='full')
+    s.add_argument('--detail', choices=['full', 'summary'], default='full',
+                   help='full: one line per tool with timeout; summary: names only')
     s.set_defaults(fn=cmd_tools)
     s = sub.add_parser('sig', help='print one or more tool signatures')
-    s.add_argument('tool', nargs='+')
+    s.add_argument('tool', nargs='+', help='tool name, or several names')
     s.set_defaults(fn=cmd_sig)
-    s = sub.add_parser('call', help='run any tool through the isolated worker')
+    s = sub.add_parser('call', help='run any registered tool by name (list them with cdx.py tools)')
     s.add_argument('tool')
     s.add_argument('--json', help='keyword arguments as a JSON object string')
     s.add_argument('--args', help='keyword arguments in a JSON file (or - for stdin)')
@@ -2179,24 +2227,24 @@ def build_parser():
                    help='warm resident engine workers: auto (default; batches and multi-step searches), on, off')
     s.set_defaults(fn=cmd_call)
     s = sub.add_parser('render', help='native 300 dpi PNG next to each CDXML (replaces only its own earlier render)')
-    s.add_argument('files', nargs='+')
-    s.add_argument('--out-dir')
+    s.add_argument('files', nargs='+', help='CDXML files to render')
+    s.add_argument('--out-dir', help='new folder for the PNG files instead of beside each CDXML')
     s.add_argument('--replace', action='store_true', help='also replace a same-named PNG this command did not write')
     s.set_defaults(fn=cmd_render)
     s = sub.add_parser('build', help='ACS Document 1996 (or a "style" preset) CDXML from a JSON spec (acs_builder)')
-    s.add_argument('spec')
-    s.add_argument('output')
-    s.add_argument('--render', action='store_true')
+    s.add_argument('spec', help='JSON spec file')
+    s.add_argument('output', help='new .cdxml path')
+    s.add_argument('--render', action='store_true', help='also render a native PNG preview')
     s.add_argument('--allow-draft', action='store_true',
                    help='succeed with unrendered_draft status when native ChemDraw rendering is unavailable')
     s.set_defaults(fn=cmd_build)
     s = sub.add_parser('scientific', help='scientific figure or spectrum workflow: '
                                           'cdx.py scientific <nmr|plot|tlc|apparatus|mechanism|stack_nmr|lcms_plate> SPEC.json OUTPUT')
     s.add_argument('operation', choices=list(SCIENTIFIC_OPERATIONS))
-    s.add_argument('spec_pos', nargs='?', metavar='SPEC.json')
-    s.add_argument('output_pos', nargs='?', metavar='OUTPUT')
-    s.add_argument('--spec', dest='spec_opt')
-    s.add_argument('--output', dest='output_opt')
+    s.add_argument('spec_pos', nargs='?', metavar='SPEC.json', help='the JSON spec (required; or --spec)')
+    s.add_argument('output_pos', nargs='?', metavar='OUTPUT', help='the new output file or folder (required; or --output)')
+    s.add_argument('--spec', dest='spec_opt', metavar='SPEC.json', help='same as the SPEC.json argument')
+    s.add_argument('--output', dest='output_opt', metavar='OUTPUT', help='same as the OUTPUT argument')
     s.set_defaults(fn=cmd_scientific)
     s = sub.add_parser('draw', help='checked molecule, scheme, scope panel or mechanism (JSON brief or --name/--smiles/--reaction): '
                                     'cdx.py draw [BRIEF|--name NAME|--smiles SMILES|--reaction RXN|--compact DSL] [OUTPUT] [--render]')
@@ -2241,13 +2289,13 @@ def build_parser():
     _add_output_mode_flags(s)
     s.set_defaults(fn=cmd_draw)
     s = sub.add_parser('resolve', help='resolve one or more chemical names, abbreviations, formulas or CAS numbers')
-    s.add_argument('queries', nargs='+', metavar='QUERY')
+    s.add_argument('queries', nargs='+', metavar='QUERY', help='names, abbreviations, formulas or CAS numbers')
     s.add_argument('--offline', action='store_true', help='disable PubChem network lookup')
     s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
     _add_output_mode_flags(s)
     s.set_defaults(fn=cmd_resolve)
     s = sub.add_parser('inspect', help='inspect structures, objects or peaks in a CDXML, CDX, MOL/SDF/SMI, Office or LCMS/NMR file')
-    s.add_argument('path', metavar='FILE')
+    s.add_argument('path', metavar='FILE', help='structure, object or peak file to inspect')
     s.add_argument('--objects', action='store_true', help='for .cdxml/.cdx: list raw CDXML objects instead of exporting structures')
     s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
     s.add_argument('--keep', metavar='DIR',
@@ -2272,7 +2320,8 @@ def build_parser():
     s.add_argument('--method', choices=['auto', 'mcs', 'rxnmapper', 'localmapper'], help='with --map: atom-mapping method')
     s.add_argument('--classify', action='store_true', help='with --map: identify matching reaction template class')
     s.add_argument('--compare', action='store_true', help='with --map: compare all installed mapping methods')
-    s.add_argument('--output', metavar='FILE', help='write report file (.json, .csv, .md, .txt, .smi or .svg)')
+    s.add_argument('--output', metavar='FILE', help='the report file (.json, .csv, .md, .txt, .smi or .svg); '
+                                                    'the JSON envelope goes to --evidence')
     s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full JSON envelope')
     _add_output_mode_flags(s)
     s.set_defaults(fn=cmd_report)
@@ -2283,35 +2332,37 @@ def build_parser():
     s.set_defaults(fn=cmd_styles)
     s = sub.add_parser('chemscript-info')  # maintainer/diagnostic: ChemScript reading of a saved file
     s.add_argument('source')
-    s.add_argument('--timeout', type=int, default=120)
+    s.add_argument('--timeout', type=int, default=120, help='seconds to wait (default %(default)s)')
     s.set_defaults(fn=cmd_chemscript_info)
     s = sub.add_parser('decimer', help='alias of: ocsr IMAGE --engines decimer-api (the built-in DECIMER endpoint)')
-    s.add_argument('image')
-    s.add_argument('--hand-drawn', action='store_true')
+    s.add_argument('image', help='structure image file')
+    s.add_argument('--hand-drawn', action='store_true', help='the image is a hand-drawn structure')
     s.add_argument('--preflight', action='store_true', help='no upload; print size/sha256/origin only')
-    s.add_argument('--timeout', type=int, default=120)
+    s.add_argument('--timeout', type=int, default=120, help='seconds to wait for the recognition (default %(default)s)')
     s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new JSON file for the raw recognition result')
+    _add_output_mode_flags(s)
     s.set_defaults(fn=cmd_decimer)
     s = sub.add_parser('ocsr', help='recognize one structure image with several engines and compare them: '
                                     'cdx.py ocsr image.png --engines molscribe,molnextr,molvec|all (predictions, '
                                     'never picked silently; decimer-api uploads, --no-upload keeps it local)')
-    s.add_argument('image')
+    s.add_argument('image', help='structure image file')
     s.add_argument('--engines', help='default decimer-api (with --no-upload there is no default: name local engines)')
-    s.add_argument('--hand-drawn', action='store_true')
+    s.add_argument('--hand-drawn', action='store_true', help='the image is a hand-drawn structure')
     s.add_argument('--preflight', action='store_true', help='no upload; the remote engine only reports what it would send')
     s.add_argument('--no-upload', action='store_true', help='never use a remote engine')
-    s.add_argument('--timeout', type=int, default=600)
+    s.add_argument('--timeout', type=int, default=600, help='seconds to wait for the recognition (default %(default)s)')
     s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
+    _add_output_mode_flags(s)
     s.add_argument('--accel', choices=['auto', 'on', 'off'],
                    help='warm resident engine workers: auto (default; batches and multi-step searches), on, off')
     s.set_defaults(fn=cmd_ocsr)
     s = sub.add_parser('predict', help='model predictions: cdx.py predict products "A.B" | retro "TARGET" | nmr "SMILES" | '
                                        'conditions "A.B" --products "P" '
-                                       '[--engine NAME] [--json ARGS | --args FILE] [--out FILE]; always labelled as predictions')
+                                       '[--engine NAME] [--json ARGS | --args FILE] [--evidence NEW.json]; always labelled as predictions')
     s.add_argument('task', choices=list(PREDICT))
     s.add_argument('smiles', nargs='?')
     s.add_argument('--products', help='with conditions: the product SMILES')
-    s.add_argument('--engine')
+    s.add_argument('--engine', help='engine name (see cdx.py engines)')
     s.add_argument('--solvent', help='with nmr: solvent name (e.g. chloroform, dmso)')
     s.add_argument('--nucleus', help='with nmr: 1H, 13C or both')
     s.add_argument('--experimental-1h', help='with nmr: comma-separated or JSON list of measured 1H shifts (ppm)')
@@ -2322,13 +2373,14 @@ def build_parser():
     s.add_argument('-a', '--arg', action='append', metavar='KEY=VALUE',
                    help='pass an extra tool argument as KEY=VALUE (repeatable)')
     s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
+    _add_output_mode_flags(s)
     s.add_argument('--accel', choices=['auto', 'on', 'off'],
                    help='warm resident engine workers: auto (default; batches and multi-step searches), on, off')
     s.set_defaults(fn=cmd_predict)
     s = sub.add_parser('engines', help='list the optional engines, what each is for and its disk use; '
                                        '--recommend NEED (a task such as ocsr, pdf or retrosynthesis; an unknown one '
                                        'lists them) suggests what to install (downloads nothing)')
-    s.add_argument('--recommend', metavar='NEED')
+    s.add_argument('--recommend', metavar='NEED', help='what to install for a need, with sizes; downloads nothing')
     s.add_argument('--sizes', action='store_true', help='measure every engine folder again (slow; otherwise the size '
                                                         'recorded when the engine was installed is shown)')
     s.set_defaults(fn=cmd_engines)
@@ -2363,7 +2415,7 @@ def build_parser():
     s.add_argument('--native', action='store_true', help='run the native ChemDraw render probe')
     s.add_argument('--office', action='store_true', help='run the Word/PowerPoint OLE probes')
     s.add_argument('--chemscript', action='store_true', help='run the ChemScript bridge ping')
-    s.add_argument('--full', action='store_true', help='include the complete diagnose_runtime result')
+    s.add_argument('--full', action='store_true', help='include the complete runtime diagnosis')
     s.add_argument('--text', action='store_true', help='print a concise human-readable summary instead of JSON')
     s.add_argument('--log', metavar='ID_OR_LATEST', help='print worker-<id>.log (or "latest") and exit')
     s.set_defaults(fn=cmd_doctor)
@@ -2377,7 +2429,9 @@ def build_parser():
     s.add_argument('--wait', type=int, default=0, help='with --finish: seconds to wait for the save')
     s.add_argument('--pdf', action='store_true', help='with --finish: also export a PDF preview through Office')
     s.set_defaults(fn=cmd_office_edit)
-    s = sub.add_parser('py', help='run the runtime Python: cdx.py py SCRIPT_OR_-m ... (helper scripts, examples)')
+    s = sub.add_parser('py', help='run the runtime Python: cdx.py py SCRIPT_OR_-m ... (helper scripts, examples)',
+                       description='Run the Python of the toolkit runtime with every following argument, '
+                                   'e.g. cdx.py py -m pytest skill/chemdraw/tests -q or cdx.py py SCRIPT.py.')
     s.add_argument('rest', nargs=argparse.REMAINDER)
     s.set_defaults(fn=cmd_py)
     s = sub.add_parser('calc', help="ChemDraw's own stoichiometry grid: cdx.py calc REACTION|file.cdxml [--output FILE] "
@@ -2423,6 +2477,10 @@ def build_parser():
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
+    # `py --help` would print the interpreter's own help; the other pass-through commands answer --help
+    # through their own parsers once the runtime is there.
+    if argv[:1] == ['py'] and argv[1:2] in (['-h'], ['--help']):
+        build_parser().parse_args(['py', '--help'])
     if argv[:1] and argv[0] in PASS_THROUGH:
         _ensure_runtime(argv)
         fn = globals()['cmd_' + argv[0].replace('-', '_')]

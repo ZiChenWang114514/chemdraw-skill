@@ -79,9 +79,9 @@
 
 ## `catalog.render`
 
-- **function**, line 368: `lookup(layer: str, name: str, blocks: dict[str, list[tuple[str, str]]] | None = None) -> dict[str, Any]` - The block of the type called ``name``, or the type names that contain it.
-- **function**, line 359: `member_blocks(catalogs: dict[str, dict[str, Any]] | None = None, recipes: list[dict[str, Any]] | None = None, classification: dict[str, Any] | None = None) -> dict[str, list[tuple[str, str]]]` - ``{layer: [(type name, Markdown block listing its members)]}`` for the layers that have members.
-- **function**, line 351: `render_all(catalogs: dict[str, dict[str, Any]] | None = None, recipes: list[dict[str, Any]] | None = None, classification: dict[str, Any] | None = None) -> dict[str, str]` - No public docstring in the audited version.
+- **function**, line 378: `lookup(layer: str, name: str, blocks: dict[str, list[tuple[str, str]]] | None = None) -> dict[str, Any]` - The block of the type called ``name``, or the type names that contain it.
+- **function**, line 369: `member_blocks(catalogs: dict[str, dict[str, Any]] | None = None, recipes: list[dict[str, Any]] | None = None, classification: dict[str, Any] | None = None) -> dict[str, list[tuple[str, str]]]` - ``{layer: [(type name, Markdown block listing its members)]}`` for the layers that have members.
+- **function**, line 361: `render_all(catalogs: dict[str, dict[str, Any]] | None = None, recipes: list[dict[str, Any]] | None = None, classification: dict[str, Any] | None = None) -> dict[str, str]` - No public docstring in the audited version.
 
 ## `characterization`
 
@@ -337,7 +337,7 @@
 - **function**, line 871: `inspect_chemdraw_objects_in_office(input_path: str, output_dir: Optional[str] = None, render_previews: bool = True) -> dict[str, Any]` - Inventory editable ChemDraw objects and extract numbered CDXML previews.
 - **function**, line 507: `merge_reaction_schemes(input_paths: list[str], output_path: Optional[str] = None, mode: str = 'auto', equiv_mode: str = 'default', reference_cdxml: Optional[str] = None, allow_adjacent: bool = True, render_preview: bool = True, force_sequential: bool = False) -> dict[str, Any]` - Merge parallel, sequential, or unrelated CDXML reaction schemes.
 - **function**, line 1298: `parse_scifinder_rdf(input_path: str, resolve_cas: bool = False, output_path: Optional[str] = None, confirm_pubchem: bool = False) -> dict[str, Any]` - Parse SciFinder RDF and optionally enrich CAS data over the network.
-- **function**, line 594: `polish_reaction_scheme(input_path: str, output_path: Optional[str] = None, merge_conditions: bool = True, approach: str = 'chemdraw_mimic', align_mode: str = 'rdkit', eln_csv: Optional[str] = None, reference_cdxml: Optional[str] = None, render_preview: bool = True) -> dict[str, Any]` - Run the audited deterministic polishing pipeline on a CDXML scheme.
+- **function**, line 594: `polish_reaction_scheme(input_path: str, output_path: Optional[str] = None, merge_conditions: bool = True, approach: str = 'chemdraw_mimic', align_mode: str = 'rdkit', eln_csv: Optional[str] = None, reference_cdxml: Optional[str] = None, render_preview: bool = True) -> dict[str, Any]` - Polish a CDXML scheme with layout, condition merging and optional ELN alignment (merge_conditions, eln_csv). Use clean_scheme_layout for layout only.
 - **function**, line 626: `render_cdxml_files(input_paths: list[str], output_dir: Optional[str] = None, format: str = 'png', dpi: int = 300) -> dict[str, Any]` - Render one or more CDXML files through native ChemDraw (COM or macOS).
 - **function**, line 977: `replace_chemdraw_objects_in_office(input_path: str, replacements_manifest: str, output_path: Optional[str] = None, render_pdf_preview: bool = False, resize_frames: bool = False) -> dict[str, Any]` - Replace selected ChemDraw OLE contents and previews without moving them.
 - **function**, line 1406: `segment_large_scheme(cdxml_path: str, output_path: Optional[str] = None, verbose: bool = False) -> dict[str, Any]` - Segment a disconnected or multi-panel CDXML scheme into logical regions.
@@ -361,7 +361,7 @@
 - **function**, line 765: `bold_compound_numbers(cdxml: Any, grounded: list[dict], house: HouseStyle | None) -> tuple[Any, list[str]]` - Compound numbers in bold, as the journal style sheets set them.
 - **function**, line 710: `brief_house(brief: dict) -> HouseStyle | None` - The brief's house style, or None when ``style`` is a measurement preset or absent.
 - **function**, line 718: `brief_style(brief: dict) -> tuple[str, float]` - The brief's preset slug (a house style's base preset) and the factor from ACS geometry to it.
-- **function**, line 942: `draw_figure(brief: dict | str, output_path: str | None = None, render: bool = False) -> dict` - Draw a reaction scheme from a brief and check it, in one call.
+- **function**, line 942: `draw_figure(brief: dict | str, output_path: str | None = None, render: bool = False) -> dict` - Draw a reaction scheme, scope panel, mechanism or molecule grid from a brief (its kind field), and check it, in one call.
 - **function**, line 90: `drawn_species_errors(entry: dict, ident: str) -> list[str]` - What a species drawn as a structure is checked for besides its id and source.
 - **function**, line 227: `finish_figure(report: dict, grounded: list[dict], artifacts: list[Path]) -> dict` - Keep name-resolution evidence with the species even when the stored drawing matches its input.
 - **function**, line 147: `offline_structure(name: str) -> str | None` - The SMILES a chemical name resolves to offline with normal confidence, else None.
@@ -413,7 +413,7 @@
 ## `mcp_runtime.figure_tools`
 
 - **function**, line 1471: `compare_figure_images(reference_path: str, candidate_path: str, output_path: str) -> dict` - Compare aligned local raster previews without resizing or warping.
-- **function**, line 611: `compose_chemical_figure(manifest_path: str, output_path: str) -> dict` - Compose editable CDXML using explicit point coordinates and grounded molecules.
+- **function**, line 611: `compose_chemical_figure(manifest_path: str, output_path: str) -> dict` - Compose editable CDXML using explicit point coordinates and grounded molecules. For a reaction scheme from a brief, use draw_figure instead.
 - **function**, line 165: `rdkit_workbench(molecules: list[dict] | str | None = None, operation: str = 'inspect', options: dict | None = None, output_path: str | None = None, **kwargs) -> dict` - Analyze and edit grounded molecules: inspect, stereoisomers, tautomers, mcs, r_groups, set_stereo, edit_structure, edit_smarts, read_wedges, depict_like, enumerate_markush.
 
 ## `mcp_runtime.figure_validation`
@@ -581,13 +581,13 @@
 
 ## `mcp_runtime.tool_registry`
 
-- **function**, line 38: `build_acs_figure(spec: dict[str, Any] | str, output_path: str | None = None, render: bool = False) -> dict[str, Any]` - Build an ACS Document 1996 CDXML figure from an acs_builder JSON spec.
-- **function**, line 376: `build_registry(profile: str | None = None) -> dict[str, ToolSpec]` - No public docstring in the audited version.
-- **function**, line 435: `load_tool(name: str) -> ToolSpec | None` - One tool's spec, importing only the module that defines it.
-- **function**, line 286: `normalize_profile(profile: str | None = None) -> str` - Return the canonical profile name; None means CHEMDRAW_MCP_PROFILE or the default.
-- **function**, line 391: `render_manifest() -> str` - The generated tool manifest: where each tool lives, what it accepts and how long it may run.
-- **function**, line 421: `tool_manifest() -> dict[str, dict[str, Any]]` - The committed manifest's tool table; empty when the file is missing or unreadable.
-- **class**, line 139: `ToolSpec` - No public docstring in the audited version.
+- **function**, line 38: `build_acs_figure(spec: dict[str, Any] | str, output_path: str | None = None, render: bool = False) -> dict[str, Any]` - Build a figure from a hand-written acs_builder JSON spec. For a reaction scheme from a brief, use draw_figure instead.
+- **function**, line 382: `build_registry(profile: str | None = None) -> dict[str, ToolSpec]` - No public docstring in the audited version.
+- **function**, line 441: `load_tool(name: str) -> ToolSpec | None` - One tool's spec, importing only the module that defines it.
+- **function**, line 292: `normalize_profile(profile: str | None = None) -> str` - Return the canonical profile name; None means CHEMDRAW_MCP_PROFILE or the default.
+- **function**, line 397: `render_manifest() -> str` - The generated tool manifest: where each tool lives, what it accepts and how long it may run.
+- **function**, line 427: `tool_manifest() -> dict[str, dict[str, Any]]` - The committed manifest's tool table; empty when the file is missing or unreadable.
+- **class**, line 142: `ToolSpec` - No public docstring in the audited version.
 
 ## `mcp_runtime.tool_worker`
 

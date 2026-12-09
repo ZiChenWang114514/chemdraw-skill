@@ -1,0 +1,25 @@
+# ChemDraw Skill
+
+> ChemDraw Skill is an open-source agent Skill and MCP toolkit that lets AI coding agents draw, edit, read and check editable ChemDraw .cdxml/.cdx structures and reaction schemes for chemists.
+
+Editable CDXML is created and checked with 64-bit Python 3.10 to 3.13 on Windows, macOS and Linux. Desktop ChemDraw is optional; it is needed only for native PNG or binary CDX output, on Windows or macOS. The Skill ships 28 house styles measured from 179 openly licensed figures and indexes 47 literature replicas. Code is AGPL-3.0-only, documentation and style cards are CC BY-SA 4.0, and the upstream cdxml-toolkit code is MIT.
+
+## Install
+
+- [Agent install instructions](https://zichenwang114514.github.io/chemdraw-skill/install.md): steps an agent follows to install the Skill and runtime and check the machine
+
+## Skills
+
+- [chemdraw](https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/skill/chemdraw/SKILL.md): draw, edit, read and check structures and schemes
+- [chemdraw-figures](https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/skill/chemdraw-figures/SKILL.md): published figures and journal or group style presets to follow
+
+## Docs
+
+- [User guide](https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/docs/guide.md): setup, drawing and styles, paper figure rebuilds, the reaction calculator and prediction engines
+- [README](https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/README.md): overview, requirements and licences
+- [MCP tools](https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/toolkit/docs/mcp-tools.md): lookup table of every MCP tool and its parameters
+
+## Optional
+
+- [Style gallery](https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/showcase/house-styles/gallery/README.md): reference images beside native drawings for each house style
+- [Chinese user guide](https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/docs/guide.zh-cn.md)

@@ -1,6 +1,6 @@
 # 🛠️ Operations
 
-## <a id="when-to-load"></a>📌 When To Load
+## <a id="when-to-load"></a>📌 When to load
 
 Start with the [health check](#health-check) for a runtime failure, worker timeout, missing ChemScript or DECIMER, or a path problem. For setup, check the [requirements by capability](#requirements-by-capability) and follow [install or upgrade](#install-or-upgrade). Platform-specific details cover ChemDraw COM, [macOS](#macos) and [hosts without ChemDraw](#no-chemdraw-on-this-host).
 
@@ -15,7 +15,7 @@ cdx.py doctor --text          # human-readable health summary (add --log latest 
 cdx.py doctor --paths         # also worker-log folder, native lock (mutex on Windows, lock file elsewhere), native temp root, ChemScript path
 cdx.py doctor --native        # + ChemScript ping and a temporary CDXML -> PNG render through ChemDraw (COM or macOS)
 cdx.py doctor --office        # + PPTX and DOCX ChemDraw-OLE embedding probes (packages built and validated; Office is not opened)
-cdx.py doctor --full          # include the complete diagnose_runtime() result
+cdx.py doctor --full          # include the complete runtime diagnosis
 ```
 
 The report is read-only. A skipped probe is not a verified capability. ChemScript is capped at 30 s, native rendering at 75 s and each Office stage at 60 s; timeout cleanup touches only automation processes started by the probe. Exit code 1 means signature drift, a stale interface catalog (`catalog_current` false), a runtime built from another toolkit revision (`runtime_matches_skill` false) or a mismatch against `manifest.json`. `--native` already includes the ChemScript ping; `--chemscript` runs that probe alone.
@@ -100,7 +100,7 @@ cdx.py py <skill>/scripts/check_installation.py --write-manifest       # accept 
 
 Runtime selection and workers:
 
-- `CHEMDRAW_MCP_PYTHON` — runtime interpreter for `cdx.py` (otherwise `runtime.local.json`, a sibling `chemdraw-venv`, the shared venv, then a conda env named `cdxml`)
+- `CHEMDRAW_MCP_PYTHON` — runtime interpreter for `cdx.py` (otherwise the search order in [agent integration](agent-integration.md#runtime))
 - `CHEMDRAW_EXE` — explicit ChemDraw executable (on macOS the binary inside the `.app` or the bundle; otherwise `/Applications/ChemDraw*.app` is found)
 - `OPSIN_JAR`, `CDXML_TOOLKIT_OPSIN_JAR` — explicit OPSIN JAR (otherwise the one `install.py --opsin` placed beside the shared venv)
 - `CHEMDRAW_ENGINE_HOME` — folder with one environment per optional prediction engine (default: `chemdraw-skill/engines` in the user data folder); `cdx.py engines` shows what is there ([engines](engines.md))
@@ -132,12 +132,12 @@ Local recognition runs in the isolated `decimer-local` engine (`cdx.py install-e
 
 HTTP 502/503/504 from the remote API indicates a gateway or service failure, not a local ChemDraw or model problem. Follow [DECIMER failure diagnosis](decimer-api.md#diagnosing-failed-requests).
 
-## <a id="failure-modes"></a>🆘 Failure Modes
+## <a id="failure-modes"></a>🆘 Failure modes
 
 `cdx.py` exit codes: `0` the command did what was asked; `1` it failed or was refused (the JSON has `"ok": false`, or one line on stderr says why); `2` the command line is wrong (an unknown flag, command or choice, answered before any runtime starts); `3` there is no toolkit runtime.
 
 - `<tool> takes no argument 'x'` from `cdx.py call`: the key is misspelled or belongs to another tool. The message lists the keys the tool takes; nothing ran.
-- `cdx.py: no working cdxml-toolkit runtime found` (`cdx.py doctor` reports `"runtime": "missing"`): the message lists the searched locations and the install commands. Install a runtime only when the user asked for installation; otherwise report the commands. A venv is skipped when its interpreter no longer starts (base Python removed or blocked); re-run the installer to rebuild it. `cdx.py sig` and `cdx.py --help` work without a runtime.
+- `cdx.py: no working cdxml-toolkit runtime found` (`cdx.py doctor` reports `"runtime": "missing"`): the message lists the searched locations and the install commands, and states the 64-bit Python 3.10 to 3.13 rule and the running version. Install a runtime only when the user asked for installation; otherwise report the commands. A venv is skipped when its interpreter no longer starts (base Python removed or blocked); re-run the installer to rebuild it. `cdx.py sig` and `cdx.py --help` work without a runtime.
 - `runtime_matches_skill: false` in `cdx.py doctor`, or `unknown tool` from `cdx.py call`: the runtime was built from another toolkit revision than this Skill, so tool names and signatures may differ. Rebuild it as `runtime_hint` says; `cdx.py sync` refuses to run until they match.
 - Tool timeout: raise `CHEMDRAW_MCP_WORKER_TIMEOUT_SECONDS` only after confirming the operation is legitimately long-running. `modify_molecule` is limited to 90 s because ChemScript naming and decomposition can be expensive for fused systems; trusted SMILES can be drawn directly when no modification is needed. `cdx.py tools` prints each tool's limit (`timeout=default` uses the worker default).
 - `resource_busy` (worker exit code 3): another call holds ChemDraw. All ChemDraw operations share one per-user lock (`cdx.py doctor --paths` shows its name), and on macOS the ChemScript tools take it too, because they drive ChemDraw there. Wait for the other render, conversion or Office call to return, then retry once. In parallel work, run native calls one at a time; parsing, RDKit and CDXML-only calls stay concurrent. Do not raise timeouts, kill ChemDraw or start a second ChemDraw session to get past it.
@@ -181,7 +181,7 @@ ChemDraw for macOS is driven through AppleScript (`osascript`) instead of COM. T
 - **Formats.** ChemDraw for macOS saves CDX, CDXML, PNG (300 dpi), SVG, PDF, TIFF, GIF, JPEG, BMP, EPS, molfile, SDfile, RXN, CML, SKC and TGF. It cannot write EMF; the toolkit converts ChemDraw's SVG export into a vector EMF (paths and text), so OLE previews in DOCX/PPTX and `.emf` outputs stay vector. Drawings whose SVG uses features the converter does not reproduce (arcs, partial transparency, rotated text) fall back to a bitmap EMF wrapping the 300 dpi PNG. PPTX objects also carry the picture in the `mc:Choice` branch so Quick Look and PowerPoint without an OLE server show it.
 - **Office.** Building, inspecting, replacing and extracting ChemDraw objects need only ChemDraw. PDF previews of the result run Word/PowerPoint for macOS on a copy in the Office group container; Office must have been started once, signed in and activated. Otherwise the call fails with `office_not_ready` after its timeout: activate Office, or pass `render_pdf_preview=False` where the tool offers it. Office for macOS cannot open embedded ChemDraw objects by double-click. Edit one with `cdx.py office-edit DOCUMENT [--object N]`: it extracts the drawing to `<document>_chemdraw_edit/object_NNN.cdxml` and opens it in ChemDraw; after saving there, `cdx.py office-edit DOCUMENT --finish [--output NEW]` writes a new document with the object replaced, its preview regenerated and its frame resized to the new drawing (`replace_chemdraw_objects_in_office(resize_frames=True)`). The input document is not changed.
 - **Captions.** ChemDraw for macOS turns a free caption that reads like a formula (`MeOH`, `Et3N`) into a structure fragment during Clean Up and other menu commands. The toolkit marks captions as plain text in the staged copy for the duration of the command and removes the mark from the output, so reaction roles and caption text are unchanged.
-- **ELN cleanup.** `cleanup_eln_cdx` applies the ACS Document 1996 settings through CDXML (bond length, Arial 10 pt bold captions) before ChemDraw's Clean Up Structure/Reaction, because ChemDraw for macOS cannot apply style sheets from AppleScript. A custom `.cds` `style_path` is read directly (bond length, angles, line widths, label and caption fonts) and applied the same way. ChemDraw opens `.cds`/`.cts` files as untitled stationery, so the toolkit never opens them in ChemDraw (`native_format_unsupported`).
+- **ELN cleanup.** The legacy module `cdxml_toolkit/deterministic_pipeline/legacy/eln_cdx_cleanup.py` (its `cleanup_eln_cdx` function is not a registered tool or `cdx.py` command) applies the ACS Document 1996 settings through CDXML (bond length, Arial 10 pt bold captions) before ChemDraw's Clean Up Structure/Reaction, because ChemDraw for macOS cannot apply style sheets from AppleScript. A custom `.cds` `style_path` is read directly (bond length, angles, line widths, label and caption fonts) and applied the same way. ChemDraw opens `.cds`/`.cts` files as untitled stationery, so the toolkit never opens them in ChemDraw (`native_format_unsupported`).
 - **Lock and logs.** The ChemDraw lock is the file `~/Library/Caches/chemdraw-skill/native.lock` instead of a Windows mutex, and worker failure logs (`worker-<id>.log`) go to `~/Library/Logs/chemdraw-skill`. `cdx.py doctor --paths` prints both.
 - **Errors.** `chemdraw_not_found` (install ChemDraw in `/Applications` or set `CHEMDRAW_EXE`), `chemdraw_in_use` (name conversion only runs in a ChemDraw the toolkit started; close the user's ChemDraw or retry later), `native_timeout` (a dialog is open in ChemDraw), `chemdraw_not_running`, `native_format_unsupported`, `chemdraw_license_unavailable`.
 
@@ -193,6 +193,6 @@ ChemDraw for macOS is driven through AppleScript (`osascript`) instead of COM. T
 
 When `cdx.py doctor` reports native ChemDraw unavailable (Linux, an unlicensed machine, a server), CDXML building (`build`, `draw_molecule`, `render_scheme`), parsing, RDKit, comparison and DECIMER recognition still work; rendering, CDX conversion, cleanup and Office previews do not. Say so at the start, deliver the CDXML marked as an unrendered draft, and ask the user to open it in ChemDraw. An RDKit picture may help your own check, but label it as such and never present it as the native render.
 
-## <a id="do-not-use-directly"></a>⛔ Do Not Use Directly
+## <a id="do-not-use-directly"></a>⛔ Do not use directly
 
 Do not launch private ChemScript server commands, call ChemDraw COM outside the worker, or bypass the tool registry.

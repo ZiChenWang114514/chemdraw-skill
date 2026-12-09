@@ -2,7 +2,7 @@
 
 Use the [figure manifest](#manifest-v1) when a figure needs exact coordinates, drawing objects or a preserved native template. For a paper screenshot, start with [image reconstruction](image-visual-review.md) and complete segmentation and recognition before looking up placement fields here. For lecture or exam material, see [ACS 1996 drawings](acs1996-drawings.md).
 
-Use `compose_chemical_figure(manifest_path, output_path)` for exact placement, mechanism graphics, compound grids, and preservation of a native template. Use `render_scheme` for ordinary automatic reaction layout. Use `compare_figure_images` after native rendering to quantify reference differences.
+Use `compose_chemical_figure(manifest_path, output_path)` for exact placement, mechanism graphics, compound grids, and preservation of a native template. Use `draw_figure` for automatic reaction layout and `render_scheme` for compact text (routing table: [scheme drawing](scheme-drawing.md#which-tool)). Use `compare_figure_images` after native rendering to quantify reference differences.
 
 ## <a id="reference-first-workflow"></a>🧭 Reference-first workflow
 
@@ -16,7 +16,7 @@ Use `compose_chemical_figure(manifest_path, output_path)` for exact placement, m
 
 Top-level keys: `version: 1`, `objects`, optional `steps`, `style`, `grid`, `template_path`, `edits`, `crossings`. File paths are relative to the manifest unless absolute. All positions are **points, x right, y down**. Output path is a separate tool argument. Existing output files are rejected.
 
-`style` accepts `font`, `font_size`, `bond_length`, `line_width`, `bold_width`, `hash_spacing`, `margin_width`, and an optional `preset`; `style` may also be just a preset name such as `"nature"`. The base is Arial 10 pt, 14.4 pt bonds. A preset is one of ChemDraw's own stock style sheets (ACS Document 1996, Wiley, RSC, Nature Research, Thieme, and others; `cdx.py styles` lists them with their bond lengths and fonts, and `chemdraw://style-guide/{preset}` returns one as JSON); fields given next to `preset` override it. Use a preset for a new figure in a journal's house style. When reconstructing an existing figure, set the measurements from the target figure instead: a published figure often departs from the stock sheet. Template style overrides affect document defaults and newly added objects; existing explicit text/bond styles remain intact.
+`style` accepts `font`, `font_size`, `bond_length`, `line_width`, `bold_width`, `hash_spacing`, `margin_width`, and an optional `preset`; `style` may also be just a preset name such as `"nature"`. The base is Arial 10 pt, 14.4 pt bonds. A preset is one of ChemDraw's own stock style sheets (ACS Document 1996, Wiley, RSC, Nature Research, Thieme, and others; `cdx.py styles` lists them with their bond lengths and fonts, and `chemdraw://style-guide/{preset}` returns one as JSON); fields given next to `preset` override it. Use a preset for a new figure in a journal's style. When reconstructing an existing figure, set the measurements from the target figure instead: a published figure often departs from the stock sheet. Template style overrides affect document defaults and newly added objects; existing explicit text/bond styles remain intact.
 
 House styles (a journal's or research group's drawing conventions, such as bold compound numbers, yield placement, stacked substrates, abbreviated groups and colour-coded new bonds) apply to reaction schemes drawn from a brief (`cdx.py draw`, see [Scheme drawing](scheme-drawing.md)). A manifest takes only measurement presets; to match a house style here, use its base preset (`cdx.py styles NAME`) and set the conventions by hand.
 
@@ -94,7 +94,7 @@ IDs are actual native IDs. Edits support translation of whole fragments/groups/t
 
 `compare_figure_images(reference_path, candidate_path, output_path)` writes dimensions, exact pixel equality, normalized MAE and ink IoU. Images must already be aligned and the same size; transparent backgrounds count as white. Use the numbers to find differences, then look.
 
-`component_overlap_candidates` is a rough geometry warning; check flagged spots in the native render.
+`component_overlap_candidates` is a rough geometry warning; check flagged spots in the native PNG.
 
 ## <a id="running-it"></a>▶️ Running it
 
@@ -113,7 +113,7 @@ The same applies to `rdkit_workbench` and `compare_figure_images`. Native render
 - [RDKit CDXML support](https://www.rdkit.org/docs/cppapi/namespaceRDKit_1_1v2_1_1CDXMLParser.html): CDXML coverage is partial, not a full native-format implementation.
 - [CDX SDK archive maintained by IUPAC FAIRSpec](https://iupac.github.io/IUPAC-FAIRSpec/cdx_sdk/TableOfProperties.htm): native curve, arrow, color and graphic properties.
 
-Fresh generation rejects radical, axial and non-tetrahedral stereo encodings; use a native template for those. Fischer/Newman/Haworth/chair layouts need explicit coordinates or a native template; there is no automatic projection conversion.
+Fresh generation rejects non-tetrahedral stereo encodings; use a native template for those. Fischer/Newman/Haworth/chair layouts need explicit coordinates or a native template; there is no automatic projection conversion.
 
 ## <a id="native-bond-display-and-crossing-edits"></a>✏️ Native bond display and crossing edits
 

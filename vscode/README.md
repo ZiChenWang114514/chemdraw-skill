@@ -1,6 +1,6 @@
-# 🖌️ ChemDraw 2D Studio and Mol* 3D Workbench
+# 🖌️ ChemDraw 2D Studio & Mol* 3D Workbench
 
-Open a structure file in a VS Code-family editor to edit its 2D drawing or inspect its 3D model. From the drawing canvas, **Transfer to Agent** saves an editable structure and copies a prompt for the active chat.
+Edit ChemDraw (.cdxml), MOL and SDF structures in a 2D studio, or inspect PDB, mmCIF and XYZ models in 3D with Mol*, in any VS Code-family editor. From the drawing canvas, **Transfer to Agent** saves an editable structure and copies a prompt for the active chat.
 
 ## <a id="building--installing-the-vsix"></a>🛠️ Building & installing the `.vsix`
 

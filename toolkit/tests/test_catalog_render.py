@@ -64,3 +64,45 @@ def test_guides_state_counts_the_tiers_and_how_to_reach_each_layer():
     assert "no DTD" in PAGES["interface-cdxml-model.md"].replace("\n", " ")
     recipes = PAGES["recipes-chemdraw.md"]
     assert "chemscript-structure-properties" in recipes and '"op": "call_static"' in recipes
+
+
+def test_pages_use_no_middle_dot_separator():
+    for name, text in PAGES.items():
+        assert "·" not in text, name
+
+
+def test_recipes_page_explains_the_path_placeholders():
+    recipes = PAGES["recipes-chemdraw.md"]
+    assert "{fixture}" in recipes and "{out}" in recipes
+    intro = recipes.split("\n## ", 1)[0]
+    assert "`{fixture}`" in intro and "`{out}`" in intro and "allow_file_io" in intro
+
+
+def test_tier_counts_state_their_total_and_why_recipe_members_can_be_t1():
+    from cdxml_toolkit.catalog import classify
+
+    summary = classify.summarize(classify.all_rows())
+    for layer, page in (("chemscript", "interface-chemscript.md"), ("com", "interface-com.md"),
+                        ("menu", "interface-menu.md"), ("cdxml", "interface-cdxml-model.md")):
+        counts = summary[layer]
+        line = next(line for line in PAGES[page].splitlines() if line.startswith("Tiers:"))
+        assert f"T1 {counts['T1']}, T2 {counts['T2']}, T3 {counts['T3']}" in line, page
+        assert f"of {sum(counts.values())} rows" in line, page
+    assert "dedicated tool" in PAGES["recipes-chemdraw.md"].split("\n## ", 1)[0]
+
+
+def test_every_recipe_member_in_a_catalog_is_t1_or_t2():
+    from cdxml_toolkit.catalog import classify, recipes as recipe_module
+
+    rows = classify.all_rows()
+    assert all(row.get("recipe") for row in rows if row["tier"] == "T2")
+    for recipe in recipe_module.load():
+        covered = [row for row in rows if row.get("recipe") == recipe["id"]]
+        assert covered, recipe["id"]
+        assert all(row["tier"] in ("T1", "T2") for row in covered), recipe["id"]
+
+
+def test_a_command_under_two_menus_is_marked_as_the_same_command():
+    menu = PAGES["interface-menu.md"]
+    assert "- Show Highlight Colors Toolbar — id 24710\n" in menu  # first occurrence, under View
+    assert "- Show Highlight Colors Toolbar — id 24710, same command as View\n" in menu

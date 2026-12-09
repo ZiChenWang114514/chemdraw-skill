@@ -47,7 +47,8 @@ def build(out: Path) -> Path:
         "name": "chemdraw-skill",
         "version": toolkit_version(),
         "description": skill_description(),
-        "homepage": repository,
+        "keywords": ["chemdraw", "cdxml", "chemistry", "rdkit", "reaction-scheme", "scientific-figures"],
+        "homepage": "https://zichenwang114514.github.io/chemdraw-skill/en/",
         "repository": repository,
         "license": "AGPL-3.0-only AND CC-BY-SA-4.0",
     }, indent=2) + "\n", encoding="utf-8", newline="\n")

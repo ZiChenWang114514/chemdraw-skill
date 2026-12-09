@@ -28,7 +28,8 @@ def _cell(value: Any) -> str:
 
 
 def _tier_counts(summary: dict[str, int]) -> str:
-    return ", ".join(f"{tier} {summary[tier]}" for tier in classify.TIERS)
+    counts = ", ".join(f"{tier} {summary[tier]}" for tier in classify.TIERS)
+    return f"{counts}, of {sum(summary.values())} rows"
 
 
 def _lookup_lines(layer: str, blocks: list[tuple[str, str]]) -> list[str]:
@@ -92,7 +93,7 @@ def _chemscript(rows, catalog, summary) -> tuple[str, list[tuple[str, str]]]:
         "an emulated subset of the core classes ([operations.md](operations.md)).",
         "- Members of a base type are available on its subtypes: `StructureData` and `ReactionData` inherit `ChemicalData`.",
         "",
-        f"Tiers: {TIER_LINE} Members: {_tier_counts(summary)}.",
+        f"Tiers: {TIER_LINE} Rows: {_tier_counts(summary)}.",
         "",
         "## API types",
         "",
@@ -214,6 +215,7 @@ def _menu(rows, catalog, summary) -> str:
         f"Tiers: {TIER_LINE} Rows: {_tier_counts(summary)}.",
         "",
     ]
+    first_menu: dict[Any, str] = {}
     for menu in catalog["menus"]:
         lines += [f"## {menu['caption']}", ""]
         if not menu["items"]:
@@ -223,6 +225,10 @@ def _menu(rows, catalog, summary) -> str:
             row = rows_by_id[f"menu:{menu['caption']}/{item['caption']}"]
             mark = f" **{row['tier']} `{row['tool']}`**" if row["tier"] != "T3" else ""
             detail = "sub-menu" if item.get("popup") else f"id {item['command_id']}"
+            if not item.get("popup"):
+                first = first_menu.setdefault(item["command_id"], menu["caption"])
+                if first != menu["caption"]:
+                    detail += f", same command as {first}"
             lines.append(f"- {item['caption']} — {detail}{mark}")
         lines.append("")
     return _text(*lines)
@@ -290,14 +296,18 @@ def _recipes(recipes: list[dict[str, Any]]) -> str:
         "",
         BANNER,
         "Each recipe is a program for a generic tool, run on the installed ChemDraw with its results checked. "
-        "A catalog row is tiered T2 only when a recipe here covers it.",
+        "A catalog row is tiered T2 only when a recipe here covers it and no dedicated tool does the same; a covered "
+        "member that has a dedicated tool stays T1, so a recipe can cover more members than the T2 counts show.",
+        "",
+        "In the COM recipes `{fixture}` stands for the path of a CDXML copy to read and `{out}` for an output folder; "
+        "replace both with real paths before passing the program to `chemdraw_com_call` with `allow_file_io` set.",
         "",
     ]
     for recipe in recipes:
         lines += [
             f"## {recipe['title']}",
             "",
-            f"`{recipe['id']}` · tool `{recipe['tool']}` · verified on {recipe['verified_on']} · platforms {', '.join(recipe['platforms'])}",
+            f"`{recipe['id']}`; tool `{recipe['tool']}`; verified on {recipe['verified_on']}; platforms {', '.join(recipe['platforms'])}",
             "",
             "Covers: " + ", ".join(f"`{symbol}`" for symbol in recipe["members"]) + ".",
             "",

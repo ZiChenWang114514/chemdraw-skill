@@ -53,6 +53,9 @@ Applies to:
     recorded in the provenance files are under Part III)
   - docs/
   - README.md and README.zh-cn.md
+  - AGENTS.md, the Markdown files in .github/, evals/README.md, vscode/README.md
+    and vscode/CHANGELOG.md (these prose files take precedence over the folder
+    entries in Part I)
   - site/*.html and site/*.css
 
 Copyright (c) 2026 ZiChenWang114514

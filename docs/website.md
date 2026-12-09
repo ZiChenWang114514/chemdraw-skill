@@ -26,25 +26,25 @@ The Lab exposes each mode in the URL fragment so deep links and Back work. Its m
 <details>
 <summary>Gallery images, fonts, previews and search files</summary>
 
-- **Gallery.** The READMEs reference PNGs in `assets/readme/gallery/`. The website uses nearby WebP copies, deployed under `/gallery/`. Compare `cwebp -q 88 -m 6 -sharp_yuv` with `cwebp -lossless -z 9`, keep the smaller legible file, then inspect the small text in the viewer. `GalleryImageTests` checks each copy against its PNG.
+- **Gallery.** The READMEs reference PNGs in `assets/readme/gallery/`. The website uses nearby WebP copies, deployed under `/gallery/`. Compare `cwebp -q 88 -m 6 -sharp_yuv` with `cwebp -lossless -z 9`, keep the smaller legible file, then inspect the small text in the viewer.
 - **Cursors and fonts.** The four 32 × 32 tool cursors in `site/cursors/` have a hotspot at (8, 8) and a white halo. `site/fonts/` contains two trimmed SIL OFL faces and their licences, built by `scripts/build_site_fonts.py`. Only the social card template loads them.
 - **Link previews.** `scripts/build_social_cards.py` renders `scripts/social_card.html` into the 1200 × 630 site cards (`site/og.png`, `site/og-en.png`) and the 1280 × 640 repository preview (`assets/readme/social-preview.png`). The site icons are `site/favicon.svg` and `site/apple-touch-icon.png`.
-- **Discovery.** `site/sitemap.xml` and `site/robots.txt` support search engines. Deployments refresh `lastmod`. The IndexNow key comes from the filename `site/<32 hex chars>.txt`; coordinate any rename with Bing Webmaster Tools. GitHub Pages serves `site/404.html` for unknown paths.
+- **Discovery.** `site/sitemap.xml`, `site/robots.txt` and `site/llms.txt` support search engines and agents. Deployments refresh `lastmod`. The IndexNow key comes from the filename `site/<32 hex chars>.txt`; coordinate any rename with Bing Webmaster Tools. GitHub Pages serves `site/404.html` for unknown paths.
 
 </details>
 
-The home pages and the Lab pages all carry `canonical` and `hreflang` links to each other and Open Graph tags; the home pages also carry JSON-LD (`SoftwareSourceCode` with a `featureList`, `HowTo` for the three-step install, `FAQPage`). The FAQ on the two home pages must stay in step with each other and, where the README answers the same question, with the README. Each answer opens with a `<p class="lead">` that answers the question, then short paragraphs or a list inside `.answer`. Each entry has a stable `id` (`faq-…`) that deep links use. The JSON-LD answer is the visible text word for word, with blocks joined by one space; `FaqTests` checks this and the length of each paragraph.
+The home pages and the Lab pages all carry `canonical` and `hreflang` links to each other and Open Graph tags; the home pages also carry JSON-LD (`SoftwareSourceCode` with a `featureList`, `FAQPage`). The FAQ on the two home pages must stay in step with each other and, where the README answers the same question, with the README. Each answer opens with a `<p class="lead">` that answers the question, then short paragraphs or a list inside `.answer`. Each entry has a stable `id` (`faq-…`) that deep links use. The JSON-LD answer is the visible text word for word, with blocks joined by one space.
 
 ## <a id="design-system"></a>🎨 Design system
 
-The tokens at the top of `styles.css` are the whole vocabulary, and `DesignSystemTests` in `tests/test_site.py` holds the file to them.
+The tokens in the `:root` block of `styles.css` are the whole vocabulary, and their values live there.
 
 | Kind | Tokens | Use |
 | --- | --- | --- |
-| Radius | `--r-xs` 4, `--r-sm` 8, `--r-md` 12, `--r-pill` | Inline code and tool buttons; inputs, thumbnails, code blocks and tips; windows and panels; buttons, chips and toasts. `50%` is for round icons and dots only. |
+| Radius | `--r-xs`, `--r-sm`, `--r-md`, `--r-pill` | Inline code and tool buttons; inputs, thumbnails, code blocks and tips; windows and panels; buttons, chips and toasts. `50%` is for round icons and dots only. |
 | Type | `--display`, `--sans`, `--mono`, `--chem` | Headings, the wordmark and Lab titles, always weight 600 and never synthesised; everything else; commands and code only; labels inside the mock ChemDraw window, which keep fixed px. Numbers use tabular figures, not the mono face. |
-| Size | `--fs-xs` .78, `--fs-sm` .875, `--fs-md` 1, `--fs-lg` 1.125, `--fs-xl` 1.375, `--fs-2xl` 1.75 rem, `--fs-code` | Plus the three heading clamps. Weights are 400, 500, 600 and 700. |
-| Motion | `--t-fast` 120, `--t-med` 220, `--t-slow` 360 ms, `--ease` | Hover; opening and switching; scrolling. |
+| Size | `--fs-xs`, `--fs-sm`, `--fs-md`, `--fs-lg`, `--fs-xl`, `--fs-2xl`, `--fs-code` | Plus the three heading clamps. Weights are 400, 500, 600 and 700. |
+| Motion | `--t-fast`, `--t-med`, `--t-slow`, `--ease` | Hover; opening and switching; scrolling. |
 | Space | 4, 8, 12, 16, 24, 32, 48, 64 px | Every margin. |
 | Shadow | `--shadow-window`, `--shadow-card`, `--shadow-float` | The hero window; framed figure, comparison, Bento and Lab cards; viewers, popovers, toasts and tips. |
 
@@ -58,7 +58,7 @@ The tokens at the top of `styles.css` are the whole vocabulary, and `DesignSyste
 
 ## <a id="deployment"></a>🚢 Deployment
 
-`.github/workflows/pages.yml` runs on every push to `main` that touches `site/`, the gallery images, `docs/install.md` or the workflow itself, and can be started by hand from the Actions tab. It assembles `_site/`, deploys it with `actions/deploy-pages`, then pings IndexNow so Bing recrawls the four pages. The repository's Pages source is set to "GitHub Actions"; no `gh-pages` branch exists.
+`.github/workflows/pages.yml` runs on every push to `main` that touches `site/`, the gallery images, `docs/install.md` or the workflow itself, and can be started by hand from the Actions tab. It assembles `_site/`, deploys it with `actions/deploy-pages`, then pings IndexNow for the four pages, `install.md` and `llms.txt`, so Bing recrawls them. The repository's Pages source is set to "GitHub Actions"; no `gh-pages` branch exists.
 
 ## <a id="preview-locally"></a>👀 Preview locally
 
@@ -77,7 +77,7 @@ Check both colour schemes and a 390 px viewport before pushing; the hero and the
 
 ## <a id="tests"></a>✅ Tests
 
-`.github/workflows/site.yml` runs the repository checks with the browser on any change to the site. A pull request that changes only these files skips `validate.yml`; a merge to `main` still runs it.
+`.github/workflows/site.yml` runs the repository checks with the browser on any change to the site.
 
 `python -m unittest tests.test_site` checks the chemistry in Node and, when RDKit is installed, reads every exported structure back. With `SITE_BROWSER=1` it also serves the deploy layout and runs `tests/site_smoke.mjs`, which plays the site in headless Chrome with trusted mouse, keyboard and touch input: every level to three stars, one daily-only molecule on a starter in the hero and in the Lab (with a faked date), one level by keyboard alone, bond drags, clipboard, a real download, share links, the hunts, broken and refused storage, viewer gestures and 390 px at both colour schemes. It needs Node 22 or later and Chrome (`CHROME` names the browser). The `site` job in `site.yml` runs all of this.
 
@@ -99,15 +99,15 @@ Check both colour schemes and a 390 px viewport before pushing; the hero and the
 - On a screen of 860 px or less the side panel falls below the canvas, so `lab.js` keeps the task, the moves against the par and the formula still needed in a `.quest` strip above the canvas, and brings the panel into view after the win burst. Add anything a player needs while drawing to that strip too.
 ### Levels, daily molecules and progress
 
-- A level is an entry in `CHALLENGES` (chapter, start molecule and the moves that solve it) plus a `name`, `task`, `hint` and `fact` under `tasks` in both `daily.<lang>.js`, and its compound's published SMILES in `CHALLENGE_ANSWERS` in `tests/test_site.py`. The target is defined by the moves, never by a hand-written SMILES in the page; the test proves the moves reach the named compound and that its CDXML reads back as that compound. Answers are compared with `graphKey`, which ignores layout and Kekule form but separates isomers and keeps over-valent atoms apart. A hint must work with a finger, so it names tools rather than hover-plus-key.
+- A level is an entry in `CHALLENGES` (chapter, start molecule and the moves that solve it) plus a `name`, `task`, `hint` and `fact` under `tasks` in both `daily.<lang>.js`, and its compound's published SMILES in `CHALLENGE_ANSWERS` in `tests/test_site.py`. The target is defined by the moves, never by a hand-written SMILES in the page. Answers are compared with `graphKey`, which ignores layout and Kekule form but separates isomers and keeps over-valent atoms apart. A hint must work with a finger, so it names tools rather than hover-plus-key.
 - A `fact` is a claim shown as true on a public page. Keep it to one or two plain sentences about the compound itself, no dosing or medical advice, and check it against a reference before adding it.
 - Scoring: only chemical edits count as moves; Clean Up and moving atoms do not, Undo takes one back and Restart clears the count. A run of element or bond-order changes to one atom or bond is one move, so three stars need no hover keys. A win needs the right structure and no over-valent atom. Three stars is the level's own number of moves or fewer without the hint, two is more moves without the hint, one is any win with the hint.
-- The daily molecule is picked by `dailyPick` from the visitor's local date, counted from `FIRST_DAY`, out of `[...CHALLENGES, ...DAILIES]`: the 20 levels, then 100 molecules that are only ever dailies, so the cycle is 120 days. Both lists must only ever grow at their ends, and `CHALLENGES` stays at 20 so the route map, the "x / 60" stars, the collection and the "all 20 levels" badge do not change. The stride of 7 must stay coprime with the length of the pool (120 = 2³·3·5, so it is); `tests/test_site.py` checks this, that 2026-10-31 still gives xanthine and that 120 consecutive days give 120 different molecules. Whoever grows the pool changes the cycle length: check the stride again.
+- The daily molecule is picked by `dailyPick` from the visitor's local date, counted from `FIRST_DAY`, out of `[...CHALLENGES, ...DAILIES]`: the 20 levels, then 100 molecules that are only ever dailies, so the cycle is 120 days. Both lists must only ever grow at their ends, and `CHALLENGES` stays at 20 so the route map, the "x / 60" stars, the collection and the "all 20 levels" badge do not change. The stride of 7 must stay coprime with the length of the pool (120 = 2³ × 3 × 5, so it is), and 2026-10-31 must still give xanthine. Whoever grows the pool changes the cycle length: check the stride again.
 - A daily-only molecule is not a level. `solveDaily` calls `record` only when `isLevel(id)`, so it saves `store.daily.solved` and the streak but never `store.levels`, stars, the collection or the badges that count levels. Anything new that looks a daily up by id must use `isLevel` or handle both kinds.
 - Add a daily by appending `{ id, mol, solve }` to `DAILIES` (no chapter), an entry under `tasks` in both `daily.<lang>.js`, and its record in `tests/daily_sources.json`. Take the compound from PubChem by CID, never from memory, and run its name (or, if OPSIN cannot parse that, its IUPAC name) through OPSIN: the two must give the same non-isomeric SMILES. The moves must start from a molecule in `MOLS` or `STARTERS`, number 1 to 6, never run out of room when replayed with `applyTool`, and reach exactly that SMILES; only C, N, O, S, F, Cl and Br, neutral, one fragment, at most about 22 heavy atoms. Keep out explosives, chemical weapons and their precursors, recreational or controlled drugs and notable poisons. The `fact` must come from a page recorded as `factUrl` (Wikipedia or PubChem) that was read, in one or two plain sentences with no dosing or medical advice, in both languages saying the same thing. Mix easy and hard ones through the list so five- and six-move molecules do not cluster; the tests check runs in list order and in the order the days visit them.
 - `STARTERS` (at most 20) are skeletons such as benzene, pyridine, indole or acetic acid for the dailies; they have the shape of a `MOLS` entry, are read by `load`, and appear neither on the hero's tabs nor among the Sketchpad's chips. Coordinates come from RDKit as for `MOLS`, with the bond length shrunk to 40 px so there is room to grow. Their names go in `names` of both `words.<lang>.js`, because the home page's daily line shows them before the game words load. `editor.restart` works with any of them; with no matching tab, the first hero tab stays reachable by keyboard.
 - The error hunt's structures are wrong on purpose and the page says so. `makeHunt(seed)` must always yield rounds whose drawn structure differs from the truth and whose accepted spot is the changed atom or bond.
-- The isomer hunt counts constitutional isomers only, and the page says so. `ISOMER_COUNTS` in the tests is checked by exhaustive construction.
+- The isomer hunt counts constitutional isomers only, and the page says so.
 - A share link carries the drawing in `#s=`. `decodeDrawing` is the only way in: symbols reach `innerHTML`, so it accepts listed elements only, whole bond orders, valid indices, numeric coordinates on the canvas and a size limit. Do not loosen it.
 - Progress stays in `localStorage` under `chemdraw-skill-lab`, versioned, in this browser only, and the Lab says so. `parseStore` checks every field, and a broken or refused store must never stop a page.
 ### Examples, figures and installation
@@ -124,4 +124,4 @@ Check both colour schemes and a 390 px viewport before pushing; the hero and the
 
 ## <a id="search-console"></a>🔎 Search console
 
-Bing Webmaster Tools verification can use a `<meta name="msvalidate.01">` tag in both pages' `<head>`; no such tag is committed yet, so add it when Bing issues the code. After verifying, submit `sitemap.xml` once; later changes are picked up through IndexNow.
+Google Search Console and Bing Webmaster Tools verification is not in the site yet. When each console issues its token, add its meta tag (`google-site-verification` or `msvalidate.01`) to the `<head>` of `site/index.html` and `site/en/index.html`, after the robots meta line, then verify. Once verified, submit `sitemap.xml` once in each console; IndexNow picks up later changes for Bing.

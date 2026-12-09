@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build a self-contained OpenVSX / VS Code Marketplace .vsix package for ChemDraw Studio,
-syncing the live 2D Reaxys/SciFinder editor & 3D Mol* templates directly from toolkit/ui_apps.py,
+syncing the live 2D structure editor & 3D Mol* templates directly from toolkit/ui_apps.py,
 and optionally installing it across all VS Code-family IDEs on the host.
 """
 from __future__ import annotations
@@ -204,7 +204,7 @@ def build_vsix(output_path: Path | None = None) -> Path:
         # zlib output differs between builds, so rewriting would dirty the tracked file on every run.
         icon_path.write_bytes(_make_icon_png(256, 256))
 
-    # Sync live 2D Reaxys/SciFinder Studio fragment & 3D Mol* HTML directly from toolkit/ui_apps.py
+    # Sync live 2D Studio fragment & 3D Mol* HTML directly from toolkit/ui_apps.py
     (GEN_DIR / "studio-fragment.html").write_text(
         ui_apps.render_drawing_studio_fragment(embed_stereo_writer=True),
         encoding="utf-8",

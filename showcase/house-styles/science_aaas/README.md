@@ -1,6 +1,6 @@
 # 🎨 Science / Science Advances house style
 
-How reaction schemes are drawn in Science and Science Advances, measured from open-access figures. Machine-readable card: `toolkit/cdxml_toolkit/publication/house_styles/science_aaas.json` (base preset `nature`; the journal uses similar small sans-serif labels).
+How reaction schemes are drawn in Science and Science Advances, measured from open-access figures in two Sci. Adv. papers; Science itself is not sampled separately. Machine-readable card: `toolkit/cdxml_toolkit/publication/house_styles/science_aaas.json` (base preset `nature`; the journal uses similar small sans-serif labels).
 
 [![Suzuki coupling drawn in the Science / Science Advances (AAAS) house style](../gallery/house-science_aaas.png)](../gallery/house-science_aaas.png)
 
@@ -25,8 +25,7 @@ Pixel readings from the crops. Crops 01 and 02 (Choudhary et al.) agree; crop 03
 - Arrow shaft / bond length: 15.4 (crops 01 and 02: 15.3 to 15.5). Crop 03 gives 7.7, a shorter arrow in the Zhao et al. scheme.
 - Line width / bond length: 0.043 (crops 01 and 02: 2 px on a 47 px bond). Crop 03 records 3 px on a 43 px bond (0.070).
 - Bold (new-bond) width / bond length: 0.115 (crops 01 and 02: 5.4 px on a 47 px bond).
-- Bond length / atom-label cap height: 1.935 on the card, not yet reproduced. The TIPS labels measure about 30 px cap height in crops 01 and 02 (ratio about 1.57). Re-measure before relying on it.
-- Atom labels: Arial or Helvetica, about 8 pt at print size.
+- Bond length / atom-label cap height: 1.935 on the card, not yet reproduced. The TIPS labels measure about 30 px cap height in crops 01 and 02 (ratio about 1.57).- Atom labels: Arial or Helvetica, about 8 pt at print size.
 
 ## <a id="conventions"></a>📐 Conventions
 

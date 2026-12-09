@@ -1,7 +1,8 @@
 """Local visual-review helpers. No OCSR, upload, or automatic chemical acceptance.
 
 prepare IMAGE REGIONS_JSON NEW_DIRECTORY [--scale N]
-compare LEFT RIGHT NEW_PNG [--height N]
+compare LEFT RIGHT NEW_PNG [--height N] [--native-receipt JSON] [--mode {display,aligned}] [--offset DX DY] [--region X0 Y0 X1 Y1]
+--offset needs --mode aligned. --region crops both images to a pixel box before comparing. --native-receipt JSON must be a ChemDraw COM or ChemDraw for macOS render receipt that lists RIGHT as rendered.
 Regions: [{"id":"13a","box":[left,top,right,bottom],"kind":"structure",
            "exclude_boxes": [[left,top,right,bottom]]}]. Exclusions use source pixels.
 The agent must inspect crops and native redraws before recording a verdict.

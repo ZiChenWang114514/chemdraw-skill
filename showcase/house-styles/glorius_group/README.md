@@ -21,7 +21,7 @@ Figure house style of the Glorius group (University of Münster), photocatalysis
 ## <a id="measurements"></a>📏 Measurements
 
 - Bond length / atom-label cap height: 2.2
-- Line width / bond length: 0.078 (median of crops 01, 03 and 05; per-crop 0.063 to 0.083; the earlier 0.075 was their mean)
+- Line width / bond length: 0.078 (median of crops 01, 03 and 05; per-crop 0.063 to 0.083)
 - Bold wedge width / bond length: not measured
 - Arrow length / bond length: 13.4
 

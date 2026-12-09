@@ -4,7 +4,7 @@
 
 Rules that a program can check are tests, not prose here: `python scripts/ci_local.py` runs the checks a pull request runs, skipping those whose inputs have not changed since they last passed (`--all` runs every one; `portable` needs no runtime). When you find a new rule that can be checked, add the check. This file keeps only what the checks cannot see.
 
-## <a id="changes"></a>🏷️ Changes
+## <a id="changes"></a>🛠️ Changes
 
 - Write a failing test before changing behaviour.
 - After changing `toolkit/`: commit, rebuild the runtime (`python scripts/install.py --runtime-only --apply`), run `python skill/chemdraw/scripts/cdx.py sync`, and commit the regenerated files and the `runtime.json` pin.
@@ -19,4 +19,4 @@ Rules that a program can check are tests, not prose here: `python scripts/ci_loc
 
 ## <a id="public-text"></a>📝 Public text
 
-Write for readers without conversation history: no internal experiment identifiers, stage names, handoff notes, session references or work logs. Chinese pages are real translations kept in step with their English pages. Markdown pages follow [docs/markdown-style.md](docs/markdown-style.md): one palette emoji on each H1 and H2, an anchor on each H2, a language on each code fence.
+Write for readers without conversation history: no internal experiment identifiers, stage names, handoff notes, session references or work logs. Chinese pages are real translations kept in step with their English pages. Markdown pages follow [docs/markdown-style.md](docs/markdown-style.md).

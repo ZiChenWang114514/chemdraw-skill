@@ -6,6 +6,7 @@
 
 <!-- Mark the checks you ran. For a skipped check, give the reason and the environment you did verify. -->
 
+- [ ] `python scripts/ci_local.py` passes, or each skipped stage is named with its reason
 - [ ] Distribution passes with `python scripts/validate_distribution.py`
 - [ ] Skill tests pass with `python skill/chemdraw/scripts/cdx.py py -m pytest skill/chemdraw/tests -q`
 - [ ] Toolkit changes pass `python -m pytest -m "not network" -q` in `toolkit/`

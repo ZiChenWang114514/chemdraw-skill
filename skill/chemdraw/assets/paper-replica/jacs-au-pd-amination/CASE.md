@@ -32,8 +32,8 @@ The structures follow the compound names and the drawing in the paper; 25 is the
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/paper-replica/jacs-au-pd-amination/replay.py NEW_DIR
-python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
+cdx.py py <skill>/assets/paper-replica/jacs-au-pd-amination/replay.py NEW_DIR
+cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` without network access and writes `figure.cdxml` and `validation.json`. Compare the PNG with `reference.png`; `rendered.png` is the expected ChemDraw rendering.

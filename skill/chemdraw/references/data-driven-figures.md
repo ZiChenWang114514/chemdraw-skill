@@ -7,7 +7,7 @@ Build a [substrate-scope panel](#substrate-scope) or [full-structure SAR panel](
 Ask for the table, trusted structure source and desired display fields when these
 are not already supplied. CSV is portable; XLSX requires the runtime's
 `publication` extra (`openpyxl`). Formula cells need values cached by Excel; this
-workflow never calculates them. Simple decimal, percentage (including `0.0%`), scientific and quoted-unit numeric formats preserve their displayed precision and units; unsupported numeric formats produce a cell-specific error. Prefer explicit text for percentages, inequalities,
+workflow never calculates them. Simple decimal, percentage (including `0.0%`), scientific and quoted-unit numeric formats preserve their displayed precision and units; unsupported numeric formats produce a cell-specific error. Prefer explicit text for inequalities,
 ranges and units. Blank measurements are displayed as an em dash, never zero.
 
 Minimal specification:
@@ -113,7 +113,7 @@ new `project.json`. Do not use a draft as a completed revision.
 The tool is `publication_figure` (`cdx.py sig publication_figure`). The equivalent CLI is:
 
 <!-- example: commands -->
-```console
+```bash
 cdx.py py -m cdxml_toolkit.mcp_runtime.publication_figure create --spec figure.json --output new-project
 cdx.py py -m cdxml_toolkit.mcp_runtime.publication_figure update --spec update.json --output new-revision
 cdx.py py -m cdxml_toolkit.mcp_runtime.publication_figure check --spec check.json --output new-check
@@ -124,8 +124,8 @@ it never changes the source project. Output includes pages, `project.json`, raw 
 snapshots, normalized `data.json`, `changes.json`, `checks.json`, and native `png/`
 and `svg/` previews when available. Preserve the complete directory for later updates.
 
-Review data binding, reader consistency, layout and native preview independently.
-Native previews start at `rendered_pending_visual_review`; open and inspect them.
+Review data binding, reader consistency, layout and native PNG independently.
+Native PNGs start at `rendered_pending_visual_review`; open and inspect them.
 Report overlaps and out-of-page objects by page and compound ID. Locked objects
 are not automatically moved. Font geometry is conservative, not pixel-perfect
 collision proof. `unresolved_chemistry` records known disagreements and persists

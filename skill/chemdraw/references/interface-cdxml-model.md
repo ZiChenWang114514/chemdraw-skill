@@ -8,7 +8,7 @@ ChemDraw ships no DTD, so this model is empirical, verified on 22.2.0/win. It sc
 Evidence: `observed` the element appears in documents ChemDraw wrote; `binary` the name occurs in ChemDraw's own files but in no observed document; `none` a name of the format this installation gave no evidence for.
 Attribute values are summarised by shape (integer, number, numbers, a short list of values), never by document text. Preserve attributes you do not understand when editing a document.
 
-Tiers: **T1** A dedicated tool does the operation. **T2** Reachable through a generic tool, with a recipe that was run and checked. **T3** Documented. Not opened as a tool, or reachable only through a generic tool without a verified recipe. Rows: T1 37, T2 0, T3 13.
+Tiers: **T1** A dedicated tool does the operation. **T2** Reachable through a generic tool, with a recipe that was run and checked. **T3** Documented. Not opened as a tool, or reachable only through a generic tool without a verified recipe. Rows: T1 37, T2 0, T3 13, of 50 rows.
 
 ## Elements
 

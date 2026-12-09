@@ -383,7 +383,7 @@ async function dispatchStructureToAgent(msg) {
 
   const relCdxml = wsFolder ? path.relative(wsFolder.uri.fsPath, cdxmlPath).replace(/\\/g, "/") : cdxmlPath;
   const structuredPrompt = [
-    `[ChemDraw 2D Studio · ${msg.queryMode || "exact"} mode]`,
+    `[ChemDraw 2D Studio, ${msg.queryMode || "exact"} mode]`,
     msg.smiles ? `SMILES: ${msg.smiles}` : null,
     msg.smarts && msg.queryMode === "substructure" ? `SMARTS: ${msg.smarts}` : null,
     msg.formula && msg.formula !== "—" ? `Formula: ${msg.formula} (MW ${msg.mw})` : null,
@@ -803,8 +803,8 @@ class QuickActionsProvider {
       return item;
     };
     return [
-      mk("Open Full 2D Studio", "Ctrl+Alt+M · Beside Chat", "beaker", "chemdraw.openStudio"),
-      mk("Open 3D Mol* Viewer", "Ctrl+Alt+3 · SMILES / PDB", "globe", "chemdraw.open3DViewer"),
+      mk("Open Full 2D Studio", "Ctrl+Alt+M, Beside Chat", "beaker", "chemdraw.openStudio"),
+      mk("Open 3D Mol* Viewer", "Ctrl+Alt+3, SMILES / PDB", "globe", "chemdraw.open3DViewer"),
       mk("Refresh Structures", "Scan workspace files", "refresh", "chemdraw.refreshWorkspace")
     ];
   }

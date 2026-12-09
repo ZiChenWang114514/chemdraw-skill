@@ -609,7 +609,7 @@ def _strip_multi_attachments_for_inventory(root_el: ET.Element) -> ET.Element:
 
 
 def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
-    """Compose editable CDXML using explicit point coordinates and grounded molecules.
+    """Compose editable CDXML using explicit point coordinates and grounded molecules. For a reaction scheme from a brief, use draw_figure instead.
 
     Read the Skill publication-figures reference for the JSON manifest schema.
     Supports molecules with exact atom coordinates or template alignment, CIP/

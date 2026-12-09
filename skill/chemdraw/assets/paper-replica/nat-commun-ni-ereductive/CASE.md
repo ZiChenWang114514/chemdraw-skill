@@ -32,8 +32,8 @@ The wedge in the paper puts Et toward the viewer with phenyl on the left and the
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/paper-replica/nat-commun-ni-ereductive/replay.py NEW_DIR
-python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
+cdx.py py <skill>/assets/paper-replica/nat-commun-ni-ereductive/replay.py NEW_DIR
+cdx.py render NEW_DIR/figure.cdxml
 ```
 
 `replay.py` runs `draw_figure` on `brief.json` without network access and writes `figure.cdxml` and `validation.json`. Compare the render with `reference.png`; `rendered.png` is the expected ChemDraw output.

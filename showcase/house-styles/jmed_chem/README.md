@@ -87,7 +87,7 @@ Signature features:
 
 Crops: [Crop 03](evidence/jmed_chem-03.png)
 
-Notes: one crop, greyscale throughout; fragment 88 is black like the rest of the scheme, so no variation colour is shown and the earlier navy #1F1F5C value is withdrawn. Step letters sit above the arrows, as in crops 01 and 02; the footnote key lies outside the crop.
+Notes: one crop, greyscale throughout; fragment 88 is black like the rest of the scheme, so no variation colour is shown. Step letters sit above the arrows, as in crops 01 and 02; the footnote key lies outside the crop.
 
 ### structure_panel
 

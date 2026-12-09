@@ -30,8 +30,7 @@ Top-level conventions are counted over the reaction-type crops 01 to 04 (schemes
 
 - compound_label_face: bold
 - compound_label_color: #000000
-- compound_label_italic_suffix: False. The italic part here is a prefix before the bold number (stereodescriptor in (S,Rmp)-4, crop 01; cis in cis-9, crop 04; syn and anti in syn-1E and anti-1D, crop 05). The schema has no prefix key, so the prefix is recorded in the notes only.
-- yield_placement: under_arrow (crops 01 and 02; crop 04 puts the yield under the product label in a grid, and crop 03 shows no yield)
+- compound_label_italic_suffix: False. The italic part here is a prefix before the bold number (stereodescriptor in (S,Rmp)-4, crop 01; cis in cis-9, crop 04; syn and anti in syn-1E and anti-1D, crop 05).- yield_placement: under_arrow (crops 01 and 02; crop 04 puts the yield under the product label in a grid, and crop 03 shows no yield)
 - yield_separator: None
 - yield_format: {value}% (crops 01 and 04 have no space; crop 02 writes 78 % with a space, so the majority form is kept)
 - conditions_split: None (crop 02 puts the reagent above and rt, solvent and yield below; crop 03 puts catalyst and solvent above and light and time below; crop 01 has no conditions line)

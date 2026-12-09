@@ -753,7 +753,8 @@ class InteractionMarkupTests(unittest.TestCase):
                 # Example requests come before the quick start, so the prerequisites are named ahead of them.
                 note = html.index('class="try-note"')
                 self.assertLess(note, html.index('<details class="try">'))
-                self.assertIn('href="#start"', html[note:note + 300])
+                self.assertIn('href="#prereq"', html[note:note + 300])
+                self.assertIn('class="prereq" id="prereq"', html)
                 self.assertIn("ChemDraw", html[note:note + 300])
                 chips = re.findall(r'data-filter="(\w+)"', html)
                 self.assertEqual(chips[0], "all")
@@ -1022,8 +1023,8 @@ class FaqTests(unittest.TestCase):
     def test_both_languages_ask_the_same_questions(self) -> None:
         ids = [[entry[0] for entry in faq_entries(language)] for language in PAGES]
         self.assertEqual(ids[0], ids[1])
-        self.assertEqual(len(ids[0]), 10)
-        self.assertEqual(len(set(ids[0])), 10)
+        self.assertEqual(len(ids[0]), 12)
+        self.assertEqual(len(set(ids[0])), 12)
         self.assertTrue(all(i.startswith("faq-") for i in ids[0]))
 
     def test_structured_data_quotes_the_page_word_for_word(self) -> None:

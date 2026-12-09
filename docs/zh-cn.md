@@ -21,7 +21,7 @@
 <details>
 <summary>手动安装、检查环境和试用反应计算器</summary>
 
-在 Windows 使用 `python`，在 macOS 或 Linux 可将下列命令中的 `python` 换成 `python3`。示例安装到 Claude 与共享 Agent 目录。第一条安装命令预览目录，第二条执行安装。
+在 Windows 使用 `python`；若没有 `python` 命令，改用 `py -3`。在 macOS 和 Linux 上，须把下列命令中的 `python` 换成 `python3`。示例安装到 Claude 与共享 Agent 目录。第一条安装命令预览目录，第二条执行安装。
 
 ```bash
 git clone https://github.com/ZiChenWang114514/chemdraw-skill.git
@@ -30,10 +30,10 @@ python scripts/install.py --agent claude agents --runtime
 python scripts/install.py --agent claude agents --runtime --apply
 ```
 
-把下列路径替换为安装报告中以 `chemdraw` 结尾的实际目录，保留引号。
+把下列路径替换为安装器输出 JSON 的 `installations` 中以 `chemdraw` 结尾的 `destination`，保留引号。
 
 ```bash
-python "<安装目录>/scripts/cdx.py" doctor
+python "<安装目录>/scripts/cdx.py" doctor --text
 ```
 
 本机有桌面版 ChemDraw 时，还可以打开原生反应计算器工作流。

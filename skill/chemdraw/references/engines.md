@@ -1,8 +1,8 @@
-# 🔮 Prediction Engines
+# 🔮 Prediction engines
 
 Optional engines can [read a structure image with several models](#reading-a-structure-image), [find structures in a PDF](#structures-in-a-pdf), or [predict products, precursors, conditions and NMR shifts](#predictions). See the [installation choices](#when-to-offer-an-engine-and-how-to-install-it) before selecting a download.
 
-Each result carries `provenance: "model_prediction"`. Keep candidates separate, record any choice between them and check each result before using it in a figure or report. [Full tool signatures](mcp-signatures.md)
+Each result carries `provenance: "model_prediction"`. Keep candidates separate, record any choice between them and check each result before using it in a figure or report. Exact parameters: `cdx.py sig TOOL`.
 
 <!-- example: commands -->
 ```bash
@@ -12,7 +12,7 @@ cdx.py engines --recommend ocsr             # what to install for a need, with s
 cdx.py install-engines --bundle ocsr-standard   # or engine names, or --task ocsr; --dry-run shows sizes first
 cdx.py remove-engines molnextr              # dry run; add --yes to delete
 cdx.py ocsr crop.png --engines molscribe,molnextr,molvec
-cdx.py predict retro "CC(=O)Oc1ccccc1C(=O)O" --json '{"steps": "multi"}'
+cdx.py predict retro "CC(=O)Oc1ccccc1C(=O)O" -a steps=multi
 cdx.py predict products "CCO.CC(=O)O" --accel on   # keep the model resident for the next call
 cdx.py stop-daemons                         # end the resident workers early
 ```
@@ -36,16 +36,16 @@ Each engine installs into its own folder under `~/.local/share/chemdraw-skill/en
 | `reactiont5-forward` | products | own env, Python 3.10 to 3.12; NVIDIA GPU when present | MIT | 3.1 GB environment with the CUDA build of PyTorch (about 1.3 GB with the CPU build), 0.8 GB weights |
 | `reactiont5-retro` | retrosynthesis, single step | own env, Python 3.10 to 3.12; NVIDIA GPU when present | MIT | 3.1 GB environment with the CUDA build of PyTorch (about 1.3 GB with the CPU build), 0.8 GB weights |
 | `magnet` | 1H and 13C shifts | own env, Python 3.12; NVIDIA GPU when present | MIT | 4.7 GB environment with the CUDA build of PyTorch (about 1.5 GB with the CPU build), 0.6 GB weights |
-| `retrochimera` | retrosynthesis, single step and routes (Microsoft Research, with Syntheseus) | own env, Python 3.10; NVIDIA GPU when present | MIT | 3.4 GB environment with the CUDA build of PyTorch (about 1.6 GB with the CPU build), 4.7 GB model (Pistachio ensemble), 0.5 GB building blocks; the model is a 4.2 GB download and building the stock list takes 15 to 70 minutes, depending on the CPU, once; running it needs about 14 GB of free memory, because loading and template localization run on the CPU |
+| `retrochimera` | retrosynthesis, single step and routes (Microsoft Research, with Syntheseus) | own env, Python 3.10; NVIDIA GPU when present | MIT (code); research use only (model, stated by the authors) | 3.4 GB environment with the CUDA build of PyTorch (about 1.6 GB with the CPU build), 4.7 GB model (Pistachio ensemble), 0.5 GB building blocks; the model is a 4.2 GB download and building the stock list takes 15 to 70 minutes, depending on the CPU, once; running it needs about 14 GB of free memory, because loading and template localization run on the CPU |
 | `nmrnet-pp` | 1H and 13C shifts (a second model) | own env, Python 3.11; NVIDIA GPU when present | MIT (code); CC BY 4.0 (weights) | 1.6 GB environment, 1.1 GB checkpoints |
 | `reacon` | reaction conditions | own env, Python 3.10; NVIDIA GPU when present | **not declared by the authors (no LICENSE file in their repository)** | 1.6 GB environment, 0.14 GB repository with trained models, 0.12 GB condition libraries (a 2 GB download from the authors, deleted after the libraries are taken out) |
 <!-- engines-table:end -->
 
-MolParser's weights may not be used commercially; check this before using it in paid or company work. RetroChimera's authors release it for research and experiments only. Reacon's authors state no licence at all, so it is never bundled: it is downloaded from their repository at a pinned commit, only when the user asks for it. Licences are those stated by each project; the weights of an engine are covered by their own terms, shown in `cdx.py install-engines --dry-run`. The full notices are in `toolkit/NOTICE.md`.
+Reacon's authors state no licence at all, so it is never bundled: it is downloaded from their repository at a pinned commit, only when the user asks for it. Licences are those stated by each project; the weights of an engine are covered by their own terms, shown in `cdx.py install-engines --dry-run`. The full notices are in `toolkit/NOTICE.md`.
 
 ## <a id="when-to-offer-an-engine-and-how-to-install-it"></a>🔮 When to offer an engine, and how to install it
 
-Nothing here is installed or downloaded until the user agrees. The default path (remote DECIMER, the upload rule in [SKILL.md](../SKILL.md)) needs no engine at all.
+Nothing here is installed or downloaded until the user agrees. The default path (DECIMER API, the upload rule in [SKILL.md](../SKILL.md)) needs no engine at all.
 
 **Offer an engine when** the request needs something the default cannot do and the matching engine is missing:
 
@@ -85,7 +85,7 @@ Sizes are measured folder sizes of finished Windows installs, which carry the CU
 | `conditions` | `reacon` | candidate reaction conditions (unlicensed code) |
 <!-- bundles-table:end -->
 
-`synplanner`, `reactiont5-retro`, `molscribe`, `molnextr`, `molparser` and `decimer-segmentation` are installed by name: `cdx.py install-engines NAME`.
+Bundle names differ from engine names. `synplanner`, `reactiont5-retro`, `molscribe`, `molnextr`, `molparser` and `decimer-segmentation` are installed by engine name: `cdx.py install-engines NAME`.
 
 ## <a id="gpu-memory-and-disk"></a>🛠️ GPU, memory and disk
 
@@ -113,7 +113,7 @@ The `comparison` block groups the engines by the structure they read (full InChI
 
 When engines disagree, show the user the groups, look at the image, and decide per atom or bond; do not take the majority. Use [image visual review](image-visual-review.md) for the rest of the reconstruction.
 
-Real-paper accuracy is low for every open model (a 2026 benchmark of 5,029 structures from recent papers reports about 41% exact match for the best graph models, a self-reported figure); clean computer-drawn images are much easier. Hand-drawn structures need `hand_drawn` with a DECIMER engine.
+Real-paper accuracy is low for every open model; clean computer-drawn images are much easier. Hand-drawn structures need `hand_drawn` with a DECIMER engine.
 
 `decimer-local` is the DECIMER model on this computer, for images that may not be uploaded. It reads the same weights as the remote service, so it gives the same answer; it runs on the CPU in its own TensorFlow 2.15 environment and loads the model first (30 to 70 s on a laptop). A one-shot call pays that every time; a batch, or `--accel on`, keeps it resident for the next call.
 

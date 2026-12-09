@@ -139,8 +139,7 @@ Signature features:
 
 Crops: [Crop 05](evidence/org_lett-05.png), [Crop 06](evidence/org_lett-06.png)
 
-Notes: Two TOC styles: free-form graphic (crop 05) and a single scheme (crop 06). highlight_fill rests on crop 05 only. The blue band in crop 06 is the journal's abstract box, not part of the graphic. draw_figure reads only the top-level highlight_fill, so the lilac ring is reproduced per species rather than from this section.
-
+Notes: Two TOC styles: free-form graphic (crop 05) and a single scheme (crop 06). highlight_fill rests on crop 05 only. The blue band in crop 06 is the journal's abstract box, not part of the graphic.
 ### substrate_scope
 
 Conventions:
@@ -198,4 +197,4 @@ Signature features:
 
 Crops: [Crop 10](evidence/org_lett-10.png)
 
-Notes: Bonus type; one crop; background_fill is the first band.
+Notes: one crop; background_fill is the first band.

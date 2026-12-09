@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ChemDraw Skill: Editable ChemDraw Figures for AI Agents</title>
-<meta name="description" content="Editable native ChemDraw (.cdxml/.cdx) schemes in 28 journal &amp; group styles, paper figure rebuilds, Excel SAR grids, Office OLE &amp; stoichiometry for AI agents.">
-<meta name="keywords" content="ChemDraw Skill, ChemDraw, CDXML, CDX, editable chemical structures, reaction scheme, 28 house styles, JACS style, Nature style, ACS Document 1996, SAR table, substrate scope, Markush, OCSR, DECIMER, stoichiometry calculator, Claude Code, Codex, MCP, AI agent">
+<title>ChemDraw Skill: Editable ChemDraw for Claude Code and Codex</title>
+<meta name="description" content="ChemDraw Skill is an open-source agent Skill that writes editable ChemDraw (.cdxml/.cdx) schemes in 28 journal and group styles.">
 <link rel="canonical" href="https://zichenwang114514.github.io/chemdraw-skill/en/">
 <link rel="alternate" hreflang="zh-CN" href="https://zichenwang114514.github.io/chemdraw-skill/">
 <link rel="alternate" hreflang="en" href="https://zichenwang114514.github.io/chemdraw-skill/en/">
@@ -14,7 +13,7 @@
 <meta property="og:site_name" content="ChemDraw Skill">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="zh_CN">
-<meta property="og:title" content="ChemDraw Skill: Editable ChemDraw Figures for AI Agents">
+<meta property="og:title" content="ChemDraw Skill: Editable ChemDraw for Claude Code and Codex">
 <meta property="og:description" content="Editable ChemDraw (.cdxml/.cdx) reaction schemes in 28 journal and group house styles, paper figure rebuilds, Excel SAR grids, Office OLE and stoichiometry for any AI agent.">
 <meta property="og:url" content="https://zichenwang114514.github.io/chemdraw-skill/en/">
 <meta property="og:image" content="https://zichenwang114514.github.io/chemdraw-skill/og-en.png">
@@ -22,7 +21,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="ChemDraw Skill: editable ChemDraw chemistry for any AI agent">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="ChemDraw Skill: Editable ChemDraw Figures for AI Agents">
+<meta name="twitter:title" content="ChemDraw Skill: Editable ChemDraw for Claude Code and Codex">
 <meta name="twitter:description" content="Editable ChemDraw schemes in 28 house styles, paper &amp; Markush rebuilds, SAR grids, Office OLE and stoichiometry for any AI agent.">
 <meta name="twitter:image" content="https://zichenwang114514.github.io/chemdraw-skill/og-en.png">
 <meta name="twitter:image:alt" content="ChemDraw Skill: editable ChemDraw chemistry for any AI agent">
@@ -52,25 +51,21 @@
       "url": "https://zichenwang114514.github.io/chemdraw-skill/en/",
       "codeRepository": "https://github.com/ZiChenWang114514/chemdraw-skill",
       "programmingLanguage": "Python",
+      "version": "0.8.0",
       "runtimePlatform": ["Windows", "macOS", "Linux"],
       "license": "https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/LICENSE",
       "keywords": "ChemDraw, CDXML, CDX, AI agent, Claude Code, Codex, MCP, chemical structure drawing, SAR, substrate scope, journal house style, JACS style, Nature style, literature figure reproduction",
-      "featureList": ["Draw editable ChemDraw structures and reaction schemes", "Rebuild paper reaction schemes and patent Markush structures", "Journal and group house styles: 16 ChemDraw measurement presets and 28 journal, publisher, patent, textbook and research-group styles across 23 figure types, with 47 published figures redrawn in their own style", "SAR and substrate-scope figures from CSV or Excel", "Reaction calculator, characterization text and route yield", "Structure recognition with six engines side by side, and structures extracted from a PDF", "Precursor, route, product and reaction-condition prediction, always labelled as predicted", "NMR shift prediction and OpenLynx LCMS plate checking"],
+      "featureList": ["Draw editable ChemDraw structures and reaction schemes", "Rebuild paper reaction schemes and patent Markush structures", "Journal and group house styles: 16 ChemDraw measurement presets and 28 journal, publisher, patent, textbook and research-group styles across 23 figure types, with 47 published figures redrawn in their own style", "SAR and substrate-scope figures from CSV or Excel", "Reaction calculator, characterization text and route yield", "Structure recognition with six engines side by side, and structures extracted from a PDF", "Precursor, route, product and reaction-condition prediction, always labeled as predicted", "NMR shift prediction and OpenLynx LCMS plate checking"],
       "inLanguage": ["en", "zh-CN"],
       "author": { "@type": "Person", "name": "ZiChenWang114514", "url": "https://github.com/ZiChenWang114514" }
     },
     {
-      "@type": "HowTo",
-      "name": "Install ChemDraw Skill for Claude Code or Codex",
-      "totalTime": "PT5M",
-      "step": [
-        { "@type": "HowToStep", "name": "Install", "text": "Paste into your agent: Install ChemDraw Skill by following https://zichenwang114514.github.io/chemdraw-skill/install.md" },
-        { "@type": "HowToStep", "name": "Ask your agent", "text": "Use ChemDraw Skill to draw aspirin as editable CDXML, render it natively in ChemDraw and show me the PNG." }
-      ]
-    },
-    {
       "@type": "FAQPage",
       "mainEntity": [
+        { "@type": "Question", "name": "What is ChemDraw Skill?",
+          "acceptedAnswer": { "@type": "Answer", "text": "A free, open-source instruction set that lets an AI agent write editable ChemDraw files. The agent runs commands through cdx.py to draw, edit, check and render .cdxml files, then reads each saved file back. Native rendering and Office embedding need desktop ChemDraw." } },
+        { "@type": "Question", "name": "Is it free?",
+          "acceptedAnswer": { "@type": "Answer", "text": "The code is free and open source under AGPL-3.0-only. ChemDraw itself is a separate, licensed product from Revvity. Some prediction engines have their own terms; see the prediction engines question below." } },
         { "@type": "Question", "name": "Does this ChemDraw Skill work with any AI agent?",
           "acceptedAnswer": { "@type": "Answer", "text": "Yes, as long as the agent can read the skill instructions and run shell commands. Every tool runs through cdx.py. With skill discovery: the installer places the skill where Claude Code, Codex, Gemini CLI, GitHub Copilot, Cursor, OpenCode, Kimi CLI and pi look for skills. Without skill discovery: point the agent's instruction file at SKILL.md." } },
         { "@type": "Question", "name": "Do I need an MCP server?",
@@ -78,17 +73,17 @@
         { "@type": "Question", "name": "Can it build SAR and substrate-scope figures from Excel data?",
           "acceptedAnswer": { "@type": "Answer", "text": "Yes. Bind trusted structures to CSV or XLSX data to produce editable SAR or substrate-scope figures. Updating the data keeps unrelated manual layout edits. See the data-driven figures guide." } },
         { "@type": "Question", "name": "Will it make up reaction conditions or predict a mechanism?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. For a figure drawn from a request, conditions, yields and measured values come only from what you gave. A missing value stays missing, and the report says so. A name it cannot resolve is refused instead of guessed. Mechanisms are drawn from electron moves you list. An arrow that starts where there is no lone pair or charge is flagged, but the tool does not judge whether the mechanism is right. See drawing a new reaction scheme." } },
+          "acceptedAnswer": { "@type": "Answer", "text": "Not in a figure drawn from your request: conditions, yields and measured values come only from what you gave. A missing value stays missing, and the report says so. A name it cannot resolve is refused instead of guessed. Mechanisms are drawn from electron moves you list. An arrow that starts where there is no lone pair or charge is flagged, but the tool does not judge whether the mechanism is right. Predicted products, precursors and catalyst or solvent candidates come from the prediction engines and are labeled as predicted. See drawing a new reaction scheme." } },
         { "@type": "Question", "name": "Can it draw in the style of Nature, JACS or my group?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes: 28 journal and group house styles are built in, and any convention not measured keeps the default. The 16 measurement presets come from ChemDraw's own style sheets; cdx.py styles lists them. The 28 house styles cover journals, publishers, patents, textbooks and research groups, measured from 179 figures in 81 openly licensed papers and textbooks. Each style is split into 23 figure types and is shown on 47 published figures redrawn in their own style. Where a convention was not measured, the default stays; nothing is guessed. See the style gallery." } },
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes: 28 journal and group house styles are built in; any convention not measured keeps the default, and nothing is guessed. The 16 measurement presets come from ChemDraw's own style sheets; cdx.py styles lists them. The 28 house styles cover journals, publishers, patents, textbooks and research groups, measured from 179 figures in 81 openly licensed papers and textbooks. Each style is split into 23 figure types and is shown on 47 published figures redrawn in their own style; the chemdraw-figures Skill indexes 97 figures from 50 papers as templates. See the style gallery." } },
         { "@type": "Question", "name": "Can it work out how much of each reagent to weigh?",
           "acceptedAnswer": { "@type": "Answer", "text": "Yes, with ChemDraw's own calculator. cdx.py calc runs Structure > Analyze Stoichiometry on a reaction given as SMILES or a ChemDraw file and opens the grid in ChemDraw. Type a mass, volume or equivalents in the grid, and ChemDraw computes the rest. cdx.py calc --read reads the saved numbers back. Without ChemDraw, SI materials tables give amounts in which every default is marked as assumed. See the chemistry reports guide." } },
         { "@type": "Question", "name": "How far can I trust the safety information?",
           "acceptedAnswer": { "@type": "Answer", "text": "Treat it as a reminder, and check the SDS of the product you actually use. It comes from a built-in table of 138 common solvents and bench reagents plus SMARTS structural alerts: GHS pictograms, H-statements, boiling and flash point. A substance that is not in the table is shown as \"not listed\", never as safe." } },
         { "@type": "Question", "name": "Can it turn a structure image from a paper into an editable ChemDraw file?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes, as editable CDXML with a native ChemDraw preview. The reconstruction workflow combines DECIMER recognition, structure checks, layout rebuilding and native visual review. See the reconstruction guide. When an image may not be uploaded, or a second reading is wanted, optional local engines read it as well. Their answers are compared, never merged." } },
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes, as editable CDXML with a native ChemDraw preview. The reconstruction workflow combines DECIMER recognition, structure checks, layout rebuilding and native visual review. See the reconstruction guide. Only the crops you select are uploaded, to the DECIMER API. With CHEMDRAW_OFFLINE=1 nothing leaves the machine: uploads and PubChem lookups are refused. Installed local engines can read the image instead, or give a second reading. Their answers are compared, never merged." } },
         { "@type": "Question", "name": "What do the prediction engines need, and how far can I trust them?",
-          "acceptedAnswer": { "@type": "Answer", "text": "They need disk space and one download; treat every answer as a candidate. Each engine takes 2 MB to about 8.5 GB, installs only when you agree, then runs offline. Cold calls take 3 to 155 s; batches and multi-step searches keep a resident worker, so a repeated call took 0.6 s instead of 13.7 s while simple tasks stay stateless. In the cases run, recorded products and some precursors were recovered and others missed. Across 20 assigned spectra, DFT-trained MagNET averaged 0.21 ppm (1H) and 2.89 ppm (13C) error; NMRNet++ averaged 0.11 and 1.14 ppm on a corpus overlapping its training data. Licences: MolParser's weights are non-commercial, RetroChimera is research only, Reacon has none. Inputs, outputs and timings for each case are in the README." } },
+          "acceptedAnswer": { "@type": "Answer", "text": "They need disk space and one download; treat every answer as a candidate. Each engine takes 2 MB to about 8.5 GB, installs only when you agree, then runs offline. Cold calls take 3 to 155 s; batches and multi-step searches keep a resident worker, so repeated calls are faster. In the cases run, ReactionT5 put the recorded product first in all three forward reactions, Reacon missed the recorded conditions in all three, and the retrosynthesis engines recovered the known precursors for two of three targets. Licenses: MolParser's weights are non-commercial, RetroChimera is research only, and Reacon's authors state no license, so check before use. Inputs, outputs and timings for each case are in the usage guide." } },
         { "@type": "Question", "name": "Does it work without ChemDraw installed?",
           "acceptedAnswer": { "@type": "Answer", "text": "Partly: it can create and check CDXML, but the native features need ChemDraw. Without ChemDraw: the portable cdxml-toolkit runtime creates and checks CDXML on Windows, macOS and Linux. With licensed desktop ChemDraw on Windows or macOS: native rendering, ChemScript checks and Office embedding." } }
       ]
@@ -108,24 +103,25 @@
     </a>
     <nav class="nav" aria-label="Main">
       <a class="hide-sm" href="#gallery">Gallery</a>
+      <a class="hide-sm" href="#how">How it works</a>
       <a class="hide-sm" href="#capabilities">Capabilities</a>
-      <a href="#start">Quick start</a>
+      <a href="#start">Install</a>
       <a class="hide-sm" href="#calculator">Calculator</a>
-      <a href="lab/">Lab</a>
+      <a href="lab/">Molecule Lab</a>
       <a class="hide-sm" href="#faq">FAQ</a>
       <a href="../" hreflang="zh-CN" lang="zh-CN">&#20013;&#25991;</a>
       <a class="gh" href="https://github.com/ZiChenWang114514/chemdraw-skill"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
       <button class="theme" type="button" hidden aria-label="Dark theme" aria-pressed="false"><svg class="moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 11.7A7 7 0 0 1 8.3 3.5a7 7 0 1 0 8.2 8.2z"/></svg><svg class="sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6"/><path d="M10 2.4v2M10 15.6v2M2.4 10h2M15.6 10h2M4.6 4.6l1.4 1.4M14 14l1.4 1.4M4.6 15.4L6 14M14 6l1.4-1.4"/></svg></button>
-      <button class="btn sm ghost menu-btn" type="button" popovertarget="mobile-nav" aria-label="Open navigation menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6h13M3.5 10h13M3.5 14h13"/></svg></button>
+      <button class="btn sm ghost menu-btn" type="button" popovertarget="mobile-nav" aria-expanded="false" aria-label="Open navigation menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6h13M3.5 10h13M3.5 14h13"/></svg></button>
     </nav>
     <nav class="mobile-nav" id="mobile-nav" popover="auto" aria-label="Mobile navigation">
-      <a href="#gallery">Gallery &amp; styles</a>
+      <a href="#gallery">Gallery</a>
       <a href="#how">How it works</a>
       <a href="#capabilities">Capabilities</a>
-      <a href="#start">Quick start</a>
-      <a href="#calculator">Reaction calculator</a>
+      <a href="#start">Install</a>
+      <a href="#calculator">Calculator</a>
       <a href="lab/">Molecule Lab</a>
-      <a href="#faq">Common questions</a>
+      <a href="#faq">FAQ</a>
       <hr>
       <a href="../" hreflang="zh-CN" lang="zh-CN">&#20013;&#25991;</a>
       <a class="gh" href="https://github.com/ZiChenWang114514/chemdraw-skill">GitHub</a>
@@ -144,21 +140,20 @@
         <button class="copy" type="button" data-done-label="Copied" data-copy="#agent-line" data-copy-note="agent">Copy</button>
       </div>
       <p class="copy-note" role="status" data-copy-note></p>
-      <p class="eyebrow"><span>CDXML / ChemScript / RDKit</span> AI Skill for Scientific Chemistry</p>
+      <p class="eyebrow"><span>Editable ChemDraw files</span> for AI agents</p>
       <h1>Let your AI agent draw in ChemDraw</h1>
-      <p class="lede">Name a molecule, paste a reaction or share a paper figure: your agent resolves the chemistry, writes native CDXML, renders in ChemDraw and reads the file back with two independent readers. What you open is an ordinary ChemDraw document whose atoms, bonds and stoichiometry grids stay editable.</p>
+      <p class="lede">Name a molecule, paste a reaction or share a paper figure: your agent resolves the chemistry, writes native CDXML (the XML form of a ChemDraw file), renders in ChemDraw and reads the file back with two separate checkers. What you open is an ordinary ChemDraw document whose atoms, bonds and stoichiometry grids stay editable.</p>
       <dl class="proof">
         <div><dt>House styles</dt><dd>28</dd></div>
-        <div><dt>Style sheet presets</dt><dd>16</dd></div>
+        <div><dt>Measurement presets</dt><dd>16</dd></div>
         <div><dt>Chemistry workflows</dt><dd>19</dd></div>
-        <div><dt>Dual-reader verified</dt><dd>100%</dd></div>
       </dl>
       <div class="actions">
         <a class="btn primary" href="#start">Install with one line</a>
         <a class="btn" href="#gallery">Explore showcase</a>
         <a class="btn" href="https://github.com/ZiChenWang114514/chemdraw-skill">GitHub source</a>
       </div>
-      <p class="agents">Works with <b>Claude Code</b>, <b>Codex</b>, <b>Gemini CLI</b>, <b>GitHub Copilot</b>, <b>Cursor</b>, <b>OpenCode</b> and any agent that can run a shell command.</p>
+      <p class="agents">Works with <b>Claude Code</b>, <b>Codex</b>, <b>Gemini CLI</b>, <b>GitHub Copilot</b>, <b>Cursor</b>, <b>OpenCode</b> and any agent that can run a shell command. Free and open source software. ChemDraw itself is licensed separately, and some prediction engines have their own terms (see the prediction question in the FAQ). Native rendering needs desktop ChemDraw; without it the agent still writes and checks editable CDXML.</p>
     </div>
 
     <figure class="doc" id="hero-doc" aria-label="Example: a small structure editor. An agent's drawing of aspirin that you can change">
@@ -279,12 +274,12 @@
 
     <div class="works">
       <figure class="lg">
-        <div class="plate"><img decoding="async" data-zoom src="../gallery/house-styles.webp" width="1440" height="900" loading="lazy" alt="One Suzuki coupling drawn in six house styles: acs_jacs, nature_portfolio, baran_group, macmillan_group, science_aaas and glorius_group"></div>
+        <div class="plate"><img decoding="async" data-zoom src="../gallery/house-styles.webp" width="1440" height="900" loading="lazy" alt="One Suzuki coupling drawn in six house styles: JACS, Nature, Baran, MacMillan, Science and Glorius"></div>
         <figcaption><span class="work-tag">Style system</span><b>28 house styles.</b> One brief drawn the way JACS, Nature, Baran, MacMillan, Science, Glorius and others draw; see the <a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/showcase/house-styles/gallery/README.md">style gallery</a>.</figcaption>
       </figure>
       <figure class="lg">
-        <div class="plate"><img decoding="async" data-zoom src="../gallery/house-style-replicas.webp" width="1440" height="900" loading="lazy" alt="Two published figures beside their ChemDraw redraws in their own house style: a Dragmacidin B synthesis from Nat. Prod. Rep. and a rhodium-catalysed reaction from the Houk group"></div>
-        <figcaption><span class="work-tag">Literature</span><b>47 literature replicas.</b> Each figure redrawn in its own style; each case lists the conventions matched and missed, and what the tools cannot do yet.</figcaption>
+        <div class="plate"><img decoding="async" data-zoom src="../gallery/house-style-replicas.webp" width="1440" height="900" loading="lazy" alt="Two published figures beside their ChemDraw redraws in their own house style: a Dragmacidin B synthesis from Nat. Prod. Rep. and a rhodium-catalyzed reaction from the Houk group"></div>
+        <figcaption><span class="work-tag">Literature</span><b>47 literature redraws.</b> Each figure redrawn in its own style; each case lists the conventions matched and missed, and what the tools cannot do yet.</figcaption>
       </figure>
       <figure class="lg">
         <div class="plate"><img decoding="async" data-zoom src="../gallery/complex-synthesis.webp" width="720" height="450" loading="lazy" alt="A complex multistep synthesis rebuilt in ChemDraw"></div>
@@ -304,7 +299,7 @@
       </figure>
       <figure>
         <div class="plate"><img decoding="async" data-zoom src="../gallery/tlc-apparatus.webp" width="720" height="450" loading="lazy" alt="A native TLC plate and reflux apparatus"></div>
-        <figcaption><span class="work-tag">Benchware</span><b>TLC and apparatus.</b> Native TLC plates, lanes, spots and Rf values, plus ChemDraw apparatus templates.</figcaption>
+        <figcaption><span class="work-tag">Lab tools</span><b>TLC and apparatus.</b> Native TLC plates, lanes, spots and Rf values, plus ChemDraw apparatus templates.</figcaption>
       </figure>
       <figure>
         <div class="plate"><img decoding="async" data-zoom src="../gallery/nmr.webp" width="720" height="450" loading="lazy" alt="An editable experimental NMR spectrum"></div>
@@ -319,7 +314,7 @@
     <div class="head">
       <h2>Four steps, each one checkable</h2>
       <p>A figure can look right and still be wrong. So every step has a named input and output, and when something is off you can see which step it came from.</p>
-      <p>All four run through one entry point, <code>cdx.py</code>. Any agent that can run a shell command can call it; MCP is optional.</p>
+      <p>All four run through one entry point, <code>cdx.py</code>, the Python command every tool goes through. Any agent that can run a shell command can call it; MCP (Model Context Protocol) is optional.</p>
       <button class="btn" type="button" data-run hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4L13 8z"/></svg><span>Run it</span></button>
     </div>
     <div class="scheme">
@@ -327,8 +322,8 @@
       <ol>
         <li class="step">
           <div class="leg">
-            <p class="rxn"><code>resolve_name</code><span>OPSIN, PubChem</span></p>
-            <div class="why"><h3>Ground the structure</h3><p>Start from a name, identifier, trusted SMILES or a DECIMER reading, and record where it came from. The model never invents SMILES.</p><details class="cmd"><summary>Show the command and its output</summary><pre><code><span class="run">$ cdx.py call resolve_name --json '{"query": "aspirin"}'</span>
+            <p class="rxn"><code>resolve_name</code><span>OPSIN (name to structure), PubChem</span></p>
+            <div class="why"><h3>Ground the structure</h3><p>Start from a name, identifier, trusted SMILES (a text notation for a structure) or a DECIMER reading (a structure-image reader), and record where it came from. The model never invents SMILES.</p><details class="cmd"><summary>Show the command and its output</summary><pre><code><span class="run">$ cdx.py call resolve_name --json '{"query": "aspirin"}'</span>
 {"ok": true, "name": "aspirin", "smiles": "CC(=O)Oc1ccccc1C(=O)O", "formula": "C9H8O4",
  "mw": 180.159, "exact_mass": 180.0423, "source": "reagent_db", …}</code></pre></details></div>
           </div>
@@ -376,7 +371,7 @@ Bonds:   13</code></pre></details></div>
     <div class="head">
       <h2>What it handles</h2>
       <p>Nineteen workflows spanning chemical drawing, figure reconstruction, reaction stoichiometry and spectral checks.</p>
-      <p class="try-note">Each card includes a ready-to-send prompt for your agent. Native rendering and Office embedding need desktop ChemDraw; see <a href="#start">what you need first</a>.</p>
+      <p class="try-note">Each card includes a ready-to-send prompt for your agent. Native rendering and Office embedding need desktop ChemDraw; see <a href="#prereq">what you need first</a>.</p>
       <div class="cap-tools" hidden>
         <search class="cap-search"><input type="search" placeholder="Search workflows, commands or tasks…" aria-label="Search capabilities" autocomplete="off"></search>
         <p class="cap-count" role="status"></p>
@@ -386,24 +381,24 @@ Bonds:   13</code></pre></details></div>
     <div>
       <dl class="caps">
         <div data-kind="draw"><dt><span class="cap-tag">Drawing</span>Structures and reactions</dt><dd>Resolve names and identifiers with <code>cdx.py resolve</code>; draw, edit, clean, inspect (<code>cdx.py inspect</code>), merge, split and render CDXML / CDX, and connect non-destructively to an open ChemDraw window or MCP endpoints.<details class="try"><summary>Try asking</summary><p class="ask">Convert this CDX file to CDXML, clean up the structures and render a PNG with ChemDraw.</p></details></dd></div>
-        <div data-kind="read"><dt><span class="cap-tag">Reading figures</span>Paper figures</dt><dd>Crop the source, read with DECIMER, compare side by side, and restore layout with 16-orientation alignment (depict_like), wedge/dash readback (read_wedges) and atom-index / E/Z editing (edit_structure).<details class="try"><summary>Try asking</summary><p class="ask">Rebuild the reaction scheme in this paper screenshot as an editable ChemDraw file and show it next to the original.</p></details></dd></div>
+        <div data-kind="read"><dt><span class="cap-tag">Reading figures</span>Paper figures</dt><dd>Crop the source, read with DECIMER, compare side by side, and restore the drawing layout, wedge and dash bonds, and E/Z stereo for editing.<details class="try"><summary>Try asking</summary><p class="ask">Rebuild the reaction scheme in this paper screenshot as an editable ChemDraw file and show it next to the original.</p></details></dd></div>
         <div data-kind="read"><dt><span class="cap-tag">Reading figures</span>Patent Markush</dt><dd>Extract generic structures from patent drawings and claim text simultaneously as CXSMILES, V3000 molfiles and editable CDXML.<details class="try"><summary>Try asking</summary><p class="ask">Extract the Markush structure from this patent figure and its claims as CXSMILES, a V3000 molfile and CDXML.</p></details></dd></div>
         <div data-kind="draw"><dt><span class="cap-tag">Drawing</span>New figures from a request</dt><dd>Turn a sentence or reaction SMILES (<code>cdx.py draw --reaction ...</code>, <code>--compact</code>) into single-step reactions, linear/convergent/divergent or catalytic-cycle schemes and scope panels. Conditions come strictly from you.<details class="try"><summary>Try asking</summary><p class="ask">Draw the PCC oxidation of benzyl alcohol to benzaldehyde with PCC, CH<sub>2</sub>Cl<sub>2</sub>, rt as conditions, then check the render.</p></details></dd></div>
         <div data-kind="draw"><dt><span class="cap-tag">Drawing</span>Exams and lectures</dt><dd>ACS 1996 figures from JSON with abbreviations, annotations, boxed numbers, ring fills and pharmacophore halos, η<sup>n</sup> MultiAttachment bonds, […]‡ transition-state brackets, orbital lobes and chair/Newman/Haworth/Fischer templates.<details class="try"><summary>Try asking</summary><p class="ask">Draw an exam question in ACS Document 1996: hydrogenation of cyclohexene to cyclohexane, with a boxed number under the product.</p></details></dd></div>
-        <div data-kind="draw"><dt><span class="cap-tag">Drawing</span>Draw the way a journal or group draws</dt><dd>16 ChemDraw measurement presets (<code>cdx.py styles</code>) plus 28 journal, publisher, patent, textbook and group house styles measured from 179 paper figures (JACS, Nature, Science, Baran, MacMillan, Studer and more across 23 figure types); see the 47 redraws in the <a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/showcase/house-styles/gallery/README.md">style gallery</a>.<details class="try"><summary>Try asking</summary><p class="ask">Draw this reaction the way the Studer group draws, with the new bonds in red and the yield after the number, and show me the render.</p></details></dd></div>
+        <div data-kind="draw"><dt><span class="cap-tag">Drawing</span>Draw the way a journal or group draws</dt><dd>16 ChemDraw measurement presets (<code>cdx.py styles</code>) plus 28 journal, publisher, patent, textbook and group house styles measured from 179 figures in 81 openly licensed papers and textbooks (JACS, Nature, Science, Baran, MacMillan, Studer and more across 23 figure types); see the 47 redraws in the <a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/showcase/house-styles/gallery/README.md">style gallery</a>.<details class="try"><summary>Try asking</summary><p class="ask">Draw this reaction the way the Studer group draws, with the new bonds in red and the yield after the number, and show me the render.</p></details></dd></div>
         <div data-kind="data"><dt><span class="cap-tag">Data and documents</span>SAR and substrate scope</dt><dd>Bind trusted structures to CSV or Excel experimental sheets to produce updatable SAR and substrate-scope figures while keeping manual layout edits intact.<details class="try"><summary>Try asking</summary><p class="ask">Build a substrate-scope figure from the structures and yields in scope.xlsx, with the compound number and yield under each.</p></details></dd></div>
         <div data-kind="calc"><dt><span class="cap-tag">Calculations</span>Comparison and properties</dt><dd>Exact identity and similarity; one-shot <code>cdx.py report</code> property tables with MS adducts, HRMS lines and logP; reaction balance with missing by-products; and ChemDraw names verified by parsing back.<details class="try"><summary>Try asking</summary><p class="ask">Are these two SMILES the same compound? Then list their molecular weight, logP and [M+H]<sup>+</sup>.</p></details></dd></div>
         <div data-kind="calc"><dt><span class="cap-tag">Calculations</span>Reaction calculator</dt><dd>Run ChemDraw's native stoichiometry grid and read its numbers back as structured data; without ChemDraw, build SI materials tables for up to 100 reactions with concentration, atom economy, PMI and 138-entry reagent safety reminders.<details class="try"><summary>Try asking</summary><p class="ask">Open ChemDraw's stoichiometry grid for the acetylation of benzyl alcohol with acetyl chloride, using 1.08 g of benzyl alcohol.</p></details></dd></div>
         <div data-kind="data"><dt><span class="cap-tag">Data and documents</span>Characterization text</dt><dd>Generate HRMS lines and full ACS-order characterization paragraphs (appearance, Rf, mp, rotation, IR, NMR, HRMS), checking peak counts against the structure and flagging discrepancies without altering data.<details class="try"><summary>Try asking</summary><p class="ask">Turn these NMR and HRMS data into an ACS-order characterization paragraph and check the peak counts against the structure.</p></details></dd></div>
         <div data-kind="calc"><dt><span class="cap-tag">Calculations</span>Route yield and PMI</dt><dd>Compute overall yield and cumulative process mass intensity (PMI) across linear or convergent multi-step routes; missing step numbers stay empty and are flagged explicitly.<details class="try"><summary>Try asking</summary><p class="ask">This four-step linear route has step yields of 85%, 72%, 90% and 64%, with the charges in materials.xlsx. Give me the overall yield and cumulative PMI.</p></details></dd></div>
-        <div data-kind="calc"><dt><span class="cap-tag">Calculations</span>Atom mapping</dt><dd>Built-in mapping that reports ambiguity honestly, or one-command RXNMapper and LocalMapper; outputs bond changes, reaction-centre SMARTS, reaction type, and atom-map numbers written into a copy.<details class="try"><summary>Try asking</summary><p class="ask">Atom-map this reaction, tell me which bonds break and form, and write the map numbers into a copy of the drawing.</p></details></dd></div>
+        <div data-kind="calc"><dt><span class="cap-tag">Calculations</span>Atom mapping</dt><dd>Built-in mapping that reports ambiguity honestly, or one-command RXNMapper and LocalMapper; outputs bond changes, reaction-center SMARTS, reaction type, and atom-map numbers written into a copy.<details class="try"><summary>Try asking</summary><p class="ask">Atom-map this reaction, tell me which bonds break and form, and write the map numbers into a copy of the drawing.</p></details></dd></div>
         <div data-kind="draw"><dt><span class="cap-tag">Drawing</span>Mechanisms</dt><dd>Draw curved arrows strictly from the electron moves you list, or place electron-pushing arrows, formal charges and counterions from explicit atom coordinates.<details class="try"><summary>Try asking</summary><p class="ask">Draw the base hydrolysis of an ester from the electron moves I list: OH<sup>−</sup> attacks the carbonyl carbon, the C=O π electrons move to oxygen, then reform and expel the alkoxide.</p></details></dd></div>
-        <div data-kind="draw"><dt><span class="cap-tag">Drawing</span>TLC and apparatus</dt><dd>Native TLC plates, lanes, spots and Rf calculations with auto co-spot lanes (auto_cospot), KMnO<sub>4</sub> / ninhydrin / anisaldehyde / I<sub>2</sub> stain palettes, 2D TLC, and ChemDraw apparatus templates.<details class="try"><summary>Try asking</summary><p class="ask">Draw a TLC plate with three lanes, starting material, co-spot and reaction mixture, with spots at Rf 0.62 and 0.35.</p></details></dd></div>
-        <div data-kind="data"><dt><span class="cap-tag">Data and documents</span>Spectra and lab records</dt><dd>1D NMR (Bruker, JCAMP-DX, JEOL, Varian, CSV) peak picking, integration, zoom insets and stacked comparison (stack_nmr); Waters/Shimadzu/Agilent/mzML LCMS with Cl/Br isotope checks, plus SciFinder RDF.<details class="try"><summary>Try asking</summary><p class="ask">Pick the peaks in this <sup>1</sup>H NMR data, integrate 6.8–7.4 ppm and give me an editable ChemDraw spectrum.</p></details></dd></div>
+        <div data-kind="draw"><dt><span class="cap-tag">Drawing</span>TLC and apparatus</dt><dd>Native TLC plates, lanes, spots and Rf calculations with automatic co-spot lanes, KMnO<sub>4</sub> / ninhydrin / anisaldehyde / I<sub>2</sub> stain palettes, 2D TLC, and ChemDraw apparatus templates.<details class="try"><summary>Try asking</summary><p class="ask">Draw a TLC plate with three lanes, starting material, co-spot and reaction mixture, with spots at Rf 0.62 and 0.35.</p></details></dd></div>
+        <div data-kind="data"><dt><span class="cap-tag">Data and documents</span>Spectra and lab records</dt><dd>1D NMR (Bruker, JCAMP-DX, JEOL, Varian, CSV) peak picking, integration, zoom insets and stacked comparison; Waters/Shimadzu/Agilent/mzML LCMS with Cl/Br isotope checks, plus SciFinder RDF.<details class="try"><summary>Try asking</summary><p class="ask">Pick the peaks in this <sup>1</sup>H NMR data, integrate 6.8–7.4 ppm and give me an editable ChemDraw spectrum.</p></details></dd></div>
         <div data-kind="data"><dt><span class="cap-tag">Data and documents</span>Word and PowerPoint</dt><dd>Embed structures and reaction schemes as double-clickable native ChemDraw objects inside Word and PowerPoint documents on Windows or macOS.<details class="try"><summary>Try asking</summary><p class="ask">Put route.cdxml on a PowerPoint slide as an editable ChemDraw object.</p></details></dd></div>
         <div data-kind="read"><dt><span class="cap-tag">Reading figures</span>Structure recognition and PDF extraction</dt><dd>Installed only with your consent: compare MolScribe, MolNexTR, MolParser, MolVec and DECIMER side by side on an image, or batch-extract PDF structures with a contact sheet and a fast resident worker.<details class="try"><summary>Try asking</summary><p class="ask">Read this structure image with every local engine and show me where they disagree, then pull all the structures out of this PDF.</p></details></dd></div>
-        <div data-kind="calc"><dt><span class="cap-tag">Calculations</span>Reaction and route prediction</dt><dd>Run AiZynthFinder, SynPlanner, RetroChimera, ReactionT5 and Reacon locally to suggest precursors, multi-step routes, products and catalyst/solvent candidates — 100% offline and explicitly labelled as predictions.<details class="try"><summary>Try asking</summary><p class="ask">Find precursors and two routes for this target with the local retrosynthesis engines, draw them in ChemDraw and label them as predicted.</p></details></dd></div>
-        <div data-kind="data"><dt><span class="cap-tag">Data and documents</span>NMR prediction and LCMS plates</dt><dd>Boltzmann-weighted MagNET and NMRNet++ predict <sup>1</sup>H / <sup>13</sup>C shifts with Hungarian candidate assignment against measured spectra; check OpenLynx plate reports against plate maps and render 24/96-well purity heatmaps (lcms_plate).<details class="try"><summary>Try asking</summary><p class="ask">Predict the 1H and 13C shifts of caffeine and compare them with this measured spectrum, then check which wells of this OpenLynx report hold the expected product.</p></details></dd></div>
+        <div data-kind="calc"><dt><span class="cap-tag">Calculations</span>Reaction and route prediction</dt><dd>Run AiZynthFinder, SynPlanner, RetroChimera, ReactionT5 and Reacon locally to suggest precursors, multi-step routes, products and catalyst/solvent candidates. Each engine runs offline after a one-time install, and every output is labeled as a prediction.<details class="try"><summary>Try asking</summary><p class="ask">Find precursors and two routes for this target with the local retrosynthesis engines, draw them in ChemDraw and label them as predicted.</p></details></dd></div>
+        <div data-kind="data"><dt><span class="cap-tag">Data and documents</span>NMR prediction and LCMS plates</dt><dd>Boltzmann-weighted MagNET and NMRNet++ predict <sup>1</sup>H / <sup>13</sup>C shifts with Hungarian candidate assignment against measured spectra; check OpenLynx plate reports against plate maps and render 24/96-well purity heatmaps.<details class="try"><summary>Try asking</summary><p class="ask">Predict the 1H and 13C shifts of caffeine and compare them with this measured spectrum, then check which wells of this OpenLynx report hold the expected product.</p></details></dd></div>
       </dl>
       <p class="cap-empty" hidden>No workflow matches. Try switching the category filter above or searching a different keyword.</p>
     </div>
@@ -430,16 +425,16 @@ Bonds:   13</code></pre></details></div>
         <li>
           <h3>Then ask for a figure</h3>
           <div class="say-wrap">
-            <p class="say" id="q2">Use ChemDraw Skill to draw aspirin as editable CDXML, render it natively in ChemDraw and show me the PNG.</p>
+            <p class="say" id="q2">Use ChemDraw Skill to draw aspirin as editable CDXML, and if ChemDraw is installed, render it natively and show me the PNG.</p>
             <button class="btn sm" type="button" data-done-label="Copied" data-copy="#q2">Copy prompt</button>
           </div>
           <p class="copy-note" role="status" data-copy-note></p>
         </li>
       </ol>
-      <ul class="prereq">
+      <ul class="prereq" id="prereq">
         <li><b>ChemDraw</b>Native rendering, the PNG preview and Office embedding need licensed desktop ChemDraw on Windows or macOS; without it you can still build, check structures and run the calculators.</li>
-        <li><b>Python</b>The installer runs on Python 3.9+ and automatically locates a 64-bit Python 3.10–3.13 for an isolated runtime on Windows, macOS or Linux.</li>
-        <li><b>Disk space</b>The default full runtime takes about 760 MB; pass <code>--extras</code> with no names to install the lightweight core only.</li>
+        <li><b>Python</b>Needs a 64-bit Python 3.10 to 3.13 for the isolated runtime (Windows, macOS or Linux); the installer itself runs on Python 3.9 or newer.</li>
+        <li><b>Disk space</b>The default full runtime takes about 760 MB; pass <code>--extras</code> with no names, which installs only the lightweight core.</li>
         <li><b>Optional tools</b>Add <code>--opsin</code> for OPSIN name-to-structure (needs Java, fetched automatically on Windows); OCR in the <code>image</code> extra needs Tesseract.</li>
       </ul>
     </div>
@@ -459,10 +454,10 @@ Bonds:   13</code></pre></details></div>
       </figure>
       <ul>
         <li><b>Complete stoichiometry fields</b>Equivalents, sample mass, molarity, density, volume and moles for each reactant and reagent; expected mass, measured mass, purity and yield for the product.</li>
-        <li><b>Verified readback, zero mental arithmetic</b><code>cdx.py calc --read</code> reads the saved grid back as structured data (reading needs no ChemDraw; generating the grid needs desktop ChemDraw), so the agent quotes ChemDraw's numbers directly.</li>
+        <li><b>Readback as numbers</b><code>cdx.py calc --read</code> reads the saved grid back as structured data (reading needs no ChemDraw; generating the grid needs desktop ChemDraw), so the agent quotes ChemDraw's own values.</li>
         <li><b>Non-destructive output</b>Always writes the stoichiometry grid into a new copy and never overwrites your source reaction file.</li>
         <li><b>SI materials tables without ChemDraw</b>Computes charges, concentration, atom economy and PMI for up to 100 reactions with every default marked and built-in reagent safety reminders (unlisted substances are never called safe; always check the SDS).</li>
-        <li><b>Full experimental reporting suite</b>Includes ACS-order characterization paragraphs with NMR peak-count checks, multi-step route overall yield and cumulative PMI, and atom mapping with reaction-type labels.</li>
+        <li><b>Characterization and reporting</b>Includes ACS-order characterization paragraphs with NMR peak-count checks, multi-step route overall yield and cumulative PMI, and atom mapping with reaction-type labels.</li>
       </ul>
     </div>
   </div>
@@ -496,6 +491,20 @@ Bonds:   13</code></pre></details></div>
     </div>
     <div>
       <div class="faq" id="faq-list">
+      <details id="faq-what">
+        <summary>What is ChemDraw Skill?</summary>
+        <div class="answer">
+          <p class="lead">A free, open-source instruction set that lets an AI agent write editable ChemDraw files.</p>
+          <p>The agent runs commands through <code>cdx.py</code> to draw, edit, check and render <code>.cdxml</code> files, then reads each saved file back. Native rendering and Office embedding need desktop ChemDraw.</p>
+        </div>
+      </details>
+      <details id="faq-free">
+        <summary>Is it free?</summary>
+        <div class="answer">
+          <p class="lead">The code is free and open source under AGPL-3.0-only.</p>
+          <p>ChemDraw itself is a separate, licensed product from Revvity. Some prediction engines have their own terms; see the prediction engines question below.</p>
+        </div>
+      </details>
       <details id="faq-agents" open>
         <summary>Does this ChemDraw Skill work with any AI agent?</summary>
         <div class="answer">
@@ -524,11 +533,12 @@ Bonds:   13</code></pre></details></div>
       <details id="faq-honesty">
         <summary>Will it make up reaction conditions or predict a mechanism?</summary>
         <div class="answer">
-          <p class="lead">No. For a figure drawn from a request, conditions, yields and measured values come only from what you gave.</p>
+          <p class="lead">Not in a figure drawn from your request: conditions, yields and measured values come only from what you gave.</p>
           <ul>
             <li>A missing value stays missing, and the report says so.</li>
             <li>A name it cannot resolve is refused instead of guessed.</li>
             <li>Mechanisms are drawn from electron moves you list. An arrow that starts where there is no lone pair or charge is flagged, but the tool does not judge whether the mechanism is right.</li>
+            <li>Predicted products, precursors and catalyst or solvent candidates come from the prediction engines and are labeled as predicted.</li>
           </ul>
           <p>See <a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/skill/chemdraw/references/scheme-drawing.md">drawing a new reaction scheme</a>.</p>
         </div>
@@ -536,12 +546,11 @@ Bonds:   13</code></pre></details></div>
       <details id="faq-styles">
         <summary>Can it draw in the style of Nature, JACS or my group?</summary>
         <div class="answer">
-          <p class="lead">Yes: 28 journal and group house styles are built in, and any convention not measured keeps the default.</p>
+          <p class="lead">Yes: 28 journal and group house styles are built in; any convention not measured keeps the default, and nothing is guessed.</p>
           <ul>
             <li>The 16 measurement presets come from ChemDraw's own style sheets; <code>cdx.py styles</code> lists them.</li>
             <li>The 28 house styles cover journals, publishers, patents, textbooks and research groups, measured from 179 figures in 81 openly licensed papers and textbooks.</li>
-            <li>Each style is split into 23 figure types and is shown on 47 published figures redrawn in their own style.</li>
-            <li>Where a convention was not measured, the default stays; nothing is guessed.</li>
+            <li>Each style is split into 23 figure types and is shown on 47 published figures redrawn in their own style; the chemdraw-figures Skill indexes 97 figures from 50 papers as templates.</li>
           </ul>
           <p>See the <a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/showcase/house-styles/gallery/README.md">style gallery</a>.</p>
         </div>
@@ -571,7 +580,8 @@ Bonds:   13</code></pre></details></div>
         <div class="answer">
           <p class="lead">Yes, as editable CDXML with a native ChemDraw preview.</p>
           <p>The reconstruction workflow combines DECIMER recognition, structure checks, layout rebuilding and native visual review. See the <a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/skill/chemdraw/references/image-visual-review.md">reconstruction guide</a>.</p>
-          <p>When an image may not be uploaded, or a second reading is wanted, optional local engines read it as well. Their answers are compared, never merged.</p>
+          <p>Only the crops you select are uploaded, to the DECIMER API. With <code>CHEMDRAW_OFFLINE=1</code> nothing leaves the machine: uploads and PubChem lookups are refused.</p>
+          <p>Installed local engines can read the image instead, or give a second reading. Their answers are compared, never merged.</p>
         </div>
       </details>
       <details id="faq-engines">
@@ -580,12 +590,11 @@ Bonds:   13</code></pre></details></div>
           <p class="lead">They need disk space and one download; treat every answer as a candidate.</p>
           <ul>
             <li>Each engine takes 2 MB to about 8.5 GB, installs only when you agree, then runs offline.</li>
-            <li>Cold calls take 3 to 155 s; batches and multi-step searches keep a resident worker, so a repeated call took 0.6 s instead of 13.7 s while simple tasks stay stateless.</li>
-            <li>In the cases run, recorded products and some precursors were recovered and others missed.</li>
-            <li>Across 20 assigned spectra, DFT-trained MagNET averaged 0.21 ppm (1H) and 2.89 ppm (13C) error; NMRNet++ averaged 0.11 and 1.14 ppm on a corpus overlapping its training data.</li>
-            <li>Licences: MolParser's weights are non-commercial, RetroChimera is research only, Reacon has none.</li>
+            <li>Cold calls take 3 to 155 s; batches and multi-step searches keep a resident worker, so repeated calls are faster.</li>
+            <li>In the cases run, ReactionT5 put the recorded product first in all three forward reactions, Reacon missed the recorded conditions in all three, and the retrosynthesis engines recovered the known precursors for two of three targets.</li>
+            <li>Licenses: MolParser's weights are non-commercial, RetroChimera is research only, and Reacon's authors state no license, so check before use.</li>
           </ul>
-          <p>Inputs, outputs and timings for each case are in the <a href="https://github.com/ZiChenWang114514/chemdraw-skill#prediction-and-analysis-engines">README</a>.</p>
+          <p>Inputs, outputs and timings for each case are in the <a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/docs/guide.md#prediction-and-analysis-engines">usage guide</a>.</p>
         </div>
       </details>
       <details id="faq-no-chemdraw">
@@ -613,6 +622,8 @@ Bonds:   13</code></pre></details></div>
     </div>
     <nav aria-label="Footer">
       <a href="https://github.com/ZiChenWang114514/chemdraw-skill">GitHub</a>
+      <a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/docs/install.md">Install guide</a>
+      <a href="https://github.com/ZiChenWang114514/chemdraw-skill/issues">Issues</a>
       <a href="lab/">The Molecule Lab</a>
       <a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/docs/guide.md">Setup and operations guide</a>
       <a href="../" hreflang="zh-CN" lang="zh-CN">&#20013;&#25991;</a>

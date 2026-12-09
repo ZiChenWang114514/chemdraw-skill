@@ -21,19 +21,19 @@ Drawing style: the `rsc_journals` house style in `brief.json` (bold labels, reag
 
 Scheme 1: 2-mercaptopyridine and triphosgene with Et3N (2 equiv) in acetone, 0 °C - rt, 16 h, give di(2-pyridyl) dithiocarbonate (1; DPDTC) in 89% yield on 6.5 g scale.
 
-| Species | SMILES | OCSR (MolScribe, MolNextr, MolVec) |
+| Species | SMILES | OCSR (MolScribe, MolNexTR, MolVec) |
 | --- | --- | --- |
 | 2-mercaptopyridine | `Sc1ccccn1` | 3 of 3 agree |
-| triphosgene | `O=C(OC(Cl)(Cl)Cl)OC(Cl)(Cl)Cl` | MolScribe and MolNextr agree; MolVec returned nothing |
-| 1; DPDTC | `O=C(Sc1ccccn1)Sc1ccccn1` | MolScribe and MolNextr agree; MolVec misread the thiocarbonyl core |
+| triphosgene | `O=C(OC(Cl)(Cl)Cl)OC(Cl)(Cl)Cl` | MolScribe and MolNexTR agree; MolVec returned nothing |
+| 1; DPDTC | `O=C(Sc1ccccn1)Sc1ccccn1` | MolScribe and MolNexTR agree; MolVec misread the thiocarbonyl core |
 
 The structures follow the paper's text (DPDTC, triphosgene) and agree with the two consistent engines.
 
 ## <a id="replay"></a>▶️ Replay
 
 ```bash
-python skill/chemdraw/scripts/cdx.py py skill/chemdraw/assets/paper-replica/chem-sci-amide-coupling/replay.py NEW_DIR
-python skill/chemdraw/scripts/cdx.py render NEW_DIR/figure.cdxml
+cdx.py py <skill>/assets/paper-replica/chem-sci-amide-coupling/replay.py NEW_DIR
+cdx.py render NEW_DIR/figure.cdxml
 ```
 
 Compare the PNG with `reference.png` (the published scheme) and `rendered.png` (the expected ChemDraw output).

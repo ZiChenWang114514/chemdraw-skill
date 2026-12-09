@@ -11,7 +11,10 @@
     "Convert these .cdx files to .cdxml.",
     "ChemDraw rendering fails on my machine; diagnose it.",
     "Summarise the LCMS run in sample.mzML against the expected product mass.",
-    "Give me the SMILES of LiHMDS and check it."
+    "Give me the SMILES of LiHMDS and check it.",
+    "Install the ChemDraw Skill runtime and run its doctor check.",
+    "Compare the 13C NMR shifts in my report with predicted values for this compound.",
+    "Convert product.mol into an editable CDXML drawing."
   ],
   "should_not_trigger": [
     "Explain why SN2 reactions invert configuration.",
@@ -23,6 +26,7 @@
     "Draw an architecture diagram of our microservices.",
     "What is the boiling point of ethanol?",
     "Balance my household budget in a spreadsheet.",
-    "Translate this abstract into German."
+    "Translate this abstract into German.",
+    "Make a matplotlib scatter plot of reaction yield against temperature."
   ]
 }

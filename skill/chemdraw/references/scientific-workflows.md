@@ -2,14 +2,14 @@
 
 Choose the supplied data or grounded molecule first. The [example runner](#fast-examples) exercises editable drawings and plots. For measured data, start with [NMR input inspection](#nmr-inspect-data-before-analysis) and check the actual outputs before making scientific claims. [Lab analysis](lab-analysis.md) covers extraction from NMR reports.
 
-These commands require `cdxml_toolkit.scientific` and the `scientific` extra. `cdx.py doctor` lists missing extras. A missing module indicates an older runtime. Report the rebuild step from `cdx.py doctor` and change the runtime only when installation is requested.
+These commands require `cdxml_toolkit.scientific` and the `scientific` extra; `cdx.py doctor` lists missing extras. A missing module means an older runtime: see [failure modes](operations.md#failure-modes).
 
 | Request | Execute | Deliver |
 | --- | --- | --- |
 | TLC or laboratory apparatus | `tlc`, `apparatus` ([Native laboratory drawings](native-laboratory-drawings.md)) | Native editable TLC/template objects (`auto_cospot`, stain palettes, `mode="2d"` 2D TLC) and ChemDraw preview |
 | Processed 1D NMR analysis | `nmr` | Input hash, processing record, peak/integral tables and plots (`inset_region`) |
-| Stacked multi-spectrum NMR | `stack_nmr` | Stacked time-course / step-by-step NMR comparison (`build_stacked_nmr_cdxml`) |
-| LCMS 24/96-well purity plate | `lcms_plate` | High-throughput screening 24/96-well purity heatmap (`build_lcms_plate_cdxml`) |
+| Stacked multi-spectrum NMR | `stack_nmr` | Stacked time-course / step-by-step NMR comparison |
+| LCMS 24/96-well purity plate | `lcms_plate` | High-throughput screening 24/96-well purity heatmap |
 | Numerical scientific plot | `plot` | SVG, PNG, full data CSV and editable CDXML |
 | Explicit mechanism | `mechanism` | Grounded molecule graphs and atom/bond-anchored electron arrows |
 
@@ -40,7 +40,7 @@ This produces TLC, substitution-mechanism and simulated kinetic-plot examples. T
    - **Deuterated residual solvent peak flagging (`1H` and `13C`):** set `solvent` (for example `"CDCl3"`, `"DMSO-d6"`, `"CD3OD"`, `"D2O"`, `"CD2Cl2"`, `"acetone-d6"`, `"CD3CN"`, `"THF-d8"`, `"C6D6"`, `"toluene-d8"`) to flag residual solvent and dissolved H2O/HDO peaks in both `1H` and `13C` peak tables (`is_solvent: true`, `solvent_assignment`) and exclude them from compound peak counts.
    - **Multiplet splitting ($J$-coupling extraction):** when `spectrometer_frequency_mhz` is supplied (or read automatically from vendor metadata), adjacent sub-peaks are grouped into multiplets (`s`, `d`, `t`, `q`, `dd`, `dt`, `td`, `m`) with `center_ppm` and extracted `j_couplings_hz` in Hz.
    - **NMR zoom insets (`inset_region`):** pass `inset_region: [high_ppm, low_ppm]` (for example `[7.8, 7.1]`) to render an expanded zoom inset box above the main spectrum in the SVG, PNG, and editable CDXML outputs.
-5. Run the command and inspect the plotted spectrum for a distorted baseline, missing peaks or inappropriate integration limits. Report assignments as unperformed unless separately supported by evidence. To match measured peaks to a model prediction, give `predict_nmr` the measured ppm lists (`experimental_1h`, `experimental_13c`): it returns a model-assisted candidate assignment per peak with errors and outliers ([engines.md](engines.md#predictions)).
+5. Run the command and inspect the plotted spectrum for a distorted baseline, missing peaks or inappropriate integration limits. Do not report a peak assignment unless 2D NMR or a reference supports it. To match measured peaks to a model prediction, give `predict_nmr` the measured ppm lists (`experimental_1h`, `experimental_13c`): it returns a model-assisted candidate assignment per peak with errors and outliers ([engines.md](engines.md#predictions)).
 
 <!-- example: commands -->
 ```console
@@ -58,8 +58,8 @@ cdx.py scientific stack_nmr stack_nmr.json stacked.cdxml
 
 ### TLC (`auto_cospot`, stain palettes, `mode="2d"`) & LCMS well plates (`lcms_plate`)
 
-- **TLC (`tlc`):** `draw_tlc` supports automatic co-spot lane generation (`"auto_cospot": true`), chemical stain palettes (`"stain": "uv254" | "kmno4" | "cam" | "ninhydrin" | "anisaldehyde" | "iodine" | "pma"`), and 2D stability TLC (`"mode": "2d"` with diagonal decomposition reference line and first/second-dimension spots).
-- **LCMS 24/96-well purity plates (`lcms_plate` / `build_lcms_plate_cdxml`):** render high-throughput screening plates (`"plate_format": 24` for 4 x 6 or `96` for 8 x 12; without it the size follows the well IDs) colored by target product purity %. `wells` is a list of records, each with a `well` ID and a `purity` (or `area_pct` / `product_pct`), and optionally `rt` and `found_ion` (`{"plate_format": 24, "wells": [{"well": "A1", "purity": 94.2, "rt": 1.32}]}`); `input` may instead name a JSON file of that shape or a folder of LCMS reports:
+- **TLC (`tlc`):** the `tlc` operation (`cdx.py scientific tlc SPEC.json OUTPUT`) supports automatic co-spot lane generation (`"auto_cospot": true`), chemical stain palettes (`"stain": "uv254" | "kmno4" | "cam" | "ninhydrin" | "anisaldehyde" | "iodine" | "pma"`), and 2D stability TLC (`"mode": "2d"` with diagonal decomposition reference line and first/second-dimension spots).
+- **LCMS 24/96-well purity plates (`lcms_plate`):** render high-throughput screening plates (`"plate_format": 24` for 4 x 6 or `96` for 8 x 12; without it the size follows the well IDs) colored by target product purity %. `wells` is a list of records, each with a `well` ID and a `purity` (or `area_pct` / `product_pct`), and optionally `rt` and `found_ion` (`{"plate_format": 24, "wells": [{"well": "A1", "purity": 94.2, "rt": 1.32}]}`); `input` may instead name a JSON file of that shape or a folder of LCMS reports:
 
 <!-- example: commands -->
 ```console
@@ -72,7 +72,7 @@ The [NMR JSON example](../assets/scientific/nmr.json) uses integration ranges fr
 
 <!-- example: commands -->
 ```console
-cdx.py py -m cdxml_toolkit.scientific plot --spec plot.json --output plot-results
+cdx.py scientific plot plot.json plot-results
 ```
 
 The JSON requires `x_label` and `y_label` plus either a single-series `input`, `x_column`, `y_column` or a multi-series `series` list (`[{"label": "Cat. A", "input": "a.csv", "x_column": "time_s", "y_column": "conv", "color": "#1b4f72", "style": "both"}, ...]`) for multi-series plot overlays (`style` may be `"line"`, `"scatter"`, or `"both"` with legend and distinct palette colors across SVG, PNG, and editable CDXML). `title` and `reverse_x` are optional. Input paths are relative to the JSON. Label units and distinguish simulated from experimental data. Native CDXML and SVG/PNG share axis limits and ticks. The CDXML display may use a peak-preserving envelope, while the exported CSV keeps all samples. Do not analyze reduced display coordinates as if they were the original data.
@@ -81,7 +81,7 @@ The JSON requires `x_label` and `y_label` plus either a single-series `input`, `
 
 <!-- example: commands -->
 ```console
-cdx.py py -m cdxml_toolkit.scientific mechanism --spec mechanism.json --output mechanism.cdxml
+cdx.py scientific mechanism mechanism.json mechanism.cdxml
 ```
 
 Use the [complete substitution example](../assets/scientific/mechanism.json). Each molecule supplies a grounded SMILES or structure `file`, `id` and explicit `coordinates` in atom order. Each electron arrow has `source` and `target` anchors with a molecule ID and either `atom` or `bond: [i,j]`; optional offsets shift endpoints. Two Bezier `controls` shape the curve; `electrons` is 1 or 2. Endpoint anchors follow atom positions; absolute control points must be reviewed after moving a structure.

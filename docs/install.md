@@ -1,6 +1,6 @@
 # 🤖 Install ChemDraw Skill for your agent
 
-Install the Skill in your own agent's Skill folder, then run its diagnostic command and report the result in the user's language. Follow the five steps in order. Ask the user only when a step calls for their input.
+Install the Skill in your own agent's Skill folder, then run its diagnostic command and report the result in the user's language. Follow the five steps in order. Ask the user before installing Python or other software, before choosing a folder they did not name, and after step 3 fails twice with the same error.
 
 The installer writes two adjacent Skill folders, `chemdraw` and the data-only `chemdraw-figures`, plus one shared Python runtime of about 760 MB in the user's local application data folder. It runs with ordinary user permissions. Desktop ChemDraw is optional. Running the installer again upgrades an existing installation.
 
@@ -24,27 +24,39 @@ If Git is unavailable, download the [source ZIP](https://github.com/ZiChenWang11
 
 Python 3.9 or newer can launch the installer. It looks for a **64-bit Python 3.10–3.13** for the shared runtime. If the machine has only Python 3.14 or newer, install 3.12 first (for example with `uv python install 3.12`) and pass its interpreter path to step 3 with `--python`.
 
+The commands below are written with `python`. Replace it with the command from this table, for example `python3` on macOS and Linux.
+
 ## <a id="3-install"></a>🚀 3. Install
 
 Replace `<you>` with your installer name. Options include `claude` for Claude Code, `codex` for Codex, `gemini`, `copilot`, `cursor`, `opencode`, `kimi`, `qwen`, `trae`, `windsurf`, `cline` and `kiro`. Run `python scripts/install.py --help` for the full list. Use `auto` if you cannot identify your installer name.
+
+Preview first by running the command without `--apply`, and show the user the destinations. With `auto` the installer writes a copy into every agent folder it finds, so name the agent when you know it.
+
+```bash
+python scripts/install.py --agent <you> --runtime
+```
+
+That preview writes nothing. Show the user the destinations listed under `installations` in its JSON, then run the apply command.
 
 ```bash
 python scripts/install.py --agent <you> --runtime --apply
 ```
 
-- **Download.** Allow at least 15 minutes, or run the command in the background and wait for completion. The download is several hundred MB and usually takes 3–10 minutes.
+- **Download.** The runtime is about 760 MB and usually takes 3 to 10 minutes. Allow up to 15 minutes; if your shell times out sooner, run the command in the background and wait for it to finish.
 - **Result.** Read each `destination` under `installations` in the JSON summary. Use the installed directory ending in `chemdraw` in step 4.
-- **Requested options.** Add `--mcp` only if the user requested the MCP server, and `--opsin` only if they requested offline IUPAC name parsing.
+- **Requested options.** Add `--mcp` only if the user requested the MCP (Model Context Protocol) server, and `--opsin` only if they requested offline IUPAC name parsing.
 
 ## <a id="4-check-the-machine"></a>🩺 4. Check the machine
 
-Replace the placeholder below with the installed Skill directory, keeping the quotes around the path.
+Replace `<skill>` below with the installed directory ending in `chemdraw`, keeping the quotes around the path.
 
 ```bash
-python "<installed skill folder>/scripts/cdx.py" doctor
+python "<skill>/scripts/cdx.py" doctor
 ```
 
-The `cdx.py doctor` report covers desktop ChemDraw, Office, Python extras and optional engines. On Linux or a computer without a ChemDraw licence, the Skill can still create, edit and check CDXML files. Mention the available capabilities in the handoff.
+The `cdx.py doctor` report covers desktop ChemDraw, Office, Python extras and optional engines. Its `capabilities.chemdraw` field reads `available` when desktop ChemDraw is found; `missing` and `unverified` are not failures. `unverified` means the default run did not check that capability; `cdx.py doctor --office` or `cdx.py doctor --chemscript` checks it. The `--text` form lists only the capabilities that are not available. On Linux or a computer without a ChemDraw licence, the Skill can still create, edit and check CDXML files. Mention the available capabilities in the handoff.
+
+The report ends with `healthy` false and exit code 1 when any check fails, such as `signatures_current`; the `Checks` line of the text form names the failing check. Warning lines that start with `Stale Skill copy` name older copies in other agent folders. They do not change `healthy`, so tell the user about them and update or remove those copies.
 
 ## <a id="5-tell-the-user"></a>💬 5. Tell the user
 
@@ -52,13 +64,13 @@ Reply with three short points.
 
 1. Give the installed Skill path and whether the diagnostic found desktop ChemDraw.
 2. Mention that the agent may need a fresh session to discover the Skill.
-3. Give one request the user can try, such as “Use ChemDraw Skill to draw aspirin as editable CDXML. If desktop ChemDraw is available, show me its PNG.”
+3. Give one request the user can try, such as “Draw aspirin from salicylic acid and acetic anhydride. Put ‘H₂SO₄ (cat.)’ above the arrow and ‘rt, 2 h’ below it. Label the yield 85%, save the scheme as editable CDXML, and export a PNG if native ChemDraw is available.”
 
 ## <a id="if-something-fails"></a>🆘 If something fails
 
 | What happened | How to continue |
 | --- | --- |
-| The installer found no compatible Python | Install Python 3.12 and repeat step 3 with `--python <path to it>`. |
+| The installer found no compatible Python | Ask the user, then install Python 3.12 and repeat step 3 with `--python <path to it>`. Find that path with `uv python find 3.12`, or the equivalent on the user's system; the interpreter must be 64-bit. |
 | A network or proxy error interrupted the download | Repeat step 3. The installer reuses completed downloads. |
 | The agent reads Skills from a different directory | Replace `--agent` with `--destination "<your skills folder>/chemdraw"`. |
 | The agent has no Skill discovery | Install with `--destination "<any folder>/chemdraw"` and add the instruction below to the agent's instructions. |

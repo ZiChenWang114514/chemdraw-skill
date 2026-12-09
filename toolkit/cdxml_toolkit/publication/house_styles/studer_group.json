@@ -53,7 +53,7 @@
       "new_bond_color": "red #FF0000 for the new C-H bond in crops 03, 04 and 06; crop 02 colours only the transferred H labels red (its new C-H bonds are black); the new C-S bond in crop 05 is black; crop 01 has no colour",
       "bold_width_over_bond_length": "wedge in crop 02 is 7 px wide but no bond in that crop could be measured cleanly",
       "measurement": "bond/cap 2.7 (crop 04), 2.5 (crops 03 and 06), 2.25 (crop 05, 45 px over 20 px); 2.5 is the value most crops support; Nature Portfolio figures measured on the 1000 to 2100 px Springer full-size PNGs",
-      "arrow_length_over_bond_length": "6.9 rests on crop 06: arrow 218 px over a bond of about 31 px on the 900 px crop (about 7.0). The px values logged for crop 06 (329 over 48) must be at a larger scale; the ratio is the same. Crop 01 gives about 10 when its bond is inferred from cap height (no bond measured there), so the arrow ratio is approximate",
+      "arrow_length_over_bond_length": "6.9 rests on crop 06 (arrow 329 px over a bond of 48 px). Crop 01 gives about 10 when its bond is inferred from cap height (no bond measured there), so the arrow ratio is approximate",
       "line_width_over_bond_length": "0.05 is the centre of the spread: 0.042 (crop 03), 0.044 (crop 05), about 0.048 (crop 01, bond inferred), 0.054 (crop 04), 0.06 (crop 06); spread 0.04 to 0.06",
       "yield_placement": "after_product_label in crops 04 and 06; crop 01 has no compound label and sets its yield under the structure",
       "abbreviate_groups": "Me is labelled only in the mechanism crop 03; the scheme crop 06 draws the two methyls of 2a as bare bonds, so Me is left out. Boc, PhthN and OAc are not drawn in any evidence crop and are unverified",

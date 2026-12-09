@@ -190,4 +190,4 @@ Signature features:
 
 Crops: [Crop 08](evidence/jacs_au-08.png)
 
-Notes: Bonus type; one crop. cycle_arrow_color is the photoredox arc colour (black). The cobalt-cycle arcs are dark maroon (about #200008 at the darkest pixels) and the radical-chain arc is grey, so curved_arrow_color stays null.
+Notes: one crop. cycle_arrow_color is the photoredox arc colour (black). The cobalt-cycle arcs are dark maroon (about #200008 at the darkest pixels) and the radical-chain arc is grey, so curved_arrow_color stays null.

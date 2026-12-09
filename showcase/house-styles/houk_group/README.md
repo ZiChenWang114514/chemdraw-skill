@@ -22,14 +22,13 @@ Figure house style of Houk group (UCLA), computational organic chemistry, measur
 - Bond length / atom-label cap height: 2.4
 - Line width / bond length: 0.09
 - Bold wedge width / bond length: 0.22
-- Arrow length / bond length: 6.2
+- Arrow length / bond length: 8.1
 
 Notes:
 
 - bond_length_over_cap_height: Crop values run from 2.0 (crop 02, 85 over 42 px) to 2.6 (crop 05); median 2.37, kept at 2.4. Crop 02 is the outlier.
 - line_width_over_bond_length: Crop values run from 0.06 (crop 06) to 0.09 (crops 01 and 02, measured on the originals). Crops 03 to 08 are about one pixel wide over 12 to 28 px bonds, so each has a precision of about 0.04 and all agree with 0.09 within it. Kept at 0.09.
 - bold_width_over_bond_length: Crop values run from 0.21 to 0.23 (crops 02, 03, 05, 07, 08); crop 06 gives 0.25 (4 over 16 px). Kept at 0.22.
-- arrow_length_over_bond_length: Recorded crop values: 5.0 (crop 06, 80 over 16 px), 6.25 (crop 07, 175 over 28 px) and about 11 (crop 08, 160 over 14 px). The median of the three is 6.25, kept at 6.2. A pixel re-check found longer arrows: crop 07 has three arrows of 228, 227 and 158 px over a 28 px bond, and crop 08 a 215 px arrow. The arrow ratio is unresolved and should be re-measured on the original figures.
 
 ## <a id="conventions"></a>📐 Conventions
 
@@ -57,7 +56,7 @@ Notes:
 
 - product mixtures drawn inline with plus signs; yields set out as a row under the products (crop 07) or as numbered entry rows (1) and (2) under the scheme, each yield in parentheses after its product (crop 08)
 - bold black compound labels under each structure (crop 07: P6-O, P6-O3, P6-O4)
-- long plain arrows, about six bond lengths (median of the scheme crops, see notes), with the oxidant drawn as a structure above the arrow (crop 07) or the catalyst as bold italic text above it (crop 08)
+- long plain arrows, about eight bond lengths (median of the scheme crops), with the oxidant drawn as a structure above the arrow (crop 07) or the catalyst as bold italic text above it (crop 08)
 - single colour accents on the scheme: the new oxygen atom in dark red #861212 and the reaction time in green #4E9845 (crop 07)
 
 ## <a id="figure-types"></a>🖼️ Figure types

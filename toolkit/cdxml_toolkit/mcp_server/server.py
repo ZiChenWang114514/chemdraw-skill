@@ -65,10 +65,11 @@ mcp = FastMCP(
     instructions=(
         "Chemistry toolkit for parsing, rendering, and reasoning about reaction schemes. "
         "Core workflow: parse_reaction → summarize_reaction (inspect) → render_scheme. "
-        "For structure work: resolve_name → modify_molecule → draw_molecule → render_scheme. "
+        "For a scheme from a brief use draw_figure (draws and checks in one call); "
+        "for one molecule use resolve_name → modify_molecule → draw_molecule. "
         "Convention: atom-contributing species (reactants, products, key reagents) get drawn "
         "structures; text-only labels are for reagents/conditions. Use (IUPAC name + MW) as "
-        "compound identifiers, not LLM-generated SMILES — always resolve names first."
+        "compound identifiers, not LLM-generated SMILES. Always resolve names first."
     ),
 )
 
@@ -488,7 +489,7 @@ def render_scheme(
     - yaml_text:    Write YAML with structures (ID + SMILES) and steps
                     (substrates, products, above/below arrow).
     - compact_text: Write Compact Scheme DSL ("Mermaid for reaction schemes"):
-                    @layout linear|sequential|stacked|divergent|catalytic-cycle,
+                    @layout linear|sequential|stacked-rows|divergent|catalytic-cycle,
                     ID: {SMILES} "label", A + B -->|a| C (or ..> dashed, X> no-go),
                     above:/below: annotations, and run[1]: 85% yield tables.
     - json_path:    Path to reaction JSON from parse_reaction (auto-layout).
@@ -546,7 +547,7 @@ def render_scheme(
             "    - label: \"(ii)\"\n"
             "      steps: [{substrates: [C], products: [D], ...}]\n\n"
             "COMPACT SYNTAX REFERENCE (compact_text):\n"
-            "  @layout linear|sequential|stacked|divergent|catalytic-cycle\n"
+            "  @layout linear|sequential|stacked-rows|divergent|catalytic-cycle\n"
             "  A: {CCO} \"1a\"\n"
             "  B: {CC=O} \"2a\"\n"
             "  A + B -->|a| C      # solid arrow (..> dashed, X> no-go)\n"
@@ -653,7 +654,7 @@ def parse_reaction(
     input_dir: Optional[str] = None,
     output_path: Optional[str] = None,
 ) -> dict:
-    """Parse reaction files into a semantic JSON descriptor.
+    """Parse reaction files (CDXML, CDX, CSV, RXN) into species with roles and ELN data. For only a drawn scheme's steps and labels, use parse_scheme.
 
     Extracts every species with canonical SMILES, role classification (using
     Schneider fingerprint scoring for reactant/reagent binary, plus curated
@@ -826,12 +827,14 @@ async def extract_structures_from_image(
     image_path: str,
     detect_labels: bool = True,
 ) -> dict:
-    """Extract chemical structures from an image using DECIMER.
+    """Extract chemical structures from an image using local DECIMER models (offline).
 
     Takes a PNG, JPG, or PDF image and returns SMILES + confidence scores +
     bounding boxes for every detected chemical structure. Segments the image
     into individual structure regions automatically. Optionally detects nearby
     text labels via OCR.
+
+    Use recognize_structure to compare several engines, extract_structures_from_document for a multi-page PDF, and extract_structures_via_decimer_api for the remote service.
 
     DECIMER models download on first run (~570 MB to ~/.data/DECIMER-V2/).
     Requires: DECIMER, opencv-python, and optionally pytesseract/easyocr.
@@ -1053,9 +1056,6 @@ def parse_analysis_file(
     one sample returns the same dict as a PDF report, several return
     {source_format, sample_count, samples: [report, ...]}.
 
-    This module is under active development. If unavailable, the tool returns
-    a graceful error rather than crashing.
-
     Args:
         pdf_path:    Path to an LCMS file (.pdf, .rpt, .daml, report.txt, .mzML/.mzXML or a Waters .raw folder) or NMR PDF.
         output_path: If given, write the parsed data as JSON to this file and
@@ -1124,7 +1124,7 @@ def format_lab_entry(
     """Format a list of entry dicts into a structured lab book text entry.
 
     Takes a list of typed entry dicts (or a JSON string) and produces a
-    formatted lab book entry.  The tool re-parses LCMS PDFs to fill in
+    formatted lab book entry.  The tool re-parses LCMS reports to fill in
     exact numbers — you only provide peak identifications (name, approximate
     RT, ion) as search keys.
 
@@ -1465,9 +1465,6 @@ def search_compound(
     exact matches and structurally similar compounds above the given Tanimoto
     threshold. Useful for finding related experiments, checking if a compound
     has been made before, or tracing a compound through a multi-step synthesis.
-
-    This module is under active development. If unavailable, the tool returns
-    a graceful error rather than crashing.
 
     Args:
         smiles:               SMILES string of the compound to search for.

@@ -12,7 +12,7 @@ Installed SDK `CambridgeSoft.ChemScript` 22.0.0.0, verified on 22.2.0/win.
 - Verified programs are in [recipes-chemdraw.md](recipes-chemdraw.md). Windows reads the installed SDK; macOS answers an emulated subset of the core classes ([operations.md](operations.md)).
 - Members of a base type are available on its subtypes: `StructureData` and `ReactionData` inherit `ChemicalData`.
 
-Tiers: **T1** A dedicated tool does the operation. **T2** Reachable through a generic tool, with a recipe that was run and checked. **T3** Documented. Not opened as a tool, or reachable only through a generic tool without a verified recipe. Members: T1 7, T2 9, T3 560.
+Tiers: **T1** A dedicated tool does the operation. **T2** Reachable through a generic tool, with a recipe that was run and checked. **T3** Documented. Not opened as a tool, or reachable only through a generic tool without a verified recipe. Rows: T1 7, T2 9, T3 560, of 576 rows.
 
 ## API types
 

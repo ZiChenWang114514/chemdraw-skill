@@ -40,7 +40,7 @@ def build_acs_figure(
     output_path: str | None = None,
     render: bool = False,
 ) -> dict[str, Any]:
-    """Build an ACS Document 1996 CDXML figure from an acs_builder JSON spec.
+    """Build a figure from a hand-written acs_builder JSON spec. For a reaction scheme from a brief, use draw_figure instead.
 
     Supports molecule, conformer (chair, newman, haworth, fischer, norbornane), text,
     arrow, box, and label_box objects, plus ring_fills, atom_halos, multi_attachments,
@@ -50,6 +50,9 @@ def build_acs_figure(
         spec: Spec dict, JSON string, or path to a .json spec file.
         output_path: Optional destination .cdxml path (never overwrites an existing file).
         render: If True, also render a native 300 dpi PNG beside the CDXML when ChemDraw is available.
+
+    Returns:
+        ok, output_path, cdxml_path, png_path, native_render (ok, unrendered_draft or not_requested), warnings, artifacts.
     """
     import json
     from pathlib import Path
@@ -244,6 +247,9 @@ PROFILE_EXTENSION_TOOLS = {
         "diagnose_runtime",
         "draw_figure",
         "export_structures",
+        # Task images go to the DECIMER API by default; extract_structures_from_image is the
+        # local (offline) alternative and is already in the core set.
+        "extract_structures_via_decimer_api",
         "molecule_report",
         "open_drawing_studio",  # the two interactive apps exist only through MCP
         "rdkit_workbench",
@@ -309,7 +315,7 @@ def _official_specs() -> dict[str, ToolSpec]:
         description = upstream_description
         if override is not None:
             description = (
-                f"{upstream_description}\n\nSafety override: "
+                f"{upstream_description}\n\n"
                 f"{inspect.getdoc(override) or 'transactional artifact publication'}"
             )
         official[tool.name] = ToolSpec(

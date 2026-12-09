@@ -2,11 +2,11 @@
 
 Build an editable ACS Document 1996 figure from a [JSON specification](#from-a-json-spec) with `scripts/acs_builder.py`. It supports subscripted abbreviation nodes such as C10H21 or C6H13, Chinese annotations, boxed compound codes, reaction arrows and conditions, resonance pairs, charges, radicals and lone pairs.
 
-[Example specification](../assets/acs1996/example.json) / [Editable CDXML](../assets/acs1996/example.cdxml) / [ChemDraw preview](../assets/acs1996/example.png)
+[Example specification](../assets/acs1996/example.json) / [Editable CDXML](../assets/acs1996/example.cdxml) / [Native PNG](../assets/acs1996/example.png)
 
-For a single unlabeled molecule, use `draw_molecule`. For a fixed-layout paper figure, use the [figure manifest](publication-figures.md).
+For a single unlabeled molecule, use `cdx.py draw --name` ([molecules](molecules.md)). For a fixed-layout paper figure, use the [figure manifest](publication-figures.md).
 
-The style is fixed to ACS Document 1996: bond 14.4 pt, line 0.6, bold 2.0, hash spacing 2.5, margin 1.6, Arial 10 pt labels and captions. Coordinates are points, x right, y down.
+The default style is ACS Document 1996: bond 14.4 pt, line 0.6, bold 2.0, hash spacing 2.5, margin 1.6, Arial 10 pt labels and captions. A top-level `style` selects another [style preset](figure-styles.md). Coordinates are points, x right, y down.
 
 ## <a id="from-a-json-spec"></a>🗂️ From a JSON spec
 
@@ -28,7 +28,7 @@ cdx.py build spec.json out.cdxml --render
 ]}
 ```
 
-This is [assets/acs1996/example.json](../assets/acs1996/example.json); its native render is `assets/acs1996/example.png`.
+This is [assets/acs1996/example.json](../assets/acs1996/example.json); its native PNG is `assets/acs1996/example.png`.
 
 This build spec is not the figure manifest of [publication figures](publication-figures.md), although both list typed objects: the build spec places objects with `at` and rich text with `{sub:...}` markup, while the manifest uses `position`, `runs` and a `version` field. Do not mix fields between them.
 
@@ -52,7 +52,7 @@ For a Fischer projection, list `centers` from top to bottom with `left` and `rig
 
 ## <a id="rules-that-matter"></a>📝 Rules that matter
 
-- **Abbreviations.** Map a dummy atom `[*:n]` to its editable nickname. A condensed alkyl label such as C₁₀H₂₁ displays as H₂₁C₁₀– on the left and –C₁₀H₂₁ on the right. Give custom identifiers such as `C12-linker` as written. Draw a hydroxyl as oxygen with its hydrogen count, then [check the attached element in the native preview](figure-validation.md#check-which-atom-the-bond-reaches).
+- **Abbreviations.** Map a dummy atom `[*:n]` to its editable nickname. A condensed alkyl label such as C₁₀H₂₁ displays as H₂₁C₁₀– on the left and –C₁₀H₂₁ on the right. Give custom identifiers such as `C12-linker` as written. Draw a hydroxyl as oxygen with its hydrogen count, then [check the attached element in the native PNG](figure-validation.md#check-which-atom-the-bond-reaches).
 - **Markup.** `{i:x}` italic, `{b:x}` bold, `{bi:x}` bold italic, `{sub:x}`, `{sup:x}`. Use the true minus sign `−` in charges.
 - **Chinese text.** CJK characters and full-width punctuation are written in SimSun (font 5); Latin text, digits and symbols in the same string stay in Arial. Without the separate font entry ChemDraw renders boxes. In JSON specs, CJK text may be written directly or as `\uXXXX` escapes.
 - **Unknown-species codes.** Exam convention: codes such as A, B, X, L in bold Arial. Use `label_box` or `{b:...}`.

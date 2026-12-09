@@ -1,6 +1,6 @@
 # 🎨 Nature Portfolio house style
 
-How reaction schemes are drawn in Nature Portfolio chemistry journals (Nature, Nature Chemistry, Nature Communications, Nature Synthesis, Nature Catalysis), measured from open-access figures. Machine-readable card: `toolkit/cdxml_toolkit/publication/house_styles/nature_portfolio.json` (base preset `nature`).
+How reaction schemes are drawn in Nature Portfolio chemistry journals (Nature, Nature Chemistry, Nature Communications, Nature Synthesis, Nature Catalysis), measured from open-access figures in two Nat. Commun. papers; the other journals are not sampled separately. Machine-readable card: `toolkit/cdxml_toolkit/publication/house_styles/nature_portfolio.json` (base preset `nature`).
 
 [![Suzuki coupling drawn in the Nature Portfolio house style](../gallery/house-nature_portfolio.png)](../gallery/house-nature_portfolio.png)
 

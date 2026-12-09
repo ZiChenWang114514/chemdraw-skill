@@ -13,7 +13,7 @@ When using explicit lower-level steps:
 3. If no structural change is requested, do not call `modify_molecule(operation="analyze")` merely to authorize drawing; complex naming analysis may be expensive and is limited to 90 seconds.
 4. For actual changes, call `modify_molecule` and inspect the MCS diff. For an explicit R/S assignment, `rdkit_workbench(operation="set_stereo")` provides a connectivity-preserving CIP diff; inspect it before drawing.
 5. Call `draw_molecule` and require `metadata.chemistry_validation.status=preserved`. A fresh drawing is turned, mirrored, has a side chain flipped or is laid out again until no atom label runs into another label or a bond. To redraw a changed structure in the orientation of an earlier drawing, pass that file as `layout_from`: shared atoms keep their places and only the changed part is laid out anew (`layout_atom_map` settles a core that maps more than one way). Compare source/roundtrip structure signatures and enhanced stereo groups, in addition to E/Z, isotopes and charges.
-6. Run `cdx.py render FILE.cdxml` (the `render_to_png` tool) for native compatibility and visual inspection. A successful PNG does not independently prove molecular identity.
+6. Render with `cdx.py render FILE.cdxml`; a PNG does not prove identity.
 
 ## <a id="compare-molecules-or-use-chemscript"></a>✅ Compare molecules or use ChemScript
 
@@ -55,6 +55,6 @@ Comparison first resolves each representation or supported structure file throug
 
 Names may be ambiguous, network resolvers may disagree, and abbreviations may be context dependent. Return alternatives and provenance rather than selecting silently. Reject direct string edits that bypass molecular graph validation. Treat `stereochemistry_not_preserved` and `structure_fidelity_mismatch` as hard failures; do not publish or render the rejected CDXML.
 
-## <a id="do-not-use-directly"></a>🆘 Do not use directly
+## <a id="do-not-use-directly"></a>⛔ Do not use directly
 
-Do not construct chemistry from raw atom/bond JSON, invent SMILES from memory, or treat a generated systematic name as stronger evidence than the validated molecular graph and source record.
+Do not construct chemistry from raw atom/bond JSON or treat a generated systematic name as stronger evidence than the validated molecular graph and source record.

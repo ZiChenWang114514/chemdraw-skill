@@ -7,13 +7,13 @@
   </picture>
 </p>
 
-**ChemDraw Skill** turns a reaction brief, a spreadsheet or a paper figure into an editable ChemDraw document. Ask your agent to draw a scheme, then open the CDXML to move a bond, revise a label or place the figure in a manuscript.
+**ChemDraw Skill** is an agent skill that turns a reaction brief, a spreadsheet or a paper figure into an editable ChemDraw (.cdxml) reaction scheme. Ask your AI agent to draw a scheme, then open the CDXML in ChemDraw to move a bond, revise a label or place the figure in a manuscript.
 
 [&#31616;&#20307;&#20013;&#25991;](README.zh-cn.md) &nbsp;/&nbsp; [Gallery](#gallery) &nbsp;/&nbsp; [User guide](docs/guide.md) &nbsp;/&nbsp; [Molecule Lab](https://zichenwang114514.github.io/chemdraw-skill/en/lab/)
 
 ## <a id="quick-start"></a>🚀 Quick start
 
-Paste this line into Claude Code, Codex or another supported agent to install the Skill and check your machine.
+Paste this line into Claude Code, Codex or another agent that can run shell commands. The shared runtime needs 64-bit Python 3.10 to 3.13 and about 760 MB of disk. The installer script itself runs on Python 3.9 or newer.
 
 ```text
 Install ChemDraw Skill by following https://zichenwang114514.github.io/chemdraw-skill/install.md
@@ -25,11 +25,11 @@ Install ChemDraw Skill by following https://zichenwang114514.github.io/chemdraw-
 
 Use 64-bit Python 3.10–3.13 and allow about 760 MB for the shared runtime. You can create and inspect editable CDXML on Windows, macOS and Linux. Native PNG export requires activated desktop ChemDraw on Windows or macOS.
 
-For a smaller install, `--extras` alone selects the core, and `--extras publication office` selects two groups. Offline IUPAC resolution uses `--opsin` and Java. OCR uses Tesseract. See [installation options](docs/install.md).
+By default the installer adds all six groups on Windows and macOS (publication, scientific, office, analysis, image, chemscript); on Linux it leaves out office and chemscript. For a smaller install, `--extras` alone selects only the core, and `--extras publication office` selects two groups. Offline IUPAC resolution uses `--opsin` and Java. OCR uses Tesseract. See [installation options](docs/guide.md#first-time-setup).
 
 </details>
 
-**Then ask for a reaction scheme.** The conditions and yield in this example are part of the drawing brief.
+**Then ask for a reaction scheme.** Start a new agent session if it does not find the Skill. The conditions and yield in this example are part of the drawing brief.
 
 > Draw aspirin from salicylic acid and acetic anhydride. Put “H₂SO₄ (cat.)” above the arrow and “rt, 2 h” below it. Label the yield 85%, save the scheme as editable CDXML, and export a PNG if native ChemDraw is available.
 
@@ -42,6 +42,14 @@ The saved scheme contains two reactants and one depicted product. Its balance ch
 ```bash
 python skill/chemdraw/scripts/cdx.py inspect toolkit/tests/runtime/data/aspirin-step.cdxml
 ```
+
+The balance check is a separate command. Run it on the same example:
+
+```bash
+python skill/chemdraw/scripts/cdx.py report --balance toolkit/tests/runtime/data/aspirin-step.cdxml
+```
+
+Its JSON has `balanced` set to false and lists acetic acid as missing from the products. `inspect` reads the saved structures; `report --balance` checks the balance.
 
 ## <a id="gallery"></a>🖼️ Gallery
 
@@ -78,7 +86,7 @@ Compare **28 house styles** measured from **179 openly licensed figures**. The g
 | CSV or Excel substrate table | [Prepare a scope or SAR figure](skill/chemdraw/references/data-driven-figures.md) |
 | Paper crop or patent claim | [Review image recognition](docs/guide.md#reproduce-a-paper-figure) / [Draw a Markush structure](skill/chemdraw/references/markush.md) |
 | Reaction or analytical data | [Calculate stoichiometry, HRMS and SI tables](docs/guide.md#reaction-calculator-and-chemistry-reports) |
-| Structures for prediction | [Explore 15 opt-in engines for OCSR, retrosynthesis and NMR](docs/guide.md#prediction-and-analysis-engines) |
+| Structures for prediction | [Explore 15 opt-in engines for OCSR (reading structures from images), retrosynthesis and NMR](docs/guide.md#prediction-and-analysis-engines) |
 | Word or PowerPoint file | [Inspect, embed or replace editable ChemDraw objects](skill/chemdraw/references/office.md) |
 
 For structure-sensitive work, the Skill traces each molecule to the input, a resolver or a reviewed image. Readback checks the saved chemistry. A native render lets you inspect label placement, crossings and arrow direction. [How saved files are checked](skill/chemdraw/references/figure-validation.md)
@@ -94,17 +102,18 @@ For structure-sensitive work, the Skill traces each molecule to the input, a res
 <details>
 <summary>Manual installation, supported agents and optional components</summary>
 
-The installer runs with Python 3.9+ and locates a supported runtime interpreter. Run from a terminal. Omit `--apply` to preview the destination folders.
+The installer runs with Python 3.9+ and locates a supported runtime interpreter. Run from a terminal. Omit `--apply` to preview the destination folders. On macOS and Linux, use `python3` in place of `python`.
 
 ```bash
 git clone https://github.com/ZiChenWang114514/chemdraw-skill.git
 cd chemdraw-skill
 python scripts/install.py --agent claude agents --runtime --apply
-python skill/chemdraw/scripts/cdx.py doctor
+python skill/chemdraw/scripts/cdx.py doctor --text
 ```
 
 - **Agent folders.** `claude` selects Claude Code. `agents` selects the shared Agent Skills folder used by Codex, Gemini CLI, GitHub Copilot, Cursor and OpenCode. Individual targets include `gemini`, `copilot`, `cursor`, `opencode`, `kimi` and `pi`.
-- **Other clients.** `codex`, `zcode`, `dsh`, `qoder`, `codebuddy`, `lingma`, `comate`, `bailian`, `qwen`, `trae`, `windsurf`, `cline`, `roo`, `goose`, `kiro`, `aider`, `amp`, `continue`, `zed`, `openhands`, `antigravity`.
+- **Companion folder.** The installer also writes `chemdraw-figures` beside `chemdraw`: a data-only library of 97 editable figures from 50 papers, used as style references.
+- **Other clients.** `codex`, `zcode`, `dsh`, `qoder`, `codebuddy`, `lingma`, `comate`, `bailian`, `qwen`, `trae`, `windsurf`, `cline`, `roo`, `goose`, `kiro`, `aider`, `amp`, `continue`, `zed`, `openhands`, `antigravity`, `codegeex`.
 - **Project installs and MCP.** `--project <repo>` installs in a project. `--destination <folder>` selects another location. Add `--mcp` for server registration. [Agent integration](skill/chemdraw/references/agent-integration.md)
 - **Shared runtime.** Choose an interpreter with `--python` or update the existing runtime with `python scripts/install.py --runtime-only --apply`. The latter also installs the runtime for the Claude Code plugin archive. [Setup and upgrades](docs/guide.md#first-time-setup)
 - **Optional tools.** `--mapping` installs atom mappers in separate environments. Engines are installed individually on request. [Engine requirements](skill/chemdraw/references/engines.md) / [Editor extension](vscode/README.md)

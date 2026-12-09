@@ -39,7 +39,7 @@ Reaction-scheme house style of the Sarpong group (UC Berkeley), measured from op
 - substrate_colors: None
 - highlight_fill: None (one crop (01) has a flat #CCCCCC box behind a molecule (structure_panel section); no other crop does, so null here.)
 - reagent_text_color: #000000
-- arrow_style: plain (plain single shafts in crops 02, 06 and 07; the condensed-sequence arrows ('N steps') in crop 06 are drawn with a double shaft, which the enum cannot express; crop 03 draws its arrows between intermediates dashed.)
+- arrow_style: plain (plain single shafts in crops 02, 06 and 07; the condensed-sequence arrows ('N steps') in crop 06 are drawn with a double shaft; crop 03 draws its arrows between intermediates dashed.)
 - show_plus_sign: None (no two-component scheme seen)
 
 ## <a id="signature-features"></a>✍️ Signature features
