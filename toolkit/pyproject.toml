@@ -92,7 +92,7 @@ opsin = [
     "requests>=2.31",
 ]
 all = [
-    "cdxml-toolkit-community[publication,scientific,office,chemscript,analysis,decimer,opsin]",
+    "cdxml-toolkit-community[publication,scientific,office,chemscript,analysis,decimer,opsin,cdx]",
 ]
 dev = [
     "cdxml-toolkit-community[cdx]",
