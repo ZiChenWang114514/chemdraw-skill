@@ -34,6 +34,16 @@ def test_wheel_project_urls_point_to_the_active_repository_and_issue_tracker() -
     assert urls["Repository"] == repository
     assert urls["Issues"] == f"{repository}/issues"
     assert urls["Upstream"] == "https://github.com/leehiufung911/cdxml-toolkit"
+    assert urls["Documentation"] == "https://zichenwang114514.github.io/chemdraw-skill/en/"
+
+
+def test_index_metadata_names_the_file_format_and_every_supported_system() -> None:
+    project = tomllib.loads(PYPROJECT)["project"]
+    assert {"cdxml", "chemdraw", "mcp"} <= set(project["keywords"])
+    # Editable CDXML work runs on Windows, macOS and Linux (README.md requirements table).
+    systems = {c for c in project["classifiers"] if c.startswith("Operating System ::")}
+    assert systems == {"Operating System :: Microsoft :: Windows", "Operating System :: MacOS",
+                       "Operating System :: POSIX :: Linux"}
 
 
 def _extras_reached(name: str, extras: dict[str, list[str]]) -> set[str]:
@@ -49,7 +59,13 @@ def _extras_reached(name: str, extras: dict[str, list[str]]) -> set[str]:
 def test_all_extra_reaches_every_runtime_extra_and_no_requirement_is_written_twice() -> None:
     project = tomllib.loads(PYPROJECT)["project"]
     extras = project["optional-dependencies"]
-    assert _extras_reached("all", extras) == set(extras) - {"dev"}
+    # An extra carrying a direct URL dependency (the opt-in `cdx`
+    # extra's pinned pycdxml) cannot ride in `all`: package indexes
+    # reject direct URLs, so `all` must reach every other runtime
+    # extra and leave URL extras to explicit opt-in.
+    url_extras = {name for name, reqs in extras.items()
+                  if any(" @ " in r for r in reqs)}
+    assert _extras_reached("all", extras) == set(extras) - {"dev"} - url_extras
     for name in extras:
         if name == "dev":
             continue

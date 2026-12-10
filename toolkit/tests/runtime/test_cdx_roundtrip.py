@@ -89,13 +89,6 @@ def _roundtrip(tmp_path, brief):
     return ET.parse(report["output_path"]).getroot(), ET.parse(back).getroot()
 
 
-def _fragment_smiles(path):
-    out = []
-    for mol in Chem.MolsFromCDXMLFile(path):
-        out += sorted(Chem.MolToSmiles(f) for f in Chem.GetMolFrags(mol, asMols=True))
-    return sorted(out)
-
-
 def _points(text):
     return [float(v) for v in text.split()]
 
@@ -125,12 +118,17 @@ def _labels(root):
 
 def _assert_same_drawing(before, after):
     assert _fragment_smiles_from_root(before) == _fragment_smiles_from_root(after)
-    curves_before, curves_after = _curves(before), _curves(after)
+    # Pair by geometry, not document order: if pycdxml ever
+    # reorders curves or arrows, the failure should read as a
+    # geometry change, not a reordering.
+    curves_before = sorted(_curves(before), key=lambda c: c[1][:2])
+    curves_after = sorted(_curves(after), key=lambda c: c[1][:2])
     assert len(curves_before) == len(curves_after) > 0
     for (head_b, pts_b), (head_a, pts_a) in zip(curves_before, curves_after):
         assert head_b == head_a
         assert pts_b == pytest.approx(pts_a, abs=0.01)
-    arrows_before, arrows_after = _arrows(before), _arrows(after)
+    arrows_before = sorted(_arrows(before), key=lambda a: a[0][:2])
+    arrows_after = sorted(_arrows(after), key=lambda a: a[0][:2])
     assert len(arrows_before) == len(arrows_after) > 0
     for (head_b, tail_b), (head_a, tail_a) in zip(arrows_before, arrows_after):
         assert head_b == pytest.approx(head_a, abs=0.01)

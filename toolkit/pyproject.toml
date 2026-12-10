@@ -83,8 +83,11 @@ http = [
 cdx = [
     # pycdxml is not published on PyPI; the headless CDX backend in
     # cdxml_toolkit.chemdraw.cdx_converter imports it, so install it
-    # from its repository.
-    "pycdxml @ git+https://github.com/kienerj/pycdxml",
+    # from its repository, pinned to the commit the round-trip
+    # tests were verified against. Kept out of `all` and `dev`:
+    # package indexes reject direct URL dependencies, and a dev
+    # install should not fetch from GitHub.
+    "pycdxml @ git+https://github.com/kienerj/pycdxml@0cb554faaa25494b374473852d2e839c91691c73",
 ]
 opsin = [
     "cdxml-toolkit-community[http]",
@@ -92,10 +95,9 @@ opsin = [
     "requests>=2.31",
 ]
 all = [
-    "cdxml-toolkit-community[publication,scientific,office,chemscript,analysis,decimer,opsin,cdx]",
+    "cdxml-toolkit-community[publication,scientific,office,chemscript,analysis,decimer,opsin]",
 ]
 dev = [
-    "cdxml-toolkit-community[cdx]",
     "build>=1.2",
     "pytest>=7.0,<10",
     "requests>=2.31",
