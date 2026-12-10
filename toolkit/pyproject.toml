@@ -5,11 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cdxml-toolkit-community"
 version = "0.8.0"
-description = "Community-maintained MCP server and Python toolkit for ChemDraw CDXML workflows."
+description = "Python toolkit and MCP server for editable ChemDraw CDXML structures, reaction schemes and Office figures."
 readme = "README.md"
 license = "MIT AND AGPL-3.0-only"
 license-files = ["LICENSE", "LICENSE-AGPL-3.0.txt", "NOTICE.md"]
 requires-python = ">=3.10,<3.14"
+keywords = ["cdxml", "chemdraw", "chemistry", "rdkit", "cheminformatics", "mcp", "reaction-scheme", "ocsr"]
 authors = [
     {name = "Hiu Fung Kevin Lee"},
 ]
@@ -27,6 +28,7 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Operating System :: Microsoft :: Windows",
     "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
 ]
 dependencies = [
     "lxml>=4.6",
@@ -78,6 +80,12 @@ http = [
     "uvicorn>=0.30",
     "starlette>=0.37",
 ]
+cdx = [
+    # pycdxml is not published on PyPI; the headless CDX backend in
+    # cdxml_toolkit.chemdraw.cdx_converter imports it, so install it
+    # from its repository.
+    "pycdxml @ git+https://github.com/kienerj/pycdxml",
+]
 opsin = [
     "cdxml-toolkit-community[http]",
     "py2opsin>=1.0",
@@ -87,6 +95,7 @@ all = [
     "cdxml-toolkit-community[publication,scientific,office,chemscript,analysis,decimer,opsin]",
 ]
 dev = [
+    "cdxml-toolkit-community[cdx]",
     "build>=1.2",
     "pytest>=7.0,<10",
     "requests>=2.31",
@@ -96,6 +105,7 @@ dev = [
 [project.urls]
 Homepage = "https://github.com/ZiChenWang114514/chemdraw-skill"
 Repository = "https://github.com/ZiChenWang114514/chemdraw-skill"
+Documentation = "https://zichenwang114514.github.io/chemdraw-skill/en/"
 Issues = "https://github.com/ZiChenWang114514/chemdraw-skill/issues"
 Upstream = "https://github.com/leehiufung911/cdxml-toolkit"
 

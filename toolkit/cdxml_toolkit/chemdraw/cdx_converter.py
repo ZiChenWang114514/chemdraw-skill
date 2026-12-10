@@ -341,15 +341,21 @@ def _pick_backend(method: str, dispatch_table: dict):
                 return name, fn
         raise RuntimeError(
             "No conversion backend available. "
-            "Install ChemDraw (COM on Windows, AppleScript on macOS), pycdxml, "
+            "Install ChemDraw (COM on Windows, AppleScript on macOS), "
+            "pycdxml (pip install 'cdxml-toolkit-community[cdx]'), "
             "or Open Babel."
         )
     fn = dispatch_table.get(method)
     if fn is None:
         available = {k: v for k, v in dispatch_table.items() if v}
+        hint = (
+            " Install it with: pip install 'cdxml-toolkit-community[cdx]'."
+            if method == "pycdxml"
+            else ""
+        )
         raise RuntimeError(
             f"Backend '{method}' not available. "
-            f"Available: {list(available.keys()) or 'none'}"
+            f"Available: {list(available.keys()) or 'none'}.{hint}"
         )
     return method, fn
 
