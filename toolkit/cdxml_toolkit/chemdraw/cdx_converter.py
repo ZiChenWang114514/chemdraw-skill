@@ -332,6 +332,10 @@ _CDXML_TO_CDX = {
 }
 
 
+# pycdxml is not on PyPI, so `pip install pycdxml` fails; both errors below name this command.
+PYCDXML_INSTALL = 'pip install "pycdxml @ git+https://github.com/kienerj/pycdxml"'
+
+
 def _pick_backend(method: str, dispatch_table: dict):
     """Select a backend function. 'auto' tries in priority order."""
     if method == "auto":
@@ -341,15 +345,16 @@ def _pick_backend(method: str, dispatch_table: dict):
                 return name, fn
         raise RuntimeError(
             "No conversion backend available. "
-            "Install ChemDraw (COM on Windows, AppleScript on macOS), pycdxml, "
-            "or Open Babel."
+            "Install ChemDraw (COM on Windows, AppleScript on macOS), "
+            f"pycdxml ({PYCDXML_INSTALL}) or Open Babel."
         )
     fn = dispatch_table.get(method)
     if fn is None:
         available = {k: v for k, v in dispatch_table.items() if v}
+        hint = f" Install it with: {PYCDXML_INSTALL}." if method == "pycdxml" else ""
         raise RuntimeError(
             f"Backend '{method}' not available. "
-            f"Available: {list(available.keys()) or 'none'}"
+            f"Available: {list(available.keys()) or 'none'}.{hint}"
         )
     return method, fn
 
