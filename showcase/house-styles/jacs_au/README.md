@@ -4,9 +4,11 @@ House style of JACS Au (ACS), measured from open-access (CC BY 4.0) figures. Bas
 
 [![Suzuki coupling drawn in the JACS Au (ACS) house style](../gallery/house-jacs_au.png)](../gallery/house-jacs_au.png)
 
-[Style gallery](../gallery/README.md) / [`jacs_au` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/jacs_au.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`jacs_au` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/jacs_au.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Photocatalytic aldehyde decarbonylation](replica/jacs_au-02/CASE.md)
 - [Photochemical dimerisation in continuous flow](replica/jacs_au-05/CASE.md)

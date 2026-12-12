@@ -1,15 +1,12 @@
 # 📄 Nature Portfolio: Table 1 scheme, electrochemical Ni-catalysed coupling of 1a and 2a
 
-[![Electrochemical nickel-catalysed cross-coupling, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Electrochemical nickel-catalysed cross-coupling, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Wang et al., *Nat. Commun.* **2025**, *16*, 1108. DOI: [10.1038/s41467-025-56377-w](https://doi.org/10.1038/s41467-025-56377-w).
 

@@ -4,9 +4,11 @@ Teaching-figure house style of the Journal of Chemical Education (ACS), measured
 
 [![Suzuki coupling drawn in the Journal of Chemical Education (ACS) house style](../gallery/house-jchem_educ.png)](../gallery/house-jchem_educ.png)
 
-[Style gallery](../gallery/README.md) / [`jchem_educ` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/jchem_educ.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`jchem_educ` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/jchem_educ.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Deuteration of watermelon ketone](replica/jchem_educ-01/CASE.md)
 - [Hyperconjugation and resonance pairs](replica/jchem_educ-03/CASE.md)

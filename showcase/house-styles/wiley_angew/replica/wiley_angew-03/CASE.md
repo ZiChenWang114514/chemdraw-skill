@@ -1,15 +1,12 @@
 # 📄 Hydrogenation of vinylarenes (Zobernig et al., Table 2)
 
-[![Hydrogenation of vinylarenes, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Hydrogenation of vinylarenes, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Zobernig et al., *Chem. Eur. J.* **2024**, *30*, e202302455. DOI: [10.1002/chem.202302455](https://doi.org/10.1002/chem.202302455).
 

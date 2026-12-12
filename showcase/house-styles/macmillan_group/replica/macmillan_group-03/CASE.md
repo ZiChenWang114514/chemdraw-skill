@@ -1,15 +1,12 @@
 # 📄 MacMillan group, JACS 2026: gram-scale scheme (oxyalkylation of alkenes)
 
-[![Gram-scale oxyalkylation of an alkene, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Gram-scale oxyalkylation of an alkene, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: MacMillan et al., *J. Am. Chem. Soc.* 2026, DOI [10.1021/jacs.6c03814](https://doi.org/10.1021/jacs.6c03814) (Oxyalkylation of alkenes via triple radical sorting). Licence: CC BY 4.0, reference crop reproduced under that licence.
 

@@ -4,9 +4,11 @@ House style of Organic Letters (ACS), measured from open-access (CC BY 4.0) figu
 
 [![Suzuki coupling drawn in the Organic Letters (ACS) house style](../gallery/house-org_lett.png)](../gallery/house-org_lett.png)
 
-[Style gallery](../gallery/README.md) / [`org_lett` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/org_lett.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`org_lett` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/org_lett.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Pictet–Spengler routes to trifluoromethylated β-carbolines](replica/org_lett-04/CASE.md)
 - [Derivatisation of compound 4ac](replica/org_lett-09/CASE.md)

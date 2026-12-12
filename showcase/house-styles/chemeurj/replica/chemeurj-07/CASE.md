@@ -1,15 +1,12 @@
 # 📄 chemeurj-07: Au(I)/Au(III) catalytic cycle, Scheme 1 (Bourissou et al. 2022)
 
-[![Gold(I)/gold(III) catalytic cycle, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Gold(I)/gold(III) catalytic cycle, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Bourissou et al., *Chem. Eur. J.* 2022, "Mechanistic insights about the ligand-enabled oxy-arylation/vinylation of alkenes via Au(I)/Au(III) catalysis". DOI [10.1002/chem.202202110](https://doi.org/10.1002/chem.202202110). Scheme 1, evidence crop `evidence/chemeurj-07.png`. Licence: CC BY 4.0 (from the house-style card).
 

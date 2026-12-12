@@ -1,15 +1,12 @@
 # 📄 Glorius group (JACS 2024): reagent synthesis panel (A), Figure 2A
 
-[![Reagent synthesis in Figure 2A, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Reagent synthesis in Figure 2A, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Gutierrez, Glorius et al., *J. Am. Chem. Soc.* 2024 (gamma-Amino alcohols via energy transfer enabled Brook rearrangement), Figure 2A. DOI: [10.1021/jacs.4c01667](https://doi.org/10.1021/jacs.4c01667). Licence: CC BY 4.0 (from the house-style card).
 

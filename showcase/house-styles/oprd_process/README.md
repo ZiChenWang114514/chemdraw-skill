@@ -4,9 +4,11 @@ Drawing house style of Organic Process Research & Development (ACS), measured fr
 
 [![Suzuki coupling drawn in the Organic Process Research & Development (ACS) house style](../gallery/house-oprd_process.png)](../gallery/house-oprd_process.png)
 
-[Style gallery](../gallery/README.md) / [`oprd_process` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/oprd_process.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`oprd_process` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/oprd_process.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Suzuki coupling in a process synthesis](replica/oprd_process-03/CASE.md)
 - [Three-step telescoped amodiaquine process](replica/oprd_process-06/CASE.md)

@@ -4,9 +4,11 @@ Figure house style of Dalton Transactions (RSC), measured from CC BY figures. Ba
 
 [![Suzuki coupling drawn in the Dalton Transactions (RSC) house style](../gallery/house-dalton_transactions.png)](../gallery/house-dalton_transactions.png)
 
-[Style gallery](../gallery/README.md) / [`dalton_transactions` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/dalton_transactions.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`dalton_transactions` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/dalton_transactions.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Manganese-catalysed alcohol oxidation](replica/dalton_transactions-05/CASE.md)
 - [Ligand and ruthenium(II) complex synthesis](replica/dalton_transactions-06/CASE.md)

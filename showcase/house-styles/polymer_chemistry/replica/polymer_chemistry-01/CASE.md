@@ -1,15 +1,12 @@
 # 📄 Besenius et al.: organocatalytic ROP of N-acylated 1,4-oxazepan-7-ones (Scheme 1)
 
-[![Ring-opening polymerisation of N-acylated oxazepanones, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Ring-opening polymerisation of N-acylated oxazepanones, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Besenius et al., "1,4-Oxazepan-7-one trifluoroacetate: a modular monomer precursor for functional and biodegradable poly(amino esters)", *Polym. Chem.* **2025**. DOI: [10.1039/d5py00522a](https://doi.org/10.1039/d5py00522a).
 

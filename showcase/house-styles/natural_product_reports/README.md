@@ -4,9 +4,11 @@ House style of Natural Product Reports (RSC), measured from open-access figures.
 
 [![Suzuki coupling drawn in the Natural Product Reports (RSC) house style](../gallery/house-natural_product_reports.png)](../gallery/house-natural_product_reports.png)
 
-[Style gallery](../gallery/README.md) / [`natural_product_reports` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/natural_product_reports.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`natural_product_reports` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/natural_product_reports.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [The NucGS step in nucleocidin biosynthesis](replica/natural_product_reports-03/CASE.md)
 - [Route to dragmacidin B](replica/natural_product_reports-06/CASE.md)

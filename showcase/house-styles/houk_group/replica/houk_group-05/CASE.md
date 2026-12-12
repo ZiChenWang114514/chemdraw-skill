@@ -1,15 +1,12 @@
 # 📄 Competing transition states in Figure 6 (Houk group, Nat. Commun., 2022)
 
-[![Competing transition states in Figure 6, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Competing transition states in Figure 6, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Chen, Wipf, Houk et al., *Nature Communications* 2022, 13, article 10.1038/s41467-022-34837-x ("How mono- and diphosphine ligands alter regioselectivity of the Rh-catalyzed annulative cleavage of bicyclo[1.1.0]butanes"). Licence: CC BY 4.0 (from the house card). Evidence crop: `evidence/houk_group-05.png` (copied to `reference.png`).
 

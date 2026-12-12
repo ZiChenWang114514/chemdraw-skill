@@ -1,15 +1,12 @@
 # 📄 MacMillan group: oxyalkylation of a vinyl ether by triple radical sorting (top scheme of the scope figure)
 
-[![Vinyl ether oxyalkylation by triple radical sorting, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Vinyl ether oxyalkylation by triple radical sorting, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: MacMillan et al., *J. Am. Chem. Soc.* **2026** (Oxyalkylation of alkenes via triple radical sorting). DOI: [10.1021/jacs.6c03814](https://doi.org/10.1021/jacs.6c03814). Licence: CC BY 4.0. The crop is `evidence/macmillan_group-02.png` (top scheme of the scope figure).
 

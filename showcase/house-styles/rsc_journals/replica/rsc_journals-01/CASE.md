@@ -1,15 +1,12 @@
 # 📄 RSC house style replica: Pd-catalysed annulation of a 2-vinylbenzoic acid with an alkyne (entry 3a)
 
-[![Palladium-catalysed annulation with an alkyne, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Palladium-catalysed annulation with an alkyne, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Cen et al., "Edge Article", *Chem. Sci.* **2024**, DOI: [10.1039/d4sc05429f](https://doi.org/10.1039/d4sc05429f). Licence: CC BY 3.0 (from the card `rsc_journals.json`); the reference crop is reproduced under that licence.
 

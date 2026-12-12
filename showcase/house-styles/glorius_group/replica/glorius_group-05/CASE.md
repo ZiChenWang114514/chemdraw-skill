@@ -1,15 +1,12 @@
 # 📄 Wenger, Glorius et al., JACS 2025: photocatalytic cycle of a phenothiazine sulfoxide (Figure 4A, panel "A Proposed Mechanism")
 
-[![Phenothiazine sulfoxide photocatalytic cycle, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Phenothiazine sulfoxide photocatalytic cycle, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Wenger, Glorius et al., *J. Am. Chem. Soc.* 2025 (Phenothiazine sulfoxides as active photocatalysts for the synthesis of gamma-lactones), Figure 4A. DOI: [10.1021/jacs.5c01988](https://doi.org/10.1021/jacs.5c01988).
 

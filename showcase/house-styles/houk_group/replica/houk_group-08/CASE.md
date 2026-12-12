@@ -1,15 +1,12 @@
 # 📄 Houk group (Nat. Commun. 2022): Rh-catalysed cyclisation of an N-allyl bicyclobutane amine (Fig. 1, reaction scheme)
 
-[![Rhodium-catalysed cyclisation of a bicyclobutane amine, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Rhodium-catalysed cyclisation of a bicyclobutane amine, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Chen, Wipf, Houk et al., "How mono- and diphosphine ligands alter regioselectivity of the Rh-catalyzed annulative cleavage of bicyclo[1.1.0]butanes", *Nat. Commun.* **2022**. DOI: [10.1038/s41467-022-34837-x](https://doi.org/10.1038/s41467-022-34837-x).
 

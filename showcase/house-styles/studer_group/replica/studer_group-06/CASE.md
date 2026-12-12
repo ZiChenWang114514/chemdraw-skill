@@ -1,15 +1,12 @@
 # 📄 Studer group: radical probe with Fe-H hydrogen atom transfer, Fig. 3B
 
-[![Iron hydride transfer in a radical probe, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Iron hydride transfer in a radical probe, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Studer et al., *Nat. Commun.* **2024**, "Iron-catalyzed radical Markovnikov hydrohalogenation and hydroazidation of alkenes". DOI: [10.1038/s41467-024-51706-x](https://doi.org/10.1038/s41467-024-51706-x).
 

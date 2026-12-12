@@ -4,9 +4,11 @@ How reaction schemes are drawn in Angewandte Chemie, Chemistry - A European Jour
 
 [![Suzuki coupling drawn in the Wiley-VCH chemistry journals (Angewandte Chemie, Chemistry - A European Journal) house style](../gallery/house-wiley_angew.png)](../gallery/house-wiley_angew.png)
 
-[Style gallery](../gallery/README.md) / [`wiley_angew` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/wiley_angew.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`wiley_angew` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/wiley_angew.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Sources](#sources-all-cc-by-40)
+
+**Published figures in this style**
 
 - [Reaction scheme in Rowett et al., Figure 2B](replica/wiley_angew-02/CASE.md)
 - [Hydrogenation of vinylarenes](replica/wiley_angew-03/CASE.md)

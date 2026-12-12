@@ -1,15 +1,12 @@
 # 📄 Final fragment coupling to TNG462 (Scheme 8, last row)
 
-[![Final fragment coupling in the synthesis of TNG462, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Final fragment coupling in the synthesis of TNG462, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Cottrell et al., "Discovery of TNG462: a highly potent and selective MTA-cooperative PRMT5 inhibitor", *J. Med. Chem.* 2025. DOI: [10.1021/acs.jmedchem.4c03067](https://doi.org/10.1021/acs.jmedchem.4c03067). Licence: CC BY 4.0. Reference crop: `evidence/jmed_chem-03.png` (Scheme 8, synthesis of TNG462).
 

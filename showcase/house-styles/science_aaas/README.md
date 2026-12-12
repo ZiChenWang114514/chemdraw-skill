@@ -4,9 +4,11 @@ How reaction schemes are drawn in Science and Science Advances, measured from op
 
 [![Suzuki coupling drawn in the Science / Science Advances (AAAS) house style](../gallery/house-science_aaas.png)](../gallery/house-science_aaas.png)
 
-[Style gallery](../gallery/README.md) / [`science_aaas` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/science_aaas.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`science_aaas` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/science_aaas.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Sources](#sources-cc-by-40)
+
+**Published figures in this style**
 
 - [Amide formation in phosphate-buffered saline and ethanol](replica/science_aaas-01/CASE.md)
 - [Arene bromination in Figure 3](replica/science_aaas-03/CASE.md)

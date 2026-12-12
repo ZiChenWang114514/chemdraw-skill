@@ -1,15 +1,12 @@
 # 📄 Reaction scheme in Figure 2B (Rowett et al.)
 
-[![Reaction scheme in Rowett et al., Figure 2B, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Reaction scheme in Rowett et al., Figure 2B, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: A. Rowett, B. Sweeting, D. M. Heard and C. W. Lennox, *Angew. Chem. Int. Ed.* **2024**, *63*, e202400570. DOI: [10.1002/anie.202400570](https://doi.org/10.1002/anie.202400570).
 

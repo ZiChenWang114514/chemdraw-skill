@@ -4,9 +4,11 @@ House style of ACS Chemical Biology, measured from open-access figures. Base pre
 
 [![Suzuki coupling drawn in the ACS Chemical Biology house style](../gallery/house-acs_chem_biol.png)](../gallery/house-acs_chem_biol.png)
 
-[Style gallery](../gallery/README.md) / [`acs_chem_biol` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/acs_chem_biol.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`acs_chem_biol` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/acs_chem_biol.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Late-stage bromination of a tryptophan residue](replica/acs_chem_biol-05/CASE.md)
 - [Click assembly of LIMK degraders](replica/acs_chem_biol-06/CASE.md)

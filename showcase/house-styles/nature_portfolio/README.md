@@ -4,9 +4,11 @@ How reaction schemes are drawn in Nature Portfolio chemistry journals (Nature, N
 
 [![Suzuki coupling drawn in the Nature Portfolio house style](../gallery/house-nature_portfolio.png)](../gallery/house-nature_portfolio.png)
 
-[Style gallery](../gallery/README.md) / [`nature_portfolio` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/nature_portfolio.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`nature_portfolio` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/nature_portfolio.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements-means-of-the-evidence-crops-300-dpi-page-renders) / [Figure types](#figure-types) / [Sources](#sources-cc-by-40)
+
+**Published figures in this style**
 
 - [Electrochemical nickel-catalysed cross-coupling](replica/nature_portfolio-01/CASE.md)
 - [Hydroxylation of an aryl ketone](replica/nature_portfolio-03/CASE.md)

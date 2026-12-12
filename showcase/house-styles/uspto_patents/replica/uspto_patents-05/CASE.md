@@ -1,15 +1,12 @@
 # 📄 Scheme I of US patent 9,732,080 B2 (Hadida-Ruah et al.)
 
-[![Scheme I of US patent 9,732,080, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Scheme I of US patent 9,732,080, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Hadida-Ruah et al. (Vertex), "Modulators of ATP-binding cassette transporters", US 9,732,080 B2, 2017, Scheme I. US patent, no DOI. Licence: public domain (US patent), as recorded in the house-style card.
 

@@ -14,97 +14,50 @@ One Suzuki coupling, drawn once per style from the same brief. Compare yield pla
 
 [![Suzuki coupling in the Nature Portfolio house style](house-nature_portfolio.png)](house-nature_portfolio.png)
 
-- <a id="cell_press_chem"></a>**[Cell Press chemistry journals (Chem, Chem Catalysis)](../cell_press_chem/README.md)** / [Native example](house-cell_press_chem.png)<br>
-  5 figure types, base `wiley`, 2 replicas
-
-- <a id="nature_portfolio"></a>**[Nature Portfolio](../nature_portfolio/README.md)** / [Native example](house-nature_portfolio.png)<br>
-  1 figure type, base `nature`, 2 replicas
-
-- <a id="openstax_chemistry"></a>**[OpenStax Chemistry textbooks (CC BY editions)](../openstax_chemistry/README.md)** / [Native example](house-openstax_chemistry.png)<br>
-  6 figure types, base `chemdraw_slide`, 1 replica
-
-- <a id="rsc_journals"></a>**[Royal Society of Chemistry](../rsc_journals/README.md)** / [Native example](house-rsc_journals.png)<br>
-  2 figure types, base `rsc`, 1 replica
-
-- <a id="science_aaas"></a>**[Science / Science Advances (AAAS)](../science_aaas/README.md)** / [Native example](house-science_aaas.png)<br>
-  1 figure type, base `nature`, 2 replicas
-
-- <a id="uspto_patents"></a>**[US patents and published applications (USPTO)](../uspto_patents/README.md)** / [Native example](house-uspto_patents.png)<br>
-  4 figure types, base `j_mol_mod`, 2 replicas
-
-- <a id="wiley_angew"></a>**[Wiley-VCH chemistry journals (Angewandte Chemie, Chemistry - A European Journal)](../wiley_angew/README.md)** / [Native example](house-wiley_angew.png)<br>
-  1 figure type, base `wiley`, 2 replicas
+| Style card | Base preset | Figure types | Cases | Preview |
+| --- | --- | ---: | ---: | --- |
+| <a id="cell_press_chem"></a>[Cell Press chemistry journals (Chem, Chem Catalysis)](../cell_press_chem/README.md) | `wiley` | 5 | 2 | [PNG](house-cell_press_chem.png) |
+| <a id="nature_portfolio"></a>[Nature Portfolio](../nature_portfolio/README.md) | `nature` | 1 | 2 | [PNG](house-nature_portfolio.png) |
+| <a id="openstax_chemistry"></a>[OpenStax Chemistry textbooks (CC BY editions)](../openstax_chemistry/README.md) | `chemdraw_slide` | 6 | 1 | [PNG](house-openstax_chemistry.png) |
+| <a id="rsc_journals"></a>[Royal Society of Chemistry](../rsc_journals/README.md) | `rsc` | 2 | 1 | [PNG](house-rsc_journals.png) |
+| <a id="science_aaas"></a>[Science / Science Advances (AAAS)](../science_aaas/README.md) | `nature` | 1 | 2 | [PNG](house-science_aaas.png) |
+| <a id="uspto_patents"></a>[US patents and published applications (USPTO)](../uspto_patents/README.md) | `j_mol_mod` | 4 | 2 | [PNG](house-uspto_patents.png) |
+| <a id="wiley_angew"></a>[Wiley-VCH chemistry journals (Angewandte Chemie, Chemistry - A European Journal)](../wiley_angew/README.md) | `wiley` | 1 | 2 | [PNG](house-wiley_angew.png) |
 
 ### Journals
 
 [![Suzuki coupling in the ACS organic journals house style](house-acs_jacs.png)](house-acs_jacs.png)
 
-- <a id="acs_chem_biol"></a>**[ACS Chemical Biology](../acs_chem_biol/README.md)** / [Native example](house-acs_chem_biol.png)<br>
-  4 figure types, base `acs1996`, 2 replicas
-
-- <a id="acs_jacs"></a>**[ACS organic journals (JACS, Org. Lett., J. Org. Chem., JACS Au)](../acs_jacs/README.md)** / [Native example](house-acs_jacs.png)<br>
-  1 figure type, base `acs1996`, 2 replicas
-
-- <a id="beilstein_joc"></a>**[Beilstein Journal of Organic Chemistry](../beilstein_joc/README.md)** / [Native example](house-beilstein_joc.png)<br>
-  7 figure types, base `nature`, 2 replicas
-
-- <a id="chemeurj"></a>**[Chemistry - A European Journal (Wiley-VCH)](../chemeurj/README.md)** / [Native example](house-chemeurj.png)<br>
-  4 figure types, base `wiley`, 2 replicas
-
-- <a id="dalton_transactions"></a>**[Dalton Transactions (RSC)](../dalton_transactions/README.md)** / [Native example](house-dalton_transactions.png)<br>
-  4 figure types, base `rsc`, 2 replicas
-
-- <a id="jacs_au"></a>**[JACS Au (ACS)](../jacs_au/README.md)** / [Native example](house-jacs_au.png)<br>
-  6 figure types, base `acs1996`, 2 replicas
-
-- <a id="jchem_educ"></a>**[Journal of Chemical Education (ACS)](../jchem_educ/README.md)** / [Native example](house-jchem_educ.png)<br>
-  5 figure types, base `acs1996`, 2 replicas
-
-- <a id="jmed_chem"></a>**[Journal of Medicinal Chemistry (ACS)](../jmed_chem/README.md)** / [Native example](house-jmed_chem.png)<br>
-  4 figure types, base `acs1996`, 1 replica
-
-- <a id="mdpi_molecules"></a>**[Molecules (MDPI)](../mdpi_molecules/README.md)** / [Native example](house-mdpi_molecules.png)<br>
-  6 figure types, base `acs1996`, 2 replicas
-
-- <a id="natural_product_reports"></a>**[Natural Product Reports (RSC)](../natural_product_reports/README.md)** / [Native example](house-natural_product_reports.png)<br>
-  4 figure types, base `rsc`, 2 replicas
-
-- <a id="oprd_process"></a>**[Organic Process Research & Development (ACS)](../oprd_process/README.md)** / [Native example](house-oprd_process.png)<br>
-  5 figure types, base `acs1996`, 2 replicas
-
-- <a id="org_lett"></a>**[Organic Letters (ACS)](../org_lett/README.md)** / [Native example](house-org_lett.png)<br>
-  6 figure types, base `acs1996`, 2 replicas
-
-- <a id="polymer_chemistry"></a>**[Polymer Chemistry (RSC)](../polymer_chemistry/README.md)** / [Native example](house-polymer_chemistry.png)<br>
-  4 figure types, base `rsc`, 1 replica
+| Style card | Base preset | Figure types | Cases | Preview |
+| --- | --- | ---: | ---: | --- |
+| <a id="acs_chem_biol"></a>[ACS Chemical Biology](../acs_chem_biol/README.md) | `acs1996` | 4 | 2 | [PNG](house-acs_chem_biol.png) |
+| <a id="acs_jacs"></a>[ACS organic journals (JACS, Org. Lett., J. Org. Chem., JACS Au)](../acs_jacs/README.md) | `acs1996` | 1 | 2 | [PNG](house-acs_jacs.png) |
+| <a id="beilstein_joc"></a>[Beilstein Journal of Organic Chemistry](../beilstein_joc/README.md) | `nature` | 7 | 2 | [PNG](house-beilstein_joc.png) |
+| <a id="chemeurj"></a>[Chemistry - A European Journal (Wiley-VCH)](../chemeurj/README.md) | `wiley` | 4 | 2 | [PNG](house-chemeurj.png) |
+| <a id="dalton_transactions"></a>[Dalton Transactions (RSC)](../dalton_transactions/README.md) | `rsc` | 4 | 2 | [PNG](house-dalton_transactions.png) |
+| <a id="jacs_au"></a>[JACS Au (ACS)](../jacs_au/README.md) | `acs1996` | 6 | 2 | [PNG](house-jacs_au.png) |
+| <a id="jchem_educ"></a>[Journal of Chemical Education (ACS)](../jchem_educ/README.md) | `acs1996` | 5 | 2 | [PNG](house-jchem_educ.png) |
+| <a id="jmed_chem"></a>[Journal of Medicinal Chemistry (ACS)](../jmed_chem/README.md) | `acs1996` | 4 | 1 | [PNG](house-jmed_chem.png) |
+| <a id="mdpi_molecules"></a>[Molecules (MDPI)](../mdpi_molecules/README.md) | `acs1996` | 6 | 2 | [PNG](house-mdpi_molecules.png) |
+| <a id="natural_product_reports"></a>[Natural Product Reports (RSC)](../natural_product_reports/README.md) | `rsc` | 4 | 2 | [PNG](house-natural_product_reports.png) |
+| <a id="oprd_process"></a>[Organic Process Research & Development (ACS)](../oprd_process/README.md) | `acs1996` | 5 | 2 | [PNG](house-oprd_process.png) |
+| <a id="org_lett"></a>[Organic Letters (ACS)](../org_lett/README.md) | `acs1996` | 6 | 2 | [PNG](house-org_lett.png) |
+| <a id="polymer_chemistry"></a>[Polymer Chemistry (RSC)](../polymer_chemistry/README.md) | `rsc` | 4 | 1 | [PNG](house-polymer_chemistry.png) |
 
 ### Research groups
 
 [![Suzuki coupling in the Studer group house style](house-studer_group.png)](house-studer_group.png)
 
-- <a id="baran_group"></a>**[Baran group (Scripps Research)](../baran_group/README.md)** / [Native example](house-baran_group.png)<br>
-  2 figure types, base `acs1996`
-
-- <a id="glorius_group"></a>**[Glorius group (University of Münster)](../glorius_group/README.md)** / [Native example](house-glorius_group.png)<br>
-  5 figure types, base `acs1996`, 2 replicas
-
-- <a id="houk_group"></a>**[Houk group (UCLA), computational organic chemistry](../houk_group/README.md)** / [Native example](house-houk_group.png)<br>
-  5 figure types, base `acs1996`, 3 replicas
-
-- <a id="lipshutz_group"></a>**[Lipshutz group (UC Santa Barbara)](../lipshutz_group/README.md)** / [Native example](house-lipshutz_group.png)<br>
-  2 figure types, base `acs1996`, 1 replica
-
-- <a id="list_group"></a>**[List group (MPI für Kohlenforschung)](../list_group/README.md)** / [Native example](house-list_group.png)<br>
-  5 figure types, base `nature`, 1 replica
-
-- <a id="macmillan_group"></a>**[MacMillan group (Princeton University)](../macmillan_group/README.md)** / [Native example](house-macmillan_group.png)<br>
-  2 figure types, base `acs1996`, 2 replicas
-
-- <a id="sarpong_group"></a>**[Sarpong group (UC Berkeley)](../sarpong_group/README.md)** / [Native example](house-sarpong_group.png)<br>
-  6 figure types, base `nature`, 1 replica
-
-- <a id="studer_group"></a>**[Studer group (University of Münster)](../studer_group/README.md)** / [Native example](house-studer_group.png)<br>
-  4 figure types, base `nature`, 1 replica
+| Style card | Base preset | Figure types | Cases | Preview |
+| --- | --- | ---: | ---: | --- |
+| <a id="baran_group"></a>[Baran group (Scripps Research)](../baran_group/README.md) | `acs1996` | 2 | 0 | [PNG](house-baran_group.png) |
+| <a id="glorius_group"></a>[Glorius group (University of Münster)](../glorius_group/README.md) | `acs1996` | 5 | 2 | [PNG](house-glorius_group.png) |
+| <a id="houk_group"></a>[Houk group (UCLA), computational organic chemistry](../houk_group/README.md) | `acs1996` | 5 | 3 | [PNG](house-houk_group.png) |
+| <a id="lipshutz_group"></a>[Lipshutz group (UC Santa Barbara)](../lipshutz_group/README.md) | `acs1996` | 2 | 1 | [PNG](house-lipshutz_group.png) |
+| <a id="list_group"></a>[List group (MPI für Kohlenforschung)](../list_group/README.md) | `nature` | 5 | 1 | [PNG](house-list_group.png) |
+| <a id="macmillan_group"></a>[MacMillan group (Princeton University)](../macmillan_group/README.md) | `acs1996` | 2 | 2 | [PNG](house-macmillan_group.png) |
+| <a id="sarpong_group"></a>[Sarpong group (UC Berkeley)](../sarpong_group/README.md) | `nature` | 6 | 1 | [PNG](house-sarpong_group.png) |
+| <a id="studer_group"></a>[Studer group (University of Münster)](../studer_group/README.md) | `nature` | 4 | 1 | [PNG](house-studer_group.png) |
 
 ## <a id="measurement-presets"></a>📏 Measurement presets
 
@@ -114,8 +67,9 @@ These four native examples use ChemDraw's stock style sheets. Compare their bond
 
 ## <a id="literature-replicas"></a>🎯 Literature replicas
 
-Each case compares a published crop with a ChemDraw reconstruction. The counts show how many of the listed drawing conventions matched for that figure. Open a case for the source licence, structures, partial matches and visible differences. These 47 figures represent 27 of the 28 styles.
+These 47 figures cover 27 of the 28 styles. Open a case to compare the published crop on the left with the ChemDraw reconstruction on the right. Select either image for a full-size view.
 
+**Reading the counts.** Each fraction counts matched drawing conventions. A style match says nothing about a molecule’s identity. Check the scope, known differences and supporting evidence before reusing a drawing.
 
 ### ACS Chemical Biology
 
