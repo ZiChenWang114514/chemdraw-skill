@@ -15,7 +15,7 @@ def route() -> dict:
         released = date.fromisoformat(raw) if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", raw) else None
     except ValueError:
         released = None
-    domestic = origin in {"CN", "CHN", "CHINA", "中国"}
+    domestic = origin in {"CN", "CHN", "CHINA", "\u4e2d\u56fd"}
     early = released is not None and released < CUTOFF
     missing = []
     if not domestic and not early:
