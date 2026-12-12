@@ -522,6 +522,35 @@ def draw_molecule_figure(brief: dict, output_path: str | None, render: bool) -> 
 
     used = {g["id"] for g in grounded}
     readback = figure_draw._readback(target, grounded, used, getattr(cdxml, "chemistry_validation", None))
+    # Match saved chemistry to the brief independently of the order of the text nodes.
+    expected = {g["id"]: str(g["label"]) for g in grounded if g.get("label") not in (None, "")}
+    if expected:
+        xml = target.read_text(encoding="utf-8")
+        root = ET.fromstring(xml)
+        page = root.find("page")
+        used_labels = set()
+        verified = set()
+        fragments = figure_house._species_fragments(root, xml, grounded)
+        for ident, frag, _ in fragments:
+            if ident not in expected:
+                continue
+            label = figure_house._label_of(page, frag, expected[ident])
+            if label is None or label in used_labels:
+                continue
+            x, y = figure_house._point(label)
+            bottom = figure_house._frag_box(frag)[3]
+            # A matching label in the next row cannot stand in for this one.
+            if y <= bottom or any(
+                left - 8 <= x <= right + 8 and bottom < top < y
+                for _, other, _ in fragments if other is not frag
+                for left, top, right, _ in [figure_house._frag_box(other)]
+            ):
+                continue
+            used_labels.add(label)
+            verified.add(ident)
+        readback["label_mismatches"] = [key for key in expected if key not in verified]
+        if readback["label_mismatches"]:
+            warnings.append("Check structure labels for: " + ", ".join(readback["label_mismatches"]))
     if readback["status"] != "matched":
         warnings.append(
             f"The saved file does not match the brief: missing {readback['missing']}, "
@@ -564,6 +593,7 @@ def draw_molecule_figure(brief: dict, output_path: str | None, render: bool) -> 
         "native": native,
         "checks_passed": (
             not issues
+            and not readback.get("label_mismatches")
             and readback["status"] == "matched"
             and readback["fragment_roundtrip"] == "preserved"
         ),

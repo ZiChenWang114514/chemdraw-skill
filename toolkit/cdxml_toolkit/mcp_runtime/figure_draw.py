@@ -238,6 +238,16 @@ def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path]) -> 
                 f"Species {species['id']} ({species['name']!r}) uses a low-confidence name match. "
                 "Verify its identity against the source or supply the confirmed SMILES."
             )
+    review = []
+    if not report.get("checks_passed"):
+        review.append("drawing_checks")
+    if "balanced" in report and report["balanced"] is not True:
+        review.append("balance")
+    if (report.get("reaction_cleanup") or {}).get("status") in {"failed", "unavailable", "rejected"}:
+        review.append("reaction_cleanup")
+    if (report.get("native") or {}).get("status") != "rendered":
+        review.append("native_render")
+    report["review_required"] = [*review, "visual_review"]
     return artifact_safety.with_artifacts(report, artifacts)
 
 
