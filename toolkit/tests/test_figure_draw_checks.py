@@ -118,3 +118,13 @@ def test_compound_numbers_are_bold_under_journal_presets(tmp_path, style):
     runs = [s for s in ET.parse(str(out)).getroot().iter("s") if s.text in ("1", "2a")]
     assert len(runs) == 2
     assert all(int(s.get("face")) & 1 for s in runs)
+
+
+def test_plain_captions_fit_their_widest_line():
+    from cdxml_toolkit.cdxml_utils import text_line_widths
+    from cdxml_toolkit.render import renderer
+    for caption in ("99%", "100%", "WWW", "M2"):
+        xml, _ = renderer._build_text_element([caption], 0, 0, renderer._IDGen(1), use_formatting=False)
+        text = ET.fromstring(xml)
+        left, _, right, _ = map(float, text.get("BoundingBox").split())
+        assert right - left >= max(text_line_widths(text))

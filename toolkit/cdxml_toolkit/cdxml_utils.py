@@ -125,6 +125,11 @@ _WIDE_CHARS = {**dict.fromkeys("mwMW%", 0.85), **dict.fromkeys("ABCDEFGHKLNOPQRS
 SCRIPT_SCALE = 0.7
 
 
+def plain_line_width(line: str, size: float) -> float:
+    """Approximate the advance of a single line in points."""
+    return size * sum(_NARROW_CHARS.get(c, _WIDE_CHARS.get(c, TEXT_CHAR_WIDTH)) for c in line)
+
+
 def text_line_widths(t: ET.Element, size: float = 10.0) -> list:
     """Drawn width of each line of a <t>; ``size`` is for runs that give none."""
     widths = [0.0]
@@ -135,8 +140,7 @@ def text_line_widths(t: ET.Element, size: float = 10.0) -> list:
         for n, line in enumerate((run.text or "").split("\n")):
             if n:
                 widths.append(0.0)
-            widths[-1] += run_size * sum(_NARROW_CHARS.get(c, _WIDE_CHARS.get(c, TEXT_CHAR_WIDTH))
-                                         for c in line)
+            widths[-1] += plain_line_width(line, run_size)
     return widths
 
 
