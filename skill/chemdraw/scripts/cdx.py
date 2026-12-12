@@ -1142,6 +1142,56 @@ def _inspect_cdxml(cdxml_path, objects=False, display_source=None):
     return 'export_structures', res
 
 
+def _terminal_labels(root):
+    import math
+
+    pairs = [('HO', 'OH'), ('H2O', 'OH2'), ('H2N', 'NH2'), ('MeO', 'OMe')]
+    forms = {text: pair for pair in pairs for text in pair}
+    for fragment in root.iter('fragment'):
+        nodes = {n.get('id'): n for n in fragment.findall('n') if n.get('id')}
+        neighbors = {key: [] for key in nodes}
+        for bond in fragment.findall('b'):
+            a, b = bond.get('B'), bond.get('E')
+            for src, dst in ((a, b), (b, a)):
+                if src in nodes:
+                    neighbors[src].append(nodes.get(dst))
+        for key, node in nodes.items():
+            t = node.find('t')
+            if t is None or len(neighbors[key]) != 1:
+                continue
+            text = ''.join(''.join(t.itertext()).split())
+            other = neighbors[key][0]
+            if text not in forms or other is None or any(
+                    n.get('NodeType') == 'ExternalConnectionPoint' for n in (node, other)):
+                continue
+            expected = None
+            try:
+                x, y = map(float, node.get('p', '').split())
+                u, v = map(float, other.get('p', '').split())
+            except ValueError:
+                pass
+            else:
+                # Within 30 degrees of vertical, leave placement to native review.
+                if abs(x - u) > 0.5 * math.hypot(x - u, y - v):
+                    expected = forms[text][int(x > u)]
+            yield {'node': key, 'stored': text, 'expected': expected,
+                   'alignment': t.get('LabelAlignment', 'Auto'),
+                   'display': t.get('LabelDisplay', 'Auto')}
+
+
+def cmd_terminal_labels(ns):
+    import xml.etree.ElementTree as ET
+
+    try:
+        root = ET.parse(ns.path).getroot()
+    except ET.ParseError as exc:
+        raise SystemExit(f'Invalid CDXML: {exc}') from None
+    if root.tag != 'CDXML':
+        raise SystemExit('Expected a CDXML document')
+    print(json.dumps({'visual_review': 'pending', 'labels': list(_terminal_labels(root))}, indent=2))
+    return 0
+
+
 def cmd_inspect(ns):
     """Read-only inspection of CDXML, CDX, MOL/SDF/SMI, Office, or LCMS/NMR files."""
     target = Path(ns.path).expanduser().resolve()
@@ -2294,6 +2344,9 @@ def build_parser():
     s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
     _add_output_mode_flags(s)
     s.set_defaults(fn=cmd_resolve)
+    s = sub.add_parser('terminal-labels', help='list expected terminal label directions for native review')
+    s.add_argument('path', help='saved CDXML file')
+    s.set_defaults(fn=cmd_terminal_labels)
     s = sub.add_parser('inspect', help='inspect structures, objects or peaks in a CDXML, CDX, MOL/SDF/SMI, Office or LCMS/NMR file')
     s.add_argument('path', metavar='FILE', help='structure, object or peak file to inspect')
     s.add_argument('--objects', action='store_true', help='for .cdxml/.cdx: list raw CDXML objects instead of exporting structures')
