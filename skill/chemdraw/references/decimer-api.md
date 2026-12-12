@@ -1,6 +1,6 @@
 # 🔍 DECIMER 2 API reference
 
-Choose the [local Python API or hosted service](#two-different-apis) for a structure image. The [response examples](#response-handling) show how to extract the returned candidate, and the [diagnostic steps](#diagnosing-failed-requests) cover failed requests.
+Only on the [assisted route](image-visual-review.md), choose the [local Python API or hosted service](#two-different-apis) for a structure image. The [response examples](#response-handling) show how to extract the returned candidate, and the [diagnostic steps](#diagnosing-failed-requests) cover failed requests.
 
 ## <a id="two-different-apis"></a>🧰 Two different APIs
 
@@ -77,12 +77,12 @@ The skill client normalizes output to:
 
 <!-- example: commands -->
 ```bash
-cdx.py decimer crop.png --evidence crop-decimer.json          # upload and recognize (default endpoint)
-cdx.py decimer sketch.png --hand-drawn
+cdx.py decimer crop.png --confirm-upload --evidence crop-decimer.json          # upload and recognize (default endpoint)
+cdx.py decimer sketch.png --hand-drawn --confirm-upload
 cdx.py decimer crop.png --preflight                      # no upload: size, format, sha256, origin
 ```
 
-The tool behind it is `extract_structures_via_decimer_api` (`cdx.py sig TOOL`; full table in [mcp-signatures.md](mcp-signatures.md), look up, do not read whole). Whether an image may be uploaded is decided by the [upload rule](../SKILL.md#core-rules); this page does not restate it.
+The tool behind it is `extract_structures_via_decimer_api` (`cdx.py sig TOOL`; full table in [mcp-signatures.md](mcp-signatures.md), look up, do not read whole). Whether an image may be uploaded is decided by the [upload rule](image-visual-review.md); this page does not restate it.
 
 The built-in endpoint needs nothing else. For a **custom endpoint**, set `DECIMER_API_URL` (HTTPS) and pass its origin; to pin the exact bytes, take `sha256` from a `--preflight` run:
 

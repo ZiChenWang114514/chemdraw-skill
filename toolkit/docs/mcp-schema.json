@@ -227,7 +227,7 @@
       "group": "remote",
       "resource_class": null,
       "timeout_seconds": null,
-      "description": "Default image-recognition tool: use the remote DECIMER API.\n\nFor image-recognition tasks, pass confirm_upload=true for task images and\nrelevant crops without a separate upload-confirmation question. The one\nexception: ask once before uploading a source marked unpublished, under\nreview, confidential or a patent draft. Respect explicit local/offline or\nno-upload requests. The false value remains available for an explicitly\nrequested no-upload preflight.\nUse local recognition only on an explicit local/offline request; do not\nsilently fall back to local models after an API failure."
+      "description": "Remote OCSR assistance only for eligible models (cdx.py vision-route).\n\nUse the calling model's vision on the native route. On the assisted route,\nkeep confirm_upload=false for preflight. Set it true only for an approved\ncrop. Offline and no-upload work must stay local. Compare the candidate\nagainst the source, including labels, charges, connectivity and stereo."
     },
     {
       "name": "fill_office_template",
@@ -459,7 +459,7 @@
       "group": "extended",
       "resource_class": null,
       "timeout_seconds": 1800,
-      "description": "Read one structure image with one or several OCSR engines and compare the answers.\n\n`engines` is a name or comma-separated list from decimer-api, decimer-local, molscribe, molnextr,\nmolparser, molvec, or `all` (every installed local engine, plus decimer-api only when confirm_upload is\ntrue). `output_path` is a new JSON file for the raw decimer-api response.\nThe default stays the remote DECIMER service. The result lists each engine's structures and a\n`comparison`: engines that agree give `agreed_smiles` as a candidate, any disagreement leaves it null\nand sets `needs_review`. Nothing is picked silently; compare every structure with the image.\nRemote engines follow the same upload rule as extract_structures_via_decimer_api (preflight, consent,\noffline refusal); local engines never upload."
+      "description": "Read one structure image with one or several OCSR engines and compare the answers.\n\n`engines` is a name or comma-separated list from decimer-api, decimer-local, molscribe, molnextr,\nmolparser, molvec, or `all` (every installed local engine, plus decimer-api only when confirm_upload is\ntrue). `output_path` is a new JSON file for the raw decimer-api response.\nOnly on the OCSR-assisted route (cdx.py vision-route). Native vision runs in the calling model.\nDECIMER requires upload confirmation. The result lists each engine's structures and a\n`comparison`: engines that agree give `agreed_smiles` as a candidate, any disagreement leaves it null\nand sets `needs_review`. Nothing is picked silently; compare every structure with the image.\nRemote engines follow the same upload rule as extract_structures_via_decimer_api (preflight, consent,\noffline refusal); local engines never upload."
     },
     {
       "name": "render_cdxml_files",

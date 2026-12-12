@@ -12,27 +12,28 @@
 
 ## `cdxml_utils`
 
-- **function**, line 546: `arrow_endpoints(arrow: ET.Element) -> Tuple[float, float, float, float]` - Return ``(tail_x, tail_y, head_x, head_y)`` from an arrow element.
+- **function**, line 550: `arrow_endpoints(arrow: ET.Element) -> Tuple[float, float, float, float]` - Return ``(tail_x, tail_y, head_x, head_y)`` from an arrow element.
 - **function**, line 53: `atom_label_runs(symbol: str, hydrogens: int = 0, isotope: int = 0, charge: int = 0) -> str` - Store the attachment element first. ChemDraw positions H from the incident bonds.
-- **function**, line 523: `build_id_map(parent: ET.Element) -> Dict[str, ET.Element]` - Build ``{id_string: element}`` map for all descendants with an ``id`` attribute.
-- **function**, line 370: `drawn_fragment_bbox(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Box around what a <fragment> draws: its atoms and their labels.
+- **function**, line 527: `build_id_map(parent: ET.Element) -> Dict[str, ET.Element]` - Build ``{id_string: element}`` map for all descendants with an ``id`` attribute.
+- **function**, line 374: `drawn_fragment_bbox(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Box around what a <fragment> draws: its atoms and their labels.
 - **function**, line 76: `fragment_bbox(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Atom-only bounding box for a <fragment> element.
-- **function**, line 449: `fragment_bbox_with_label_extension(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Atom-only bounding box with hanging-label extension.
-- **function**, line 406: `fragment_bottom_has_hanging_label(frag: ET.Element) -> bool` - True if the bottommost atom has a label that hangs below it.
-- **function**, line 395: `fragment_centroid(frag: ET.Element) -> Optional[Tuple[float, float]]` - Center point of :func:`fragment_bbox`.
-- **function**, line 573: `get_text_content(t_elem: ET.Element) -> str` - Extract concatenated text from all <s> children of a <t> element.
-- **function**, line 164: `hydrogen_side(symbol, hydrogens, bonds) -> str` - Where ChemDraw draws an "Auto" label's hydrogens: right, left, above or below.
-- **function**, line 147: `hydrogens_lead(symbol, hydrogens) -> bool` - Whether ChemDraw writes a lone atom's hydrogens first (H2O, HCl, not OH or NH3).
+- **function**, line 453: `fragment_bbox_with_label_extension(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Atom-only bounding box with hanging-label extension.
+- **function**, line 410: `fragment_bottom_has_hanging_label(frag: ET.Element) -> bool` - True if the bottommost atom has a label that hangs below it.
+- **function**, line 399: `fragment_centroid(frag: ET.Element) -> Optional[Tuple[float, float]]` - Center point of :func:`fragment_bbox`.
+- **function**, line 577: `get_text_content(t_elem: ET.Element) -> str` - Extract concatenated text from all <s> children of a <t> element.
+- **function**, line 168: `hydrogen_side(symbol, hydrogens, bonds) -> str` - Where ChemDraw draws an "Auto" label's hydrogens: right, left, above or below.
+- **function**, line 151: `hydrogens_lead(symbol, hydrogens) -> bool` - Whether ChemDraw writes a lone atom's hydrogens first (H2O, HCl, not OH or NH3).
 - **function**, line 27: `incident_vectors(atoms, bonds)` - Vectors from each atom to the neighbours bonded to it, in drawing coordinates.
-- **function**, line 204: `label_boxes(frag: ET.Element, glyph: bool = False) -> list` - ``(atom, box)`` for every atom label of a <fragment>, as drawn.
-- **function**, line 336: `label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list` - Atom labels of one structure that run into each other or into its bonds.
+- **function**, line 208: `label_boxes(frag: ET.Element, glyph: bool = False) -> list` - ``(atom, box)`` for every atom label of a <fragment>, as drawn.
+- **function**, line 340: `label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list` - Atom labels of one structure that run into each other or into its bonds.
 - **function**, line 39: `literal_label_display(vectors)` - Anchor a fixed-order label by its end, or its middle for a vertical or bridging bond.
-- **function**, line 313: `pad_box(box, by: float)` - No public docstring in the audited version.
-- **function**, line 582: `parse_cdxml(path: str) -> ET.ElementTree` - Parse a CDXML file, returning an :class:`~xml.etree.ElementTree.ElementTree`.
-- **function**, line 474: `recompute_text_bbox(t_elem: ET.Element) -> None` - Recompute and set BoundingBox on a ``<t>`` element.
-- **function**, line 317: `segment_hits_box(a, b, box) -> bool` - Whether the segment a-b passes through ``box`` (Liang-Barsky clipping).
-- **function**, line 128: `text_line_widths(t: ET.Element, size: float = 10.0) -> list` - Drawn width of each line of a <t>; ``size`` is for runs that give none.
-- **function**, line 587: `write_cdxml(tree: ET.ElementTree, path: str) -> None` - Write *tree* to *path*, re-inserting the DOCTYPE declaration.
+- **function**, line 317: `pad_box(box, by: float)` - No public docstring in the audited version.
+- **function**, line 586: `parse_cdxml(path: str) -> ET.ElementTree` - Parse a CDXML file, returning an :class:`~xml.etree.ElementTree.ElementTree`.
+- **function**, line 128: `plain_line_width(line: str, size: float) -> float` - Approximate the advance of a single line in points.
+- **function**, line 478: `recompute_text_bbox(t_elem: ET.Element) -> None` - Recompute and set BoundingBox on a ``<t>`` element.
+- **function**, line 321: `segment_hits_box(a, b, box) -> bool` - Whether the segment a-b passes through ``box`` (Liang-Barsky clipping).
+- **function**, line 133: `text_line_widths(t: ET.Element, size: float = 10.0) -> list` - Drawn width of each line of a <t>; ``size`` is for runs that give none.
+- **function**, line 591: `write_cdxml(tree: ET.ElementTree, path: str) -> None` - Write *tree* to *path*, re-inserting the DOCTYPE declaration.
 
 ## `coord_normalizer`
 
@@ -113,15 +114,15 @@
 
 ## `render.renderer`
 
-- **function**, line 725: `above_arrow_baseline(arrow_y: float, n_lines: int) -> float` - First-line baseline of an above-arrow text block whose lines stack upward.
-- **function**, line 734: `below_arrow_baseline(arrow_y: float) -> float` - First-line baseline of a below-arrow text block (its top LAYOUT_BELOW_GAP under the shaft).
-- **function**, line 3205: `content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]]` - ``(x1, y1, x2, y2)`` over every point and bounding box in *inner_xml*, or None.
-- **function**, line 3257: `render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None, *, _defer_atom_maps = False) -> str` - Render a scheme with per-fragment validation and native reaction atom pairs.
-- **function**, line 3297: `render_to_file(scheme: SchemeDescriptor, output_path: str, yaml_dir: Optional[str] = None) -> None` - Render and write to a file.
-- **function**, line 3245: `render_with(build) -> str` - Build page content with ``build(ids) -> inner_xml`` and wrap it like a rendered scheme.
+- **function**, line 728: `above_arrow_baseline(arrow_y: float, n_lines: int) -> float` - First-line baseline of an above-arrow text block whose lines stack upward.
+- **function**, line 737: `below_arrow_baseline(arrow_y: float) -> float` - First-line baseline of a below-arrow text block (its top LAYOUT_BELOW_GAP under the shaft).
+- **function**, line 3208: `content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]]` - ``(x1, y1, x2, y2)`` over every point and bounding box in *inner_xml*, or None.
+- **function**, line 3260: `render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None, *, _defer_atom_maps = False) -> str` - Render a scheme with per-fragment validation and native reaction atom pairs.
+- **function**, line 3300: `render_to_file(scheme: SchemeDescriptor, output_path: str, yaml_dir: Optional[str] = None) -> None` - Render and write to a file.
+- **function**, line 3248: `render_with(build) -> str` - Build page content with ``build(ids) -> inner_xml`` and wrap it like a rendered scheme.
 - **class**, line 142: `ResolvedFragment` - A structure that has been resolved to atom/bond data + XML.
 - **class**, line 157: `ResolvedStep` - A step with all structures resolved and laid out.
-- **function**, line 3221: `wrap_page(inner_xml: str, page_id: int) -> str` - A complete ACS-style CDXML document whose page fits *inner_xml* plus PAGE_MARGIN.
+- **function**, line 3224: `wrap_page(inner_xml: str, page_id: int) -> str` - A complete ACS-style CDXML document whose page fits *inner_xml* plus PAGE_MARGIN.
 
 ## `render.route_graph`
 

@@ -136,7 +136,7 @@ python <skill>/scripts/cdx.py report --balance "OCc1ccccc1.CC(=O)Cl>>CC(=O)OCc1c
 python <skill>/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>CC(=O)OCc1ccccc1.Cl"
 
 # 图像识别、Office 与诊断
-python <skill>/scripts/cdx.py ocsr figure_crop.png                        # 默认上传到 DECIMER API；加 --engines NAME --no-upload 只用本地引擎
+python <skill>/scripts/cdx.py vision-route  # 查看当前模型的图片识别方式
 python <skill>/scripts/cdx.py render figure.cdxml                         # 原生 300 dpi PNG
 python <skill>/scripts/cdx.py office-edit deck.pptx                       # 嵌入或更新可编辑的 ChemDraw 对象
 python <skill>/scripts/cdx.py call resolve_name -a query=aspirin          # 调用任意已注册工具，参数写成 key=value
@@ -311,12 +311,12 @@ python <skill>/scripts/cdx.py build <skill>/assets/acs1996/example.json example.
 从整张图出发，按八步进行，每一步都留下可以检查的东西：
 
 <p align="center">
-  <code>通读全图</code> → <code>裁剪结构</code> → <code>DECIMER</code> → <code>对齐朝向</code> → <code>并排核对</code> → <code>修正化学</code> → <code>组装版面</code> → <code>原生预览</code>
+  <code>通读全图</code> → <code>裁剪结构</code> → <code>原生视觉或辅助识别</code> → <code>对齐朝向</code> → <code>并排核对</code> → <code>修正化学</code> → <code>组装版面</code> → <code>原生预览</code>
 </p>
 
 ```text
 用 ChemDraw Skill 复刻这张论文图。先通读整张反应路线，裁出每个完整结构，
-取得 DECIMER 候选。保持原图朝向，查看真实的并排预览，只修正有问题的结构。
+按模型分流规则读取结构。保持原图朝向，查看真实的并排预览，只修正有问题的结构。
 抄录反应条件，最后交付可编辑的 CDXML 和原生预览图。
 ```
 
@@ -337,7 +337,7 @@ python <skill>/scripts/cdx.py build <skill>/assets/acs1996/example.json example.
 
 - **指南。** [图像重建指南](../skill/chemdraw/references/image-visual-review.md)、[任务模板](../skill/chemdraw/assets/paper-replica/task-template.json)、[完整示例](../skill/chemdraw/assets/paper-replica/example/CASE.md)，另有 47 张重画的图见[风格图库](../showcase/house-styles/gallery/README.md#literature-replicas)。
 - **辅助工具。** 裁剪、遮罩和对比工具会保留区域与结果的对应关系；折叠链和桥环可按原图坐标描画；立体化学按原子序号明确修改并读回；最终的图按固定坐标组装。
-- **哪些内容会离开本机。** 识别时只把你选中的裁剪图上传到 DECIMER 接口。`cdx.py decimer --preflight` 会先列出这些文件，离线模式下什么都不发送。
+- **结构识别。** 国产模型或首次发布早于 2026-09-01 的模型使用 OCSR 辅助，其余模型使用原生视觉。按[图片识别说明](../skill/chemdraw/references/image-visual-review.md)设置模型来源和发布日期。未确认符合辅助条件时不调用 OCSR。远程识别须经许可并指定 `--confirm-upload`。
 - **离线重建。** `python <skill>/scripts/cdx.py py <skill>/assets/paper-reconstructions/rebuild.py ./paper-figures-output` 可重建下文的两张复杂路线图，不必重新识别（[重建示例](../skill/chemdraw/assets/paper-reconstructions/README.md)）。
 
 ## <a id="反应计算器与化学报告"></a>🧮 反应计算器与化学报告

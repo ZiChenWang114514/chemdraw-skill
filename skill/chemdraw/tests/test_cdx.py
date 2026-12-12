@@ -873,7 +873,8 @@ def test_ocsr_without_upload_and_nothing_installed_says_how_to_install(capsys):
 def test_ocsr_keeps_decimer_api_as_the_default_and_obeys_a_named_engine(tmp_path):
     image = tmp_path / 'x.png'
     image.write_bytes(b'x')
-    for argv, engines, confirm in ((['ocsr', str(image)], 'decimer-api', True),
+    for argv, engines, confirm in ((['ocsr', str(image)], 'decimer-api', False),
+                                   (['ocsr', str(image), '--confirm-upload'], 'decimer-api', True),
                                    (['ocsr', str(image), '--no-upload', '--engines', 'molscribe'], 'molscribe', False)):
         with mock.patch.object(cdx, '_worker', return_value={'ok': True}) as worker:
             cdx.main(argv)
@@ -908,6 +909,14 @@ def test_load_args_reads_stdin_when_dash_is_given(monkeypatch):
     with mock.patch.object(cdx, '_worker', return_value={'ok': True}) as worker:
         assert cdx.main(['call', 'modify_molecule', '--args', '-']) == 0
     assert worker.call_args.args == ('modify_molecule', {'smiles': 'CCO'})
+
+
+def test_vision_route_and_summary(monkeypatch, capsys):
+    monkeypatch.setenv("CHEMDRAW_MODEL_ORIGIN", "CN")
+    assert cdx.main(["vision-route"]) == 0
+    assert json.loads(capsys.readouterr().out)["route"] == "ocsr_assisted"
+    report = {"ok": True, "checks_passed": True, "review_required": ["balance", "visual_review"]}
+    assert cdx._summary("draw_figure", report)["review_required"] == report["review_required"]
 
 
 def test_ocsr_writes_envelope_to_out_file(tmp_path, capsys):
@@ -1027,7 +1036,7 @@ def test_stop_daemons_never_rides_on_a_prediction_or_the_engine_listing():
 def test_decimer_is_an_alias_of_ocsr_with_the_decimer_api_engine(tmp_path):
     image = tmp_path / 'x.png'
     image.write_bytes(b'x')
-    for flags, confirm in (([], True), (['--preflight'], False)):
+    for flags, confirm in (([], False), (['--confirm-upload'], True), (['--preflight', '--confirm-upload'], False)):
         with mock.patch.object(cdx, '_worker', return_value={'ok': True}) as worker:
             cdx.main(['decimer', str(image), '--hand-drawn', *flags])
         tool, kwargs = worker.call_args.args
@@ -1146,6 +1155,17 @@ def test_draw_supports_name_and_smiles_shorthand_without_a_brief_file(tmp_path):
         'columns': 2,
     }
     assert worker.call_args.args[1]['output_path'] == out2
+
+
+def test_draw_keeps_labels_in_interleaved_input_order(tmp_path):
+    with mock.patch.object(cdx, '_worker', return_value={'ok': True}) as worker:
+        cdx.main(['draw', '--name=aspirin', '--smiles', 'N[C@@H](C)C(=O)O', '--name', 'benzene',
+                  '--label', 'Aspirin', '--label', 'L-alanine', str(tmp_path / 'grid.cdxml')])
+    assert worker.call_args.args[1]['brief']['species'] == [
+        {'id': 's1', 'name': 'aspirin', 'label': 'Aspirin'},
+        {'id': 's2', 'smiles': 'N[C@@H](C)C(=O)O', 'label': 'L-alanine'},
+        {'id': 's3', 'name': 'benzene'},
+    ]
 
 
 def test_draw_shorthand_validation_errors(tmp_path, capsys):
@@ -1732,3 +1752,12 @@ def test_cli_inspects_and_reports_every_structure_file_record(tmp_path, extensio
         assert worker.call_args.args == ('export_structures', {'source': str(source)})
         assert cdx.main(['report', str(source)]) == 0
         assert worker.call_args.args == ('molecule_report', {'molecules': [{'file': str(source), 'all_fragments': True}]})
+
+
+def test_legacy_console_can_emit_unicode_json(tmp_path):
+    env = dict(os.environ, PYTHONIOENCODING="gbk")
+    result = subprocess.run([sys.executable, cdx.__file__, "draw", "--smiles", "CCO",
+                             "--label", "A•B", str(tmp_path / "out.cdxml"), "--full"],
+                            env=env, capture_output=True)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout.decode("utf-8"))["result"]["species"][0]["label"] == "A•B"

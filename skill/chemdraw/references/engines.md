@@ -45,7 +45,7 @@ Reacon's authors state no licence at all, so it is never bundled: it is download
 
 ## <a id="when-to-offer-an-engine-and-how-to-install-it"></a>🔮 When to offer an engine, and how to install it
 
-Nothing here is installed or downloaded until the user agrees. The default path (DECIMER API, the upload rule in [SKILL.md](../SKILL.md)) needs no engine at all.
+Check [image routing](image-visual-review.md) before using image engines or PDF extraction. Install optional engines only with consent.
 
 **Offer an engine when** the request needs something the default cannot do and the matching engine is missing:
 

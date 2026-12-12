@@ -1,6 +1,6 @@
 ---
 name: chemdraw
-description: Draw, edit, read and check chemical structures as editable ChemDraw files with cdxml-toolkit. Use for structures and reaction schemes from names or SMILES, ACS Document 1996 figures for exams and papers, journal house styles, structure images to CDXML (OCSR), Markush claims, ChemDraw objects in Office files (Word, PowerPoint, Excel), HRMS, NMR and LCMS reports, .cdxml/.cdx/.mol/.sdf/.rxn files, and installing or diagnosing the runtime. Not for chemistry questions with nothing to draw, read or check, protein or docking work, or non-chemical plots.
+description: Draw, edit, read and check chemical structures as editable ChemDraw files with cdxml-toolkit. Use for structures and reaction schemes from names or SMILES, ACS Document 1996 figures for exams and papers, journal house styles, structure images to CDXML (native vision or assisted OCSR), Markush claims, ChemDraw objects in Office files (Word, PowerPoint, Excel), HRMS, NMR and LCMS reports, .cdxml/.cdx/.mol/.sdf/.rxn files, and installing or diagnosing the runtime. Not for chemistry questions with nothing to draw, read or check, protein or docking work, or non-chemical plots.
 ---
 
 # ⚗️ ChemDraw
@@ -23,14 +23,14 @@ cdx.py report aspirin --hrms               # properties, --hrms, --balance, --ma
 cdx.py call TOOL -a query=aspirin          # any tool (-a k=v or --args args.json)
 ```
 
-Use `cdx.py tools` / `cdx.py sig TOOL` for signatures, `cdx.py render a.cdxml` for PNGs, and `cdx.py build spec.json out.cdxml --render` for ACS 1996 specs. `-a key=value` avoids shell quoting; `--args args.json` handles nested dicts (`--evidence file.json` saves long output). Helper scripts: `cdx.py py <skill>/scripts/NAME.py`. Setup: [agent integration](references/agent-integration.md). Recurring pitfalls: [lessons](references/lessons.md).
+Use `cdx.py sig TOOL` for signatures, `--args args.json` for nested inputs and `--evidence file.json` for long output. See [setup](references/agent-integration.md) and [lessons](references/lessons.md).
 
 ## <a id="core-rules"></a>📏 Core rules
 
-1. Structures come from the user, a resolver, a parser or a reviewed OCSR candidate. Never write a SMILES from memory: resolve the name (`cdx.py resolve`). A SMILES that parses is not thereby the right molecule.
+1. Structures come from the user, a resolver, a parser, a checked visual transcription or a reviewed OCSR candidate. Never write a SMILES from memory: resolve the name (`cdx.py resolve`). A SMILES that parses is not thereby the right molecule.
 2. Change a structure with `modify_molecule` and read its diff; a comparison that did not complete is not "no change". Set stereo by atom index with `rdkit_workbench`.
 3. Never overwrite or move an existing file, even at a named path (except render's own PNG): save beside it as `result-2.cdxml` and state the new path.
-4. Upload rule: task images and crops go to the DECIMER API (`cdx.py decimer IMAGE`) without asking, unless marked unpublished, under review, confidential or a patent draft (ask once first). If the user wants offline or no-upload work, never upload and set `CHEMDRAW_OFFLINE=1` ([operations](references/operations.md#environment-variables)).
+4. Use native vision except for models developed in China or first released before 2026-09-01, which use OCSR assistance. Follow [model metadata, consent and offline rules](references/image-visual-review.md) and run `cdx.py vision-route` before recognition.
 5. Never switch models or endpoints silently, and never upgrade a model unasked. Offer optional engines with `cdx.py engines --recommend TASK`; install only with consent ([engines](references/engines.md)).
 6. In an image a crossing is not an atom. Tell occluded solid bonds, repeated dashes and hashed wedges apart, and check each wedge's narrow end against the source.
 7. A layout edit keeps the molecular inventory, stereo, charges and isotopes. If the readback changed, it was not a layout edit.
@@ -45,7 +45,7 @@ Use `cdx.py tools` / `cdx.py sig TOOL` for signatures, `cdx.py render a.cdxml` f
 | Exam, lecture or paper drawings in ACS 1996 style (C10H21, Chinese notes, compound codes) | [ACS 1996 drawings](references/acs1996-drawings.md) |
 | Reaction scheme, route or catalytic cycle (new or existing) | [Scheme drawing](references/scheme-drawing.md) |
 | Scope panel, curved-arrow mechanism or structure grid from a brief | [Scope and mechanism figures](references/scope-mechanism-figures.md) |
-| Publication image or reaction screenshot (prefer supplied native objects over OCSR); many structures | [Image reconstruction](references/image-visual-review.md); API details in [DECIMER](references/decimer-api.md) |
+| Publication image or reaction screenshot (prefer supplied native objects over pixels); many structures | [Image reconstruction](references/image-visual-review.md); API details in [DECIMER](references/decimer-api.md) |
 | Multi-engine OCSR, PDF structure extraction, product/retrosynthesis/condition/NMR predictions | [Prediction engines](references/engines.md) |
 | One molecule: resolve a name, draw, modify, compare | [Molecules](references/molecules.md) |
 | Exact coordinates, native template edits, arrows, crossings | [Figure manifest](references/publication-figures.md) |
@@ -65,4 +65,4 @@ Use `cdx.py tools` / `cdx.py sig TOOL` for signatures, `cdx.py render a.cdxml` f
 
 ## <a id="acceptance"></a>✅ Acceptance
 
-Link the editable CDXML and native PNG. When copying files, verify their SHA-256 at the delivery path. Report structure, stereo, rendering and visual checks. Run [saved-file validation](references/figure-validation.md) for bridges, charges or stereo-sensitive edits. Report reader disagreements without flipping wedges. Label a CDXML without a native PNG an unrendered draft.
+Read `review_required` even when `checks_passed` is true. Match each ID, label and stereobond to the original input. Link the editable CDXML and native PNG. When copying files, verify their SHA-256 at the delivery path. Report structure, stereo, rendering and visual checks. Run [saved-file validation](references/figure-validation.md) for bridges, charges or stereo-sensitive edits. Report reader disagreements without flipping wedges. Label a CDXML without a native PNG an unrendered draft.
