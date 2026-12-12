@@ -18,6 +18,8 @@
 使用 ChemDraw Skill 解析阿司匹林，保存为可编辑的 aspirin.cdxml。请从保存的文件读回结构，报告核对结果和文件路径。如果本机有桌面版 ChemDraw，再生成并查看 PNG。
 ```
 
+**拿到文件后，分两步核对。** 先确认从 `aspirin.cdxml` 读回的结构与目标一致，再放大原生 PNG，检查羟基的氧是否朝向连接键。没有桌面版 ChemDraw 时，可先完成结构核对，并注明原生预览尚未检查。
+
 <details>
 <summary>手动安装、检查环境和试用反应计算器</summary>
 

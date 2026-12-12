@@ -23,7 +23,9 @@ Security fixes target the latest commit on the default branch and the latest Git
 
 ### Recognition and optional engines
 
-For an image-recognition task, the Skill uploads the task images and relevant crops to remote DECIMER with `confirm_upload=true`, without a second prompt. Explicit offline or no-upload instructions disable this route. The low-level API requires the caller to set the flag. The user is responsible for task authorization and service terms.
+Check the [recognition route](../skill/chemdraw/references/image-visual-review.md) before processing a structure image. The native route uses the active model's vision and makes no OCSR request. The assisted route allows a local reader or an approved remote service.
+
+Before a remote request, run `cdx.py decimer crop.png --preflight` and check the destination and file digest. Send only the approved crop, using `--confirm-upload` on the command line or `confirm_upload=true` in the API. Keep offline and no-upload work local. Choosing an engine does not grant upload permission.
 
 Optional local prediction engines verify downloads against pinned SHA-256 values and run offline with `HF_HUB_OFFLINE`. Some load PyTorch checkpoints that can execute code, so install them from the pinned sources. The remote DECIMER service follows the upload rule above. Engine results are labelled as predictions. [Engine reference](../skill/chemdraw/references/engines.md)
 

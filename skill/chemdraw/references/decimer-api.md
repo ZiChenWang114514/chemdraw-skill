@@ -75,14 +75,22 @@ The skill client normalizes output to:
 
 ## <a id="skill-usage"></a>🧰 Skill usage
 
+**Check the file locally.** On the [assisted route](image-visual-review.md), inspect the file size, format, SHA-256 digest and destination before requesting approval.
+
 <!-- example: commands -->
 ```bash
-cdx.py decimer crop.png --confirm-upload --evidence crop-decimer.json          # upload and recognize (default endpoint)
-cdx.py decimer sketch.png --hand-drawn --confirm-upload
-cdx.py decimer crop.png --preflight                      # no upload: size, format, sha256, origin
+cdx.py decimer crop.png --preflight
 ```
 
-The tool behind it is `extract_structures_via_decimer_api` (`cdx.py sig TOOL`; full table in [mcp-signatures.md](mcp-signatures.md), look up, do not read whole). Whether an image may be uploaded is decided by the [upload rule](image-visual-review.md); this page does not restate it.
+**Send an approved image.** Choose one command for the approved file. The second example is for a hand-drawn sketch.
+
+<!-- example: commands -->
+```bash
+cdx.py decimer crop.png --confirm-upload --evidence crop-decimer.json
+cdx.py decimer sketch.png --hand-drawn --confirm-upload
+```
+
+For API parameters, run `cdx.py sig extract_structures_via_decimer_api` or consult the [signature table](mcp-signatures.md).
 
 The built-in endpoint needs nothing else. For a **custom endpoint**, set `DECIMER_API_URL` (HTTPS) and pass its origin; to pin the exact bytes, take `sha256` from a `--preflight` run:
 
