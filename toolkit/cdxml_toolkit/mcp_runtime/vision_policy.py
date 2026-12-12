@@ -27,4 +27,3 @@ def route() -> dict:
             "reason": "origin_cn" if domestic else "before_cutoff" if early else
                       "metadata_incomplete" if missing else "current_non_cn",
             "cutoff": CUTOFF.isoformat(), "missing_or_invalid": missing}
-
