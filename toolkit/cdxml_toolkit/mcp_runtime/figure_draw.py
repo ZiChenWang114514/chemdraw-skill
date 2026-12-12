@@ -844,7 +844,32 @@ def _draw(brief: dict, grounded: list[dict], layout_width: float, gap_scale: flo
     from .figure_atom_maps import preserve_input_maps
 
     cdxml = preserve_input_maps(cdxml, brief)
-    return cdxml, issues, record
+    return fit_print_width(cdxml), issues, record
+
+
+def fit_print_width(cdxml):
+    """Move a single-page drawing as a unit when a caption could wrap at the print edge."""
+    from ..layout.reaction_cleanup import _shift_element
+
+    root = ET.fromstring(cdxml)
+    pages = root.findall("page")
+    if len(pages) != 1 or pages[0].get("WidthPages", "1") != "1":
+        return cdxml
+    page = pages[0]
+    # ChemDraw's default US Letter printable area is 612 pt less the two margins.
+    margins = [float(v) for v in root.get("PrintMargins", "36 36 36 36").split()]
+    printable = 612 - margins[0] - margins[2]
+    bounds = renderer.content_bounds("".join(ET.tostring(el, encoding="unicode") for el in page))
+    if not bounds:
+        return cdxml
+    left, top, right, bottom = bounds
+    if right <= printable or right - left >= printable:
+        return cdxml
+    dx = (printable - right - left) / 2
+    for el in page:
+        _shift_element(el, dx, 0)
+    root.set("BoundingBox", f"{left + dx:.2f} {top:.2f} {right + dx:.2f} {bottom:.2f}")
+    return figure_house._wrap(root, cdxml)
 
 
 def _relayout(issues: list[dict], max_width: float, gap_scale: float,

@@ -128,3 +128,15 @@ def test_plain_captions_fit_their_widest_line():
         text = ET.fromstring(xml)
         left, _, right, _ = map(float, text.get("BoundingBox").split())
         assert right - left >= max(text_line_widths(text))
+
+
+def test_move_wide_scheme_inside_printable_area_preserves_arrow_and_label():
+    xml = ('<CDXML PrintMargins="36 36 36 36"><page><arrow Tail3D="100 30 0" Head3D="560 30 0" '
+           'BoundingBox="100 25 560 35"/><t p="580 60" BoundingBox="568 50 592 62">'
+           '<s>100%</s></t></page></CDXML>')
+    root = ET.fromstring(figure_draw.fit_print_width(xml))
+    x = float(root.find(".//t").get("p").split()[0])
+    tip = float(root.find(".//arrow").get("Head3D").split()[0])
+    assert x - tip == 20
+    assert float(root.get("BoundingBox").split()[2]) <= 540
+    assert float(root.find(".//t").get("BoundingBox").split()[2]) <= 540

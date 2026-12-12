@@ -464,7 +464,7 @@ def _draw_once(
         cdxml, applied, _ = figure_house.apply_measured_geometry(cdxml, house, slug)
         record["applied"] += [a for a in applied if not a.startswith("measured.arrow_length")]
         record["skipped"] += _panel_convention_report(brief, house, list(pre_applied or ()))
-    return cdxml, issues, record
+    return figure_draw.fit_print_width(cdxml), issues, record
 
 
 def draw_molecule_figure(brief: dict, output_path: str | None, render: bool) -> dict:
