@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="title desc">
-  <title id="title">ChemDraw Skill: Editable schemes in 28 house styles, paper rebuilds, Office OLE and 15 local engines for AI agents</title>
-  <desc id="desc">Editable chemistry for any AI agent via skill, MCP or CLI: requests from briefs, spreadsheets or paper figures are grounded without guessed SMILES, drawn as native ChemDraw CDXML or CDX in 28 house styles, and verified with RDKit plus ChemScript. Three translucent native ChemDraw cards on the right, each in a different house style: a three-step Boscalid route in the OPRD process style, vitamin B12 in the ACS 1996 style with pastel ring fills, and a methyl to trifluoromethyl bioisostere edit in the Studer group style.</desc>
+  <title id="title">ChemDraw Skill: Editable schemes in 28 house styles, paper rebuilds, Office OLE and 15 optional engines for AI agents</title>
+  <desc id="desc">Editable ChemDraw files from a brief, table or source figure. Three native drawings show a boscalid route, vitamin B12 and a bioisostere comparison. Check the saved structures and their layout separately.</desc>
   <defs>
     <clipPath id="clip"><rect width="1280" height="420" rx="18"/></clipPath>
     <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
@@ -27,22 +27,38 @@
   </g>
   <rect x="0.5" y="0.5" width="1279" height="419" rx="17.5" fill="none" stroke="#DDD8CE"/>
 
-  <g id="hero-copy" transform="translate(70 0)">
-    <text x="0" y="58" fill="#006D73" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" letter-spacing="1.8">AGENT SKILL, MCP &amp; CLI, NATIVE CDXML &amp; CDX</text>
-    <rect x="0" y="70" width="54" height="5" rx="2.5" fill="#C83E37"/>
-
-    <text x="-3" y="142" fill="#12181C" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="66" font-weight="800" letter-spacing="-1.8">ChemDraw Skill</text>
-
-    <text x="0" y="192" fill="#333E44" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="500">Schemes in <tspan fill="#006D73" font-weight="700">28 house styles</tspan>, paper &amp; Markush rebuilds,</text>
-    <text x="0" y="225" fill="#333E44" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="500">live Office OLE &amp; <tspan fill="#006D73" font-weight="700">15 engines</tspan> for any AI agent.</text>
+  <g id="hero-copy" transform="translate(66 0)">
+    <rect y="32" width="340" height="34" rx="17" fill="#DFF1ED" stroke="#ABD4CD"/>
+    <circle cx="19" cy="49" r="4.5" fill="#006A6D"/>
+    <text x="182" text-anchor="middle" y="54" fill="#006A6D" font-family="Consolas, Menlo, monospace" font-size="14" font-weight="700" letter-spacing="1.25">AGENT SKILL / MCP / NATIVE CDXML</text>
+    <text x="-3" y="144" fill="#13252B" font-family="Georgia, 'Times New Roman', serif" font-size="76" font-weight="700" letter-spacing="-2">ChemDraw Skill</text>
+    <text y="192" fill="#35494E" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="24" font-weight="500">Editable schemes, paper figures and Office objects</text>
+    <g font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="middle">
+      <g transform="translate(0 218)">
+        <rect width="156" height="36" rx="18" fill="#FFFEFA" stroke="#CDD5D1"/>
+        <text x="78" y="24" fill="#13252B">28 house styles</text>
+      </g>
+      <g transform="translate(165 218)">
+        <rect width="125" height="36" rx="18" fill="#FFFEFA" stroke="#CDD5D1"/>
+        <text x="62.5" y="24" fill="#13252B">16 presets</text>
+      </g>
+      <g transform="translate(299 218)">
+        <rect width="154" height="36" rx="18" fill="#FFFEFA" stroke="#CDD5D1"/>
+        <text x="77" y="24" fill="#13252B">15 engines</text>
+      </g>
+      <g transform="translate(462 218)">
+        <rect width="162" height="36" rx="18" fill="#FBEAE4" stroke="#E7B9AD"/>
+        <text x="81" y="24" fill="#A33930">47 paper cases</text>
+      </g>
+    </g>
   </g>
 
-  <g id="hero-stepper" transform="translate(70 288)">
+  <g id="hero-stepper" transform="translate(66 303)">
     <path d="M29 9H149M189 9H309M349 9H469" stroke="#CCC6B8" stroke-width="2" stroke-dasharray="3 7" stroke-linecap="round"/>
-    <g transform="translate(0 0)"><circle cx="9" cy="9" r="9" fill="#007C83"/><circle cx="9" cy="9" r="15" fill="none" stroke="#007C83" stroke-opacity="0.26" stroke-width="2"/><text x="0" y="48" fill="#12181C" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15.5" font-weight="700" letter-spacing="1.2">ASK</text><text x="0" y="72" fill="#56636A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="500">brief, CSV or figure</text></g>
-    <g transform="translate(160 0)"><circle cx="9" cy="9" r="9" fill="#007C83"/><circle cx="9" cy="9" r="15" fill="none" stroke="#007C83" stroke-opacity="0.26" stroke-width="2"/><text x="0" y="48" fill="#12181C" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15.5" font-weight="700" letter-spacing="1.2">GROUND</text><text x="0" y="72" fill="#56636A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="500">DB, OPSIN, 6 OCSR</text></g>
-    <g transform="translate(320 0)"><circle cx="9" cy="9" r="9" fill="#007C83"/><circle cx="9" cy="9" r="15" fill="none" stroke="#007C83" stroke-opacity="0.26" stroke-width="2"/><text x="0" y="48" fill="#12181C" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15.5" font-weight="700" letter-spacing="1.2">DRAW</text><text x="0" y="72" fill="#56636A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="500">28 styles, CDX, OLE</text></g>
-    <g transform="translate(480 0)"><circle cx="9" cy="9" r="9" fill="#C83E37"/><circle cx="9" cy="9" r="15" fill="none" stroke="#C83E37" stroke-opacity="0.26" stroke-width="2"/><text x="0" y="48" fill="#12181C" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15.5" font-weight="700" letter-spacing="1.2">VERIFY</text><text x="0" y="72" fill="#56636A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="500">RDKit and ChemScript</text></g>
+    <g transform="translate(0 0)"><circle cx="9" cy="9" r="9" fill="#007C83"/><circle cx="9" cy="9" r="15" fill="none" stroke="#007C83" stroke-opacity="0.26" stroke-width="2"/><text x="0" y="48" fill="#12181C" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15.5" font-weight="700" letter-spacing="1.2">INPUT</text><text x="0" y="72" fill="#56636A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="500">brief, CSV or figure</text></g>
+    <g transform="translate(160 0)"><circle cx="9" cy="9" r="9" fill="#007C83"/><circle cx="9" cy="9" r="15" fill="none" stroke="#007C83" stroke-opacity="0.26" stroke-width="2"/><text x="0" y="48" fill="#12181C" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15.5" font-weight="700" letter-spacing="1.2">RESOLVE</text><text x="0" y="72" fill="#56636A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="500">source or resolver</text></g>
+    <g transform="translate(320 0)"><circle cx="9" cy="9" r="9" fill="#007C83"/><circle cx="9" cy="9" r="15" fill="none" stroke="#007C83" stroke-opacity="0.26" stroke-width="2"/><text x="0" y="48" fill="#12181C" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15.5" font-weight="700" letter-spacing="1.2">DRAW</text><text x="0" y="72" fill="#56636A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="500">CDXML or CDX</text></g>
+    <g transform="translate(480 0)"><circle cx="9" cy="9" r="9" fill="#C83E37"/><circle cx="9" cy="9" r="15" fill="none" stroke="#C83E37" stroke-opacity="0.26" stroke-width="2"/><text x="0" y="48" fill="#12181C" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15.5" font-weight="700" letter-spacing="1.2">VERIFY</text><text x="0" y="72" fill="#56636A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="500">structure and layout</text></g>
   </g>
 
   <g transform="rotate(-2.0 862 137)">

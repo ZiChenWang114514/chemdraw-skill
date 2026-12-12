@@ -7,9 +7,19 @@
   </picture>
 </p>
 
-**ChemDraw Skill** 可以把反应描述、底物表或论文插图转成 **可编辑的 ChemDraw 文件**。在 ChemDraw 中打开 `.cdxml`，就能逐个调整化学键、标注和箭头。保存后，读回结构核对化学信息，再看原生预览检查排版。
+<p align="center">
+  <a href="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml"><img src="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml/badge.svg?style=flat" height="20" alt="Validate 工作流状态"></a>
+  <a href="https://zichenwang114514.github.io/chemdraw-skill/lab/"><img src="./assets/readme/badges/lab.svg" height="22" alt="分子实验室"></a>
+  <a href="#运行要求"><img src="./assets/readme/badges/python.svg" height="22" alt="Python 3.10–3.13"></a>
+  <a href="docs/guide.zh-cn.md#平台支持"><img src="./assets/readme/badges/platform.svg" height="22" alt="Windows, macOS, Linux"></a>
+  <a href="LICENSING"><img src="./assets/readme/badges/license.svg" height="22" alt="AGPL-3.0-only + CC BY-SA 4.0"></a>
+</p>
 
-[English](README.md) &nbsp;/&nbsp; [快速开始](#快速开始) &nbsp;/&nbsp; [作品展示](#作品展示) &nbsp;/&nbsp; [按任务查找](#可以让它做什么) &nbsp;/&nbsp; [使用指南](docs/guide.zh-cn.md) &nbsp;/&nbsp; [分子实验室](https://zichenwang114514.github.io/chemdraw-skill/lab/)
+<p align="center">
+  <a href="README.md">English</a> / <a href="#快速开始">快速开始</a> / <a href="#作品展示">作品展示</a> / <a href="#可以让它做什么">按任务查找</a> / <a href="docs/guide.zh-cn.md">使用指南</a>
+</p>
+
+**ChemDraw Skill** 可以把反应描述、底物表或论文插图转成 **可编辑的 ChemDraw 文件**。在 ChemDraw 中打开 `.cdxml`，就能逐个调整化学键、标注和箭头。保存后，读回结构核对化学信息，再看原生预览检查排版。
 
 ## <a id="快速开始"></a>🚀 快速开始
 

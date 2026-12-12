@@ -7,9 +7,19 @@
   </picture>
 </p>
 
-**ChemDraw Skill** turns a reaction description, a substrate table or a published figure into **editable ChemDraw files**. Open the `.cdxml` file to change individual bonds, labels and arrows. Use the saved structure and a native preview to check the result.
+<p align="center">
+  <a href="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml"><img src="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml/badge.svg?style=flat" height="20" alt="Validate workflow status"></a>
+  <a href="https://zichenwang114514.github.io/chemdraw-skill/en/lab/"><img src="./assets/readme/badges/lab.svg" height="22" alt="Molecule Lab"></a>
+  <a href="#requirements"><img src="./assets/readme/badges/python.svg" height="22" alt="Python 3.10–3.13"></a>
+  <a href="docs/guide.md#platform-support"><img src="./assets/readme/badges/platform.svg" height="22" alt="Windows, macOS, Linux"></a>
+  <a href="LICENSING"><img src="./assets/readme/badges/license.svg" height="22" alt="AGPL-3.0-only + CC BY-SA 4.0"></a>
+</p>
 
-[&#31616;&#20307;&#20013;&#25991;](README.zh-cn.md) &nbsp;/&nbsp; [Quick start](#quick-start) &nbsp;/&nbsp; [Gallery](#gallery) &nbsp;/&nbsp; [By task](#what-you-can-ask-for) &nbsp;/&nbsp; [User guide](docs/guide.md) &nbsp;/&nbsp; [Molecule Lab](https://zichenwang114514.github.io/chemdraw-skill/en/lab/)
+<p align="center">
+  <a href="README.zh-cn.md">&#31616;&#20307;&#20013;&#25991;</a> / <a href="#quick-start">Quick&nbsp;start</a> / <a href="#gallery">Gallery</a> / <a href="#what-you-can-ask-for">By&nbsp;task</a> / <a href="docs/guide.md">User&nbsp;guide</a>
+</p>
+
+**ChemDraw Skill** turns a reaction description, a substrate table or a published figure into **editable ChemDraw files**. Open the `.cdxml` file to change individual bonds, labels and arrows. Use the saved structure and a native preview to check the result.
 
 ## <a id="quick-start"></a>🚀 Quick start
 
