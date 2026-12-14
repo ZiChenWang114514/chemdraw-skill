@@ -5,24 +5,31 @@ import pytest
 from cdxml_toolkit.mcp_runtime import mcp_server, figure_draw
 
 
-@pytest.mark.parametrize("origin,released,expected", [
-    ("CN", "2026-12-01", "ocsr_assisted"), ("CN", "", "ocsr_assisted"),
-    ("US", "2026-08-31", "ocsr_assisted"), ("", "2026-08-31", "ocsr_assisted"),
-    ("US", "2026-09-01", "native"), ("FR", "2026-12-01", "native"),
-    ("", "", "native"), ("US", "2026-02-31", "native"),
+@pytest.mark.parametrize("value,expected,source", [
+    (None, "assisted", "default"), ("", "assisted", "default"),
+    ("assisted", "assisted", "CHEMDRAW_VISION"), ("native", "native", "CHEMDRAW_VISION"),
+    (" Native ", "native", "CHEMDRAW_VISION"),
 ])
-def test_model_route(monkeypatch, origin, released, expected):
+def test_vision_switch(monkeypatch, value, expected, source):
     from cdxml_toolkit.mcp_runtime.vision_policy import route
-    monkeypatch.setenv("CHEMDRAW_MODEL_ORIGIN", origin)
-    monkeypatch.setenv("CHEMDRAW_MODEL_RELEASE", released)
-    assert route()["route"] == expected
+    if value is None:
+        monkeypatch.delenv("CHEMDRAW_VISION", raising=False)
+    else:
+        monkeypatch.setenv("CHEMDRAW_VISION", value)
+    assert route() == {"route": expected, "source": source}
+
+
+def test_unknown_value_keeps_ocsr_and_says_so(monkeypatch):
+    from cdxml_toolkit.mcp_runtime.vision_policy import route
+    monkeypatch.setenv("CHEMDRAW_VISION", "ocsr")
+    assert route() == {"route": "assisted", "source": "default", "invalid_value": "ocsr",
+                       "expected": ["assisted", "native"]}
 
 
 @pytest.mark.parametrize("name", ["recognize_structure", "extract_structures_from_document",
                                   "extract_structures_from_image", "extract_structures_via_decimer_api"])
 def test_native_never_starts_recognizers(monkeypatch, name):
-    monkeypatch.setenv("CHEMDRAW_MODEL_ORIGIN", "US")
-    monkeypatch.setenv("CHEMDRAW_MODEL_RELEASE", "2026-09-01")
+    monkeypatch.setenv("CHEMDRAW_VISION", "native")
     with patch.object(mcp_server, "_execute_worker_process", side_effect=AssertionError("engine started")):
         assert mcp_server._run_worker(name, [], {"confirm_upload": True})["error"]["code"] == "native_vision"
         assert mcp_server._run_worker_each(name, [{}])[0]["error"]["code"] == "native_vision"

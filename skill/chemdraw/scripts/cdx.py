@@ -2395,7 +2395,7 @@ def build_parser():
     s.add_argument('source')
     s.add_argument('--timeout', type=int, default=120, help='seconds to wait (default %(default)s)')
     s.set_defaults(fn=cmd_chemscript_info)
-    s = sub.add_parser('vision-route', help='show image routing from model origin and release date; no image is sent')
+    s = sub.add_parser('vision-route', help='show how structure images are read (CHEMDRAW_VISION: assisted or native); no image is sent')
     s.set_defaults(fn=cmd_vision_route)
     s = sub.add_parser('decimer', help='alias of: ocsr IMAGE --engines decimer-api (the built-in DECIMER endpoint)')
     s.add_argument('image', help='structure image file')

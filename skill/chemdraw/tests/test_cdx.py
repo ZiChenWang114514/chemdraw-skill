@@ -931,9 +931,12 @@ def test_load_args_reads_stdin_when_dash_is_given(monkeypatch):
 
 
 def test_vision_route_and_summary(monkeypatch, capsys):
-    monkeypatch.setenv("CHEMDRAW_MODEL_ORIGIN", "CN")
+    monkeypatch.delenv("CHEMDRAW_VISION", raising=False)
     assert cdx.main(["vision-route"]) == 0
-    assert json.loads(capsys.readouterr().out)["route"] == "ocsr_assisted"
+    assert json.loads(capsys.readouterr().out)["route"] == "assisted"
+    monkeypatch.setenv("CHEMDRAW_VISION", "native")
+    assert cdx.main(["vision-route"]) == 0
+    assert json.loads(capsys.readouterr().out)["route"] == "native"
     report = {"ok": True, "checks_passed": True, "review_required": ["balance", "visual_review"]}
     assert cdx._summary("draw_figure", report)["review_required"] == report["review_required"]
 
