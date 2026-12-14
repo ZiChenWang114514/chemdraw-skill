@@ -1,15 +1,12 @@
 # 📄 Dalton Transactions: ligand and Ru(II) complex synthesis (Scheme 1, one R entry)
 
-[![Ligand and ruthenium(II) complex synthesis, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Ligand and ruthenium(II) complex synthesis, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Albrecht et al., "Ligand modification for tuning activity and selectivity in chemoselective transfer hydrogenation", *Dalton Trans.* **2025**. DOI: [10.1039/d5dt01348h](https://doi.org/10.1039/d5dt01348h). Licence: CC BY 3.0, reference crop reproduced under that licence.
 

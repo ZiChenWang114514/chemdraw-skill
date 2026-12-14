@@ -4,9 +4,11 @@ Reaction-scheme house style of the Lipshutz group (University of California, San
 
 [![Suzuki coupling drawn in the Lipshutz group (UC Santa Barbara) house style](../gallery/house-lipshutz_group.png)](../gallery/house-lipshutz_group.png)
 
-[Style gallery](../gallery/README.md) / [`lipshutz_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/lipshutz_group.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`lipshutz_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/lipshutz_group.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Palladium-catalysed amination scope](replica/lipshutz_group-01/CASE.md)
 

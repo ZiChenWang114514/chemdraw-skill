@@ -2,6 +2,12 @@
 
 Set `style` in a [drawing brief](scheme-drawing.md) to control the appearance of a figure. Choose a [measurement preset](#measurement-presets) for page geometry or a [house style](#house-styles) for conventions measured from published figures. [Per-species styling](#per-species-styling) controls individual structures and annotations.
 
+| Goal | Start with | Check in the preview |
+| --- | --- | --- |
+| Follow a journal template | Measurement preset | Bond length, font size and line width |
+| Match a published convention | House style and its evidence crops | Numbering, yield placement and arrow geometry |
+| Reproduce a specific figure | [Original drawing or reference image](publication-figures.md) | Object colours, local overrides and the original orientation |
+
 ## <a id="measurement-presets"></a>📏 Measurement presets
 
 `style` is a measurement preset from ChemDraw's stock style sheets (default `acs1996`; also `wiley`, `adv_synth_catal`, `rsc`, `rsc_1col`, `nature`, `synthesis` and others; `cdx.py styles` lists them, `cdx.py draw --style PRESET` sets it). The figure is laid out at ACS geometry and rescaled to the preset's bond length, fonts and line widths; `max_width` still applies to the styled figure, and the report's `style` field names the preset and bond length. Scope and mechanism briefs take the same key; `cdx.py build` specs take a top-level `style` too.

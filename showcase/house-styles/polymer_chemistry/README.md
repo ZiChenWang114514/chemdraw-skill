@@ -4,9 +4,11 @@ Figure house style of Polymer Chemistry (RSC), measured from CC BY figures. Base
 
 [![Suzuki coupling drawn in the Polymer Chemistry (RSC) house style](../gallery/house-polymer_chemistry.png)](../gallery/house-polymer_chemistry.png)
 
-[Style gallery](../gallery/README.md) / [`polymer_chemistry` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/polymer_chemistry.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`polymer_chemistry` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/polymer_chemistry.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Ring-opening polymerisation of N-acylated oxazepanones](replica/polymer_chemistry-01/CASE.md)
 

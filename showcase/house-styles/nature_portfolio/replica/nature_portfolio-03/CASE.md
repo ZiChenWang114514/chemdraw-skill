@@ -1,15 +1,12 @@
 # 📄 Hydroxylation of an aryl ketone (Nature Communications, Figure 2)
 
-[![Hydroxylation of an aryl ketone, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Hydroxylation of an aryl ketone, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Zhao, Jia and Wang, *Nature Communications* 2024, 15, 2415, DOI [10.1038/s41467-024-46576-2](https://doi.org/10.1038/s41467-024-46576-2). Licence: CC BY 4.0. Crop: `evidence/nature_portfolio-03.png` (Fig. 2 header of the paper; the crop also holds two X-ray structures, 2k and 8a, and the top of scope row a).
 

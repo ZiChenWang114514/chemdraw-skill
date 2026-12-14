@@ -11,9 +11,9 @@ A companion to the `chemdraw` Skill. It holds editable CDXML rebuilds of figures
 
 ## <a id="find-a-reference"></a>📚 Find a reference
 
-1. Read [the catalog](references/catalog.md): figures grouped by type (reaction scheme, mechanism, catalytic cycle, substrate scope, retrosynthesis, total synthesis, structure panel and more).
-2. To filter, grep `<skill>/data/index.json` for the value (for example `"journal": "Nature"` or a type id) with context, for example `grep -n -B3 -A60 '"journal": "Nature"' <skill>/data/index.json` (widen -A if an entry is cut off); do not load the whole file. Each entry has `id`, `doi`, `journal`, `group`, `year`, `figure_label`, `types`, `desc_en`, `style`, `differences` and `gallery`.
-3. Look at `templates/ID/thumb.png` before choosing; show the user the candidates with their DOI.
+1. Choose a figure type in the [catalog](references/catalog.md). Start with the arrangement you need, such as a catalytic cycle, a substrate scope or a synthesis route.
+2. Narrow the selection by journal, group or year in `<skill>/data/index.json`. Read the matching entries only. Use `figure_label`, `types` and `desc_en` to check the subject, then review `style`, `differences` and `gallery`.
+3. Inspect `templates/ID/thumb.png`. Show the candidate layouts with their DOIs and flag any missing panels or substitutions before adapting a template.
 
 ## <a id="adapt-a-template"></a>🧭 Adapt a template
 

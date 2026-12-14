@@ -159,7 +159,7 @@ HTTP 502/503/504 from the remote API indicates a gateway or service failure, not
 
 ## <a id="which-tool-when-two-overlap"></a>🔀 Which tool when two overlap
 
-- Structure image: `cdx.py ocsr` or `cdx.py decimer`; `extract_structures_from_image` only to find structures in an uncropped image; `extract_structures_from_document` for a PDF or a whole page.
+- **Structure image.** Run `cdx.py vision-route` first. Follow the [image review workflow](image-visual-review.md) for native reading. On the assisted route, use `cdx.py ocsr` for a crop, `extract_structures_from_image` for a whole image or `extract_structures_from_document` for a PDF. Check permission before sending anything remotely.
 - Render: `cdx.py render` (one ChemDraw session for many files) over `render_to_png`.
 - Figure: `draw_figure` from a brief; `publication_figure` for a scope or SAR project kept in a folder; `compose_chemical_figure` only for coordinates you supply; `render_scheme` for compact text.
 - Compare: `compare_molecules` for a pair, `batch_compare_molecules` for many.

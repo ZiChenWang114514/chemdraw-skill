@@ -4,9 +4,11 @@ Reaction-scheme house style of Molecules (MDPI), measured from open-access figur
 
 [![Suzuki coupling drawn in the Molecules (MDPI) house style](../gallery/house-mdpi_molecules.png)](../gallery/house-mdpi_molecules.png)
 
-[Style gallery](../gallery/README.md) / [`mdpi_molecules` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/mdpi_molecules.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`mdpi_molecules` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/mdpi_molecules.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Reductive cyanation with cyanogen bromide](replica/mdpi_molecules-01/CASE.md)
 - [Proposed nickel catalytic cycle](replica/mdpi_molecules-04/CASE.md)

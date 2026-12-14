@@ -1,15 +1,12 @@
 # 📄 J. Chem. Educ.: hyperconjugation resonance pairs (Figure 5, middle row)
 
-[![Hyperconjugation and resonance pairs, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Hyperconjugation and resonance pairs, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Elliott et al., "Exploring the interface of hyperconjugation and polarizability", *J. Chem. Educ.* **2026**. DOI: [10.1021/acs.jchemed.6c00708](https://doi.org/10.1021/acs.jchemed.6c00708).
 

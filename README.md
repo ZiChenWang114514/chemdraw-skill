@@ -7,13 +7,23 @@
   </picture>
 </p>
 
-**ChemDraw Skill** is an agent skill that turns a reaction brief, a spreadsheet or a paper figure into an editable ChemDraw (.cdxml) reaction scheme. Ask your AI agent to draw a scheme, then open the CDXML in ChemDraw to move a bond, revise a label or place the figure in a manuscript.
+<p align="center">
+  <a href="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml"><img src="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml/badge.svg?style=flat" height="20" alt="Validate workflow status"></a>
+  <a href="https://zichenwang114514.github.io/chemdraw-skill/en/lab/"><img src="./assets/readme/badges/lab.svg" height="22" alt="Molecule Lab"></a>
+  <a href="#requirements"><img src="./assets/readme/badges/python.svg" height="22" alt="Python 3.10–3.13"></a>
+  <a href="docs/guide.md#platform-support"><img src="./assets/readme/badges/platform.svg" height="22" alt="Windows, macOS, Linux"></a>
+  <a href="LICENSING"><img src="./assets/readme/badges/license.svg" height="22" alt="AGPL-3.0-only + CC BY-SA 4.0"></a>
+</p>
 
-[&#31616;&#20307;&#20013;&#25991;](README.zh-cn.md) &nbsp;/&nbsp; [Gallery](#gallery) &nbsp;/&nbsp; [User guide](docs/guide.md) &nbsp;/&nbsp; [Molecule Lab](https://zichenwang114514.github.io/chemdraw-skill/en/lab/)
+<p align="center">
+  <a href="README.zh-cn.md">&#31616;&#20307;&#20013;&#25991;</a> / <a href="#quick-start">Quick&nbsp;start</a> / <a href="#gallery">Gallery</a> / <a href="#what-you-can-ask-for">By&nbsp;task</a> / <a href="docs/guide.md">User&nbsp;guide</a>
+</p>
+
+**ChemDraw Skill** turns a reaction description, a substrate table or a published figure into **editable ChemDraw files**. Open the `.cdxml` file to change individual bonds, labels and arrows. Use the saved structure and a native preview to check the result.
 
 ## <a id="quick-start"></a>🚀 Quick start
 
-Paste this line into Claude Code, Codex or another agent that can run shell commands. The shared runtime needs 64-bit Python 3.10 to 3.13 and about 760 MB of disk. The installer script itself runs on Python 3.9 or newer.
+**Install the Skill.** Send this line to Claude Code, Codex or another agent that can run shell commands.
 
 ```text
 Install ChemDraw Skill by following https://zichenwang114514.github.io/chemdraw-skill/install.md
@@ -23,13 +33,13 @@ Install ChemDraw Skill by following https://zichenwang114514.github.io/chemdraw-
 <details>
 <summary>What you need to run the example</summary>
 
-Use 64-bit Python 3.10–3.13 and allow about 760 MB for the shared runtime. You can create and inspect editable CDXML on Windows, macOS and Linux. Native PNG export requires activated desktop ChemDraw on Windows or macOS.
+The installer runs on Python 3.9 or later. Use 64-bit Python 3.10–3.13 and allow about 760 MB for the shared runtime. You can create and inspect editable CDXML on Windows, macOS and Linux. Native PNG export requires activated desktop ChemDraw on Windows or macOS.
 
 By default the installer adds all six groups on Windows and macOS (publication, scientific, office, analysis, image, chemscript); on Linux it leaves out office and chemscript. For a smaller install, `--extras` alone selects only the core, and `--extras publication office` selects two groups. Offline IUPAC resolution uses `--opsin` and Java. OCR uses Tesseract. See [installation options](docs/guide.md#first-time-setup).
 
 </details>
 
-**Then ask for a reaction scheme.** Start a new agent session if it does not find the Skill. The conditions and yield in this example are part of the drawing brief.
+**Then ask for a reaction scheme.** If the agent cannot find the Skill, start a new session. The conditions and yield below are example inputs.
 
 > Draw aspirin from salicylic acid and acetic anhydride. Put “H₂SO₄ (cat.)” above the arrow and “rt, 2 h” below it. Label the yield 85%, save the scheme as editable CDXML, and export a PNG if native ChemDraw is available.
 
@@ -37,19 +47,19 @@ By default the installer adds all six groups on Windows and macOS (publication, 
 
 [Editable example](toolkit/tests/runtime/data/aspirin-step.cdxml) &nbsp;/&nbsp; [JSON brief and drawing command](docs/guide.md#one-command-figures)
 
-The saved scheme contains two reactants and one depicted product. Its balance check flags the omitted acetic acid by-product. You can inspect the same example from a checkout with the runtime installed.
+**Check the saved example.** The drawing shows two reactants and one product. The balance check reports `balanced: false` because acetic acid is missing from the product side.
+
+<details>
+<summary>Run the structure and balance checks locally</summary>
+
+With the runtime installed, run these commands from the repository root. The first reads the saved structures. The second checks the reaction balance.
 
 ```bash
 python skill/chemdraw/scripts/cdx.py inspect toolkit/tests/runtime/data/aspirin-step.cdxml
-```
-
-The balance check is a separate command. Run it on the same example:
-
-```bash
 python skill/chemdraw/scripts/cdx.py report --balance toolkit/tests/runtime/data/aspirin-step.cdxml
 ```
 
-Its JSON has `balanced` set to false and lists acetic acid as missing from the products. `inspect` reads the saved structures; `report --balance` checks the balance.
+</details>
 
 ## <a id="gallery"></a>🖼️ Gallery
 
@@ -84,7 +94,7 @@ Compare **28 house styles** measured from **179 openly licensed figures**. The g
 | --- | --- |
 | Compound name, SMILES or reaction brief | [Draw or edit a molecule](skill/chemdraw/references/molecules.md) / [Build a reaction scheme](skill/chemdraw/references/scheme-drawing.md) |
 | CSV or Excel substrate table | [Prepare a scope or SAR figure](skill/chemdraw/references/data-driven-figures.md) |
-| Paper crop or patent claim | [Review image recognition](docs/guide.md#reproduce-a-paper-figure) / [Draw a Markush structure](skill/chemdraw/references/markush.md) |
+| Paper crop or patent claim | [Reproduce a paper figure](docs/guide.md#reproduce-a-paper-figure) / [Draw a Markush structure](skill/chemdraw/references/markush.md) |
 | Reaction or analytical data | [Calculate stoichiometry, HRMS and SI tables](docs/guide.md#reaction-calculator-and-chemistry-reports) |
 | Structures for prediction | [Explore 15 opt-in engines for OCSR (reading structures from images), retrosynthesis and NMR](docs/guide.md#prediction-and-analysis-engines) |
 | Word or PowerPoint file | [Inspect, embed or replace editable ChemDraw objects](skill/chemdraw/references/office.md) |

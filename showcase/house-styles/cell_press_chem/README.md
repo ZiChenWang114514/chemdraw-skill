@@ -4,9 +4,11 @@ Reaction-scheme house style of the Cell Press chemistry journals (Chem, Chem Cat
 
 [![Suzuki coupling drawn in the Cell Press chemistry journals (Chem, Chem Catalysis) house style](../gallery/house-cell_press_chem.png)](../gallery/house-cell_press_chem.png)
 
-[Style gallery](../gallery/README.md) / [`cell_press_chem` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/cell_press_chem.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`cell_press_chem` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/cell_press_chem.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Cycloaddition in a rotaxane synthesis](replica/cell_press_chem-01/CASE.md)
 - [Synthesis of a silicon(IV) complex](replica/cell_press_chem-02/CASE.md)

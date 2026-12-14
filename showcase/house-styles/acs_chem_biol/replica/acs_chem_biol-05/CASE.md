@@ -1,15 +1,12 @@
 # 📄 Late-stage bromination of a tryptophan residue (Bridge et al., Figure 1)
 
-[![Late-stage bromination of a tryptophan residue, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Late-stage bromination of a tryptophan residue, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 ## <a id="source"></a>📚 Source
 

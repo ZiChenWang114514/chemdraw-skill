@@ -1,15 +1,12 @@
 # 📄 JACS Au: photochemical dimerisation of VCZ to t-DCZCB in continuous flow (Figure 4, flow setup)
 
-[![Photochemical dimerisation in continuous flow, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Photochemical dimerisation in continuous flow, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Landfester et al., *JACS Au* **2025** (Photoactive PFA coating through fluorophilic interactions for continuous flow photochemistry). DOI: [10.1021/jacsau.5c00804](https://doi.org/10.1021/jacsau.5c00804). Licence: CC BY 4.0 (from the house-style card); reference crop reproduced under that licence.
 

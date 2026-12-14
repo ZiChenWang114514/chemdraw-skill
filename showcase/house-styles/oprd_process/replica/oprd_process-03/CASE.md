@@ -1,15 +1,12 @@
 # 📄 Suzuki coupling test (Guthrie, Gupton et al., 2026, Scheme 3)
 
-[![Suzuki coupling in a process synthesis, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Suzuki coupling in a process synthesis, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Guthrie, Gupton et al., "A concise process to lenacapavir sodium: one-pot sequential Heck/Suzuki-Miyaura couplings", *Org. Process Res. Dev.* 2026. DOI: [10.1021/acs.oprd.5c00443](https://doi.org/10.1021/acs.oprd.5c00443). Licence: CC BY 4.0 (as recorded on the house-style card). The reference crop is reproduced as `reference.png` under that licence.
 

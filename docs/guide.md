@@ -1,8 +1,8 @@
-# 📘 ChemDraw Skill setup and operations
+# 📘 ChemDraw Skill user guide
 
-Use this guide to install the Skill, draw an editable structure and check what was saved. An agent that can read local instructions and run shell commands uses the same `cdx.py` entry point as a person at the terminal.
+Start with the material you have. Each workflow uses the same `cdx.py` commands in a terminal or through an agent. For a first drawing, follow the [aspirin example](../README.md#quick-start).
 
-[Project overview](../README.md) / [Chinese guide](guide.zh-cn.md)
+[Project overview](../README.md) / [Chinese guide](guide.zh-cn.md) / [Command reference](#cdxpy-command-cheat-sheet) / [Platform support](#platform-support) / [Troubleshooting](#common-questions)
 
 | What do you have? | Where to start |
 | --- | --- |
@@ -11,7 +11,8 @@ Use this guide to install the Skill, draw an editable structure and check what w
 | A published figure | [Rebuild it from the source image](#reproduce-a-paper-figure) and compare the saved structures and layout. |
 | A patent Markush claim | [Rebuild the generic structure](#markush-demo) as CDXML, CXSMILES and V3000 MOL. |
 | Reagent amounts or analytical data | [Calculate and report](#reaction-calculator-and-chemistry-reports), or draw [spectra, TLC plates and apparatus](#scientific-drawings-demo). |
-| A structure image or a prediction task | [Choose an opt-in engine](#prediction-and-analysis-engines) and compare it with measured examples. |
+| A structure image | [Check which recognition route applies](../skill/chemdraw/references/image-visual-review.md) before choosing any engine. |
+| A prediction task | [Compare available engines](#prediction-and-analysis-engines) and check their limitations. |
 | A Word or PowerPoint file | `cdx.py office-edit` embeds live ChemDraw objects ([Office workflow](../skill/chemdraw/references/office.md)). |
 
 For Skill folders, runtime discovery and command permissions, see [agent integration](../skill/chemdraw/references/agent-integration.md). Run `cdx.py COMMAND --help` for individual flags.
@@ -89,7 +90,7 @@ python <skill>/scripts/cdx.py doctor --office     # + PPTX/DOCX ChemDraw-OLE pro
 python <skill>/scripts/cdx.py doctor --log latest # inspect details of the latest cdx.py run
 ```
 
-Any Python can start `cdx.py`; it re-launches itself in the runtime and skips a candidate whose interpreter no longer starts. Skipped probes are not verified features. See [operations](../skill/chemdraw/references/operations.md) for bitness, timeouts, DECIMER and failure codes.
+Start `cdx.py` with Python 3.9 or later. It switches to the shared runtime and skips interpreters that cannot start. Skipped probes are not verified features. See [operations](../skill/chemdraw/references/operations.md) for bitness, timeouts, DECIMER and failure codes.
 
 Allow the `python <skill>/scripts/cdx.py` prefix once in your agent's command allowlist to avoid permission prompts; [agent integration](../skill/chemdraw/references/agent-integration.md#command-permissions) has an example. That prefix also covers `cdx.py py`, which runs arbitrary Python in the runtime, so allow individual subcommands instead if that is too broad.
 
@@ -120,7 +121,7 @@ The command line covers every tool, so no server is required. Clients that prefe
 
 ## <a id="cdxpy-command-cheat-sheet"></a>⌨️ `cdx.py` command cheat sheet
 
-Agents and people call one entry point, `cdx.py`. Any Python can start it; it re-runs itself inside the toolkit runtime.
+Agents and people call one entry point, `cdx.py`. Python 3.9 or later can start it; it re-runs itself inside the toolkit runtime.
 
 ```bash
 # Resolve and draw
@@ -306,18 +307,21 @@ Abbreviations stay real `GenericNickname` nodes with subscripts and the right at
 
 ## <a id="reproduce-a-paper-figure"></a>📄 Reproduce a paper figure
 
-Start from the whole figure and work through eight steps, each of which leaves something you can inspect:
+Start with the original CDX or CDXML if it is available. For an image, run `cdx.py vision-route` before selecting a reader. Keep the reference and the editable drawing together so that each revision can be checked against the same source.
 
-<p align="center">
-  <code>Inspect</code> → <code>Crop structures</code> → <code>Native vision or assisted recognition</code> → <code>Match orientation</code> → <code>Side-by-side review</code> → <code>Correct chemistry</code> → <code>Assemble layout</code> → <code>Native preview</code>
-</p>
+| Stage | What to inspect | Evidence to keep |
+| --- | --- | --- |
+| Read the figure | Panel boundaries, repeated structures, arrows and conditions | Source crops with their identifiers |
+| Rebuild the chemistry | Connectivity, charge, isotope labels and the ends of wedges | Structures read back from the saved CDXML |
+| Match the layout | Orientation, original colours, typography and arrow positions | The reference beside a native PNG at the same scale |
+| Review the result | Follow each bond to its attachment atom. Look for HO– on the left and –OH on the right. | [Known differences and unresolved details](../skill/chemdraw/references/figure-validation.md) |
+
+**Example request**
 
 ```text
-Use the ChemDraw Skill to reproduce this paper figure. Read the whole scheme,
-crop each complete structure, and read them using the active model route. Match the original
-orientation, inspect actual side-by-side previews, and correct only the affected
-structures. Transcribe the conditions, then deliver editable CDXML and a
-native preview.
+Recreate the paper figure as editable CDXML. Preserve the original colours,
+orientation, labels and conditions. Read the structures back from the file.
+Compare a native preview with the source and list any unresolved differences.
 ```
 
 <table>
@@ -327,13 +331,13 @@ native preview.
   </tr>
 </table>
 
-Three openly licensed schemes are rebuilt end to end, each with its reference crop, brief and native render:
+Each of these three openly licensed cases includes a reference crop, drawing brief and native preview. Check the case record for known differences.
 
 | Case | House style | Files |
 | --- | --- | --- |
-| Pd-catalysed amination in water, *JACS Au* 2024 | `lipshutz_group` | [CASE.md](../skill/chemdraw/assets/paper-replica/jacs-au-pd-amination/CASE.md) |
-| DPDTC synthesis for amide coupling, *Chem. Sci.* 2023 | `rsc_journals` | [CASE.md](../skill/chemdraw/assets/paper-replica/chem-sci-amide-coupling/CASE.md) |
-| Ni-catalysed electroreductive arylation, *Nat. Commun.* 2025 | `nature_portfolio` | [CASE.md](../skill/chemdraw/assets/paper-replica/nat-commun-ni-ereductive/CASE.md) |
+| Pd-catalysed amination in water, *JACS Au* 2024 | `lipshutz_group` | [Case record](../skill/chemdraw/assets/paper-replica/jacs-au-pd-amination/CASE.md) |
+| DPDTC synthesis for amide coupling, *Chem. Sci.* 2023 | `rsc_journals` | [Case record](../skill/chemdraw/assets/paper-replica/chem-sci-amide-coupling/CASE.md) |
+| Ni-catalysed electroreductive arylation, *Nat. Commun.* 2025 | `nature_portfolio` | [Case record](../skill/chemdraw/assets/paper-replica/nat-commun-ni-ereductive/CASE.md) |
 
 - **Guides.** [Image reconstruction guide](../skill/chemdraw/references/image-visual-review.md), [task template](../skill/chemdraw/assets/paper-replica/task-template.json), [worked example](../skill/chemdraw/assets/paper-replica/example/CASE.md), and 47 more redrawn figures in the [style gallery](../showcase/house-styles/gallery/README.md#literature-replicas).
 - **Helpers.** Crop, mask and comparison tools that keep the region-to-result mapping; coordinate tracing for folded chains and bridged rings; explicit stereo edits by atom index with readback; fixed-coordinate assembly of the final scheme.
@@ -463,7 +467,10 @@ Two full schemes with editable structures. Every compound number, reaction condi
 
 ## <a id="prediction-and-analysis-engines"></a>🔮 Prediction and analysis engines
 
-Fifteen opt-in engines read structure images (optical structure recognition, OCSR), cut structures out of PDFs, and predict retrosynthetic routes, products, reaction conditions and 1H/13C shifts. `cdx.py engines` lists them, and `cdx.py engines --recommend ocsr` recommends engines for a task with their download size.
+The 15 optional engines cover optical chemical structure recognition (OCSR), PDF structure extraction and predictions of retrosynthetic routes, products, conditions and NMR chemical shifts. Run `cdx.py engines` to check what is installed.
+
+> [!NOTE]
+> For an image or PDF, run `cdx.py vision-route` first. On `assisted` (the default), use `cdx.py engines --recommend ocsr` to compare recognition engines and download sizes. On `native` (`CHEMDRAW_VISION=native`), read the figure directly with the model.
 
 - **Install.** Nothing downloads until the user agrees. Then run `cdx.py install-engines --bundle ocsr-standard`, name individual engines, or select `--task ocsr`. Add `--dry-run` to preview size. Remove an installed engine with `cdx.py remove-engines NAME --yes`.
 - **Storage.** Downloads are pinned by hash. Engines usually have isolated environments; `decimer-local` uses the toolkit runtime. RetroChimera needs about 14 GB free memory. To move the files to another drive, set `CHEMDRAW_ENGINE_HOME` before installation and keep it set.
@@ -647,7 +654,7 @@ ChemDraw, Microsoft Office, ChemScript and the DECIMER model weights are not bun
 
 - **Continuous checks.** Every pull request, merge and release runs `validate.yml`: distribution rules, the toolkit suite on Windows (Python 3.13) and Linux (Python 3.12), the Skill suite on Windows, and a smoke test of the installed wheel. Native ChemDraw, ChemScript and Office automation are checked on a licensed Windows workstation and on macOS 26.6 (Apple silicon, ChemDraw 26.0), outside CI.
 - **Files are not overwritten.** Tools write to new paths and refuse an existing file unless you ask.
-- **Network use is explicit.** `cdx.py decimer` uploads only the crops you select. Stoichiometry, reports and atom mappers run locally, and `CHEMDRAW_OFFLINE=1` turns off the PubChem fallback for names.
+- **Network use is explicit.** `cdx.py decimer` requires the assisted route, approval and `--confirm-upload` to send a selected crop. Stoichiometry, reports and atom mappers run locally, and `CHEMDRAW_OFFLINE=1` turns off the PubChem fallback for names.
 - **Engines are isolated.** Optional engines run offline in their own environments, from downloads pinned by hash, and label every output as a prediction.
 - **Remote HTTP is authenticated.** It needs a bearer token, a host allowlist and an encrypted tunnel or HTTPS proxy ([security policy](../.github/SECURITY.md)).
 

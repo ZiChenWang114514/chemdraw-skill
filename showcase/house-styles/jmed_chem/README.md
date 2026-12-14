@@ -4,9 +4,11 @@ Figure house style of Journal of Medicinal Chemistry (ACS), measured from open-a
 
 [![Suzuki coupling drawn in the Journal of Medicinal Chemistry (ACS) house style](../gallery/house-jmed_chem.png)](../gallery/house-jmed_chem.png)
 
-[Style gallery](../gallery/README.md) / [`jmed_chem` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/jmed_chem.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`jmed_chem` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/jmed_chem.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Final fragment coupling in the synthesis of TNG462](replica/jmed_chem-03/CASE.md)
 

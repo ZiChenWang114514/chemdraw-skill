@@ -4,9 +4,11 @@ Drawing house style of US patents and published applications, measured from the 
 
 [![Suzuki coupling drawn in the US patents and published applications (USPTO) house style](../gallery/house-uspto_patents.png)](../gallery/house-uspto_patents.png)
 
-[Style gallery](../gallery/README.md) / [`uspto_patents` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/uspto_patents.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`uspto_patents` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/uspto_patents.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Scheme I of US patent 9,732,080](replica/uspto_patents-05/CASE.md)
 - [Steps 5–8 of US patent 10,519,146](replica/uspto_patents-07/CASE.md)

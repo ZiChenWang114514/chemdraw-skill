@@ -2,6 +2,13 @@
 
 Validate the **saved CDXML** before delivery, especially after edits involving [bridge bonds](#check-which-atom-the-bond-reaches), charges or [stereochemistry](#stereo-disagreement-and-native-save-hydrogen-loss). Use [structure readback](#verify-the-smiles-from-a-drawing) to check the chemical identity. The locked worker handles native saving.
 
+| Question | Evidence | What still needs review |
+| --- | --- | --- |
+| Is the intended compound present? | Compare the saved graph with the source structure. | A consistent readback can preserve an earlier transcription error. |
+| Did the readers agree? | Check the cross-reader result and any unresolved fragments. | A skipped reader provides no independent result. |
+| Can ChemDraw save the file? | Inspect the native save result and reopen the output. | Compare the molecular inventory before and after the save. |
+| Does the figure match the reference? | Inspect the native PNG beside the original at the same scale. | Check orientation, label placement, colour, crossings and arrows. |
+
 <!-- example: commands -->
 ```bash
 cdx.py py -m cdxml_toolkit.mcp_runtime.figure_tools validate_figure --arguments check.json

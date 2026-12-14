@@ -1,15 +1,12 @@
 # 📄 Beilstein JOC 2025: Pd-catalysed azobenzene synthesis (Scheme 1, crop 01)
 
-[![Palladium-catalysed azobenzene synthesis, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Palladium-catalysed azobenzene synthesis, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Beller et al., "Pd-catalyzed dehydrogenative arylation of arylhydrazines to access non-symmetric azobenzenes", *Beilstein J. Org. Chem.* **2025**, *21*, 170. DOI: [10.3762/bjoc.21.170](https://doi.org/10.3762/bjoc.21.170).
 

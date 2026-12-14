@@ -1,15 +1,12 @@
 # 📄 Nat. Prod. Rep. 2024: 3'-O-glucosyl metabolite to nucleocidin (NucGS step, Fig. 6)
 
-[![The NucGS step in nucleocidin biosynthesis, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![The NucGS step in nucleocidin biosynthesis, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: J. Miller et al., "Purine nucleoside antibiotics: recent synthetic advances harnessing chemistry and biology", *Natural Product Reports* **2024**. DOI: [10.1039/d3np00051f](https://doi.org/10.1039/d3np00051f).
 

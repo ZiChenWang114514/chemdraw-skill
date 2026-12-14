@@ -1,6 +1,6 @@
 # 🔮 Prediction engines
 
-Optional engines can [read a structure image with several models](#reading-a-structure-image), [find structures in a PDF](#structures-in-a-pdf), or [predict products, precursors, conditions and NMR shifts](#predictions). See the [installation choices](#when-to-offer-an-engine-and-how-to-install-it) before selecting a download.
+For a prediction, [choose the task and engine](#predictions). For an image or PDF, first run `cdx.py vision-route`. On the native route, use [visual review](image-visual-review.md) and skip the recognition commands below. On the assisted route, choose a [structure reader](#reading-a-structure-image) or [PDF workflow](#structures-in-a-pdf). Review [download sizes and installation options](#when-to-offer-an-engine-and-how-to-install-it) with the user before installing an engine.
 
 Each result carries `provenance: "model_prediction"`. Keep candidates separate, record any choice between them and check each result before using it in a figure or report. Exact parameters: `cdx.py sig TOOL`.
 
@@ -100,7 +100,7 @@ Bundle names differ from engine names. `synplanner`, `reactiont5-retro`, `molscr
 
 ## <a id="reading-a-structure-image"></a>⚛️ Reading a structure image
 
-`recognize_structure(image_path, engines=...)` runs the named engines and compares them. `engines` is a name, a comma-separated list, or `all` (every installed local engine; the remote `decimer-api` joins only with `confirm_upload`). The default stays `decimer-api`, with the upload rule in [SKILL.md](../SKILL.md).
+Pass a name or a comma-separated list to `recognize_structure(image_path, engines=...)`. The value `all` selects installed local readers and includes the remote service only with `confirm_upload`. Omitting the engine selects `decimer-api`. [Remote approval](image-visual-review.md) is still required.
 
 `cdx.py ocsr` reads one image per call. For several crops, `extract_structures_from_document` does the whole page or PDF in one pass; from Python only, `cdxml_toolkit.engines.ocsr.recognize_batch(image_paths, engines, ...)` (run it with `cdx.py py`) calls each local engine once for all the crops and returns one report per image.
 

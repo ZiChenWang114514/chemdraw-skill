@@ -1,15 +1,12 @@
 # 📄 Molecules (MDPI): reductive cyanation with BrCN, Scheme 1 part (c)
 
-[![Reductive cyanation with cyanogen bromide, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Reductive cyanation with cyanogen bromide, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Wu et al., "Nickel-Catalyzed Reductive Cyanation of Aryl Halides and Epoxides with Cyanogen Bromide", *Molecules* **2024**, *29*(24), 6016. DOI: [10.3390/molecules29246016](https://doi.org/10.3390/molecules29246016).
 

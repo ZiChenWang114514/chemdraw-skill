@@ -4,9 +4,11 @@ Reaction-scheme house style of the Beilstein Journal of Organic Chemistry, measu
 
 [![Suzuki coupling drawn in the Beilstein Journal of Organic Chemistry house style](../gallery/house-beilstein_joc.png)](../gallery/house-beilstein_joc.png)
 
-[Style gallery](../gallery/README.md) / [`beilstein_joc` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/beilstein_joc.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`beilstein_joc` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/beilstein_joc.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Palladium-catalysed azobenzene synthesis](replica/beilstein_joc-01/CASE.md)
 - [Catalytic cycle for carbazole nitration](replica/beilstein_joc-03/CASE.md)

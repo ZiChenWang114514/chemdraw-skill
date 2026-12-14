@@ -4,7 +4,9 @@ Reaction-scheme house style of the Baran group (Scripps Research), measured from
 
 [![Suzuki coupling drawn in the Baran group (Scripps Research) house style](../gallery/house-baran_group.png)](../gallery/house-baran_group.png)
 
-[Style gallery](../gallery/README.md) / [`baran_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/baran_group.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`baran_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/baran_group.json) / [Evidence crops](evidence/)
+
+[Drawing conventions](#conventions-top-level-reaction-schemes) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
 
 ## <a id="sources"></a>📚 Sources
 

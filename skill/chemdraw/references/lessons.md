@@ -13,6 +13,8 @@ Find an observed symptom and the fix that worked for [everyday drawing](#everyda
 
 | Symptom | Fix |
 | --- | --- |
+| A hydroxyl looks reversed | Follow the bond to oxygen in the [native preview](figure-validation.md#check-which-atom-the-bond-reaches). ChemDraw can display a stored OH as HO on the left. Check the attachment and label settings before editing text. |
+| A redraw lost the original colours | Compare each highlighted atom, bond and label with the source. Check explicit object colours as well as the [document style](figure-styles.md). |
 | One crossing has a gap, the matching one does not | Give explicit front/back pairs to the figure composer; remove old hand-drawn cover lines. `Z` alone or a white overlay did not fix it. |
 | Native open fails with no output or `NoneType ... SaveAs` | The XML declaration said `utf8`; it must be `UTF-8`. |
 

@@ -1,15 +1,12 @@
 # 📄 Qing et al.: isotope-labelling row of Scheme 3 (control experiments)
 
-[![Isotope labelling in Scheme 3, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Isotope labelling in Scheme 3, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Qing et al., *Org. Lett.* **2024**, *26*, 9215. DOI: [10.1021/acs.orglett.4c03212](https://doi.org/10.1021/acs.orglett.4c03212). Licence: CC BY 4.0 (from the `acs_jacs` card). The reference crop `reference.png` is reproduced under that licence.
 

@@ -4,9 +4,11 @@ Reaction-scheme house style of the List group (MPI für Kohlenforschung), measur
 
 [![Suzuki coupling drawn in the List group (MPI für Kohlenforschung) house style](../gallery/house-list_group.png)](../gallery/house-list_group.png)
 
-[Style gallery](../gallery/README.md) / [`list_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/list_group.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`list_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/list_group.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Catalytic cycle for asymmetric cationic shifts](replica/list_group-05/CASE.md)
 

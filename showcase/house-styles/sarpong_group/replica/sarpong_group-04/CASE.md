@@ -1,15 +1,12 @@
 # 📄 Sarpong group, JACS 2023: flavin photocatalytic cycle (Figure 2B, proposed mechanism)
 
-[![Proposed flavin photocatalytic cycle, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Proposed flavin photocatalytic cycle, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Sarpong et al., *J. Am. Chem. Soc.* **2023** (Photo- and metal-mediated deconstructive approaches to cyclic aliphatic amine diversification). DOI: [10.1021/jacs.3c01318](https://doi.org/10.1021/jacs.3c01318).
 

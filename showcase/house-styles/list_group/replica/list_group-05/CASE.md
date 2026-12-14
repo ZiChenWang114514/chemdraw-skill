@@ -1,15 +1,12 @@
 # 📄 List group Figure 4e (crop 05): cationic-shift catalytic cycle, top half
 
-[![Catalytic cycle for asymmetric cationic shifts, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Catalytic cycle for asymmetric cationic shifts, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: List et al., *Nature* 2024, "Catalytic asymmetric cationic shifts of aliphatic hydrocarbons", DOI [10.1038/s41586-023-06826-7](https://doi.org/10.1038/s41586-023-06826-7). Figure 4e. Licence CC BY 4.0 (from the `list_group` card). Reference crop: `reference.png` (copy of `evidence/list_group-05.png`).
 

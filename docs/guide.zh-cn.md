@@ -1,8 +1,8 @@
-# 📘 ChemDraw Skill 安装与运维
+# 📘 ChemDraw Skill 使用指南
 
-本指南从安装讲起，带你生成可编辑的化学结构，并从保存的文件中核对结构。只要 Agent 能读取本地说明、执行 shell 命令，就可以和终端用户一样，通过 `cdx.py` 完成这些操作。
+按手头的材料选择工作流。直接使用终端或让 Agent 代为操作，都可以调用同一套 `cdx.py` 命令。首次使用可从[阿司匹林示例](../README.zh-cn.md#快速开始)开始。
 
-[项目首页](../README.zh-cn.md) / [English guide](guide.md)
+[项目首页](../README.zh-cn.md) / [English guide](guide.md) / [命令速查](#cdxpy-命令速查) / [平台支持](#平台支持) / [常见问题](#常见问题)
 
 | 你手上有什么？ | 从哪里开始？ |
 | --- | --- |
@@ -11,7 +11,8 @@
 | 论文中的反应图 | [从原图重建](#复刻论文反应图)，逐项核对保存的结构与版面。 |
 | 专利 Markush 权利要求 | [重建通式](#markush-demo)，导出 CDXML、CXSMILES 和 V3000 MOL。 |
 | 试剂用量或实验数据 | [生成计算表和报告](#反应计算器与化学报告)，或绘制[谱图、TLC 板和实验装置](#scientific-drawings-demo)。 |
-| 结构图片或预测任务 | [选用按需安装的引擎](#预测与分析引擎)，并参照实测案例判断结果。 |
+| 结构图片 | 先[判断是否需要辅助识别](../skill/chemdraw/references/image-visual-review.md)，再决定是否使用识别引擎。 |
+| 预测任务 | [比较可选引擎](#预测与分析引擎)，查看适用范围和已知局限。 |
 | Word 或 PowerPoint 文件 | `cdx.py office-edit` 嵌入可编辑的 ChemDraw 对象（[Office 工作流](../skill/chemdraw/references/office.md)）。 |
 
 各 Agent 的 Skill 目录、运行时查找顺序和命令权限见 [Agent 集成](../skill/chemdraw/references/agent-integration.md)。运行 `cdx.py COMMAND --help` 可查某条命令的参数。
@@ -89,7 +90,7 @@ python <skill>/scripts/cdx.py doctor --office     # 额外执行 PPTX/DOCX ChemD
 python <skill>/scripts/cdx.py doctor --log latest # 查看最近一次 cdx.py 调用的完整日志
 ```
 
-任何 Python 都可以启动 `cdx.py`，它会自行切换到运行时解释器；无法启动的候选解释器会被跳过。被跳过的探测不算已验证的能力。位数、超时、DECIMER 和故障代码见[运维说明](../skill/chemdraw/references/operations.md)。
+用 Python 3.9 或更高版本启动 `cdx.py`。它会自动切换到共享运行时，并跳过无法启动的解释器。被跳过的探测不算已验证的能力。位数、超时、DECIMER 和故障代码见[运维说明](../skill/chemdraw/references/operations.md)。
 
 在 Agent 的命令白名单中放行一次 `python <skill>/scripts/cdx.py` 前缀即可避免反复弹出权限确认；[Agent 集成](../skill/chemdraw/references/agent-integration.md#command-permissions)中有示例。该前缀同时涵盖 `cdx.py py`，它能在运行时中执行任意 Python，如果觉得范围太大，请改为逐个放行子命令。
 
@@ -129,8 +130,8 @@ python <skill>/scripts/cdx.py draw --name aspirin aspirin.cdxml --style acs_jacs
 python <skill>/scripts/cdx.py draw --smiles "c1ccccc1" --smiles "CC(=O)O" grid.cdxml --columns 2 --number --properties --render
 python <skill>/scripts/cdx.py draw --reaction "CC(=O)O.CCO>O=S(=O)(O)O>CCOC(C)=O" --yield "88%" rxn.cdxml --render
 
-# 画法风格、结构检查与化学计量
-python <skill>/scripts/cdx.py styles                                      # 列出 16 个预设 + 28 种画法风格
+# 绘图风格、结构检查与化学计量
+python <skill>/scripts/cdx.py styles                                      # 列出 16 个预设 + 28 种绘图风格
 python <skill>/scripts/cdx.py inspect rxn.cdxml                           # 结构、分子式、分子量、拓扑
 python <skill>/scripts/cdx.py report --balance "OCc1ccccc1.CC(=O)Cl>>CC(=O)OCc1ccccc1.Cl"
 python <skill>/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>CC(=O)OCc1ccccc1.Cl"
@@ -206,17 +207,17 @@ python <skill>/scripts/cdx.py draw brief.json aspirin.cdxml --render
 
 <a id="期刊与课题组画法风格"></a>
 
-### 期刊与课题组画法风格
+### 期刊与课题组绘图风格
 
 一个 `style` 设置在两层里选。运行 `cdx.py draw` 时加 `--style NAME`，或在 draw、scope、mechanism 说明、compose 清单或 `cdx.py build` 规格中设置 `style`。
 
 - **16 个测量预设**，读自 ChemDraw 自带的样式表（默认 `acs1996`，另有 `wiley`、`rsc`、`nature`、`synthesis` 等 11 个）。它们只规定键长、线宽和字体。
-- **28 张实测画法风格卡片**，涵盖 13 种期刊，7 种出版社、专利和教材，8 个课题组，量自 81 篇开放许可论文和教材中的 179 张图。一项惯例至少在两张图里一致才会记录。
+- **28 张实测绘图风格卡片**，涵盖 13 种期刊，7 种出版社、专利和教材，8 个课题组，依据 81 篇开放许可论文和教材中的 179 张图整理。一项惯例至少在两张图里一致才会记录。
 
 全部卡片合起来覆盖 23 类图，每张卡片覆盖其中 1 到 7 类。版式、编号、缩写、箭头和线条的几何尺寸以及颜色会自动套用；工具暂时画不了的惯例会作为收尾建议返回。
 
 ```bash
-python <skill>/scripts/cdx.py styles                 # 预设与画法风格
+python <skill>/scripts/cdx.py styles                 # 预设与绘图风格
 python <skill>/scripts/cdx.py styles studer_group    # 查看一张卡片及其依据
 python <skill>/scripts/cdx.py draw brief.json out.cdxml --style studer_group --render
 ```
@@ -224,16 +225,16 @@ python <skill>/scripts/cdx.py draw brief.json out.cdxml --style studer_group --r
 <table>
   <tr>
     <td width="50%" align="center" valign="top"><img src="../assets/readme/gallery/house-style-original.png" alt="Studer 课题组发表在 Nature Communications 上的自由基探针反应式：二烯 10 与溴化物 2a 以 49% 收率得到环戊烷 11"><br><sub>已发表的反应式（Studer 课题组，<i>Nat. Commun.</i> 2024，CC BY 4.0）</sub></td>
-    <td width="50%" align="center" valign="top"><img src="../assets/readme/gallery/house-style-chemdraw.png" alt="同一反应式按 studer_group 画法风格由说明绘制并经 ChemDraw 渲染，新生成的键为红色"><br><sub>用 <code>"style": "studer_group"</code> 绘制，由 ChemDraw 渲染</sub></td>
+    <td width="50%" align="center" valign="top"><img src="../assets/readme/gallery/house-style-chemdraw.png" alt="同一反应式按 studer_group 绘图风格由说明绘制并经 ChemDraw 渲染，新生成的键为红色"><br><sub>用 <code>"style": "studer_group"</code> 绘制，由 ChemDraw 渲染</sub></td>
   </tr>
 </table>
 
-同一个 Suzuki 偶联、同一份说明，六种画法风格：
+同一个 Suzuki 偶联、同一份说明，六种绘图风格：
 
-<p align="center"><img src="../assets/readme/gallery/house-styles.png" width="88%" alt="同一个 Suzuki 偶联按六种画法风格绘制：acs_jacs、nature_portfolio、baran_group、macmillan_group、science_aaas 和 glorius_group"></p>
+<p align="center"><img src="../assets/readme/gallery/house-styles.png" width="88%" alt="同一个 Suzuki 偶联按六种绘图风格绘制：acs_jacs、nature_portfolio、baran_group、macmillan_group、science_aaas 和 glorius_group"></p>
 
 <details>
-<summary><b>28 种画法风格一览</b></summary>
+<summary><b>28 种绘图风格一览</b></summary>
 <br>
 
 **出版社、专利与教材**
@@ -308,32 +309,36 @@ python <skill>/scripts/cdx.py build <skill>/assets/acs1996/example.json example.
 
 ## <a id="复刻论文反应图"></a>📄 复刻论文反应图
 
-从整张图出发，按八步进行，每一步都留下可以检查的东西：
+有原始 CDX 或 CDXML 时，优先沿用其中的可编辑对象。只有图片时，先运行 `cdx.py vision-route` 确认识别方式。保留原图，每次修改都用同一张图核对。
 
-<p align="center">
-  <code>通读全图</code> → <code>裁剪结构</code> → <code>原生视觉或辅助识别</code> → <code>对齐朝向</code> → <code>并排核对</code> → <code>修正化学</code> → <code>组装版面</code> → <code>原生预览</code>
-</p>
+| 阶段 | 核对重点 | 留存材料 |
+| --- | --- | --- |
+| 读图 | 分区、重复结构、箭头和反应条件 | 带编号的原图裁片 |
+| 重建结构 | 连接关系、电荷、同位素和楔形键两端 | 从保存的 CDXML 读回的结构 |
+| 还原版面 | 朝向、原色、字体和箭头位置 | 同比例并排展示的原图与原生 PNG |
+| 复核结果 | 沿键检查连接原子。左侧羟基通常写作 HO–，右侧写作 –OH。 | [已知差异和待确认项](../skill/chemdraw/references/figure-validation.md) |
+
+**可直接发给 Agent 的请求**
 
 ```text
-用 ChemDraw Skill 复刻这张论文图。先通读整张反应路线，裁出每个完整结构，
-按模型分流规则读取结构。保持原图朝向，查看真实的并排预览，只修正有问题的结构。
-抄录反应条件，最后交付可编辑的 CDXML 和原生预览图。
+请把这张论文图复刻为可编辑的 CDXML，保留原色、朝向、标注和反应条件。
+保存后读回结构，用原生预览逐项对照原图，列出仍未解决的差异。
 ```
 
 <table>
   <tr>
     <td width="50%" align="center" valign="top"><img src="../skill/chemdraw/assets/paper-replica/nat-commun-ni-ereductive/reference.png" alt="已发表的 Nat. Commun. 反应式：1a 与 2a 在镍催化电还原条件下得到 3a"><br><sub>已发表的反应式（CC BY 4.0）</sub></td>
-    <td width="50%" align="center" valign="top"><img src="../skill/chemdraw/assets/paper-replica/nat-commun-ni-ereductive/rendered.png" alt="同一反应式按 Nature Portfolio 画法风格由说明绘制并经 ChemDraw 渲染"><br><sub>由 <code>brief.json</code> 绘制，<code>"style": "nature_portfolio"</code></sub></td>
+    <td width="50%" align="center" valign="top"><img src="../skill/chemdraw/assets/paper-replica/nat-commun-ni-ereductive/rendered.png" alt="同一反应式按 Nature Portfolio 绘图风格由说明绘制并经 ChemDraw 渲染"><br><sub>由 <code>brief.json</code> 绘制，<code>"style": "nature_portfolio"</code></sub></td>
   </tr>
 </table>
 
-三张开放许可的反应式已完整重建，各带参考图、说明和原生渲染：
+下列三个开放许可案例均附原图、绘图说明和原生预览。各案例的核对记录列出了已知差异。
 
-| 案例 | 画法风格 | 文件 |
+| 案例 | 绘图风格 | 文件 |
 | --- | --- | --- |
-| 水相 Pd 催化胺化，*JACS Au* 2024 | `lipshutz_group` | [CASE.md](../skill/chemdraw/assets/paper-replica/jacs-au-pd-amination/CASE.md) |
-| 用于酰胺偶联的 DPDTC 合成，*Chem. Sci.* 2023 | `rsc_journals` | [CASE.md](../skill/chemdraw/assets/paper-replica/chem-sci-amide-coupling/CASE.md) |
-| Ni 催化电还原芳基化，*Nat. Commun.* 2025 | `nature_portfolio` | [CASE.md](../skill/chemdraw/assets/paper-replica/nat-commun-ni-ereductive/CASE.md) |
+| 水相 Pd 催化胺化，*JACS Au* 2024 | `lipshutz_group` | [核对记录](../skill/chemdraw/assets/paper-replica/jacs-au-pd-amination/CASE.md) |
+| 用于酰胺偶联的 DPDTC 合成，*Chem. Sci.* 2023 | `rsc_journals` | [核对记录](../skill/chemdraw/assets/paper-replica/chem-sci-amide-coupling/CASE.md) |
+| Ni 催化电还原芳基化，*Nat. Commun.* 2025 | `nature_portfolio` | [核对记录](../skill/chemdraw/assets/paper-replica/nat-commun-ni-ereductive/CASE.md) |
 
 - **指南。** [图像重建指南](../skill/chemdraw/references/image-visual-review.md)、[任务模板](../skill/chemdraw/assets/paper-replica/task-template.json)、[完整示例](../skill/chemdraw/assets/paper-replica/example/CASE.md)，另有 47 张重画的图见[风格图库](../showcase/house-styles/gallery/README.md#literature-replicas)。
 - **辅助工具。** 裁剪、遮罩和对比工具会保留区域与结果的对应关系；折叠链和桥环可按原图坐标描画；立体化学按原子序号明确修改并读回；最终的图按固定坐标组装。
@@ -463,7 +468,10 @@ python <skill>/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>CCN(CC)CC.ClCCl>CC(=O)OC
 
 ## <a id="预测与分析引擎"></a>🔮 预测与分析引擎
 
-十五个按需安装的引擎，用来识别结构图像（光学结构识别，OCSR）、从 PDF 里切出结构，以及预测逆合成路线、产物、反应条件和 1H/13C 化学位移。`cdx.py engines` 列出全部引擎，`cdx.py engines --recommend ocsr` 按任务推荐引擎并给出预计下载体积。
+15 个可选引擎涵盖光学化学结构识别（OCSR）、PDF 结构提取，以及逆合成路线、产物、反应条件和核磁共振化学位移预测。用 `cdx.py engines` 查看安装情况。
+
+> [!NOTE]
+> 处理图片或 PDF 前，先运行 `cdx.py vision-route`。返回默认的 `assisted` 时，用 `cdx.py engines --recommend ocsr` 比较识别引擎及下载体积；返回 `native`（设了 `CHEMDRAW_VISION=native`）时，直接用模型视觉读图。
 
 - **安装。** 用户同意之前什么都不下载。同意后用 `cdx.py install-engines --bundle ocsr-standard` 安装，也可以直接指定引擎名或选择 `--task ocsr`。添加 `--dry-run` 可预览占用空间，`cdx.py remove-engines NAME --yes` 可移除已安装的引擎。
 - **存储。** 下载文件按固定哈希校验。多数引擎使用独立环境，`decimer-local` 使用工具包运行时。RetroChimera 运行时还需要约 14 GB 空闲内存。要安装到其他磁盘，请在安装前设置并保留 `CHEMDRAW_ENGINE_HOME`。
@@ -647,7 +655,7 @@ ChemDraw、Microsoft Office、ChemScript 和 DECIMER 模型权重都不随本项
 
 - **持续检查。** 每个 pull request、合并和发版都会运行 `validate.yml`：分发规则，Windows（Python 3.13）和 Linux（Python 3.12）上的 toolkit 测试，Windows 上的 Skill 测试，以及对安装后 wheel 的冒烟测试。原生 ChemDraw、ChemScript 和 Office 自动化在一台有许可的 Windows 工作站和 macOS 26.6（Apple 芯片，ChemDraw 26.0）上检查，不在 CI 里。
 - **不覆盖文件。** 工具写到新路径；除非你明确要求，否则遇到已有文件就拒绝。
-- **联网都是明示的。** `cdx.py decimer` 只上传你选中的裁剪图。化学计量、报告和原子映射都在本地运行，`CHEMDRAW_OFFLINE=1` 会关闭名称解析对 PubChem 的回退查询。
+- **联网都是明示的。** `cdx.py decimer` 仅在辅助识别路径下，经授权并指定 `--confirm-upload` 后才会上传选定的裁片。化学计量、报告和原子映射都在本地运行，`CHEMDRAW_OFFLINE=1` 会关闭名称解析对 PubChem 的回退查询。
 - **引擎相互隔离。** 可选引擎装在各自的环境里离线运行，下载内容按哈希固定，每条输出都标明是预测。
 - **远程 HTTP 需要认证。** 需要 bearer token、主机白名单，以及加密隧道或 HTTPS 代理（[安全策略](../.github/SECURITY.md)）。
 
@@ -670,10 +678,10 @@ ChemDraw、Microsoft Office、ChemScript 和 DECIMER 模型权重都不随本项
 </details>
 
 <details>
-<summary><b>这些画法风格是期刊的官方模板吗？</b></summary>
+<summary><b>这些绘图风格是期刊的官方模板吗？</b></summary>
 <br>
 
-不是。28 种画法风格是从开放许可的图里量出来的惯例，叠加在 16 个 ChemDraw 预设之上，不复制原图。`cdx.py styles` 列出全部风格，每张卡片都附有依据。见[期刊与课题组画法风格](#期刊与课题组画法风格)。
+不是。28 种绘图风格是从开放许可的图里量出来的惯例，叠加在 16 个 ChemDraw 预设之上，不复制原图。`cdx.py styles` 列出全部风格，每张卡片都附有依据。见[期刊与课题组绘图风格](#期刊与课题组画法风格)。
 
 </details>
 

@@ -1,15 +1,12 @@
 # 📄 Dalton Transactions: Mn(III)/Mn(V) alcohol oxidation cycle (Scheme 4)
 
-[![Manganese-catalysed alcohol oxidation, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Manganese-catalysed alcohol oxidation, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Albrecht et al., *Dalton Trans.* 2023 (Manganese(III) complexes stabilized with N-heterocyclic carbene ligands for alcohol oxidation catalysis). DOI: [10.1039/d3dt01013a](https://doi.org/10.1039/d3dt01013a).
 

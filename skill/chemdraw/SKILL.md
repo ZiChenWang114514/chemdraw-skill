@@ -13,17 +13,18 @@ Editable chemistry via bundled `cdxml_toolkit` and licensed native ChemDraw (COM
 
 <!-- example: commands -->
 ```bash
-cdx.py doctor --text                # check host capabilities
-cdx.py resolve aspirin Cs2CO3 --offline    # names/CAS -> SMILES
-cdx.py draw --name aspirin out.cdxml --render # molecule (no JSON)
-cdx.py draw --reaction "CCO>>CC=O" out.cdxml --render # scheme (--compact for DSL)
-cdx.py draw brief.json out.cdxml --render  # scheme, scope panel or mechanism
-cdx.py inspect FILE.cdxml                  # read CDXML/CDX/SDF/Office/LCMS
-cdx.py report aspirin --hrms               # properties, --hrms, --balance, --map
-cdx.py call TOOL -a query=aspirin          # any tool (-a k=v or --args args.json)
+cdx.py doctor --text
+cdx.py resolve aspirin Cs2CO3 --offline
+cdx.py draw --name aspirin aspirin.cdxml
+cdx.py inspect aspirin.cdxml
+cdx.py report aspirin --hrms
+cdx.py call resolve_name -a query=aspirin
+# Alternative inputs for a new drawing
+cdx.py draw --reaction "CCO>>CC=O" reaction.cdxml
+cdx.py draw brief.json figure.cdxml
 ```
 
-Use `cdx.py sig TOOL` for signatures, `--args args.json` for nested inputs and `--evidence file.json` for long output. See [setup](references/agent-integration.md) and [lessons](references/lessons.md).
+Add `--render` to a drawing command when native ChemDraw is available. Use `cdx.py sig TOOL` for signatures, `--args args.json` for nested inputs and `--evidence file.json` for long output. See [setup](references/agent-integration.md) and [lessons](references/lessons.md).
 
 ## <a id="core-rules"></a>📏 Core rules
 

@@ -4,9 +4,11 @@ How reaction schemes are drawn in J. Am. Chem. Soc., Org. Lett., J. Org. Chem. a
 
 [![Suzuki coupling drawn in the ACS organic journals (JACS, Org. Lett., J. Org. Chem., JACS Au) house style](../gallery/house-acs_jacs.png)](../gallery/house-acs_jacs.png)
 
-[Style gallery](../gallery/README.md) / [`acs_jacs` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/acs_jacs.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`acs_jacs` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/acs_jacs.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Figure types](#figure-types) / [Sources](#sources-all-cc-by-40)
+
+**Published figures in this style**
 
 - [Isotope labelling in Scheme 3](replica/acs_jacs-03/CASE.md)
 - [Palladium-catalysed amination in water](replica/acs_jacs-04/CASE.md)

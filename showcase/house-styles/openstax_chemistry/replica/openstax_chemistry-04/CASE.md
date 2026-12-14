@@ -1,15 +1,12 @@
 # 📄 OpenStax Chemistry: cis and trans [Co(H2O)4Cl2]+ (Figure 19.21)
 
-[![Cis and trans isomers of a cobalt complex, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Cis and trans isomers of a cobalt complex, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Flowers, Theopold, Langley, Robinson et al., *OpenStax Chemistry* (2015), section 19.2 Coordination Chemistry of Transition Metals, Figure 19.21. Licence CC BY 4.0. No DOI is recorded on the card. The crop is `showcase/house-styles/openstax_chemistry/evidence/openstax_chemistry-04.png` (copied as `reference.png`).
 

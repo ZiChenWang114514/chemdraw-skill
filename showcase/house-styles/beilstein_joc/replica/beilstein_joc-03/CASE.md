@@ -1,15 +1,12 @@
 # 📄 Beilstein JOC: Pd catalytic cycle for C1 nitration of carbazole (Figure 2)
 
-[![Catalytic cycle for carbazole nitration, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Catalytic cycle for carbazole nitration, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Gandeepan et al., "Palladium-catalyzed regioselective C1-selective nitration of carbazoles", *Beilstein J. Org. Chem.* **2025**, *21*, 190. DOI: [10.3762/bjoc.21.190](https://doi.org/10.3762/bjoc.21.190). Figure 2 (catalytic cycle). Licence: CC BY 4.0, reference crop reproduced under that licence.
 

@@ -1,15 +1,12 @@
 # 📄 Amodiaquine three-step telescoped process (Scheme 3, Gohain, Malan et al.)
 
-[![Three-step telescoped amodiaquine process, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Three-step telescoped amodiaquine process, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Gohain, Malan et al., "Process development for the manufacture of the antimalarial amodiaquine dihydrochloride dihydrate", *Organic Process Research & Development* **2023**. DOI: [10.1021/acs.oprd.3c00205](https://doi.org/10.1021/acs.oprd.3c00205).
 

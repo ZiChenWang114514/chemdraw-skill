@@ -4,9 +4,11 @@ Reaction-scheme house style of the MacMillan group (Princeton University), measu
 
 [![Suzuki coupling drawn in the MacMillan group (Princeton University) house style](../gallery/house-macmillan_group.png)](../gallery/house-macmillan_group.png)
 
-[Style gallery](../gallery/README.md) / [`macmillan_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/macmillan_group.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`macmillan_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/macmillan_group.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Vinyl ether oxyalkylation by triple radical sorting](replica/macmillan_group-02/CASE.md)
 - [Gram-scale oxyalkylation of an alkene](replica/macmillan_group-03/CASE.md)

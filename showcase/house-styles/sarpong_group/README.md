@@ -4,9 +4,11 @@ Reaction-scheme house style of the Sarpong group (UC Berkeley), measured from op
 
 [![Suzuki coupling drawn in the Sarpong group (UC Berkeley) house style](../gallery/house-sarpong_group.png)](../gallery/house-sarpong_group.png)
 
-[Style gallery](../gallery/README.md) / [`sarpong_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/sarpong_group.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`sarpong_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/sarpong_group.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Proposed flavin photocatalytic cycle](replica/sarpong_group-04/CASE.md)
 

@@ -4,9 +4,11 @@ Figure house style of Houk group (UCLA), computational organic chemistry, measur
 
 [![Suzuki coupling drawn in the Houk group (UCLA), computational organic chemistry house style](../gallery/house-houk_group.png)](../gallery/house-houk_group.png)
 
-[Style gallery](../gallery/README.md) / [`houk_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/houk_group.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`houk_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/houk_group.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Competing transition states in Figure 6](replica/houk_group-05/CASE.md)
 - [Oxidation of 1,1-dimethylcyclohexane](replica/houk_group-07/CASE.md)

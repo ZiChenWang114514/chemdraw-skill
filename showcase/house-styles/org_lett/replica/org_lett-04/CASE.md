@@ -1,15 +1,12 @@
 # 📄 Pictet–Spengler routes to CF3-tetrahydro-beta-carbolines (Organic Letters, concept panel)
 
-[![Pictet–Spengler routes to trifluoromethylated β-carbolines, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Pictet–Spengler routes to trifluoromethylated β-carbolines, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Akiyama et al., *Org. Lett.* **2025**, *27*, 6204, "Chiral phosphoric acid-catalyzed enantioselective Pictet-Spengler reaction for CF3-substituted tetrahydro-beta-carbolines". DOI: [10.1021/acs.orglett.5c01864](https://doi.org/10.1021/acs.orglett.5c01864). Licence: CC BY 4.0 (from the house-style card). Reference crop: Scheme 1, `evidence/org_lett-04.png`, copied here as `reference.png`.
 

@@ -7,13 +7,23 @@
   </picture>
 </p>
 
-**ChemDraw Skill** 是一个 Agent 技能包，可以把一句反应描述、一张底物表或一幅论文截图画成可编辑的 ChemDraw（.cdxml）反应式。让 Agent 先画出反应式，再用 ChemDraw 打开 CDXML 调整化学键、修改标注，或把图放进论文。
+<p align="center">
+  <a href="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml"><img src="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml/badge.svg?style=flat" height="20" alt="Validate 工作流状态"></a>
+  <a href="https://zichenwang114514.github.io/chemdraw-skill/lab/"><img src="./assets/readme/badges/lab.svg" height="22" alt="分子实验室"></a>
+  <a href="#运行要求"><img src="./assets/readme/badges/python.svg" height="22" alt="Python 3.10–3.13"></a>
+  <a href="docs/guide.zh-cn.md#平台支持"><img src="./assets/readme/badges/platform.svg" height="22" alt="Windows, macOS, Linux"></a>
+  <a href="LICENSING"><img src="./assets/readme/badges/license.svg" height="22" alt="AGPL-3.0-only + CC BY-SA 4.0"></a>
+</p>
 
-[English](README.md) &nbsp;/&nbsp; [作品展示](#作品展示) &nbsp;/&nbsp; [使用指南](docs/guide.zh-cn.md) &nbsp;/&nbsp; [分子实验室](https://zichenwang114514.github.io/chemdraw-skill/lab/)
+<p align="center">
+  <a href="README.md">English</a> / <a href="#快速开始">快速开始</a> / <a href="#作品展示">作品展示</a> / <a href="#可以让它做什么">按任务查找</a> / <a href="docs/guide.zh-cn.md">使用指南</a>
+</p>
+
+**ChemDraw Skill** 可以把反应描述、底物表或论文插图转成 **可编辑的 ChemDraw 文件**。在 ChemDraw 中打开 `.cdxml`，就能逐个调整化学键、标注和箭头。保存后，读回结构核对化学信息，再看原生预览检查排版。
 
 ## <a id="快速开始"></a>🚀 快速开始
 
-把下面这行发给 Claude Code、Codex 或其他能执行命令行的 Agent。共享运行时需要 64 位 Python 3.10 到 3.13 和约 760 MB 磁盘空间。安装脚本本身可在 Python 3.9 及以上版本运行。
+**安装 Skill。** 把下面这行发给 Claude Code、Codex 或其他能执行命令的 Agent。
 
 ```text
 按 https://zichenwang114514.github.io/chemdraw-skill/install.md 安装 ChemDraw Skill
@@ -23,13 +33,13 @@
 <details>
 <summary>运行示例需要什么？</summary>
 
-共享运行时需要 64 位 Python 3.10–3.13 和约 760 MB 磁盘空间。Windows、macOS 和 Linux 都能生成、读取可编辑的 CDXML。导出原生 PNG 需要在 Windows 或 macOS 上安装并激活桌面版 ChemDraw。
+安装脚本支持 Python 3.9 及以上版本。共享运行时需要 64 位 Python 3.10–3.13 和约 760 MB 磁盘空间。Windows、macOS 和 Linux 都能生成、读取可编辑的 CDXML。导出原生 PNG 需要在 Windows 或 macOS 上安装并激活桌面版 ChemDraw。
 
 Windows 和 macOS 默认安装全部六个功能组（publication、scientific、office、analysis、image、chemscript），Linux 默认不含 office 和 chemscript。只写 `--extras` 可安装最小核心，`--extras publication office` 可选择两个功能组。离线解析 IUPAC 名称需要 `--opsin` 和 Java，文字识别使用 Tesseract。[安装选项](docs/guide.zh-cn.md#首次安装)
 
 </details>
 
-**然后让它画一张反应式。** 如果 Agent 还没发现 Skill，先新建一个会话。这里的条件和收率由绘图者给定。
+**然后画一张反应式。** 如果 Agent 找不到 Skill，请新建会话。下面的反应条件和产率均为绘图示例中的给定值。
 
 > 请画出水杨酸与乙酸酐生成阿司匹林的反应。箭头上方标“H₂SO₄ (cat.)”，下方标“rt, 2 h”，产率标为 85%。保存为可编辑的 CDXML。如果本机有桌面版 ChemDraw，再导出一张 PNG。
 
@@ -37,19 +47,19 @@ Windows 和 macOS 默认安装全部六个功能组（publication、scientific�
 
 [打开可编辑示例](toolkit/tests/runtime/data/aspirin-step.cdxml) &nbsp;/&nbsp; [查看 JSON 输入和绘图命令](docs/guide.zh-cn.md#one-command-figures)
 
-文件里可以读出两种反应物和一种画出的产物。配平检查会提示产物侧少了副产物乙酸。安装运行时后，也可以在仓库根目录用下面的命令读取这张图。
+**核对示例文件。** 图中有两种反应物和一种产物。产物侧省略了副产物乙酸，因此配平检查返回 `balanced: false`。
+
+<details>
+<summary>在本地读回结构并检查配平</summary>
+
+安装运行时后，在仓库根目录执行以下命令。第一条读回已保存的结构，第二条检查反应是否配平。
 
 ```bash
 python skill/chemdraw/scripts/cdx.py inspect toolkit/tests/runtime/data/aspirin-step.cdxml
-```
-
-运行下面的命令读取配平检查结果：
-
-```bash
 python skill/chemdraw/scripts/cdx.py report --balance toolkit/tests/runtime/data/aspirin-step.cdxml
 ```
 
-结果 JSON 中 `balanced` 为 false，并指出产物侧少了乙酸。`inspect` 读取已保存的结构，`report --balance` 检查配平。
+</details>
 
 ## <a id="作品展示"></a>🖼️ 作品展示
 
@@ -61,11 +71,11 @@ python skill/chemdraw/scripts/cdx.py report --balance toolkit/tests/runtime/data
 
 [原始图片](assets/readme/paper-replica/original.png) &nbsp;/&nbsp; [可编辑 CDXML](assets/readme/paper-replica/replica.cdxml) &nbsp;/&nbsp; [核对记录与已知差异](assets/readme/paper-replica/provenance.json)
 
-### 按期刊或课题组的习惯画图
+### 套用期刊或课题组的绘图风格
 
 [![按 Studer 课题组的习惯重画自由基探针反应，红色标出了新形成的键。](assets/readme/gallery/house-style-chemdraw.png)](docs/guide.zh-cn.md#期刊与课题组画法风格)
 
-风格库从 **179 张开放许可插图** 中整理出 **28 种画法风格**，并收录了 **47 个文献复刻案例**。可以在图库里对照原图和原生渲染图，也可以打开风格卡查看每条约定的出处。
+风格库从 **179 张开放许可插图** 中整理出 **28 种绘图风格**，并收录了 **47 个文献复刻案例**。可以在图库里对照原图和原生渲染图，也可以打开风格卡查看每条约定的出处。
 
 [浏览风格图库](showcase/house-styles/gallery/README.md) &nbsp;/&nbsp; [查看 Studer 课题组风格卡](showcase/house-styles/studer_group/README.md)
 

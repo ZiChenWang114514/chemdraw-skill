@@ -4,9 +4,11 @@ Figure house style of the Studer group (University of Münster), radical chemist
 
 [![Suzuki coupling drawn in the Studer group (University of Münster) house style](../gallery/house-studer_group.png)](../gallery/house-studer_group.png)
 
-[Style gallery](../gallery/README.md) / [`studer_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/studer_group.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`studer_group` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/studer_group.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Iron hydride transfer in a radical probe](replica/studer_group-06/CASE.md)
 

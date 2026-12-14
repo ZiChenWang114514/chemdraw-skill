@@ -1,15 +1,12 @@
 # 📄 J. Chem. Educ. 2024: Deuteration of watermelon ketone 1 (Figure 3, top reaction)
 
-[![Deuteration of watermelon ketone, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Deuteration of watermelon ketone, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Deufel, van Gemmeren et al., "Deuteration of Arenes via Pd-Catalyzed C-H Activation: A Lesson in Nondirected C-H Activation, Isotopic Labeling, and NMR Characterization", *J. Chem. Educ.* **2024**, *101*, 3410-3417. DOI: [10.1021/acs.jchemed.4c00270](https://doi.org/10.1021/acs.jchemed.4c00270).
 

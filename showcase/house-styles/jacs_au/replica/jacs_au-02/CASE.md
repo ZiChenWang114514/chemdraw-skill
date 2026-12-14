@@ -1,15 +1,12 @@
 # 📄 JACS Au house style: panel D of Ravelli et al. 2025 (aldehyde decarbonylation)
 
-[![Photocatalytic aldehyde decarbonylation, redrawn in ChemDraw](rendered.png)](rendered.png)
+[Scope](#what-is-reproduced) / [Known differences](#differences-from-the-paper) / [Audit](#audit) / [Rebuild](#replay)
 
-<details>
-<summary>Compare the published figure</summary>
+| Published figure | ChemDraw reconstruction |
+| --- | --- |
+| [![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png) | [![Photocatalytic aldehyde decarbonylation, redrawn in ChemDraw](rendered.png)](rendered.png) |
 
-[![Published figure for comparison with the ChemDraw reconstruction](reference.png)](reference.png)
-
-</details>
-
-[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md)
+[Drawing brief](brief.json) / [Replay script](replay.py) / [House style](../../README.md) / [All cases](../../../gallery/README.md#literature-replicas)
 
 Source: Ravelli et al., "A decarbonylative strategy to enhance efficiency and regioselectivity in photocatalyzed HAT", *JACS Au* **2025**. DOI: [10.1021/jacsau.5c00530](https://doi.org/10.1021/jacsau.5c00530). Licence: CC BY 4.0 (as recorded on the `jacs_au` card). Crop: `evidence/jacs_au-02.png`, Figure 1 (A-E).
 

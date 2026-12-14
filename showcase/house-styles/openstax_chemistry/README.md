@@ -4,9 +4,11 @@ House style of the OpenStax Chemistry textbooks, measured from the CC BY 4.0 fir
 
 [![Suzuki coupling drawn in the OpenStax Chemistry textbooks (CC BY editions) house style](../gallery/house-openstax_chemistry.png)](../gallery/house-openstax_chemistry.png)
 
-[Style gallery](../gallery/README.md) / [`openstax_chemistry` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/openstax_chemistry.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`openstax_chemistry` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/openstax_chemistry.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions) / [Measurements](#measurements) / [Signature features](#signature-features) / [Figure types](#figure-types) / [Sources](#sources)
+
+**Published figures in this style**
 
 - [Cis and trans isomers of a cobalt complex](replica/openstax_chemistry-04/CASE.md)
 

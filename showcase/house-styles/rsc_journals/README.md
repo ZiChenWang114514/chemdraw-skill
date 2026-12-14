@@ -4,9 +4,11 @@ How reaction schemes are drawn in RSC journals (Chemical Science, Chemical Commu
 
 [![Suzuki coupling drawn in the Royal Society of Chemistry house style](../gallery/house-rsc_journals.png)](../gallery/house-rsc_journals.png)
 
-[Style gallery](../gallery/README.md) / [`rsc_journals` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/rsc_journals.json) / [Evidence crops](evidence/)
+[All styles](../gallery/README.md) / [`rsc_journals` preset](../../../toolkit/cdxml_toolkit/publication/house_styles/rsc_journals.json) / [Evidence crops](evidence/)
 
-**Published figures redrawn in this style**
+[Drawing conventions](#conventions-top-level-set-only-where-two-crops-agree) / [Measurements](#measurements-means-of-three-crops) / [Figure types](#figure-types) / [Sources](#sources-cc-by-30)
+
+**Published figures in this style**
 
 - [Palladium-catalysed annulation with an alkyne](replica/rsc_journals-01/CASE.md)
 
