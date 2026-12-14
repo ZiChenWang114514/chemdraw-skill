@@ -930,7 +930,7 @@ def apply_scope_conventions(cdxml: Any, brief: Mapping, grounded: list[dict], ho
 
 def _resize_text_box(t: ET.Element) -> None:
     x, y = _point(t)
-    w = len(_text_of(t)) * renderer._CHAR_WIDTH
+    w = max(len(_text_of(t)) * renderer._CHAR_WIDTH, max(renderer.text_line_widths(t)) + 1.0)
     box = (t.get("BoundingBox") or f"{x} {y} {x} {y}").split()
     t.set("BoundingBox", f"{x - w / 2:.2f} {box[1]} {x + w / 2:.2f} {box[3]}")
 

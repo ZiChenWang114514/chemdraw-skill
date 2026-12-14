@@ -47,7 +47,7 @@ from ..constants import (
     LAYOUT_PLUS_GAP,
     LAYOUT_ROW_GAP,
 )
-from ..cdxml_utils import LABEL_H_WIDTH, atom_label_runs, drawn_fragment_bbox, hydrogens_lead, text_line_widths
+from ..cdxml_utils import LABEL_H_WIDTH, atom_label_runs, drawn_fragment_bbox, hydrogens_lead, plain_line_width, text_line_widths
 from ..text_formatting import build_formatted_s_xml, normalize_condition_text
 
 from . import atom_maps
@@ -672,6 +672,9 @@ def _build_text_element(
     max_chars = max((len(ln) for ln in text_lines), default=1)
     n = len(text_lines)
     w = max_chars * char_w
+    if not use_formatting and text_lines:
+        # Short labels with wide glyphs (especially %) otherwise wrap in ChemDraw.
+        w = max(w, max(plain_line_width(line, size) for line in text_lines) + scale)
 
     if justification == "Left":
         bx1, bx2 = x, x + w

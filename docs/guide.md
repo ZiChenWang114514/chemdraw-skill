@@ -136,7 +136,7 @@ python <skill>/scripts/cdx.py report --balance "OCc1ccccc1.CC(=O)Cl>>CC(=O)OCc1c
 python <skill>/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>CC(=O)OCc1ccccc1.Cl"
 
 # Recognition, Office and diagnostics
-python <skill>/scripts/cdx.py ocsr figure_crop.png                        # uploads to the DECIMER API; --engines NAME --no-upload stays local
+python <skill>/scripts/cdx.py vision-route  # show how images are read (CHEMDRAW_VISION)
 python <skill>/scripts/cdx.py render figure.cdxml                         # native 300 dpi PNG
 python <skill>/scripts/cdx.py office-edit deck.pptx                       # embed or update live ChemDraw objects
 python <skill>/scripts/cdx.py call resolve_name -a query=aspirin          # any registered tool, key=value arguments
@@ -309,12 +309,12 @@ Abbreviations stay real `GenericNickname` nodes with subscripts and the right at
 Start from the whole figure and work through eight steps, each of which leaves something you can inspect:
 
 <p align="center">
-  <code>Inspect</code> → <code>Crop structures</code> → <code>DECIMER</code> → <code>Match orientation</code> → <code>Side-by-side review</code> → <code>Correct chemistry</code> → <code>Assemble layout</code> → <code>Native preview</code>
+  <code>Inspect</code> → <code>Crop structures</code> → <code>Native vision or assisted recognition</code> → <code>Match orientation</code> → <code>Side-by-side review</code> → <code>Correct chemistry</code> → <code>Assemble layout</code> → <code>Native preview</code>
 </p>
 
 ```text
 Use the ChemDraw Skill to reproduce this paper figure. Read the whole scheme,
-crop each complete structure, and obtain DECIMER candidates. Match the original
+crop each complete structure, and read them using the active model route. Match the original
 orientation, inspect actual side-by-side previews, and correct only the affected
 structures. Transcribe the conditions, then deliver editable CDXML and a
 native preview.
@@ -337,7 +337,7 @@ Three openly licensed schemes are rebuilt end to end, each with its reference cr
 
 - **Guides.** [Image reconstruction guide](../skill/chemdraw/references/image-visual-review.md), [task template](../skill/chemdraw/assets/paper-replica/task-template.json), [worked example](../skill/chemdraw/assets/paper-replica/example/CASE.md), and 47 more redrawn figures in the [style gallery](../showcase/house-styles/gallery/README.md#literature-replicas).
 - **Helpers.** Crop, mask and comparison tools that keep the region-to-result mapping; coordinate tracing for folded chains and bridged rings; explicit stereo edits by atom index with readback; fixed-coordinate assembly of the final scheme.
-- **What leaves your machine.** Recognition uploads only the crops you select to the DECIMER API. `cdx.py decimer --preflight` lists them first, and offline mode sends nothing.
+- **Image recognition.** By default the agent reads structure images with OCSR engines. Set `CHEMDRAW_VISION=native` for a model whose own vision handles structures; the recognition tools then refuse to run and nothing is uploaded ([image reconstruction](../skill/chemdraw/references/image-visual-review.md)). Remote recognition requires approval and `--confirm-upload`.
 - **Offline rebuild.** `python <skill>/scripts/cdx.py py <skill>/assets/paper-reconstructions/rebuild.py ./paper-figures-output` rebuilds the two complex schemes shown below without repeating recognition ([rebuild example](../skill/chemdraw/assets/paper-reconstructions/README.md)).
 
 ## <a id="reaction-calculator-and-chemistry-reports"></a>🧮 Reaction calculator and chemistry reports

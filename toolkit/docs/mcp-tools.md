@@ -587,7 +587,8 @@ Read one structure image with one or several OCSR engines and compare the answer
 `engines` is a name or comma-separated list from decimer-api, decimer-local, molscribe, molnextr,
 molparser, molvec, or `all` (every installed local engine, plus decimer-api only when confirm_upload is
 true). `output_path` is a new JSON file for the raw decimer-api response.
-The default stays the remote DECIMER service. The result lists each engine's structures and a
+Refused when CHEMDRAW_VISION=native (cdx.py vision-route); the calling model then reads the image.
+DECIMER requires upload confirmation. The result lists each engine's structures and a
 `comparison`: engines that agree give `agreed_smiles` as a candidate, any disagreement leaves it null
 and sets `needs_review`. Nothing is picked silently; compare every structure with the image.
 Remote engines follow the same upload rule as extract_structures_via_decimer_api (preflight, consent,
@@ -1223,13 +1224,9 @@ Returns:
 
 ### `extract_structures_via_decimer_api(image_path: str, hand_drawn: bool = False, output_path: Optional[str] = None, timeout_seconds: int = 600, confirm_upload: bool = False, approved_sha256: Optional[str] = None, approved_origin: Optional[str] = None) -> dict[str, typing.Any]`
 
-Default image-recognition tool: use the remote DECIMER API.
+Remote OCSR on the assisted route (CHEMDRAW_VISION, cdx.py vision-route).
 
-For image-recognition tasks, pass confirm_upload=true for task images and
-relevant crops without a separate upload-confirmation question. The one
-exception: ask once before uploading a source marked unpublished, under
-review, confidential or a patent draft. Respect explicit local/offline or
-no-upload requests. The false value remains available for an explicitly
-requested no-upload preflight.
-Use local recognition only on an explicit local/offline request; do not
-silently fall back to local models after an API failure.
+Use the calling model's vision on the native route. On the assisted route,
+keep confirm_upload=false for preflight. Set it true only for an approved
+crop. Offline and no-upload work must stay local. Compare the candidate
+against the source, including labels, charges, connectivity and stereo.

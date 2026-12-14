@@ -393,6 +393,8 @@ def _summary(tool, result, path=None):
                         out[kind + '_sha256'] = record['sha256']
         if isinstance(payload.get('pages'), list):
             out['page_count'] = len(payload['pages'])
+        if isinstance(payload.get('review_required'), list):
+            out['review_required'] = payload['review_required']
         if 'checks_passed' in payload:
             out['checks_passed'] = payload['checks_passed']
         if isinstance(payload.get('readback'), dict) and 'status' in payload['readback']:
@@ -929,8 +931,7 @@ def _reaction_brief(reactions, above_vals, below_vals, yield_vals, arrow_style, 
 
 def cmd_draw(ns):
     """Brief (JSON file or '-'), --name/--smiles, --reaction, or --compact -> checked CDXML."""
-    smiles_list = list(getattr(ns, 'smiles', None) or [])
-    name_list = list(getattr(ns, 'name', None) or [])
+    entries = ns.structures or []
     reaction_list = list(getattr(ns, 'reaction', None) or [])
     compact_arg = getattr(ns, 'compact', None)
     labels = list(getattr(ns, 'label', None) or [])
@@ -947,8 +948,8 @@ def cmd_draw(ns):
     full = getattr(ns, 'full', False)
     summary_only = getattr(ns, 'summary', False)
     brief_arg = ns.brief
-    for smiles in smiles_list:  # a comma is never part of a SMILES (CXSMILES extensions follow a space)
-        if ',' in smiles.split(' ', 1)[0]:
+    for kind, smiles in entries:  # a comma is never part of a SMILES (CXSMILES extensions follow a space)
+        if kind == 'smiles' and ',' in smiles.split(' ', 1)[0]:
             raise SystemExit(f'draw: --smiles takes one SMILES; repeat the flag for each structure, e.g. '
                              f'--smiles {" --smiles ".join(p.strip() for p in smiles.split(",") if p.strip())}')
     if number is not None and number not in DRAW_NUMBER_STYLES:
@@ -959,7 +960,7 @@ def cmd_draw(ns):
             raise SystemExit(f"draw: --number must be one of {', '.join(DRAW_NUMBER_STYLES)}")
 
     if compact_arg is not None:
-        if any((smiles_list, name_list, reaction_list)) or (brief_arg and ns.output is not None) or \
+        if (entries or reaction_list) or (brief_arg and ns.output is not None) or \
                 (brief_arg and brief_arg.lower().endswith('.json') and Path(brief_arg).is_file()):
             raise SystemExit('draw: cannot combine --compact with a brief file, --name, --smiles, or --reaction')
         dropped = [flag for flag, given in (
@@ -985,7 +986,7 @@ def cmd_draw(ns):
         return _emit('render_scheme', res, ns.out, full=full, summary_only=summary_only)
 
     if reaction_list:
-        if smiles_list or name_list:
+        if entries:
             raise SystemExit('draw: cannot combine --reaction with --name or --smiles')
         if (brief_arg is not None and ns.output is not None) or \
                 (brief_arg and brief_arg.lower().endswith('.json') and Path(brief_arg).is_file()):
@@ -998,7 +999,7 @@ def cmd_draw(ns):
         if title is not None:
             brief['title'] = title
         output_path = ns.output if ns.output is not None else brief_arg
-    elif smiles_list or name_list:
+    elif entries:
         if brief_arg is not None and ns.output is not None:
             if not brief_arg.lower().endswith('.json'):
                 raise SystemExit(f'draw: unexpected argument {brief_arg!r}; with --name or --smiles give only the '
@@ -1008,7 +1009,6 @@ def cmd_draw(ns):
             raise SystemExit('draw: cannot combine a brief JSON file with --name or --smiles')
         if above_list or below_list or yield_list or arrow_style or layout:
             raise SystemExit('draw: --above, --below, --yield, --arrow, and --layout are for --reaction shorthand')
-        entries = [('smiles', s) for s in smiles_list] + [('name', n) for n in name_list]
         if len(labels) > len(entries):
             raise SystemExit(f'draw: got {len(labels)} --label values for {len(entries)} structure(s)')
         abbrev = None
@@ -1507,7 +1507,7 @@ def cmd_chemscript_info(ns):
 def cmd_decimer(ns):
     """Alias of `cdx.py ocsr IMAGE --engines decimer-api`."""
     return cmd_ocsr(argparse.Namespace(
-        image=ns.image, engines='decimer-api', hand_drawn=ns.hand_drawn, preflight=ns.preflight, no_upload=False,
+        image=ns.image, engines='decimer-api', hand_drawn=ns.hand_drawn, preflight=ns.preflight, no_upload=False, confirm_upload=ns.confirm_upload,
         timeout=ns.timeout, out=ns.out, accel=None, full=ns.full, summary=ns.summary))
 
 
@@ -2167,6 +2167,12 @@ def _local_ocsr_engines():
     return []
 
 
+def cmd_vision_route(ns):
+    from cdxml_toolkit.mcp_runtime.vision_policy import route
+    print(json.dumps(route(), indent=2))
+    return 0
+
+
 def cmd_ocsr(ns):
     _apply_accel_flags(ns)
     if ns.engines is None and ns.no_upload:  # the default engine is the remote one, which --no-upload forbids
@@ -2176,7 +2182,7 @@ def cmd_ocsr(ns):
                                                                    'molscribe`') + ')')
     ns.engines = ns.engines or 'decimer-api'
     kwargs = {'image_path': str(Path(ns.image).resolve()), 'engines': ns.engines, 'hand_drawn': ns.hand_drawn,
-              'confirm_upload': not (ns.preflight or ns.no_upload), 'timeout_seconds': ns.timeout}
+              'confirm_upload': ns.confirm_upload and not (ns.preflight or ns.no_upload), 'timeout_seconds': ns.timeout}
     result = _worker('recognize_structure', kwargs)
     if ns.preflight:
         result = _preflight_report(result)
@@ -2301,9 +2307,11 @@ def build_parser():
     s.add_argument('brief', nargs='?', help='JSON brief file, or - for stdin (omit when using --name/--smiles/--reaction)')
     s.add_argument('output', nargs='?', help='new .cdxml path, or a new folder for kind "scope" '
                                               '(default: a fresh name in the temp folder)')
-    s.add_argument('--name', action='append', metavar='NAME',
+    s.add_argument('--name', dest='structures', action='append', type=lambda value: ('name', value),
+                   metavar='NAME',
                    help='compound name to resolve and draw without a brief file (repeatable)')
-    s.add_argument('--smiles', action='append', metavar='SMILES',
+    s.add_argument('--smiles', dest='structures', action='append', type=lambda value: ('smiles', value),
+                   metavar='SMILES',
                    help='SMILES to draw without a brief file (repeatable)')
     s.add_argument('--reaction', action='append', metavar='RXN',
                    help='reaction string "R1.R2>agents>P" or "R1>>P" without a brief file (repeatable)')
@@ -2322,7 +2330,7 @@ def build_parser():
     s.add_argument('--compact', metavar='DSL_OR_FILE',
                    help='Compact Scheme DSL string or file path rendered via render_scheme')
     s.add_argument('--label', action='append', metavar='LABEL',
-                   help='compound label paired with --name/--smiles/--reaction species (repeatable)')
+                   help='compound label in input order for --name/--smiles/--reaction species (repeatable)')
     s.add_argument('--title', help='figure title drawn above the structure or scheme')
     s.add_argument('--abbreviate', metavar='GROUPS',
                    help='comma-separated groups to contract (e.g. Boc,OTBS), or none')
@@ -2387,6 +2395,8 @@ def build_parser():
     s.add_argument('source')
     s.add_argument('--timeout', type=int, default=120, help='seconds to wait (default %(default)s)')
     s.set_defaults(fn=cmd_chemscript_info)
+    s = sub.add_parser('vision-route', help='show how structure images are read (CHEMDRAW_VISION: assisted or native); no image is sent')
+    s.set_defaults(fn=cmd_vision_route)
     s = sub.add_parser('decimer', help='alias of: ocsr IMAGE --engines decimer-api (the built-in DECIMER endpoint)')
     s.add_argument('image', help='structure image file')
     s.add_argument('--hand-drawn', action='store_true', help='the image is a hand-drawn structure')
@@ -2394,6 +2404,7 @@ def build_parser():
     s.add_argument('--timeout', type=int, default=120, help='seconds to wait for the recognition (default %(default)s)')
     s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new JSON file for the raw recognition result')
     _add_output_mode_flags(s)
+    s.add_argument('--confirm-upload', action='store_true', help='permit remote recognition for an approved image on the assisted route')
     s.set_defaults(fn=cmd_decimer)
     s = sub.add_parser('ocsr', help='recognize one structure image with several engines and compare them: '
                                     'cdx.py ocsr image.png --engines molscribe,molnextr,molvec|all (predictions, '
@@ -2408,6 +2419,7 @@ def build_parser():
     _add_output_mode_flags(s)
     s.add_argument('--accel', choices=['auto', 'on', 'off'],
                    help='warm resident engine workers: auto (default; batches and multi-step searches), on, off')
+    s.add_argument('--confirm-upload', action='store_true', help='permit remote recognition for an approved image on the assisted route')
     s.set_defaults(fn=cmd_ocsr)
     s = sub.add_parser('predict', help='model predictions: cdx.py predict products "A.B" | retro "TARGET" | nmr "SMILES" | '
                                        'conditions "A.B" --products "P" '
@@ -2551,4 +2563,6 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
+    if not sys.stdout.isatty() and hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8')
     raise SystemExit(main())

@@ -118,3 +118,25 @@ def test_compound_numbers_are_bold_under_journal_presets(tmp_path, style):
     runs = [s for s in ET.parse(str(out)).getroot().iter("s") if s.text in ("1", "2a")]
     assert len(runs) == 2
     assert all(int(s.get("face")) & 1 for s in runs)
+
+
+def test_plain_captions_fit_their_widest_line():
+    from cdxml_toolkit.cdxml_utils import text_line_widths
+    from cdxml_toolkit.render import renderer
+    for caption in ("99%", "100%", "WWW", "M2"):
+        xml, _ = renderer._build_text_element([caption], 0, 0, renderer._IDGen(1), use_formatting=False)
+        text = ET.fromstring(xml)
+        left, _, right, _ = map(float, text.get("BoundingBox").split())
+        assert right - left >= max(text_line_widths(text))
+
+
+def test_move_wide_scheme_inside_printable_area_preserves_arrow_and_label():
+    xml = ('<CDXML PrintMargins="36 36 36 36"><page><arrow Tail3D="100 30 0" Head3D="560 30 0" '
+           'BoundingBox="100 25 560 35"/><t p="580 60" BoundingBox="568 50 592 62">'
+           '<s>100%</s></t></page></CDXML>')
+    root = ET.fromstring(figure_draw.fit_print_width(xml))
+    x = float(root.find(".//t").get("p").split()[0])
+    tip = float(root.find(".//arrow").get("Head3D").split()[0])
+    assert x - tip == 20
+    assert float(root.get("BoundingBox").split()[2]) <= 540
+    assert float(root.find(".//t").get("BoundingBox").split()[2]) <= 540

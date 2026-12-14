@@ -23,7 +23,11 @@ def _windows_command(application, source: Path, destination: Path) -> None:
         def check_active():
             if application.Documents.Count != 1:
                 raise NativeCleanupError("native_cleanup_unavailable", "Another document is open in ChemDraw")
-            path = getattr(application.ActiveDocument, "FullName", "")
+            active = application.ActiveDocument
+            if active is None:
+                raise NativeCleanupError("native_cleanup_unavailable",
+                                         "ChemDraw exposed no active document in the hidden COM session")
+            path = getattr(active, "FullName", "")
             if not path or os.path.normcase(os.path.abspath(path)) != os.path.normcase(str(source)):
                 raise NativeCleanupError("native_cleanup_failed", "The staged reaction is no longer the active document")
 

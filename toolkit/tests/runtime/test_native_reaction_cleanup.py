@@ -137,3 +137,12 @@ def test_published_cleanup_keeps_condition_and_yield_as_text_on_next_open(tmp_pa
     saved = ET.parse(output)
     assert [t.get("InterpretChemically") for t in saved.findall(".//page/t")] == ["no", "no"]
     assert saved.find(".//n/t").get("InterpretChemically") is None
+
+def test_hidden_session_without_active_document_is_unavailable(tmp_path):
+    app = MagicMock(ActiveDocument=None)
+    app.Documents.Count = 1
+    with pytest.raises(native.NativeCleanupError) as error:
+        native._windows_command(app, tmp_path / "copy.cdxml", tmp_path / "out.cdxml")
+    assert error.value.error_code == "native_cleanup_unavailable"
+    app.Documents.Open.return_value.Objects.Select.assert_not_called()
+    app.MenuBars.Item.assert_not_called()

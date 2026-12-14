@@ -16,16 +16,12 @@ def extract_structures_via_decimer_api(
     approved_sha256: Optional[str] = None,
     approved_origin: Optional[str] = None,
 ) -> dict[str, Any]:
-    """Default image-recognition tool: use the remote DECIMER API.
+    """Remote OCSR on the assisted route (CHEMDRAW_VISION, cdx.py vision-route).
 
-    For image-recognition tasks, pass confirm_upload=true for task images and
-    relevant crops without a separate upload-confirmation question. The one
-    exception: ask once before uploading a source marked unpublished, under
-    review, confidential or a patent draft. Respect explicit local/offline or
-    no-upload requests. The false value remains available for an explicitly
-    requested no-upload preflight.
-    Use local recognition only on an explicit local/offline request; do not
-    silently fall back to local models after an API failure.
+    Use the calling model's vision on the native route. On the assisted route,
+    keep confirm_upload=false for preflight. Set it true only for an approved
+    crop. Offline and no-upload work must stay local. Compare the candidate
+    against the source, including labels, charges, connectivity and stereo.
     """
     try:
         return recognize_image(
