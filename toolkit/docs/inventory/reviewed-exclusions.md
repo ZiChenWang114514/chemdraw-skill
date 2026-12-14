@@ -528,7 +528,7 @@
 
 ## `mcp_runtime.remote_tools`
 
-- **function**, line 10: `extract_structures_via_decimer_api(image_path: str, hand_drawn: bool = False, output_path: Optional[str] = None, timeout_seconds: int = 600, confirm_upload: bool = False, approved_sha256: Optional[str] = None, approved_origin: Optional[str] = None) -> dict[str, Any]` - Remote OCSR assistance only for eligible models (cdx.py vision-route).
+- **function**, line 10: `extract_structures_via_decimer_api(image_path: str, hand_drawn: bool = False, output_path: Optional[str] = None, timeout_seconds: int = 600, confirm_upload: bool = False, approved_sha256: Optional[str] = None, approved_origin: Optional[str] = None) -> dict[str, Any]` - Remote OCSR on the assisted route (CHEMDRAW_VISION, cdx.py vision-route).
 
 ## `mcp_runtime.report_tools`
 
@@ -606,7 +606,7 @@
 
 ## `mcp_runtime.vision_policy`
 
-- **function**, line 11: `route() -> dict` - No public docstring in the audited version.
+- **function**, line 9: `route() -> dict` - `native`: the calling model reads images itself and no recognizer runs. `assisted` (also when unset): OCSR engines are available; remote ones still need upload approval.
 
 ## `model.document`
 

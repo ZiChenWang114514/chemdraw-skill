@@ -396,8 +396,8 @@ def _run_worker_impl(
         if decision["route"] == "native":
             return {"ok": False, "vision": decision, "error": {
                 "code": "native_vision",
-                "message": "Read the image with the active model's vision. No engine ran or uploaded data. "
-                           "Check model metadata with cdx.py vision-route."}}
+                "message": "CHEMDRAW_VISION=native: read the image with the active model's vision. "
+                           "No engine ran and nothing was uploaded. Unset it or set assisted to use OCSR."}}
     if timeout_seconds is None:
         entry = tool_manifest().get(name)
         if isinstance(entry, dict):

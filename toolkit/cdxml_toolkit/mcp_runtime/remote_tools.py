@@ -16,7 +16,7 @@ def extract_structures_via_decimer_api(
     approved_sha256: Optional[str] = None,
     approved_origin: Optional[str] = None,
 ) -> dict[str, Any]:
-    """Remote OCSR assistance only for eligible models (cdx.py vision-route).
+    """Remote OCSR on the assisted route (CHEMDRAW_VISION, cdx.py vision-route).
 
     Use the calling model's vision on the native route. On the assisted route,
     keep confirm_upload=false for preflight. Set it true only for an approved

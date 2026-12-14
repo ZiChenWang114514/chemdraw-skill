@@ -117,6 +117,10 @@ Confidential or offline work:
 
 - `CHEMDRAW_OFFLINE=1` (also `true`, `yes`, `on`) — nothing leaves the machine: PubChem lookups return no result, the Java runtime for OPSIN is not downloaded, and DECIMER uploads are refused (the no-upload preflight still works). Set it in the shell that starts the agent or `cdx.py`; workers inherit it. Local tools (RDKit, OPSIN with an installed Java, ChemDraw, ChemScript, local DECIMER weights) keep working.
 
+Reading structure images ([image reconstruction](image-visual-review.md)):
+
+- `CHEMDRAW_VISION` — `assisted` (default when unset) lets the agent use OCSR engines; remote ones still need approval and `--confirm-upload`. `native` is for a model whose own vision is reliable for structures: the four recognition tools refuse to run, nothing is uploaded, and the agent transcribes the image itself. `cdx.py vision-route` shows the value in force. Set it in the shell or MCP server entry for that model.
+
 DECIMER (see [decimer-api.md](decimer-api.md)):
 
 - `DECIMER_API_URL` — custom endpoint; requires a matching `approved_origin`

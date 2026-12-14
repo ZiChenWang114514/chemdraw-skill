@@ -23,7 +23,7 @@ Security fixes target the latest commit on the default branch and the latest Git
 
 ### Recognition and optional engines
 
-Check the [recognition route](../skill/chemdraw/references/image-visual-review.md) before processing a structure image. The native route uses the active model's vision and makes no OCSR request. The assisted route allows a local reader or an approved remote service.
+Check the [recognition route](../skill/chemdraw/references/image-visual-review.md) before processing a structure image. The user picks it with `CHEMDRAW_VISION`. The default assisted route allows a local reader or an approved remote service. The native route uses the active model's vision and makes no OCSR request.
 
 Before a remote request, run `cdx.py decimer crop.png --preflight` and check the destination and file digest. Send only the approved crop, using `--confirm-upload` on the command line or `confirm_upload=true` in the API. Keep offline and no-upload work local. Choosing an engine does not grant upload permission.
 

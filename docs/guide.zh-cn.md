@@ -137,7 +137,7 @@ python <skill>/scripts/cdx.py report --balance "OCc1ccccc1.CC(=O)Cl>>CC(=O)OCc1c
 python <skill>/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>>CC(=O)OCc1ccccc1.Cl"
 
 # 图像识别、Office 与诊断
-python <skill>/scripts/cdx.py vision-route  # 查看当前模型的图片识别方式
+python <skill>/scripts/cdx.py vision-route  # 查看当前的图片识别方式
 python <skill>/scripts/cdx.py render figure.cdxml                         # 原生 300 dpi PNG
 python <skill>/scripts/cdx.py office-edit deck.pptx                       # 嵌入或更新可编辑的 ChemDraw 对象
 python <skill>/scripts/cdx.py call resolve_name -a query=aspirin          # 调用任意已注册工具，参数写成 key=value
@@ -342,7 +342,7 @@ python <skill>/scripts/cdx.py build <skill>/assets/acs1996/example.json example.
 
 - **指南。** [图像重建指南](../skill/chemdraw/references/image-visual-review.md)、[任务模板](../skill/chemdraw/assets/paper-replica/task-template.json)、[完整示例](../skill/chemdraw/assets/paper-replica/example/CASE.md)，另有 47 张重画的图见[风格图库](../showcase/house-styles/gallery/README.md#literature-replicas)。
 - **辅助工具。** 裁剪、遮罩和对比工具会保留区域与结果的对应关系；折叠链和桥环可按原图坐标描画；立体化学按原子序号明确修改并读回；最终的图按固定坐标组装。
-- **结构识别。** 国产模型或首次发布早于 2026-09-01 的模型使用 OCSR 辅助，其余模型使用原生视觉。按[图片识别说明](../skill/chemdraw/references/image-visual-review.md)设置模型来源和发布日期。未确认符合辅助条件时不调用 OCSR。远程识别须经许可并指定 `--confirm-upload`。
+- **结构识别。** 默认由 OCSR 引擎识别结构图片。所用模型自身能可靠读结构时，设 `CHEMDRAW_VISION=native`，识别工具就不再运行，也不上传任何图片（见[图片识别说明](../skill/chemdraw/references/image-visual-review.md)）。远程识别须经许可并指定 `--confirm-upload`。
 - **离线重建。** `python <skill>/scripts/cdx.py py <skill>/assets/paper-reconstructions/rebuild.py ./paper-figures-output` 可重建下文的两张复杂路线图，不必重新识别（[重建示例](../skill/chemdraw/assets/paper-reconstructions/README.md)）。
 
 ## <a id="反应计算器与化学报告"></a>🧮 反应计算器与化学报告
@@ -471,7 +471,7 @@ python <skill>/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>CCN(CC)CC.ClCCl>CC(=O)OC
 15 个可选引擎涵盖光学化学结构识别（OCSR）、PDF 结构提取，以及逆合成路线、产物、反应条件和核磁共振化学位移预测。用 `cdx.py engines` 查看安装情况。
 
 > [!NOTE]
-> 处理图片或 PDF 前，先运行 `cdx.py vision-route`。若返回 `native`，直接用模型视觉读图。只有返回 `ocsr_assisted` 时，才需要用 `cdx.py engines --recommend ocsr` 比较辅助识别引擎及下载体积。
+> 处理图片或 PDF 前，先运行 `cdx.py vision-route`。返回默认的 `assisted` 时，用 `cdx.py engines --recommend ocsr` 比较识别引擎及下载体积；返回 `native`（设了 `CHEMDRAW_VISION=native`）时，直接用模型视觉读图。
 
 - **安装。** 用户同意之前什么都不下载。同意后用 `cdx.py install-engines --bundle ocsr-standard` 安装，也可以直接指定引擎名或选择 `--task ocsr`。添加 `--dry-run` 可预览占用空间，`cdx.py remove-engines NAME --yes` 可移除已安装的引擎。
 - **存储。** 下载文件按固定哈希校验。多数引擎使用独立环境，`decimer-local` 使用工具包运行时。RetroChimera 运行时还需要约 14 GB 空闲内存。要安装到其他磁盘，请在安装前设置并保留 `CHEMDRAW_ENGINE_HOME`。

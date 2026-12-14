@@ -28,6 +28,8 @@ For structural corrections, `modify_molecule.diff` gives `status`, `atom_changes
 
 ## <a id="check-which-atom-the-bond-reaches"></a>✅ Check which atom the bond reaches
 
+Run `cdx.py terminal-labels drawing.cdxml` to list singly connected OH, OH₂, NH₂ and OMe labels in either order. Compare each node's `expected` text with the native PNG. A null target means near-vertical, coincident or missing coordinates. The command skips external connection points and leaves the file untouched. A difference between `stored` and `expected` alone does not justify reversing the text.
+
 On the native PNG, follow the bond into each terminal label. An alcohol on the left reads **HO–** and an alcohol on the right **–OH**. The oxygen faces the bond in both drawings. The same check applies to H₂N–/–NH₂ and MeO–/–OMe. For a vertical or crowded bond, inspect the attached element and the positions of the surrounding text. Subscripts count the preceding element and isotope masses stay with their element.
 
 ChemDraw can rearrange the tokens of an automatic atom label when opening the file. Its stored formula starts with the attachment element. Rebuild older generated figures from their source brief, then inspect the native PNG. Preserve the spelling of custom nicknames and captions. [IUPAC graphical recommendations](https://iupac.qmul.ac.uk/drawing/drawing.html#GR21) / [CDXML label justification](https://iupac.github.io/IUPAC-FAIRSpec/cdx_sdk/properties/LabelJustification.htm)

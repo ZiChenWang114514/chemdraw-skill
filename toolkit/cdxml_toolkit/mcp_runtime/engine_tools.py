@@ -36,7 +36,7 @@ def recognize_structure(
     `engines` is a name or comma-separated list from decimer-api, decimer-local, molscribe, molnextr,
     molparser, molvec, or `all` (every installed local engine, plus decimer-api only when confirm_upload is
     true). `output_path` is a new JSON file for the raw decimer-api response.
-    Only on the OCSR-assisted route (cdx.py vision-route). Native vision runs in the calling model.
+    Refused when CHEMDRAW_VISION=native (cdx.py vision-route); the calling model then reads the image.
     DECIMER requires upload confirmation. The result lists each engine's structures and a
     `comparison`: engines that agree give `agreed_smiles` as a candidate, any disagreement leaves it null
     and sets `needs_review`. Nothing is picked silently; compare every structure with the image.
