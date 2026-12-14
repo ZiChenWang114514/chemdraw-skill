@@ -18,6 +18,25 @@ import check_installation
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 
 
+def test_terminal_labels(tmp_path, capsys):
+    source = tmp_path / 'labels.cdxml'
+    source.write_text("""<CDXML><page><fragment>
+      <n id="1" p="0 0"/><n id="2" p="-10 1" Element="8"><t><s>O</s><s>H</s></t></n>
+      <n id="3" p="12 0" Element="8"><t LabelAlignment="Left"><s>HO</s></t></n>
+      <n id="4" p="0 10" Element="7"><t><s>NH2</s></t></n>
+      <b B="2" E="1"/><b B="1" E="3"/><b B="4" E="1"/>
+      <n id="5" NodeType="ExternalConnectionPoint" p="0 0"/>
+      <n id="6" p="10 0"><t><s>OH</s></t></n><b B="5" E="6"/>
+      </fragment><t><s>HO</s></t></page></CDXML>""", encoding='utf-8')
+    before = source.read_bytes()
+    assert cdx.main(['terminal-labels', str(source)]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report['visual_review'] == 'pending'
+    assert [(r['node'], r['stored'], r['expected']) for r in report['labels']] == [
+        ('2', 'OH', 'HO'), ('3', 'HO', 'OH'), ('4', 'NH2', None)]
+    assert source.read_bytes() == before
+
+
 def test_call_uses_registered_timeout(tmp_path):
     from cdxml_toolkit.mcp_runtime import mcp_server
     with mock.patch.object(mcp_server, '_execute_worker_process',
