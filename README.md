@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="README.zh-cn.md"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/readme/badges/nav-zh-dark.svg"><img src="./assets/readme/badges/nav-zh.svg" height="26" alt="简体中文"></picture></a>
+  <a href="README.zh-cn.md"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/readme/badges/nav-zh-dark.svg"><img src="./assets/readme/badges/nav-zh.svg" height="26" alt="&#31616;&#20307;&#20013;&#25991;"></picture></a>
   <a href="#quick-start"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/readme/badges/nav-start-dark.svg"><img src="./assets/readme/badges/nav-start.svg" height="26" alt="Quick start"></picture></a>
   <a href="#gallery"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/readme/badges/nav-gallery-dark.svg"><img src="./assets/readme/badges/nav-gallery.svg" height="26" alt="Gallery"></picture></a>
   <a href="#what-you-can-ask-for"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/readme/badges/nav-task-dark.svg"><img src="./assets/readme/badges/nav-task.svg" height="26" alt="By task"></picture></a>
