@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="26" viewBox="0 0 108 26" role="img" aria-label="按任务查找">
+  <rect x="0.5" y="0.5" width="107" height="25" rx="12.5" fill="#212B31" stroke="#48555C"/>
+  <path d="M6 6h8.5M6 10h8.5M6 14h8.5M2 6h.1M2 10h.1M2 14h.1" transform="translate(10 3)" fill="none" stroke="#83DECE" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="33" y="17.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#F4F1E9">按任务查找</text>
+</svg>
