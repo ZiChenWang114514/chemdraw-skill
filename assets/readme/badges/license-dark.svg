@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="189" height="26" viewBox="0 0 189 26" role="img" aria-label="AGPL-3.0 + CC BY-SA 4.0">
+  <rect x="0.5" y="0.5" width="188" height="25" rx="12.5" fill="#212B31" stroke="#48555C"/>
+  <path d="M8 3v13M3 6h10M3 6 .5 12h5zM13 6l-2.5 6h5zM5 16h6" transform="translate(10 3)" fill="none" stroke="#83DECE" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="33" y="17.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#F4F1E9">AGPL-3.0 + CC BY-SA 4.0</text>
+</svg>
