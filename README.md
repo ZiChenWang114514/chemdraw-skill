@@ -8,15 +8,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml"><img src="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml/badge.svg?style=flat" height="20" alt="Validate workflow status"></a>
-  <a href="https://zichenwang114514.github.io/chemdraw-skill/en/lab/"><img src="./assets/readme/badges/lab.svg" height="22" alt="Molecule Lab"></a>
-  <a href="#requirements"><img src="./assets/readme/badges/python.svg" height="22" alt="Python 3.10–3.13"></a>
-  <a href="docs/guide.md#platform-support"><img src="./assets/readme/badges/platform.svg" height="22" alt="Windows, macOS, Linux"></a>
-  <a href="LICENSING"><img src="./assets/readme/badges/license.svg" height="22" alt="AGPL-3.0-only + CC BY-SA 4.0"></a>
+  <a href="https://github.com/ZiChenWang114514/chemdraw-skill/actions/workflows/validate.yml"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/readme/badges/validate-dark.svg"><img src="./assets/readme/badges/validate.svg" height="26" alt="Validate workflow"></picture></a>
+  <a href="https://zichenwang114514.github.io/chemdraw-skill/en/lab/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/readme/badges/lab-dark.svg"><img src="./assets/readme/badges/lab.svg" height="26" alt="Molecule Lab"></picture></a>
+  <a href="#requirements"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/readme/badges/python-dark.svg"><img src="./assets/readme/badges/python.svg" height="26" alt="Python 3.10–3.13"></picture></a>
+  <a href="docs/guide.md#platform-support"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/readme/badges/platform-dark.svg"><img src="./assets/readme/badges/platform.svg" height="26" alt="Windows, macOS, Linux"></picture></a>
+  <a href="LICENSING"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/readme/badges/license-dark.svg"><img src="./assets/readme/badges/license.svg" height="26" alt="AGPL-3.0-only + CC BY-SA 4.0"></picture></a>
 </p>
 
 <p align="center">
-  <a href="README.zh-cn.md">&#31616;&#20307;&#20013;&#25991;</a> / <a href="#quick-start">Quick&nbsp;start</a> / <a href="#gallery">Gallery</a> / <a href="#what-you-can-ask-for">By&nbsp;task</a> / <a href="docs/guide.md">User&nbsp;guide</a>
+  <a href="README.zh-cn.md"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/readme/badges/nav-zh-dark.svg"><img src="./assets/readme/badges/nav-zh.svg" height="26" alt="&#31616;&#20307;&#20013;&#25991;"></picture></a>
+  <a href="#quick-start"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/readme/badges/nav-start-dark.svg"><img src="./assets/readme/badges/nav-start.svg" height="26" alt="Quick start"></picture></a>
+  <a href="#gallery"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/readme/badges/nav-gallery-dark.svg"><img src="./assets/readme/badges/nav-gallery.svg" height="26" alt="Gallery"></picture></a>
+  <a href="#what-you-can-ask-for"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/readme/badges/nav-task-dark.svg"><img src="./assets/readme/badges/nav-task.svg" height="26" alt="By task"></picture></a>
+  <a href="docs/guide.md"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/readme/badges/nav-guide-dark.svg"><img src="./assets/readme/badges/nav-guide.svg" height="26" alt="User guide"></picture></a>
 </p>
 
 **ChemDraw Skill** turns a reaction description, a substrate table or a published figure into **editable ChemDraw files**. Open the `.cdxml` file to change individual bonds, labels and arrows. Use the saved structure and a native preview to check the result.

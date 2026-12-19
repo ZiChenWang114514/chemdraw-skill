@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="26" viewBox="0 0 96 26" role="img" aria-label="&#24555;&#36895;&#24320;&#22987;">
+  <rect x="0.5" y="0.5" width="95" height="25" rx="12.5" fill="#FFFEFA" stroke="#CDD5D1"/>
+  <path d="M5 4.5v11l8.5-5.5z" transform="translate(10 3)" fill="none" stroke="#007C83" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="33" y="17.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#13252B">&#24555;&#36895;&#24320;&#22987;</text>
+</svg>
