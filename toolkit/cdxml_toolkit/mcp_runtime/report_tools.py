@@ -22,6 +22,7 @@ from rdkit.Chem import Crippen
 from ..chemistry_semantics import has_generic_atoms, has_relative_stereo, read_fragments
 from ..reaction_calculator.engine import compute as compute_stoichiometry
 from ..runtime_support import artifact_safety
+from ..option_errors import unknown_keys_error
 from .chemistry_compare import _bridge_factory
 from .figure_tools import _mol as _single_molecule
 
@@ -612,9 +613,9 @@ def check_reaction_balance(reaction: str | dict, options: dict | None = None,
     (R groups) are rejected. output_path ends in .json and is never overwritten.
     """
     options = dict(options or {})
-    unknown = set(options) - {'scale_mmol', 'limiting', 'main_product'}
-    if unknown:
-        raise ValueError(f'Unknown options: {sorted(unknown)}')
+    accepted = {'scale_mmol', 'limiting', 'main_product'}
+    if set(options) - accepted:
+        raise unknown_keys_error(options, accepted)
     sources = _reaction_sources(reaction)
     reactions = []
     for source in sources:
@@ -678,9 +679,8 @@ def export_structures(source: str | list, options: dict | None = None,
     At most 2000 structures. Identity comes from the structure as stored; nothing is recognised or edited.
     """
     options = options or {}
-    unknown = set(options) - {'include_molblock'}
-    if unknown:
-        raise ValueError(f'Unknown options: {sorted(unknown)}')
+    if set(options) - {'include_molblock'}:
+        raise unknown_keys_error(options, {'include_molblock'})
     if isinstance(source, str):
         path = Path(source).expanduser().resolve()
         if not path.is_file():
@@ -783,9 +783,8 @@ def structure_to_name(molecules: list[dict], options: dict | None = None,
     At most 256 structures.
     """
     options = options or {}
-    unknown = set(options) - {'verify'}
-    if unknown:
-        raise ValueError(f'Unknown options: {sorted(unknown)}')
+    if set(options) - {'verify'}:
+        raise unknown_keys_error(options, {'verify'})
     verify = bool(options.get('verify', True))
     items = _expand(molecules, limit=MAX_STRUCTURES)
     for item in items:
@@ -1026,7 +1025,7 @@ def stoichiometry_grid(source: str, mode: str = 'analyze', output_path: str | No
     options = dict(options or {})
     opened = bool(options.pop('open', False))
     if options:
-        raise ValueError(f"Unknown options: {', '.join(sorted(options))}")
+        raise unknown_keys_error(options, {'open'})
     if mode == 'read':
         if output_path:
             raise ValueError('output_path is only used by mode "analyze"')
@@ -1349,7 +1348,7 @@ def route_summary(steps: list, options: dict | None = None, output_path: str | N
     from .. import route_metrics
     options = dict(options or {})
     if options:
-        raise ValueError(f'Unknown options: {sorted(options)}')
+        raise unknown_keys_error(options, ())
     if isinstance(steps, (str, dict)):
         steps = [steps]
     if not steps:
@@ -1586,10 +1585,10 @@ def map_reaction_atoms(reaction: str | dict | list, options: dict | None = None,
     """
     from .. import atom_mapping
     options = dict(options or {})
-    unknown = set(options) - {'resolve_ambiguity', 'include_agents', 'method', 'compare', 'template', 'classify',
-                              'map_numbers_into_scheme'}
-    if unknown:
-        raise ValueError(f'Unknown options: {sorted(unknown)}')
+    accepted = {'resolve_ambiguity', 'include_agents', 'method', 'compare', 'template', 'classify',
+                'map_numbers_into_scheme'}
+    if set(options) - accepted:
+        raise unknown_keys_error(options, accepted)
     settings = {'resolve_ambiguity': bool(options.get('resolve_ambiguity')),
                 'method': str(options.get('method') or 'auto'), 'compare': bool(options.get('compare'))}
     extras = {'template': bool(options.get('template')), 'classify': bool(options.get('classify'))}

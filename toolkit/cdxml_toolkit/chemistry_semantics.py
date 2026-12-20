@@ -154,7 +154,9 @@ def read_fragments(value):
             continue
         parsed = read_fragment_element(fragment)
         if not parsed:
-            raise ValueError('unreadable_chemical_fragment: ' + fragment.get('id', '?'))
+            raise ValueError(f"unreadable_chemical_fragment: fragment id {fragment.get('id', '?')} has no atoms "
+                             "a chemistry reader can parse; put text, shapes and graphics outside <fragment>, "
+                             "and give every <n> an element or a recognised label")
         nodes = fragment.findall('n')
         if len(parsed) == 1 and len(nodes) == 1 and parsed[0].GetNumAtoms() == 1 \
                 and nodes[0].get('NumHydrogens', '').isdigit():

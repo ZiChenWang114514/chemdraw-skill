@@ -128,7 +128,7 @@ def test_classification_and_template_are_options_of_the_mapping_tool():
     assert 'template' not in plain and 'reaction_class' not in plain
     result = map_reaction_atoms(MAPPED['amide'], {'classify': True})
     assert 'Amide formation' in result['reaction_class']['name'] and 'template' not in result
-    with pytest.raises(ValueError, match='Unknown options'):
+    with pytest.raises(ValueError, match=r"Unknown options: \['templates'\]; accepted: \[.*'template'"):
         map_reaction_atoms(MAPPED['amide'], {'templates': True})
 
 

@@ -6,7 +6,7 @@ from cdxml_toolkit.mcp_runtime import mcp_server, figure_draw
 
 
 @pytest.mark.parametrize("value,expected,source", [
-    (None, "assisted", "default"), ("", "assisted", "default"),
+    (None, "native", "default"), ("", "native", "default"),
     ("assisted", "assisted", "CHEMDRAW_VISION"), ("native", "native", "CHEMDRAW_VISION"),
     (" Native ", "native", "CHEMDRAW_VISION"),
 ])
@@ -19,10 +19,10 @@ def test_vision_switch(monkeypatch, value, expected, source):
     assert route() == {"route": expected, "source": source}
 
 
-def test_unknown_value_keeps_ocsr_and_says_so(monkeypatch):
+def test_unknown_value_falls_back_to_the_default_and_says_so(monkeypatch):
     from cdxml_toolkit.mcp_runtime.vision_policy import route
     monkeypatch.setenv("CHEMDRAW_VISION", "ocsr")
-    assert route() == {"route": "assisted", "source": "default", "invalid_value": "ocsr",
+    assert route() == {"route": "native", "source": "default", "invalid_value": "ocsr",
                        "expected": ["assisted", "native"]}
 
 
@@ -57,3 +57,4 @@ def test_delivery_separates_render_balance_and_drawing():
               "native": {"status": "rendered"}, "reaction_cleanup": {"status": "failed"}}
     result = figure_draw.finish_figure(report, [], [])
     assert result["review_required"] == ["balance", "reaction_cleanup", "visual_review"]
+

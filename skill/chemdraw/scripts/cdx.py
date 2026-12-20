@@ -1780,6 +1780,13 @@ def write_catalog():
 def cmd_catalog(ns):
     """Print one type's members from the ChemDraw interface catalogs the runtime carries."""
     from cdxml_toolkit.catalog import render
+    if not ns.layer or not ns.name:  # list what can be looked up instead of failing on a bare `catalog`
+        blocks = render.member_blocks()
+        if ns.layer in blocks:
+            print(f'{ns.layer} types: ' + ', '.join(title for title, _ in blocks[ns.layer]))
+        else:
+            print('layers: ' + ', '.join(blocks) + '; then `cdx.py catalog LAYER NAME`, e.g. catalog com Document')
+        return 0 if not ns.layer or ns.layer in blocks else 1
     found = render.lookup(ns.layer, ns.name)
     if found.get('ok'):
         sys.stdout.write(found['text'].rstrip('\n') + '\n')
@@ -2136,6 +2143,10 @@ def cmd_install_mappers(ns):
 
 def cmd_engines(ns):
     """Which optional engines are installed and how much disk each uses; `--recommend NEED` says what to install."""
+    if ns.recommend == '':  # bare --recommend: list the needs it accepts
+        from cdxml_toolkit.engines.env import RECOMMEND, RECOMMEND_ALIASES
+        print('needs: ' + ', '.join([*RECOMMEND, *RECOMMEND_ALIASES]))
+        return 0
     if ns.recommend:
         flags = ['--recommend', ns.recommend]
     else:
@@ -2445,7 +2456,8 @@ def build_parser():
     s = sub.add_parser('engines', help='list the optional engines, what each is for and its disk use; '
                                        '--recommend NEED (a task such as ocsr, pdf or retrosynthesis; an unknown one '
                                        'lists them) suggests what to install (downloads nothing)')
-    s.add_argument('--recommend', metavar='NEED', help='what to install for a need, with sizes; downloads nothing')
+    s.add_argument('--recommend', metavar='NEED', nargs='?', const='',
+                   help='what to install for a need, with sizes; downloads nothing. Give no NEED to list the needs')
     s.add_argument('--sizes', action='store_true', help='measure every engine folder again (slow; otherwise the size '
                                                         'recorded when the engine was installed is shown)')
     s.set_defaults(fn=cmd_engines)
@@ -2534,8 +2546,8 @@ def build_parser():
     s.add_argument('--check', action='store_true', help='report stale generated files and exit 1 instead of writing')
     s.set_defaults(fn=cmd_sync)
     s = sub.add_parser('catalog', help="one ChemDraw type's members: catalog com IChemDrawDocument")
-    s.add_argument('layer', help='chemscript, com or cdxml')
-    s.add_argument('name', help='a type or element name, or part of one')
+    s.add_argument('layer', nargs='?', default='', help='chemscript, com or cdxml; leave out to list the layers')
+    s.add_argument('name', nargs='?', default='', help='a type or element name, or part of one; leave out to list the types')
     s.set_defaults(fn=cmd_catalog)
     return p
 

@@ -3,13 +3,15 @@
 prepare IMAGE REGIONS_JSON NEW_DIRECTORY [--scale N]
 compare LEFT RIGHT NEW_PNG [--height N] [--native-receipt JSON] [--mode {display,aligned}] [--offset DX DY] [--region X0 Y0 X1 Y1]
 --offset needs --mode aligned. --region crops both images to a pixel box before comparing. --native-receipt JSON must be a ChemDraw COM or ChemDraw for macOS render receipt that lists RIGHT as rendered.
-Regions: [{"id":"13a","box":[left,top,right,bottom],"kind":"structure",
+Regions: [{"id":"13a","box":[left,top,right,bottom],"kind":"structure",  # kind: structure, conditions or annotation
            "exclude_boxes": [[left,top,right,bottom]]}]. Exclusions use source pixels.
 The agent must inspect crops and native redraws before recording a verdict.
 """
 from pathlib import Path
 import argparse,hashlib,json,re
 from PIL import Image,ImageDraw,ImageOps
+
+KINDS=('structure','conditions','annotation')
 
 def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -34,8 +36,8 @@ def _prepare(image_path,regions_path,output_dir,scale=1):
         x1,y1,x2,y2=box
         if not 0<=x1<x2<=image.width or not 0<=y1<y2<=image.height:
             raise ValueError('region extends outside the image or is empty')
-        if region.get('kind','structure') not in ('structure','conditions','annotation'):
-            raise ValueError('unknown region kind')
+        if region.get('kind','structure') not in KINDS:
+            raise ValueError(f"region {name}: unknown kind {region.get('kind')!r}; use one of {', '.join(KINDS)}")
         for excluded in region.get('exclude_boxes',[]):
             if len(excluded)!=4 or any(type(v) is not int for v in excluded):
                 raise ValueError('exclude_boxes need four integer coordinates')

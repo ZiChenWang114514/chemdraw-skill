@@ -89,3 +89,8 @@ def test_comparison_receipt_failure_does_not_publish_image(tmp_path,monkeypatch)
     monkeypatch.setattr(Path,'write_text',fail_receipt)
     with pytest.raises(OSError):compare(im,im,tmp_path/'pair.png',100)
     assert not (tmp_path/'pair.png').exists()
+
+def test_unknown_region_kind_names_the_accepted_kinds(tmp_path):
+    im,r=fixture(tmp_path,[{'id':'A','box':[0,0,5,5],'kind':'label'}])
+    with pytest.raises(ValueError,match="region A: unknown kind 'label'; use one of structure, conditions, annotation"):
+        prepare(im,r,tmp_path/'out')

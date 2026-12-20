@@ -159,7 +159,8 @@ def _error_envelope(exc: BaseException) -> tuple[dict, int]:
             "ok": False,
             "error": {
                 "code": "tool_execution_failed",
-                "message": "Tool execution failed; inspect the local diagnostic log",
+                "message": f"Tool execution failed ({type(exc).__name__}); traceback in "
+                           f"{worker_log_dir() / f'worker-{error_id}.log'}",
                 "id": error_id,
             },
         },

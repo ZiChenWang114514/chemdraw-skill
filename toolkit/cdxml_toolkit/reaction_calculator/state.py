@@ -10,6 +10,7 @@ from rdkit import Chem
 
 from . import library
 from .engine import compute
+from ..option_errors import unknown_keys_error
 
 AMOUNT_KEYS = {'equiv': 'equiv', 'mmol': 'mmol', 'mass_mg': 'mass', 'volume_ml': 'volume'}
 DEFAULT_MOLARITY = 0.2
@@ -69,9 +70,9 @@ def _row(species, row_id, role, known):
 def build_state(sides: dict, options: dict | None = None) -> dict:
     """Rows for one reaction; ``sides`` maps reactants, agents and products to species dicts."""
     options = dict(options or {})
-    unknown = set(options) - {'scale_mmol', 'limiting', 'molarity', 'title', 'step'}
-    if unknown:
-        raise ValueError(f'Unknown options: {sorted(unknown)}')
+    accepted = {'scale_mmol', 'limiting', 'molarity', 'title', 'step'}
+    if set(options) - accepted:
+        raise unknown_keys_error(options, accepted)
     scale = options.get('scale_mmol', 1.0)
     if isinstance(scale, bool) or not isinstance(scale, (int, float)) or scale <= 0:
         raise ValueError('scale_mmol must be a positive number')
