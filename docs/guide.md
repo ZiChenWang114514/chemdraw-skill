@@ -341,7 +341,7 @@ Each of these three openly licensed cases includes a reference crop, drawing bri
 
 - **Guides.** [Image reconstruction guide](../skill/chemdraw/references/image-visual-review.md), [task template](../skill/chemdraw/assets/paper-replica/task-template.json), [worked example](../skill/chemdraw/assets/paper-replica/example/CASE.md), and 47 more redrawn figures in the [style gallery](../showcase/house-styles/gallery/README.md#literature-replicas).
 - **Helpers.** Crop, mask and comparison tools that keep the region-to-result mapping; coordinate tracing for folded chains and bridged rings; explicit stereo edits by atom index with readback; fixed-coordinate assembly of the final scheme.
-- **Image recognition.** By default the agent reads structure images with OCSR engines. Set `CHEMDRAW_VISION=native` for a model whose own vision handles structures; the recognition tools then refuse to run and nothing is uploaded ([image reconstruction](../skill/chemdraw/references/image-visual-review.md)). Remote recognition requires approval and `--confirm-upload`.
+- **Image recognition.** By default the agent reads structure images with its own vision; the recognition tools refuse to run and nothing is uploaded. Set `CHEMDRAW_VISION=assisted` for a model whose vision does not handle structures, so it can use OCSR engines ([image reconstruction](../skill/chemdraw/references/image-visual-review.md)). Remote recognition requires approval and `--confirm-upload`.
 - **Offline rebuild.** `python <skill>/scripts/cdx.py py <skill>/assets/paper-reconstructions/rebuild.py ./paper-figures-output` rebuilds the two complex schemes shown below without repeating recognition ([rebuild example](../skill/chemdraw/assets/paper-reconstructions/README.md)).
 
 ## <a id="reaction-calculator-and-chemistry-reports"></a>🧮 Reaction calculator and chemistry reports
@@ -470,7 +470,7 @@ Two full schemes with editable structures. Every compound number, reaction condi
 The 15 optional engines cover optical chemical structure recognition (OCSR), PDF structure extraction and predictions of retrosynthetic routes, products, conditions and NMR chemical shifts. Run `cdx.py engines` to check what is installed.
 
 > [!NOTE]
-> For an image or PDF, run `cdx.py vision-route` first. On `assisted` (the default), use `cdx.py engines --recommend ocsr` to compare recognition engines and download sizes. On `native` (`CHEMDRAW_VISION=native`), read the figure directly with the model.
+> For an image or PDF, run `cdx.py vision-route` first. On `native` (the default), read the figure directly with the model. On `assisted` (`CHEMDRAW_VISION=assisted`), use `cdx.py engines --recommend ocsr` to compare recognition engines and download sizes.
 
 - **Install.** Nothing downloads until the user agrees. Then run `cdx.py install-engines --bundle ocsr-standard`, name individual engines, or select `--task ocsr`. Add `--dry-run` to preview size. Remove an installed engine with `cdx.py remove-engines NAME --yes`.
 - **Storage.** Downloads are pinned by hash. Engines usually have isolated environments; `decimer-local` uses the toolkit runtime. RetroChimera needs about 14 GB free memory. To move the files to another drive, set `CHEMDRAW_ENGINE_HOME` before installation and keep it set.

@@ -119,7 +119,7 @@ Confidential or offline work:
 
 Reading structure images ([image reconstruction](image-visual-review.md)):
 
-- `CHEMDRAW_VISION` — `assisted` (default when unset) lets the agent use OCSR engines; remote ones still need approval and `--confirm-upload`. `native` is for a model whose own vision is reliable for structures: the four recognition tools refuse to run, nothing is uploaded, and the agent transcribes the image itself. `cdx.py vision-route` shows the value in force. Set it in the shell or MCP server entry for that model.
+- `CHEMDRAW_VISION` — `native` (default when unset): the agent transcribes structure images itself, the four recognition tools refuse to run and nothing is uploaded. `assisted` lets the agent use OCSR engines, for a model whose own vision is not reliable for structures; remote engines still need approval and `--confirm-upload`. An unrecognised value falls back to `native` and `vision-route` reports it. `cdx.py vision-route` shows the value in force. Set it in the shell or MCP server entry for that model.
 
 DECIMER (see [decimer-api.md](decimer-api.md)):
 

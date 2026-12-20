@@ -15,6 +15,7 @@ from rdkit.Chem import AllChem, rdCIPLabeler, rdDepictor
 from ..chemistry_semantics import semantic_key, validate_fragment, document_inventory, read_molecules
 from ..vision import stereo_audit
 from ..runtime_support import artifact_safety
+from ..option_errors import unknown_keys_error
 
 
 JACS_PALETTE = {
@@ -201,7 +202,7 @@ def rdkit_workbench(
     }
     unknown_kwargs = set(kwargs) - allowed_option_keys - {'smiles'}
     if unknown_kwargs:
-        raise ValueError(f'Unknown arguments: {sorted(unknown_kwargs)}')
+        raise unknown_keys_error(unknown_kwargs, allowed_option_keys | {'smiles'}, 'arguments')
 
     options = dict(options or {})
     for k, v in kwargs.items():
@@ -229,9 +230,8 @@ def rdkit_workbench(
             if k in rec and k not in options:
                 options[k] = rec[k]
 
-    unknown = set(options) - allowed_option_keys
-    if unknown:
-        raise ValueError(f'Unknown options: {sorted(unknown)}')
+    if set(options) - allowed_option_keys:
+        raise unknown_keys_error(options, allowed_option_keys)
 
     limit = int(options.get('max_results', 32))
     if not 1 <= limit <= 128:
@@ -918,9 +918,9 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             'orbital': {'center', 'at', 'position', 'cx', 'cy', 'start', 'end', 'orbital_type', 'angle_deg', 'angle', 'length', 'width', 'color'},
             'interaction': {'start', 'end', 'from', 'to', 'p1', 'p2', 'style', 'color', 'label', 'clip_margin'},
         }
-        unknown = set(item) - fields.get(kind, set()) - {'type', 'id'}
-        if unknown:
-            raise ValueError(f'Unknown {kind} object fields: {sorted(unknown)}')
+        accepted = fields.get(kind, set()) | {'type', 'id'}
+        if set(item) - accepted:
+            raise unknown_keys_error(item, accepted, f'{kind} object fields')
         if kind == 'molecule':
             record = dict(item)
             if record.get('file'):

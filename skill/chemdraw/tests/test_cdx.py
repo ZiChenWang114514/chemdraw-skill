@@ -907,6 +907,21 @@ def test_engines_passes_sizes_on_to_the_listing():
     assert call.call_args.args[0][-2:] == ['--status', '--sizes']
 
 
+def test_bare_recommend_lists_the_needs_without_a_subprocess(capsys):
+    with mock.patch.object(cdx.subprocess, 'call') as call:
+        assert cdx.main(['engines', '--recommend']) == 0
+    call.assert_not_called()
+    assert 'ocsr' in capsys.readouterr().out.split('needs: ')[1]
+
+
+def test_bare_catalog_lists_layers_then_types(capsys):
+    assert cdx.main(['catalog']) == 0
+    assert capsys.readouterr().out.startswith('layers: chemscript, com, cdxml')
+    assert cdx.main(['catalog', 'com']) == 0
+    assert 'IChemDrawApplication' in capsys.readouterr().out
+    assert cdx.main(['catalog', 'nope']) == 1
+
+
 def test_draw_accepts_utf8_bom_in_file_and_stdin(tmp_path, monkeypatch):
     import io
     brief = {'species': [{'id': 'A', 'smiles': 'CCO'}], 'steps': []}
@@ -933,10 +948,10 @@ def test_load_args_reads_stdin_when_dash_is_given(monkeypatch):
 def test_vision_route_and_summary(monkeypatch, capsys):
     monkeypatch.delenv("CHEMDRAW_VISION", raising=False)
     assert cdx.main(["vision-route"]) == 0
-    assert json.loads(capsys.readouterr().out)["route"] == "assisted"
-    monkeypatch.setenv("CHEMDRAW_VISION", "native")
-    assert cdx.main(["vision-route"]) == 0
     assert json.loads(capsys.readouterr().out)["route"] == "native"
+    monkeypatch.setenv("CHEMDRAW_VISION", "assisted")
+    assert cdx.main(["vision-route"]) == 0
+    assert json.loads(capsys.readouterr().out)["route"] == "assisted"
     report = {"ok": True, "checks_passed": True, "review_required": ["balance", "visual_review"]}
     assert cdx._summary("draw_figure", report)["review_required"] == report["review_required"]
 

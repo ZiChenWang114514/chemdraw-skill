@@ -100,19 +100,19 @@
 
 ## `chemistry_semantics`
 
-- **function**, line 225: `document_inventory(path)` - No public docstring in the audited version.
+- **function**, line 227: `document_inventory(path)` - No public docstring in the audited version.
 - **function**, line 29: `has_generic_atoms(mol)` - No public docstring in the audited version.
 - **function**, line 24: `has_relative_stereo(mol)` - No public docstring in the audited version.
-- **function**, line 188: `identity_sensitive_drawing(source)` - Return a drawing's molecular graph when native SMILES could lose groups or queries.
+- **function**, line 190: `identity_sensitive_drawing(source)` - Return a drawing's molecular graph when native SMILES could lose groups or queries.
 - **function**, line 103: `read_fragment_element(fragment, *, sanitize = True, remove_hs = True)` - Molecules RDKit reads from one ``<fragment>`` element (a list; may be empty).
 - **function**, line 139: `read_fragments(value)` - Top-level CDXML fragments as ``(fragment_id, mol)`` pairs, in document order.
-- **function**, line 184: `read_molecules(value)` - No public docstring in the audited version.
+- **function**, line 186: `read_molecules(value)` - No public docstring in the audited version.
 - **function**, line 59: `require_supported(mol, *, allow_radicals: bool = False, allow_dative: bool = True, allow_atropisomers: bool = True)` - No public docstring in the audited version.
 - **function**, line 33: `semantic_key(mol)` - No public docstring in the audited version.
 - **function**, line 16: `stereo_smiles(mol)` - No public docstring in the audited version.
 - **function**, line 91: `unresolved_node_label(node)` - Return the authored query label, including ChemDraw's Unspecified save-back form.
-- **function**, line 229: `validate_document_preserved(source, output)` - No public docstring in the audited version.
-- **function**, line 208: `validate_fragment(smiles, xml, *, allow_radicals: bool = True)` - No public docstring in the audited version.
+- **function**, line 231: `validate_document_preserved(source, output)` - No public docstring in the audited version.
+- **function**, line 210: `validate_fragment(smiles, xml, *, allow_radicals: bool = True)` - No public docstring in the audited version.
 
 ## `engines.accel`
 
@@ -415,7 +415,7 @@
 
 - **function**, line 1471: `compare_figure_images(reference_path: str, candidate_path: str, output_path: str) -> dict` - Compare aligned local raster previews without resizing or warping.
 - **function**, line 611: `compose_chemical_figure(manifest_path: str, output_path: str) -> dict` - Compose editable CDXML using explicit point coordinates and grounded molecules. For a reaction scheme from a brief, use draw_figure instead.
-- **function**, line 165: `rdkit_workbench(molecules: list[dict] | str | None = None, operation: str = 'inspect', options: dict | None = None, output_path: str | None = None, **kwargs) -> dict` - Analyze and edit grounded molecules: inspect, stereoisomers, tautomers, mcs, r_groups, set_stereo, edit_structure, edit_smarts, read_wedges, depict_like, enumerate_markush.
+- **function**, line 166: `rdkit_workbench(molecules: list[dict] | str | None = None, operation: str = 'inspect', options: dict | None = None, output_path: str | None = None, **kwargs) -> dict` - Analyze and edit grounded molecules: inspect, stereoisomers, tautomers, mcs, r_groups, set_stereo, edit_structure, edit_smarts, read_wedges, depict_like, enumerate_markush.
 
 ## `mcp_runtime.figure_validation`
 
@@ -453,16 +453,16 @@
 
 ## `mcp_runtime.mcp_server`
 
-- **class**, line 679: `ApiKeyMiddleware` - Require a bearer token without placing it in logs or worker environments.
-- **function**, line 1178: `build_http_app(args: argparse.Namespace, *, environ = None)` - No public docstring in the audited version.
-- **function**, line 1107: `build_server(*, profile: str | None = None, **server_settings)` - No public docstring in the audited version.
-- **function**, line 1070: `list_registered_resources_and_prompts(mcp: typing.Any = None) -> dict[str, typing.Any]` - Return the MCP resource URI templates and prompt names registered on the server.
-- **function**, line 1146: `parse_args(argv: list[str] | None = None) -> argparse.Namespace` - No public docstring in the audited version.
-- **function**, line 900: `read_reference_resource(slug: str) -> str` - No public docstring in the audited version.
-- **function**, line 937: `read_style_guide_resource(preset: str) -> str` - JSON settings of one preset or house-style card, or of all of them for ``all``.
-- **function**, line 914: `read_template_resource(slug: str) -> str` - No public docstring in the audited version.
-- **function**, line 743: `resolve_http_configuration(*, host: str, port: int, allowed_hosts: list[str], allowed_origins: list[str], environ: typing.Mapping[str, str] | None = None, api_key_env: str = 'CHEMDRAW_MCP_HTTP_API_KEY') -> dict[str, typing.Any]` - Validate remote HTTP exposure and return non-secret server settings.
-- **function**, line 1216: `run_streamable_http(args: argparse.Namespace) -> None` - No public docstring in the audited version.
+- **class**, line 680: `ApiKeyMiddleware` - Require a bearer token without placing it in logs or worker environments.
+- **function**, line 1179: `build_http_app(args: argparse.Namespace, *, environ = None)` - No public docstring in the audited version.
+- **function**, line 1108: `build_server(*, profile: str | None = None, **server_settings)` - No public docstring in the audited version.
+- **function**, line 1071: `list_registered_resources_and_prompts(mcp: typing.Any = None) -> dict[str, typing.Any]` - Return the MCP resource URI templates and prompt names registered on the server.
+- **function**, line 1147: `parse_args(argv: list[str] | None = None) -> argparse.Namespace` - No public docstring in the audited version.
+- **function**, line 901: `read_reference_resource(slug: str) -> str` - No public docstring in the audited version.
+- **function**, line 938: `read_style_guide_resource(preset: str) -> str` - JSON settings of one preset or house-style card, or of all of them for ``all``.
+- **function**, line 915: `read_template_resource(slug: str) -> str` - No public docstring in the audited version.
+- **function**, line 744: `resolve_http_configuration(*, host: str, port: int, allowed_hosts: list[str], allowed_origins: list[str], environ: typing.Mapping[str, str] | None = None, api_key_env: str = 'CHEMDRAW_MCP_HTTP_API_KEY') -> dict[str, typing.Any]` - Validate remote HTTP exposure and return non-secret server settings.
+- **function**, line 1217: `run_streamable_http(args: argparse.Namespace) -> None` - No public docstring in the audited version.
 
 ## `mcp_runtime.metal_templates`
 
@@ -532,17 +532,17 @@
 
 ## `mcp_runtime.report_tools`
 
-- **function**, line 1632: `characterization_text(compounds: list[dict], options: dict | None = None, output_path: str | None = None) -> dict` - ACS-style characterization paragraph per compound, in the order of the ACS Style Guide.
-- **function**, line 595: `check_reaction_balance(reaction: str | dict, options: dict | None = None, output_path: str | None = None) -> dict` - Check that a reaction conserves atoms and charge, and optionally tabulate its stoichiometry.
-- **function**, line 897: `chemdraw_chemical_properties(molecules: list[dict], output_path: str | None = None) -> dict` - Formula, masses, elemental analysis, logP and molar refractivity as ChemDraw computes them.
-- **function**, line 665: `export_structures(source: str | list, options: dict | None = None, output_path: str | None = None) -> dict` - Export every structure in a file or list as SMILES, InChI, InChIKey, formula and mass.
-- **function**, line 1040: `hrms_line(molecules: list[dict], options: dict | None = None, output_path: str | None = None) -> dict` - HRMS characterization lines: "HRMS (ESI) m/z calcd for C9H10O2Na [M+Na]+ 173.0573, found 173.0570".
-- **function**, line 1548: `map_reaction_atoms(reaction: str | dict | list, options: dict | None = None, output_path: str | None = None) -> dict` - Map each product atom to the reactant atom it comes from (atom-to-atom mapping).
-- **function**, line 291: `molecule_report(molecules: list[dict], output_path: str | None = None) -> dict` - Property sheet for grounded molecules: formula, masses, MS adducts, drug-likeness.
-- **function**, line 1328: `route_summary(steps: list, options: dict | None = None, output_path: str | None = None) -> dict` - Overall yield and cumulative process mass intensity (PMI) of a synthetic route.
-- **function**, line 1192: `si_materials_tables(reactions: list, options: dict | None = None, output_path: str | None = None) -> dict` - Materials tables for a batch of reactions, ready for a Supporting Information file.
-- **function**, line 450: `signs(species)` - No public docstring in the audited version.
-- **function**, line 1005: `stoichiometry_grid(source: str, mode: str = 'analyze', output_path: str | None = None, options: dict | None = None) -> dict` - ChemDraw's own stoichiometry grid (Structure > Analyze Stoichiometry), drawn or read back.
+- **function**, line 1631: `characterization_text(compounds: list[dict], options: dict | None = None, output_path: str | None = None) -> dict` - ACS-style characterization paragraph per compound, in the order of the ACS Style Guide.
+- **function**, line 596: `check_reaction_balance(reaction: str | dict, options: dict | None = None, output_path: str | None = None) -> dict` - Check that a reaction conserves atoms and charge, and optionally tabulate its stoichiometry.
+- **function**, line 896: `chemdraw_chemical_properties(molecules: list[dict], output_path: str | None = None) -> dict` - Formula, masses, elemental analysis, logP and molar refractivity as ChemDraw computes them.
+- **function**, line 666: `export_structures(source: str | list, options: dict | None = None, output_path: str | None = None) -> dict` - Export every structure in a file or list as SMILES, InChI, InChIKey, formula and mass.
+- **function**, line 1039: `hrms_line(molecules: list[dict], options: dict | None = None, output_path: str | None = None) -> dict` - HRMS characterization lines: "HRMS (ESI) m/z calcd for C9H10O2Na [M+Na]+ 173.0573, found 173.0570".
+- **function**, line 1547: `map_reaction_atoms(reaction: str | dict | list, options: dict | None = None, output_path: str | None = None) -> dict` - Map each product atom to the reactant atom it comes from (atom-to-atom mapping).
+- **function**, line 292: `molecule_report(molecules: list[dict], output_path: str | None = None) -> dict` - Property sheet for grounded molecules: formula, masses, MS adducts, drug-likeness.
+- **function**, line 1327: `route_summary(steps: list, options: dict | None = None, output_path: str | None = None) -> dict` - Overall yield and cumulative process mass intensity (PMI) of a synthetic route.
+- **function**, line 1191: `si_materials_tables(reactions: list, options: dict | None = None, output_path: str | None = None) -> dict` - Materials tables for a batch of reactions, ready for a Supporting Information file.
+- **function**, line 451: `signs(species)` - No public docstring in the audited version.
+- **function**, line 1004: `stoichiometry_grid(source: str, mode: str = 'analyze', output_path: str | None = None, options: dict | None = None) -> dict` - ChemDraw's own stoichiometry grid (Structure > Analyze Stoichiometry), drawn or read back.
 - **function**, line 767: `structure_to_name(molecules: list[dict], options: dict | None = None, output_path: str | None = None) -> dict` - Name grounded structures with ChemDraw's own structure-to-name engine and check each name.
 
 ## `mcp_runtime.runtime_diagnostics`
@@ -592,7 +592,7 @@
 
 ## `mcp_runtime.tool_worker`
 
-- **function**, line 174: `common_path_names(fn) -> dict[str, str]` - The common names a caller may use for this tool's file arguments.
+- **function**, line 175: `common_path_names(fn) -> dict[str, str]` - The common names a caller may use for this tool's file arguments.
 - **function**, line 31: `worker_log_dir() -> Path` - Folder of ``worker-<id>.log`` files (``cdx.py doctor --paths`` prints it).
 
 ## `mcp_runtime.ui_apps`
@@ -606,7 +606,7 @@
 
 ## `mcp_runtime.vision_policy`
 
-- **function**, line 9: `route() -> dict` - `native`: the calling model reads images itself and no recognizer runs. `assisted` (also when unset): OCSR engines are available; remote ones still need upload approval.
+- **function**, line 10: `route() -> dict` - `native` (also when unset): the calling model reads images itself and no recognizer runs. `assisted`: OCSR engines are available; remote ones still need upload approval.
 
 ## `model.document`
 
@@ -628,6 +628,10 @@
 - **method**, line 227: `Document.set_properties(element: ET.Element, props: dict[str, Any], *, allow_unknown: bool = False) -> dict[str, tuple]` - Set, replace or (with ``None``) remove attributes; returns ``{name: (old, new)}``.
 - **function**, line 338: `load(path: str | Path) -> Document` - No public docstring in the audited version.
 - **function**, line 320: `parse(source: str | bytes) -> Document` - Parse CDXML text or bytes; the root must be ``CDXML``.
+
+## `option_errors`
+
+- **function**, line 7: `unknown_keys_error(given: Iterable[str], allowed: Iterable[str], what: str = 'options') -> ValueError` - ``Unknown options: [...]; accepted: [...]``; raise the returned error.
 
 ## `postconditions`
 
@@ -730,7 +734,7 @@
 
 ## `reaction_calculator.state`
 
-- **function**, line 69: `build_state(sides: dict, options: dict | None = None) -> dict` - Rows for one reaction; ``sides`` maps reactants, agents and products to species dicts.
+- **function**, line 70: `build_state(sides: dict, options: dict | None = None) -> dict` - Rows for one reaction; ``sides`` maps reactants, agents and products to species dicts.
 
 ## `reaction_templates`
 

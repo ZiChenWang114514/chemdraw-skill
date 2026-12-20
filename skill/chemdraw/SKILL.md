@@ -31,8 +31,8 @@ Add `--render` to a drawing command when native ChemDraw is available. Use `cdx.
 1. Structures come from the user, a resolver, a parser, a checked visual transcription or a reviewed OCSR candidate. Never write a SMILES from memory: resolve the name (`cdx.py resolve`). A SMILES that parses is not thereby the right molecule.
 2. Change a structure with `modify_molecule` and read its diff; a comparison that did not complete is not "no change". Set stereo by atom index with `rdkit_workbench`.
 3. Never overwrite or move an existing file, even at a named path (except render's own PNG): save beside it as `result-2.cdxml` and state the new path.
-4. Before reading a structure image, run `cdx.py vision-route` and follow its route (`assisted` OCSR by default, `native` vision when the user set `CHEMDRAW_VISION=native`). Send a crop to a remote service only after the user approves it, with `--confirm-upload`; with `CHEMDRAW_OFFLINE=1` or a no-upload request, never upload ([image reconstruction](references/image-visual-review.md)).
-5. Never switch models or endpoints silently, and never upgrade a model unasked. Offer optional engines with `cdx.py engines --recommend TASK`; install only with consent ([engines](references/engines.md)).
+4. Before reading a structure image, run `cdx.py vision-route` and follow its route (`native` by default: read the image yourself; `assisted` OCSR only when the user set `CHEMDRAW_VISION=assisted`). On the assisted route, send a crop to a remote service only after the user approves it, with `--confirm-upload`; with `CHEMDRAW_OFFLINE=1` or a no-upload request, never upload ([image reconstruction](references/image-visual-review.md)).
+5. Never switch models or endpoints silently, and never upgrade a model unasked. Offer optional engines with `cdx.py engines --recommend NEED` (a bare `--recommend` lists the needs); install only with consent ([engines](references/engines.md)).
 6. In an image a crossing is not an atom. Tell occluded solid bonds, repeated dashes and hashed wedges apart, and check each wedge's narrow end against the source.
 7. A layout edit keeps the molecular inventory, stereo, charges and isotopes. If the readback changed, it was not a layout edit.
 8. Run native work via `cdx.py` and deliver the CDXML and its native PNG, not RDKit images. Without ChemDraw see [No ChemDraw on this host](references/operations.md#no-chemdraw-on-this-host).
@@ -60,7 +60,7 @@ Add `--render` to a drawing command when native ChemDraw is available. Use `cdx.
 | TLC, apparatus and instruments | [Native laboratory drawings](references/native-laboratory-drawings.md) |
 | Atom indices, CIP, MCS or stereo enumeration | [RDKit workbench](references/rdkit-workbench.md) |
 | Formula, masses, logP, balance, stoichiometry grid, HRMS, SI tables, mapping, export, naming | [Chemistry reports](references/chemistry-reports.md) |
-| ChemDraw interfaces (ChemScript, COM, menus), verified recipes; other CDXML objects (text, shapes, tables, bioshapes, attributes) | [Interface catalog](references/interface-catalog.md), `cdx.py catalog` |
+| ChemDraw interfaces (ChemScript, COM, menus), verified recipes; other CDXML objects (text, shapes, tables, bioshapes, attributes) | [Interface catalog](references/interface-catalog.md), `cdx.py catalog` (lists layers, then `catalog LAYER NAME`) |
 | Install, upgrade or runtime failure; [which of two tools](references/operations.md#which-tool-when-two-overlap) | [Operations](references/operations.md) |
 | Inline 2D studio / 3D Mol* (`open_drawing_studio`, `view_molecule_3d`) | [Agent integration](references/agent-integration.md#inline-2d-studio-across-coding-agents) |
 
