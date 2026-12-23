@@ -87,7 +87,7 @@
 
 ## `resolve.condensed_formula`
 
-- **function**, line 955: `resolve_condensed_formula(formula: str) -> Optional[str]` - Parse a condensed structural formula to canonical SMILES.
+- **function**, line 1366: `resolve_condensed_formula(formula: str) -> Optional[str]` - Parse a condensed structural formula to canonical SMILES.
 - **function**, line 81: `tokenize(formula: str) -> List[Tuple[str, Any]]` - Tokenize a condensed structural formula.
 
 ## `resolve.jre_manager`

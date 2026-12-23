@@ -935,23 +935,23 @@
 
 ## `vision.stereo_audit`
 
-- **function**, line 2089: `apply_stereo_ops(rw: Chem.RWMol, ops: list[dict], index = int) -> dict` - Apply invert, set_rs, clear_stereo and set_ez records to the sanitized ``rw``, in place.
+- **function**, line 2110: `apply_stereo_ops(rw: Chem.RWMol, ops: list[dict], index = int) -> dict` - Apply invert, set_rs, clear_stereo and set_ez records to the sanitized ``rw``, in place.
 - **function**, line 1211: `audit(cand_smiles: str, reading: dict, image: Image.Image | str | Path | None = None) -> dict | None` - Backward-compatible wrapper around audit_stereo_wedges returning None when unusable.
 - **function**, line 1077: `audit_stereo_wedges(candidate_smiles: str, molscribe_reading: dict, image_path: str | Path | Image.Image | None = None) -> dict` - Map candidate_smiles onto molscribe_reading via MCS and return stereocenter agreement/conflict diagnostics.
 - **function**, line 1219: `audit_text(a: dict, confidence: float | None = None) -> str` - Format human-readable stereocenter audit report.
 - **function**, line 1915: `check_smiles(smiles: str) -> dict` - Validity, canonical form, formula, stereocenters, and warnings of a SMILES.
-- **function**, line 2451: `check_transcription(molecule: str | Chem.Mol, positions, image: str | Path | Image.Image, output_path: str | Path | None = None) -> dict` - Lay a transcribed molecule over the picture it was read from.
+- **function**, line 2487: `check_transcription(molecule: str | Chem.Mol, positions, image: str | Path | Image.Image, output_path: str | Path | None = None) -> dict` - Lay a transcribed molecule over the picture it was read from.
 - **function**, line 352: `cip_labels(mol: Chem.Mol | str) -> dict[int, str]` - Atom index -> R/S (or '?' when unassigned) for each tetrahedral stereocenter.
 - **function**, line 802: `compare(a_smiles: str, b_smiles: str, a_name: str = 'yours', b_name: str = 'the reading', stereo: bool = True) -> list[str]` - Plain-language differences between two SMILES; atom indices are those of a_smiles.
 - **function**, line 396: `copy_stereo(tgt: Chem.Mol, src: Chem.Mol, s2t: dict[int, int]) -> tuple[Chem.Mol, list[dict]]` - Target molecule (same atom order) carrying the source's tetrahedral stereo over the atom map s2t.
 - **function**, line 1673: `depict_like(smiles: str, reference_image_path: str | Path | Image.Image, output_path: str | Path | None = None, annotate_indices: bool = True, *, size: int = 500, annotate: bool | None = None, coords: bool = False)` - Search all 16 rotations/reflections (8 x 45 deg x flip) against reference_image_path ink mask.
 - **function**, line 1817: `diagnose_smiles_error(smiles: str) -> SmilesErrorDiagnosis` - Capture RDKit parse errors and pinpoint unclosed parens/brackets, unclosed ring digits, and bare-bracket radicals.
-- **function**, line 2172: `edit_structure(smiles: str, ops: list[dict] | None = None, *, set_atom: list[dict] | None = None, set_bond: list[dict] | None = None, add_group: list[dict] | None = None, remove_atoms: list[int] | list[dict] | None = None, set_ez: list[dict] | None = None, set_stereo: list[dict] | dict | None = None) -> EditedSmiles` - Surgical atom-index molecular graph and stereochemistry editor.
+- **function**, line 2208: `edit_structure(smiles: str, ops: list[dict] | None = None, *, set_atom: list[dict] | None = None, set_bond: list[dict] | None = None, add_group: list[dict] | None = None, remove_atoms: list[int] | list[dict] | None = None, set_ez: list[dict] | None = None, set_stereo: list[dict] | dict | None = None) -> EditedSmiles` - Surgical atom-index molecular graph and stereochemistry editor.
 - **class**, line 92: `EditedSmiles` - A canonical SMILES string that also supports dict-style metadata lookup.
 - **method**, line 109: `EditedSmiles.get(key: str, default = None)` - No public docstring in the audited version.
 - **method**, line 112: `EditedSmiles.to_dict() -> dict[str, Any]` - No public docstring in the audited version.
-- **function**, line 2578: `enumerate_markush_r_groups(core_smiles: str, r_groups_by_label: dict[str, list[str] | str] | list[str] | str)` - Take a [*:1]/[*:2] core SMILES and r_groups_by_label (e.g. {'5a': ['[*:1]F', '[*:2]C']}) and enumerate products via Chem.molzip.
-- **function**, line 2682: `find_structures(im: Image.Image | str | Path, min_side: int = 40) -> list[list[int]]` - Candidate boxes [x0, y0, x1, y1] of drawn structures, from connected ink.
+- **function**, line 2614: `enumerate_markush_r_groups(core_smiles: str, r_groups_by_label: dict[str, list[str] | str] | list[str] | str)` - Take a [*:1]/[*:2] core SMILES and r_groups_by_label (e.g. {'5a': ['[*:1]F', '[*:2]C']}) and enumerate products via Chem.molzip.
+- **function**, line 2718: `find_structures(im: Image.Image | str | Path, min_side: int = 40) -> list[list[int]]` - Candidate boxes [x0, y0, x1, y1] of drawn structures, from connected ink.
 - **class**, line 253: `ImageResultDict` - JSON-serializable result dictionary that also proxies PIL.Image.Image attributes.
 - **property**, line 261: `ImageResultDict.image` - No public docstring in the audited version.
 - **function**, line 1640: `ink(im: Image.Image, n: int = 64) -> np.ndarray` - No public docstring in the audited version.
@@ -984,4 +984,4 @@
 - **function**, line 447: `transfer_stereo(src_mol: Chem.Mol | str, dst_mol: Chem.Mol | str, timeout: int = 20) -> TransferStereoResult` - Transfer tetrahedral stereocenters from src_mol onto dst_mol over their MCS map.
 - **class**, line 175: `TransferStereoResult` - Result of transfer_stereo, usable as dict, (smiles, report) tuple, or RDKit Mol proxy.
 - **property**, line 188: `TransferStereoResult.mol` - No public docstring in the audited version.
-- **function**, line 2364: `visual_checkpoints(smiles: str | Chem.Mol, limit: int = 12) -> list[str]` - What to compare with the drawing by eye: double bonds, terminal =CH2, heteroatoms, charges, isotopes and radicals, silyl groups, ring sizes, benzene substitution and stereocentres.
+- **function**, line 2400: `visual_checkpoints(smiles: str | Chem.Mol, limit: int = 12) -> list[str]` - What to compare with the drawing by eye: double bonds, terminal =CH2, heteroatoms, charges, isotopes and radicals, silyl groups, ring sizes, benzene substitution and stereocentres.

@@ -228,11 +228,11 @@
 
 ## `text_formatting`
 
-- **function**, line 408: `ambiguous_charge_warnings(texts: Iterable[str]) -> list[str]` - One warning for each charge whose digits can be split in more than one way, such as "B12H122-".
-- **function**, line 445: `build_formatted_s_xml(text: str, font: str = '3', size: str = '10', color: str = '0', italic_font: str | None = None) -> str` - The CDXML ``<s>`` elements of *text*, one for each run of :func:`styled_runs`.
-- **function**, line 403: `drawn_text(text: str) -> str` - The characters :func:`build_formatted_s_xml` writes for *text* (markup removed).
-- **function**, line 415: `needs_subscript(text: str) -> bool` - Whether *text* contains digits that are drawn as subscripts, such as atom counts.
-- **function**, line 201: `normalize_condition_text(text: str) -> str` - Write temperatures, room temperature and times the way papers do.
-- **function**, line 428: `split_italic_prefix(text: str) -> Tuple[str, str]` - Split *text* into ``(italic_prefix, remainder)``; the prefix is "" when it has none.
-- **function**, line 390: `styled_runs(text: str) -> list[tuple[str, str]]` - Split *text* into ``(characters, face)`` runs; markup characters are dropped.
+- **function**, line 414: `ambiguous_charge_warnings(texts: Iterable[str]) -> list[str]` - One warning for each charge whose digits can be split in more than one way, such as "B12H122-".
+- **function**, line 451: `build_formatted_s_xml(text: str, font: str = '3', size: str = '10', color: str = '0', italic_font: str | None = None) -> str` - The CDXML ``<s>`` elements of *text*, one for each run of :func:`styled_runs`.
+- **function**, line 409: `drawn_text(text: str) -> str` - The characters :func:`build_formatted_s_xml` writes for *text* (markup removed).
+- **function**, line 421: `needs_subscript(text: str) -> bool` - Whether *text* contains digits that are drawn as subscripts, such as atom counts.
+- **function**, line 199: `normalize_condition_text(text: str) -> str` - Write temperatures, room temperature and times the way papers do.
+- **function**, line 434: `split_italic_prefix(text: str) -> Tuple[str, str]` - Split *text* into ``(italic_prefix, remainder)``; the prefix is "" when it has none.
+- **function**, line 396: `styled_runs(text: str) -> list[tuple[str, str]]` - Split *text* into ``(characters, face)`` runs; markup characters are dropped.
 - **function**, line 27: `xml_escape(data: str) -> str` - Escape &, < and > as xml.sax.saxutils.escape does, without that module's import cost.
