@@ -131,8 +131,8 @@ def test_a_donor_arrow_under_the_labels_is_reported():
 
 def test_two_bonds_along_one_line_are_an_overlap():
     atoms = [(1, 0, 0, None, ""), (2, 14, 0, None, ""), (3, 28, 0.2, None, "")]
-    issue, = crossing_issues(fragment(atoms, [(1, 2, ""), (1, 3, "")]))
-    assert issue["same_line"] == 1
+    issues = crossing_issues(fragment(atoms, [(1, 2, ""), (1, 3, "")]))
+    assert [i["same_line"] for i in issues if i["kind"] == "bond_overlap"] == [1]
 
 
 # Eta-n attachments -------------------------------------------------------------------------------------

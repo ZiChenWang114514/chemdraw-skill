@@ -386,7 +386,8 @@ def hapto_fragment(template: MetalTemplate, center_x: float, center_y: float, fi
     """A CDXML fragment of an eta-n template centred on the given point, ids from ``first_id``."""
     from ..render import renderer
 
-    atoms, bonds = renderer._mol_fragment_data(template_molecule(template), center_x, center_y, renderer._BOND_UNIT)
+    atoms, bonds = renderer._mol_fragment_data(template_molecule(template), center_x, center_y, renderer._BOND_UNIT,
+                                              part_ions=False)
     ids = renderer._IDGen(first_id)
     xml, atom_map, _ = renderer._build_fragment(atoms, bonds, ids)
     fragment = ET.fromstring(xml)

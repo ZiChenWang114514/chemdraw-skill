@@ -206,8 +206,11 @@ def _depiction_unit(mol: Any) -> Optional[float]:
 
 
 def _mol_fragment_data(mol: Any, center_x: float, center_y: float,
-                       unit: Optional[float] = None) -> Tuple[List[Dict], List[Dict]]:
-    """Atom/bond dicts in CDXML points for a molecule that has 2D coordinates (``unit`` as in normalize_for_cdxml)."""
+                       unit: Optional[float] = None, part_ions: bool = True) -> Tuple[List[Dict], List[Dict]]:
+    """Atom/bond dicts in CDXML points for a molecule that has 2D coordinates (``unit`` as in normalize_for_cdxml).
+
+    ``part_ions`` moves separate parts out of each other's labels.
+    """
     from rdkit import Chem
     from ..image.structure_from_image import normalize_for_cdxml
 
@@ -223,7 +226,8 @@ def _mol_fragment_data(mol: Any, center_x: float, center_y: float,
     atoms, bonds = _extract_mol_atom_bond_dicts(mol, source_mol=source_mol)
     atoms, bonds = normalize_for_cdxml(atoms, bonds, center_x, center_y, unit)
     _open_out(atoms, bonds)
-    _separate_components(atoms, bonds)
+    if part_ions:
+        _separate_components(atoms, bonds)
     return atoms, bonds
 
 
@@ -325,7 +329,8 @@ def _smiles_to_fragment_data(
         from .sandwich_layout import sandwich_coordinates
 
         sandwich_coordinates(mol, hapto)
-        atoms, bonds = _mol_fragment_data(mol, center_x, center_y, _BOND_UNIT)
+        # The metal has no bond to its rings here, but it stands where it belongs.
+        atoms, bonds = _mol_fragment_data(mol, center_x, center_y, _BOND_UNIT, part_ions=False)
         _cache_put(cache_key, atoms, bonds)
         return atoms, bonds
 

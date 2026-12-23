@@ -322,6 +322,7 @@ def _check_isomers(report: dict, grounded: list[dict], artifacts: list[Path]) ->
     if saved is None or not any(is_metal(a) for g in grounded for a in Chem.MolFromSmiles(g["smiles"]).GetAtoms()):
         return
     text = Path(saved).read_text(encoding="utf-8")
+    sandwiches = {g["id"] for g in grounded if metal_templates.hapto_rings(g["smiles"])}
     wrong = set(asked) - {ident for ident, geometry in asked.items() if not geometry}
     assumed = {}
     for ident, _, mol in figure_house._species_fragments(ET.parse(str(saved)).getroot(), text, grounded):
@@ -329,7 +330,7 @@ def _check_isomers(report: dict, grounded: list[dict], artifacts: list[Path]) ->
         if asked[ident]:
             if drawn == [asked[ident]]:
                 wrong.discard(ident)
-        elif drawn:
+        elif drawn and ident not in sandwiches:  # their chelate leaves no choice
             assumed[ident] = ", ".join(drawn)
     for ident in sorted(wrong):
         report["checks_passed"] = False
@@ -342,7 +343,7 @@ def _check_isomers(report: dict, grounded: list[dict], artifacts: list[Path]) ->
 
 def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path]) -> dict:
     """Findings every kind of figure shares: loose metal complexes, rewritten bonds, name resolution."""
-    problems = report["readback"].get("metal_connectivity")
+    problems = report.get("readback", {}).get("metal_connectivity")
     if problems is None:  # a panel of loose parts is read back by its parts, so ask the species themselves
         problems = [result.message for result in (check_connected_metal(g["smiles"]) for g in grounded) if not result.ok]
     for problem in problems:

@@ -101,7 +101,7 @@ def draw_molecule(mol_json: dict, output_path: Optional[str] = None,
             metadata = dict(result.get("metadata") or {})
             metadata["chemistry_validation"] = validation
             result = {**result, "metadata": metadata,
-                      **{key: validation[key] for key in ("notes", "warnings") if validation[key]}}
+                      **{key: validation[key] for key in ("notes", "warnings") if validation.get(key)}}
         return result
 
     return _run_file_tool(

@@ -9,11 +9,14 @@ from typing import Iterable, Sequence
 
 import numpy as np
 
+from .constants import NONMETALS
+
 STACKED = 0.12         # unbonded atoms closer than this are printed on one spot
 CROWDED = 0.5          # unbonded atoms closer than this are hard to tell apart
 ON_BOND = 0.06         # an atom this close to a bond that is not its own seems to be part of it
 SQUEEZED = 0.36        # a bond shorter than this disappears under a label or a line join
 STRETCHED = 2.6        # a bond longer than this does not read as one bond
+STRETCHED_ELASTIC = 3.0  # the same for a bond of a metal, which has to get out from between bulky ligands
 FLAT_RING = 0.12       # area of a small ring, as part of the regular polygon with the same outline
 SMALL_RING = 8
 
@@ -91,13 +94,16 @@ class Skeleton:
 
     ``in_front`` lists pairs of bond numbers that the drawing declares to pass over each other. A ring
     system with such a pair is a perspective drawing: its atoms may share a spot and its rings lie flat.
+    ``elastic`` are the bond numbers that are often drawn longer than the rest, those of a metal.
     """
 
     def __init__(self, count: int, pairs: Sequence[tuple[int, int]],
-                 in_front: Iterable[tuple[int, int]] = ()):
+                 in_front: Iterable[tuple[int, int]] = (), elastic: Iterable[int] = ()):
         self.count = count
         self.pairs = np.array(pairs, dtype=int).reshape(-1, 2)
         self.in_front = {frozenset(p) for p in in_front}
+        self.elastic = np.zeros(len(self.pairs), dtype=bool)
+        self.elastic[list(elastic)] = True
         self.system = np.full(len(self.pairs), -1)
         perspective = np.zeros(count, dtype=bool)
         for number, edges in enumerate(ring_systems(pairs)):
@@ -119,7 +125,9 @@ class Skeleton:
     @classmethod
     def of(cls, mol) -> "Skeleton":
         """The skeleton of an RDKit molecule."""
-        return cls(mol.GetNumAtoms(), [(b.GetBeginAtomIdx(), b.GetEndAtomIdx()) for b in mol.GetBonds()])
+        return cls(mol.GetNumAtoms(), [(b.GetBeginAtomIdx(), b.GetEndAtomIdx()) for b in mol.GetBonds()],
+                   elastic=[b.GetIdx() for b in mol.GetBonds()
+                            if not {b.GetBeginAtom().GetAtomicNum(), b.GetEndAtom().GetAtomicNum()} <= NONMETALS | {0}])
 
     def measure(self, points) -> "Measure":
         return Measure(self, np.asarray(points, dtype=float).reshape(-1, np.shape(points)[-1])[:, :2])
@@ -177,7 +185,7 @@ class Measure:
         xy = xy / _unit(xy, pairs)
         self.lengths = np.linalg.norm(xy[pairs[:, 0]] - xy[pairs[:, 1]], axis=1)
         self.squeezed = int((self.lengths < SQUEEZED).sum())
-        self.stretched = int((self.lengths > STRETCHED).sum())
+        self.stretched = int((self.lengths > np.where(skeleton.elastic, STRETCHED_ELASTIC, STRETCHED)).sum())
 
         first, second = skeleton.apart
         gaps = np.linalg.norm(xy[first] - xy[second], axis=1)[solid[first] | solid[second]]
@@ -216,7 +224,8 @@ class Measure:
 
         self.faults = (self.stacked + self.crossings + len(self.atoms_on_bonds) + self.squeezed
                        + self.stretched + self.flat_rings)
-        spread = np.maximum(0.0, np.abs(np.log(np.maximum(self.lengths, 0.05))) - 0.1).sum()
+        off = np.log(np.maximum(self.lengths, 0.05))
+        spread = np.maximum(0.0, np.where(skeleton.elastic, -off, np.abs(off)) - 0.1).sum()
         self.penalty = float(12.0 * self.faults + 6.0 * tightness + 2.0 * self.crowded
                              + 1.5 * self.bridge_crossings + 2.0 * spread
                              + 2.0 * sum(max(0.0, 0.85 - q) for q in shapes)

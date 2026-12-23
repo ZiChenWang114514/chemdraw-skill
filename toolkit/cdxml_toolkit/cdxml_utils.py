@@ -632,9 +632,12 @@ def crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> 
     atom = {ident: k for k, ident in enumerate(points)}
     number = {b.get("id"): k for k, b in enumerate(bonds)}
     pairs = [(atom[b.get("B")], atom[b.get("E")]) for b in bonds]
+    metals = {atom[n.get("id")] for n in fragment.findall("n")
+              if n.get("id") in atom and int(n.get("Element") or 6) not in NONMETALS}
     skeleton = Skeleton(len(atom), pairs,
                         [(k, number[other]) for k, b in enumerate(bonds)
-                         for other in (b.get("CrossingBonds") or "").split() if other in number])
+                         for other in (b.get("CrossingBonds") or "").split() if other in number],
+                        elastic=[k for k, pair in enumerate(pairs) if metals & {*pair}])
     places = list(points.values())
     found = skeleton.measure(places)
     lengths = sorted(math.dist(places[a], places[b]) for a, b in pairs)

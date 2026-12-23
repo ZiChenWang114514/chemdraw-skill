@@ -132,21 +132,26 @@ def _flipped(mol, a: int, b: int, atoms: list[int]):
 
 def _untangled(mol, clashes: int, count: Callable[[object], Optional[int]],
                penalty: Callable[[object], float], rounds: int = 3):
-    """``mol`` with side chains flipped or ligands swung, one at a time, while that removes clashes and spoils nothing."""
-    current, flips, allowed = mol, 0, penalty(mol) + 0.5
+    """``mol`` with side chains flipped or ligands swung, one at a time, while that makes the drawing clearer.
+
+    Returns the molecule, the number of moves and what they took off the penalty of the skeleton.
+    """
+    current, moves, first = mol, 0, penalty(mol)
+    skeleton, score = first, first + CLASH * clashes
     for _ in range(rounds):
         best = None
         for trial in chain((_flipped(current, *found) for found in _side_chains(current)), _swung(current)):
-            found = count(trial) if penalty(trial) <= allowed else None
-            if found is not None and found < clashes and (best is None or found < best[0]):
-                best = (found, trial)
+            rated = penalty(trial)
+            if rated >= (score if best is None else best[0]) - 0.5:  # not better even without a clash
+                continue
+            found = count(trial)
+            if found is not None and rated + CLASH * found < (score if best is None else best[0]) - 0.5:
+                best = (rated + CLASH * found, rated, trial)
         if best is None:
             break
-        clashes, current = best
-        flips += 1
-        if not clashes:
-            break
-    return current, flips
+        score, skeleton, current = best
+        moves += 1
+    return current, moves, first - skeleton
 
 
 def choose(mol, draw: Callable[[object], Optional[str]], penalty: Callable[[object], float],
@@ -186,12 +191,12 @@ def choose(mol, draw: Callable[[object], Optional[str]], penalty: Callable[[obje
         start = count(depiction.mol)
         if start is None:
             return
-        variants = [(depiction.mol, 0)]
-        if start:
-            untangled, flips = _untangled(depiction.mol, start, count, penalty)
+        variants = [(depiction.mol, 0, depiction.penalty)]
+        if start or depiction.penalty > tolerance:
+            untangled, flips, gain = _untangled(depiction.mol, start, count, penalty)
             if flips:
-                variants.append((untangled, flips))
-        for base, flips in variants:
+                variants.append((untangled, flips, depiction.penalty - gain))
+        for base, flips, skeleton in sorted(variants, key=lambda v: v[2]):
             for mirror in (False, True):
                 for angle in ANGLES:
                     order += 1
@@ -205,7 +210,7 @@ def choose(mol, draw: Callable[[object], Optional[str]], penalty: Callable[[obje
                     if width is None:
                         width, height = w, h
                     # A turn that makes the structure bigger can push it into its neighbours.
-                    score = (depiction.penalty + CLASH * found, int(w > width + 1.0 or h > height + 1.0), order)
+                    score = (skeleton + CLASH * found, int(w > width + 1.0 or h > height + 1.0), order)
                     if best_score is None or score < best_score:
                         best, best_score = trial, score
                         best_name = " + ".join(filter(None, (
@@ -213,12 +218,12 @@ def choose(mol, draw: Callable[[object], Optional[str]], penalty: Callable[[obje
                             "mirror" if mirror else "", f"rotate {angle}" if angle else "")))
                     if not found and not score[1]:
                         return
-            if best_score is not None and best_score[0] <= depiction.penalty:
+            if best_score is not None and best_score[0] <= skeleton:
                 return
 
-    if own_clashes:
+    if own_clashes is not None:
         consider(Candidate("", mol, own))
-    if uneven or best_score[0] >= own + CLASH:
+    if best_score is None or (best_score[0] > tolerance if uneven else best_score[0] >= own + CLASH):
         for depiction in sorted(more(uneven), key=lambda c: c.penalty):
             if best_score is not None and depiction.penalty >= best_score[0]:
                 break
