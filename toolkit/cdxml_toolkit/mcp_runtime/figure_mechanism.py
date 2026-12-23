@@ -18,7 +18,6 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-
 from ..constants import (
     ACS_BOND_LENGTH,
     ACS_LINE_WIDTH,

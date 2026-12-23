@@ -256,7 +256,7 @@ def test_letters_stand_on_the_arrows_and_their_text_only_in_the_key():
     ("A{CCO} -->|a| B{CC=O}", "no such entry"),
     ('A{CCO} --> B{CC=O}\n  [3] above: "x"', "step 3"),
     ("A{CCO} --(a)--> B{CC=O}", "Unexpected text"),
-    ("@layout divergent\nA{CCO} --> B{CC=O} --> C{CC(=O)O}", "one reaction chain"),
+    ("@layout divergent\nA{CCO} --> B{CC=O} --> C{CC(=O)O}", "One reaction chain"),
 ])
 def test_compact_text_that_would_be_ignored_is_refused(text, message):
     with pytest.raises(ParseError, match=message):

@@ -67,7 +67,7 @@ def test_one_starting_material_giving_several_products_is_divergent():
         ((("A", "B"), ("B", "A")), "cycle"),
         ((("A", "B"), ("B", "C"), ("B", "D")), "branches at B.*separate figures"),
         ((("A", "B+C"), ("B", "D"), ("C", "E")), "branches at B, C.*one figure for each branch"),
-        ((("A", "B"), ("C", "B"), ("B", "D")), "second id"),
+        ((("A", "B"), ("C", "B"), ("B", "D")), "its own id"),
         ((("A", "B"), ("C", "D")), "not a linear"),
     ],
 )

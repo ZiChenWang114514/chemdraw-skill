@@ -523,9 +523,11 @@ def parse_compact(text: str) -> SchemeDescriptor:
     for given in (step_above, step_below, step_runs):
         for step_num, entries in given.items():
             if step_num > num_steps or (step_num == 0 and num_steps > 1 and given is not step_runs):
+                named = f" (it names step {step_num})" if step_num else ""
                 raise ParseError(
-                    f"This line belongs to no arrow: name the step it goes with (step 1: to step {num_steps}:), "
-                    "or write it directly under a reaction line that has one arrow", entries[0][1])
+                    f"This line belongs to no arrow{named}: the scheme has {num_steps} step(s). Name the step it goes "
+                    "with (step 1:, step 2:), or write it directly under a reaction line that has one arrow",
+                    entries[0][1])
 
     # ── Parse the reaction lines into steps ───────────────────────
     cyclic = directives.get('layout') == 'catalytic-cycle'
