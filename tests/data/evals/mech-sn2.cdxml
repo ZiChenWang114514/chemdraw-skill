@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE CDXML SYSTEM "http://www.cambridgesoft.com/xml/cdxml.dtd" >
+<CDXML
+ CreationProgram="ChemDraw 16.0.0.82"
+ BoundingBox="100.05 113.93 361.64 157.92"
+ WindowPosition="-2147483648 -2147483648"
+ WindowSize="-2147483648 -2147483648"
+ FractionalWidths="yes"
+ InterpretChemically="yes"
+ ShowAtomQuery="yes"
+ ShowAtomStereo="no"
+ ShowAtomEnhancedStereo="yes"
+ ShowAtomNumber="no"
+ ShowResidueID="no"
+ ShowBondQuery="yes"
+ ShowBondRxn="yes"
+ ShowBondStereo="no"
+ ShowTerminalCarbonLabels="no"
+ ShowNonTerminalCarbonLabels="no"
+ HideImplicitHydrogens="no"
+ LabelFont="3"
+ LabelSize="10"
+ LabelFace="96"
+ CaptionFont="3"
+ CaptionSize="10"
+ HashSpacing="2.50"
+ MarginWidth="1.60"
+ LineWidth="0.60"
+ BoldWidth="2"
+ BondLength="14.40"
+ BondSpacing="18"
+ ChainAngle="120"
+ LabelJustification="Auto"
+ CaptionJustification="Left"
+ AminoAcidTermini="HOH"
+ ShowSequenceTermini="yes"
+ ShowSequenceBonds="yes"
+ ResidueWrapCount="40"
+ ResidueBlockCount="10"
+ ResidueZigZag="yes"
+ NumberResidueBlocks="no"
+ PrintMargins="36 36 36 36"
+ ChemPropName=""
+ ChemPropFormula="Chemical Formula: "
+ ChemPropExactMass="Exact Mass: "
+ ChemPropMolWt="Molecular Weight: "
+ ChemPropMOverZ="m/z: "
+ ChemPropAnalysis="Elemental Analysis: "
+ ChemPropBoilingPt="Boiling Point: "
+ ChemPropMeltingPt="Melting Point: "
+ ChemPropCritTemp="Critical Temp: "
+ ChemPropCritPres="Critical Pres: "
+ ChemPropCritVol="Critical Vol: "
+ ChemPropGibbs="Gibbs Energy: "
+ ChemPropLogP="Log P: "
+ ChemPropMR="MR: "
+ ChemPropHenry="Henry&apos;s Law: "
+ ChemPropEForm="Heat of Form: "
+ ChemProptPSA="tPSA: "
+ ChemPropCLogP="CLogP: "
+ ChemPropCMR="CMR: "
+ ChemPropLogS="LogS: "
+ ChemPropPKa="pKa: "
+ ChemPropID=""
+ color="0"
+ bgcolor="1"
+ RxnAutonumberStart="1"
+ RxnAutonumberConditions="no"
+ RxnAutonumberStyle="Roman"
+ RxnAutonumberFormat="(#)"
+><colortable>
+<color r="1" g="1" b="1"/>
+<color r="0" g="0" b="0"/>
+<color r="1" g="0" b="0"/>
+<color r="1" g="1" b="0"/>
+<color r="0" g="1" b="0"/>
+<color r="0" g="1" b="1"/>
+<color r="0" g="0" b="1"/>
+<color r="1" g="0" b="1"/>
+</colortable><fonttable>
+<font id="3" charset="iso-8859-1" name="Arial"/>
+</fonttable>
+<page id="1062" BoundingBox="0 0 398 194" Width="398" Height="194" HeaderPosition="36" FooterPosition="36" PrintTrimMarks="yes" HeightPages="1" WidthPages="1">
+<fragment id="1000" BoundingBox="103.30 132.25 103.30 132.25" Z="1001">
+<n id="1002" p="103.30 132.25" Z="1003" Element="8" NumHydrogens="1" NeedsClean="yes" Charge="-1">
+<t id="1004" p="100.05 135.77" BoundingBox="100.30 124.73 106.30 132.25" LabelJustification="Auto">
+<s font="3" size="10" face="96">OH</s><s font="3" size="10" face="64">-</s>
+</t>
+</n>
+</fragment>
+<t id="1005" p="126.60 135.75" BoundingBox="124.25 126.65 128.95 137.75" Z="1006" CaptionJustification="Center" Justification="Center" LineHeight="auto">
+<s font="3" size="10.0" color="0" face="96">+</s>
+</t>
+<fragment id="1007" BoundingBox="138.90 121.45 176.31 143.05" Z="1008">
+<n id="1009" p="151.37 121.45" Z="1010" Element="35" NumHydrogens="0" NeedsClean="yes">
+<t id="1011" p="148.12 124.97" BoundingBox="148.37 113.93 159.37 121.45" LabelJustification="Auto">
+<s font="3" size="10" face="96">Br</s>
+</t>
+</n>
+<n id="1012" p="151.37 135.85" Z="1013"/>
+<n id="1014" p="138.90 143.05" Z="1015"/>
+<n id="1016" p="163.84 143.05" Z="1017"/>
+<n id="1018" p="176.31 135.85" Z="1019"/>
+<b id="1020" Z="1021" B="1009" E="1012"/>
+<b id="1022" Z="1023" B="1012" E="1014" Display="WedgedHashBegin"/>
+<b id="1024" Z="1025" B="1012" E="1016"/>
+<b id="1026" Z="1027" B="1016" E="1018"/>
+</fragment>
+<arrow id="1028" BoundingBox="201.93 128.25 273.93 136.25" Z="1029" FillType="None" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1000" ArrowheadCenterSize="875" ArrowheadWidth="250" Head3D="273.93 132.25 0" Tail3D="201.93 132.25 0" LineWidth="0.60"/>
+<fragment id="1030" BoundingBox="291.63 121.45 329.04 143.05" Z="1031">
+<n id="1032" p="304.10 121.45" Z="1033" Element="8" NumHydrogens="1" NeedsClean="yes">
+<t id="1034" p="300.85 124.97" BoundingBox="301.10 113.93 307.10 121.45" LabelJustification="Auto">
+<s font="3" size="10" face="96">OH</s>
+</t>
+</n>
+<n id="1035" p="304.10 135.85" Z="1036"/>
+<n id="1037" p="291.63 143.05" Z="1038"/>
+<n id="1039" p="316.57 143.05" Z="1040"/>
+<n id="1041" p="329.04 135.85" Z="1042"/>
+<b id="1043" Z="1044" B="1032" E="1035"/>
+<b id="1045" Z="1046" B="1035" E="1037" Display="WedgeBegin"/>
+<b id="1047" Z="1048" B="1035" E="1039"/>
+<b id="1049" Z="1050" B="1039" E="1041"/>
+</fragment>
+<t id="1051" p="341.34 135.75" BoundingBox="338.99 126.65 343.69 137.75" Z="1052" CaptionJustification="Center" Justification="Center" LineHeight="auto">
+<s font="3" size="10.0" color="0" face="96">+</s>
+</t>
+<fragment id="1053" BoundingBox="353.64 132.25 353.64 132.25" Z="1054">
+<n id="1055" p="353.64 132.25" Z="1056" Element="35" NumHydrogens="0" NeedsClean="yes" Charge="-1">
+<t id="1057" p="350.39 135.77" BoundingBox="350.64 124.73 361.64 132.25" LabelJustification="Auto">
+<s font="3" size="10" face="96">Br</s><s font="3" size="10" face="64">-</s>
+</t>
+</n>
+</fragment>
+<curve id="1058" BoundingBox="106.62 138.41 149.91 157.92" Z="1059" CurvePoints="106.62 138.41 106.62 138.41 115.24 164.40 141.22 164.43 149.91 138.47 149.91 138.47" FillType="None" LineWidth="0.60" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1000" ArrowheadCenterSize="875" ArrowheadWidth="250"/>
+<curve id="1060" BoundingBox="141.66 123.24 151.37 133.34" Z="1061" CurvePoints="151.37 128.65 151.37 128.65 142.52 136.94 138.46 133.69 144.60 123.24 144.60 123.24" FillType="None" LineWidth="0.60" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1000" ArrowheadCenterSize="875" ArrowheadWidth="250"/>
+</page>
+</CDXML>

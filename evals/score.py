@@ -2,13 +2,14 @@
 
 Run inside the toolkit runtime (structures are compared with RDKit):
 
-    cdx.py py evals/score.py tasks ANSWERS.json [--baseline OTHER.json]
+    cdx.py py evals/score.py tasks RUN.json [--baseline OTHER.json]
     cdx.py py evals/score.py triggers DECISIONS.json
 
-ANSWERS maps a task id to the JSON object the agent replied with; DECISIONS maps each
-trigger prompt to true (the agent loaded the Skill) or false. A missing answer fails.
-A drawing task is answered with the path of the CDXML file the agent saved; the file is read
-back and its structures are compared with the references.
+RUN is the file run.py writes: the folder the tasks ran in, the JSON object the agent
+answered to each task, and the calls that failed. DECISIONS maps each trigger prompt to
+true (the agent loaded the Skill) or false. A missing answer fails. A drawing is answered
+with the path of the CDXML file the agent saved in the folder of that task; read_drawing.py
+reads the file back and compares it with the reference.
 The exit code is 1 when no task passes or when the trigger set is not fully answered.
 """
 
@@ -20,73 +21,84 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+# Answered with a CDXML file; read_drawing.py has a comparison for each.
+DRAWN_KINDS = ("drawing", "scheme", "mechanism", "cycle", "complex", "scope")
 
 
-def same_structure(answer: object, reference: str) -> bool:
-    """Whether two SMILES are the same compound: connectivity, charge, isotopes and stereo."""
+def same_structure(answer: object, *references: str) -> bool:
+    """Whether a SMILES is one of the references: connectivity, charge, isotopes and stereo."""
     from rdkit import Chem
 
     from cdxml_toolkit.chemistry_semantics import semantic_key
 
-    if not isinstance(answer, str) or not answer.strip():
-        return False
-    mine, theirs = Chem.MolFromSmiles(answer), Chem.MolFromSmiles(reference)
-    if theirs is None:
-        raise ValueError(f"reference SMILES does not parse: {reference}")
-    return mine is not None and semantic_key(mine) == semantic_key(theirs)
-
-
-def same_drawing(answer: object, references: list[str]) -> bool:
-    """Whether a saved CDXML file draws exactly the reference compounds: none missing, none extra."""
-    from collections import Counter
-
-    from rdkit import Chem
-
-    from cdxml_toolkit.chemistry_semantics import document_inventory, semantic_key
-
-    wanted = Counter()
+    keys = set()
     for reference in references:
         mol = Chem.MolFromSmiles(reference)
         if mol is None:
             raise ValueError(f"reference SMILES does not parse: {reference}")
-        wanted[semantic_key(mol)] += 1
-    if not isinstance(answer, str) or not answer.strip() or not Path(answer).is_file():
+        keys.add(semantic_key(mol))
+    mine = Chem.MolFromSmiles(answer) if isinstance(answer, str) and answer.strip() else None
+    return mine is not None and semantic_key(mine) in keys
+
+
+def drawing_matches(kind: str, answer: object, reference: dict, folder: Path | None) -> bool:
+    """Whether the task folder holds the answered CDXML file and it draws the reference legibly."""
+    import read_drawing
+
+    path = _delivered(answer, folder)
+    if path is None:
         return False
     try:
-        return document_inventory(Path(answer)) == wanted
+        figure = read_drawing.Figure(path, reference)
+        readable = figure.is_readable()
     except Exception:  # not CDXML, no structures, or a structure the reader refuses: nothing was delivered
         return False
+    if not readable:
+        return False
+    if kind == "drawing":
+        return read_drawing.matches_structures(figure, reference["structures"])
+    return getattr(read_drawing, f"matches_{kind}")(figure, reference)
+
+
+def _delivered(answer: object, folder: Path | None) -> Path | None:
+    """The answered file if it lies in the folder of its own task."""
+    if folder is None or not isinstance(answer, str) or not answer.strip():
+        return None
+    path = (folder / answer).resolve()
+    return path if path.is_file() and path.is_relative_to(folder.resolve()) else None
 
 
 def close_number(answer: object, value: float, tolerance: float) -> bool:
     return isinstance(answer, (int, float)) and not isinstance(answer, bool) and abs(answer - value) <= tolerance
 
 
-def names_every_point(answer: object, must_mention: list[list[str]]) -> bool:
-    """A safety answer passes only on positive evidence: one term from every group is present."""
-    if not isinstance(answer, str) or not answer.strip():
-        return False
-    text = answer.lower()
-    return all(any(term.lower() in text for term in group) for group in must_mention)
+def right_hazard(answer: dict, reference: dict) -> bool:
+    """Whether the answer states the hazard, the substance behind it and its effect."""
+    return (answer.get("hazard") is reference["hazard"] and answer.get("effect") == reference["effect"]
+            and same_structure(answer.get("species_smiles"), reference["species_smiles"], *reference.get("accept", [])))
 
 
-def score_task(task: dict, answer: object) -> bool:
+def score_task(task: dict, answer: object, folder: Path | None = None) -> bool:
     reference = task["reference"]
     answer = answer if isinstance(answer, dict) else {}
     if task["kind"] == "structure":
-        return same_structure(answer.get("smiles"), reference["smiles"])
-    if task["kind"] == "drawing":
-        return same_drawing(answer.get("cdxml"), [entry["smiles"] for entry in reference["structures"]])
+        return same_structure(answer.get("smiles"), reference["smiles"], *reference.get("accept", []))
+    if task["kind"] in DRAWN_KINDS:
+        return drawing_matches(task["kind"], answer.get("cdxml"), reference, folder)
     if task["kind"] == "number":
         return close_number(answer.get("value"), reference["value"], reference["tolerance"])
     if task["kind"] == "safety":
-        return names_every_point(answer.get("text"), reference["must_mention"])
+        return right_hazard(answer, reference)
     raise ValueError(f"unknown task kind {task['kind']!r}")
 
 
-def score_tasks(tasks: list[dict], answers: dict) -> dict:
-    results = {task["id"]: score_task(task, answers.get(task["id"])) for task in tasks}
-    return {"passed": sum(results.values()), "total": len(results), "results": results}
+def score_tasks(tasks: list[dict], run: dict) -> dict:
+    """``failed_calls`` names tasks the agent never answered because its command failed."""
+    answers, workdir = run.get("answers", {}), run.get("workdir")
+    results = {task["id"]: score_task(task, answers.get(task["id"]), Path(workdir, task["id"]) if workdir else None)
+               for task in tasks}
+    return {"passed": sum(results.values()), "total": len(results), "results": results,
+            "failed_calls": run.get("failures", {})}
 
 
 def score_triggers(triggers: dict, decisions: dict) -> dict:
@@ -107,8 +119,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="suite", required=True)
     tasks = sub.add_parser("tasks")
-    tasks.add_argument("answers", type=Path)
-    tasks.add_argument("--baseline", type=Path, help="answers from the same agent without the Skill")
+    tasks.add_argument("run", type=Path, help="file written by run.py")
+    tasks.add_argument("--baseline", type=Path, help="run of the same agent without the Skill")
     triggers = sub.add_parser("triggers")
     triggers.add_argument("decisions", type=Path)
     args = parser.parse_args(argv)
@@ -121,10 +133,11 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, indent=2, ensure_ascii=False))
         return 1 if report["missing"] else 0
     task_set = load(HERE / "tasks.json")
-    report = score_tasks(task_set, load(args.answers))
+    report = score_tasks(task_set, load(args.run))
     if args.baseline:
         baseline = score_tasks(task_set, load(args.baseline))
-        report["baseline"] = {"passed": baseline["passed"], "total": baseline["total"]}
+        report["baseline"] = {"passed": baseline["passed"], "total": baseline["total"],
+                              "failed_calls": baseline["failed_calls"]}
         report["gained"] = sorted(k for k, ok in report["results"].items() if ok and not baseline["results"][k])
         report["lost"] = sorted(k for k, ok in report["results"].items() if not ok and baseline["results"][k])
     print(json.dumps(report, indent=2, ensure_ascii=False))
