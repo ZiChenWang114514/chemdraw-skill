@@ -178,3 +178,22 @@ def test_separate_reaction_lines_give_the_route_they_form():
 def test_conditions_that_belong_to_no_arrow_are_refused(line):
     with pytest.raises(ParseError, match="belongs to no arrow"):
         parse_compact("A{CCO} --> B{CC=O} --> C{CC(=O)O}\n" + line)
+
+
+@pytest.mark.parametrize("text, line", [
+    ("A{CCO} --> B{CC=O}\nA{c1ccccc1} --> C{Oc1ccccc1}", 2),
+    ("A{CCO} --> B{CC=O} --> A{c1ccccc1}", 1),
+    ("A{CCO} --> B{CC=O}\n  above: A{CO}", 2),
+    ("A: {CCO}\nA{CO} --> B{C=O}", 2),
+    ("A{CCO} --> B{CC=O}\nA: {CO}", 1),
+    ("A{C[C@H](O)F} --> B{CC(=O)F}\nA{C[C@@H](O)F} --> C{CC(O)F}", 2),
+])
+def test_one_id_is_one_structure(text, line):
+    with pytest.raises(ParseError, match=rf"Line {line}: 'A' is given two different structures"):
+        parse_compact(text)
+
+
+def test_the_same_structure_may_be_written_twice():
+    scheme = parse_compact("A{CCO} --> B{CC=O}\nA{OCC} --> C{CC(=O)O}\n  above: A{C(O)C}")
+    assert scheme.structures["A"].smiles == "CCO"
+    assert [step.substrates for step in scheme.steps] == [["A"], ["A"]]

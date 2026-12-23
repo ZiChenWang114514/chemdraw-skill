@@ -31,12 +31,20 @@ def xml_escape(data: str) -> str:
 
 PLAIN, ITALIC, SUBSCRIPT, SUPERSCRIPT = "0", "2", "32", "64"
 
+# Characters (for use inside [...]) that continue a word: Latin, Greek and Cyrillic letters and digits.
+# \w also holds the letters of Chinese, Japanese and Korean, which follow a formula or a unit without a space.
+_WORD = (r"A-Za-z0-9_\u00aa\u00b2\u00b3\u00b5\u00b9\u00ba\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02af"
+         r"\u0370-\u052f\u2070-\u209c\u2126\u212b")
+# Those scripts with their punctuation.
+_CJK = r"\u2e80-\ud7af\uf900-\ufaff\uff00-\uffef"
+
 # ---------------------------------------------------------------------------
 # Explicit markup
 # ---------------------------------------------------------------------------
 _MARKUP_RE = re.compile(
     r"(?P<kind>[\^_!])\{(?P<braced>[^{}]*)\}"
-    r"|\^(?P<short>\d*[+\-−](?![\d\w])|[+\-−]?\d+|[a-z](?:,[a-z])*(?![A-Za-z]))")
+    rf"|\^(?P<short>\d*[+\-−](?![{_WORD}])"
+    r"|[+\-−]?\d+|[a-z](?:,[a-z])*(?![A-Za-z]))")
 _MARKUP_FACES = {"^": SUPERSCRIPT, "_": SUBSCRIPT, "!": PLAIN}
 _MASK = "\x00"  # stands for marked-up text while the automatic rules run
 
@@ -71,12 +79,25 @@ _R_NUMBER_RE = re.compile(r"(?:R|Ar)(\d)(?!\d)")
 # ---------------------------------------------------------------------------
 # Charges
 # ---------------------------------------------------------------------------
-_ANIONS = frozenset("H D F Cl Br I OH HO SH CN SCN OCN H3O MeO EtO iPrO tBuO PhO AcO TsO TfO RO ArO".split())
+_ANIONS = frozenset("H D F Cl Br I OH HO SH CN SCN OCN MeO EtO iPrO tBuO PhO AcO TsO TfO RO ArO".split())
 # A charge ends its token ("K2CO3-mediated" and "A+B" carry none), and the hyphen of
 # "Pd-/Cu-catalyzed" or "Ir- and Ni-catalysed" is suspended, not a charge.
 _SUSPENDED = (r"(?:\s*[,/]\s*[A-Z][A-Za-z0-9]*-)*(?:\s*/\s*|,?\s+(?:and|or|to)\s+)[A-Z][A-Za-z0-9]*-[a-z]{2}")
-_SIGN = rf"(?:\+|[\-−](?!{_SUSPENDED}))(?![\w(\[\x00])"
+_SIGN = rf"(?:\+|[\-−](?!{_SUSPENDED}))(?![{_WORD}(\[\x00])"
 _SIGN_RE = re.compile(_SIGN)
+# Chinese and Japanese also write a hyphen or a plus sign straight before the next word, as in
+# "K2CO3-mediated" or "NaBH4 + MeOH". There a sign is a charge only on one of these ions, on a metal with a
+# digit or on a formula with a charge digit of its own (SO42-), and not in "X-substituted, -labelled, -bond,
+# -modified, -protected, -functional, -type, -group"; after a square bracket not in "X-catalysed, -mediated,
+# -promoted, -supported" either.
+_GLUED_CATIONS = re.compile(r"H|D|Li|Na|K|Rb|Cs|Cu|Ag|Au|Tl|NO2|(?:N[HD]|(?:N|P|As)(?:Me|Et|Pr|Bu|Ph))4")
+_GLUED_ANIONS = re.compile(r"HCO3|HSO[34]|H2PO4|NO3|(?:Cl|Br|I)O[34]|ClO2|MnO4|[BP]F[46]|(?:As|Sb)F6|BH4|BPh4|AlH4|"
+                           r"(?:Al|Fe|Au)Cl4|N3|(?:I|Br)3|(?:CF3|CH3|Me|Ph|H)CO2|CF3SO3|S2|Se2|Te2")
+_HYPHENED = (r"[-−](?:\u53d6\u4ee3|\u7f6e\u63db|\u6807\u8bb0|\u6a19[\u8a18\u8b58]|[\u952e\u9375]|\u7d50\u5408|\u4fee\u9970"
+             r"|\u4fdd[\u62a4\u8b77]|\u5b98\u80fd|\u578b|\u57fa)")
+_HYPHENED_RE = re.compile(_HYPHENED)
+_BY_RE = re.compile(rf"{_HYPHENED}|[-−](?:"
+                    r"\u50ac\u5316|\u89e6\u5a92|\u4ecb\u5bfc|\u4ecb\u5c0e|\u4fc3\u8fdb|\u4fc3\u9032|\u8d1f\u8f7d|\u62c5\u6301)")
 _ONIUM_RE = re.compile(r"4(?:N|P|As|Sb)$|3(?:S|Se|O|C)$")
 _METAL_RE = re.compile(rf"({_METALS})([2-7]?)")
 _BRACKET_CHARGE_RE = re.compile(rf"\](\d?{_SIGN})")
@@ -85,14 +106,14 @@ _BRACKET_CHARGE_RE = re.compile(rf"\](\d?{_SIGN})")
 # Isotopes. A glued 11C, 13C or 14C is a label, never a temperature, unless a
 # range, a sign or "at" shows that it is one ("10-14C").
 # ---------------------------------------------------------------------------
-_CARBON_ISOTOPE = (r"(?<![\w.])(?<!^[-−])(?<![\s\d][-–−])(?<![\dC] to )(?<!\bat )"
+_CARBON_ISOTOPE = (rf"(?<![{_WORD}.])(?<!^[-−])(?<![\s\d][-–−])(?<![\dC] to )(?<!\bat )"
                    r"(?:1[134]|12(?=C/1[34]C)|(?<=1[134]C/)12)C(?![a-z])")
 _ISOTOPE_CONTEXT = r"(?=\s*NMR|\{|\]|=|[HO]\d?|\d|\s*(?:label|enriched|satellite)|[-–]label|[-–/]\d+[A-Z]|,\s*\d+\s*MHz)"
 _ISOTOPE_RES = tuple(re.compile(p) for p in (
     r"(?:(?<=\[)|(?<=\[U-)|(?<=\[\d\d[A-Z],))(\d{1,3}m?)(?=(?:[A-Z][a-z]?)\d{0,2}[\],])",  # [13C]MeI, [13C,15N]
     rf"(?={_CARBON_ISOTOPE})(\d+)",
-    rf"(?<![\w.])([123])(?=H(?:\s*NMR|\{{|\}}|\s*label|[-–/]\d+[A-Z]|,\s*\d+\s*MHz))",
-    rf"(?<![\w.])(10|11|15|17|18|19|29|31|77|119|195)(?=(?:B|N|O|F|Si|P|Se|Sn|Pt){_ISOTOPE_CONTEXT})",
+    rf"(?<![{_WORD}.])([123])(?=H(?:\s*NMR|\{{|\}}|\s*label|[-–/]\d+[A-Z]|,\s*\d+\s*MHz))",
+    rf"(?<![{_WORD}.])(10|11|15|17|18|19|29|31|77|119|195)(?=(?:B|N|O|F|Si|P|Se|Sn|Pt){_ISOTOPE_CONTEXT})",
 ))
 
 # ---------------------------------------------------------------------------
@@ -100,13 +121,13 @@ _ISOTOPE_RES = tuple(re.compile(p) for p in (
 # ---------------------------------------------------------------------------
 _UNIT = (r"(?:[kmcdnpfµμ]?(?:mol|m|g|L|l|s|A|W|V|J|Pa|M|eq|C|F|S|N)|K|h|min|d|[kMG]?Hz|k?eV|k?cal|m?bar|atm|Å|"
          r"m?[AW]h|equiv|Ω|photons?)")
-_EXPONENT_RE = re.compile(rf"(?<![A-Za-zÅΩµμ])({_UNIT})([-−]?[1-4])(?!\w|\.\d|\s+\1\b)")
+_EXPONENT_RE = re.compile(rf"(?<![A-Za-zÅΩµμ])({_UNIT})([-−]?[1-4])(?![{_WORD}]|\.\d|\s+\1\b)")
 _LENGTH_RE = re.compile(r"(?:[cmnpdkµμ]?m|Å)")
 _AFTER_UNIT = re.compile(rf"(?:^|[\d\s/(·.×]){_UNIT}(?:[-−]?\d|\x00+)?[\s·./]*$")
 _AFTER_NUMBER = re.compile(r"(?:\d\s?|/\s?|%\s|\x00\s?)$")
 _POWER_RE = re.compile(
-    r"(?:(?<=[×·])|(?<=[×·]\s)|(?<=\dx)|(?<=\dx\s)|(?<=\sx\s))10([-−]\d{1,2})(?!\w)"
-    r"|(?<![\w.])10([-−]\d)(?=\s*(?:M|mol|mbar|Torr|Pa|S\s*cm|s[-−]1)(?!\w))")
+    rf"(?:(?<=[×·])|(?<=[×·]\s)|(?<=\dx)|(?<=\dx\s)|(?<=\sx\s))10([-−]\d{{1,2}})(?![{_WORD}])"
+    rf"|(?<![{_WORD}.])10([-−]\d)(?=\s*(?:M|mol|mbar|Torr|Pa|S\s*cm|s[-−]1)(?![{_WORD}]))")
 _SUPERSCRIPT_RES = (
     re.compile(r"(?<![A-Za-z])C?sp([1-3])(?![A-Za-z0-9])"),
     re.compile(r"(?<![A-Za-z])sp([1-3])d([1-3])?(?![A-Za-z0-9])"),
@@ -116,13 +137,14 @@ _SUPERSCRIPT_RES = (
 _SUBSCRIPT_RES = (
     re.compile(r"(?<![A-Za-z0-9])(?:IC|EC|LD|LC|GI|CC|DC|ED|ID|TD|MIC)(50|90|99)(?!\d)"),
     re.compile(r"(?<![A-Za-z0-9])S([NE])(?:[12]'?|Ar|i)(?![A-Za-z0-9])"),
-    re.compile(r"(?<![A-Za-z0-9])[tE](1/2)(?![\w/])"),
+    re.compile(rf"(?<![A-Za-z0-9])[tE](1/2)(?![{_WORD}/])"),
     re.compile(r"(?<![A-Za-z0-9])k([HD])/k([HD])(?![A-Za-z0-9])"),
     re.compile(r"(?<![A-Za-z0-9])C(n)H(2?n(?:[+\-−]\d)?)"),
     re.compile(r"(?<=-)d(\d{1,2})(?![A-Za-z0-9])"),  # DMSO-d6
 )
 _DESCRIPTOR_RE = re.compile(
-    r"(?<![A-Za-z])\((?:\d*[a-z]?[RSEZ])(?:,\s*\d*[a-z]?[RSEZ])*\)|(?<![\w/])(?:E/Z|Z/E|R/S)(?![\w/])")
+    r"(?<![A-Za-z])\((?:\d*[a-z]?[RSEZ])(?:,\s*\d*[a-z]?[RSEZ])*\)"
+    rf"|(?<![{_WORD}/])(?:E/Z|Z/E|R/S)(?![{_WORD}/])")
 
 # ---------------------------------------------------------------------------
 # Italic prefixes of organic nomenclature: prefix -> what must follow it.
@@ -144,7 +166,7 @@ _ITALIC_RULES: dict[str, str] = {
 }
 ITALIC_PREFIXES: list[str] = list(_ITALIC_RULES)
 _ITALIC_RE = re.compile(
-    r"(?:(?<![^\s,;/(\[{+·•:\-–\x00])|(?<=O)(?=[nsti]-))"
+    r"(?:(?<![^\s,;/(\[{+·•:\-–\x00" + _CJK + r"])|(?<=O)(?=[nsti]-))"
     r"(?:(?:[NOSCP]'?,)+[NOSCP]'?-(?=[A-Za-z(])|"
     + "|".join(re.escape(prefix) + rule for prefix, rule in _ITALIC_RULES.items()) + ")")
 
@@ -152,15 +174,18 @@ _ITALIC_RE = re.compile(
 # The number must not be glued to a preceding word character, so formulas such
 # as "H2C" or "C10H21Br" are never read as temperatures.
 # ---------------------------------------------------------------------------
-_TEMPERATURE_RE = re.compile(r"(?<![\w.])([-−]?\d+(?:\.\d+)?)(\s*)(°|deg(?:rees?)?\.?)?\s*C(?!\w)")
+_TEMPERATURE_RE = re.compile(rf"(?<![{_WORD}.])([-−]?\d+(?:\.\d+)?)(\s*)(°|deg(?:rees?)?\.?)?\s*C(?![{_WORD}])")
 _CARBON_ISOTOPE_RE = re.compile(_CARBON_ISOTOPE)
 # What follows a bare "C" that means carbon, coulombs or a battery rate: "2 C–C bonds", "0.1 C passed".
 _CARBON_AFTER_RE = re.compile(
     r"-(?!\d|rt\b)|\s*[A-Z]{2}|\s*[-–—=≡]\s*[A-Z]"
-    r"|\s+(?:atom|bond|rate|passed|unit|cent|chain|signal|peak|site|position|nucle)")
-_ROOM_TEMP_RE = re.compile(r"(?<!\w)(?:r\.t\.|RT|room\s+temp(?:erature)?\.?)(?!\w)")
-_HOURS_RE = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)\s*(?:hrs?|hours?)(?!\w)")
-_MINUTES_RE = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)\s*(?:mins|minutes?)(?!\w)")
+    r"|\s+(?:atom|bond|rate|passed|unit|cent|chain|signal|peak|site|position|nucle)"
+    # the same words in Chinese and Japanese, and "charge" and "discharge" after a battery rate
+    r"|\s*(?:\u539f\u5b50|[\u952e\u9375]|\u500d\u7387|\u901f\u7387|\u5355\u5143|\u4e2d\u5fc3|[\u94fe\u9396]"
+    r"|\u4fe1\u53f7|\u5cf0|\u4f4d|\u6838|[\u5145\u653e]\u7535|[\u5145\u653e]\u96fb)")
+_ROOM_TEMP_RE = re.compile(rf"(?<![{_WORD}])(?:r\.t\.|RT|room\s+temp(?:erature)?\.?)(?![{_WORD}])")
+_HOURS_RE = re.compile(rf"(?<![{_WORD}.])(\d+(?:\.\d+)?)\s*(?:hrs?|hours?)(?![{_WORD}])")
+_MINUTES_RE = re.compile(rf"(?<![{_WORD}.])(\d+(?:\.\d+)?)\s*(?:mins|minutes?)(?![{_WORD}])")
 
 
 def _temperature(m: re.Match) -> str:
@@ -210,6 +235,26 @@ def _is_formula(text: str, start: int, end: int, joined: bool) -> bool:
     return lone[2] in _LONE_COUNTS.get(lone[1], ())
 
 
+def _charge_after(text: str, start: int, end: int) -> re.Match | None:
+    """The sign after text[start:end] when it is the charge of that word."""
+    sign = _SIGN_RE.match(text, end)
+    if not sign or not re.match(r"\w", text[sign.end():]):
+        return sign
+    name, positive = text[start:end], sign[0] == "+"
+    if not positive and _HYPHENED_RE.match(text, end):
+        return None
+    if name.isdigit():
+        own = name[-1] in "234" and len(name) > 1
+        return sign if own or (text[start - 1:start] == "]" and (positive or not _BY_RE.match(text, end))) else None
+    metal, digits = _METAL_RE.fullmatch(name), re.search(r"([A-Z][a-z]?|[a-z*])(\d+)$", name)
+    if positive:
+        ion = _GLUED_CATIONS.fullmatch(name) or (metal and metal[2]) or _ONIUM_RE.search(name)
+    else:
+        ion = _GLUED_ANIONS.fullmatch(name) or (name in _ANIONS and name not in ("H", "D"))
+    own = digits and len(digits[2]) > 1 and digits[2][-1] in "234" and digits[1] not in ("C", "H", "D")
+    return sign if ion or own else None
+
+
 def _numeric_bracket(text: str, close: int) -> bool:
     """Whether the bracket closed at ``close`` holds only a number, as in a citation or a list mark."""
     opened = max(text.rfind("(", 0, close), text.rfind("[", 0, close))
@@ -220,7 +265,7 @@ def _style_words(text: str, mark, ambiguous: list) -> None:
     """Mark the atom counts, R-group numbers and charges of every word."""
     for word in _WORD_RE.finditer(text):
         start, end = word.span()
-        sign = _SIGN_RE.match(text, end)
+        sign = _charge_after(text, start, end)
         before = text[start - 1] if start else ""
         lead = re.match(r"\d+(?:\.\d+(?=[A-Z]))?", word[0])
         body = start + (lead.end() if lead else 0)
@@ -317,7 +362,8 @@ def _faces(text: str) -> tuple[list[str], list[str]]:
     ambiguous: list[str] = []
     _style_words(masked, mark, ambiguous)
     for m in _BRACKET_CHARGE_RE.finditer(masked):
-        mark(*m.span(1), SUPERSCRIPT)
+        if not _BY_RE.match(masked, m.end() - 1):
+            mark(*m.span(1), SUPERSCRIPT)
     for m in _EXPONENT_RE.finditer(masked):
         if _is_exponent(masked, m):
             mark(*m.span(2), SUPERSCRIPT)

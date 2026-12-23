@@ -247,6 +247,29 @@ def _parse_species_token(
     return id_str, smiles, label
 
 
+def _same_structure(first: str, second: str) -> bool:
+    """Whether two SMILES describe one structure; unreadable ones must be the same text."""
+    from rdkit import Chem
+
+    from ..chemistry_semantics import semantic_key
+
+    if first.strip() == second.strip():
+        return True
+    mols = [Chem.MolFromSmiles(smiles) for smiles in (first, second)]
+    return None not in mols and semantic_key(mols[0]) == semantic_key(mols[1])
+
+
+def _add_structure(structures: dict[str, StructureRef], sid: str, smiles: str | None, label: str | None,
+                   lineno: int | None) -> None:
+    """Enter an inline species, or complete the entry its id already has; one id is one structure."""
+    known = structures.setdefault(sid, StructureRef(id=sid))
+    if smiles and known.smiles and not _same_structure(known.smiles, smiles):
+        raise ParseError(f"{sid!r} is given two different structures, {known.smiles} and {smiles}. "
+                         "Use another id for the second one", lineno)
+    known.smiles = known.smiles or smiles
+    known.label = known.label or label
+
+
 # ── Condition items parsing ───────────────────────────────────────────
 
 def _parse_condition_items(
@@ -273,10 +296,7 @@ def _parse_condition_items(
         elif '{' in item:
             # Inline structure definition
             sid, smi, lbl = _parse_species_token(item, lineno)
-            if sid not in structures:
-                structures[sid] = StructureRef(id=sid, smiles=smi, label=lbl)
-            elif smi and structures[sid].smiles is None:
-                structures[sid].smiles = smi
+            _add_structure(structures, sid, smi, lbl, lineno)
             ac.structures.append(sid)
         else:
             # Bare structure reference
@@ -323,14 +343,7 @@ def _parse_chain(
                 continue
             sid, smi, lbl = _parse_species_token(token, lineno)
             group.append(sid)
-            if sid not in structures:
-                structures[sid] = StructureRef(id=sid, smiles=smi, label=lbl)
-            else:
-                # Update SMILES / label if provided inline and not yet set
-                if smi and structures[sid].smiles is None:
-                    structures[sid].smiles = smi
-                if lbl and structures[sid].label is None:
-                    structures[sid].label = lbl
+            _add_structure(structures, sid, smi, lbl, lineno)
         if not group:
             raise ParseError("Missing substrates before first arrow" if idx == 0
                              else f"Missing species after arrow {idx}", lineno)

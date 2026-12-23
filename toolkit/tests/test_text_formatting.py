@@ -325,3 +325,52 @@ def test_an_ambiguous_charge_is_reported():
 
 def test_markup_is_not_part_of_the_drawn_text():
     assert drawn_text("SO4^2-, x_{max}, !{P450}") == "SO42-, xmax, P450"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("H3O+", "H_{3}O^{+}"), ("aq. H3O+", "aq. H_{3}O^{+}"), ("H3O+/H2O", "H_{3}O^{+}/H_{2}O"), ("[H3O]+", "[H_{3}O]^{+}"),
+])
+def test_hydronium_keeps_its_count(text, expected):
+    assert marked(text) == expected
+
+
+CATALYSIS, ION, PRESENT, ATTACK = "\u50ac\u5316", "\u79bb\u5b50", "\u5b58\u5728\u4e0b", "\u8fdb\u653b"
+WATER, SUBSTITUTED, SUPPORTED = "\u6c34", "\u53d6\u4ee3", "\u8d1f\u8f7d"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Fe3+" + CATALYSIS, "Fe^{3+}" + CATALYSIS), ("SO42-" + ION, "SO_{4}^{2-}" + ION),
+    ("Cu2+" + PRESENT, "Cu^{2+}" + PRESENT), ("OH-" + ATTACK, "OH^{-}" + ATTACK), ("OH-" + CATALYSIS, "OH^{-}" + CATALYSIS),
+    ("H3O+" + ION, "H_{3}O^{+}" + ION), ("NH4+" + ION, "NH_{4}^{+}" + ION), ("NO3-" + ION, "NO_{3}^{-}" + ION),
+    ("n-Bu4N+" + ION, "<n->Bu_{4}N^{+}" + ION), ("Cl-\u548cBr-" + ION, "Cl^{-}\u548cBr^{-}" + ION),
+    ("Na+" + ION, "Na^{+}" + ION), ("[Fe(CN)6]3-" + ION, "[Fe(CN)_{6}]^{3-}" + ION), ("[PF6]-" + ION, "[PF_{6}]^{-}" + ION),
+    ("Fe(CN)63-" + ION, "Fe(CN)_{6}^{3-}" + ION), ("SO4^2-" + ION, "SO_{4}^{2-}" + ION),
+    ("\u52a0Fe3+\uff0cSO42-\u3002", "\u52a0Fe^{3+}\uff0cSO_{4}^{2-}\u3002"), ("Fe3+\ub97c", "Fe^{3+}\ub97c"),
+    ("\u52a0\u5165n-BuLi", "\u52a0\u5165<n->BuLi"), ("5 mA/cm2\u4e0b", "5 mA/cm^{2}\u4e0b"),
+    ("\u542b13C{1H}", "\u542b^{13}C{^{1}H}"),
+])
+def test_text_without_spaces_after_a_formula_does_not_change_it(text, expected):
+    assert marked(text) == expected
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("K2CO3-" + CATALYSIS, "K_{2}CO_{3}-" + CATALYSIS), ("Pd(PPh3)4-" + CATALYSIS, "Pd(PPh_{3})_{4}-" + CATALYSIS),
+    ("SiO2-" + SUPPORTED, "SiO_{2}-" + SUPPORTED), ("NaBH4+" + WATER, "NaBH_{4}+" + WATER),
+    ("[Ir(cod)Cl]2-" + CATALYSIS, "[Ir(cod)Cl]_{2}-" + CATALYSIS), ("[Cu]-" + CATALYSIS, "[Cu]-" + CATALYSIS),
+    ("Br-" + SUBSTITUTED, "Br-" + SUBSTITUTED), ("D-\u8461\u8404\u7cd6", "D-\u8461\u8404\u7cd6"), ("H-\u952e", "H-\u952e"),
+    ("Pd-" + CATALYSIS, "Pd-" + CATALYSIS), ("C18-\u7845\u80f6", "C18-\u7845\u80f6"), ("C6H12+" + WATER, "C_{6}H_{12}+" + WATER),
+])
+def test_a_hyphen_or_plus_before_chinese_text_is_not_always_a_charge(text, expected):
+    assert marked(text) == expected
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("80 C\u52a0\u70ed", "80 \u00b0C\u52a0\u70ed"), ("12 hours\u540e", "12 h\u540e"),
+    ("\u52a0\u70ed\u81f380C\u540e", "\u52a0\u70ed\u81f380 \u00b0C\u540e"), ("\u53cd\u5e9412 hrs", "\u53cd\u5e9412 h"),
+    ("30 mins\u540e", "30 min\u540e"), ("\u5728RT\u4e0b", "\u5728rt\u4e0b"),
+    ("6 C\u539f\u5b50", "6 C\u539f\u5b50"), ("0.5C\u653e\u7535", "0.5C\u653e\u7535"), ("1 C\u5145\u7535", "1 C\u5145\u7535"),
+    ("13C\u6807\u8bb0", "13C\u6807\u8bb0"),
+])
+def test_conditions_next_to_chinese_text(text, expected):
+    assert normalize_condition_text(text) == expected
+    assert normalize_condition_text(expected) == expected
