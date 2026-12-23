@@ -18,7 +18,6 @@ from rdkit import Chem
 
 from cdxml_toolkit.chemistry_semantics import read_fragments, semantic_key
 from cdxml_toolkit.mcp_runtime import figure_lint
-from cdxml_toolkit.mcp_runtime.metal_templates import strip_hapto
 
 NONMETALS = {0, 1, 2, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 32, 33, 34, 35, 36, 51, 52, 53, 54}
 LINE = 14.0  # points between two lines of one caption
@@ -313,7 +312,7 @@ class Figure:
                 continue
             plain = ET.Element("CDXML")
             page = ET.SubElement(plain, "page")
-            page.append(strip_hapto(structure.element))
+            page.append(structure.element)
             for _, mol in read_fragments(ET.tostring(plain, encoding="unicode")):
                 structure.keys += _component_keys(mol, self.options)
 
