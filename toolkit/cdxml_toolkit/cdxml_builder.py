@@ -949,12 +949,11 @@ def build_reaction_cdxml(
     below_xml_parts: List[str] = []
     arrow_mid_x = (arrow_tail_x + arrow_head_x) / 2.0
 
-    from .text_formatting import needs_subscript, split_italic_prefix
+    from .text_formatting import PLAIN, styled_runs
 
     def chemical(lines: List[str]) -> bool:
-        # Formula or italic-prefix styling only when a line has formula digits
-        # or a prefix; plain conditions ("100 °C, 24 h") stay in caption face.
-        return any(needs_subscript(ln) or split_italic_prefix(ln)[0] for ln in lines)
+        # Plain conditions ("100 °C, 24 h") stay in caption face.
+        return any(face != PLAIN for ln in lines for _, face in styled_runs(ln))
 
     above_lines = conditions.get("above", [])
     below_lines = conditions.get("below", [])

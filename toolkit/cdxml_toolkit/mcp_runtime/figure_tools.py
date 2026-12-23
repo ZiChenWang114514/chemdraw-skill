@@ -15,7 +15,7 @@ from rdkit.Chem import AllChem, rdCIPLabeler, rdDepictor
 from ..cdxml_utils import eta_attachment
 from ..chemistry_diff import depict_on
 from ..chemistry_semantics import (
-    ATROPISOMERS, carry_stereo, document_inventory, inventory, lost_stereo, read_molecules, semantic_key,
+    ATROPISOMERS, carry_stereo, component_inventory, document_inventory, lost_stereo, read_molecules, semantic_key,
     stereo_remarks, stereo_smiles, validate_fragment,
 )
 from ..vision import stereo_audit
@@ -942,7 +942,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             if record.get('file'):
                 record['file'] = str(local_path(record['file']))
             mol = _mol(record)
-            expected_inventory.update(inventory([mol]))
+            expected_inventory.update(component_inventory([mol]))
             source = Chem.MolToCXSmiles(mol)
             if item.get('coordinates') is not None:
                 coords = item['coordinates']
@@ -1443,7 +1443,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             if serialized.find('.//*[@NodeType="MultiAttachment"]') is not None:
                 cleaned_root = _strip_multi_attachments_for_inventory(serialized.getroot())
                 cleaned_xml = ET.tostring(cleaned_root, encoding='unicode')
-                after = inventory(read_molecules(cleaned_xml))
+                after = component_inventory(read_molecules(cleaned_xml))
             else:
                 after = document_inventory(stage)
         else:

@@ -168,3 +168,11 @@ def test_one_dot_per_unpaired_electron(smiles, radicals):
 def test_a_radical_needs_a_hydrogen_to_give_up():
     with pytest.raises(ValueError, match="no hydrogen to give up"):
         acs_builder.Fig().mol("CC(C)(C)O", at=(0, 0), radicals=[1])
+@pytest.mark.parametrize("label, markup", [
+    ("CO2-", "CO{sub:2}{sup:\u2212}"), ("NMe3+", "NMe{sub:3}{sup:+}"), ("R1", "R{sup:1}"), ("C10H21", "C{sub:10}H{sub:21}"),
+    ("C12-linker", "C12-linker"),
+])
+def test_labels_get_their_sub_and_superscripts(label, markup):
+    from cdxml_toolkit.acs_builder import formula_markup
+
+    assert formula_markup(label) == markup

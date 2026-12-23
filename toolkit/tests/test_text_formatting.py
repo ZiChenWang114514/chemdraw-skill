@@ -4,10 +4,12 @@ import pytest
 
 from cdxml_toolkit.text_formatting import (
     ITALIC_PREFIXES,
-    SUBSCRIPT_RE,
+    ambiguous_charge_warnings,
     build_formatted_s_xml,
+    drawn_text,
     needs_subscript,
     split_italic_prefix,
+    styled_runs,
 )
 
 
@@ -85,17 +87,9 @@ class TestBuildFormattedSXml:
         # face="32" is subscript
         assert 'face="32"' in xml
 
-    def test_et3n_has_formula_face(self):
-        xml = build_formatted_s_xml("Et3N")
-        assert 'face="96"' in xml
-
     def test_dmf_no_subscript(self):
         xml = build_formatted_s_xml("DMF")
         assert 'face="32"' not in xml
-
-    def test_dmf_has_formula_face(self):
-        xml = build_formatted_s_xml("DMF")
-        assert 'face="96"' in xml
 
     def test_n_buli_has_italic(self):
         xml = build_formatted_s_xml("n-BuLi")
@@ -129,11 +123,6 @@ class TestBuildFormattedSXml:
 # =========================================================================
 
 class TestModuleConstants:
-    def test_subscript_re_matches_formula_digits(self):
-        m = SUBSCRIPT_RE.search("CH3OH")
-        assert m is not None
-        assert m.group(2) == "3"
-
     def test_italic_prefixes_is_list(self):
         assert isinstance(ITALIC_PREFIXES, list)
         assert len(ITALIC_PREFIXES) >= 10
@@ -177,7 +166,7 @@ def test_render_scheme_subscripts_reagents_above_the_arrow():
         "    above_arrow: {text: ['K2CO3']}\n"
     )
     xml = render(scheme)
-    assert re.search(r'face="96">K</s><s [^>]*face="32">2</s>', xml)
+    assert re.search(r'face="0">K</s><s [^>]*face="32">2</s>', xml)
 
 
 # =========================================================================
@@ -248,11 +237,13 @@ class TestChargesIsotopesAndDescriptors:
     def test_the_caret_is_markup_and_is_not_drawn(self):
         assert "^" not in build_formatted_s_xml("SO4^2-")
 
-    @pytest.mark.parametrize("text,plain", [("0 °C\uff0c1 \u5c0f\u65f6", ["1"]), ("\u7b2c2\u6b65\uff0c3\u5f53\u91cf", ["2", "3"]), ("\u52a0\u70ed12\u5c0f\u65f6", ["12"])])
-    def test_numbers_beside_chinese_text_leave_the_formula_face(self, text, plain):
-        # ChemDraw subscripts digits itself inside a formula-face run that follows a CJK character
-        assert self.faces(text, 0) == plain
-        assert self.faces(text, 32) == []
+    @pytest.mark.parametrize("text", [
+        "0 °C\uff0c1 \u5c0f\u65f6", "\u7b2c2\u6b65\uff0c3\u5f53\u91cf", "\u52a0\u70ed12\u5c0f\u65f6",
+        ">20:1 dr, <5% bis, ~3 g scale", "\u00b15 °C, #3, $2/g", ">20 bar",
+    ])
+    def test_numbers_that_are_no_counts_are_plain(self, text):
+        # ChemDraw's formula face (96) would lower these digits by itself.
+        assert styled_runs(text) == [(text, "0")]
 
     @pytest.mark.parametrize("text,italic", [
         ("E/Z > 20:1", ["E", "Z"]), ("(E)-selective", ["E"]), ("(2R,3S)-diol", ["R", "S"]), ("DMF, Zn", []),
@@ -261,4 +252,76 @@ class TestChargesIsotopesAndDescriptors:
         assert self.faces(text, 2) == italic
 
     def test_a_price_is_not_a_subscript(self):
-        assert ("2", "0") in styled_runs("commercially available, $2/g")
+        assert styled_runs("commercially available, $2/g") == [("commercially available, $2/g", "0")]
+
+def marked(text):
+    """The text with _{subscript}, ^{superscript} and <italic> shown."""
+    shown = {"0": "%s", "2": "<%s>", "32": "_{%s}", "64": "^{%s}"}
+    return "".join(shown[face] % chunk for chunk, face in styled_runs(text))
+
+
+@pytest.mark.parametrize("text", [
+    "[13C]MeI", "13C{1H} NMR", "13C labelled", "13C=O", "13C\u2013H coupling", "13C, 125 MHz", "13C/12C",
+    "6 C atoms", "2 C\u2013C bonds", "0.2C", "0.5C/1C", "0.1 C passed", "1 C rate", "!{80 C}",
+])
+def test_isotopes_and_carbon_counts_are_not_temperatures(text):
+    assert normalize_condition_text(text) == text
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("80 C under N2", "80 °C under N2"), ("80 C overnight", "80 °C overnight"), ("100 C in DMF", "100 °C in DMF"),
+    ("-78 C\u2013rt", "-78 °C\u2013rt"), ("25 C\u2013RT", "25 °C\u2013rt"), ("10-14C", "10-14 °C"),
+    ("at 12C, 2 h", "at 12 °C, 2 h"),
+])
+def test_bare_temperatures_are_still_converted(text, expected):
+    assert normalize_condition_text(text) == expected
+    assert normalize_condition_text(expected) == expected
+
+
+@pytest.mark.parametrize("text, expected", [
+    # isotopes
+    ("[13C]MeI", "[^{13}C]MeI"), ("13C{1H} NMR", "^{13}C{^{1}H} NMR"), ("[18F]KF", "[^{18}F]KF"),
+    ("[13C6]glucose", "[^{13}C_{6}]glucose"), ("14CO2", "^{14}CO_{2}"), ("1H-13C HSQC", "^{1}H-^{13}C HSQC"),
+    # charges
+    ("PtCl62-", "PtCl_{6}^{2-}"), ("SiF62-", "SiF_{6}^{2-}"), ("ZnCl42-", "ZnCl_{4}^{2-}"),
+    ("S2O82-", "S_{2}O_{8}^{2-}"), ("IrCl63-", "IrCl_{6}^{3-}"), ("Hg22+", "Hg_{2}^{2+}"), ("O22-", "O_{2}^{2-}"),
+    ("C60-", "C_{60}^{-}"), ("C6H13+", "C_{6}H_{13}^{+}"), ("n-Bu4N+", "<n->Bu_{4}N^{+}"),
+    ("[18F]F-", "[^{18}F]F^{-}"), ("Cl-, Br-, I-", "Cl^{-}, Br^{-}, I^{-}"),
+    # units, powers of ten, hybrid orbitals
+    ("C(sp3)\u2013H", "C(sp^{3})\u2013H"), ("5 mA/cm2", "5 mA/cm^{2}"), ("5 mA cm-2", "5 mA cm^{-2}"),
+    ("1200 h-1", "1200 h^{-1}"), ("10-3 M", "10^{-3} M"), ("10-3 h", "10-3 h"), ("1 h-2 h", "1 h-2 h"),
+    ("V2O5", "V_{2}O_{5}"), ("10 L mol-1 s-1", "10 L mol^{-1} s^{-1}"),
+    # names are not formulas, but these subscripts are conventional
+    ("SN2, t1/2 = 3 h", "S_{N}2, t_{1/2} = 3 h"), ("IC50", "IC_{50}"), ("DMSO-d6", "DMSO-d_{6}"),
+    # formulas
+    ("ArB(OH)2", "ArB(OH)_{2}"), ("PdL2", "PdL_{2}"), ("R2NH", "R_{2}NH"), ("NR1R2", "NR^{1}R^{2}"),
+    ("R1 = Me", "R^{1} = Me"), ("[Ir(cod)Cl]2", "[Ir(cod)Cl]_{2}"), ("Cp*2ZrCl2", "Cp*_{2}ZrCl_{2}"),
+    ("La0.6Sr0.4CoO3", "La_{0.6}Sr_{0.4}CoO_{3}"), ("CuSO4.5H2O", "CuSO_{4}.5H_{2}O"),
+    ("H2, O2, S8, P4, C60", "H_{2}, O_{2}, S_{8}, P_{4}, C_{60}"),
+    # italic prefixes at the start of any word
+    ("n-BuLi, THF, n-BuLi", "<n->BuLi, THF, <n->BuLi"), ("NaOt-Bu", "NaO<t->Bu"),
+    ("[RuCl2(p-cymene)]2", "[RuCl_{2}(<p->cymene)]_{2}"), ("N,N-dimethylaniline", "<N,N->dimethylaniline"),
+    # explicit markup
+    ("C(sp^3), cm^2", "C(sp^{3}), cm^{2}"), ("H2^18O", "H_{2}^{18}O"), ("x_{max}^{a}", "x_{max}^{a}"),
+    ("!{K2CO3}", "K2CO3"), ("88% (75%)^a", "88% (75%)^{a}"), ("10^-3 M", "10^{-3} M"),
+])
+def test_typography(text, expected):
+    assert marked(text) == expected
+
+
+@pytest.mark.parametrize("text", [
+    "B3LYP", "P450", "PM6", "PBE0", "CYP3A4", "C18 silica", "HEK293", "MCF7", "BL21", "SBA15", "F254", "pH7",
+    "\u03c9B97X-D", "def2-TZVP", "L-proline, D-glucose", "C-H activation", "D-A cyclopropane", "N-H", "p-type",
+    "Pd- and Ni-catalyzed", "Pd-/Cu-catalyzed", "Co- or Rh-cat.", "H-/D-exchange", "Pd-, Ni- and Cu-catalyzed",
+])
+def test_names_bonds_and_suspended_hyphens_stay_as_typed(text):
+    assert styled_runs(text) == [(text, "0")]
+
+
+def test_an_ambiguous_charge_is_reported():
+    assert "B12H122-" in ambiguous_charge_warnings(["B12H122-"])[0]
+    assert ambiguous_charge_warnings(["SO42-, PtCl62-, B12H12^2-, C60-"]) == []
+
+
+def test_markup_is_not_part_of_the_drawn_text():
+    assert drawn_text("SO4^2-, x_{max}, !{P450}") == "SO42-, xmax, P450"

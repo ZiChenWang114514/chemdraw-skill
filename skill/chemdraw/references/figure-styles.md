@@ -41,6 +41,6 @@ A scheme accepts the following overrides with any preset or house style. Scope p
 - `title` and `panel_label` (`"a"`, `"(b)"`) are drawn above the figure at its left edge, the label in bold;
 - a species' `caption` is a line under its compound number (`"gram scale"`, `"98:2 er"`); a long one continues on the next line, and the layout keeps room for it;
 - a species' `box` frames the structure and the text under it: `true` for a thin black frame, or `{"color": "#1F4E9E", "fill": "#EAF2FB", "style": "dashed", "rounded": true}`; the fill is drawn behind the structure;
-- a condition line in `above` or `below` may be a run `{"text": "Pd(OAc)2", "color": "#DC3220", "bold": true, "italic": false}` or a list of runs that make one line (`[{"text": "cat.", "italic": true}, {"text": " Pd(OAc)2"}]`); `title` and `caption` take the same forms.
+- a condition line in `above` or `below` may be a run `{"text": "Pd(OAc)2", "color": "#DC3220", "bold": true, "italic": false}` (or one of `"superscript"`, `"subscript"` and `"plain"`, the last for text exactly as typed) or a list of runs that make one line (`[{"text": "cat.", "italic": true}, {"text": " Pd(OAc)2"}]`); `title` and `caption` take the same forms.
 
 These are applied after the house style, so a colour the brief asks for wins over the house style's; the report's `style.applied` lists them and `warnings` names any atom, bond or run that could not be found.

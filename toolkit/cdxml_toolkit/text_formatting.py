@@ -1,114 +1,176 @@
 """text_formatting.py — Shared chemical text formatting for ChemDraw CDXML.
 
-Provides functions for building properly formatted <s> (styled text run)
-elements in CDXML, handling two chemistry-specific typographic conventions:
+One formatter for the free text of every figure: condition lines, titles,
+captions, footnotes, table values and condensed labels. :func:`styled_runs`
+splits a text into runs with these ChemDraw face codes:
 
-1. **Subscript digits in chemical formulas.**
-   In chemical notation, digits that follow letters are molecular counts and
-   must be rendered as subscripts: "CH3OH" → "CH₃OH", "Pd2(dba)3" → "Pd₂(dba)₃".
-   Plain numbers (temperatures "80 °C", durations "2 h", percentages "95%")
-   are left as normal text.
+  - 0  (plain)       — everything not listed below
+  - 2  (italic)      — name prefixes (*n*-BuLi, *tert*-butyl, *N*-Boc) and stereodescriptors
+  - 32 (subscript)   — atom counts of formulas (K2CO3, Pd2(dba)3), IC50, S_N2, t_1/2
+  - 64 (superscript) — charges, isotope numbers, R-group numbers, sp3, unit exponents, powers of ten
 
-2. **Italic prefixes in IUPAC / organic nomenclature.**
-   Stereochemical descriptors, positional locants, and heteroatom locants at
-   the start of a reagent name are italicised per IUPAC convention:
-   "n-BuLi" → "*n*-BuLi", "tert-BuOH" → "*tert*-BuOH", "N-Boc" → "*N*-Boc".
+A digit is an atom count only when the whole word reads as a formula, so names
+such as B3LYP, P450 and C18 stay as typed. ChemDraw's own formula face (96) is
+not used: it also lowers the digits of ">20:1", "~2 h" and "±5 °C".
 
-ChemDraw CDXML face codes used:
-  - face="96"  (0x60 = Formula)   — normal reagent text
-  - face="32"  (0x20 = Subscript) — subscript digits
-  - face="64"  (0x40 = Superscript) — charges and isotope numbers
-  - face="2"   (0x02 = Italic)    — italic prefix runs, stereodescriptors
-  - face="0"   (Plain)            — ligand labels, numbers beside Chinese text
-
-Previously duplicated across scheme_polisher.py and reaction_from_image.py.
-Consolidated here for v0.3.
+Explicit markup wins over these rules and is not drawn: ``^{...}`` superscript,
+``_{...}`` subscript, ``!{...}`` exactly as typed, and the short forms ``SO4^2-``,
+``cm^2`` and ``88%^a``.
 """
 
 from __future__ import annotations
 
 import re
-from typing import Tuple
+from typing import Iterable, Tuple
 
 
 def xml_escape(data: str) -> str:
     """Escape &, < and > as xml.sax.saxutils.escape does, without that module's import cost."""
     return data.replace("&", "&amp;").replace(">", "&gt;").replace("<", "&lt;")
 
-# ---------------------------------------------------------------------------
-# Regex: letter (or closing paren) followed by one or more digits.
-# Matches subscriptable digit groups in chemical formulas.
-# Examples:  CH3 → ("H", "3"),  Pd2 → ("d", "2"),  (dba)3 → (")", "3")
-# ---------------------------------------------------------------------------
-SUBSCRIPT_RE = re.compile(r'([A-Za-z)])(\d+)')
 
-# Keep underscore-prefixed alias for backward compatibility with callers that
-# import the private name directly.
-_SUBSCRIPT_RE = SUBSCRIPT_RE
-
-# One-letter element symbols: a lone "H2", "N2", "O2" or "I2" is a formula.
-_SINGLE_LETTER_ELEMENTS = frozenset("HBCNOFPSKVYIWU")
-
-
-def _is_compound_label(text: str, m: re.Match) -> bool:
-    """True when a match is a compound or ligand label such as "L1", "P1" or "A2".
-
-    The token must be one capital letter plus digits standing alone (bounded by
-    start/end, space or punctuation), and either not an element symbol or
-    followed by "1", which formulas never write.
-    """
-    letter, digits = m.group(1), m.group(2)
-    if not letter.isupper():
-        return False
-    start, end = m.start(1), m.end(2)
-    if start > 0 and (text[start - 1].isalnum() or text[start - 1] in ")]"):
-        return False
-    if end < len(text) and text[end].isalnum():
-        return False
-    return letter not in _SINGLE_LETTER_ELEMENTS or digits == "1"
-
-
-def subscript_matches(text: str) -> list[re.Match]:
-    """Formula digit groups in *text* that should be subscripted."""
-    return [m for m in SUBSCRIPT_RE.finditer(text) if not _is_compound_label(text, m)]
+PLAIN, ITALIC, SUBSCRIPT, SUPERSCRIPT = "0", "2", "32", "64"
 
 # ---------------------------------------------------------------------------
-# Italic prefixes recognised in organic chemistry nomenclature.
-# Matched at the start of the display name, case-sensitive.
-# Longer forms come first so "tert-" is tried before "t-".
+# Explicit markup
 # ---------------------------------------------------------------------------
-ITALIC_PREFIXES: list[str] = [
-    "tert-", "sec-", "iso-",          # long forms first
-    "n-", "t-", "s-", "i-",           # single-letter alkyl descriptors
-    "o-", "m-", "p-",                 # arene positional (ortho/meta/para)
-    "cis-", "trans-",
-    "rac-", "meso-",
-    "R-", "S-",
-    "syn-", "anti-",
-    "exo-", "endo-",
-    "E-", "Z-",
-    "D-", "L-",
-    "N-", "O-", "S-", "C-", "P-",    # heteroatom locants (N-Boc, O-alkyl …)
-]
-
-_ITALIC_PREFIXES = ITALIC_PREFIXES  # backward-compat alias
+_MARKUP_RE = re.compile(
+    r"(?P<kind>[\^_!])\{(?P<braced>[^{}]*)\}"
+    r"|\^(?P<short>\d*[+\-−](?![\d\w])|[+\-−]?\d+|[a-z](?:,[a-z])*(?![A-Za-z]))")
+_MARKUP_FACES = {"^": SUPERSCRIPT, "_": SUBSCRIPT, "!": PLAIN}
+_MASK = "\x00"  # stands for marked-up text while the automatic rules run
 
 # ---------------------------------------------------------------------------
+# Formulas: element symbols, group and ligand abbreviations, counts
+# ---------------------------------------------------------------------------
+_METALS = ("Li|Na|K|Rb|Cs|Be|Mg|Ca|Sr|Ba|Al|Ga|In|Tl|Sn|Pb|Bi|Sc|Ti|V|Cr|Mn|Fe|Co|Ni|Cu|Zn|Y|Zr|Nb|Mo|Tc|"
+           "Ru|Rh|Pd|Ag|Cd|La|Ce|Pr|Nd|Sm|Eu|Gd|Tb|Dy|Ho|Er|Tm|Yb|Lu|Hf|Ta|W|Re|Os|Ir|Pt|Au|Hg|Th|U")
+_NONMETALS = "H|D|He|B|C|N|O|F|Ne|Si|P|S|Cl|Ar|Ge|As|Se|Br|Kr|Sb|Te|I|Xe"
+_GROUPS = (
+    "nPr|iPr|nBu|iBu|sBu|tBu|tAm|Pr|Bu|Me|Et|Am|Pent|Hex|Hept|Oct|Ph|Bn|Bz|Ac|Piv|Ts|Ms|Ns|Tf|Cy|Cp\\*|Cp|Vi|"
+    "Tol|tol|Mes|mes|Xyl|Dipp|Naph|Np|Fc|Py|py|All|Alloc|Boc|Cbz|Fmoc|Troc|Teoc|TMS|TES|TBS|TIPS|TBDPS|TBDMS|"
+    "SEM|MOM|PMB|DMB|Trt|Tr|TBA|TMP|HMDS|pin|Pin|cat|neop|nep|dan|dba|cod|coe|nbd|acac|hfac|bpy|dtbbpy|phen|ppy|"
+    "en|dppm|dppe|dppp|dppb|dppf|dcype|binap|BINAP|dme|DME|thf|THF|dmso|DMSO|OAc|OTf|R|Ar|Ln|Nu")
+_COUNT = r"(?:\d+\.\d+|[2-9]|[1-9]\d|1[0-4]\d)n?"
+# L (ligand) needs a metal, a halide or a bracket before it, and M (metal) opens a formula:
+# B3LYP, PM6, MCF7 and HL60 are names.
+_FORMULA_RE = re.compile(
+    rf"(?:M(?=\d|X|L|[OHFSI]\d|Cl|Br)(?:{_COUNT})?)?"
+    rf"(?:(?:{_GROUPS}|{_METALS}|{_NONMETALS}|(?<!O)X"
+    rf"|(?:(?<=[MX)\]])|(?<=[A-Z][a-z])|(?<=[Xlr)\]FI]\d))L)(?:{_COUNT})?)*")
+# A lone element with a count is a species only for these; C18, F254 and P450 are names, C2 is a position.
+_LONE_COUNTS = {"H": {"2"}, "D": {"2"}, "O": {"2", "3"}, "N": {"2", "3"}, "F": {"2"}, "I": {"2", "3"},
+                "S": {"8"}, "P": {"4"}, "C": {"60", "70"}}
+# Names that would also parse as formulas.
+_NAMES = frozenset("U2OS COS7 PC3 PC9 PC12 OP9 BP86 PW91 NOS2 NOS3 PI3K SH3 CB2 CK2 SKOV3 DH5 Cy3 Cy5 Cy7 "
+                   "COVID19".split())
+# "La0.6Sr0.4CoO3" is one word; the point of "CuSO4.5H2O" separates two.
+_WORD_RE = re.compile(r"[A-Za-z0-9\u0370-\u03ff]+(?:\*[A-Za-z0-9]*|(?<=\d)\.(?=\d)(?!\d*H2O)[A-Za-z0-9]+)*")
+_R_NUMBER_RE = re.compile(r"(?:R|Ar)(\d)(?!\d)")
+
+# ---------------------------------------------------------------------------
+# Charges
+# ---------------------------------------------------------------------------
+_ANIONS = frozenset("H D F Cl Br I OH HO SH CN SCN OCN H3O MeO EtO iPrO tBuO PhO AcO TsO TfO RO ArO".split())
+# A charge ends its token ("K2CO3-mediated" and "A+B" carry none), and the hyphen of
+# "Pd-/Cu-catalyzed" or "Ir- and Ni-catalysed" is suspended, not a charge.
+_SUSPENDED = (r"(?:\s*[,/]\s*[A-Z][A-Za-z0-9]*-)*(?:\s*/\s*|,?\s+(?:and|or|to)\s+)[A-Z][A-Za-z0-9]*-[a-z]{2}")
+_SIGN = rf"(?:\+|[\-−](?!{_SUSPENDED}))(?![\w(\[\x00])"
+_SIGN_RE = re.compile(_SIGN)
+_ONIUM_RE = re.compile(r"4(?:N|P|As|Sb)$|3(?:S|Se|O|C)$")
+_METAL_RE = re.compile(rf"({_METALS})([2-7]?)")
+_BRACKET_CHARGE_RE = re.compile(rf"\](\d?{_SIGN})")
+
+# ---------------------------------------------------------------------------
+# Isotopes. A glued 11C, 13C or 14C is a label, never a temperature, unless a
+# range, a sign or "at" shows that it is one ("10-14C").
+# ---------------------------------------------------------------------------
+_CARBON_ISOTOPE = (r"(?<![\w.])(?<!^[-−])(?<![\s\d][-–−])(?<![\dC] to )(?<!\bat )"
+                   r"(?:1[134]|12(?=C/1[34]C)|(?<=1[134]C/)12)C(?![a-z])")
+_ISOTOPE_CONTEXT = r"(?=\s*NMR|\{|\]|=|[HO]\d?|\d|\s*(?:label|enriched|satellite)|[-–]label|[-–/]\d+[A-Z]|,\s*\d+\s*MHz)"
+_ISOTOPE_RES = tuple(re.compile(p) for p in (
+    r"(?:(?<=\[)|(?<=\[U-)|(?<=\[\d\d[A-Z],))(\d{1,3}m?)(?=(?:[A-Z][a-z]?)\d{0,2}[\],])",  # [13C]MeI, [13C,15N]
+    rf"(?={_CARBON_ISOTOPE})(\d+)",
+    rf"(?<![\w.])([123])(?=H(?:\s*NMR|\{{|\}}|\s*label|[-–/]\d+[A-Z]|,\s*\d+\s*MHz))",
+    rf"(?<![\w.])(10|11|15|17|18|19|29|31|77|119|195)(?=(?:B|N|O|F|Si|P|Se|Sn|Pt){_ISOTOPE_CONTEXT})",
+))
+
+# ---------------------------------------------------------------------------
+# Units with exponents, powers of ten, hybrid orbitals, hapticity
+# ---------------------------------------------------------------------------
+_UNIT = (r"(?:[kmcdnpfµμ]?(?:mol|m|g|L|l|s|A|W|V|J|Pa|M|eq|C|F|S|N)|K|h|min|d|[kMG]?Hz|k?eV|k?cal|m?bar|atm|Å|"
+         r"m?[AW]h|equiv|Ω|photons?)")
+_EXPONENT_RE = re.compile(rf"(?<![A-Za-zÅΩµμ])({_UNIT})([-−]?[1-4])(?!\w|\.\d|\s+\1\b)")
+_LENGTH_RE = re.compile(r"(?:[cmnpdkµμ]?m|Å)")
+_AFTER_UNIT = re.compile(rf"(?:^|[\d\s/(·.×]){_UNIT}(?:[-−]?\d|\x00+)?[\s·./]*$")
+_AFTER_NUMBER = re.compile(r"(?:\d\s?|/\s?|%\s|\x00\s?)$")
+_POWER_RE = re.compile(
+    r"(?:(?<=[×·])|(?<=[×·]\s)|(?<=\dx)|(?<=\dx\s)|(?<=\sx\s))10([-−]\d{1,2})(?!\w)"
+    r"|(?<![\w.])10([-−]\d)(?=\s*(?:M|mol|mbar|Torr|Pa|S\s*cm|s[-−]1)(?!\w))")
+_SUPERSCRIPT_RES = (
+    re.compile(r"(?<![A-Za-z])C?sp([1-3])(?![A-Za-z0-9])"),
+    re.compile(r"(?<![A-Za-z])sp([1-3])d([1-3])?(?![A-Za-z0-9])"),
+    re.compile(r"(?<![A-Za-z0-9])[ηκ](\d)(?!\d)"),
+)
+# Subscripts that are not atom counts.
+_SUBSCRIPT_RES = (
+    re.compile(r"(?<![A-Za-z0-9])(?:IC|EC|LD|LC|GI|CC|DC|ED|ID|TD|MIC)(50|90|99)(?!\d)"),
+    re.compile(r"(?<![A-Za-z0-9])S([NE])(?:[12]'?|Ar|i)(?![A-Za-z0-9])"),
+    re.compile(r"(?<![A-Za-z0-9])[tE](1/2)(?![\w/])"),
+    re.compile(r"(?<![A-Za-z0-9])k([HD])/k([HD])(?![A-Za-z0-9])"),
+    re.compile(r"(?<![A-Za-z0-9])C(n)H(2?n(?:[+\-−]\d)?)"),
+    re.compile(r"(?<=-)d(\d{1,2})(?![A-Za-z0-9])"),  # DMSO-d6
+)
+_DESCRIPTOR_RE = re.compile(
+    r"(?<![A-Za-z])\((?:\d*[a-z]?[RSEZ])(?:,\s*\d*[a-z]?[RSEZ])*\)|(?<![\w/])(?:E/Z|Z/E|R/S)(?![\w/])")
+
+# ---------------------------------------------------------------------------
+# Italic prefixes of organic nomenclature: prefix -> what must follow it.
+# ---------------------------------------------------------------------------
+_ALKYL = r"(?=(?:Pr|Bu|Am|Pent|Hex|Hept|Oct|Non|Dec|C\d|prop|but|pent|hex|hept|oct|non|dec|undec|dodec|amyl|alk))"
+_NAME = r"(?=[A-Za-z0-9(])(?!(?:type|value|block|group|factor|shaped|rate|doped|rich|bound|cent|donor|atom|termin|hetero|ligand|Markovnikov)"
+_ARENE = _NAME + r"|n\b)(?=[A-Za-z(]{2}|[A-Z(])"
+_DESCRIBED = _NAME + r"|[A-Z][a-z]?\b)"
+# A heteroatom locant needs a group or a name after it: C-H, N-H and C-N are bonds.
+_LOCANT = (_NAME + rf"|(?!(?:Ac|Pr|Ts|Np)\b)(?:{_METALS}|{_NONMETALS})(?![A-Za-z0-9]))")
+_ITALIC_RULES: dict[str, str] = {
+    "tert-": _NAME + ")", "sec-": _NAME + ")", "iso-": _NAME + ")",
+    "n-": _ALKYL, "t-": _ALKYL, "s-": r"(?:" + _ALKYL + r"|(?=cis|trans))", "i-": _ALKYL,
+    "o-": _ARENE, "m-": _ARENE, "p-": _ARENE,
+    "cis-": _NAME + ")", "trans-": _NAME + ")", "rac-": _NAME + ")", "meso-": _NAME + ")",
+    "syn-": _NAME + ")", "anti-": _NAME + ")", "exo-": _NAME + ")", "endo-": _NAME + ")",
+    "R-": _DESCRIBED, "E-": _DESCRIBED, "Z-": _DESCRIBED,
+    "N-": _LOCANT, "O-": _LOCANT, "S-": _LOCANT, "P-": _LOCANT, "C-": _NAME + r")(?=[a-z])",
+}
+ITALIC_PREFIXES: list[str] = list(_ITALIC_RULES)
+_ITALIC_RE = re.compile(
+    r"(?:(?<![^\s,;/(\[{+·•:\-–\x00])|(?<=O)(?=[nsti]-))"
+    r"(?:(?:[NOSCP]'?,)+[NOSCP]'?-(?=[A-Za-z(])|"
+    + "|".join(re.escape(prefix) + rule for prefix, rule in _ITALIC_RULES.items()) + ")")
+
 # Notation used in reaction conditions: temperature, room temperature, times.
 # The number must not be glued to a preceding word character, so formulas such
-# as "H2C" or "C10H21Br" are never read as temperatures. A bare "C" (no degree
-# sign) followed by a capitalised word is an isotope label ("13C NMR"), not a
-# temperature.
+# as "H2C" or "C10H21Br" are never read as temperatures.
 # ---------------------------------------------------------------------------
-_TEMPERATURE_RE = re.compile(
-    r'(?<![\w.])([-−]?\d+(?:\.\d+)?)\s*'
-    r'(?:(?:°|deg(?:rees?)?\.?)\s*C|C(?!\s*[A-Z]{2}))(?![\w-])'
-)
-_ROOM_TEMP_RE = re.compile(
-    r'(?<!\w)(?:r\.t\.|RT|room\s+temp(?:erature)?\.?)(?!\w)'
-)
-_HOURS_RE = re.compile(r'(?<![\w.])(\d+(?:\.\d+)?)\s*(?:hrs?|hours?)(?!\w)')
-_MINUTES_RE = re.compile(r'(?<![\w.])(\d+(?:\.\d+)?)\s*(?:mins|minutes?)(?!\w)')
+_TEMPERATURE_RE = re.compile(r"(?<![\w.])([-−]?\d+(?:\.\d+)?)(\s*)(°|deg(?:rees?)?\.?)?\s*C(?!\w)")
+_CARBON_ISOTOPE_RE = re.compile(_CARBON_ISOTOPE)
+# What follows a bare "C" that means carbon, coulombs or a battery rate: "2 C–C bonds", "0.1 C passed".
+_CARBON_AFTER_RE = re.compile(
+    r"-(?!\d|rt\b)|\s*[A-Z]{2}|\s*[-–—=≡]\s*[A-Z]"
+    r"|\s+(?:atom|bond|rate|passed|unit|cent|chain|signal|peak|site|position|nucle)")
+_ROOM_TEMP_RE = re.compile(r"(?<!\w)(?:r\.t\.|RT|room\s+temp(?:erature)?\.?)(?!\w)")
+_HOURS_RE = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)\s*(?:hrs?|hours?)(?!\w)")
+_MINUTES_RE = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)\s*(?:mins|minutes?)(?!\w)")
+
+
+def _temperature(m: re.Match) -> str:
+    number, space, degree = m.groups()
+    if not degree:
+        text = m.string
+        rate = not space and ("." in number or text[:m.start()].endswith("C/"))  # 0.2C, 0.5C/1C
+        if rate or _CARBON_ISOTOPE_RE.match(text, m.start()) or _CARBON_AFTER_RE.match(text, m.end()):
+            return m.group(0)
+    return f"{number} °C"
 
 
 def normalize_condition_text(text: str) -> str:
@@ -116,139 +178,173 @@ def normalize_condition_text(text: str) -> str:
 
     "80 C" / "80C" / "80 deg C" -> "80 °C"; "RT" / "r.t." / "room temperature"
     -> "rt"; "12 hr" / "12 hours" -> "12 h"; "30 mins" -> "30 min". Anything
-    else, including formulas and reagent names, is returned unchanged, and the
-    result is stable when normalised again.
+    else, including formulas, isotope labels ("[13C]MeI"), carbon counts and text
+    inside explicit markup, is returned unchanged, and the result is stable when
+    normalised again.
     """
-    text = _TEMPERATURE_RE.sub(lambda m: f"{m.group(1)} °C", text)
-    text = _ROOM_TEMP_RE.sub("rt", text)
-    text = _HOURS_RE.sub(lambda m: f"{m.group(1)} h", text)
-    return _MINUTES_RE.sub(lambda m: f"{m.group(1)} min", text)
+    out, at = [], 0
+    for m in [*_MARKUP_RE.finditer(text), None]:
+        piece = text[at:m.start() if m else len(text)]
+        piece = _ROOM_TEMP_RE.sub("rt", piece)
+        piece = _TEMPERATURE_RE.sub(_temperature, piece)
+        piece = _HOURS_RE.sub(lambda n: f"{n.group(1)} h", piece)
+        out.append(_MINUTES_RE.sub(lambda n: f"{n.group(1)} min", piece))
+        if m:
+            out.append(m.group(0))
+            at = m.end()
+    return "".join(out)
 
 
 # ---------------------------------------------------------------------------
-# Public helpers
+# Runs
 # ---------------------------------------------------------------------------
 
-def needs_subscript(text: str) -> bool:
-    """Determine whether *text* contains chemical-formula digits that should
-    be rendered as subscripts in ChemDraw.
-
-    Returns ``True`` for reagent formulas like ``"CH3OH"``, ``"Cs2CO3"``,
-    ``"Pd2(dba)3"`` where trailing digits represent atom counts.
-
-    Returns ``False`` for text whose digits are not atom counts: temperatures
-    (``"80 °C"``), durations (``"2 h"``), percentages (``"95%"``) and isotope
-    labels (``"13C NMR"``). A line that mixes both, such as
-    ``"K2CO3, DMF, 80 °C, 12 h"``, returns ``True``.
-
-    Examples::
-
-        >>> needs_subscript("Et3N")
-        True
-        >>> needs_subscript("DMF")
-        False
-        >>> needs_subscript("80 °C")
-        False
-    """
-    # Temperatures, times, percentages and isotope labels have no digits
-    # glued after a letter, so they never match; a line that mixes them with
-    # formulas ("K2CO3, DMF, 80 °C") still needs its formula digits lowered.
-    return bool(subscript_matches(text))
+def _is_formula(text: str, start: int, end: int, joined: bool) -> bool:
+    """Whether text[start:end] reads as a formula; ``joined`` when a bracket or isotope adjoins it."""
+    body = text[start:end]
+    if body in _NAMES or not _FORMULA_RE.fullmatch(text, start, end):
+        return False
+    lone = re.fullmatch(r"([A-Z])(\d+)", body)
+    if not lone or (joined and lone[1] != "D"):
+        return True
+    return lone[2] in _LONE_COUNTS.get(lone[1], ())
 
 
-# Private-name alias for callers that import ``_needs_subscript``.
-_needs_subscript = needs_subscript
+def _numeric_bracket(text: str, close: int) -> bool:
+    """Whether the bracket closed at ``close`` holds only a number, as in a citation or a list mark."""
+    opened = max(text.rfind("(", 0, close), text.rfind("[", 0, close))
+    return opened < 0 or not re.search(r"[A-Za-z]", text[opened:close])
 
 
-def split_italic_prefix(text: str) -> Tuple[str, str]:
-    """Split *text* into ``(italic_prefix, remainder)`` if it starts with a
-    recognised chemistry italic prefix (see :data:`ITALIC_PREFIXES`).
+def _style_words(text: str, mark, ambiguous: list) -> None:
+    """Mark the atom counts, R-group numbers and charges of every word."""
+    for word in _WORD_RE.finditer(text):
+        start, end = word.span()
+        sign = _SIGN_RE.match(text, end)
+        before = text[start - 1] if start else ""
+        lead = re.match(r"\d+(?:\.\d+(?=[A-Z]))?", word[0])
+        body = start + (lead.end() if lead else 0)
+        closes = before in (")", "]") and bool(before) and not _numeric_bracket(text, start - 1)
+        if closes and lead and body < end:
+            mark(start, body, SUBSCRIPT)
+        if body == end:  # digits only: a count or a charge after a bracket
+            if not closes:
+                continue
+            digits = word[0]
+            if sign and before == "]" and len(digits) == 1:
+                mark(start, sign.end(), SUPERSCRIPT)  # [Fe(CN)6]3-
+                continue
+            split = end - 1 if sign and len(digits) > 1 and digits[-1] in "234" else end
+            mark(start, split, SUBSCRIPT)
+            if sign:
+                mark(split, sign.end(), SUPERSCRIPT)  # Fe(CN)63-
+            continue
+        isotope = bool(lead) and text[start:body] in ("2", "11", "13", "14", "15") and before == "["
+        joined = closes or isotope or text[end:end + 1] in ("(", "[") and bool(text[end:end + 1])
+        name = text[body:end]
+        tail = re.search(r"(?:([A-Z][a-z]?)|[a-z*])(\d+)$", name)
+        if sign and before not in (")", "]"):
+            metal = _METAL_RE.fullmatch(name)
+            if metal and sign[0] == "+":
+                mark(body + len(metal[1]), sign.end(), SUPERSCRIPT)  # Fe3+, Na+
+                continue
+            if name in ("S2", "Se2", "Te2") and sign[0] != "+":
+                mark(end - 1, sign.end(), SUPERSCRIPT)
+                continue
+        if sign and not tail and name in _ANIONS and (
+                before not in (")", "]", "-") or re.search(r"\[\d+[A-Z][a-z]?\]$", text[:start])):
+            mark(end, sign.end(), SUPERSCRIPT)  # Cl-, MeO-, [18F]F-
+            continue
+        if sign and sign[0] == "+" and _ONIUM_RE.search(name) and _is_formula(text, body, end, True):
+            mark(end, sign.end(), SUPERSCRIPT)  # Bu4N+
+        if not tail:
+            if not re.search(r"\d", name):
+                continue
+        elif sign:
+            element, digits = tail.groups()
+            carbon = element in ("C", "H", "D")
+            split = end - 1 if len(digits) > 1 and digits[-1] in "234" and not carbon else end
+            if len(digits) > 2 and split == end:
+                ambiguous.append(text[start:sign.end()])
+            if _is_formula(text, body, split, True) and not (carbon and not _is_formula(text, body, split, joined)):
+                mark(split, sign.end(), SUPERSCRIPT)  # SO42-, PtCl62-, NH4+
+                end, joined = split, True
+        numbers = [m.span(1) for m in _R_NUMBER_RE.finditer(text, body, end)]
+        alone = len(numbers) == 1 and _R_NUMBER_RE.fullmatch(text, body, end)
+        if numbers and (alone or any(text[a:b] == "1" for a, b in numbers)):
+            for a, b in numbers:
+                mark(a, b, SUPERSCRIPT)  # R1, NR1R2
+            rest = _R_NUMBER_RE.sub(lambda m: m[0][:-1], text[body:end])
+            if not _is_formula(rest, 0, len(rest), True):
+                continue
+        elif numbers or _is_formula(text, body, end, joined):
+            numbers = []
+        else:
+            continue
+        for m in re.finditer(r"\d+(?:\.\d+)?n?", text[body:end]):
+            if (body + m.start(), body + m.end()) not in numbers:
+                mark(body + m.start(), body + m.end(), SUBSCRIPT)
 
-    Returns ``("", text)`` when no prefix matches.
 
-    Examples::
-
-        >>> split_italic_prefix("n-BuLi")
-        ('n-', 'BuLi')
-        >>> split_italic_prefix("tert-BuOH")
-        ('tert-', 'BuOH')
-        >>> split_italic_prefix("Cs2CO3")
-        ('', 'Cs2CO3')
-    """
-    for prefix in ITALIC_PREFIXES:
-        if text.startswith(prefix):
-            return prefix, text[len(prefix):]
-    return "", text
-
-
-_split_italic_prefix = split_italic_prefix  # backward-compat alias
+def _is_exponent(text: str, m: re.Match) -> bool:
+    """Whether the number after a unit symbol is its exponent: cm2, h-1, mol-1."""
+    unit, power = m.groups()
+    before = text[:m.start()]
+    after_unit = bool(_AFTER_UNIT.search(before))
+    if power.isdigit():
+        return power in "23" and bool(_LENGTH_RE.fullmatch(unit)) and (
+            len(unit) > 1 or after_unit or bool(_AFTER_NUMBER.search(before)))
+    if unit in ("h", "min", "d") and (power[1:] != "1" or re.match(r"\s+(?:h|min|d|days?)\b", text[m.end():])):
+        return False  # "1 h-2 h" is a range
+    if unit in tuple("ACFSNVWKL"):
+        return after_unit or before.endswith("/")
+    return after_unit or bool(_AFTER_NUMBER.search(before)) or (before.endswith("(") and unit in ("h", "s", "min"))
 
 
-# ---------------------------------------------------------------------------
-# Charges, isotopes, stereodescriptors, numbers beside Chinese text
-# ---------------------------------------------------------------------------
-_SIGN = r"[+\-−]"
-# A charge ends its token: "K2CO3-mediated" and "A+B" carry none.
-_CHARGE_END = r"(?![\w(\[])"
-_METALS = ("Li|Na|K|Rb|Cs|Be|Mg|Ca|Sr|Ba|Al|Ga|In|Tl|Sn|Pb|Bi|Sc|Ti|V|Cr|Mn|Fe|Co|Ni|Cu|Zn|Y|Zr|Nb|Mo|Tc|"
-           "Ru|Rh|Pd|Ag|Cd|La|Ce|Pr|Nd|Sm|Eu|Gd|Tb|Dy|Ho|Er|Tm|Yb|Lu|Hf|Ta|W|Re|Os|Ir|Pt|Au|Hg|Th|U")
-_CHARGE_RES = tuple(re.compile(pattern) for pattern in (
-    rf"\^(\d*{_SIGN})",                                                    # SO4^2-
-    rf"(?<![A-Za-z\d)\]])(?:{_METALS})(\d?{_SIGN}){_CHARGE_END}",          # Fe3+, Na+
-    rf"\](\d?{_SIGN}){_CHARGE_END}",                                       # [Fe(CN)6]3-
-    rf"(?<=[A-Za-z\d)])[O)][2-7]([2-4]{_SIGN}){_CHARGE_END}",              # SO42-, Fe(CN)63-
-    rf"(?<=[A-Za-z)])\d+({_SIGN}){_CHARGE_END}",                           # NH4+, NO3-, I3-
-    rf"(?<![A-Za-z\d)\]-])(?:H|F|Cl|Br|I|OH|HO|SH|CN|SCN|OCN|H3O|(?:Me|Et|iPr|tBu|Ph|Ac|Ts|Tf|R)O)"
-    rf"({_SIGN}){_CHARGE_END}",                                            # OH-, Cl-, MeO-
-))
-_ISOTOPE_RE = re.compile(
-    r"(?<![\w.])(?:([123])(?=H(?:\s*NMR|\{))"
-    r"|(11|13|14|15|17|18|19|29|31|77|119|195)(?=(?:B|C|N|O|F|Si|P|Se|Sn|Pt)(?:\s*NMR|\{|\s*label|[HO]\d?)))")
-_DESCRIPTOR_RE = re.compile(r"\((?:\d*[a-z]?[RSEZ])(?:,\s*\d*[a-z]?[RSEZ])*\)|(?<![\w/])(?:E/Z|Z/E|R/S)(?![\w/])")
-_CJK_NUMBER_RE = re.compile(r"(?<=[$\u20ac\u00a3\u3000-\u303f\u3400-\u9fff\uff00-\uffef])\d+")
-
-
-def _charge_spans(text: str) -> list[tuple[int, int]]:
-    spans: list[tuple[int, int]] = []
-    for pattern in _CHARGE_RES:
-        for m in pattern.finditer(text):
-            if not any(m.start(1) < end and start < m.end(1) for start, end in spans):
-                spans.append(m.span(1))
-    return spans
-
-
-def styled_runs(text: str) -> list[tuple[str, str]]:
-    """Split *text* into ``(characters, face)`` runs.
-
-    Faces: 32 subscript, 64 superscript, 2 italic, 96 formula, 0 plain. Formula
-    face makes ChemDraw subscript any digit that follows a letter on its own, or
-    a Chinese character or currency sign, so a label such as "L1", a price and a
-    number beside Chinese text leave the formula face. The caret of "SO4^2-" is markup and is dropped.
-    """
-    faces = ["96"] * len(text)
+def _faces(text: str) -> tuple[list[str], list[str]]:
+    """A face for every character ("" for markup that is not drawn) and the ambiguous charges."""
+    faces = [PLAIN] * len(text)
+    masked = text
+    fixed: list[tuple[int, int, str]] = []
+    for m in _MARKUP_RE.finditer(text):
+        group = "braced" if m["kind"] else "short"
+        fixed += [(m.start(), m.end(), ""), (*m.span(group), _MARKUP_FACES[m["kind"] or "^"])]
+        masked = masked[:m.start()] + _MASK * (m.end() - m.start()) + masked[m.end():]
 
     def mark(start: int, end: int, face: str) -> None:
         faces[start:end] = [face] * (end - start)
 
-    for m in SUBSCRIPT_RE.finditer(text):
-        if _is_compound_label(text, m):
-            mark(m.start(), m.end(), "0")
-        else:
-            mark(m.start(2), m.end(2), "32")
-    for m in _CJK_NUMBER_RE.finditer(text):
-        mark(m.start(), m.end(), "0")
-    for m in _DESCRIPTOR_RE.finditer(text):
+    ambiguous: list[str] = []
+    _style_words(masked, mark, ambiguous)
+    for m in _BRACKET_CHARGE_RE.finditer(masked):
+        mark(*m.span(1), SUPERSCRIPT)
+    for m in _EXPONENT_RE.finditer(masked):
+        if _is_exponent(masked, m):
+            mark(*m.span(2), SUPERSCRIPT)
+    for patterns, face in ((_ISOTOPE_RES, SUPERSCRIPT), ((_POWER_RE, *_SUPERSCRIPT_RES), SUPERSCRIPT),
+                           (_SUBSCRIPT_RES, SUBSCRIPT)):
+        for pattern in patterns:
+            for m in pattern.finditer(masked):
+                if face == SUBSCRIPT:
+                    mark(*m.span(), PLAIN)  # the 2 of SN2 is no atom count
+                for n in range(1, pattern.groups + 1):
+                    if m[n]:
+                        mark(*m.span(n), face)
+    for m in _DESCRIPTOR_RE.finditer(masked):
         for i in range(m.start(), m.end()):
-            if text[i] in "RSEZ":
-                faces[i] = "2"
-    for m in _ISOTOPE_RE.finditer(text):
-        mark(*m.span(m.lastindex), "64")
-    for start, end in _charge_spans(text):
-        mark(start, end, "64")
-        if text[start - 1:start] == "^":
-            faces[start - 1] = ""
+            if masked[i] in "RSEZ":
+                faces[i] = ITALIC
+    for m in _ITALIC_RE.finditer(masked):
+        mark(*m.span(), ITALIC)
+    for start, end, face in fixed:
+        mark(start, end, face)
+    return faces, ambiguous
+
+
+def styled_runs(text: str) -> list[tuple[str, str]]:
+    """Split *text* into ``(characters, face)`` runs; markup characters are dropped."""
     runs: list[tuple[str, str]] = []
-    for char, face in zip(text, faces):
+    for char, face in zip(text, _faces(text)[0]):
         if not face:
             continue
         if runs and runs[-1][1] == face:
@@ -259,8 +355,45 @@ def styled_runs(text: str) -> list[tuple[str, str]]:
 
 
 def drawn_text(text: str) -> str:
-    """The characters :func:`build_formatted_s_xml` writes for *text* (caret markup removed)."""
+    """The characters :func:`build_formatted_s_xml` writes for *text* (markup removed)."""
     return "".join(chunk for chunk, _ in styled_runs(text))
+
+
+def ambiguous_charge_warnings(texts: Iterable[str]) -> list[str]:
+    """One warning for each charge whose digits can be split in more than one way, such as "B12H122-"."""
+    found = dict.fromkeys(token for text in texts for token in _faces(text)[1])
+    return [f"The charge of {token!r} can be read in more than one way; write it with a caret, "
+            "for example B12H12^2-." for token in found]
+
+
+def needs_subscript(text: str) -> bool:
+    """Whether *text* contains digits that are drawn as subscripts, such as atom counts.
+
+    Temperatures, times, percentages, names (``"B3LYP"``) and isotope labels have
+    none; a line that mixes them with formulas (``"K2CO3, DMF, 80 °C"``) has.
+    """
+    return any(face == SUBSCRIPT for _, face in styled_runs(text))
+
+
+# Private-name alias for callers that import ``_needs_subscript``.
+_needs_subscript = needs_subscript
+
+
+def split_italic_prefix(text: str) -> Tuple[str, str]:
+    """Split *text* into ``(italic_prefix, remainder)``; the prefix is "" when it has none.
+
+    Examples::
+
+        >>> split_italic_prefix("n-BuLi")
+        ('n-', 'BuLi')
+        >>> split_italic_prefix("C-H activation")
+        ('', 'C-H activation')
+    """
+    m = _ITALIC_RE.match(text)
+    return (m[0], text[m.end():]) if m else ("", text)
+
+
+_split_italic_prefix = split_italic_prefix  # backward-compat alias
 
 
 def build_formatted_s_xml(
@@ -270,134 +403,22 @@ def build_formatted_s_xml(
     color: str = "0",
     italic_font: str | None = None,
 ) -> str:
-    """Build one or more CDXML ``<s>`` elements with correct chemical styling.
+    """The CDXML ``<s>`` elements of *text*, one for each run of :func:`styled_runs`.
 
-    This is the primary text-formatting entry point. It handles:
+    ``font``, ``size`` (points) and ``color`` are CDXML ids and values;
+    ``italic_font`` names another font entry for the italic runs. The text is
+    XML-escaped. Example for ``"n-BuLi"``::
 
-    1. **Italic prefix** (``n-``, ``tert-``, ``sec-``, ``N-``, …) rendered
-       with ``face="2"`` (Italic).
-    2. **Subscript digits** after letters/closing-parens rendered with
-       ``face="32"`` (Subscript).
-    3. **Charges and isotope numbers** rendered with ``face="64"``
-       (Superscript), **stereodescriptors** with ``face="2"``.
-    4. **Normal formula text** rendered with ``face="96"`` (Formula).
-
-    Parameters
-    ----------
-    text : str
-        The display text for a reagent or chemical name (e.g. ``"n-BuLi"``,
-        ``"Cs2CO3"``, ``"Pd2(dba)3"``).
-    font : str
-        CDXML font id for normal + subscript runs (default ``"3"`` = Arial).
-    size : str
-        Font size in points (default ``"10"``).
-    color : str
-        CDXML color id (default ``"0"`` = black).
-    italic_font : str or None
-        If given, use this font id for the italic prefix run instead of
-        *font*. Useful when the italic style lives in a separate font entry.
-
-    Returns
-    -------
-    str
-        Raw XML string of ``<s>`` elements ready to embed inside a ``<t>``
-        element.  Example for ``"n-BuLi"``::
-
-            <s font="3" size="10" color="0" face="2">n-</s>
-            <s font="3" size="10" color="0" face="96">BuLi</s>
-
-    Notes
-    -----
-    The function is XML-safe: all text content is escaped via
-    ``xml.sax.saxutils.escape``.
+        <s font="3" size="10" color="0" face="2">n-</s>
+        <s font="3" size="10" color="0" face="0">BuLi</s>
     """
-    italic_prefix, rest = split_italic_prefix(text)
-    ifont = italic_font if italic_font is not None else font
-
-    parts: list[str] = []
-
-    # ---- italic prefix ----
-    if italic_prefix:
-        parts.append(
-            f'<s font="{ifont}" size="{size}" color="{color}" '
-            f'face="2">{xml_escape(italic_prefix)}</s>'
-        )
-
-    for chunk, face in styled_runs(rest):
-        parts.append(f'<s font="{font}" size="{size}" color="{color}" face="{face}">{xml_escape(chunk)}</s>')
-
-    return "".join(parts)
+    return "".join(
+        f'<s font="{italic_font if italic_font is not None and face == ITALIC else font}" size="{size}" '
+        f'color="{color}" face="{face}">{xml_escape(chunk)}</s>'
+        for chunk, face in styled_runs(text))
 
 
 # Backward-compatible aliases (used by scheme_polisher and reaction_from_image).
 _build_formatted_s_xml = build_formatted_s_xml
 build_subscripted_s_xml = build_formatted_s_xml
 _build_subscripted_s_xml = build_formatted_s_xml
-
-
-# ---------------------------------------------------------------------------
-# Self-test
-# ---------------------------------------------------------------------------
-if __name__ == "__main__":
-    passed = 0
-    failed = 0
-
-    def check(label: str, got, expected):
-        global passed, failed
-        if got == expected:
-            print(f"  PASS  {label}")
-            passed += 1
-        else:
-            print(f"  FAIL  {label}")
-            print(f"        expected: {expected!r}")
-            print(f"        got:      {got!r}")
-            failed += 1
-
-    print("text_formatting.py self-test")
-    print("=" * 50)
-
-    # --- needs_subscript ---
-    check("needs_subscript('CH3OH')", needs_subscript("CH3OH"), True)
-    check("needs_subscript('DMF')", needs_subscript("DMF"), False)
-    check("needs_subscript('Et3N')", needs_subscript("Et3N"), True)
-    check("needs_subscript('Cs2CO3')", needs_subscript("Cs2CO3"), True)
-    check("needs_subscript('80 °C')", needs_subscript("80 °C"), False)
-    check("needs_subscript('2 h')", needs_subscript("2 h"), False)
-    check("needs_subscript('95%')", needs_subscript("95%"), False)
-
-    # --- split_italic_prefix ---
-    check("split_italic_prefix('n-BuLi')", split_italic_prefix("n-BuLi"), ("n-", "BuLi"))
-    check("split_italic_prefix('Cs2CO3')", split_italic_prefix("Cs2CO3"), ("", "Cs2CO3"))
-    check("split_italic_prefix('tert-BuOH')", split_italic_prefix("tert-BuOH"), ("tert-", "BuOH"))
-    check("split_italic_prefix('N-Boc')", split_italic_prefix("N-Boc"), ("N-", "Boc"))
-
-    # --- build_formatted_s_xml ---
-    xml_et3n = build_formatted_s_xml("Et3N")
-    check("build_formatted_s_xml('Et3N') contains <s>",
-          "<s " in xml_et3n, True)
-    check("build_formatted_s_xml('Et3N') has subscript face",
-          'face="32"' in xml_et3n, True)
-    check("build_formatted_s_xml('Et3N') has formula face",
-          'face="96"' in xml_et3n, True)
-
-    xml_nbuli = build_formatted_s_xml("n-BuLi")
-    check("build_formatted_s_xml('n-BuLi') has italic face",
-          'face="2"' in xml_nbuli, True)
-    check("build_formatted_s_xml('n-BuLi') italic run contains 'n-'",
-          'face="2">n-</s>' in xml_nbuli, True)
-
-    xml_dmf = build_formatted_s_xml("DMF")
-    check("build_formatted_s_xml('DMF') — no subscript for plain text",
-          'face="32"' in xml_dmf, False)
-
-    # --- aliases ---
-    check("build_subscripted_s_xml is build_formatted_s_xml",
-          build_subscripted_s_xml is build_formatted_s_xml, True)
-    check("_build_formatted_s_xml is build_formatted_s_xml",
-          _build_formatted_s_xml is build_formatted_s_xml, True)
-
-    print("=" * 50)
-    print(f"Results: {passed} passed, {failed} failed")
-    if failed:
-        raise SystemExit(1)
-    print("All tests passed.")

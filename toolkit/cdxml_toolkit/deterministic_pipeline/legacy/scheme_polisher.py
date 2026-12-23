@@ -66,7 +66,6 @@ from ...text_formatting import (
     build_formatted_s_xml as _build_formatted_s_xml,  # Re-exported for eln_enrichment.py backward compat
     needs_subscript as _needs_subscript,
     split_italic_prefix as _split_italic_prefix,
-    SUBSCRIPT_RE as _SUBSCRIPT_RE,
     ITALIC_PREFIXES as _ITALIC_PREFIXES,
 )
 

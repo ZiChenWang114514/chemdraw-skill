@@ -89,9 +89,7 @@ def test_ligand_labels_are_not_subscripted(label):
     xml = build_formatted_s_xml(label)
     assert 'face="32"' not in xml
     # The formula face (96) would make ChemDraw subscript the digit itself.
-    token = label.split()[0].rstrip(",")
-    if token[0].isupper() and token[1:].isdigit():
-        assert f'face="0">{token}</s>' in xml
+    assert 'face="96"' not in xml
 
 
 @pytest.mark.parametrize("formula,digits", [
@@ -112,8 +110,7 @@ def test_draw_figure_condition_with_ligand_label(monkeypatch, tmp_path):
     figure_draw.draw_figure(brief, output_path=str(out))
     runs = [(s.get("face"), s.text) for s in ET.parse(out).getroot().iter("s")]
     assert ("32", "2") in runs
-    assert ("0", "L1") in runs
-    assert all(not (face == "96" and "L1" in (text or "")) for face, text in runs)
+    assert any(face == "0" and "L1" in (text or "") for face, text in runs)
 
 
 def _with_coords(smiles):

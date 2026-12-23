@@ -50,7 +50,7 @@ from ..constants import (
 )
 from ..cdxml_utils import ELECTRON_CLEARANCE, LABEL_H_WIDTH, arc_points, atom_label, drawn_fragment_bbox, electron_marks, electron_symbols, hydrogens_lead, incident_vectors, label_issues, line_pitch, plain_line_width, text_line_widths
 from ..depiction_geometry import Skeleton
-from ..text_formatting import build_formatted_s_xml, normalize_condition_text
+from ..text_formatting import build_formatted_s_xml, drawn_text, normalize_condition_text
 
 from . import atom_maps
 from .group_labels import collapse_groups
@@ -771,7 +771,7 @@ def _build_text_element(
     tid = ids.next()
     z = ids.next()
 
-    max_chars = max((len(ln) for ln in text_lines), default=1)
+    max_chars = max((len(drawn_text(ln) if use_formatting else ln) for ln in text_lines), default=1)
     w = max_chars * char_w
     if not use_formatting and text_lines:
         # Short labels with wide glyphs (especially %) otherwise wrap in ChemDraw.

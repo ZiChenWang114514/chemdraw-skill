@@ -528,13 +528,13 @@ def validate_fragment(smiles, xml, *, allow_radicals: bool = True):
             'stereo_groups': len(source.GetStereoGroups())}
 
 
-def inventory(molecules):
-    """Structure keys counted by connected part: the ions of a salt may share one fragment or not."""
-    return Counter(semantic_key(part) for mol in molecules for part in Chem.GetMolFrags(mol, asMols=True))
+def component_inventory(mols):
+    """Count of each connected component, so a salt is the same whether it is one fragment or two."""
+    return Counter(semantic_key(part) for mol in mols for part in Chem.GetMolFrags(mol, asMols=True))
 
 
 def document_inventory(path):
-    return inventory(read_molecules(Path(path)))
+    return component_inventory(read_molecules(Path(path)))
 
 
 def validate_document_preserved(source, output):

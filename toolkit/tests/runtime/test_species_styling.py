@@ -10,9 +10,11 @@ import pytest
 from rdkit import Chem
 
 from cdxml_toolkit.chemistry_semantics import read_fragments
+from cdxml_toolkit.mcp_runtime import figure_house
 from cdxml_toolkit.mcp_runtime.figure_draw import draw_figure
 from cdxml_toolkit.publication import house_styles
 from cdxml_toolkit.publication.house_styles import ABBREVIATIONS
+from cdxml_toolkit.text_formatting import drawn_text, styled_runs
 
 SUZUKI = {
     "species": [
@@ -320,3 +322,13 @@ def test_scope_panels_take_the_card_and_the_species_styles(tmp_path, monkeypatch
 def test_bpin_keeps_its_spelling_on_the_left():
     # Desktop ChemDraw reverses the tokens of a left-facing label, so "pinB" would read "Bnip".
     assert ABBREVIATIONS["Bpin"][3] == "Bpin"
+
+
+def test_a_run_can_be_raised_lowered_or_left_as_typed():
+    runs = [{"text": "C(sp"}, {"text": "3", "superscript": True}, {"text": "), "}, {"text": "K2CO3", "plain": True}]
+
+    assert figure_house.condition_line_errors(runs, "above") == []
+    assert drawn_text(figure_house.condition_text(runs)) == "C(sp3), K2CO3"
+    assert styled_runs(figure_house.condition_text(runs)) == [("C(sp", "0"), ("3", "64"), ("), K2CO3", "0")]
+    both = {"text": "3", "superscript": True, "subscript": True}
+    assert figure_house.condition_line_errors([both], "above")

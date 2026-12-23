@@ -6,6 +6,7 @@ from xml.etree import ElementTree as ET
 from ..chemistry_diff import matched_depiction
 from ..chemistry_semantics import semantic_key
 from ..mcp_runtime.figure_tools import compose_chemical_figure
+from ..text_formatting import drawn_text, styled_runs
 from .data import field_text, local_path, write_json
 from .layout import fragment_mol, node_text, bounds, wrap, style_settings, create_pages
 
@@ -80,6 +81,20 @@ def replace_text(node, old, new):
     for run in chunks:node.append(run)
 
 
+def replace_formatted(node, old, new):
+    """Write ``new`` (which may hold markup) by the shared text rules, in the font, size, colour and weight
+    of the first run. Text the user restyled by hand, so that it no longer looks like the formatted
+    ``old``, keeps its own runs instead."""
+    def by_character(runs): return [(c,int(face)&0x62) for text,face in runs for c in text or '' if not c.isspace()]
+    runs=node.findall('s')
+    if by_character((s.text,s.get('face') or 0) for s in runs)!=by_character(styled_runs(old)):
+        return replace_text(node,node_text(node),drawn_text(new))
+    base=deepcopy(runs[0]); weight=int(base.get('face') or 0)&~0x62
+    for run in runs:node.remove(run)
+    for chunk,face in styled_runs(new):
+        run=deepcopy(base);run.text=chunk;run.set('face',str(weight|int(face)));node.append(run)
+
+
 def replacement_fragment(old_fragment,new_smiles,atom_map,stage,root,cid):
     old,new,pairs,bond_scale=matched_depiction(old_fragment,new_smiles,atom_map)
     conf=new.GetConformer()
@@ -105,7 +120,7 @@ def replacement_fragment(old_fragment,new_smiles,atom_map,stage,root,cid):
     return fragment, {'atom_map':pairs,'old_identity':semantic_key(old),'new_identity':semantic_key(new)}
 
 
-def update_pages(base_project,base_dir,records,spec,spec_dir,stage):
+def update_pages(base_project,base_dir,records,spec,spec_dir,stage,finish=None):
     project=deepcopy(base_project);style=style_settings(spec)
     roots=[];sources={};conflicts=[];changes=[]
     from .data import sha256
@@ -146,11 +161,13 @@ def update_pages(base_project,base_dir,records,spec,spec_dir,stage):
             upstream_changed=(new['label']!=old_input['label']) if field=='label' else new['values'][field]!=old_input['values'][field]
             node=group.find(f"t[@id='{oid}']")
             if upstream_changed:
-                value=wrap(desired[field],max(40,record['bbox'][2]-record['bbox'][0]-12),style)
+                text=wrap(desired[field],max(40,record['bbox'][2]-record['bbox'][0]-12),style)
+                value=text if field=='label' else drawn_text(text)
                 if current[field]!=record['display'][field] and current[field]!=value:
                     conflicts.append({'compound_id':cid,'field':field,'reason':'both_sides_changed',
                                       'baseline':record['display'][field],'manual':current[field],'incoming':value});continue
-                replace_text(node,current[field],value)
+                if field=='label':replace_text(node,current[field],value)
+                else:replace_formatted(node,field_text(old_input,next(f for f in spec['fields'] if f['column']==field)),text)
                 changes.append({'compound_id':cid,'field':field,'change':'data_updated'})
             elif current[field]!=record['display'][field]:
                 changes.append({'compound_id':cid,'field':field,'change':'manual_text_preserved'})
@@ -175,7 +192,7 @@ def update_pages(base_project,base_dir,records,spec,spec_dir,stage):
         if all_bounds:record['bbox']=[min(b[0] for b in all_bounds),min(b[1] for b in all_bounds),max(b[2] for b in all_bounds),max(b[3] for b in all_bounds)]
     additions=[r for r in records if r['compound_id'] not in base_project['compounds']]
     if additions:
-        pages,compounds,warnings=create_pages(additions,spec,stage,start_index=len(roots))
+        pages,compounds,warnings=create_pages(additions,spec,stage,start_index=len(roots),finish=finish)
         project['pages'].extend(pages);project['compounds'].update(compounds)
         roots.extend(ET.parse(Path(stage)/p['file']).getroot() for p in pages)
         changes.extend({'compound_id':r['compound_id'],'change':'added_on_new_page'} for r in additions)
