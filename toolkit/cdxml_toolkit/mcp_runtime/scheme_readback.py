@@ -64,6 +64,7 @@ def _side_keys(identifiers, keys):
 def inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yields, preset, house):
     """Match each brief step to one saved step by the chemistry of both sides.
 
+    ``saved_step`` is missing when no saved step has the same species on the same sides.
     An unresolved or ambiguous association stays unverified even when the same
     text appears on another arrow or attached to a product elsewhere on the page.
     """
@@ -93,7 +94,9 @@ def inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yi
         for side in ("above", "below"):
             structures, lines = figure_house.arrow_content(brief, raw, side)
             supplied[side] = structures + [figure_house.condition_text(line) for line in lines]
-        row = {"step": number, "arrow_id": None, "supplied_conditions": supplied, "above": None, "below": None,
+        row = {"step": number, "arrow_id": None,
+               "saved_step": "matched" if len(saved[signature]) >= counts[signature] else "missing",
+               "supplied_conditions": supplied, "above": None, "below": None,
                "conditions_status": "unverified",
                "yield": {"supplied": supplied_yield, "status": "unverified" if has_yield else "not_supplied"}}
         rows.append(row)

@@ -1224,6 +1224,17 @@ def _fragment_bbox(atoms: List[Dict]) -> Tuple[float, float, float, float]:
     )
 
 
+def _fragment_element(frag: ResolvedFragment) -> Any:
+    """The structure's <fragment> element as it will be written, for measuring its labels."""
+    from xml.etree import ElementTree as ET
+
+    token = _fragment_receipts.set(None)  # a measurement is not part of the drawing
+    try:
+        return ET.fromstring(_build_fragment(frag.atoms, frag.bonds, _IDGen(1000))[0])
+    finally:
+        _fragment_receipts.reset(token)
+
+
 def _bbox_width(bbox: Tuple[float, float, float, float]) -> float:
     return bbox[2] - bbox[0]
 
@@ -2854,6 +2865,15 @@ LAYOUT_RENDERERS = {
 }
 
 
+def _structures_in_steps(scheme: SchemeDescriptor) -> List[str]:
+    """Every structure id the drawn steps refer to, those above and below the arrows included."""
+    steps = [s for section in scheme.sections or [] for s in section.steps] if scheme.layout == "stacked-rows" else []
+    return list(dict.fromkeys(
+        ident for step in steps or scheme.steps
+        for ident in (*step.substrates, *step.products,
+                      *(i for content in (step.above_arrow, step.below_arrow) if content for i in content.structures))))
+
+
 def _render_impl(scheme: SchemeDescriptor, source_data: Optional[Dict[str, Dict]]) -> str:
     """Lay out a scheme with its resolved source lookup."""
     ids = _IDGen(1000)
@@ -2870,6 +2890,11 @@ def _render_impl(scheme: SchemeDescriptor, source_data: Optional[Dict[str, Dict]
             f"Unknown layout '{scheme.layout}'. Supported: {', '.join(sorted(LAYOUT_RENDERERS))}"
         )
     inner_xml, lowest_y = layout(scheme, ids, source_data=source_data, reference_mol=ref_mol)
+    asked = _structures_in_steps(scheme)
+    drawn = len(re.findall(r"<fragment\b", inner_xml))
+    if drawn < len(asked):
+        raise ValueError(f"Layout {scheme.layout} drew {drawn} of the {len(asked)} structures the steps name "
+                         f"({', '.join(asked)}). Use another layout, or give the ones above or below an arrow as text.")
 
     # Condition key block below the scheme
     if scheme.condition_key:

@@ -58,13 +58,17 @@ For full styling (runs, highlights, boxes, atom colours, scope panels, mechanism
   - **Convergent routes:** arms that meet in one step are drawn as rows, one per arm, and the last row repeats the intermediates that are joined. There is no merging arrow; draw one with a [figure manifest](publication-figures.md).
   - **Divergent routes:** one substrate with several products is drawn once on the left, each product on its own row with a horizontal arrow, the arrows joined by a vertical line so every product reads as made from that substrate. The other substrates of a branch are drawn over its arrow.
   - **Catalytic cycles (`layout: "catalytic-cycle"`):** when `"layout": "catalytic-cycle"` is set (or when the steps form a closed catalytic loop), intermediates are arranged around a circle whose radius grows with the number of steps until the structures no longer overlap (there is no radius option), each step is an arc of that circle, and its `above` / `below` text stands beside the arc. The other substrates and products of a step are drawn outside the circle and join its arc on a small curve: a substrate comes in on a plain line, a product leaves on an arrow.
+    - The last step gives back the species the first one starts from, under the same id. Steps that do not close are refused, and the message names the step where the ring breaks. The steps may be listed in any order.
+    - A proton, water, halide or ligand may enter or leave in any number of steps under one id; it is drawn at each arc. If two sets of species could stand on the circle, those that take part in the fewest steps do, then those listed first in `substrates` and `products`.
+    - A step beside the cycle (precatalyst activation, a resting state, deactivation) starts from or ends at exactly one species on the circle. It is drawn as a straight arrow outside the circle, in its own `arrow` style (`reversible` for an equilibrium). A chain of several steps outside the circle, a second cycle that shares a step, or a step between two species of the circle is refused: draw it as a separate figure.
+    - A cycle has no rows, so `max_width` does not reshape it. When it is too wide, abbreviate ligands, write entering and leaving species as text, or raise `max_width`.
   - The layout follows from the steps. `layout` may name `linear`, `sequential`, `convergent`, `divergent` or `catalytic-cycle`; a name the steps do not fit is reported in `notes`. A route in which one intermediate branches inside a longer route is refused: draw the common part and each branch as separate figures. The same reagent, by-product or starting material may appear in several steps and is drawn in each.
   - A by-product may be listed anywhere in `products`. The arrow of the next step starts at the product that step uses, and that product takes the yield.
   - **A reagent drawn at the arrow:** `{"structure": "bz"}` in `above` or `below` draws species `bz` there with its number. A plain `"bz"` does the same when that species is used nowhere else in the steps; otherwise it is printed as text and `notes` says so. SMILES written as condition text are printed as they are and fail `checks_passed`; write a name or formula.
   - Put in `above` / `below` only what the user gave: a step without conditions is drawn without them and the report says so.
 - `max_width` is the row budget in points (default 504). A longer route wraps onto more rows.
 - `wrap` says how a wrapped linear route continues. `serpentine` (the default) turns down with a vertical arrow and runs the next row the other way, so every intermediate is drawn once. `repeat` starts each new row by drawing the last product again, and `none` keeps one row. `steps_per_row` fixes the number of steps on a row instead of fitting them to `max_width`.
-- In a route, list each intermediate once in `species` and refer to it by id: as the product of one step and a substrate of the next. A species drawn more often than the steps use it is reported in `warnings` and fails `checks_passed`.
+- In a route, list each intermediate once in `species` and refer to it by id: as the product of one step and a substrate of the next. A species drawn more often than the steps use it is reported in `warnings` and fails `checks_passed`. Outside a cycle, a by-product made in two steps may keep one id as long as no step uses it.
 
 A three-step route, one id per compound:
 
@@ -98,7 +102,7 @@ Read the report before you answer:
 | `layout` | `linear`, `sequential`, `convergent`, `divergent` or `catalytic-cycle`: how the steps were arranged |
 | `lint` | overlaps between objects, parts of one structure drawn across each other or atoms on one spot (`bond_overlap`), a skeleton with collapsed or stretched bonds, flattened rings or atoms lying on other bonds (`distorted_skeleton`), text under 6 pt, a frame border through another object (`frame_crossing`), drawing wider than `max_width`; `lint.relayout` appears when a failed check triggered the one automatic re-layout, with what changed and the original problems |
 | `readback` | the saved file's structures compared with the brief (`matched` or `mismatch`); `redrawn` lists species drawn more than once, `extra_copies` those drawn more often than the steps use them, `labels_missing` those without their number directly below |
-| `readback.scheme.steps` | Brief step number, supplied conditions and yield, and the text actually linked above/below its saved arrow. Matches use the chemical identities on both sides. For a single step, a unique yield directly below its product can be associated by position. The report identifies the evidence used. An ambiguous association stays `unverified`. |
+| `readback.scheme.steps` | Brief step number, supplied conditions and yield, and the text actually linked above/below its saved arrow. Matches use the chemical identities on both sides. For a single step, a unique yield directly below its product can be associated by position. The report identifies the evidence used. An ambiguous association stays `unverified`. `saved_step` is `missing` when no saved arrow joins the substrates and products of that step; this fails `checks_passed`. |
 | `readback.scheme.geometry` | Eight numeric document settings are compared with the requested preset and measured house-style overrides. The report also gives the median bond length measured from saved coordinates. Journal compliance, final publication scaling and transcription of source images require separate review. |
 | `reaction_cleanup` | `applied` means the native menu command ran and its saved result passed the checks. A skipped, unavailable, failed or rejected cleanup retains the initial drawing and records the reason. Literal captions such as EtOH stay plain text when the saved drawing is reopened. Rendering has its own status. |
 | `native` | `rendered` with `png_path`, or `not_run` with the reason; `not_run` means unrendered draft |
@@ -137,13 +141,31 @@ Compact text, one scheme in a few lines:
 - `ID{SMILES}` defines a structure inline; a quoted ID such as `"1"` also becomes its compound label below the structure.
 - `-->` is a solid arrow, `..>` a dashed one, `<=>` an equilibrium arrow, `<->` a resonance arrow, `X>` a failed one. `A --> B --> C` makes two steps and draws the shared intermediate once.
 - `(85%)` after the last product is the yield, printed under the arrow.
-- `above:` and `below:` take quoted text lines or bare structure IDs (drawn as structures). For several steps use `step 1:`, `step 2:` blocks, or `-->|a|` with an `@conditions` block of lettered conditions: the letter stands on the arrow, its text in the key below, and a letter without an entry is an error.
+- `above:` and `below:` take quoted text lines or bare structure IDs (drawn as structures). For several steps use `step 1:`, `step 2:` blocks, write each step on its own line with its conditions under it, or `-->|a|` with an `@conditions` block of lettered conditions: the letter stands on the arrow, its text in the key below, and a letter without an entry is an error.
 - `run: "2.15 g" -> "1.60 g, 72% yield"` (or `run[1]: ...` for step 1) adds per-run scale and yield annotations; each run line needs exactly one `->`.
 - Directives start with `@`: `@layout linear|sequential|catalytic-cycle`, `@wrap repeat|serpentine|none`, `@steps_per_row N`, `@max_row_width PT`, `@gap_scale N`, `@title "..."` and `@conditions`; any other is an error. Compact text holds one chain, so divergent and convergent routes need `draw_figure` or `yaml_text`.
 
 ### Compact Scheme DSL (`compact_text` — "Mermaid for reaction schemes")
 
-`compact_text` lets you write complete multi-step schemes in a concise declarative syntax. A label is written `label "..."` after the SMILES, and a scheme has one reaction chain line. Catalytic cycles use `@layout catalytic-cycle`, drawn as described above for `draw_figure`.
+`compact_text` lets you write complete multi-step schemes and divergent routes in a concise declarative syntax. A label is written `label "..."` after the SMILES. Write the reactions as one chain (`A --> B --> C`) or as one line per step, in any order; the shape of the route is then read from the steps. Steps are numbered through the lines from the top.
+
+Catalytic cycles use `@layout catalytic-cycle`, drawn as described above for `draw_figure`. Write one line per step, so that each entering and leaving species belongs to one arrow. A chain such as `A + X --> B + Y --> C` is refused in a cycle because it does not say which arrow `Y` belongs to. A structure given in `above:` enters at that arc, one in `below:` leaves.
+
+<!-- example: call render_scheme arg=compact_text output_path=cycle.cdxml -->
+```text
+@layout catalytic-cycle
+Pd: {[Pd]}
+OA: {Br[Pd]c1ccccc1}
+TM: {COc1ccc([Pd]c2ccccc2)cc1}
+ArBr: {Brc1ccccc1} label "1"
+ArB: {COc1ccc(B(O)O)cc1} label "2"
+P: {COc1ccc(-c2ccccc2)cc1} label "3"
+
+Pd + ArBr --> OA
+OA + ArB --> TM
+  below: "K2CO3"
+TM --> Pd + P
+```
 
 <!-- example: call render_scheme arg=compact_text output_path=route.cdxml -->
 ```text
