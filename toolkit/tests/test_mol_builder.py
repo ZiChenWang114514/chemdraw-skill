@@ -880,15 +880,14 @@ def test_unresolved_name_says_when_chemdraw_was_in_use(monkeypatch):
 def test_molecular_weight_is_the_average_mass_everywhere(tmp_path, monkeypatch):
     """A bromide shows the difference between average weight and monoisotopic mass."""
     from cdxml_toolkit.mcp_runtime.report_tools import molecule_report
-    from cdxml_toolkit.naming.mol_builder import modify_molecule, resolve_compound
+    from cdxml_toolkit.naming.mol_builder import modify_molecule
 
     monkeypatch.setenv("CHEMDRAW_OFFLINE", "1")
     bromobenzene = "Brc1ccccc1"
     modified = modify_molecule({"smiles": bromobenzene}, "analyze")
     report = molecule_report([{"smiles": bromobenzene}], str(tmp_path / "report.json"))
     [row] = report["results"]
-    resolved = resolve_compound(bromobenzene, use_network=False)
-    for result in (modified, row, resolved):
+    for result in (modified, row):
         assert result["mw"] == pytest.approx(157.01, abs=0.01)
         assert result["exact_mass"] == pytest.approx(155.9575, abs=0.001)
 

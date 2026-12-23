@@ -751,9 +751,7 @@ def parse_reaction(
     except Exception as e:
         return {
             "ok": False,
-            "error": (
-                f"Parse failed: {e}"
-            ),
+            "error": f"Parse failed: {e}",
         }
 
     out = _write_output(result, output_path, "reaction", ".json")
