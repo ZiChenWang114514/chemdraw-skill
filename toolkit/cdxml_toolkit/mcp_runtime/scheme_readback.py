@@ -5,6 +5,7 @@ from statistics import median
 import xml.etree.ElementTree as ET
 
 from ..chemdraw.style_presets import STYLE_PRESETS
+from ..cdxml_utils import fragment_bbox
 from ..text_formatting import drawn_text, normalize_condition_text
 from . import figure_house, figure_lint
 from .reaction_cleanup_validation import condition_near_arrow, product_yield_binding, resolved_arrow
@@ -111,8 +112,11 @@ def inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yi
         if single_step:
             for side, attr in (("above", "ReactionStepObjectsAboveArrow"),
                                ("below", "ReactionStepObjectsBelowArrow")):
-                near_arrow[side] = all(condition_near_arrow(objects[i], arrow, side, bond)
-                                       for i in step.get(attr, "").split() if objects[i].tag == "t")
+                drawn = [objects[i] for i in step.get(attr, "").split()]
+                boxes = [fragment_bbox(obj) for obj in drawn if obj.tag == "fragment"]
+                depth = max((box[3] - box[1] + 2 * bond for box in boxes if box), default=0.0)
+                near_arrow[side] = all(
+                    condition_near_arrow(obj, arrow, side, bond, depth if obj.tag == "t" else 0.0) for obj in drawn)
         for content, attr in ((desc.above_arrow, "ReactionStepObjectsAboveArrow"),
                               (desc.below_arrow, "ReactionStepObjectsBelowArrow")):
             wanted = _side_keys(content.structures if content else (), input_keys)

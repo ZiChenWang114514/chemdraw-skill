@@ -48,13 +48,16 @@ For full styling (runs, highlights, boxes, atom colours, scope panels, mechanism
   - **R groups:** `*` is drawn R, and `[1*]` or `[*:1]` is drawn R¹. A step with R groups has no balance verdict.
   - **Radicals:** open-shell radical species in SMILES (for example `[CH2]c1ccccc1`, `[O]C(C)(C)C`, or carbenes) preserve their radical state (`Radical="Doublet"`, `"Singlet"`, or `"Triplet"` on the CDXML `<n>` node) and pair with visible radical dot symbols and 1-electron fishhook arrows (`electrons: 1`).
 - `steps` take `substrates`, `products`, `above` / `below` (text lines), `yield` and `arrow` (`solid`, `dashed`, `failed`, `reversible` for an equilibrium, `resonance` for a double-headed arrow, `retrosynthetic` for the open arrow from a target to its precursors). A product of one step may be the substrate of the next; list the steps in any order and the tool works out the route:
-  - **Convergent branch-merge arrows (`layout: "convergent"`):** two synthesis arms that meet in one step can either be drawn with true Y-junction / T-junction convergent branch-merge arrows (upper and lower branch sequences merging into a vertical connector that feeds the shared coupling arrow) or as stacked rows with the merge row repeating the joined intermediates.
-  - **Divergent routes (`layout: "divergent"`):** one substrate with several products is drawn once on the left, each product on its own row with a horizontal arrow, the arrows joined by a vertical line so every product reads as made from that substrate.
+  - **Convergent routes:** arms that meet in one step are drawn as rows, one per arm, and the last row repeats the intermediates that are joined. There is no merging arrow; draw one with a [figure manifest](publication-figures.md).
+  - **Divergent routes:** one substrate with several products is drawn once on the left, each product on its own row with a horizontal arrow, the arrows joined by a vertical line so every product reads as made from that substrate. The other substrates of a branch are drawn over its arrow.
   - **Catalytic cycles (`layout: "catalytic-cycle"`):** when `"layout": "catalytic-cycle"` is set (or when the steps form a closed catalytic loop), intermediates are arranged around a circle whose radius grows with the number of steps until the structures no longer overlap (there is no radius option), each step is an arc of that circle, and its `above` / `below` text stands beside the arc. The other substrates and products of a step are drawn outside the circle and join its arc on a small curve: a substrate comes in on a plain line, a product leaves on an arrow.
+  - The layout follows from the steps. `layout` may name `linear`, `sequential`, `convergent`, `divergent` or `catalytic-cycle`; a name the steps do not fit is reported in `notes`. A route in which one intermediate branches inside a longer route is refused: draw the common part and each branch as separate figures. The same reagent, by-product or starting material may appear in several steps and is drawn in each.
+  - A by-product may be listed anywhere in `products`. The arrow of the next step starts at the product that step uses, and that product takes the yield.
+  - **A reagent drawn at the arrow:** `{"structure": "bz"}` in `above` or `below` draws species `bz` there with its number. A plain `"bz"` does the same when that species is used nowhere else in the steps; otherwise it is printed as text and `notes` says so. SMILES written as condition text are printed as they are and fail `checks_passed`; write a name or formula.
   - Put in `above` / `below` only what the user gave: a step without conditions is drawn without them and the report says so.
 - `max_width` is the row budget in points (default 504). A longer route wraps onto more rows.
 - `wrap` says how a wrapped linear route continues. `serpentine` (the default) turns down with a vertical arrow and runs the next row the other way, so every intermediate is drawn once. `repeat` starts each new row by drawing the last product again, and `none` keeps one row. `steps_per_row` fixes the number of steps on a row instead of fitting them to `max_width`.
-- In a route, list each intermediate once in `species` and refer to it by id: as the product of one step and a substrate of the next. A linear route that still draws a species twice is reported in `warnings` and fails `checks_passed`.
+- In a route, list each intermediate once in `species` and refer to it by id: as the product of one step and a substrate of the next. A species drawn more often than the steps use it is reported in `warnings` and fails `checks_passed`.
 
 A three-step route, one id per compound:
 
@@ -74,6 +77,7 @@ A three-step route, one id per compound:
   ]
 }
 ```
+- Keys outside the [accepted ones](#accepted-keys) stop the run, and the error lists what is accepted.
 - `style` names a style preset (default `acs1996`) or a house style, and a species can carry its own colour, abbreviations, orientation, caption and box: see [figure styles](figure-styles.md).
 
 
@@ -85,8 +89,8 @@ Read the report before you answer:
 | `steps[].balanced`, `missing` | atom and charge balance of each step; a missing by-product (for example acetic acid) is named, not drawn |
 | `balanced` | `true` when every step balances, `false` when one does not, `null` when one could not be checked |
 | `layout` | `linear`, `sequential`, `convergent`, `divergent` or `catalytic-cycle`: how the steps were arranged |
-| `lint` | overlaps between objects, parts of one structure drawn across each other (`bond_overlap`), text under 6 pt, drawing wider than `max_width`; `lint.relayout` appears when a failed check triggered the one automatic re-layout, with what changed and the original problems |
-| `readback` | the saved file's structures compared with the brief (`matched` or `mismatch`); `redrawn` lists species drawn more than once |
+| `lint` | overlaps between objects, parts of one structure drawn across each other (`bond_overlap`), text under 6 pt, a frame border through another object (`frame_crossing`), drawing wider than `max_width`; `lint.relayout` appears when a failed check triggered the one automatic re-layout, with what changed and the original problems |
+| `readback` | the saved file's structures compared with the brief (`matched` or `mismatch`); `redrawn` lists species drawn more than once, `extra_copies` those drawn more often than the steps use them, `labels_missing` those without their number directly below |
 | `readback.scheme.steps` | Brief step number, supplied conditions and yield, and the text actually linked above/below its saved arrow. Matches use the chemical identities on both sides. For a single step, a unique yield directly below its product can be associated by position. The report identifies the evidence used. An ambiguous association stays `unverified`. |
 | `readback.scheme.geometry` | Eight numeric document settings are compared with the requested preset and measured house-style overrides. The report also gives the median bond length measured from saved coordinates. Journal compliance, final publication scaling and transcription of source images require separate review. |
 | `reaction_cleanup` | `applied` means the native menu command ran and its saved result passed the checks. A skipped, unavailable, failed or rejected cleanup retains the initial drawing and records the reason. Literal captions such as EtOH stay plain text when the saved drawing is reopened. Rendering has its own status. |
@@ -94,6 +98,17 @@ Read the report before you answer:
 | `notes`, `warnings` | steps without conditions, unused species, balance and layout problems that remain |
 
 `ok` means a file was written; `checks_passed` means the layout and readback checks both passed, so it is about the drawing. `balanced` is about the chemistry and does not change `checks_passed`: a cross-coupling or condensation drawn without its by-product is a correct drawing with `balanced: false`. One note lists the by-products that are not drawn (`BBrH2O2`, `H2O`); that is normal. One warning lists atoms the products gain although no drawn reactant supplies them: check that a reagent written as text accounts for them. In the finished PNG, check that each condition is on the intended side of the arrow and each yield sits with its intended product. Compare those values and stereocenters with the experimental source or handwritten original when one exists. The saved-file checks use the supplied brief as their reference. The output is never written over an existing file: without an output path a fresh name is made in the temp folder.
+
+### <a id="accepted-keys"></a>Accepted keys
+
+| Kind | Top level | Species | Step |
+| --- | --- | --- | --- |
+| `scheme` | `cleanup_reaction`, `kind`, `layout`, `max_width`, `panel_label`, `species`, `steps`, `steps_per_row`, `style`, `title`, `wrap` | `abbreviate`, `atom_colors`, `atom_halos`, `bond_colors`, `box`, `caption`, `color`, `id`, `label`, `name`, `orientation`, `ring_fills`, `smiles`, `template`, `ts_bracket` | `above`, `arrow`, `below`, `products`, `substrates`, `ts_bracket`, `yield` |
+| `scope` | `conditions`, `fields`, `footnotes`, `height_mm`, `kind`, `reaction`, `species`, `style`, `title`, `width_mm` | `abbreviate`, `atom_colors`, `bond_colors`, `color`, `group`, `id`, `label`, `name`, `smiles`, `values` | in `reaction`, as in a scheme |
+| `mechanism` | `kind`, `max_width`, `show_atom_numbers`, `species`, `steps`, `style`, `title` | `id`, `label`, `name`, `smiles` | `above`, `arrow`, `below`, `moves`, `products`, `substrates`, `yield` |
+| `molecule` | `columns`, `kind`, `max_width`, `numbering`, `panel_label`, `properties`, `species`, `style`, `title` | `abbreviate`, `atom_colors`, `atom_halos`, `bond_colors`, `box`, `caption`, `color`, `id`, `label`, `name`, `orientation`, `ring_fills`, `smiles`, `ts_bracket` | none |
+
+`structures` and `structure_panel` take the keys of `molecule`. In a brief, structures can be decorated with `ring_fills` (`ring_index` or `atoms`, `color`, `style`, `inset`), `atom_halos` (`atoms`, `color`, `radius`) and `ts_bracket`; a ring, atom or species that does not exist is refused. Orbitals, interactions, multi-centre attachments and conformer templates need `build_acs_figure` or `cdx.py build`.
 
 ### Other kinds of figure
 
@@ -115,13 +130,13 @@ Compact text, one scheme in a few lines:
 - `ID{SMILES}` defines a structure inline; a quoted ID such as `"1"` also becomes its compound label below the structure.
 - `-->` is a solid arrow, `..>` a dashed one, `<=>` an equilibrium arrow, `<->` a resonance arrow, `X>` a failed one. `A --> B --> C` makes two steps and draws the shared intermediate once.
 - `(85%)` after the last product is the yield, printed under the arrow.
-- `above:` and `below:` take quoted text lines or bare structure IDs (drawn as structures). For several steps use `step 1:`, `step 2:` blocks, or `-->|a|` with an `@conditions` block of lettered conditions.
+- `above:` and `below:` take quoted text lines or bare structure IDs (drawn as structures). For several steps use `step 1:`, `step 2:` blocks, or `-->|a|` with an `@conditions` block of lettered conditions: the letter stands on the arrow, its text in the key below, and a letter without an entry is an error.
 - `run: "2.15 g" -> "1.60 g, 72% yield"` (or `run[1]: ...` for step 1) adds per-run scale and yield annotations; each run line needs exactly one `->`.
-- Directives start with `@`: `@layout linear|sequential|divergent|convergent|stacked-rows|catalytic-cycle`, `@wrap repeat|serpentine|none`, `@steps_per_row N`, `@max_row_width PT`, `@title "..."`.
+- Directives start with `@`: `@layout linear|sequential|catalytic-cycle`, `@wrap repeat|serpentine|none`, `@steps_per_row N`, `@max_row_width PT`, `@gap_scale N`, `@title "..."` and `@conditions`; any other is an error. Compact text holds one chain, so divergent and convergent routes need `draw_figure` or `yaml_text`.
 
 ### Compact Scheme DSL (`compact_text` — "Mermaid for reaction schemes")
 
-`compact_text` lets you write complete multi-step schemes and divergent routes in a concise declarative syntax. A label is written `label "..."` after the SMILES, and a scheme has one reaction chain line. Catalytic cycles use `@layout catalytic-cycle`, drawn as described above for `draw_figure`.
+`compact_text` lets you write complete multi-step schemes in a concise declarative syntax. A label is written `label "..."` after the SMILES, and a scheme has one reaction chain line. Catalytic cycles use `@layout catalytic-cycle`, drawn as described above for `draw_figure`.
 
 <!-- example: call render_scheme arg=compact_text output_path=route.cdxml -->
 ```text
@@ -138,13 +153,13 @@ SA -->|a| ASP -->|b| AMD
 
 ### JACS / Angew publication styling & 3D conformers
 
-When a scheme or figure requires top-journal visual highlights, transition states, organometallic hapticity, orbitals, or 3D conformer projections (via `draw_figure`, `build_acs_figure`, or `acs_builder.py`):
+When a figure needs highlights, transition states, organometallic hapticity, orbitals or 3D conformer projections, the tools named below draw them. A `draw_figure` brief takes only its [accepted keys](#accepted-keys):
 
 - **`ring_fills` & `atom_halos`:** pastel JACS/Angew ring-interior polygon shading (`ring_fills`) and circular pharmacophore atom highlights (`atom_halos`) placed on a background layer behind bonds and labels.
-- **`multi_attachments` ($\eta^5$-Cp ferrocene & organometallics):** native CDXML `NodeType="MultiAttachment"` centroid nodes with `Attachments="..."` atom ID lists and coordination bonds (`Display="Dash"` or `"WedgeBegin"`).
+- **`multi_attachments` in `build_acs_figure` ($\eta^5$-Cp ferrocene & organometallics):** native CDXML `NodeType="MultiAttachment"` centroid nodes with `Attachments="..."` atom ID lists and coordination bonds (`Display="Dash"` or `"WedgeBegin"`).
 - **`ts_bracket` (`[...]‡`):** square transition-state brackets (`BracketType="SquarePair"`) with a superscript double-dagger `‡` (`\u2021`) annotation. In a `draw_figure` brief, set `ts_bracket: true` (or `{superscript, bracket_type, lip_size}`) on the species, or `ts_bracket: "<species id>"` on a step; a step's `ts_bracket: true` is refused because it does not say which species is the transition state.
-- **`orbital` & `interaction`:** native `<orbital>` lobes (`s`, `p`, `sp3`, `dz2`, `lobe`, shaded/filled/unfilled) and non-covalent H-bond / $\pi$-stacking dashed interaction lines with distance labels (`"2.8 Å"`).
-- **Conformer templates (`chair`, `newman`, `haworth`, `fischer`, `norbornane`):** deterministic 2D coordinate generators for cyclohexane chairs (`substituents` keyed by ring position 1-6, each `{"ax": label, "eq": label}`, for example `{"1": {"eq": "OH"}, "4": {"ax": "Me"}}`; optional `flip`), Newman projections (`front`, `back`, `dihedral_deg`), Haworth pyranose rings, Fischer projections, and bridged bicyclic `[2.2.1]` norbornane skeletons.
+- **`orbital` & `interaction` in `build_acs_figure`:** native `<orbital>` lobes (`s`, `p`, `sp3`, `dz2`, `lobe`, shaded/filled/unfilled) and non-covalent H-bond / $\pi$-stacking dashed interaction lines with distance labels (`"2.8 Å"`).
+- **Conformer templates in `build_acs_figure` (`chair`, `newman`, `haworth`, `fischer`, `norbornane`):** deterministic 2D coordinate generators for cyclohexane chairs (`substituents` keyed by ring position 1-6, each `{"ax": label, "eq": label}`, for example `{"1": {"eq": "OH"}, "4": {"ax": "Me"}}`; optional `flip`), Newman projections (`front`, `back`, `dihedral_deg`), Haworth pyranose rings, Fischer projections, and bridged bicyclic `[2.2.1]` norbornane skeletons.
 
 A route stays on one row unless told otherwise. Set `@max_row_width 504` (points, the width of a two-column journal page) and the renderer picks the largest number of steps per row that fits; an explicit `@steps_per_row` always wins. In YAML the keys are `max_row_width` and `steps_per_row`. A wrapped route is `@wrap serpentine` unless you say otherwise, as in `draw_figure`.
 

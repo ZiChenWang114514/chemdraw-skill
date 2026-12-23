@@ -1210,7 +1210,8 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     species [{id, smiles or name, label?, ring_fills?, atom_halos?, ts_bracket?, color?,
     atom_colors?, bond_colors?, abbreviate?, orientation?, caption?, box?}],
     steps [{substrates [ids], products [ids], above [lines], below [lines], yield,
-    arrow solid|dashed|failed|reversible|resonance|retrosynthetic, ts_bracket? (a species id)}], optional layout
+    arrow solid|dashed|failed|reversible|resonance|retrosynthetic, ts_bracket? (a species id)}] (an
+    above or below entry {"structure": id} draws that species at the arrow), optional layout
     (e.g. "catalytic-cycle"), max_width (points, default 504, the width of a double-column
     ACS page), wrap (how a route too wide for one row continues: "serpentine", the default,
     turns down with a vertical arrow so each intermediate is drawn once; "repeat" starts
@@ -1222,7 +1223,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     of the styled figure. A plain "acs1996" scheme also follows the ACS layout: each arrow is
     centred on its conditions with one bond length to spare at each end (2.5 bond lengths
     at least), structures are straightened before their shared scaffolds are aligned, and
-    the yield goes under the step's first product, below its number (in a catalytic cycle
+    the yield goes under the product carried to the next step, else the first one, below its number (in a catalytic cycle
     it stays by the arrow); other presets and house styles keep their own layout. style may
     instead name a house style (`cdx.py styles` lists them): its drawing conventions
     (bold compound numbers, yield placement, stacked substrates,

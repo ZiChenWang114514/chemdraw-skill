@@ -603,6 +603,9 @@ def parse_compact(text: str) -> SchemeDescriptor:
             layout = 'sequential'
     if layout not in VALID_LAYOUTS:
         raise ParseError(f"Unknown layout: {layout!r}")
+    if layout == 'divergent' and num_steps > 1:
+        raise ParseError("Compact text holds one reaction chain, which cannot be divergent. Draw several products "
+                         "of one starting material with draw_figure or a YAML scheme.")
 
     wrap = directives.get('wrap', DEFAULT_WRAP)
     if wrap not in VALID_WRAPS:

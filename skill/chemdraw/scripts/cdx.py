@@ -2405,7 +2405,7 @@ def build_parser():
     s.add_argument('--columns', type=int, metavar='N',
                    help='structures per row when drawing multiple molecules')
     s.add_argument('--number', nargs='?', const='arabic', metavar='STYLE',
-                   help='number structures automatically (arabic, roman, letter, plain_roman, int_number, none)')
+                   help='number structures or the species of --reaction automatically (arabic, roman, letter, plain_roman, int_number, none)')
     s.add_argument('--properties', action='store_true',
                    help='add chemical formula and molecular weight captions under structures')
     s.add_argument('--render', action='store_true', help='also render a native PNG')
