@@ -2060,6 +2060,27 @@ def stereo_labels(mol: Chem.Mol) -> dict:
     return labels
 
 
+def _small_ring(mol: Chem.Mol, bond: Chem.Bond) -> set[int]:
+    """The atoms of the ring of fewer than eight that holds ``bond`` in the cis form, or an empty set.
+
+    RDKit keeps no E/Z on such a bond.
+    """
+    rings = [r for r in Chem.GetSymmSSSR(mol) if {bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()} <= set(r)]
+    smallest = min(rings, key=len, default=())
+    return set(smallest) if len(smallest) < 8 else set()
+
+
+def _ring_label(mol: Chem.Mol, site: frozenset) -> str:
+    """The E/Z label of the double bond ``site`` that is cis across its small ring ("" for none)."""
+    mol = Chem.Mol(mol)
+    bond = mol.GetBondBetweenAtoms(*site)
+    ring = _small_ring(mol, bond)
+    bond.SetStereoAtoms(*(next(n.GetIdx() for n in a.GetNeighbors() if n.GetIdx() in ring - site)
+                          for a in (bond.GetBeginAtom(), bond.GetEndAtom())))
+    bond.SetStereo(Chem.BondStereo.STEREOCIS)
+    return stereo_labels(mol).get(site, "").upper()
+
+
 def _choose_label(rw: Chem.RWMol, site, want: str) -> None:
     """Give the atom or double bond ``site`` the configuration labelled ``want``, if it has one now."""
     if isinstance(site, frozenset):
@@ -2091,8 +2112,10 @@ def apply_stereo_ops(rw: Chem.RWMol, ops: list[dict], index=int) -> dict:
 
     ``index`` turns an atom number of the records into one of ``rw``. Returns the labels asked for, by atom
     index or set of two indices ("" for none); every one of them holds on the result, or ValueError is raised.
+    A double bond in a small ring takes the label its ring gives it, without a mark.
     """
     wanted: dict = {}
+    in_ring: dict[frozenset, str] = {}
     names: dict[int, int] = {}
 
     def at(number):
@@ -2115,6 +2138,12 @@ def apply_stereo_ops(rw: Chem.RWMol, ops: list[dict], index=int) -> dict:
             for other in rw.GetBonds():
                 other.SetBondDir(Chem.BondDir.NONE)
             site = frozenset((i, j))
+            in_ring.pop(site, None)
+            if want not in (*_CLEARED, "") and _small_ring(rw, b):
+                b.SetStereo(Chem.BondStereo.STEREONONE)
+                wanted.pop(site, None)
+                in_ring[site] = want
+                continue
             if want in (*_CLEARED, ""):
                 b.SetStereo(Chem.BondStereo.STEREONONE)
                 wanted[site] = ""
@@ -2140,6 +2169,7 @@ def apply_stereo_ops(rw: Chem.RWMol, ops: list[dict], index=int) -> dict:
                     b.SetStereo(Chem.BondStereo.STEREONONE)
                     b.SetBondDir(Chem.BondDir.NONE)
                 wanted = {site: want for site, want in wanted.items() if isinstance(site, int)}
+                in_ring.clear()
         elif kind == "invert" or label == "INVERT":
             a = rw.GetAtomWithIdx(at(op["atom"]))
             if a.GetChiralTag() not in _TETRAHEDRAL:
@@ -2166,7 +2196,13 @@ def apply_stereo_ops(rw: Chem.RWMol, ops: list[dict], index=int) -> dict:
             _choose_label(rw, site, wanted[site])
     settle_stereo(rw)
     _check_labels(stereo_labels(rw), wanted, names)
-    return wanted
+    for site, want in in_ring.items():
+        only = _ring_label(rw, site)
+        if want != only:
+            name = "=".join(str(names[i]) for i in sorted(site))
+            raise ValueError(f"the double bond {name} cannot be {want!r}: "
+                             + (f"its ring is small and allows only {only!r}" if only else "it has no E/Z"))
+    return {**wanted, **in_ring}
 
 
 def edit_structure(
