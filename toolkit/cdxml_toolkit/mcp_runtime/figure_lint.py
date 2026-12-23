@@ -3,7 +3,7 @@
 Reads the saved CDXML and reports problems that need no ChemDraw: objects
 that overlap, text too small to read, an empty page, a drawing wider than
 a requested budget, a "+" that is not between two species or crowds one, and
-atom labels of one structure that run into each other.
+atom labels or unconnected parts of one structure that run into each other.
 Every object is measured by its ``BoundingBox`` (or, when the file stores none,
 from its atoms, arrow ends or text anchor); a structure also includes the
 atom labels that overhang its own box.  When a structure's box meets another
@@ -23,7 +23,7 @@ from itertools import combinations
 from typing import Any, Dict, List, Optional, Tuple
 
 from ..cdxml_utils import (  # noqa: F401  (label_issues is part of this module's checks)
-    drawn_fragment_bbox, label_boxes, label_issues, pad_box as _pad,
+    crossing_issues, drawn_fragment_bbox, label_boxes, label_issues, pad_box as _pad,
     segment_hits_box as _segment_hits_box, text_line_widths,
 )
 
@@ -372,6 +372,7 @@ def lint_cdxml(cdxml_text: str, max_width: Optional[float] = None) -> List[Dict[
     for obj in objects:
         if obj["tag"] == "fragment":
             issues.extend(label_issues(obj["node"], obj["id"]))
+            issues.extend(crossing_issues(obj["node"], obj["id"]))
 
     issues.extend(_plus_issues(objects))
     issues.extend(_curve_issues(page, objects))

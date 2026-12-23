@@ -206,3 +206,56 @@ def test_a_mixed_line_lowers_only_its_formula_digits():
     xml = build_formatted_s_xml("K2CO3, DMF, 80 °C, 12 h")
     lowered = re.findall(r'face="32">([^<]*)</s>', xml)
     assert lowered == ["2", "3"]
+
+
+class TestChargesIsotopesAndDescriptors:
+    """Each run is (text, face): 32 subscript, 64 superscript, 2 italic."""
+
+    @staticmethod
+    def faces(text, face):
+        import re
+        return re.findall(rf'face="{face}">([^<]*)<', build_formatted_s_xml(text))
+
+    @pytest.mark.parametrize("text,sub,sup", [
+        ("Fe3+, H2O", ["2"], ["3+"]),
+        ("Cu2+ (10 mol%)", [], ["2+"]),
+        ("SO42-", ["4"], ["2-"]),
+        ("SO4^2-", ["4"], ["2-"]),
+        ("PO43−", ["4"], ["3−"]),
+        ("Cr2O72-", ["2", "7"], ["2-"]),
+        ("NH4+", ["4"], ["+"]),
+        ("NO3-", ["3"], ["-"]),
+        ("PF6-", ["6"], ["-"]),
+        ("I3-", ["3"], ["-"]),
+        ("[Fe(CN)6]3-", ["6"], ["3-"]),
+        ("OH-", [], ["-"]),
+        ("OH−", [], ["−"]),
+        ("Na+/K+", [], ["+", "+"]),
+        ("13C NMR", [], ["13"]),
+        ("1H NMR", [], ["1"]),
+    ])
+    def test_charges_and_isotopes(self, text, sub, sup):
+        assert self.faces(text, 32) == sub
+        assert self.faces(text, 64) == sup
+
+    @pytest.mark.parametrize("text", [
+        "K2CO3-mediated", "C18-silica", "18-crown-6", "n-BuLi", "D-glucose", "Br2 + NaOH", "A + B",
+        "1H-indole", "co-solvent", "0 °C - rt", "PPh3-Pd", "10% Pd/C", "4 Å MS", "MeCN/H2O 1:1", "C10H21Br",
+    ])
+    def test_hyphens_and_plus_signs_that_are_not_charges(self, text):
+        assert self.faces(text, 64) == []
+
+    def test_the_caret_is_markup_and_is_not_drawn(self):
+        assert "^" not in build_formatted_s_xml("SO4^2-")
+
+    @pytest.mark.parametrize("text,plain", [("0 °C\uff0c1 \u5c0f\u65f6", ["1"]), ("\u7b2c2\u6b65\uff0c3\u5f53\u91cf", ["2", "3"]), ("\u52a0\u70ed12\u5c0f\u65f6", ["12"])])
+    def test_numbers_beside_chinese_text_leave_the_formula_face(self, text, plain):
+        # ChemDraw subscripts digits itself inside a formula-face run that follows a CJK character
+        assert self.faces(text, 0) == plain
+        assert self.faces(text, 32) == []
+
+    @pytest.mark.parametrize("text,italic", [
+        ("E/Z > 20:1", ["E", "Z"]), ("(E)-selective", ["E"]), ("(2R,3S)-diol", ["R", "S"]), ("DMF, Zn", []),
+    ])
+    def test_stereodescriptors_are_italic(self, text, italic):
+        assert self.faces(text, 2) == italic

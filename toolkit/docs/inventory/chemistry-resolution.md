@@ -25,19 +25,19 @@
 
 ## `naming.mol_builder`
 
-- **function**, line 1912: `apply_reaction(reaction_name: str, substrate: str, reagent: Optional[str] = None) -> Dict[str, Any]` - Apply a named reaction template to transform a substrate.
-- **function**, line 738: `assemble_name(parent: str, substituents: List[Dict[str, str]], validate: bool = True, use_network: bool = True) -> Dict[str, Any]` - Assemble an IUPAC name from a parent and substituent list.
-- **function**, line 2115: `deprotect(smiles: str) -> Dict[str, Any]` - Remove common protecting groups from a molecule.
-- **function**, line 2265: `draw_molecule(mol_json: Dict[str, Any], output_path: Optional[str] = None, layout_mol: Any = None) -> Dict[str, Any]` - Render a single molecule to a standalone CDXML document.
-- **function**, line 1245: `enumerate_names(identifier: str, use_network: bool = True) -> Dict[str, Any]` - Enumerate alternative IUPAC name forms for a molecule.
-- **function**, line 662: `get_prefix_form(group: str, use_network: bool = True) -> Dict[str, Any]` - Get the IUPAC substituent prefix form for a chemical group.
-- **function**, line 1863: `list_reactions(category: Optional[str] = None) -> Dict[str, Any]` - List available named reaction templates.
-- **function**, line 2622: `modify_molecule(mol_json: Dict[str, Any], operation: str, **kwargs: Any) -> Dict[str, Any]` - Modify a molecule and verify the change with a structural diff.
-- **function**, line 851: `modify_name(name: str, operation: str, target: Optional[str] = None, replacement: Optional[str] = None, locant: Optional[str] = None, validate: bool = True, use_network: bool = True) -> Dict[str, Any]` - Modify an IUPAC name by swapping, adding, or removing a substituent.
-- **function**, line 1168: `name_to_structure(name: str, output_format: str = 'cdxml') -> Dict[str, Any]` - Convert a chemical name to a structure in the requested format.
-- **function**, line 484: `resolve_compound(query: str, use_network: bool = True) -> Dict[str, Any]` - Resolve any chemical identifier to a rich molecule descriptor.
-- **function**, line 625: `resolve_to_smiles(query: str, use_network: bool = True) -> Dict[str, Any]` - Resolve a chemical identifier to its canonical SMILES string.
-- **function**, line 1130: `validate_name(name: str, use_network: bool = True) -> Dict[str, Any]` - Validate an IUPAC name and return its SMILES if valid.
+- **function**, line 1948: `apply_reaction(reaction_name: str, substrate: str, reagent: Optional[str] = None) -> Dict[str, Any]` - Apply a named reaction template to transform a substrate.
+- **function**, line 774: `assemble_name(parent: str, substituents: List[Dict[str, str]], validate: bool = True, use_network: bool = True) -> Dict[str, Any]` - Assemble an IUPAC name from a parent and substituent list.
+- **function**, line 2151: `deprotect(smiles: str) -> Dict[str, Any]` - Remove common protecting groups from a molecule.
+- **function**, line 2301: `draw_molecule(mol_json: Dict[str, Any], output_path: Optional[str] = None, layout_mol: Any = None) -> Dict[str, Any]` - Render a single molecule to a standalone CDXML document.
+- **function**, line 1281: `enumerate_names(identifier: str, use_network: bool = True) -> Dict[str, Any]` - Enumerate alternative IUPAC name forms for a molecule.
+- **function**, line 698: `get_prefix_form(group: str, use_network: bool = True) -> Dict[str, Any]` - Get the IUPAC substituent prefix form for a chemical group.
+- **function**, line 1899: `list_reactions(category: Optional[str] = None) -> Dict[str, Any]` - List available named reaction templates.
+- **function**, line 2658: `modify_molecule(mol_json: Dict[str, Any], operation: str, **kwargs: Any) -> Dict[str, Any]` - Modify a molecule and verify the change with a structural diff.
+- **function**, line 887: `modify_name(name: str, operation: str, target: Optional[str] = None, replacement: Optional[str] = None, locant: Optional[str] = None, validate: bool = True, use_network: bool = True) -> Dict[str, Any]` - Modify an IUPAC name by swapping, adding, or removing a substituent.
+- **function**, line 1204: `name_to_structure(name: str, output_format: str = 'cdxml') -> Dict[str, Any]` - Convert a chemical name to a structure in the requested format.
+- **function**, line 516: `resolve_compound(query: str, use_network: bool = True) -> Dict[str, Any]` - Resolve any chemical identifier to a rich molecule descriptor.
+- **function**, line 661: `resolve_to_smiles(query: str, use_network: bool = True) -> Dict[str, Any]` - Resolve a chemical identifier to its canonical SMILES string.
+- **function**, line 1166: `validate_name(name: str, use_network: bool = True) -> Dict[str, Any]` - Validate an IUPAC name and return its SMILES if valid.
 
 ## `naming.name_decomposer`
 
@@ -120,10 +120,19 @@
 
 ## `resolve.reagent_quality`
 
-- **function**, line 102: `build_secondary_quarantine(secondary: dict) -> dict` - Return the quarantine document for the secondary table.
+- **function**, line 107: `build_secondary_quarantine(secondary: dict) -> dict` - Return the quarantine document for the secondary table.
+- **function**, line 51: `is_neutral_nitrogen(atom) -> bool` - No public docstring in the audited version.
 - **function**, line 45: `nonmetal_radical_atoms(mol) -> List[str]` - Symbols of main-group atoms that carry unpaired electrons.
-- **function**, line 64: `same_formula(a: str, b: str) -> bool` - Compare two molecular formulae element by element (D and T count as H).
-- **function**, line 51: `unspecified_stereocentres(mol) -> int` - No public docstring in the audited version.
+- **function**, line 69: `same_formula(a: str, b: str) -> bool` - Compare two molecular formulae element by element (D and T count as H).
+- **function**, line 55: `unspecified_stereocentres(mol) -> int` - Open stereocentres; a neutral amine inverts or is fixed by its bridge, so it is not one.
+
+## `resolve.stereo_check`
+
+- **function**, line 112: `check(name: str, smiles: str, second_source: Optional[Callable[[str], Optional[str]]]) -> tuple[bool, Optional[dict]]` - Compare a converter's structure with ``second_source`` (None when it may not be asked).
+- **function**, line 74: `compare(ours: str, theirs: str) -> str` - same, theirs_complete, ours_complete (one leaves stereo open), stereo or structure.
+- **function**, line 36: `has_descriptors(name: str) -> bool` - True for (R), (2S,3R), (E), ...: stereochemistry a converter reads by rule.
+- **function**, line 98: `missing_stereo(name: str, smiles: str) -> Optional[dict]` - A finding when the name asks for one stereoisomer and the structure leaves it open.
+- **function**, line 41: `names_one_stereoisomer(name: str) -> bool` - True when the name asks for a single stereoisomer by descriptor, sign or D/L prefix.
 
 ## `resolve.superatom_table`
 

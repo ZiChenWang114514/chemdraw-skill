@@ -228,7 +228,9 @@ def resolve_name(query: str, use_network: bool = True) -> dict:
     Returns:
         Dict with keys: ok, name, smiles, formula, mw, exact_mass, iupac_name,
         source (which tier resolved it), role (if in reagent DB), display_text,
-        prefix_form (IUPAC substituent prefix, if applicable).
+        prefix_form (IUPAC substituent prefix, if applicable), stereo_check
+        (None, or status and message: read the message unless the status is
+        "confirmed"; "conflict" and "missing" need a confirmed SMILES).
         Returns {ok: False, error: "..."} if unresolvable.
     """
     if not query or not query.strip():

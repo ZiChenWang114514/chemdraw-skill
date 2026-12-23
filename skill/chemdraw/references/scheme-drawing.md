@@ -79,11 +79,11 @@ Read the report before you answer:
 
 | Field | Meaning |
 | --- | --- |
-| `species[].source` | `user` for a SMILES you were given, otherwise the table that resolved the name |
+| `species[].source` | `user` for a SMILES you were given, otherwise the table that resolved the name; `resolution.stereo_check` says whether its stereochemistry was confirmed (see [molecules](molecules.md)) |
 | `steps[].balanced`, `missing` | atom and charge balance of each step; a missing by-product (for example acetic acid) is named, not drawn |
 | `balanced` | `true` when every step balances, `false` when one does not, `null` when one could not be checked |
 | `layout` | `linear`, `sequential`, `convergent`, `divergent` or `catalytic-cycle`: how the steps were arranged |
-| `lint` | overlaps, text under 6 pt, drawing wider than `max_width`; `lint.relayout` appears when a failed check triggered the one automatic re-layout, with what changed and the original problems |
+| `lint` | overlaps between objects, parts of one structure drawn across each other (`bond_overlap`), text under 6 pt, drawing wider than `max_width`; `lint.relayout` appears when a failed check triggered the one automatic re-layout, with what changed and the original problems |
 | `readback` | the saved file's structures compared with the brief (`matched` or `mismatch`); `redrawn` lists species drawn more than once |
 | `readback.scheme.steps` | Brief step number, supplied conditions and yield, and the text actually linked above/below its saved arrow. Matches use the chemical identities on both sides. For a single step, a unique yield directly below its product can be associated by position. The report identifies the evidence used. An ambiguous association stays `unverified`. |
 | `readback.scheme.geometry` | Eight numeric document settings are compared with the requested preset and measured house-style overrides. The report also gives the median bond length measured from saved coordinates. Journal compliance, final publication scaling and transcription of source images require separate review. |
@@ -146,7 +146,7 @@ When a scheme or figure requires top-journal visual highlights, transition state
 
 A route stays on one row unless told otherwise. Set `@max_row_width 504` (points, the width of a two-column journal page) and the renderer picks the largest number of steps per row that fits; an explicit `@steps_per_row` always wins. In YAML the keys are `max_row_width` and `steps_per_row`. A wrapped route is `@wrap serpentine` unless you say otherwise, as in `draw_figure`.
 
-Condition lines are tidied on every path: `80 C` becomes `80 °C`, `RT` and `room temperature` become `rt`, `12 hrs` becomes `12 h`, formula digits become subscripts and prefixes such as `n-` and `tert-` are italic. Text that is already correct is left alone.
+Condition lines are tidied on every path: `80 C` becomes `80 °C`, `RT` and `room temperature` become `rt`, `12 hrs` becomes `12 h`, formula digits become subscripts, charges (`Fe3+`, `SO42-`, `OH-`) and isotope numbers (`13C NMR`) become superscripts, and prefixes such as `n-` and `tert-` and the descriptors in `E/Z` and `(2R,3S)` are italic. Write `SO4^2-` with a caret when a charge could be read another way; the caret is not drawn. Text that is already correct is left alone.
 
 ## <a id="a-scheme-file-that-already-exists"></a>🖼️ A scheme file that already exists
 

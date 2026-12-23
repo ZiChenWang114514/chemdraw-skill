@@ -48,8 +48,7 @@
    "name_stereo_missing_in_smiles"
   ],
   "(2r,8as)-(+)-(camphorylsulfonyl)oxaziridine": [
-   "name_stereo_missing_in_smiles",
-   "unspecified_stereocentres"
+   "name_stereo_missing_in_smiles"
   ],
   "(r)-(+)-1,1'-binaphthyl-2,2'-diamine": [
    "name_stereo_missing_in_smiles"
@@ -1275,9 +1274,6 @@
   "hmds": [
    "known_wrong: stores a pentamethyl Si-H species; HMDS is (Me3Si)2NH (PubChem CID 13838)"
   ],
-  "hmt": [
-   "unspecified_stereocentres"
-  ],
   "hoc": [
    "radical"
   ],
@@ -1738,9 +1734,6 @@
    "unspecified_stereocentres"
   ],
   "myricitrin": [
-   "unspecified_stereocentres"
-  ],
-  "n-(9-deoxy-epi-cinchonidin-9-yl)picolinamide": [
    "unspecified_stereocentres"
   ],
   "n-(9-deoxy-epi-cinchonin-9-yl)picolinamide": [

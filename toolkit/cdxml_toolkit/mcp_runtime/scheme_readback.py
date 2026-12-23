@@ -5,7 +5,7 @@ from statistics import median
 import xml.etree.ElementTree as ET
 
 from ..chemdraw.style_presets import STYLE_PRESETS
-from ..text_formatting import normalize_condition_text
+from ..text_formatting import drawn_text, normalize_condition_text
 from . import figure_house, figure_lint
 from .reaction_cleanup_validation import condition_near_arrow, product_yield_binding, resolved_arrow
 
@@ -109,8 +109,8 @@ def inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yi
                                ("below", "ReactionStepObjectsBelowArrow")):
                 near_arrow[side] = all(condition_near_arrow(objects[i], arrow, side, bond)
                                        for i in step.get(attr, "").split())
-        wanted_above = [normalize_condition_text(t) for t in desc.above_arrow.text] if desc.above_arrow else []
-        wanted_below = [normalize_condition_text(t) for t in desc.below_arrow.text] if desc.below_arrow else []
+        wanted_above = [drawn_text(normalize_condition_text(t)) for t in desc.above_arrow.text] if desc.above_arrow else []
+        wanted_below = [drawn_text(normalize_condition_text(t)) for t in desc.below_arrow.text] if desc.below_arrow else []
         condition_lines = below
         if arrow_yields and desc.yield_:
             # Only accept the additional final line, never a matching substring in a condition.

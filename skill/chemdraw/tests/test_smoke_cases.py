@@ -46,6 +46,35 @@ class SmokeCaseTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             smoke_all_tools.main(['--output-dir', 'unused', '--without', 'gpu'])
 
+    def test_image_tools_run_on_the_assisted_route(self):
+        # On the native route (the default) every image tool refuses before its own checks run.
+        from unittest import mock
+        import os
+        import tempfile
+        seen = {}
+
+        def run(*_args):
+            seen['vision'] = os.environ.get('CHEMDRAW_VISION')
+            return []
+
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ), \
+                mock.patch.object(smoke_all_tools, 'machine', return_value={}), \
+                mock.patch.object(smoke_all_tools, 'run', side_effect=run):
+            os.environ.pop('CHEMDRAW_VISION', None)
+            smoke_all_tools.main(['--output-dir', str(Path(folder) / 'out')])
+        self.assertEqual(seen['vision'], 'assisted')
+
+    def test_the_upload_preflight_refuses_with_the_expected_message(self):
+        # The full smoke run is only part of merges and releases; this case also runs for pull requests.
+        from unittest import mock
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ), \
+                mock.patch.object(smoke_all_tools, 'machine', return_value={}):
+            os.environ.pop('CHEMDRAW_VISION', None)
+            self.assertEqual(smoke_all_tools.main(['--output-dir', str(Path(folder) / 'out'), '--only',
+                                                   'extract_structures_via_decimer_api']), 0)
+
 
 if __name__ == '__main__':
     unittest.main()

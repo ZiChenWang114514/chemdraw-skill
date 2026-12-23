@@ -31,6 +31,7 @@ from ..render.schema import (
     ACS_LAYOUT_RULES, DEFAULT_WRAP, VALID_WRAPS, ArrowContent, LayoutRules, SchemeDescriptor,
     StepDescriptor, StructureRef,
 )
+from ..resolve import stereo_check
 from ..resolve.network_policy import network_allowed
 from . import figure_lint, metal_templates, official_overrides
 from ..runtime_support import artifact_safety
@@ -144,12 +145,8 @@ def _validate(brief: dict) -> list[str]:
     return errors
 
 
-def offline_structure(name: str) -> str | None:
-    """The SMILES a chemical name resolves to offline with normal confidence, else None.
-
-    Only the curated tables are consulted, so a free-text phrase or an unreviewed
-    abbreviation gives None rather than a guess.
-    """
+def offline_match(name: str) -> dict | None:
+    """What a chemical name resolves to offline with normal confidence, else None."""
     from ..naming.mol_builder import resolve_compound
 
     try:
@@ -157,8 +154,14 @@ def offline_structure(name: str) -> str | None:
     except Exception:
         return None
     if found.get("ok") and found.get("smiles") and found.get("confidence", "normal") == "normal":
-        return str(found["smiles"])
+        return found
     return None
+
+
+def offline_structure(name: str) -> str | None:
+    """The SMILES of :func:`offline_match`, so free text gives None rather than a guess."""
+    found = offline_match(name)
+    return str(found["smiles"]) if found else None
 
 
 def _same_structure(a: str, b: str) -> bool | None:
@@ -168,11 +171,24 @@ def _same_structure(a: str, b: str) -> bool | None:
     return semantic_key(mol_a) == semantic_key(mol_b)
 
 
+def _name_against_smiles(match: dict, smiles: str) -> str:
+    """same, unchecked (only stereochemistry nobody confirmed for the name differs) or different."""
+    if _same_structure(match["smiles"], smiles) is not False:
+        return "same"
+    if (match.get("stereo_check") or {}).get("status", stereo_check.CONFIRMED) == stereo_check.CONFIRMED:
+        return "different"
+    verdict = stereo_check.compare(match["smiles"], smiles)
+    if verdict in ("same", "theirs_complete"):  # the SMILES only adds what the name lookup left open
+        return "same"
+    return "different" if verdict == "structure" else "unchecked"
+
+
 def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
     """Attach a checked SMILES and its provenance to every species.
 
     A species that gives both a name and a SMILES is cross-checked: when the name
-    resolves offline to a different structure the run stops. The display label is
+    resolves offline to a different structure the run stops, unless they differ only
+    in stereochemistry that the name lookup could not confirm. The display label is
     free text and is never resolved.
     """
     from ..naming.mol_builder import resolve_compound
@@ -186,8 +202,15 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
         name_template = metal_templates.find_template(name=entry.get("name"))
         if smiles:
             source = "user"
-            named = offline_structure(entry["name"]) if entry.get("name") and not name_template else None
-            if named and _same_structure(named, smiles) is False:
+            match = offline_match(entry["name"]) if entry.get("name") and not name_template else None
+            named = str(match["smiles"]) if match else None
+            agreement = _name_against_smiles(match, smiles) if match else "same"
+            if agreement == "unchecked":
+                record["resolution"] = {"stereo_check": {
+                    "status": stereo_check.UNVERIFIED,
+                    "message": f"The SMILES given for {entry['name']!r} is drawn. An offline name lookup gives other "
+                               "stereochemistry, which it could not confirm; check the SMILES against the source."}}
+            elif agreement == "different":
                 errors.append(
                     f"Species {ident}: the name {entry['name']!r} is {named}, but the SMILES given is "
                     f"{smiles}. Correct the name or the SMILES so they describe the same structure."
@@ -211,7 +234,7 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
                 continue
             smiles, source = found["smiles"], str(found.get("source") or "resolved")
             record["resolution"] = {key: found[key] for key in
-                                    ("source_tier", "confidence", "unspecified_stereocentres") if key in found}
+                                    ("source_tier", "confidence", "unspecified_stereocentres", "stereo_check") if key in found}
         if Chem.MolFromSmiles(smiles) is None:
             errors.append(f"Species {ident}: {smiles!r} is not a valid SMILES.")
             continue
@@ -227,6 +250,7 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
 def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path]) -> dict:
     """Keep name-resolution evidence with the species even when the stored drawing matches its input."""
     by_id = {entry["id"]: entry["resolution"] for entry in grounded if entry.get("resolution")}
+    unchecked_stereo = False
     for species in report["species"]:
         resolution = by_id.get(species["id"])
         if not resolution:
@@ -238,9 +262,17 @@ def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path]) -> 
                 f"Species {species['id']} ({species['name']!r}) uses a low-confidence name match. "
                 "Verify its identity against the source or supply the confirmed SMILES."
             )
+        finding = resolution.get("stereo_check") or {}
+        if finding.get("status", stereo_check.CONFIRMED) != stereo_check.CONFIRMED:
+            unchecked_stereo = True
+            report["warnings"].insert(0, f"Species {species['id']}: {finding['message']}")
+            if finding["status"] in stereo_check.UNRESOLVED:
+                report["checks_passed"] = False
     review = []
     if not report.get("checks_passed"):
         review.append("drawing_checks")
+    if unchecked_stereo:
+        review.append("stereochemistry")
     if "balanced" in report and report["balanced"] is not True:
         review.append("balance")
     if (report.get("reaction_cleanup") or {}).get("status") in {"failed", "unavailable", "rejected"}:

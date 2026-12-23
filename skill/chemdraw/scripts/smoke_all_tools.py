@@ -337,6 +337,8 @@ def main(argv=None):
     out.mkdir(parents=True)
     if not ns.network:
         os.environ['CHEMDRAW_OFFLINE'] = '1'
+    # The image tools refuse to run on the native route (the default), so they are called on the assisted one.
+    os.environ['CHEMDRAW_VISION'] = 'assisted'
     from cdxml_toolkit.engines.env import available
     skipped = {name.strip() for name in ns.skip_engine.split(',') if name.strip()}
     engines = {name: ok and name not in skipped for name, ok in available().items()}

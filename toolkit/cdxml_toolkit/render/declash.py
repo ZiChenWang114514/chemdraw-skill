@@ -1,4 +1,4 @@
-"""Turn or flip a fresh 2D depiction whose atom labels run into each other or into bonds.
+"""Turn or flip a fresh 2D depiction whose labels or unconnected parts run into each other.
 
 ChemDraw's Clean Up Structure is disabled for a document opened through COM,
 so the toolkit picks an orientation itself before any layout: every candidate
@@ -19,17 +19,18 @@ import math
 import xml.etree.ElementTree as ET
 from typing import Callable, Optional, Sequence
 
-from ..cdxml_utils import label_boxes, label_issues
+from ..cdxml_utils import crossing_issues, label_boxes, label_issues
 
 ANGLES = (0, 60, 120, 180, 240, 300)
 
 
 def _measure(xml: str) -> tuple[int, float, float]:
-    """Label clashes, width and height of one drawn fragment."""
+    """Clashes (labels, and parts drawn across each other), width and height of one fragment."""
     fragment = ET.fromstring(xml)
     boxes = [box for _, box in label_boxes(fragment, glyph=True)]
     boxes += [(x, y, x, y) for x, y in (map(float, n.get("p").split()[:2]) for n in fragment.iter("n") if n.get("p"))]
-    return (len(label_issues(fragment)),
+    overlaps = sum(i["crossings"] + i["stacked_atoms"] for i in crossing_issues(fragment))
+    return (len(label_issues(fragment)) + overlaps,
             max(b[2] for b in boxes) - min(b[0] for b in boxes),
             max(b[3] for b in boxes) - min(b[1] for b in boxes))
 

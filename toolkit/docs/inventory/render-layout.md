@@ -12,28 +12,29 @@
 
 ## `cdxml_utils`
 
-- **function**, line 550: `arrow_endpoints(arrow: ET.Element) -> Tuple[float, float, float, float]` - Return ``(tail_x, tail_y, head_x, head_y)`` from an arrow element.
+- **function**, line 667: `arrow_endpoints(arrow: ET.Element) -> Tuple[float, float, float, float]` - Return ``(tail_x, tail_y, head_x, head_y)`` from an arrow element.
 - **function**, line 53: `atom_label_runs(symbol: str, hydrogens: int = 0, isotope: int = 0, charge: int = 0) -> str` - Store the attachment element first. ChemDraw positions H from the incident bonds.
-- **function**, line 527: `build_id_map(parent: ET.Element) -> Dict[str, ET.Element]` - Build ``{id_string: element}`` map for all descendants with an ``id`` attribute.
-- **function**, line 374: `drawn_fragment_bbox(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Box around what a <fragment> draws: its atoms and their labels.
+- **function**, line 644: `build_id_map(parent: ET.Element) -> Dict[str, ET.Element]` - Build ``{id_string: element}`` map for all descendants with an ``id`` attribute.
+- **function**, line 420: `crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list` - Parts of one structure drawn across each other, as one ``bond_overlap`` issue.
+- **function**, line 491: `drawn_fragment_bbox(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Box around what a <fragment> draws: its atoms and their labels.
 - **function**, line 76: `fragment_bbox(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Atom-only bounding box for a <fragment> element.
-- **function**, line 453: `fragment_bbox_with_label_extension(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Atom-only bounding box with hanging-label extension.
-- **function**, line 410: `fragment_bottom_has_hanging_label(frag: ET.Element) -> bool` - True if the bottommost atom has a label that hangs below it.
-- **function**, line 399: `fragment_centroid(frag: ET.Element) -> Optional[Tuple[float, float]]` - Center point of :func:`fragment_bbox`.
-- **function**, line 577: `get_text_content(t_elem: ET.Element) -> str` - Extract concatenated text from all <s> children of a <t> element.
+- **function**, line 570: `fragment_bbox_with_label_extension(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Atom-only bounding box with hanging-label extension.
+- **function**, line 527: `fragment_bottom_has_hanging_label(frag: ET.Element) -> bool` - True if the bottommost atom has a label that hangs below it.
+- **function**, line 516: `fragment_centroid(frag: ET.Element) -> Optional[Tuple[float, float]]` - Center point of :func:`fragment_bbox`.
+- **function**, line 694: `get_text_content(t_elem: ET.Element) -> str` - Extract concatenated text from all <s> children of a <t> element.
 - **function**, line 168: `hydrogen_side(symbol, hydrogens, bonds) -> str` - Where ChemDraw draws an "Auto" label's hydrogens: right, left, above or below.
 - **function**, line 151: `hydrogens_lead(symbol, hydrogens) -> bool` - Whether ChemDraw writes a lone atom's hydrogens first (H2O, HCl, not OH or NH3).
 - **function**, line 27: `incident_vectors(atoms, bonds)` - Vectors from each atom to the neighbours bonded to it, in drawing coordinates.
 - **function**, line 208: `label_boxes(frag: ET.Element, glyph: bool = False) -> list` - ``(atom, box)`` for every atom label of a <fragment>, as drawn.
-- **function**, line 340: `label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list` - Atom labels of one structure that run into each other or into its bonds.
+- **function**, line 342: `label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list` - Atom labels of one structure that run into each other or into its bonds.
 - **function**, line 39: `literal_label_display(vectors)` - Anchor a fixed-order label by its end, or its middle for a vertical or bridging bond.
-- **function**, line 317: `pad_box(box, by: float)` - No public docstring in the audited version.
-- **function**, line 586: `parse_cdxml(path: str) -> ET.ElementTree` - Parse a CDXML file, returning an :class:`~xml.etree.ElementTree.ElementTree`.
+- **function**, line 319: `pad_box(box, by: float)` - No public docstring in the audited version.
+- **function**, line 703: `parse_cdxml(path: str) -> ET.ElementTree` - Parse a CDXML file, returning an :class:`~xml.etree.ElementTree.ElementTree`.
 - **function**, line 128: `plain_line_width(line: str, size: float) -> float` - Approximate the advance of a single line in points.
-- **function**, line 478: `recompute_text_bbox(t_elem: ET.Element) -> None` - Recompute and set BoundingBox on a ``<t>`` element.
-- **function**, line 321: `segment_hits_box(a, b, box) -> bool` - Whether the segment a-b passes through ``box`` (Liang-Barsky clipping).
+- **function**, line 595: `recompute_text_bbox(t_elem: ET.Element) -> None` - Recompute and set BoundingBox on a ``<t>`` element.
+- **function**, line 323: `segment_hits_box(a, b, box) -> bool` - Whether the segment a-b passes through ``box`` (Liang-Barsky clipping).
 - **function**, line 133: `text_line_widths(t: ET.Element, size: float = 10.0) -> list` - Drawn width of each line of a <t>; ``size`` is for runs that give none.
-- **function**, line 591: `write_cdxml(tree: ET.ElementTree, path: str) -> None` - Write *tree* to *path*, re-inserting the DOCTYPE declaration.
+- **function**, line 708: `write_cdxml(tree: ET.ElementTree, path: str) -> None` - Write *tree* to *path*, re-inserting the DOCTYPE declaration.
 
 ## `coord_normalizer`
 
@@ -104,7 +105,7 @@
 
 ## `render.declash`
 
-- **function**, line 144: `declash(mol, draw: Callable[[object], str], alternatives: Sequence[tuple[str, Callable[[object], None]]] = ()) -> Optional[str]` - Reorient ``mol``'s 2D conformer in place when its labels clash.
+- **function**, line 145: `declash(mol, draw: Callable[[object], str], alternatives: Sequence[tuple[str, Callable[[object], None]]] = ()) -> Optional[str]` - Reorient ``mol``'s 2D conformer in place when its labels clash.
 
 ## `render.parser`
 
@@ -157,9 +158,11 @@
 
 ## `text_formatting`
 
-- **function**, line 185: `build_formatted_s_xml(text: str, font: str = '3', size: str = '10', color: str = '0', italic_font: str | None = None) -> str` - Build one or more CDXML ``<s>`` elements with correct chemical styling.
-- **function**, line 130: `needs_subscript(text: str) -> bool` - Determine whether *text* contains chemical-formula digits that should be rendered as subscripts in ChemDraw.
-- **function**, line 112: `normalize_condition_text(text: str) -> str` - Write temperatures, room temperature and times the way papers do.
-- **function**, line 161: `split_italic_prefix(text: str) -> Tuple[str, str]` - Split *text* into ``(italic_prefix, remainder)`` if it starts with a recognised chemistry italic prefix (see :data:`ITALIC_PREFIXES`).
-- **function**, line 69: `subscript_matches(text: str) -> list[re.Match]` - Formula digit groups in *text* that should be subscripted.
-- **function**, line 32: `xml_escape(data: str) -> str` - Escape &, < and > as xml.sax.saxutils.escape does, without that module's import cost.
+- **function**, line 266: `build_formatted_s_xml(text: str, font: str = '3', size: str = '10', color: str = '0', italic_font: str | None = None) -> str` - Build one or more CDXML ``<s>`` elements with correct chemical styling.
+- **function**, line 261: `drawn_text(text: str) -> str` - The characters :func:`build_formatted_s_xml` writes for *text* (caret markup removed).
+- **function**, line 132: `needs_subscript(text: str) -> bool` - Determine whether *text* contains chemical-formula digits that should be rendered as subscripts in ChemDraw.
+- **function**, line 114: `normalize_condition_text(text: str) -> str` - Write temperatures, room temperature and times the way papers do.
+- **function**, line 163: `split_italic_prefix(text: str) -> Tuple[str, str]` - Split *text* into ``(italic_prefix, remainder)`` if it starts with a recognised chemistry italic prefix (see :data:`ITALIC_PREFIXES`).
+- **function**, line 220: `styled_runs(text: str) -> list[tuple[str, str]]` - Split *text* into ``(characters, face)`` runs.
+- **function**, line 71: `subscript_matches(text: str) -> list[re.Match]` - Formula digit groups in *text* that should be subscripted.
+- **function**, line 34: `xml_escape(data: str) -> str` - Escape &, < and > as xml.sax.saxutils.escape does, without that module's import cost.

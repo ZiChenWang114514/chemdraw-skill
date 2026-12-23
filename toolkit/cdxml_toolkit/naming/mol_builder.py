@@ -204,11 +204,43 @@ _MULTIPLIERS = {2: "di", 3: "tri", 4: "tetra", 5: "penta", 6: "hexa"}
 
 def _resolve_query(query: str, use_network: bool = True,
                    notes: Optional[List[str]] = None) -> Optional[Dict]:
-    """Resolve a name to SMILES; the tier order is decided here and only here.
+    """Resolve a name to SMILES and record how far its stereochemistry was checked.
+
+    ``stereo_check`` in the result is None when there was nothing to check, else
+    ``{"status", "message"}`` (see :mod:`cdxml_toolkit.resolve.stereo_check`).
+    """
+    from cdxml_toolkit.resolve.stereo_check import missing_stereo
+
+    found = _resolve_by_tier(query, use_network, notes)
+    if found is not None:
+        found["stereo_check"] = missing_stereo(query.strip(), found["smiles"]) or found.get("stereo_check")
+    return found
+
+
+def _checked_conversion(name: str, smiles: str, source: str, online: bool) -> Optional[Dict]:
+    """A name converter's structure, or PubChem's when the comparison favours it."""
+    from cdxml_toolkit.resolve import stereo_check
+
+    asked: Dict[str, Optional[str]] = {}
+
+    def pubchem(clean: str) -> Optional[str]:
+        asked["smiles"] = _resolve_pubchem(clean)
+        return asked["smiles"]
+
+    use_second, finding = stereo_check.check(name, smiles, pubchem if online else None)
+    if use_second:
+        return _tier_result(asked["smiles"], "pubchem", "pubchem", stereo_check=finding)
+    return _tier_result(smiles, source, source, stereo_check=finding)
+
+
+def _resolve_by_tier(query: str, use_network: bool = True,
+                     notes: Optional[List[str]] = None) -> Optional[Dict]:
+    """The tier order is decided here and only here.
 
     1. ``primary``    curated reagent table (incl. salts/hydrates by component)
     2. ``cas``        CAS number via PubChem (a valid CAS number stops here)
-    3. ``chemscript`` ChemDraw name conversion, then ``opsin`` (offline IUPAC)
+    3. ``chemscript`` ChemDraw name conversion, then ``opsin`` (offline IUPAC);
+       stereochemistry the name does not spell out is compared with PubChem
     4. ``pubchem``    PubChem by name, only when ``use_network`` and the
        process-wide network policy both allow it
     5. ``secondary``  large unreviewed table, quarantine removed; flagged
@@ -254,10 +286,10 @@ def _resolve_query(query: str, use_network: bool = True,
     # 3. Name-to-structure converters
     smi = _resolve_chemscript(clean, notes)
     if smi:
-        return _tier_result(smi, "chemscript", "chemscript")
+        return _checked_conversion(clean, smi, "chemscript", online)
     smi = _resolve_opsin(clean)
     if smi:
-        return _tier_result(smi, "opsin", "opsin")
+        return _checked_conversion(clean, smi, "opsin", online)
 
     # 4. PubChem by name
     if online:
@@ -511,6 +543,9 @@ def resolve_compound(query: str, use_network: bool = True) -> Dict[str, Any]:
           ``opsin``, ``pubchem``, ``secondary`` or ``condensed``.
         - ``confidence`` (str): ``"low"`` for the unreviewed secondary table.
         - ``unspecified_stereocentres`` (int): stereocentres left unassigned.
+        - ``stereo_check`` (dict | None): ``status`` (``confirmed``,
+          ``completed`` from PubChem, ``conflict``, ``unverified`` or
+          ``missing``) and ``message``; None when there was nothing to check.
         - ``components`` (list): one item per distinct fragment (salts,
           hydrates, solvates), with ``smiles`` and ``count``.
         - ``role`` (str | None): Reagent role from the curated DB if known
@@ -611,6 +646,7 @@ def resolve_compound(query: str, use_network: bool = True) -> Dict[str, Any]:
         "source_tier": resolved["source_tier"],
         "confidence": resolved["confidence"],
         "unspecified_stereocentres": resolved["unspecified_stereocentres"],
+        "stereo_check": resolved["stereo_check"],
         "components": resolved["components"],
         "role": role,
         "display_text": display_text,
@@ -651,7 +687,7 @@ def resolve_to_smiles(query: str, use_network: bool = True) -> Dict[str, Any]:
     if result["ok"]:
         return {"ok": True, "smiles": result["smiles"], "source": result["source"],
                 **{k: result[k] for k in ("source_tier", "confidence",
-                                          "unspecified_stereocentres", "components")}}
+                                          "unspecified_stereocentres", "stereo_check", "components")}}
     return {"ok": False, "error": result.get("error", f"Could not resolve '{query}'.")}
 
 

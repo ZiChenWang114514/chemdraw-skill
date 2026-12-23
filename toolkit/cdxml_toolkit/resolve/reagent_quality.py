@@ -48,10 +48,15 @@ def nonmetal_radical_atoms(mol) -> List[str]:
             if a.GetNumRadicalElectrons() and a.GetSymbol() in _NONMETALS]
 
 
+def is_neutral_nitrogen(atom) -> bool:
+    return atom.GetSymbol() == "N" and atom.GetFormalCharge() == 0
+
+
 def unspecified_stereocentres(mol) -> int:
+    """Open stereocentres; a neutral amine inverts or is fixed by its bridge, so it is not one."""
     from rdkit import Chem
     centres = Chem.FindMolChiralCenters(mol, includeUnassigned=True, useLegacyImplementation=False)
-    return sum(1 for _, label in centres if label == "?")
+    return sum(1 for index, label in centres if label == "?" and not is_neutral_nitrogen(mol.GetAtomWithIdx(index)))
 
 
 def _formula_counts(formula: str) -> Counter:

@@ -1161,7 +1161,9 @@ Args:
 Returns:
     Dict with keys: ok, name, smiles, formula, mw, exact_mass, iupac_name,
     source (which tier resolved it), role (if in reagent DB), display_text,
-    prefix_form (IUPAC substituent prefix, if applicable).
+    prefix_form (IUPAC substituent prefix, if applicable), stereo_check
+    (None, or status and message: read the message unless the status is
+    "confirmed"; "conflict" and "missing" need a confirmed SMILES).
     Returns {ok: False, error: "..."} if unresolvable.
 
 ### `search_compound(smiles: str, experiment_dir: str, similarity_threshold: float = 0.85) -> dict`

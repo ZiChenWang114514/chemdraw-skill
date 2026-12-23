@@ -17,7 +17,9 @@ elements in CDXML, handling two chemistry-specific typographic conventions:
 ChemDraw CDXML face codes used:
   - face="96"  (0x60 = Formula)   — normal reagent text
   - face="32"  (0x20 = Subscript) — subscript digits
-  - face="2"   (0x02 = Italic)    — italic prefix runs
+  - face="64"  (0x40 = Superscript) — charges and isotope numbers
+  - face="2"   (0x02 = Italic)    — italic prefix runs, stereodescriptors
+  - face="0"   (Plain)            — ligand labels, numbers beside Chinese text
 
 Previously duplicated across scheme_polisher.py and reaction_from_image.py.
 Consolidated here for v0.3.
@@ -182,6 +184,85 @@ def split_italic_prefix(text: str) -> Tuple[str, str]:
 _split_italic_prefix = split_italic_prefix  # backward-compat alias
 
 
+# ---------------------------------------------------------------------------
+# Charges, isotopes, stereodescriptors, numbers beside Chinese text
+# ---------------------------------------------------------------------------
+_SIGN = r"[+\-−]"
+# A charge ends its token: "K2CO3-mediated" and "A+B" carry none.
+_CHARGE_END = r"(?![\w(\[])"
+_METALS = ("Li|Na|K|Rb|Cs|Be|Mg|Ca|Sr|Ba|Al|Ga|In|Tl|Sn|Pb|Bi|Sc|Ti|V|Cr|Mn|Fe|Co|Ni|Cu|Zn|Y|Zr|Nb|Mo|Tc|"
+           "Ru|Rh|Pd|Ag|Cd|La|Ce|Pr|Nd|Sm|Eu|Gd|Tb|Dy|Ho|Er|Tm|Yb|Lu|Hf|Ta|W|Re|Os|Ir|Pt|Au|Hg|Th|U")
+_CHARGE_RES = tuple(re.compile(pattern) for pattern in (
+    rf"\^(\d*{_SIGN})",                                                    # SO4^2-
+    rf"(?<![A-Za-z\d)\]])(?:{_METALS})(\d?{_SIGN}){_CHARGE_END}",          # Fe3+, Na+
+    rf"\](\d?{_SIGN}){_CHARGE_END}",                                       # [Fe(CN)6]3-
+    rf"(?<=[A-Za-z\d)])[O)][2-7]([2-4]{_SIGN}){_CHARGE_END}",              # SO42-, Fe(CN)63-
+    rf"(?<=[A-Za-z)])\d+({_SIGN}){_CHARGE_END}",                           # NH4+, NO3-, I3-
+    rf"(?<![A-Za-z\d)\]-])(?:H|F|Cl|Br|I|OH|HO|SH|CN|SCN|OCN|H3O|(?:Me|Et|iPr|tBu|Ph|Ac|Ts|Tf|R)O)"
+    rf"({_SIGN}){_CHARGE_END}",                                            # OH-, Cl-, MeO-
+))
+_ISOTOPE_RE = re.compile(
+    r"(?<![\w.])(?:([123])(?=H(?:\s*NMR|\{))"
+    r"|(11|13|14|15|17|18|19|29|31|77|119|195)(?=(?:B|C|N|O|F|Si|P|Se|Sn|Pt)(?:\s*NMR|\{|\s*label|[HO]\d?)))")
+_DESCRIPTOR_RE = re.compile(r"\((?:\d*[a-z]?[RSEZ])(?:,\s*\d*[a-z]?[RSEZ])*\)|(?<![\w/])(?:E/Z|Z/E|R/S)(?![\w/])")
+_CJK_NUMBER_RE = re.compile(r"(?<=[\u3000-\u303f\u3400-\u9fff\uff00-\uffef])\d+")
+
+
+def _charge_spans(text: str) -> list[tuple[int, int]]:
+    spans: list[tuple[int, int]] = []
+    for pattern in _CHARGE_RES:
+        for m in pattern.finditer(text):
+            if not any(m.start(1) < end and start < m.end(1) for start, end in spans):
+                spans.append(m.span(1))
+    return spans
+
+
+def styled_runs(text: str) -> list[tuple[str, str]]:
+    """Split *text* into ``(characters, face)`` runs.
+
+    Faces: 32 subscript, 64 superscript, 2 italic, 96 formula, 0 plain. Formula
+    face makes ChemDraw subscript any digit that follows a letter on its own, or
+    a Chinese character, so a label such as "L1" and a number beside Chinese
+    text leave the formula face. The caret of "SO4^2-" is markup and is dropped.
+    """
+    faces = ["96"] * len(text)
+
+    def mark(start: int, end: int, face: str) -> None:
+        faces[start:end] = [face] * (end - start)
+
+    for m in SUBSCRIPT_RE.finditer(text):
+        if _is_compound_label(text, m):
+            mark(m.start(), m.end(), "0")
+        else:
+            mark(m.start(2), m.end(2), "32")
+    for m in _CJK_NUMBER_RE.finditer(text):
+        mark(m.start(), m.end(), "0")
+    for m in _DESCRIPTOR_RE.finditer(text):
+        for i in range(m.start(), m.end()):
+            if text[i] in "RSEZ":
+                faces[i] = "2"
+    for m in _ISOTOPE_RE.finditer(text):
+        mark(*m.span(m.lastindex), "64")
+    for start, end in _charge_spans(text):
+        mark(start, end, "64")
+        if text[start - 1:start] == "^":
+            faces[start - 1] = ""
+    runs: list[tuple[str, str]] = []
+    for char, face in zip(text, faces):
+        if not face:
+            continue
+        if runs and runs[-1][1] == face:
+            runs[-1] = (runs[-1][0] + char, face)
+        else:
+            runs.append((char, face))
+    return runs
+
+
+def drawn_text(text: str) -> str:
+    """The characters :func:`build_formatted_s_xml` writes for *text* (caret markup removed)."""
+    return "".join(chunk for chunk, _ in styled_runs(text))
+
+
 def build_formatted_s_xml(
     text: str,
     font: str = "3",
@@ -197,7 +278,9 @@ def build_formatted_s_xml(
        with ``face="2"`` (Italic).
     2. **Subscript digits** after letters/closing-parens rendered with
        ``face="32"`` (Subscript).
-    3. **Normal formula text** rendered with ``face="96"`` (Formula).
+    3. **Charges and isotope numbers** rendered with ``face="64"``
+       (Superscript), **stereodescriptors** with ``face="2"``.
+    4. **Normal formula text** rendered with ``face="96"`` (Formula).
 
     Parameters
     ----------
@@ -240,28 +323,8 @@ def build_formatted_s_xml(
             f'face="2">{xml_escape(italic_prefix)}</s>'
         )
 
-    # ---- remainder with subscript handling ----
-    # Formula face (96) makes ChemDraw subscript any digit that follows a
-    # letter on its own, so a label such as "L1" or "P1" must leave the
-    # formula face: it is written as a plain-face (0) run instead.
-    if rest:
-        def run(chunk: str, face: str) -> None:
-            if chunk:
-                parts.append(
-                    f'<s font="{font}" size="{size}" color="{color}" '
-                    f'face="{face}">{xml_escape(chunk)}</s>'
-                )
-
-        pos = 0
-        for m in SUBSCRIPT_RE.finditer(rest):
-            if _is_compound_label(rest, m):
-                run(rest[pos:m.start()], "96")
-                run(m.group(0), "0")
-            else:
-                run(rest[pos:m.start(2)], "96")
-                run(m.group(2), "32")
-            pos = m.end()
-        run(rest[pos:], "96")
+    for chunk, face in styled_runs(rest):
+        parts.append(f'<s font="{font}" size="{size}" color="{color}" face="{face}">{xml_escape(chunk)}</s>')
 
     return "".join(parts)
 

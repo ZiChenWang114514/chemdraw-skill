@@ -1391,7 +1391,9 @@ def _serve_daemon(argv):
     state_path = Path(ns.state_file)
     state_path.parent.mkdir(parents=True, exist_ok=True)
     now = round(time.time(), 3)
-    state_path.write_text(
+    # Written whole: a client polls for this file and must never read half of it.
+    partial = state_path.with_name(state_path.name + '.tmp')
+    partial.write_text(
         json.dumps({
             'engine': ns.engine_name,
             'device': _used_device(ns.engine_name),
@@ -1403,6 +1405,7 @@ def _serve_daemon(argv):
         }),
         encoding='utf-8',
     )
+    os.replace(partial, state_path)
 
     try:
         while True:
