@@ -26,6 +26,7 @@ from rdkit import Chem
 from ..chemdraw import mac_automation
 from ..chemistry_semantics import read_fragments, semantic_key
 from ..render import renderer
+from ..render.ligand_labels import LIGAND_LABELS, ligand_groups
 from ..render.route_graph import classify_route
 from ..render.schema import (
     ACS_LAYOUT_RULES, DEFAULT_WRAP, VALID_WRAPS, ArrowContent, LayoutRules, SchemeDescriptor,
@@ -47,7 +48,7 @@ DEFAULT_MAX_WIDTH = 504.0  # a double-column ACS page, 7 in
 RELAYOUT_GAP_SCALE = 1.4
 RELAYOUT_WIDTH_FACTOR = 0.75
 RELAYOUT_MIN_LINE_CHARS = 16
-ARROWS = ("solid", "dashed", "failed", "reversible", "resonance")
+ARROWS = ("solid", "dashed", "failed", "reversible", "resonance", "retrosynthetic")
 BRIEF_KEYS = {"kind", "species", "steps", "max_width", "title", "panel_label", "style", "layout",
               "cleanup_reaction", "wrap", "steps_per_row"}
 # What one drawn structure may say; a key outside the set is a typo, and it is reported, not ignored.
@@ -77,6 +78,12 @@ def _as_list(value: Any) -> list:
     return list(value) if isinstance(value, (list, tuple)) else [value]
 
 
+def _numbered_r_groups(smiles: str) -> str:
+    """``[*:1]`` as ``[1*]`` (drawn R1), unless real atoms carry maps too and the numbers map a reaction."""
+    numbered = re.sub(r"\[\*:(\d+)\]", r"[\1*]", smiles)
+    return smiles if re.search(r":\d+\]", numbered) else numbered
+
+
 def _read_brief(brief: Any) -> tuple[dict | None, list[str]]:
     if isinstance(brief, str):
         try:
@@ -85,7 +92,11 @@ def _read_brief(brief: Any) -> tuple[dict | None, list[str]]:
             return None, [f"The brief is not valid JSON: {exc}"]
     if not isinstance(brief, dict):
         return None, ["The brief must be an object with species and steps."]
-    return copy.deepcopy(brief), []
+    brief = copy.deepcopy(brief)
+    for entry in brief.get("species") if isinstance(brief.get("species"), list) else []:
+        if isinstance(entry, dict) and isinstance(entry.get("smiles"), str):
+            entry["smiles"] = _numbered_r_groups(entry["smiles"])
+    return brief, []
 
 
 def drawn_species_errors(entry: dict, ident: str) -> list[str]:
@@ -216,7 +227,8 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
                     f"{smiles}. Correct the name or the SMILES so they describe the same structure."
                 )
                 continue
-            if name_template and metal_templates.find_template(smiles=smiles) is not name_template:
+            if name_template and metal_templates.find_template(
+                    smiles=metal_templates.donor_bonds(smiles)) is not name_template:
                 errors.append(
                     f"Species {ident}: the name {entry['name']!r} is {name_template.smiles}, but the SMILES "
                     f"given is {smiles}. Correct the name or the SMILES so they describe the same structure."
@@ -235,6 +247,10 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
             smiles, source = found["smiles"], str(found.get("source") or "resolved")
             record["resolution"] = {key: found[key] for key in
                                     ("source_tier", "confidence", "unspecified_stereocentres", "stereo_check") if key in found}
+        written = str(smiles)
+        smiles = metal_templates.donor_bonds(written)
+        if smiles != written:
+            record["donor_bonds"] = True
         if Chem.MolFromSmiles(smiles) is None:
             errors.append(f"Species {ident}: {smiles!r} is not a valid SMILES.")
             continue
@@ -331,21 +347,27 @@ def _balance_step(substrates: list[dict], products: list[dict], reagents: list[t
     return best[2], best[3]
 
 
-def _check_balance(brief: dict, smiles: dict[str, str]) -> tuple[list[dict], list[str]]:
+def _check_balance(brief: dict, smiles: dict[str, str]) -> tuple[list[dict], list[str], list[str]]:
     """Atom balance of every step; reagents above the arrow that have structures are counted.
 
     This is the one balance verdict: the step reports and the report's ``balanced`` read it.
+    Returns (step reports, warnings, notes). Atoms the products gain from nowhere are a
+    warning; a by-product that is not drawn, and a generic structure, are notes. Each is
+    one line for the whole figure, so that it does not bury the other findings.
     """
     reports: list[dict] = []
-    warnings: list[str] = []
+    found: dict[str, list[str]] = {"reactants": [], "products": [], "": []}
+    unchecked: dict[str, list[int]] = {}
     for number, step in enumerate(brief["steps"], 1):
         substrates = [{"smiles": smiles[i], "label": i} for i in _as_list(step["substrates"])]
         products = [{"smiles": smiles[i], "label": i} for i in _as_list(step["products"])]
+        if step.get("arrow") == "retrosynthetic":  # drawn from the target to its precursors
+            substrates, products = products, substrates
         try:
             result, counted = _balance_step(substrates, products, _arrow_reagents(step, smiles))
         except Exception as exc:  # generic atoms, unsupported isotopes, ...
             reports.append({"step": number, "balanced": None, "missing": None, "error": str(exc)})
-            warnings.append(f"Step {number}: the balance could not be checked ({exc}).")
+            unchecked.setdefault(str(exc), []).append(number)
             continue
         missing = None
         for key in ("missing_from_products", "missing_from_reactants"):
@@ -355,16 +377,22 @@ def _check_balance(brief: dict, smiles: dict[str, str]) -> tuple[list[dict], lis
         reports.append({"step": number, "balanced": bool(result["balanced"]), "missing": missing,
                         "arrow_reagents_counted": counted})
         if not result["balanced"]:
-            what = ""
+            what = f"step {number}"
             if missing:
-                name = f" ({missing['name']})" if missing["name"] else ""
-                what = f": the {missing['side']} lack {missing['formula']}{name}"
-            warnings.append(
-                f"Step {number} does not balance as drawn{what}. A by-product left out of a scheme "
-                "is normal; if that is not the explanation, check the structures against the source. "
-                "Nothing was added to the drawing."
-            )
-    return reports, warnings
+                what += f": {missing['formula']}" + (f" ({missing['name']})" if missing["name"] else "")
+            found[missing["side"] if missing else ""].append(what)
+    warnings = []
+    if found["reactants"] or found[""]:
+        warnings.append(
+            "The products hold atoms that no drawn reactant supplies, or the sides differ ("
+            + "; ".join(found["reactants"] + found[""]) + "). A reagent written only as text is normal; "
+            "if that is not the explanation, check the structures against the source.")
+    notes = []
+    if found["products"]:
+        notes.append("By-products that are not drawn (" + "; ".join(found["products"]) + "); nothing was added.")
+    for reason, numbers in unchecked.items():
+        notes.append(f"The balance of step {', '.join(map(str, numbers))} could not be checked: {reason}")
+    return reports, warnings, notes
 
 
 def balance_verdict(steps: list[dict]) -> bool | None:
@@ -379,9 +407,11 @@ def _scheme(brief: dict, grounded: list[dict], max_width: float | None, gap_scal
             line_chars: int | None = None, house: HouseStyle | None = None) -> SchemeDescriptor:
     orientation = {str(sp.get("id")): sp.get("orientation") for sp in brief.get("species") or []
                    if isinstance(sp, dict) and sp.get("orientation")}
+    labels = {str(sp.get("id")): species_ligand_labels(sp) for sp in brief.get("species") or [] if isinstance(sp, dict)}
     structures = {
         g["id"]: StructureRef(id=g["id"], smiles=g["smiles"], label=(str(g["label"]) if g["label"] else None),
-                              orientation=orientation.get(g["id"]))
+                              orientation=orientation.get(g["id"]), ligand_labels=labels.get(g["id"], ()),
+                              hapto=metal_templates.hapto_rings(g["smiles"]))
         for g in grounded
     }
     steps = _step_descriptors(brief, line_chars, house)
@@ -924,6 +954,34 @@ def _relayout(issues: list[dict], max_width: float, gap_scale: float,
     return max_width, gap_scale, changed, line_chars
 
 
+def ligands_as_labels(brief: dict, grounded: list[dict], issues: list[dict], card_groups=()) -> dict[str, list[str]]:
+    """Species id -> labels to contract, when rings of a phosphine complex are drawn across each other.
+
+    A species whose brief has an ``abbreviate`` list, even an empty one, is left as asked.
+    """
+    if not any(issue["kind"] == "bond_overlap" for issue in issues):
+        return {}
+    asked = {str(sp.get("id")) for sp in brief["species"] if "abbreviate" in sp}
+    found = {g["id"]: ligand_groups(g["smiles"]) for g in grounded if g["id"] not in asked}
+    return {ident: list(dict.fromkeys([*card_groups, *groups])) for ident, groups in found.items() if groups}
+
+
+def with_labels(brief: dict, labels: dict[str, list[str]]) -> dict:
+    """The brief with those species' ligands contracted."""
+    return {**brief, "species": [{**sp, "abbreviate": labels[str(sp.get("id"))]} if str(sp.get("id")) in labels else sp
+                                 for sp in brief["species"]]}
+
+
+def labels_change(labels: dict[str, list[str]]) -> str:
+    names = sorted({g for groups in labels.values() for g in groups if g in LIGAND_LABELS})
+    return (f"wrote {', '.join(names)} as a label in {', '.join(labels)}, whose rings were drawn across each "
+            "other; abbreviate: [] on a species keeps its ligands drawn out")
+
+
+def species_ligand_labels(species: dict) -> tuple[str, ...]:
+    return tuple(g for g in species.get("abbreviate") or () if g in LIGAND_LABELS)
+
+
 def _hapto_templates(grounded: list[dict]) -> dict:
     """Structure key -> eta-n metal template, for the grounded species drawn from one."""
     out = {}
@@ -1013,7 +1071,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     species [{id, smiles or name, label?, ring_fills?, atom_halos?, ts_bracket?, color?,
     atom_colors?, bond_colors?, abbreviate?, orientation?, caption?, box?}],
     steps [{substrates [ids], products [ids], above [lines], below [lines], yield,
-    arrow solid|dashed|failed|reversible|resonance, ts_bracket? (a species id)}], optional layout
+    arrow solid|dashed|failed|reversible|resonance|retrosynthetic, ts_bracket? (a species id)}], optional layout
     (e.g. "catalytic-cycle"), max_width (points, default 504, the width of a double-column
     ACS page), wrap (how a route too wide for one row continues: "serpentine", the default,
     turns down with a vertical arrow so each intermediate is drawn once; "repeat" starts
@@ -1078,7 +1136,8 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     kind "scope" draws a substrate-scope panel instead: species [{id, smiles or name,
     label?, group?, values {field: text}, color?, atom_colors?, bond_colors?, abbreviate?}],
     optional fields [{key, label?, unit?}] (default:
-    the keys used in values), conditions, footnotes, title, width_mm and height_mm. The
+    the keys used in values), reaction {species, steps} (the general reaction above the
+    compounds, as in a scheme; [*:1] is drawn R1), conditions, footnotes, title, width_mm and height_mm. The
     structures are packed onto as many editable pages as needed, grouped in first-seen
     order, each label and value bound to its structure; a missing value is drawn as a
     dash and listed in the notes. output_path is then a new folder (page-001.cdxml, ...;
@@ -1088,7 +1147,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     lists: species [{id, smiles or name, label?}] and steps [{substrates, products, above?,
     below?, arrow?, moves [{from, to, electrons?}]}] drawn in the order given. A move runs
     from {species, atom} or {species, bond [i, j]} to the same kind of end, in species that
-    are substrates of the step; atoms are numbered from 0 in SMILES order (the report lists
+    are substrates of the step; atoms, and hydrogens written [H], are numbered from 0 in SMILES order (the report lists
     them) and electrons is 2 (full head, default) or 1 (half head). Nothing is inferred: a
     step without moves is refused, a two-electron arrow that starts on an atom without a lone
     pair or charge is drawn and flagged, and the arrows are checked for passing through
@@ -1129,8 +1188,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         return _failure(errors)
     smiles = {g["id"]: g["smiles"] for g in grounded}
 
-    balance, warnings = _check_balance(brief, smiles)
-    notes: list[str] = []
+    balance, warnings, notes = _check_balance(brief, smiles)
     for number, step in enumerate(brief["steps"], 1):
         if not _as_list(step.get("above")) and not _as_list(step.get("below")):
             notes.append(f"step {number} has no conditions; none are drawn.")
@@ -1150,8 +1208,13 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
             first_issues = issues
             new_width, new_gap, changed, line_chars = _relayout(issues, max_width, gap_scale,
                                                                 _longest_line(brief))
+            labels = ligands_as_labels(brief, grounded, issues, house.convention("abbreviate_groups") or ()
+                                       if house else ())
+            drawn_brief = with_labels(brief, labels) if labels else brief
+            if labels:
+                changed.append(labels_change(labels))
             if changed:
-                cdxml, issues, house_record = _draw(brief, grounded, new_width, new_gap, max_width, line_chars)
+                cdxml, issues, house_record = _draw(drawn_brief, grounded, new_width, new_gap, max_width, line_chars)
                 relayout = {"changed": changed, "first_issues": first_issues}
     except Exception as exc:
         return _failure([f"The layout failed: {exc}"], warnings=warnings)

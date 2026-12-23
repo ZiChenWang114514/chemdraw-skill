@@ -30,6 +30,17 @@ def has_generic_atoms(mol):
     return any(atom.GetAtomicNum() == 0 for atom in mol.GetAtoms())
 
 
+def mol_with_written_hydrogens(smiles):
+    """The molecule of ``smiles`` keeping every hydrogen written as its own atom, in SMILES order.
+
+    ``Chem.MolFromSmiles`` folds ``[H]C`` into the carbon, so the hydrogen a base removes could
+    be neither drawn nor pointed at. A SMILES without such atoms gives the same molecule either way.
+    """
+    params = Chem.SmilesParserParams()
+    params.removeHs = False
+    return Chem.MolFromSmiles(smiles, params)
+
+
 def semantic_key(mol):
     copy = Chem.Mol(mol)
     for atom in copy.GetAtoms():
@@ -100,9 +111,37 @@ def unresolved_node_label(node):
     return node.get('GenericNickname') or text or ('*' if kind == 'GenericNickname' else None)
 
 
+def _donor_labels_spelled_out(fragment):
+    """``fragment`` with each label that starts a donor bond (Ph3P->Pd) replaced by the atoms it stands for.
+
+    RDKit turns such a bond round when it expands the label itself.
+    """
+    labels = {n.get('id'): n for n in fragment.findall('n') if n.find('fragment') is not None}
+    starts = {b.get('B') for b in fragment.findall('b') if b.get('Order') == 'dative'} & set(labels)
+    if not starts:
+        return fragment
+    fragment = deepcopy(fragment)
+    for label in [n for n in fragment.findall('n') if n.get('id') in starts]:
+        inner = label.find('fragment')
+        ports = {n.get('id') for n in inner.findall('n') if n.get('NodeType') == 'ExternalConnectionPoint'}
+        joins = [b for b in inner.findall('b') if {b.get('B'), b.get('E')} & ports]
+        if len(ports) != 1 or len(joins) != 1:
+            continue
+        head = joins[0].get('E') if joins[0].get('B') in ports else joins[0].get('B')
+        fragment.remove(label)
+        fragment.extend(n for n in inner.findall('n') if n.get('id') not in ports)
+        fragment.extend(b for b in inner.findall('b') if b is not joins[0])
+        for bond in fragment.findall('b'):
+            for end in ('B', 'E'):
+                if bond.get(end) == label.get('id'):
+                    bond.set(end, head)
+    return fragment
+
+
 def read_fragment_element(fragment, *, sanitize=True, remove_hs=True):
     """Molecules RDKit reads from one ``<fragment>`` element (a list; may be empty)."""
     labels = {}
+    fragment = _donor_labels_spelled_out(fragment)
     if any(unresolved_node_label(n) is not None for n in fragment.iter('n')):
         fragment = deepcopy(fragment)
         for node in fragment.iter('n'):
@@ -128,11 +167,15 @@ def read_fragment_element(fragment, *, sanitize=True, remove_hs=True):
             node.set('Element', '0')
     block = '<CDXML><page id="90000000">' + ET.tostring(fragment, encoding='unicode') + '</page></CDXML>'
     molecules = list(Chem.MolsFromCDXML(block, sanitize=sanitize, removeHs=remove_hs))
-    if labels:
-        for mol in molecules:
-            for atom in mol.GetAtoms():
-                if atom.HasProp('atomLabel') and atom.GetProp('atomLabel') in labels:
-                    atom.SetProp('atomLabel', labels[atom.GetProp('atomLabel')])
+    for mol in molecules:
+        for atom in mol.GetAtoms():
+            if atom.GetAtomicNum() or not atom.HasProp('atomLabel'):
+                continue
+            name = atom.GetProp('atomLabel')
+            if name in labels:
+                atom.SetProp('atomLabel', labels[name])
+            elif name.startswith('R') and name[1:].isdigit():
+                atom.SetIsotope(int(name[1:]))  # R1 is [1*], so R1 and R2 stay different groups
     return molecules
 
 

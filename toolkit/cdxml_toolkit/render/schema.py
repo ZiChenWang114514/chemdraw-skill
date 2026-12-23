@@ -21,6 +21,9 @@ class StructureRef:
     cdxml_id: Optional[int] = None   # existing fragment ID
     label: Optional[str] = None      # compound number displayed below (e.g. "1")
     orientation: Optional[str] = None  # "flip_horizontal", "flip_vertical" or "rotate_180"
+    ligand_labels: tuple = ()  # phosphines to lay out at the size of their label (see render.ligand_labels)
+    hapto: tuple = ()  # (metal, ring atoms) pairs of a sandwich complex (see render.sandwich_layout)
+    written_hydrogens: bool = False  # draw every [H] the SMILES spells out as an atom of its own
 
 
 @dataclass
@@ -69,7 +72,7 @@ VALID_WRAPS = frozenset({"repeat", "serpentine", "none"})
 # every intermediate is drawn once; "repeat" redraws the last product instead.
 DEFAULT_WRAP = "serpentine"
 
-VALID_ARROW_STYLES = frozenset({"solid", "dashed", "failed", "reversible", "resonance"})
+VALID_ARROW_STYLES = frozenset({"solid", "dashed", "failed", "reversible", "resonance", "retrosynthetic"})
 
 
 @dataclass

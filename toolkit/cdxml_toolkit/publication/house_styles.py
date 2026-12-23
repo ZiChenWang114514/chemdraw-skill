@@ -190,6 +190,13 @@ ABBREVIATIONS: Mapping[str, tuple[str, str, str, str]] = {
     "nBu": ("[CH2][CH2][CH2][CH3]", "CCCC", "nBu", "nBu"),
     "iPr": ("[CH1]([CH3])[CH3]", "C(C)C", "iPr", "iPr"),
     "NMe2": ("[NX3;H0;!$(N[CX3]=[OX1])]([CH3])[CH3]", "N(C)C", "NMe2", "Me2N"),
+    # Phosphines on a metal. "<-" marks an expansion joined through its lone pair.
+    "PPh3": ("[PX4+0;$(P->[*])](c1[cH][cH][cH][cH][cH]1)(c1[cH][cH][cH][cH][cH]1)c1[cH][cH][cH][cH][cH]1",
+             "<-P(c1ccccc1)(c1ccccc1)c1ccccc1", "PPh3", "Ph3P"),
+    "PCy3": ("[PX4+0;$(P->[*])]([CX4;H1]1[CH2][CH2][CH2][CH2][CH2]1)([CX4;H1]1[CH2][CH2][CH2][CH2][CH2]1)[CX4;H1]1[CH2][CH2][CH2][CH2][CH2]1",
+             "<-P(C1CCCCC1)(C1CCCCC1)C1CCCCC1", "PCy3", "Cy3P"),
+    "PtBu3": ("[PX4+0;$(P->[*])]([CX4]([CH3])([CH3])[CH3])([CX4]([CH3])([CH3])[CH3])[CX4]([CH3])([CH3])[CH3]",
+              "<-P(C(C)(C)C)(C(C)(C)C)C(C)(C)C", "PtBu3", "tBu3P"),
 }
 
 # Other spellings accepted in cards.
@@ -200,6 +207,36 @@ GROUP_ALIASES: Mapping[str, str] = {"t-Bu": "tBu", "NPhth": "PhthN", "CO2tBu": "
 def group_name(name: str) -> str:
     """The table name of an abbreviation, resolving accepted spellings."""
     return GROUP_ALIASES.get(name, name)
+
+
+def group_matches(mol: Any, groups: Iterable[str]) -> list[tuple[str, tuple[int, ...], int]]:
+    """Every group that can become a label: (name, atoms with the attachment atom first, atom it hangs on).
+
+    Larger groups are taken first and no atom belongs to two. A group with atom-specific
+    annotations, or bonded to the rest at more than its attachment atom, is left as drawn.
+    """
+    from rdkit import Chem
+
+    patterns = {g: Chem.MolFromSmarts(ABBREVIATIONS[g][0]) for g in dict.fromkeys(group_name(g) for g in groups)}
+    used: set[int] = set()
+    found = []
+    for name in sorted(patterns, key=lambda g: -patterns[g].GetNumAtoms()):
+        for match in mol.GetSubstructMatches(patterns[name]):
+            group = set(match)
+            if group & used:
+                continue
+            # A stock nickname and its stock expansion cannot carry atom-specific annotations.
+            atoms = [mol.GetAtomWithIdx(i) for i in match]
+            if any(a.GetIsotope() or a.GetAtomMapNum() or a.GetNumRadicalElectrons()
+                   or a.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED for a in atoms):
+                continue
+            external = [(a.GetIdx(), nb.GetIdx()) for a in atoms for nb in a.GetNeighbors()
+                        if nb.GetIdx() not in group]
+            if len(external) != 1 or external[0][0] != match[0]:
+                continue
+            used |= group
+            found.append((name, tuple(match), external[0][1]))
+    return found
 
 _SLUG = re.compile(r"^_?[a-z0-9]+(?:_[a-z0-9]+)*$")
 _HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")

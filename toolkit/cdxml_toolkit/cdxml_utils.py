@@ -18,7 +18,7 @@ from __future__ import annotations
 import math
 from itertools import combinations
 import xml.etree.ElementTree as ET
-from typing import Dict, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 from xml.sax.saxutils import escape
 
 from .constants import ACS_LABEL_FONT, ACS_LABEL_SIZE, LAYOUT_HANGING_LABEL_GAP
@@ -128,6 +128,16 @@ SCRIPT_SCALE = 0.7
 def plain_line_width(line: str, size: float) -> float:
     """Approximate the advance of a single line in points."""
     return size * sum(_NARROW_CHARS.get(c, _WIDE_CHARS.get(c, TEXT_CHAR_WIDTH)) for c in line)
+
+
+def line_pitch(faces, size: float = 10.0) -> float:
+    """Distance between the lines of one text block, as ChemDraw sets it for LineHeight="auto".
+
+    ``faces`` are the style codes of its runs. One subscript or superscript anywhere in the
+    block widens every line of it. Measured on native renders at 8 and 10 pt.
+    """
+    scripts = {int(face or 0) & 0x60 for face in faces}
+    return size * (1.412 if 0x40 in scripts else 1.312 if 0x20 in scripts else 1.15)
 
 
 def text_line_widths(t: ET.Element, size: float = 10.0) -> list:
@@ -663,6 +673,15 @@ def build_id_map(parent: ET.Element) -> Dict[str, ET.Element]:
 # ---------------------------------------------------------------------------
 # Arrow geometry
 # ---------------------------------------------------------------------------
+
+def arc_points(arc: Tuple[float, float, float, float], tail: Tuple[float, float],
+               count: int = 24) -> List[Tuple[float, float]]:
+    """Points along a clockwise arc (centre x, centre y, radius, degrees) from its tail."""
+    x, y, r, degrees = arc
+    start = math.atan2(tail[1] - y, tail[0] - x)
+    turns = [start + math.radians(degrees) * i / count for i in range(count + 1)]
+    return [(x + r * math.cos(t), y + r * math.sin(t)) for t in turns]
+
 
 def arrow_endpoints(
     arrow: ET.Element,

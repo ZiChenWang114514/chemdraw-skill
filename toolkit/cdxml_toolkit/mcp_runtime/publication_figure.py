@@ -63,7 +63,7 @@ def publication_figure(operation: str, spec_path: str, output_dir: str) -> dict:
         settings.update(requested)
         if 'style' in requested:settings['style']={**project['settings'].get('style',{}),**requested['style']}
         # Altering figure-wide policies during a locked update needs a new create.
-        for field in ('fields','mode','style','conditions','footnotes','title'):
+        for field in ('fields','mode','style','conditions','footnotes','title','reaction_cdxml'):
             if operation=='update' and field in requested and settings.get(field)!=project['settings'].get(field):
                 raise ValueError(f'Changing {field} requires creating a new layout')
         spec=settings

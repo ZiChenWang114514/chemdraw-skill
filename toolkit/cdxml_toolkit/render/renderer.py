@@ -47,7 +47,7 @@ from ..constants import (
     LAYOUT_PLUS_GAP,
     LAYOUT_ROW_GAP,
 )
-from ..cdxml_utils import LABEL_H_WIDTH, atom_label_runs, drawn_fragment_bbox, hydrogens_lead, plain_line_width, text_line_widths
+from ..cdxml_utils import LABEL_H_WIDTH, arc_points, atom_label_runs, drawn_fragment_bbox, hydrogens_lead, line_pitch, plain_line_width, text_line_widths
 from ..text_formatting import build_formatted_s_xml, normalize_condition_text
 
 from . import atom_maps
@@ -71,7 +71,7 @@ from .schema import (
 
 _CHAR_WIDTH = 4.7       # average character width (proportional Arial)
 RUN_LABEL_GAP = 6.0     # white space between run-arrow labels on one line
-_LINE_ADVANCE = 11.5    # line-to-line distance (ChemDraw ~1.15× multiplier)
+_LINE_ADVANCE = 11.5    # line-to-line distance of plain text; see _lines_depth for a block
 _CAP_HEIGHT = 9.1       # baseline to top of uppercase letters
 _DESCENT = 2.0          # baseline to bottom of descenders
 
@@ -238,13 +238,17 @@ def _smiles_to_fragment_data(
     center_x: float = 200.0,
     center_y: float = 300.0,
     straighten: bool = False,
+    written_hydrogens: bool = False,
+    ligand_labels: Tuple[str, ...] = (),
+    hapto: Tuple[Tuple[int, Tuple[int, ...]], ...] = (),
 ) -> Optional[Tuple[List[Dict], List[Dict]]]:
     """
     Convert SMILES to atom/bond dicts in CDXML point coordinates.
 
     Returns (atoms, bonds) or None on failure.
     """
-    cache_key = ("smiles", smiles, round(center_x, 4), round(center_y, 4), straighten)
+    cache_key = ("smiles", smiles, round(center_x, 4), round(center_y, 4), straighten, written_hydrogens,
+                 tuple(ligand_labels), tuple(hapto))
     cached = _cache_get(cache_key)
     if cached is not None:
         return cached
@@ -254,12 +258,29 @@ def _smiles_to_fragment_data(
     except ImportError:
         raise RuntimeError("RDKit is required for SMILES→structure conversion")
 
-    mol = Chem.MolFromSmiles(smiles)
+    from ..chemistry_semantics import mol_with_written_hydrogens
+
+    mol = mol_with_written_hydrogens(smiles) if written_hydrogens else Chem.MolFromSmiles(smiles)
     if mol is None:
         return None
 
-    _compute_coords(mol, straighten)
-    _declash(mol, straighten)
+    if hapto:
+        from .sandwich_layout import sandwich_coordinates
+
+        sandwich_coordinates(mol, hapto)
+        atoms, bonds = _mol_fragment_data(mol, center_x, center_y)
+        _cache_put(cache_key, atoms, bonds)
+        return atoms, bonds
+
+    def lay_out(molecule: Any) -> None:
+        _compute_coords(molecule, straighten)
+        _declash(molecule, straighten)
+
+    from .ligand_labels import compute_contracted
+
+    if not (ligand_labels and compute_contracted(
+            mol, ligand_labels, lay_out, lambda molecule: _declash(molecule, straighten))):
+        lay_out(mol)
     atoms, bonds = _mol_fragment_data(mol, center_x, center_y)
     _separate_components(atoms, bonds)
 
@@ -537,9 +558,10 @@ def _build_fragment(
         if is_variable:
             # Element=0 is accepted by some parsers but cannot be opened by
             # ChemDraw. Use its native generic substituent node instead.
-            if charge or isotope:
-                raise ValueError('Charged or isotopically labelled variable atoms are unsupported')
-            attrs.extend(['NodeType="GenericNickname"', 'GenericNickname="R"'])
+            # An isotope on a wildcard is its R-group number, as in SMILES from an R-group table: [1*] is R1.
+            if charge:
+                raise ValueError('Charged variable atoms are unsupported')
+            attrs.extend(['NodeType="GenericNickname"', f'GenericNickname="R{isotope or ""}"'])
         elif not is_carbon:
             attrs.append(f'Element="{elem_num}"')
             if nh is not None:
@@ -581,6 +603,9 @@ def _build_fragment(
             if is_variable:
                 lines.append(f'<s font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}" '
                              f'color="0" face="{ACS_LABEL_FACE}">R</s>')
+                if isotope:
+                    lines.append(f'<s font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}" '
+                                 f'color="0" face="64">{isotope}</s>')
             else:
                 lines.append(atom_label_runs(sym, nh, isotope, charge))
             lines.append('</t>')
@@ -640,6 +665,14 @@ def _build_fragment(
 # Text builder
 # ---------------------------------------------------------------------------
 
+def _lines_depth(lines: List[str], size: float = 10.0, formatted: bool = True) -> float:
+    """From the first baseline of a text block to its last."""
+    if len(lines) < 2:
+        return 0.0
+    runs = "".join(build_formatted_s_xml(line) for line in lines) if formatted else ""
+    return (len(lines) - 1) * line_pitch(re.findall(r'face="(\d+)"', runs), size)
+
+
 def _build_text_element(
     text_lines: List[str],
     x: float,
@@ -664,13 +697,11 @@ def _build_text_element(
     char_w = _CHAR_WIDTH * scale
     cap_h = _CAP_HEIGHT * scale
     descent = _DESCENT * scale
-    line_adv = _LINE_ADVANCE * scale
 
     tid = ids.next()
     z = ids.next()
 
     max_chars = max((len(ln) for ln in text_lines), default=1)
-    n = len(text_lines)
     w = max_chars * char_w
     if not use_formatting and text_lines:
         # Short labels with wide glyphs (especially %) otherwise wrap in ChemDraw.
@@ -683,7 +714,7 @@ def _build_text_element(
     else:
         bx1, bx2 = x - w / 2.0, x + w / 2.0
     by1 = y - cap_h
-    by2 = y + max(0, n - 1) * line_adv + descent
+    by2 = y + _lines_depth(text_lines, size, use_formatting) + descent
 
     parts = [
         f'<t id="{tid}" p="{x:.2f} {y:.2f}" '
@@ -725,13 +756,13 @@ def _build_text_element(
     return "\n".join(parts), tid
 
 
-def above_arrow_baseline(arrow_y: float, n_lines: int) -> float:
+def above_arrow_baseline(arrow_y: float, lines: List[str]) -> float:
     """First-line baseline of an above-arrow text block whose lines stack upward.
 
     The block's visual bottom sits LAYOUT_BELOW_GAP above the arrow shaft, so
     extra lines push the first line up instead of running into the arrow.
     """
-    return arrow_y - LAYOUT_BELOW_GAP - (max(0, n_lines - 1) * _LINE_ADVANCE + _DESCENT)
+    return arrow_y - LAYOUT_BELOW_GAP - (_lines_depth(lines) + _DESCENT)
 
 
 def below_arrow_baseline(arrow_y: float) -> float:
@@ -756,8 +787,9 @@ def _build_label_element(
 # ---------------------------------------------------------------------------
 
 def _arrow_kind(style: Optional[str]) -> Optional[str]:
-    """The ``kind`` for _build_arrow: only reversible and resonance change the shape."""
-    return style if style in ("reversible", "resonance") else None
+    """The ``kind`` for _build_arrow: the styles that change the shape."""
+    return style if style in ("reversible", "resonance", "retrosynthetic") else None
+
 
 def _build_arrow(
     tail_x: float,
@@ -768,6 +800,7 @@ def _build_arrow(
     dashed: bool = False,
     nogo: bool = False,
     kind: Optional[str] = None,
+    arc: Optional[Tuple[float, float, float, float]] = None,
 ) -> Tuple[str, int]:
     """Build an <arrow> element. Returns (xml_string, arrow_xml_id).
 
@@ -776,9 +809,12 @@ def _build_arrow(
     nogo : bool
         If True, adds ``NoGo="Cross"`` — ChemDraw's native failed-arrow
         rendering (bold X through the arrow shaft).
-    kind : "reversible" | "resonance" | None
+    kind : "reversible" | "resonance" | "retrosynthetic" | None
         ``reversible`` is ChemDraw's equilibrium arrow (two half-headed
-        shafts); ``resonance`` is one shaft with a full head at both ends.
+        shafts); ``resonance`` is one shaft with a full head at both ends;
+        ``retrosynthetic`` is the open double-shafted arrow to the precursors.
+    arc : (centre x, centre y, radius, degrees), optional
+        Bend the arrow along this circle, clockwise from tail to head.
     """
     aid = ids.next()
     z = ids.next()
@@ -788,8 +824,10 @@ def _build_arrow(
     bx2 = max(tail_x, head_x)
     by2 = max(tail_y, head_y) + 4.0
 
-    cx3 = (tail_x + head_x) / 2.0
-    cy3 = tail_y + 100.0
+    if arc is not None:
+        points = arc_points(arc, (tail_x, tail_y))
+        bx1, by1 = min(x for x, _ in points) - 2.0, min(y for _, y in points) - 2.0
+        bx2, by2 = max(x for x, _ in points) + 2.0, max(y for _, y in points) + 2.0
 
     attrs = [
         f'id="{aid}"',
@@ -812,10 +850,18 @@ def _build_arrow(
                   'ArrowShaftSpacing="300"']
     elif kind == "resonance":
         attrs.append('ArrowheadTail="Full"')
+    elif kind == "retrosynthetic":
+        attrs = [a for a in attrs if not a.startswith('ArrowheadType=')]
+        attrs += ['ArrowheadType="Angle"', 'ArrowShaftSpacing="300"', 'LineType="Double"']
     if dashed:
         attrs.append('LineType="Dashed"')
     if nogo:
         attrs.append('NoGo="Cross"')
+    if arc is not None:
+        x, y, r, degrees = arc
+        # ChemDraw counts AngularSize anticlockwise, so an arc drawn clockwise is negative.
+        attrs += [f'AngularSize="{-degrees:.2f}"', f'Center3D="{x:.2f} {y:.2f} 0"',
+                  f'MajorAxisEnd3D="{x + r:.2f} {y:.2f} 0"', f'MinorAxisEnd3D="{x:.2f} {y + r:.2f} 0"']
 
     xml = f'<arrow {" ".join(attrs)}/>'
     return xml, aid
@@ -991,10 +1037,11 @@ def _build_vertical_arrow(
     # p.y is the first line baseline. To vertically center the visual
     # text block on the arrow midpoint:
     #   visual_top = p.y - _CAP_HEIGHT
-    #   visual_bottom = p.y + (n-1)*_LINE_ADVANCE + _DESCENT
+    #   visual_bottom = p.y + _lines_depth + _DESCENT
     #   visual_center = visual_top + text_h/2 = mid_y
     #   → p.y = mid_y - text_h/2 + _CAP_HEIGHT
-    text_h = _estimate_text_height([line for g in groups for line in g])
+    text_h = (_CAP_HEIGHT + sum(_lines_depth(g) for g in groups)
+              + (len(groups) - 1) * _LINE_ADVANCE + _DESCENT)
     text_y = mid_y - text_h / 2.0 + _CAP_HEIGHT
 
     parts, tids = [arrow_xml], []
@@ -1002,7 +1049,7 @@ def _build_vertical_arrow(
         txt_xml, tid = _build_text_element(group, text_x, text_y, ids, justification=justification)
         parts.append(txt_xml)
         tids.append(tid)
-        text_y += len(group) * _LINE_ADVANCE
+        text_y += _lines_depth(group) + _LINE_ADVANCE
 
     return "\n".join(parts), aid, tids
 
@@ -1160,10 +1207,9 @@ def _build_product_yield(text: str, prod: ResolvedFragment, ids: _IDGen) -> Tupl
 
 def _estimate_text_height(lines: List[str]) -> float:
     """Estimate visual text block height (cap-height + line advances + descent)."""
-    n = len(lines)
-    if n == 0:
+    if not lines:
         return 0.0
-    return _CAP_HEIGHT + max(0, n - 1) * _LINE_ADVANCE + _DESCENT
+    return _CAP_HEIGHT + _lines_depth(lines) + _DESCENT
 
 
 # ---------------------------------------------------------------------------
@@ -1260,7 +1306,7 @@ def _resolve_structure_unoriented(
     # Tier 2: Declared SMILES
     if smiles:
         # Try MCS alignment to reference if available
-        if reference_mol is not None:
+        if reference_mol is not None and not ref.ligand_labels and not ref.hapto:
             try:
                 from rdkit import Chem
                 target_mol = Chem.MolFromSmiles(smiles)
@@ -1283,7 +1329,8 @@ def _resolve_structure_unoriented(
             except Exception:
                 pass  # Fall through to standard coords
 
-        result = _smiles_to_fragment_data(smiles, center_x, center_y, straighten)
+        result = _smiles_to_fragment_data(smiles, center_x, center_y, straighten, ref.written_hydrogens,
+                                          ref.ligand_labels, ref.hapto)
         if result is None:
             raise ValueError(f"Failed to generate 2D coords for '{ref.id}' (SMILES: {smiles})")
         atoms, bonds = result
@@ -1921,12 +1968,10 @@ def _layout_divergent(
         # Extent of the row above and below its arrow line.
         above_h = 0.0
         if above_text:
-            above_h = (LAYOUT_BELOW_GAP + max(0, len(above_text) - 1) * _LINE_ADVANCE
-                       + _DESCENT + _CAP_HEIGHT)
+            above_h = LAYOUT_BELOW_GAP + _estimate_text_height(above_text)
         below_h = 0.0
         if below_text:
-            below_h = (LAYOUT_BELOW_GAP + _CAP_HEIGHT
-                       + max(0, len(below_text) - 1) * _LINE_ADVANCE + _DESCENT)
+            below_h = LAYOUT_BELOW_GAP + _estimate_text_height(below_text)
         product_yield = _yield_under_product(step, scheme.rules)
         for k, frag in enumerate(products):
             above_h = max(above_h, frag.cy - frag.bbox[1])
@@ -1958,7 +2003,7 @@ def _layout_divergent(
         # Above-arrow text (p.y = baseline of the first line), its visual bottom
         # LAYOUT_BELOW_GAP above the arrow like the text below it.
         if above_text:
-            text_y = above_arrow_baseline(branch_y, len(above_text))
+            text_y = above_arrow_baseline(branch_y, above_text)
             txt_xml, txt_id = _build_text_element(above_text, arrow_mid_x, text_y, ids,
                                                   use_formatting=True)
             xml_parts.append(txt_xml)
@@ -2453,11 +2498,8 @@ def _layout_steps_row(
             # Gap layout: struct -(4pt)- text -(2pt)- arrow
             above_text_height = 0.0
             if rs.above_text:
-                n_abt = len(rs.above_text)
                 # Visual text height + struct-to-text gap (4pt)
-                above_text_height = (
-                    _CAP_HEIGHT + max(0, n_abt - 1) * _LINE_ADVANCE + _DESCENT + 4.0
-                )
+                above_text_height = _estimate_text_height(rs.above_text) + 4.0
 
             for af in rs.above_structures:
                 af_w = _bbox_width(af.bbox)
@@ -2498,7 +2540,7 @@ def _layout_steps_row(
         # Position so that the visual bottom (last baseline + descent) sits
         # LAYOUT_BELOW_GAP above the arrow (same gap as below-arrow content).
         if rs.above_text:
-            text_y = above_arrow_baseline(arrow_y, len(rs.above_text))
+            text_y = above_arrow_baseline(arrow_y, rs.above_text)
             if rs.above_structures:
                 # Text sits between above-arrow structures and the arrow.
                 # Structures were already pushed higher to make room.
@@ -2632,11 +2674,9 @@ def _layout_steps_row(
     lowest_y = arrow_y + 60.0  # baseline estimate
     for rs in resolved_steps:
         if rs.below_text:
-            n_blt = len(rs.below_text)
             # below_y baseline + distance to visual bottom + margin
             below_vis_bottom = (
-                arrow_y + LAYOUT_BELOW_GAP + _CAP_HEIGHT  # first baseline
-                + max(0, n_blt - 1) * _LINE_ADVANCE + _DESCENT  # to visual bottom
+                arrow_y + LAYOUT_BELOW_GAP + _estimate_text_height(rs.below_text)
                 + 4.0  # margin
             )
             lowest_y = max(lowest_y, below_vis_bottom)
@@ -2870,29 +2910,11 @@ def _boxes_overlap(a: Tuple[float, float, float, float], b: Tuple[float, float, 
     return min(a[2], b[2]) > max(a[0], b[0]) and min(a[3], b[3]) > max(a[1], b[1])
 
 
-def _ray_box_exit_t(
-    px: float,
-    py: float,
-    dx: float,
-    dy: float,
-    box: Tuple[float, float, float, float],
-    pad: float,
-) -> float:
-    """Return smallest positive t in (0, 1) where P(t) = (px + t*dx, py + t*dy) exits padded *box*."""
-    bx0, by0, bx1, by1 = box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad
-    tx = ((bx1 - px) / dx if dx > 0 else (bx0 - px) / dx) if abs(dx) > 1e-6 else float("inf")
-    ty = ((by1 - py) / dy if dy > 0 else (by0 - py) / dy) if abs(dy) > 1e-6 else float("inf")
-    t = min(tx, ty)
-    if not math.isfinite(t):
-        return 0.25
-    return max(0.08, min(0.45, t))
-
-
 def _text_box_at(lines: List[str], x: float, y: float) -> Tuple[float, float, float, float]:
     max_chars = max((len(ln) for ln in lines), default=1)
     w = max_chars * _CHAR_WIDTH
     top = y - _CAP_HEIGHT
-    bottom = y + max(0, len(lines) - 1) * _LINE_ADVANCE + _DESCENT
+    bottom = y + _lines_depth(lines) + _DESCENT
     return (x - w / 2.0, top, x + w / 2.0, bottom)
 
 
@@ -2912,7 +2934,7 @@ def _place_radial_text(
         cx_t = mx + dir_x * d
         cy_t = my + dir_y * d
         # Shift baseline y so visual vertical center of text block sits at cy_t
-        block_h = max(0, len(lines) - 1) * _LINE_ADVANCE + _CAP_HEIGHT + _DESCENT
+        block_h = _estimate_text_height(lines)
         baseline_y = cy_t - block_h / 2.0 + _CAP_HEIGHT
         tbox = _text_box_at(lines, cx_t, baseline_y)
         if not any(_boxes_overlap(tbox, ob) for ob in placed_boxes):
@@ -2927,236 +2949,10 @@ def _layout_catalytic_cycle(
     source_data: Optional[Dict[str, Dict]] = None,
     reference_mol: Optional[Any] = None,
 ) -> Tuple[str, float]:
-    """
-    Layout a closed catalytic cycle around a circle centered at (280.0, 240.0)
-    with radius R = max(90.0, n_steps * 32.0), chord reaction arrows between
-    consecutive intermediates, and radial condition labels outside/inside each arrow.
-    """
-    from .route_graph import cycle_order
+    """A closed catalytic cycle; see :mod:`.cycle_layout`."""
+    from .cycle_layout import layout_catalytic_cycle
 
-    if not scheme.steps:
-        return "", 240.0
-
-    try:
-        order = cycle_order(scheme.steps)
-        steps = [scheme.steps[i] for i in order]
-    except Exception:
-        steps = list(scheme.steps)
-
-    n_steps = len(steps)
-    cx, cy = 280.0, 240.0
-    gap_scale = max(float(getattr(scheme, "gap_scale", 1.0) or 1.0), 0.5)
-    radius = max(90.0, n_steps * 32.0) * gap_scale
-
-    # Prepare one intermediate fragment per step around the ring
-    inter_frags: List[_ResolvedFragment] = []
-    for k, step in enumerate(steps):
-        sub_id = step.substrates[0] if step.substrates else None
-        if not sub_id or sub_id not in scheme.structures:
-            raise ValueError(f"Catalytic cycle step {k + 1} has no valid substrate structure.")
-        frag = _resolve_structure(
-            scheme.structures[sub_id],
-            center_x=cx,
-            center_y=cy,
-            source_data=source_data,
-            reference_mol=reference_mol, straighten=scheme.rules.straighten,
-        )
-        if frag is None:
-            raise ValueError(f"Could not prepare structure '{sub_id}' in catalytic cycle.")
-        inter_frags.append(frag)
-
-    pad = 8.0 * gap_scale
-    min_arrow_len = 28.0
-
-    # Ensure radius is large enough that structures do not overlap and chord arrows fit cleanly
-    for _ in range(12):
-        angles = [-math.pi / 2.0 + 2.0 * math.pi * k / n_steps for k in range(n_steps)]
-        centers = [(cx + radius * math.cos(a), cy + radius * math.sin(a)) for a in angles]
-        boxes: List[Tuple[float, float, float, float]] = []
-        for (ix, iy), frag in zip(centers, inter_frags):
-            hw = _bbox_width(frag.bbox) / 2.0
-            hh = _bbox_height(frag.bbox) / 2.0
-            lbl_extra = (14.0 + _DESCENT) if frag.ref.label else 0.0
-            boxes.append((ix - hw, iy - hh, ix + hw, iy + hh + lbl_extra))
-
-        any_struct_overlap = any(
-            _boxes_overlap(
-                (boxes[i][0] - pad, boxes[i][1] - pad, boxes[i][2] + pad, boxes[i][3] + pad),
-                (boxes[j][0] - pad, boxes[j][1] - pad, boxes[j][2] + pad, boxes[j][3] + pad),
-            )
-            for i in range(n_steps)
-            for j in range(i + 1, n_steps)
-        )
-        arrows_ok = True
-        for k in range(n_steps):
-            nk = (k + 1) % n_steps
-            x0, y0 = centers[k]
-            x1, y1 = centers[nk]
-            dx, dy = x1 - x0, y1 - y0
-            chord = math.hypot(dx, dy)
-            t0 = _ray_box_exit_t(x0, y0, dx, dy, boxes[k], pad)
-            t1 = 1.0 - _ray_box_exit_t(x1, y1, -dx, -dy, boxes[nk], pad)
-            if chord * (t1 - t0) < min_arrow_len:
-                arrows_ok = False
-                break
-        if not any_struct_overlap and arrows_ok:
-            break
-        radius += 8.0
-
-    xml_parts: List[str] = []
-    placed_boxes: List[Tuple[float, float, float, float]] = []
-    frag_ids: List[int] = []
-    final_boxes: List[Tuple[float, float, float, float]] = []
-    angles = [-math.pi / 2.0 + 2.0 * math.pi * k / n_steps for k in range(n_steps)]
-    centers = [(cx + radius * math.cos(a), cy + radius * math.sin(a)) for a in angles]
-    lowest_y = cy + radius
-
-    # 1. Place intermediate structures around the ring
-    for k, ((ix, iy), frag) in enumerate(zip(centers, inter_frags)):
-        _shift_atoms(frag.atoms, ix - frag.cx, iy - frag.cy)
-        frag.bbox = _fragment_bbox(frag.atoms)
-        frag.cx, frag.cy = _bbox_center(frag.bbox)
-        frag_xml, _, fid = _build_fragment(frag.atoms, frag.bonds, ids)
-        xml_parts.append(frag_xml)
-        frag_ids.append(fid)
-
-        box_y2 = frag.bbox[3]
-        if frag.ref.label:
-            lbl_y = frag.bbox[3] + 14.0
-            lbl_xml, _ = _build_label_element(frag.ref.label, frag.cx, lbl_y, ids)
-            xml_parts.append(lbl_xml)
-            box_y2 = lbl_y + _DESCENT
-
-        fbox = (frag.bbox[0] - 2.0, frag.bbox[1] - 2.0, frag.bbox[2] + 2.0, box_y2 + 2.0)
-        final_boxes.append(fbox)
-        placed_boxes.append(fbox)
-        lowest_y = max(lowest_y, box_y2)
-
-    # 2. Place chord reaction arrows between consecutive intermediates
-    arrow_records: List[Tuple[float, float, float, float, int]] = []
-    for k, step in enumerate(steps):
-        nk = (k + 1) % n_steps
-        x0, y0 = centers[k]
-        x1, y1 = centers[nk]
-        dx, dy = x1 - x0, y1 - y0
-        t0 = _ray_box_exit_t(x0, y0, dx, dy, final_boxes[k], pad)
-        t1 = 1.0 - _ray_box_exit_t(x1, y1, -dx, -dy, final_boxes[nk], pad)
-        if t1 <= t0 + 0.14:
-            mid_t = (t0 + t1) / 2.0
-            t0 = max(0.12, mid_t - 0.08)
-            t1 = min(0.88, mid_t + 0.08)
-        tx = x0 + dx * t0
-        ty = y0 + dy * t0
-        hx = x0 + dx * t1
-        hy = y0 + dy * t1
-        arrow_xml, arrow_id = _build_arrow(
-            tx,
-            ty,
-            hx,
-            hy,
-            ids,
-            dashed=(step.arrow_style == "dashed"),
-            nogo=(step.arrow_style == "failed"),
-            kind=_arrow_kind(step.arrow_style),
-        )
-        xml_parts.append(arrow_xml)
-        arrow_records.append((tx, ty, hx, hy, arrow_id))
-        abox = (min(tx, hx) - 1.5, min(ty, hy) - 3.0, max(tx, hx) + 1.5, max(ty, hy) + 3.0)
-        placed_boxes.append(abox)
-        lowest_y = max(lowest_y, abox[3])
-
-    # 3. Place above / below condition labels radially outside / inside each arrow
-    step_metadata: List[Dict[str, Any]] = []
-    for k, step in enumerate(steps):
-        nk = (k + 1) % n_steps
-        tx, ty, hx, hy, arrow_id = arrow_records[k]
-        mx, my = (tx + hx) / 2.0, (ty + hy) / 2.0
-        rx, ry = mx - cx, my - cy
-        r_norm = math.hypot(rx, ry)
-        if r_norm > 1e-6:
-            rx, ry = rx / r_norm, ry / r_norm
-        else:
-            dx, dy = hx - tx, hy - ty
-            c_len = math.hypot(dx, dy) or 1.0
-            rx, ry = dy / c_len, -dx / c_len
-
-        above_lines: List[str] = []
-        if step.above_arrow and step.above_arrow.text:
-            for raw in step.above_arrow.text:
-                above_lines.append(normalize_condition_text(raw))
-
-        below_lines: List[str] = []
-        if step.below_arrow and step.below_arrow.text:
-            for raw in step.below_arrow.text:
-                below_lines.append(normalize_condition_text(raw))
-        if step.yield_:
-            y_str = f"({step.yield_})" if not step.yield_.startswith("(") else step.yield_
-            below_lines.append(y_str)
-
-        above_ids: List[int] = []
-        below_ids: List[int] = []
-
-        if above_lines:
-            placed = _place_radial_text(above_lines, mx, my, rx, ry, placed_boxes)
-            if placed is not None:
-                px_t, py_t, tbox = placed
-                placed_boxes.append((tbox[0] - 2.0, tbox[1] - 2.0, tbox[2] + 2.0, tbox[3] + 2.0))
-                txt_xml, txt_id = _build_text_element(
-                    above_lines, px_t, py_t, ids, use_formatting=True
-                )
-                xml_parts.append(txt_xml)
-                above_ids.append(txt_id)
-                lowest_y = max(lowest_y, tbox[3])
-
-        if below_lines:
-            # Try radially inside first; fall back to radially outside if interior is tight
-            placed = _place_radial_text(
-                below_lines, mx, my, -rx, -ry, placed_boxes, max_dist=radius * 0.58
-            )
-            if placed is None:
-                placed = _place_radial_text(below_lines, mx, my, rx, ry, placed_boxes)
-            if placed is not None:
-                px_t, py_t, tbox = placed
-                placed_boxes.append((tbox[0] - 2.0, tbox[1] - 2.0, tbox[2] + 2.0, tbox[3] + 2.0))
-                txt_xml, txt_id = _build_text_element(
-                    below_lines, px_t, py_t, ids, use_formatting=True
-                )
-                xml_parts.append(txt_xml)
-                below_ids.append(txt_id)
-                lowest_y = max(lowest_y, tbox[3])
-
-        step_metadata.append({
-            "reactant_ids": [frag_ids[k]],
-            "product_ids": [frag_ids[nk]],
-            "arrow_id": arrow_id,
-            "above_ids": above_ids,
-            "below_ids": below_ids,
-        })
-
-    # 4. Build <scheme> with <step> elements
-    scheme_id = ids.next()
-    scheme_parts = [f'<scheme id="{scheme_id}">']
-    for meta in step_metadata:
-        step_id = ids.next()
-        attrs = [
-            f'id="{step_id}"',
-            f'ReactionStepReactants="{" ".join(str(x) for x in meta["reactant_ids"])}"',
-            f'ReactionStepProducts="{" ".join(str(x) for x in meta["product_ids"])}"',
-            f'ReactionStepArrows="{meta["arrow_id"]}"',
-        ]
-        if meta["above_ids"]:
-            attrs.append(
-                f'ReactionStepObjectsAboveArrow="{" ".join(str(x) for x in meta["above_ids"])}"'
-            )
-        if meta["below_ids"]:
-            attrs.append(
-                f'ReactionStepObjectsBelowArrow="{" ".join(str(x) for x in meta["below_ids"])}"'
-            )
-        scheme_parts.append(f'<step {" ".join(attrs)}/>')
-    scheme_parts.append("</scheme>")
-    xml_parts.append("\n".join(scheme_parts))
-
-    return "\n".join(xml_parts), lowest_y
+    return layout_catalytic_cycle(scheme, ids, source_data, reference_mol)
 
 
 # One renderer per layout name; ``schema.VALID_LAYOUTS`` lists the same names.

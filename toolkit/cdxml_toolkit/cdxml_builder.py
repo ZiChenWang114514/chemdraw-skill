@@ -876,7 +876,7 @@ def build_reaction_cdxml(
     below_lines = conditions.get("below", [])
     if above_lines:
         txt_xml, txt_id = _build_text_element(
-            above_lines, arrow_mid_x, above_arrow_baseline(arrow_y, len(above_lines)), ids,
+            above_lines, arrow_mid_x, above_arrow_baseline(arrow_y, above_lines), ids,
             use_formatting=chemical(above_lines))
         above_xml_parts.append(txt_xml)
         above_ids.append(txt_id)

@@ -11,7 +11,7 @@ that looks wrong is drawn as given and reported.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +25,7 @@ from ..constants import (
     LAYOUT_INTER_GAP_BONDS,
     LAYOUT_PLUS_GAP,
 )
+from ..chemistry_semantics import mol_with_written_hydrogens
 from ..render import renderer as R
 from ..render.schema import StructureRef
 from ..text_formatting import normalize_condition_text
@@ -219,6 +220,31 @@ def _move_checks(move: dict, mol) -> list[str]:
     return checks
 
 
+_SHELL = {1: 2, 6: 8, 7: 8, 8: 8, 9: 8}  # electrons an atom can hold; other elements are not judged
+
+
+def _overfull(move: dict, moves: list[dict], mols: dict[str, Any]) -> list[str]:
+    """A two-electron arrow into an atom that is already full and gives up no bond in the same step."""
+    target = move["to"]
+    if move.get("electrons", 2) != 2 or target.get("atom") is None:
+        return []
+    atom = mols[target["species"]].GetAtomWithIdx(target["atom"])
+    room = _SHELL.get(atom.GetAtomicNum())
+    held = 2 * _lone_pairs(atom) + 2 * atom.GetTotalValence() + atom.GetNumRadicalElectrons()
+    if room is None or held + 2 <= room:
+        return []
+    for other in moves:
+        source = other["from"]
+        if source["species"] == target["species"] and target["atom"] in (source.get("bond") or ()):
+            return []  # its own bond supplies the pair, or leaves and makes room for it
+    hint = ""
+    if atom.GetTotalNumHs():
+        hint = (" To show a proton being taken, write that hydrogen as [H] in the SMILES, point the arrow at it "
+                "and move the electrons of its bond.")
+    return [f"{_describe(target, mols[target['species']])} already has a full shell and no arrow in this step "
+            f"takes a bond away from it.{hint}"]
+
+
 # ---------------------------------------------------------------------------
 # Layout
 # ---------------------------------------------------------------------------
@@ -256,6 +282,41 @@ def _place(inst: _Inst, left: float, row: int) -> float:
     return frag.bbox[2]
 
 
+def _partners(species: str, order: list[str], moves) -> list[tuple[list[int], int]]:
+    """(atoms of ``species``, side) for every arrow to or from another structure; side is -1 left, 1 right."""
+    found = []
+    for move in moves:
+        for here, there in ((move["from"], move["to"]), (move["to"], move["from"])):
+            if here["species"] == species != there["species"]:
+                atoms = [here["atom"]] if here.get("atom") is not None else list(here["bond"])
+                found.append((atoms, 1 if order.index(there["species"]) > order.index(species) else -1))
+    return found
+
+
+def _facing(ref: StructureRef, partners) -> Any:
+    """The structure, mirrored or turned when that brings the atoms other structures react with to their side."""
+    best = R._resolve_structure(ref)
+    if not partners:
+        return best
+
+    def cost(frag) -> float:
+        left, top, right, _ = frag.bbox
+        total = 0.0
+        for atoms, side in partners:
+            x = sum(frag.atoms[i]["x"] for i in atoms) / len(atoms)
+            y = sum(frag.atoms[i]["y"] for i in atoms) / len(atoms)
+            # Arrows between structures pass over the top, so a high atom is the easier one to reach.
+            total += (right - x if side > 0 else x - left) + 0.5 * (y - top)
+        return total
+
+    lowest = cost(best) - 0.5 * ACS_BOND_LENGTH  # turn a structure only for a clear gain
+    for orientation in R.ORIENTATIONS:
+        trial = R._resolve_structure(replace(ref, orientation=orientation))
+        if cost(trial) < lowest:
+            best, lowest = trial, cost(trial)
+    return best
+
+
 def _text_lines(step: dict) -> tuple[list[str], list[str]]:
     above = [normalize_condition_text(str(t)) for t in figure_draw._as_list(step.get("above"))]
     below = [normalize_condition_text(str(t)) for t in figure_draw._as_list(step.get("below"))]
@@ -274,19 +335,21 @@ def _arrange(brief: dict, grounded: list[dict], width: float, gap_scale: float):
     insts: list[_Inst] = []
     notes: list[str] = []
 
-    def new(species: str) -> _Inst:
+    def new(species: str, partners: tuple = ()) -> _Inst:
         item = by_id[species]
         label = str(item["label"]) if item["label"] else None
-        inst = _Inst(len(insts), species, R._resolve_structure(StructureRef(id=species, smiles=item["smiles"], label=label)))
+        ref = StructureRef(id=species, smiles=item["smiles"], label=label, written_hydrogens=True)
+        inst = _Inst(len(insts), species, _facing(ref, partners))
         insts.append(inst)
         return inst
 
-    def place_group(row_items: list, ids: list[str], cursor: float, row: int) -> tuple[list[_Inst], float]:
+    def place_group(row_items: list, ids: list[str], cursor: float, row: int,
+                    moves: tuple = ()) -> tuple[list[_Inst], float]:
         placed: list[_Inst] = []
         for position, species in enumerate(ids):
             if position:
                 row_items.append({"t": "plus", "x": cursor - inter_gap / 2.0})
-            inst = new(species)
+            inst = new(species, _partners(species, ids, moves))
             cursor = _place(inst, cursor, row) + inter_gap
             row_items.append({"t": "frag", "inst": inst})
             placed.append(inst)
@@ -304,7 +367,8 @@ def _arrange(brief: dict, grounded: list[dict], width: float, gap_scale: float):
         arrow_len = max(max(R._estimate_text_width(above), R._estimate_text_width(below)) + 10.0, 5.0 * bond)
         product_widths = []
         for species in products:
-            probe = R._resolve_structure(StructureRef(id=species, smiles=by_id[species]["smiles"]))
+            probe = R._resolve_structure(StructureRef(
+                id=species, smiles=by_id[species]["smiles"], written_hydrogens=True))
             product_widths.append(R._bbox_width(probe.bbox))
         after_arrow = 0.3 * frag_gap + arrow_len + frag_gap + sum(product_widths) + inter_gap * (len(products) - 1)
 
@@ -316,7 +380,7 @@ def _arrange(brief: dict, grounded: list[dict], width: float, gap_scale: float):
             if cursor + after_arrow > limit and any(i["t"] == "arrow" for i in row_items):
                 rows.append([])
                 row_items = rows[-1]
-                sub_insts, cursor = place_group(row_items, substrates, X0, len(rows) - 1)
+                sub_insts, cursor = place_group(row_items, substrates, X0, len(rows) - 1, step["moves"])
                 notes.append(f"species {substrates[0]} is drawn again at the start of row {len(rows)} "
                              "because the route does not fit on one row.")
             else:
@@ -328,7 +392,7 @@ def _arrange(brief: dict, grounded: list[dict], width: float, gap_scale: float):
                 if species in drawn:
                     notes.append(f"species {species} is drawn again in step {number} (row {len(rows)}) because "
                                  "that step has more than one substrate or does not directly follow the previous one.")
-            sub_insts, cursor = place_group(row_items, substrates, X0, len(rows) - 1)
+            sub_insts, cursor = place_group(row_items, substrates, X0, len(rows) - 1, step["moves"])
         drawn.update(substrates)
 
         tail = cursor + 0.3 * frag_gap
@@ -352,11 +416,9 @@ def _row_extent(row: list[dict]) -> tuple[float, float]:
             bottom = max(bottom, frag.bbox[3] + (20.0 if frag.ref.label else 0.0))
         elif item["t"] == "arrow":
             if item["above"]:
-                lines = len(item["above"])
-                top = min(top, -LAYOUT_BELOW_GAP - ((lines - 1) * R._LINE_ADVANCE + R._DESCENT) - R._CAP_HEIGHT)
+                top = min(top, -LAYOUT_BELOW_GAP - R._estimate_text_height(item["above"]))
             if item["below"]:
-                lines = len(item["below"])
-                bottom = max(bottom, LAYOUT_BELOW_GAP + R._CAP_HEIGHT + (lines - 1) * R._LINE_ADVANCE + R._DESCENT)
+                bottom = max(bottom, LAYOUT_BELOW_GAP + R._estimate_text_height(item["below"]))
     return top, bottom
 
 
@@ -596,8 +658,7 @@ def _arrow_xml(item: dict, y: float, ids) -> list[str]:
     parts.append(xml)
     middle = (item["tail"] + item["head"]) / 2.0
     if item["above"]:
-        below_baseline = (len(item["above"]) - 1) * R._LINE_ADVANCE + R._DESCENT
-        xml, _ = R._build_text_element(item["above"], middle, y - LAYOUT_BELOW_GAP - below_baseline, ids)
+        xml, _ = R._build_text_element(item["above"], middle, R.above_arrow_baseline(y, item["above"]), ids)
         parts.append(xml)
     if item["below"]:
         xml, _ = R._build_text_element(item["below"], middle, y + LAYOUT_BELOW_GAP + R._CAP_HEIGHT, ids)
@@ -610,7 +671,7 @@ def _move_report(brief: dict, mols: dict[str, Any]) -> tuple[list[dict], list[st
     warnings: list[str] = []
     for number, step in enumerate(brief["steps"], 1):
         for index, move in enumerate(step["moves"], 1):
-            checks = _move_checks(move, mols[move["from"]["species"]])
+            checks = _move_checks(move, mols[move["from"]["species"]]) + _overfull(move, step["moves"], mols)
             report.append({
                 "step": number, "move": index,
                 "from": _describe(move["from"], mols[move["from"]["species"]]),
@@ -630,16 +691,15 @@ def draw_mechanism(brief: dict, output_path: str | None, render: bool) -> dict:
     grounded, errors = figure_draw._ground(brief["species"])
     if errors:
         return figure_draw._failure(errors, kind="mechanism")
-    mols = {g["id"]: Chem.MolFromSmiles(g["smiles"]) for g in grounded}
+    mols = {g["id"]: mol_with_written_hydrogens(g["smiles"]) for g in grounded}
     errors = _index_errors(brief, mols)
     if errors:
         return figure_draw._failure(errors, kind="mechanism")
     smiles = {g["id"]: g["smiles"] for g in grounded}
 
-    balance, warnings = figure_draw._check_balance(brief, smiles)
+    balance, warnings, notes = figure_draw._check_balance(brief, smiles)
     moves, move_warnings = _move_report(brief, mols)
     warnings += move_warnings
-    notes: list[str] = []
     used = {i for step in brief["steps"] for side in ("substrates", "products") for i in _as_ids(step[side])}
     for item in grounded:
         if item["id"] not in used:

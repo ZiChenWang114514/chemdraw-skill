@@ -445,7 +445,9 @@ def test_registered_group_expansion_and_label_survive_eight_bond_directions(grou
     from cdxml_toolkit.mcp_runtime.figure_house import _contract
 
     _, expansion, forward, backward = house_styles.ABBREVIATIONS[group]
-    expected = semantic_key(Chem.MolFromSmiles('CC' + expansion))
+    # A phosphine is written on a metal, through a donor bond.
+    donor = expansion.startswith('<-')
+    expected = semantic_key(Chem.MolFromSmiles(('C[Pd]' if donor else 'CC') + expansion))
     for dx, dy in [(1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1), (1, 1)]:
         doc = ET.fromstring('<CDXML><page><fragment id="1"><n id="2" p="50 50"/>'
                             '<n id="3"/><n id="4"/><b id="5" B="2" E="3"/>'
@@ -453,6 +455,9 @@ def test_registered_group_expansion_and_label_survive_eight_bond_directions(grou
         frag = doc.find('page/fragment')
         head, neighbor, end = frag.findall('n')
         neighbor.set('p', f'{50 + 20*dx} {50 + 20*dy}')
+        if donor:
+            neighbor.set('Element', '46')
+            frag.find('b').set('Order', 'dative')
         end.set('p', f'{50 + 32*dx - 10*dy} {50 + 32*dy + 10*dx}')
         _contract(frag, [head, neighbor, end], (0,), 1, expansion, forward, backward, _IDGen(100))
         text = head.find('t')

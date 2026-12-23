@@ -10,22 +10,22 @@ atoms and adds what the drawing needs:
 * eta-n attachments (``hapto``): a ChemDraw multi-attachment node at the centre of
   the ring, bonded to the metal, for sandwich ligands such as cyclopentadienyl.
 
-A species is matched to a template by name or by structure (the template with its
-donor bonds removed). The template structures were assembled from the toolkit's
+A species is matched to a template by name or by structure (with or without its donor
+bonds). Any other complex of one d-block ion and one or two cyclopentadienyl rings gets
+the same eta-5 drawing without a template of its own, and a donor written with a plain
+bond (``[Pd]P(...)...``) is read as the donor bond it is. The template structures were assembled from the toolkit's
 reagent table entries by adding those bonds; no atom was invented.
 """
 from __future__ import annotations
 
-import math
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from functools import lru_cache
 
 from rdkit import Chem
-from rdkit.Chem import rdDepictor
-from rdkit.Geometry import Point2D
 
 from ..chemistry_semantics import read_fragment_element, semantic_key
+from ..render.sandwich_layout import sandwich_coordinates
 
 _PPH3 = "P(c1ccccc1)(c1ccccc1)c1ccccc1"
 _PCY3 = "P(C4CCCCC4)(C4CCCCC4)C4CCCCC4"  # ring digit 4: it is spliced inside open rings 1-3
@@ -43,7 +43,7 @@ TEMPLATES: tuple[MetalTemplate, ...] = (
     MetalTemplate(
         "pd_pph3_4", ("Pd(PPh3)4", "tetrakis(triphenylphosphine)palladium",
                       "tetrakis(triphenylphosphine)palladium(0)"),
-        f"{_PPH3}->[Pd](<-{_PPH3})(<-{_PPH3})<-{_PPH3}",
+        f"[Pd](<-{_PPH3})(<-{_PPH3})(<-{_PPH3})<-{_PPH3}",
     ),
     MetalTemplate(
         "wilkinson", ("Wilkinson's catalyst", "RhCl(PPh3)3", "Rh(PPh3)3Cl",
@@ -90,6 +90,75 @@ def _keys() -> dict[str, MetalTemplate]:
     return keys
 
 
+_D_BLOCK = {*range(21, 31), *range(39, 49), *range(72, 81)}
+_DONORS = {7: 3, 15: 3, 33: 3, 8: 2, 16: 2, 34: 2}  # neutral valence; one bond more is a donor bond
+
+
+def donor_bonds(smiles: str) -> str:
+    """``smiles`` with plain metal-ligand bonds that overfill a neutral donor written as donor bonds.
+
+    ``[Pd]P(Ph)(Ph)Ph`` is how such a complex is often typed, but SMILES rules read it as a
+    five-valent phosphorus carrying a hydrogen. Returned unchanged when nothing applies.
+    """
+    mol = Chem.MolFromSmiles(smiles, sanitize=False)
+    if mol is None:
+        return smiles
+    mol.UpdatePropertyCache(strict=False)
+    Chem.FastFindRings(mol)
+    rw = Chem.RWMol(mol)
+    changed = False
+    for atom in mol.GetAtoms():
+        room = _DONORS.get(atom.GetAtomicNum())
+        # A pyridine nitrogen has no valence left for a plain bond; pyrrole's (five-ring) may have one.
+        pyridine = atom.GetAtomicNum() == 7 and atom.GetIsAromatic() and atom.IsInRingSize(6) and atom.GetDegree() == 3
+        overfull = room is not None and atom.GetValence(Chem.ValenceType.EXPLICIT) == room + 1
+        if atom.GetFormalCharge() or not (pyridine or overfull):
+            continue
+        metals = [n.GetIdx() for n in atom.GetNeighbors() if n.GetAtomicNum() in _D_BLOCK
+                  and mol.GetBondBetweenAtoms(atom.GetIdx(), n.GetIdx()).GetBondType() == Chem.BondType.SINGLE]
+        if len(metals) == 1:
+            rw.RemoveBond(atom.GetIdx(), metals[0])
+            rw.AddBond(atom.GetIdx(), metals[0], Chem.BondType.DATIVE)
+            changed = True
+    if not changed:
+        return smiles
+    try:
+        out = rw.GetMol()
+        Chem.SanitizeMol(out)
+        Chem.AssignStereochemistry(out, cleanIt=True, force=True)
+    except Exception:
+        return smiles
+    return Chem.MolToSmiles(out)
+
+
+def _cp_rings(mol: Chem.Mol) -> list[tuple[int, ...]]:
+    """Cyclopentadienyl rings: five carbons sharing one negative charge, not bonded to a metal."""
+    rings = []
+    for ring in mol.GetRingInfo().AtomRings():
+        atoms = [mol.GetAtomWithIdx(i) for i in ring]
+        if (len(ring) == 5 and all(a.GetAtomicNum() == 6 and a.GetIsAromatic() for a in atoms)
+                and sum(a.GetFormalCharge() for a in atoms) == -1
+                and not any(n.GetAtomicNum() in _D_BLOCK for a in atoms for n in a.GetNeighbors())):
+            rings.append(tuple(ring))
+    return rings
+
+
+@lru_cache(maxsize=256)
+def _sandwich(smiles: str) -> MetalTemplate | None:
+    """An eta-5 drawing for one d-block ion whose charge its one or two Cp rings balance."""
+    mol = Chem.MolFromSmiles(smiles)
+    rings = _cp_rings(mol)
+    ions = [a for a in mol.GetAtoms() if a.GetAtomicNum() in _D_BLOCK and a.GetFormalCharge() == len(rings)]
+    if len(rings) not in (1, 2) or len(ions) != 1:
+        return None
+    template = MetalTemplate("sandwich", (), smiles, hapto=tuple((ions[0].GetIdx(), ring) for ring in rings))
+    try:
+        template_molecule(template)
+    except ValueError:
+        return None  # bridged some other way: drawn from its SMILES as before
+    return template
+
+
 def _norm(name: str) -> str:
     return "".join(str(name).lower().replace("’", "'").split())
 
@@ -104,7 +173,7 @@ def find_template(name: str | None = None, smiles: str | None = None) -> MetalTe
     if smiles:
         mol = Chem.MolFromSmiles(smiles)
         if mol is not None:
-            return _keys().get(semantic_key(mol))
+            return _keys().get(semantic_key(mol)) or _sandwich(smiles)
     return None
 
 
@@ -138,41 +207,16 @@ def fragment_graph(fragment: ET.Element) -> Chem.Mol:
     return rw.GetMol()
 
 
-def _ordered_ring(mol: Chem.Mol, atoms: tuple[int, ...]) -> list[int]:
-    wanted = set(atoms)
-    for ring in mol.GetRingInfo().AtomRings():
-        if set(ring) == wanted:
-            return list(ring)
-    raise ValueError("hapto atoms are not one ring")
+def hapto_rings(smiles: str) -> tuple:
+    """The eta-n rings of a structure that is drawn from a template, as (metal, ring atoms) pairs."""
+    template = find_template(smiles=smiles)
+    return template.hapto if template is not None and template.smiles == smiles else ()
 
 
-def _coordinates(template: MetalTemplate) -> Chem.Mol:
-    """Template molecule with 2D coordinates: each eta-n ring a regular polygon above or below its metal."""
+def template_molecule(template: MetalTemplate) -> Chem.Mol:
+    """An eta-n template's molecule with the 2D coordinates it is drawn at."""
     mol = Chem.MolFromSmiles(template.smiles)
-    rings = [(metal, _ordered_ring(mol, atoms)) for metal, atoms in template.hapto]
-    # Depict a proxy in which the metal is bonded to its rings, so RDKit lays the
-    # substituents out around the fixed core; the proxy bonds are not drawn.
-    proxy = Chem.RWMol(mol)
-    coord_map: dict[int, Point2D] = {}
-    bond = 1.5
-    for k, (metal, ring) in enumerate(rings):
-        coord_map[metal] = Point2D(0.0, 0.0)
-        radius = bond / (2 * math.sin(math.pi / len(ring)))
-        cy = (1 if k % 2 == 0 else -1) * (radius + bond)
-        for j, atom in enumerate(ring):
-            angle = math.pi / 2 + 2 * math.pi * j / len(ring)
-            coord_map[atom] = Point2D(radius * math.cos(angle), cy + radius * math.sin(angle) * 0.55)
-        if proxy.GetBondBetweenAtoms(metal, ring[0]) is None:
-            proxy.AddBond(metal, ring[0], Chem.BondType.SINGLE)
-    proxy_mol = proxy.GetMol()
-    proxy_mol.UpdatePropertyCache(strict=False)
-    rdDepictor.Compute2DCoords(proxy_mol, coordMap=coord_map)
-    conf = proxy_mol.GetConformer()
-    mol.RemoveAllConformers()
-    out = Chem.Conformer(mol.GetNumAtoms())
-    for i in range(mol.GetNumAtoms()):
-        out.SetAtomPosition(i, conf.GetAtomPosition(i))
-    mol.AddConformer(out, assignId=True)
+    sandwich_coordinates(mol, template.hapto)
     return mol
 
 
@@ -181,7 +225,7 @@ def hapto_fragment(template: MetalTemplate, center_x: float, center_y: float, fi
     from ..image.structure_from_image import normalize_for_cdxml
     from ..render import renderer
 
-    mol = _coordinates(template)
+    mol = template_molecule(template)
     source = Chem.Mol(mol)
     kek = Chem.RWMol(mol)
     try:
@@ -202,7 +246,7 @@ def hapto_fragment(template: MetalTemplate, center_x: float, center_y: float, fi
         node_id = str(ids.next())
         ET.SubElement(fragment, "n", {"id": node_id, "p": f"{cx:.2f} {cy:.2f}", "NodeType": "MultiAttachment",
                                       "Attachments": " ".join(str(atom_map[k + 1]) for k in ring)})
-        ET.SubElement(fragment, "b", {"id": str(ids.next()), "B": str(atom_map[metal + 1]), "E": node_id,
+        ET.SubElement(fragment, "b", {"id": str(ids.next()), "B": node_id, "E": str(atom_map[metal + 1]),
                                       "Order": "dative"})
     return fragment
 

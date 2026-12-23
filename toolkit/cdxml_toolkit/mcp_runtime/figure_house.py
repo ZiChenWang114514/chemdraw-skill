@@ -8,6 +8,7 @@ convention that is not applied is reported with the reason, never guessed.
 """
 from __future__ import annotations
 
+import copy
 import math
 import re
 import xml.etree.ElementTree as ET
@@ -21,9 +22,10 @@ from ..chemistry_semantics import read_fragments, semantic_key
 from ..constants import ACS_LABEL_FACE, ACS_LABEL_FONT, ACS_LABEL_SIZE
 from ..chemdraw.style_presets import style_preset
 from ..publication.house_styles import (
-    ABBREVIATIONS, APPLIED_FIGURE_CONVENTIONS, CONVENTION_KEYS, HouseStyle, group_name,
+    ABBREVIATIONS, APPLIED_FIGURE_CONVENTIONS, CONVENTION_KEYS, HouseStyle, group_matches, group_name,
 )
 from ..render import renderer
+from . import metal_templates
 
 _YIELD_VALUE = re.compile(r"\s*\(?\s*(\d+(?:\.\d+)?)\s*%?\s*(?:yield)?\s*\)?\s*", re.IGNORECASE)
 
@@ -138,6 +140,12 @@ def _species_fragments(root: ET.Element, cdxml: str, grounded: list[dict]):
             key_to_ids.setdefault(semantic_key(mol), []).append(g["id"])
     seen: dict[str, int] = {}
     out = []
+    if any(n.get("NodeType") == "MultiAttachment" for n in page.iter("n")):
+        # The species' SMILES has no eta-n bonds, so read the structures without them.
+        plain = copy.deepcopy(root)
+        for parent in plain.iter("page"):
+            parent[:] = [metal_templates.strip_hapto(e) if e.tag == "fragment" else e for e in parent]
+        cdxml = ET.tostring(plain, encoding="unicode")
     for frag_id, frag_mol in read_fragments(cdxml):
         el = frag_els.get(str(frag_id))
         ids = key_to_ids.get(semantic_key(frag_mol), []) if el is not None else []
@@ -311,7 +319,7 @@ def apply_figure_type_conventions(cdxml: Any, house: HouseStyle, figure_type: st
             applied.append(f"mechanism.curved_arrow_weight={weight}")
     elif figure_type == "catalytic_cycle":
         color = conventions.get("cycle_arrow_color")
-        arrows = list(root.iter("arrow"))
+        arrows = [*root.iter("arrow"), *root.iter("curve")]  # curves join species that enter or leave
         if color and arrows:
             index = colors.index(color)
             for arrow in arrows:
@@ -980,30 +988,11 @@ def _color_new_bonds(brief: Mapping, smiles: dict, first: dict, index: str, warn
 
 
 def _abbreviate(frag_el: ET.Element, src: Any, nodes: list[ET.Element], groups: list[str], ids) -> int:
-    used: set[int] = set()
-    count = 0
-    groups = list(dict.fromkeys(group_name(g) for g in groups))
-    order = sorted(groups, key=lambda g: -Chem.MolFromSmarts(ABBREVIATIONS[g][0]).GetNumAtoms())
-    for name in order:
-        smarts, expansion, canonical_label, leftward_label = ABBREVIATIONS[name]
-        for match in src.GetSubstructMatches(Chem.MolFromSmarts(smarts)):
-            group = set(match)
-            if group & used:
-                continue
-            # A stock nickname and its stock expansion cannot carry atom-specific annotations.
-            atoms = [src.GetAtomWithIdx(i) for i in match]
-            if any(a.GetIsotope() or a.GetAtomMapNum() or a.GetNumRadicalElectrons()
-                   or a.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED for a in atoms):
-                continue
-            external = [(a, nb.GetIdx()) for a in match for nb in src.GetAtomWithIdx(a).GetNeighbors()
-                        if nb.GetIdx() not in group]
-            if len(external) != 1 or external[0][0] != match[0]:
-                continue
-            used |= group
-            _contract(frag_el, nodes, match, external[0][1], expansion,
-                      canonical_label, leftward_label, ids)
-            count += 1
-    return count
+    found = group_matches(src, groups)
+    for name, match, outside in found:
+        _, expansion, canonical_label, leftward_label = ABBREVIATIONS[name]
+        _contract(frag_el, nodes, match, outside, expansion, canonical_label, leftward_label, ids)
+    return len(found)
 
 
 def _contract(frag_el: ET.Element, nodes: list[ET.Element], match: tuple, outside: int,
@@ -1093,7 +1082,8 @@ def _inner_fragment(expansion: str, at: tuple[float, float], outside: tuple[floa
         parts.append(f'<n id="{node_ids[atom.GetIdx()]}" p="{x:.2f} {y:.2f}"{extra}/>')
     for bond in mol.GetBonds():
         order = {Chem.BondType.DOUBLE: ' Order="2"',
-                 Chem.BondType.TRIPLE: ' Order="3"'}.get(bond.GetBondType(), "")
+                 Chem.BondType.TRIPLE: ' Order="3"',
+                 Chem.BondType.DATIVE: ' Order="dative"'}.get(bond.GetBondType(), "")
         parts.append(f'<b id="{ids.next()}" B="{node_ids[bond.GetBeginAtomIdx()]}" '
                      f'E="{node_ids[bond.GetEndAtomIdx()]}"{order}/>')
     parts.append("</fragment>")

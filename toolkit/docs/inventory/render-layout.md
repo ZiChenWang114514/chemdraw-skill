@@ -12,29 +12,31 @@
 
 ## `cdxml_utils`
 
-- **function**, line 667: `arrow_endpoints(arrow: ET.Element) -> Tuple[float, float, float, float]` - Return ``(tail_x, tail_y, head_x, head_y)`` from an arrow element.
+- **function**, line 677: `arc_points(arc: Tuple[float, float, float, float], tail: Tuple[float, float], count: int = 24) -> List[Tuple[float, float]]` - Points along a clockwise arc (centre x, centre y, radius, degrees) from its tail.
+- **function**, line 686: `arrow_endpoints(arrow: ET.Element) -> Tuple[float, float, float, float]` - Return ``(tail_x, tail_y, head_x, head_y)`` from an arrow element.
 - **function**, line 53: `atom_label_runs(symbol: str, hydrogens: int = 0, isotope: int = 0, charge: int = 0) -> str` - Store the attachment element first. ChemDraw positions H from the incident bonds.
-- **function**, line 644: `build_id_map(parent: ET.Element) -> Dict[str, ET.Element]` - Build ``{id_string: element}`` map for all descendants with an ``id`` attribute.
-- **function**, line 420: `crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list` - Parts of one structure drawn across each other, as one ``bond_overlap`` issue.
-- **function**, line 491: `drawn_fragment_bbox(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Box around what a <fragment> draws: its atoms and their labels.
+- **function**, line 654: `build_id_map(parent: ET.Element) -> Dict[str, ET.Element]` - Build ``{id_string: element}`` map for all descendants with an ``id`` attribute.
+- **function**, line 430: `crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list` - Parts of one structure drawn across each other, as one ``bond_overlap`` issue.
+- **function**, line 501: `drawn_fragment_bbox(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Box around what a <fragment> draws: its atoms and their labels.
 - **function**, line 76: `fragment_bbox(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Atom-only bounding box for a <fragment> element.
-- **function**, line 570: `fragment_bbox_with_label_extension(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Atom-only bounding box with hanging-label extension.
-- **function**, line 527: `fragment_bottom_has_hanging_label(frag: ET.Element) -> bool` - True if the bottommost atom has a label that hangs below it.
-- **function**, line 516: `fragment_centroid(frag: ET.Element) -> Optional[Tuple[float, float]]` - Center point of :func:`fragment_bbox`.
-- **function**, line 694: `get_text_content(t_elem: ET.Element) -> str` - Extract concatenated text from all <s> children of a <t> element.
-- **function**, line 168: `hydrogen_side(symbol, hydrogens, bonds) -> str` - Where ChemDraw draws an "Auto" label's hydrogens: right, left, above or below.
-- **function**, line 151: `hydrogens_lead(symbol, hydrogens) -> bool` - Whether ChemDraw writes a lone atom's hydrogens first (H2O, HCl, not OH or NH3).
+- **function**, line 580: `fragment_bbox_with_label_extension(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Atom-only bounding box with hanging-label extension.
+- **function**, line 537: `fragment_bottom_has_hanging_label(frag: ET.Element) -> bool` - True if the bottommost atom has a label that hangs below it.
+- **function**, line 526: `fragment_centroid(frag: ET.Element) -> Optional[Tuple[float, float]]` - Center point of :func:`fragment_bbox`.
+- **function**, line 713: `get_text_content(t_elem: ET.Element) -> str` - Extract concatenated text from all <s> children of a <t> element.
+- **function**, line 178: `hydrogen_side(symbol, hydrogens, bonds) -> str` - Where ChemDraw draws an "Auto" label's hydrogens: right, left, above or below.
+- **function**, line 161: `hydrogens_lead(symbol, hydrogens) -> bool` - Whether ChemDraw writes a lone atom's hydrogens first (H2O, HCl, not OH or NH3).
 - **function**, line 27: `incident_vectors(atoms, bonds)` - Vectors from each atom to the neighbours bonded to it, in drawing coordinates.
-- **function**, line 208: `label_boxes(frag: ET.Element, glyph: bool = False) -> list` - ``(atom, box)`` for every atom label of a <fragment>, as drawn.
-- **function**, line 342: `label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list` - Atom labels of one structure that run into each other or into its bonds.
+- **function**, line 218: `label_boxes(frag: ET.Element, glyph: bool = False) -> list` - ``(atom, box)`` for every atom label of a <fragment>, as drawn.
+- **function**, line 352: `label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list` - Atom labels of one structure that run into each other or into its bonds.
+- **function**, line 133: `line_pitch(faces, size: float = 10.0) -> float` - Distance between the lines of one text block, as ChemDraw sets it for LineHeight="auto".
 - **function**, line 39: `literal_label_display(vectors)` - Anchor a fixed-order label by its end, or its middle for a vertical or bridging bond.
-- **function**, line 319: `pad_box(box, by: float)` - No public docstring in the audited version.
-- **function**, line 703: `parse_cdxml(path: str) -> ET.ElementTree` - Parse a CDXML file, returning an :class:`~xml.etree.ElementTree.ElementTree`.
+- **function**, line 329: `pad_box(box, by: float)` - No public docstring in the audited version.
+- **function**, line 722: `parse_cdxml(path: str) -> ET.ElementTree` - Parse a CDXML file, returning an :class:`~xml.etree.ElementTree.ElementTree`.
 - **function**, line 128: `plain_line_width(line: str, size: float) -> float` - Approximate the advance of a single line in points.
-- **function**, line 595: `recompute_text_bbox(t_elem: ET.Element) -> None` - Recompute and set BoundingBox on a ``<t>`` element.
-- **function**, line 323: `segment_hits_box(a, b, box) -> bool` - Whether the segment a-b passes through ``box`` (Liang-Barsky clipping).
-- **function**, line 133: `text_line_widths(t: ET.Element, size: float = 10.0) -> list` - Drawn width of each line of a <t>; ``size`` is for runs that give none.
-- **function**, line 708: `write_cdxml(tree: ET.ElementTree, path: str) -> None` - Write *tree* to *path*, re-inserting the DOCTYPE declaration.
+- **function**, line 605: `recompute_text_bbox(t_elem: ET.Element) -> None` - Recompute and set BoundingBox on a ``<t>`` element.
+- **function**, line 333: `segment_hits_box(a, b, box) -> bool` - Whether the segment a-b passes through ``box`` (Liang-Barsky clipping).
+- **function**, line 143: `text_line_widths(t: ET.Element, size: float = 10.0) -> list` - Drawn width of each line of a <t>; ``size`` is for runs that give none.
+- **function**, line 727: `write_cdxml(tree: ET.ElementTree, path: str) -> None` - Write *tree* to *path*, re-inserting the DOCTYPE declaration.
 
 ## `coord_normalizer`
 
@@ -67,13 +69,13 @@
 
 ## `layout.reaction_cleanup`
 
-- **function**, line 427: `approach_arrow_driven(page, step, id_map, arrow, verbose = False)` - Arrow-centric layout: - Arrow stays at a fixed reasonable length (70pt ≈ ~1 inch) - Reactants right-aligned to arrow tail with gap - Products left-aligned to arrow head with gap - Vertical centering on arrow midpoint
-- **function**, line 363: `approach_bbox_center(page, step, id_map, arrow, verbose = False)` - Simple centroid-based layout: - All molecules vertically centered on arrow y - Uniform horizontal gaps between reactants, arrow, products - Above/below text centered over arrow
-- **function**, line 665: `approach_chemdraw_mimic(page, step, id_map, arrow, verbose = False)` - Emulates ChemDraw's Clean Up Reaction behaviour: - Arrow length ≈ 1.5× bond length (BondLength from doc) - Molecules placed so nearest atom is ~1 bond length from arrow tip - Above-arrow objects stacked: structures first, then text - Below-arrow objects similarly stacked - Everything vertically centered on a common y-line - Separate above-arrow fragments from above-arrow text labels
-- **function**, line 554: `approach_compact(page, step, id_map, arrow, verbose = False)` - Compact layout for space-constrained output: - Minimal gaps (5pt) - Short arrow (45pt) - Tight vertical stacking
-- **function**, line 608: `approach_golden_ratio(page, step, id_map, arrow, verbose = False)` - Golden ratio aesthetics: - Arrow length = φ × average molecule width - Gaps = average molecule width / φ - Pleasing visual proportions
-- **function**, line 483: `approach_proportional(page, step, id_map, arrow, verbose = False)` - Proportional spacing: - Arrow length = 0.6× the average molecule width - Gaps scale with molecule size - Looks balanced for both small and large molecules
-- **function**, line 1051: `run_cleanup(input_path: str, output_path: str, approach: str = 'chemdraw_mimic', verbose: bool = False) -> dict` - Run one cleanup approach on a CDXML file.
+- **function**, line 430: `approach_arrow_driven(page, step, id_map, arrow, verbose = False)` - Arrow-centric layout: - Arrow stays at a fixed reasonable length (70pt ≈ ~1 inch) - Reactants right-aligned to arrow tail with gap - Products left-aligned to arrow head with gap - Vertical centering on arrow midpoint
+- **function**, line 366: `approach_bbox_center(page, step, id_map, arrow, verbose = False)` - Simple centroid-based layout: - All molecules vertically centered on arrow y - Uniform horizontal gaps between reactants, arrow, products - Above/below text centered over arrow
+- **function**, line 668: `approach_chemdraw_mimic(page, step, id_map, arrow, verbose = False)` - Emulates ChemDraw's Clean Up Reaction behaviour: - Arrow length ≈ 1.5× bond length (BondLength from doc) - Molecules placed so nearest atom is ~1 bond length from arrow tip - Above-arrow objects stacked: structures first, then text - Below-arrow objects similarly stacked - Everything vertically centered on a common y-line - Separate above-arrow fragments from above-arrow text labels
+- **function**, line 557: `approach_compact(page, step, id_map, arrow, verbose = False)` - Compact layout for space-constrained output: - Minimal gaps (5pt) - Short arrow (45pt) - Tight vertical stacking
+- **function**, line 611: `approach_golden_ratio(page, step, id_map, arrow, verbose = False)` - Golden ratio aesthetics: - Arrow length = φ × average molecule width - Gaps = average molecule width / φ - Pleasing visual proportions
+- **function**, line 486: `approach_proportional(page, step, id_map, arrow, verbose = False)` - Proportional spacing: - Arrow length = 0.6× the average molecule width - Gaps scale with molecule size - Looks balanced for both small and large molecules
+- **function**, line 1054: `run_cleanup(input_path: str, output_path: str, approach: str = 'chemdraw_mimic', verbose: bool = False) -> dict` - Run one cleanup approach on a CDXML file.
 
 ## `layout.scheme_merger`
 
@@ -103,9 +105,18 @@
 - **function**, line 645: `parse_compact_file(path: str) -> SchemeDescriptor` - Read a file and parse it as compact syntax.
 - **class**, line 33: `ParseError` - Syntax or semantic error with optional line number.
 
+## `render.cycle_layout`
+
+- **function**, line 207: `layout_catalytic_cycle(scheme: Any, ids: Any, source_data: Optional[Dict[str, Dict]] = None, reference_mol: Optional[Any] = None) -> Tuple[str, float]` - Page XML of a catalytic cycle and the y coordinate of its lowest content.
+
 ## `render.declash`
 
 - **function**, line 145: `declash(mol, draw: Callable[[object], str], alternatives: Sequence[tuple[str, Callable[[object], None]]] = ()) -> Optional[str]` - Reorient ``mol``'s 2D conformer in place when its labels clash.
+
+## `render.ligand_labels`
+
+- **function**, line 47: `compute_contracted(mol: Any, groups: Iterable[str], compute: Callable[[Any], Any], tidy: Callable[[Any], Any]) -> bool` - Lay ``mol`` out with its ligands reduced to their donor atoms; False when it has none of them.
+- **function**, line 20: `ligand_groups(smiles: str) -> list[str]` - The ligand labels that apply to a structure, in table order.
 
 ## `render.parser`
 
@@ -115,15 +126,15 @@
 
 ## `render.renderer`
 
-- **function**, line 728: `above_arrow_baseline(arrow_y: float, n_lines: int) -> float` - First-line baseline of an above-arrow text block whose lines stack upward.
-- **function**, line 737: `below_arrow_baseline(arrow_y: float) -> float` - First-line baseline of a below-arrow text block (its top LAYOUT_BELOW_GAP under the shaft).
-- **function**, line 3208: `content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]]` - ``(x1, y1, x2, y2)`` over every point and bounding box in *inner_xml*, or None.
-- **function**, line 3260: `render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None, *, _defer_atom_maps = False) -> str` - Render a scheme with per-fragment validation and native reaction atom pairs.
-- **function**, line 3300: `render_to_file(scheme: SchemeDescriptor, output_path: str, yaml_dir: Optional[str] = None) -> None` - Render and write to a file.
-- **function**, line 3248: `render_with(build) -> str` - Build page content with ``build(ids) -> inner_xml`` and wrap it like a rendered scheme.
+- **function**, line 759: `above_arrow_baseline(arrow_y: float, lines: List[str]) -> float` - First-line baseline of an above-arrow text block whose lines stack upward.
+- **function**, line 768: `below_arrow_baseline(arrow_y: float) -> float` - First-line baseline of a below-arrow text block (its top LAYOUT_BELOW_GAP under the shaft).
+- **function**, line 3004: `content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]]` - ``(x1, y1, x2, y2)`` over every point and bounding box in *inner_xml*, or None.
+- **function**, line 3056: `render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None, *, _defer_atom_maps = False) -> str` - Render a scheme with per-fragment validation and native reaction atom pairs.
+- **function**, line 3096: `render_to_file(scheme: SchemeDescriptor, output_path: str, yaml_dir: Optional[str] = None) -> None` - Render and write to a file.
+- **function**, line 3044: `render_with(build) -> str` - Build page content with ``build(ids) -> inner_xml`` and wrap it like a rendered scheme.
 - **class**, line 142: `ResolvedFragment` - A structure that has been resolved to atom/bond data + XML.
 - **class**, line 157: `ResolvedStep` - A step with all structures resolved and laid out.
-- **function**, line 3224: `wrap_page(inner_xml: str, page_id: int) -> str` - A complete ACS-style CDXML document whose page fits *inner_xml* plus PAGE_MARGIN.
+- **function**, line 3020: `wrap_page(inner_xml: str, page_id: int) -> str` - A complete ACS-style CDXML document whose page fits *inner_xml* plus PAGE_MARGIN.
 
 ## `render.route_graph`
 
@@ -131,15 +142,19 @@
 - **function**, line 121: `convergent_sections(steps: list[StepDescriptor]) -> list[list[StepDescriptor]]` - Rows of a convergent route: each arm first, then the merge row (with any chain after it).
 - **function**, line 75: `cycle_order(steps: list[StepDescriptor]) -> list[int]` - Return the step order for a catalytic cycle (or sequential order if open).
 
+## `render.sandwich_layout`
+
+- **function**, line 126: `sandwich_coordinates(mol: Any, hapto: Sequence[Tuple[int, Sequence[int]]]) -> None` - Give ``mol`` 2D coordinates; ``hapto`` lists (metal, ring atoms). ValueError if it cannot be drawn so.
+
 ## `render.schema`
 
-- **class**, line 27: `ArrowContent` - Content placed above or below an arrow.
-- **class**, line 84: `LayoutRules` - How a reaction layout draws arrows, fresh structures and yields.
-- **class**, line 47: `RunArrowEntry` - A single run (one scale) of a reaction step.
-- **class**, line 100: `SchemeDescriptor` - Complete scheme description.
-- **class**, line 76: `SectionDescriptor` - A section in a stacked-rows layout.
-- **class**, line 34: `StepDescriptor` - A single reaction step.
-- **class**, line 55: `StepRunArrows` - Run arrows for a specific step (may have multiple scales).
+- **class**, line 30: `ArrowContent` - Content placed above or below an arrow.
+- **class**, line 87: `LayoutRules` - How a reaction layout draws arrows, fresh structures and yields.
+- **class**, line 50: `RunArrowEntry` - A single run (one scale) of a reaction step.
+- **class**, line 103: `SchemeDescriptor` - Complete scheme description.
+- **class**, line 79: `SectionDescriptor` - A section in a stacked-rows layout.
+- **class**, line 37: `StepDescriptor` - A single reaction step.
+- **class**, line 58: `StepRunArrows` - Run arrows for a specific step (may have multiple scales).
 - **class**, line 15: `StructureRef` - Reference to a chemical structure — resolved later by the renderer.
 
 ## `render.scheme_maker`

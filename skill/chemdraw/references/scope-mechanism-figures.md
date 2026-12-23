@@ -11,7 +11,13 @@ Choose a brief for a [substrate-scope panel](#substrate-scope-panel), a [mechani
 {
   "kind": "scope",
   "title": "Substrate scope",
-  "conditions": "As supplied by the user",
+  "reaction": {
+    "species": [
+      {"id": "s", "smiles": "[*:1]c1ccccc1C(=O)O", "label": "1"},
+      {"id": "p", "smiles": "[*:1]c1ccccc1C(N)=O", "label": "3"}
+    ],
+    "steps": [{"substrates": ["s"], "products": ["p"], "above": ["As supplied by the user"]}]
+  },
   "footnotes": ["a Isolated yield."],
   "fields": [{"key": "yield", "label": "Yield"}, {"key": "ee", "label": "ee"}],
   "species": [
@@ -23,6 +29,8 @@ Choose a brief for a [substrate-scope panel](#substrate-scope-panel), a [mechani
 
 - A species may give a `name`, a `smiles` or both; when both are given and the name resolves, they must describe the same structure.
 
+- `reaction` is the general reaction drawn above the compounds on the first page: `species` and `steps` as in a [scheme brief](scheme-drawing.md). `[*:1]` or `[1*]` is drawn R¹ and `*` is drawn R. Leave it out when the source gives none; `conditions` is then a line of text in its place.
+- Compounds stand on one grid for the whole page, their numbers and values centred under them on a common line; a structure wider than a column takes two.
 - `fields` is optional; without it the keys used in `values` become the columns, in first-seen order. A `unit` is added after the value, so do not repeat it in the text.
 - `group` makes a heading; groups and compounds keep first-seen order. A value you were not given is left out: the panel shows a dash, never zero, and the report names the compound.
 - `width_mm` and `height_mm` set the page (default 180 x 240 mm); more compounds continue on further pages, labels and values staying with their structure.
@@ -54,7 +62,7 @@ Choose a brief for a [substrate-scope panel](#substrate-scope-panel), a [mechani
 
 - Steps are drawn in the order given. A step with one substrate and one product continues the same row, the intermediate drawn once; any other step starts a new row and draws its substrates again (the report notes it). A row that would pass `max_width` wraps the same way.
 - A move goes `from` / `to` an `atom` (a lone pair, a charge, a radical) or a `bond` `[i, j]` (a pi or sigma bond), in species that are substrates of that step. `electrons` is 2 (full head, the default) or 1 (half head). The step `arrow` may be `solid`, `reversible` or `resonance`; `above`, `below` and `yield` work as in schemes.
-- Atoms are numbered from 0 in the order of the SMILES you gave, hydrogens not counted. The report lists them per species (`species[].atoms`, for example `0 C, 1 C, 2 O`). Set `show_atom_numbers: true` to print them on a draft and check the moves by eye, then draw again without it.
+- Atoms are numbered from 0 in the order of the SMILES you gave. A hydrogen counts, and is drawn, only when it is written as an atom of its own: for a deprotonation or an E2 step write the proton that moves (`[H]CC(C)Br`) in the substrate and in the species that receives it, and point the arrow at it. An arrow to an atom that has no room for another bond is flagged with this hint. The report lists them per species (`species[].atoms`, for example `0 C, 1 C, 2 O`). Set `show_atom_numbers: true` to print them on a draft and check the moves by eye, then draw again without it.
 - The report adds `moves` (what each arrow connects and its `checks`) and `arrows` (`crossings`, the atoms an arrow runs through, and `relayout` when one automatic retry changed the gaps and loop height). A two-electron arrow that starts on an atom with no lone pair or negative charge is drawn and flagged in `moves[].checks` and `warnings`; atom and charge balance is checked per step as for schemes.
 - Limits: arrows are drawn as given; the tool does not judge whether the mechanism is chemically right. A long arrow can still run close to a label, so open the PNG.
 

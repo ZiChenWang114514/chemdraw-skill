@@ -20,7 +20,7 @@ from ..constants import ACS_BOND_LENGTH
 from ..publication.house_styles import APPLIED_FIGURE_CONVENTIONS, HouseStyle
 from ..render import renderer
 from ..render.schema import StructureRef
-from . import figure_brief, figure_house, figure_lint
+from . import figure_brief, figure_house, figure_lint, metal_templates
 from ..runtime_support import artifact_safety
 
 MOLECULE_KEYS = {"kind", "species", "max_width", "columns", "title", "panel_label", "style", "numbering", "properties"}
@@ -319,6 +319,8 @@ def _layout_fragments(
     brief: dict, grounded: list[dict], layout_width: float, scale: float, gap_scale: float
 ) -> tuple[list[tuple[Any, float]], float | None]:
     """Pack structures left-to-right into rows; returns ([(frag, label_y)], title_y)."""
+    from .figure_draw import species_ligand_labels
+
     by_id = {str(sp["id"]): sp for sp in brief["species"] if isinstance(sp, Mapping) and sp.get("id")}
     columns = brief.get("columns")
     h_gap = max(ACS_BOND_LENGTH * 2.5, 36.0) * gap_scale
@@ -334,6 +336,8 @@ def _layout_fragments(
                 smiles=item["smiles"],
                 label=label,
                 orientation=sp.get("orientation"),
+                ligand_labels=species_ligand_labels(sp),
+                hapto=metal_templates.hapto_rings(item["smiles"]),
             )
         )
         resolved.append((frag, sp))
@@ -442,6 +446,7 @@ def _draw_once(
         return "\n".join(parts)
 
     cdxml = renderer.render_with(build)
+    cdxml = metal_templates.apply_hapto_templates(cdxml, figure_draw._hapto_templates(grounded))
     cdxml = figure_draw._apply_decorations(cdxml, brief, grounded)
     record: dict[str, list[str]] = {"applied": list(pre_applied or ()), "skipped": [], "warnings": []}
     if True:
@@ -497,9 +502,14 @@ def draw_molecule_figure(brief: dict, output_path: str | None, render: bool) -> 
         if issues:
             first_issues = issues
             new_width, new_gap, changed, _ = figure_draw._relayout(issues, max_width, gap_scale)
+            labels = figure_draw.ligands_as_labels(
+                brief, grounded, issues, house.convention("abbreviate_groups") or () if house else ())
+            drawn_brief = figure_draw.with_labels(brief, labels) if labels else brief
+            if labels:
+                changed.append(figure_draw.labels_change(labels))
             if changed:
                 cdxml, issues, house_record = _draw_once(
-                    brief, grounded, new_width, new_gap, max_width,
+                    drawn_brief, grounded, new_width, new_gap, max_width,
                     face_override=face_override, pre_applied=pre_applied,
                 )
                 relayout = {"changed": changed, "first_issues": first_issues}

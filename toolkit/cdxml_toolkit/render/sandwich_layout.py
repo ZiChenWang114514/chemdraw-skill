@@ -1,0 +1,181 @@
+"""Flat coordinates for sandwich complexes: rings in perspective above and below the metal.
+
+The first ring's substituent points right and the second's left. When both rings carry donors
+to one further metal (dppf on palladium) they point the same way and the chelate closes there.
+Everything else hangs from those atoms in RDKit's own depiction, turned into the free direction.
+Distances are in RDKit's depiction unit (a bond is 1.5).
+"""
+from __future__ import annotations
+
+import math
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from rdkit import Chem
+from rdkit.Chem import rdDepictor
+
+Point = Tuple[float, float]
+BOND = 1.5
+SQUASH = 0.55       # height of a ring seen at an angle, as a fraction of its width
+RING_HEIGHT = 2.4   # metal to ring centre
+CHELATE_DONOR = (1.6, 0.95)  # from a ring atom to its donor: across, towards the metal's level
+CHELATE_METAL = 1.1          # from the donors to the second metal, across
+
+
+def _ordered_ring(mol: Any, atoms: Sequence[int]) -> List[int]:
+    for ring in mol.GetRingInfo().AtomRings():
+        if set(ring) == set(atoms):
+            return list(ring)
+    raise ValueError("hapto atoms are not one ring")
+
+
+def _outside(mol: Any, ring: Sequence[int], metal: int) -> Dict[int, int]:
+    """Ring atom -> the substituent atom on it."""
+    return {i: n.GetIdx() for i in ring for n in mol.GetAtomWithIdx(i).GetNeighbors()
+            if n.GetIdx() not in ring and n.GetIdx() != metal}
+
+
+def _chelate(mol: Any, outsides: List[Dict[int, int]]) -> Optional[Tuple[int, int, int]]:
+    """(donor on ring 1, donor on ring 2, the atom both are bonded to), when there is one."""
+    if len(outsides) != 2:
+        return None
+    for first in outsides[0].values():
+        for second in outsides[1].values():
+            shared = {n.GetIdx() for n in mol.GetAtomWithIdx(first).GetNeighbors()} \
+                & {n.GetIdx() for n in mol.GetAtomWithIdx(second).GetNeighbors()}
+            if first != second and len(shared) == 1:
+                return first, second, shared.pop()
+    return None
+
+
+def _place_ring(mol: Any, ring: List[int], substituted: Sequence[int], centre: Point, side: int,
+                xy: Dict[int, Point]) -> None:
+    """Turn the ring so that substituents stand on ``side`` and a charged atom at the lone corner.
+
+    The corner that stands alone points away from the metal, where a label there is clear of the bond.
+    """
+    away = 1 if centre[1] > 0 else -1
+    radius = BOND / (2 * math.sin(math.pi / len(ring)))
+    corners = [(math.cos(math.pi / 2 + 2 * math.pi * k / len(ring)), math.sin(math.pi / 2 + 2 * math.pi * k / len(ring)))
+               for k in range(len(ring))]
+    best = None
+    for order in (ring, ring[::-1]):
+        for turn in range(len(ring)):
+            at = {atom: corners[(k + turn) % len(ring)] for k, atom in enumerate(order)}
+            cost = -sum(side * at[a][0] for a in substituted)
+            cost -= 0.2 * sum(at[a][1] for a in ring if mol.GetAtomWithIdx(a).GetFormalCharge())
+            if best is None or cost < best[0] - 1e-6:
+                best = (cost, at)
+    for atom, (x, y) in best[1].items():
+        xy[atom] = (centre[0] + radius * x, centre[1] + away * radius * y * SQUASH)
+
+
+def _component(mol: Any, start: int, stop: int) -> List[int]:
+    found, todo = {start}, [start]
+    while todo:
+        for n in mol.GetAtomWithIdx(todo.pop()).GetNeighbors():
+            if n.GetIdx() != stop and n.GetIdx() not in found:
+                found.add(n.GetIdx())
+                todo.append(n.GetIdx())
+    return sorted(found)
+
+
+def _hang(mol: Any, anchor: int, first: int, direction: float, xy: Dict[int, Point]) -> None:
+    """Place the branch that starts at ``first``, its bond from ``anchor`` pointing along ``direction``."""
+    branch = _component(mol, first, anchor)
+    if any(i in xy for i in branch):
+        raise ValueError("a branch closes a ring through the sandwich")
+    keep = {anchor, *branch}
+    part = Chem.RWMol(mol)
+    for i in range(mol.GetNumAtoms() - 1, -1, -1):
+        if i not in keep:
+            part.RemoveAtom(i)
+    index = {old: new for new, old in enumerate(sorted(keep))}
+    piece = part.GetMol()
+    piece.UpdatePropertyCache(strict=False)
+    Chem.FastFindRings(piece)
+    rdDepictor.Compute2DCoords(piece)
+    conf = piece.GetConformer()
+    a, b = conf.GetAtomPosition(index[anchor]), conf.GetAtomPosition(index[first])
+    turn = direction - math.atan2(b.y - a.y, b.x - a.x)
+    cos, sin = math.cos(turn), math.sin(turn)
+    ox, oy = xy[anchor]
+    for i in branch:
+        p = conf.GetAtomPosition(index[i])
+        dx, dy = p.x - a.x, p.y - a.y
+        xy[i] = (ox + dx * cos - dy * sin, oy + dx * sin + dy * cos)
+
+
+def _hang_all(mol: Any, anchor: int, xy: Dict[int, Point], directions: Optional[List[float]] = None) -> None:
+    """Hang every branch still missing from ``anchor``, by default spread over its widest free angle."""
+    todo = [n.GetIdx() for n in mol.GetAtomWithIdx(anchor).GetNeighbors() if n.GetIdx() not in xy]
+    if not todo:
+        return
+    if directions is None or len(directions) != len(todo):
+        x, y = xy[anchor]
+        taken = [math.atan2(xy[n.GetIdx()][1] - y, xy[n.GetIdx()][0] - x)
+                 for n in mol.GetAtomWithIdx(anchor).GetNeighbors() if n.GetIdx() in xy]
+        taken = sorted(taken) or [math.pi / 2]
+        gaps = [((taken[(k + 1) % len(taken)] - t) % (2 * math.pi) or 2 * math.pi, t) for k, t in enumerate(taken)]
+        width, start = max(gaps)
+        directions = [start + width * (k + 1) / (len(todo) + 1) for k in range(len(todo))]
+    for first, direction in zip(todo, directions):
+        if first not in xy:
+            _hang(mol, anchor, first, direction, xy)
+
+
+def sandwich_coordinates(mol: Any, hapto: Sequence[Tuple[int, Sequence[int]]]) -> None:
+    """Give ``mol`` 2D coordinates; ``hapto`` lists (metal, ring atoms). ValueError if it cannot be drawn so."""
+    metal = hapto[0][0]
+    if any(m != metal for m, _ in hapto) or len(hapto) > 2:
+        raise ValueError("a sandwich has one metal and one or two rings")
+    rings = [_ordered_ring(mol, atoms) for _, atoms in hapto]
+    outsides = [_outside(mol, ring, metal) for ring in rings]
+    chelate = _chelate(mol, outsides)
+    xy: Dict[int, Point] = {metal: (0.0, 0.0)}
+    for k, (ring, outside) in enumerate(zip(rings, outsides)):
+        side = 1 if chelate or k == 0 else -1
+        # In a chelate the donor-bearing atom takes the outer corner.
+        leading = [a for a, n in outside.items() if n == chelate[k]] if chelate else list(outside)
+        _place_ring(mol, ring, leading, (0.0, RING_HEIGHT * (1 if k == 0 else -1)), side, xy)
+    if chelate:
+        first, second, link = chelate
+        for k, donor in enumerate((first, second)):
+            x, y = xy[next(a for a, n in outsides[k].items() if n == donor)]
+            xy[donor] = (x + CHELATE_DONOR[0], y - CHELATE_DONOR[1] * (1 if k == 0 else -1))
+        xy[link] = (max(xy[first][0], xy[second][0]) + CHELATE_METAL, (xy[first][1] + xy[second][1]) / 2)
+        for donor, sign in ((first, 1), (second, -1)):
+            _hang_all(mol, donor, xy, [math.radians(sign * a) for a in (25, 101)])
+        _hang_all(mol, link, xy, [math.radians(a) for a in (22, -22)])
+    for k, (ring, outside) in enumerate(zip(rings, outsides)):
+        cy = RING_HEIGHT * (1 if k == 0 else -1)
+        for atom, neighbour in outside.items():
+            if neighbour not in xy:
+                x, y = xy[atom]
+                lift = 0.3 if k == 0 else -0.3  # lean away from the metal
+                _hang(mol, atom, neighbour, math.atan2(y - cy + lift, x), xy)
+    _hang_all(mol, metal, xy)
+
+    conf = Chem.Conformer(mol.GetNumAtoms())
+    conf.Set3D(False)
+    missing = [i for i in range(mol.GetNumAtoms()) if i not in xy]
+    right = max(x for x, _ in xy.values())
+    for part in Chem.GetMolFrags(mol):  # a counter-ion stands beside the complex
+        loose = [i for i in part if i in missing]
+        if loose and len(loose) == len(part):
+            piece = Chem.Mol(mol)
+            rdDepictor.Compute2DCoords(piece)
+            at = [piece.GetConformer().GetAtomPosition(i) for i in loose]
+            shift = right + 2 * BOND - min(p.x for p in at)
+            middle = sum(p.y for p in at) / len(at)
+            for i, p in zip(loose, at):
+                xy[i] = (p.x + shift, p.y - middle)
+            right = max(xy[i][0] for i in loose)
+    if len(xy) != mol.GetNumAtoms():
+        raise ValueError("part of the complex has no place in a sandwich drawing")
+    for i, (x, y) in xy.items():
+        conf.SetAtomPosition(i, (x, y, 0.0))
+    mol.RemoveAllConformers()
+    mol.AddConformer(conf, assignId=True)
+
+
+__all__ = ["sandwich_coordinates"]

@@ -173,4 +173,4 @@ OCSR returns candidate SMILES plus validation metadata; segmentation and candida
 
 Local OCSR fails without model weights. Remote OCSR rejects undecodable images, oversized data, unconfirmed upload, invalid endpoint/limits, timeout, and unusable responses. Treat multiple candidates as unresolved. `reaction_image_to_cdxml` remains unregistered because candidate-to-role mapping is not reliably supported.
 
-Do not infer atom connectivity with general vision. Do not use LLM refinement as chemical truth.
+Connectivity comes from the route in [step 1](#1-read-the-whole-image): your own tracing of the crop on the native route, a recognition engine's candidate on the assisted route. Either is a transcription, not a proof. Accept it only after the second-pass comparison of the render with the crop, and never change a structure because a model finds another one more plausible.

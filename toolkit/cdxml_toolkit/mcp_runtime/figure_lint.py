@@ -23,8 +23,9 @@ from itertools import combinations
 from typing import Any, Dict, List, Optional, Tuple
 
 from ..cdxml_utils import (  # noqa: F401  (label_issues is part of this module's checks)
+    arc_points,
     crossing_issues, drawn_fragment_bbox, label_boxes, label_issues, pad_box as _pad,
-    segment_hits_box as _segment_hits_box, text_line_widths,
+    segment_hits_box as _segment_hits_box, line_pitch, text_line_widths,
 )
 
 MIN_FONT_SIZE = 6.0
@@ -40,7 +41,6 @@ ARROW_HALF_WIDTH = 4.0
 # ink above and below the baseline, line pitch.
 TEXT_ASCENT = 0.75
 TEXT_DESCENT = 0.25
-TEXT_LINE_PITCH = 1.2
 # A text box already includes line spacing, so text gets no clearance, and
 # boxes that meet a text box by no more than this (pt) only share that spacing.
 TEXT_SLACK = 1.0
@@ -107,9 +107,9 @@ def _ink(fragment: ET.Element) -> Optional[Tuple[List[Tuple[Point, Point]], List
 
 
 def _arrow_ink(arrow: ET.Element) -> Optional[Tuple[List[Tuple[Point, Point]], List[Box]]]:
-    """A straight arrow's shaft (a segment) and a box around its head; None if curved."""
+    """An arrow's shaft (segments, more than one for an arc) and a box around each head."""
     if any(arrow.get(name) for name in ("Center3D", "MajorAxisEnd3D", "AngularSize")):
-        return None
+        return _arc_ink(arrow)
     ends = [arrow.get(name, "").split() for name in ("Tail3D", "Head3D")]
     if any(len(end) < 2 for end in ends):
         return None
@@ -118,6 +118,21 @@ def _arrow_ink(arrow: ET.Element) -> Optional[Tuple[List[Tuple[Point, Point]], L
     if arrow.get("ArrowheadTail", "None") != "None":
         boxes.append(_arrowhead(arrow, head, tail))
     return [(tail, head)], boxes
+
+
+def _arc_ink(arrow: ET.Element) -> Optional[Tuple[List[Tuple[Point, Point]], List[Box]]]:
+    """The ink of an arrow bent along a circle; None when the circle cannot be read."""
+    try:
+        cx, cy = (float(v) for v in arrow.get("Center3D", "").split()[:2])
+        tail = tuple(float(v) for v in arrow.get("Tail3D", "").split()[:2])
+        degrees = -float(arrow.get("AngularSize", ""))
+        path = arc_points((cx, cy, math.hypot(tail[0] - cx, tail[1] - cy), degrees), tail)
+    except (ValueError, IndexError):
+        return None
+    boxes = [] if arrow.get("ArrowheadHead") == "None" else [_arrowhead(arrow, path[-2], path[-1])]
+    if arrow.get("ArrowheadTail", "None") != "None":
+        boxes.append(_arrowhead(arrow, path[1], path[0]))
+    return list(zip(path, path[1:])), boxes
 
 
 def _arrowhead(arrow: ET.Element, start: Point, tip: Point) -> Box:
@@ -207,7 +222,7 @@ def _measured_box(node: ET.Element) -> Optional[Box]:
     justification = node.get("CaptionJustification", node.get("Justification", "Left"))
     left = x - width / 2.0 if justification == "Center" else x - width if justification == "Right" else x
     return (left, y - TEXT_ASCENT * size,
-            left + width, y + ((lines - 1) * TEXT_LINE_PITCH + TEXT_DESCENT) * size)
+            left + width, y + (lines - 1) * line_pitch((run.get("face") for run in node.iter("s")), size) + TEXT_DESCENT * size)
 
 
 def _page_objects(page: ET.Element):

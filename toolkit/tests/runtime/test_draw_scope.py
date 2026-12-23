@@ -241,3 +241,92 @@ def test_scope_compound_numbers_are_bold_and_conditions_have_subscripts(tmp_path
     assert labels and all(face & 1 for text, face in runs if text in labels)
     assert ("2", 32) in runs and ("3", 32) in runs
     assert "".join(text for text, _ in runs if text).count("K2CO3 (2 equiv), CH2Cl2, 80 °C") == 1
+
+
+def _centres(report):
+    """Per compound: (page y of the number, x of the number, x of the structure)."""
+    rows = []
+    for group in _page_root(report).iter("group"):
+        label = group.find("t")
+        xs = [float(n.get("p").split()[0]) for n in group.find("fragment").findall("n")]
+        assert all(t.get("Justification") == "Center" for t in group.findall("t"))
+        x, y = map(float, label.get("p").split())
+        rows.append((y, x, (min(xs) + max(xs)) / 2))
+    return rows
+
+
+def test_compounds_stand_on_a_grid_with_centred_numbers(tmp_path):
+    brief = _brief()
+    tails = ["", "OC", "C(F)(F)F", "c2ccccc2", "C#N", "C(=O)OC", "OCC"]
+    brief["species"] = [{"id": f"3{c}", "smiles": f"CC(=O)c1ccc({t})cc1" if t else "CC(=O)c1ccccc1", "label": f"3{c}",
+                         "values": {"yield": "80%"}} for c, t in zip("abcdefg", tails)]
+    report = draw_figure(brief, output_path=str(tmp_path / "scope"))
+    assert report["checks_passed"], report["warnings"]
+    cells = _centres(report)
+    assert all(abs(label - structure) < 0.1 for _, label, structure in cells)
+    rows = sorted({round(y, 1) for y, _, _ in cells})
+    columns = sorted({round(x, 1) for _, x, _ in cells})
+    assert len(rows) * len(columns) >= 7 > (len(rows) - 1) * len(columns)
+
+
+def test_a_compound_wider_than_a_column_takes_two():
+    from cdxml_toolkit.publication.layout import grid_rows
+
+    items = [{"width": w} for w in (100, 100, 100, 100, 200, 100)]
+    _, (rows,) = grid_rows([items], 478)
+    assert [[(column, span) for _, column, span in row] for row in rows] == [
+        [(0, 1), (1, 1), (2, 1), (3, 1)], [(0, 2), (2, 1)]]
+
+
+REACTION = {
+    "species": [{"id": "s", "smiles": "[*:1]c1ccc(Br)cc1", "label": "1"}, {"id": "p", "smiles": "[*:1]c1ccccc1", "label": "2"}],
+    "steps": [{"substrates": ["s"], "products": ["p"], "above": ["Pd(OAc)2"], "below": ["H2, MeOH"]}],
+}
+
+
+def test_a_general_reaction_heads_the_first_page_only(tmp_path):
+    brief = _brief(reaction=REACTION, height_mm=100)
+    brief["species"] = [dict(e, id=f"{e['id']}{n}", label=f"{e['label']}{n}") for n in range(4) for e in brief["species"]]
+    report = draw_figure(brief, output_path=str(tmp_path / "scope"))
+    assert report["checks_passed"], report["warnings"]
+    assert report["readback"]["structures_drawn"] == 18
+    pages = _pages(report)
+    assert len(pages) > 1
+    assert [len(list(p.iter("arrow"))) for p in pages] == [1] + [0] * (len(pages) - 1)
+    first = pages[0]
+    ids = [n.get("id") for n in first.iter() if n.get("id")]
+    assert len(ids) == len(set(ids))
+    step = next(first.iter("step"))
+    assert set(step.get("ReactionStepReactants").split() + step.get("ReactionStepArrows").split()) <= set(ids)
+    lowest = max(float(n.get("p").split()[1]) for f in first.find("page").findall("fragment") for n in f.findall("n"))
+    assert lowest < min(float(n.get("p").split()[1]) for g in first.iter("group") for n in g.iter("n"))
+
+
+def test_a_general_reaction_that_cannot_be_drawn_stops_the_run(tmp_path):
+    reaction = copy.deepcopy(REACTION)
+    reaction["steps"][0]["products"] = ["nowhere"]
+    report = draw_figure(_brief(reaction=reaction), output_path=str(tmp_path / "scope"))
+    assert report["ok"] is False and "nowhere" in report["errors"][0]
+    assert not (tmp_path / "scope").exists()
+
+
+@pytest.mark.parametrize("smiles", ["CC(=O)c1ccc(C(=O)OC)cc1", "CC(=O)c1ccc(N(C)C)cc1"])
+def test_the_first_structure_of_a_group_is_drawn_straight(smiles):
+    import math
+
+    from rdkit import Chem
+    from cdxml_toolkit.publication.layout import molecule_coordinates
+
+    mol, xy, _ = molecule_coordinates(Chem.MolFromSmiles(smiles), 14.4)
+    for bond in mol.GetBonds():
+        (x1, y1), (x2, y2) = xy[bond.GetBeginAtomIdx()], xy[bond.GetEndAtomIdx()]
+        angle = math.degrees(math.atan2(y2 - y1, x2 - x1)) % 30
+        assert min(angle, 30 - angle) < 1.0
+
+
+def test_most_structures_fit_in_one_column():
+    from cdxml_toolkit.publication.layout import grid_rows
+
+    items = [{"width": width} for width in (90, 90, 150, 150, 150, 90)]
+    _, (rows,) = grid_rows([items], 478)
+    assert sum(span > 1 for row in rows for _, _, span in row) * 4 <= len(items)

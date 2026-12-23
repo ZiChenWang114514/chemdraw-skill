@@ -228,7 +228,7 @@ def test_an_unbalanced_step_is_reported_but_still_drawn(tmp_path):
     report = _draw(tmp_path, brief)
 
     assert report["ok"] is True
-    assert any("does not balance" in w for w in report["warnings"])
+    assert any("sides differ" in w for w in report["warnings"])
 
 
 def test_a_crossing_arrow_is_retried_once_and_the_change_reported(tmp_path, monkeypatch):
@@ -325,3 +325,50 @@ def test_an_unresolved_name_stops_the_run(tmp_path):
 
 def test_the_validator_names_the_mechanism_keys():
     assert {"show_atom_numbers", "steps", "species"} <= figure_mechanism.MECH_KEYS
+
+
+# Ethoxide takes the hydrogen written as [H]; its bond becomes the alkene and bromide leaves.
+E2 = {
+    "kind": "mechanism",
+    "species": [
+        {"id": "base", "smiles": "CC[O-]"},
+        {"id": "rbr", "smiles": "[H]C(C)(C)C(C)Br", "label": "1"},
+        {"id": "ene", "smiles": "CC(C)=CC", "label": "2"},
+        {"id": "etoh", "smiles": "CCO"},
+        {"id": "br", "smiles": "[Br-]"},
+    ],
+    "steps": [{
+        "substrates": ["base", "rbr"], "products": ["ene", "etoh", "br"],
+        "moves": [
+            {"from": {"species": "base", "atom": 2}, "to": {"species": "rbr", "atom": 0}},
+            {"from": {"species": "rbr", "bond": [0, 1]}, "to": {"species": "rbr", "bond": [1, 4]}},
+            {"from": {"species": "rbr", "bond": [4, 6]}, "to": {"species": "rbr", "atom": 6}},
+        ],
+    }],
+}
+
+
+def test_a_written_hydrogen_is_drawn_numbered_and_reachable(tmp_path):
+    out = tmp_path / "e2.cdxml"
+    report = draw_figure(brief=E2, output_path=str(out), render=False)
+    assert report["ok"], report
+    assert report["readback"]["status"] == "matched"
+    atoms = next(s["atoms"] for s in report["species"] if s["id"] == "rbr")
+    assert str(atoms).startswith(("0 H, 1 C", "['0 H', '1 C'"))
+    assert not any(move["checks"] for move in report["moves"]), report["moves"]
+    root = ET.parse(out).getroot()
+    assert sum(n.get("Element") == "1" for n in root.iter("n")) == 1
+
+
+def test_an_arrow_into_a_full_carbon_says_how_to_show_the_proton(tmp_path):
+    brief = copy.deepcopy(E2)
+    brief["species"][1]["smiles"] = "CC(C)C(C)Br"
+    brief["steps"][0]["moves"] = [{"from": {"species": "base", "atom": 2}, "to": {"species": "rbr", "atom": 1}}]
+    report = draw_figure(brief=brief, output_path=str(tmp_path / "x.cdxml"), render=False)
+    assert report["ok"]
+    assert "write that hydrogen as [H]" in report["moves"][0]["checks"][0]
+
+
+def test_an_attack_on_a_carbonyl_is_not_called_overfull(tmp_path):
+    report = draw_figure(brief=ADDITION, output_path=str(tmp_path / "x.cdxml"), render=False)
+    assert not any(move["checks"] for move in report["moves"])

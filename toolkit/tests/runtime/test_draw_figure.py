@@ -171,7 +171,7 @@ def test_an_unbalanced_step_is_reported_but_still_drawn(tmp_path):
 
     assert report["ok"] is True
     assert report["steps"][0]["balanced"] is False
-    assert any("balance" in w.lower() for w in report["warnings"])
+    assert any("no drawn reactant supplies" in w for w in report["warnings"])
 
 
 def test_a_missing_by_product_is_named_not_drawn(tmp_path):

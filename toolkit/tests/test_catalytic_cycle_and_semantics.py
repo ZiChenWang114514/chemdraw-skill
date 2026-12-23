@@ -134,6 +134,49 @@ def test_catalytic_cycle_4_step_renderer_layout():
     assert len(root.findall(".//page/arrow")) == 4
 
 
+def test_cycle_arrows_are_arcs_and_species_enter_and_leave(tmp_path):
+    brief = {
+        "layout": "catalytic-cycle",
+        "species": [
+            {"id": "a", "smiles": "[Pd]"}, {"id": "b", "smiles": "c1ccccc1[Pd]Br"},
+            {"id": "c", "smiles": "c1ccccc1[Pd]c2ccc(OC)cc2"}, {"id": "x", "smiles": "Brc1ccccc1", "label": "1"},
+            {"id": "y", "smiles": "COc1ccc(B(O)O)cc1", "label": "2"},
+            {"id": "z", "smiles": "COc1ccc(-c2ccccc2)cc1", "label": "3"},
+        ],
+        "steps": [
+            # The entering species is listed first: the one the step before makes stays on the circle.
+            {"substrates": ["x", "a"], "products": ["b"], "above": ["oxidative addition"]},
+            {"substrates": ["b", "y"], "products": ["c"], "above": ["transmetalation"], "below": ["K2CO3"]},
+            {"substrates": ["c"], "products": ["a", "z"], "above": ["reductive elimination"]},
+        ],
+    }
+    out = tmp_path / "cycle.cdxml"
+    report = figure_draw.draw_figure(brief, str(out))
+    assert report["checks_passed"], report["warnings"]
+    assert report["readback"]["structures_drawn"] == 6
+    page = ET.parse(out).getroot().find("page")
+    arrows, curves = page.findall("arrow"), page.findall("curve")
+    assert len(arrows) == 3 and len({a.get("Center3D") for a in arrows}) == 1
+    assert all(float(a.get("AngularSize")) < 0 for a in arrows)  # clockwise
+    for arrow in arrows:
+        centre, tail, head = ([float(v) for v in arrow.get(k).split()[:2]] for k in ("Center3D", "Tail3D", "Head3D"))
+        assert math.dist(centre, tail) == pytest.approx(math.dist(centre, head), abs=0.1)
+    # Two species come in on plain lines, one leaves on an arrow.
+    assert sorted(c.get("ArrowheadHead", "None") for c in curves) == ["Full", "None", "None"]
+    steps = page.findall(".//scheme/step")
+    assert [(len(s.get("ReactionStepReactants").split()), len(s.get("ReactionStepProducts").split()))
+            for s in steps] == [(2, 1), (2, 1), (1, 2)]
+
+
+def test_text_on_a_curved_arrow_is_reported():
+    arrow, _ = renderer._build_arrow(160.0, 100.0, 100.0, 160.0, renderer._IDGen(10), arc=(100.0, 100.0, 60.0, 90.0))
+    on_arc = 100.0 + 60.0 * math.sqrt(0.5)
+    for x, y, expected in ((on_arc, on_arc + 3.0, True), (105.0, 105.0, False)):
+        text, _ = renderer._build_text_element(["heat"], x, y, renderer._IDGen(50))
+        issues = figure_lint.lint_cdxml(renderer.wrap_page(arrow + text, 1))
+        assert any(i["kind"] == "overlap" for i in issues) is expected
+
+
 # ---------------------------------------------------------------------------
 # 2. Dative Bonds, Radicals (TEMPO), & Axial Chirality in cdxml_builder
 # ---------------------------------------------------------------------------

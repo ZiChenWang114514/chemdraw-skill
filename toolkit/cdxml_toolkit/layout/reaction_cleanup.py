@@ -251,6 +251,9 @@ def _shift_element(el: ET.Element, dx: float, dy: float):
                 vals[0] = f"{float(vals[0]) + dx:.2f}"
                 vals[1] = f"{float(vals[1]) + dy:.2f}"
                 el.set(attr, " ".join(vals))
+        curve = el.get("CurvePoints", "").split()
+        if curve:
+            el.set("CurvePoints", " ".join(f"{float(v) + (dy if i % 2 else dx):.2f}" for i, v in enumerate(curve)))
         _shift_bbox_attr(el, dx, dy)
         for child in el:
             _shift_element(child, dx, dy)
