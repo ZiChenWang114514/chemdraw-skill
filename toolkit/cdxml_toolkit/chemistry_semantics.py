@@ -13,6 +13,9 @@ from rdkit import Chem
 STEREO_CX_FIELDS = Chem.CXSmilesFields.CX_ENHANCEDSTEREO | Chem.CXSmilesFields.CX_BOND_ATROPISOMER
 
 
+ATROPISOMERS = (Chem.BondStereo.STEREOATROPCW, Chem.BondStereo.STEREOATROPCCW)
+
+
 def stereo_smiles(mol):
     flags = STEREO_CX_FIELDS
     if any(a.GetAtomicNum() == 0 and a.HasProp('atomLabel') and a.GetProp('atomLabel') != '*'
@@ -24,6 +27,78 @@ def stereo_smiles(mol):
 def has_relative_stereo(mol):
     return any(group.GetGroupType() != Chem.StereoGroupType.STEREO_ABSOLUTE
                for group in mol.GetStereoGroups())
+
+
+def has_stereo_axis(mol):
+    return any(bond.GetStereo() in ATROPISOMERS for bond in mol.GetBonds())
+
+
+def inchi_gap(mol):
+    """What the standard InChI of ``mol`` would leave out, so that it is not reported; None when nothing."""
+    if has_relative_stereo(mol):
+        return 'enhanced AND/OR stereo'
+    return 'the configuration of its stereo axis' if has_stereo_axis(mol) else None
+
+
+def lost_stereo(before, after):
+    """A warning when an edit of ``before`` left ``after`` with fewer AND/OR centres or stereo axes, or None."""
+    def grouped(mol):
+        return sum(len(g.GetAtoms()) for g in mol.GetStereoGroups()
+                   if g.GetGroupType() != Chem.StereoGroupType.STEREO_ABSOLUTE)
+
+    lost = [text for text, fewer in (('AND/OR stereo group membership', grouped(after) < grouped(before)),
+                                     ('the configuration of a stereo axis', has_stereo_axis(before) and not has_stereo_axis(after)))
+            if fewer]
+    return f"The edit did not keep {' or '.join(lost)} of the input." if lost else None
+
+
+def _lowest_neighbour(bond, end):
+    """The neighbour an atropisomer label is counted from at one end of its bond."""
+    other = bond.GetOtherAtomIdx(end)
+    return min((n.GetIdx() for n in bond.GetOwningMol().GetAtomWithIdx(end).GetNeighbors()
+                if n.GetIdx() != other), default=None)
+
+
+def carried_axis(bond, kept, new):
+    """The atropisomer label that ``bond`` has on ``kept``, the same bond in another molecule.
+
+    ``new`` maps atom indices to that molecule. A label counts from the lowest-numbered neighbour at
+    each end, so it changes with the numbering. None when one of those neighbours is not mapped.
+    """
+    ends = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+    lowest = [(new.get(_lowest_neighbour(bond, i)), _lowest_neighbour(kept, new[i])) for i in ends]
+    if any(old is None for old, _ in lowest):
+        return None
+    return ATROPISOMERS[ATROPISOMERS.index(bond.GetStereo()) ^ (sum(old != now for old, now in lowest) % 2)]
+
+
+def carry_stereo(source, product):
+    """``product`` of a one-reactant reaction on ``source`` with its AND/OR groups and stereo axes restored.
+
+    RDKit's reaction runner copies tetrahedral tags and E/Z only. The atoms
+    are followed by the source index the runner leaves on each one.
+    """
+    new = {a.GetIntProp('react_atom_idx'): a.GetIdx() for a in product.GetAtoms() if a.HasProp('react_atom_idx')}
+    out = Chem.RWMol(product)
+    for bond in source.GetBonds():
+        ends = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+        if bond.GetStereo() not in ATROPISOMERS or not all(i in new for i in ends):
+            continue
+        kept = out.GetBondBetweenAtoms(*(new[i] for i in ends))
+        if kept is None or kept.GetBondType() != Chem.BondType.SINGLE:
+            continue
+        label = carried_axis(bond, kept, new)
+        if label is not None:
+            kept.SetStereo(label)
+    groups = []
+    for group in source.GetStereoGroups():
+        atoms = [new[a.GetIdx()] for a in group.GetAtoms() if a.GetIdx() in new
+                 and out.GetAtomWithIdx(new[a.GetIdx()]).GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED]
+        if atoms and group.GetGroupType() != Chem.StereoGroupType.STEREO_ABSOLUTE:
+            groups.append(Chem.CreateStereoGroup(group.GetGroupType(), out, atoms))
+    if groups:
+        out.SetStereoGroups(groups)
+    return out.GetMol()
 
 
 def has_generic_atoms(mol):
@@ -41,11 +116,25 @@ def mol_with_written_hydrogens(smiles):
     return Chem.MolFromSmiles(smiles, params)
 
 
+def drawing_smiles(mol):
+    """CXSMILES that keeps what a new layout must still draw: enhanced and axial stereo and wavy bonds."""
+    return Chem.MolToCXSmiles(mol, Chem.SmilesWriteParams(), STEREO_CX_FIELDS
+                              | Chem.CXSmilesFields.CX_COORDINATE_BONDS | Chem.CXSmilesFields.CX_BOND_CFG)
+
+
 def semantic_key(mol):
     copy = Chem.Mol(mol)
     for atom in copy.GetAtoms():
         atom.SetAtomMapNum(0)
     copy = Chem.RemoveHs(copy)
+    if any(b.GetBondType() == Chem.BondType.DATIVE for b in copy.GetBonds()):
+        # A C=N or C=C closed into a small ring by a metal has one possible geometry.
+        rings = _small_rings(copy, 7)
+        for bond in copy.GetBonds():
+            if bond.GetStereo() != Chem.BondStereo.STEREONONE and _in_ring(bond, rings):
+                bond.SetStereo(Chem.BondStereo.STEREONONE)
+            if bond.GetBondDir() in (Chem.BondDir.ENDUPRIGHT, Chem.BondDir.ENDDOWNRIGHT):
+                bond.SetBondDir(Chem.BondDir.NONE)  # the slashes of the geometry just removed; kept ones are rewritten
     # Canonicalize groups, including the equivalent explicit/implicit ABS case.
     copy = Chem.CanonicalizeStereoGroups(copy)
     flags = (
@@ -53,7 +142,13 @@ def semantic_key(mol):
         | Chem.CXSmilesFields.CX_COORDINATE_BONDS
         | Chem.CXSmilesFields.CX_BOND_ATROPISOMER
     )
-    return Chem.MolToCXSmiles(copy, Chem.SmilesWriteParams(), flags)
+    key = Chem.MolToCXSmiles(copy, Chem.SmilesWriteParams(), flags)
+    if has_stereo_axis(copy):
+        # The mark of an axis can stand on any of its four ring bonds; which one is settled by the SMILES order.
+        again = Chem.MolFromSmiles(key)
+        if again is not None:
+            key = Chem.MolToCXSmiles(again, Chem.SmilesWriteParams(), flags)
+    return key
 
 
 # Elements that are not metals; any other element alone and uncharged is the element itself.
@@ -65,6 +160,126 @@ def _elemental_metal(atom):
     free valences as radical electrons, but it is drawn and read back as the element."""
     return (atom.GetDegree() == 0 and atom.GetFormalCharge() == 0 and atom.GetTotalNumHs() == 0
             and atom.GetAtomicNum() not in _NONMETALS)
+
+
+def radical_state(atom):
+    """"Doublet", "Singlet" or "Triplet" for an atom drawn with unshared single electrons, else None.
+
+    The value is CDXML's ``Radical``. A two-coordinate carbon or silicon with two electrons left is a
+    carbene or silylene: they are its lone pair. A metal's d electrons are not drawn, and neither
+    are the free valences of a lone neutral element ([Mg], [C]).
+    """
+    count = atom.GetNumRadicalElectrons()
+    number = atom.GetAtomicNum()
+    if not count or (count > 2 and not (atom.GetDegree() or atom.GetFormalCharge() or atom.GetTotalNumHs())):
+        return None
+    if number in (32, 50, 82):  # R3Ge, R3Sn and R3Pb radicals, not the pair of SnCl2
+        return "Doublet" if count == 1 and atom.GetDegree() else None
+    if number not in _NONMETALS:
+        return None
+    if count == 1:
+        return "Doublet"
+    return "Singlet" if number in (6, 14) and count == 2 else "Triplet"
+
+
+def unpaired_electrons(atom):
+    state = radical_state(atom)
+    return 0 if state in (None, "Singlet") else atom.GetNumRadicalElectrons()
+
+
+def _small_rings(mol, largest):
+    """Atom sets of the rings up to ``largest`` atoms, metal-donor bonds counted as ring bonds."""
+    return [set(ring) for ring in Chem.GetSymmSSSR(Chem.Mol(mol), includeDativeBonds=True) if len(ring) <= largest]
+
+
+def _in_ring(bond, rings):
+    return any({bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()} <= ring for ring in rings)
+
+
+def open_double_bonds(mol):
+    """Indices of the double bonds whose geometry ``mol`` leaves open.
+
+    They are written with ``BS="U"``: the bond is drawn plain, and the reader
+    does not take E or Z from its coordinates.
+    """
+    rings = None
+    found = set()
+    for bond in mol.GetBonds():
+        if (bond.GetBondType() != Chem.BondType.DOUBLE or bond.GetIsAromatic()
+                or bond.GetStereo() != Chem.BondStereo.STEREONONE
+                or min(bond.GetBeginAtom().GetDegree(), bond.GetEndAtom().GetDegree()) < 2):
+            continue
+        rings = _small_rings(mol, 7) if rings is None else rings
+        if not _in_ring(bond, rings):
+            found.add(bond.GetIdx())
+    return found
+
+
+def _lost_marks(smiles):
+    """Allene and spiro centres whose written @ RDKit removes although the centre is chiral."""
+    raw = Chem.MolFromSmiles(smiles, sanitize=False) if isinstance(smiles, str) else None
+    mol = mol_with_written_hydrogens(smiles) if raw is not None else None
+    if mol is None or mol.GetNumAtoms() != raw.GetNumAtoms():
+        return []
+    ranks = list(Chem.CanonicalRankAtoms(mol, breakTies=False))
+    rings = [set(ring) for ring in mol.GetRingInfo().AtomRings()]
+
+    def differ(pair):
+        return len(pair) == 1 or len(pair) == 2 and ranks[pair[0]] != ranks[pair[1]]
+
+    lost = []
+    for before, atom in zip(raw.GetAtoms(), mol.GetAtoms()):
+        if not before.GetChiralTag() or atom.GetChiralTag():
+            continue
+        i = atom.GetIdx()
+        near = [n.GetIdx() for n in atom.GetNeighbors()]
+        if len(near) == 2 and all(b.GetBondType() == Chem.BondType.DOUBLE for b in atom.GetBonds()):
+            pairs = [[n.GetIdx() for n in mol.GetAtomWithIdx(end).GetNeighbors() if n.GetIdx() != i] for end in near]
+            kind = "allene"
+        else:
+            own = [ring for ring in rings if i in ring]
+            if len(near) != 4 or len(own) != 2 or len(own[0] & own[1]) != 1:
+                continue
+            pairs = [[n for n in near if n in ring] for ring in own]
+            kind = "spiro centre"
+        if all(map(differ, pairs)):
+            lost.append((i, atom.GetSymbol(), kind))
+    return lost
+
+
+def stereo_remarks(smiles):
+    """``(notes, warnings)`` on what a drawing of ``smiles`` cannot show of its stereochemistry.
+
+    A double bond without E/Z is a note; a written configuration that the drawing leaves out is a warning.
+    """
+    mol = mol_with_written_hydrogens(smiles)
+    if mol is None:
+        return [], []
+    rings = _small_rings(mol, 8 if any(b.GetBondType() == Chem.BondType.DATIVE for b in mol.GetBonds()) else 7)
+    open_ = [mol.GetBondWithIdx(item.centeredOn) for item in Chem.FindPotentialStereo(mol)
+             if item.type == Chem.StereoType.Bond_Double and item.specified != Chem.StereoSpecified.Specified]
+    # The sides of an allene are not E or Z, and an O-H proton moves freely.
+    names = [f"{b.GetBeginAtom().GetSymbol()}{b.GetBeginAtomIdx()}={b.GetEndAtom().GetSymbol()}{b.GetEndAtomIdx()}"
+             for b in open_ if not _in_ring(b, rings)
+             and not any(a.GetAtomicNum() == 8 or sum(n.GetBondType() == Chem.BondType.DOUBLE for n in a.GetBonds()) > 1
+                         for a in (b.GetBeginAtom(), b.GetEndAtom()))]
+    notes = [f"The geometry of the double bond{'s' * (len(names) > 1)} {', '.join(names)} (atoms counted from 0) is not specified: "
+             "the side its groups are drawn on means nothing. Write / and \\ in the SMILES (C/C=C/C is E, "
+             "C/C=C\\C is Z) to fix it."] if names else []
+    warnings = [f"The configuration written at atom {i} ({symbol}, {kind}) is not shown: the drawing stands for "
+                "both mirror images. Add the wedges in ChemDraw or name the enantiomer beside the structure."
+                for i, symbol, kind in _lost_marks(smiles)]
+    return notes, warnings
+
+
+def smiles_error(smiles):
+    """Why ``smiles`` cannot be drawn, or None."""
+    raw = Chem.MolFromSmiles(smiles, sanitize=False)
+    for bond in raw.GetBonds() if raw is not None else ():
+        if bond.GetBondType() == Chem.BondType.DATIVE and bond.GetEndAtom().GetAtomicNum() in _NONMETALS:
+            return (f'{smiles!r} has a donor bond (->) to {bond.GetEndAtom().GetSymbol()}. Donor bonds are drawn to '
+                    'metals; write an adduct of a main-group acid with charges, e.g. [NH3+][BH3-] or C1CC[O+](C1)[B-](F)(F)F.')
+    return None if raw is not None and Chem.MolFromSmiles(smiles) is not None else f'{smiles!r} is not a valid SMILES.'
 
 
 def require_supported(
@@ -93,7 +308,7 @@ def require_supported(
     ):
         raise ValueError('unsupported_coordination_bond: dative bond needs coordination support')
     if not allow_atropisomers and any(
-        b.GetStereo() in (Chem.BondStereo.STEREOATROPCW, Chem.BondStereo.STEREOATROPCCW)
+        b.GetStereo() in ATROPISOMERS
         for b in mol.GetBonds()
     ):
         raise ValueError('unsupported_stereochemistry: atropisomer needs a native template')
@@ -142,6 +357,11 @@ def read_fragment_element(fragment, *, sanitize=True, remove_hs=True):
     """Molecules RDKit reads from one ``<fragment>`` element (a list; may be empty)."""
     labels = {}
     fragment = _donor_labels_spelled_out(fragment)
+    if any(b.get('BS') == 'U' for b in fragment.iter('b')):
+        fragment = deepcopy(fragment)
+        for bond in fragment.iter('b'):
+            if bond.get('BS') == 'U' and bond.get('Order') == '2':
+                bond.set('Display', 'Wavy')  # RDKit leaves a crossed double bond without E/Z
     if any(unresolved_node_label(n) is not None for n in fragment.iter('n')):
         fragment = deepcopy(fragment)
         for node in fragment.iter('n'):
@@ -212,12 +432,12 @@ def read_fragments(value):
             rad_attr = nodes[0].get('Radical', '')
             if rad_attr == 'Doublet':
                 atom.SetNumRadicalElectrons(1)
-            elif rad_attr in ('Triplet', 'Diradical'):
+            elif rad_attr in ('Singlet', 'Triplet', 'Diradical'):
                 atom.SetNumRadicalElectrons(2)
             Chem.SanitizeMol(mol)
             if rad_attr == 'Doublet':
                 mol.GetAtomWithIdx(0).SetNumRadicalElectrons(1)
-            elif rad_attr in ('Triplet', 'Diradical'):
+            elif rad_attr in ('Singlet', 'Triplet', 'Diradical'):
                 mol.GetAtomWithIdx(0).SetNumRadicalElectrons(2)
             parsed = [mol.GetMol()]
         results.extend((fragment.get('id'), mol) for mol in parsed)
@@ -261,14 +481,20 @@ def validate_fragment(smiles, xml, *, allow_radicals: bool = True):
         combined = Chem.CombineMols(combined, mol)
     expected, observed = semantic_key(source), semantic_key(combined)
     if expected != observed:
-        raise ValueError(f'chemical_semantics_changed: source={expected}; roundtrip={observed}')
+        raise ValueError(f'chemical_semantics_changed: source={expected}; roundtrip={observed} '
+                         '(the coordinates or wedges drawn do not show the structure that was given)')
     return {'status': 'preserved', 'source_cxsmiles': expected,
             'roundtrip_cxsmiles': observed, 'method': 'final_cdxml_roundtrip',
             'stereo_groups': len(source.GetStereoGroups())}
 
 
+def inventory(molecules):
+    """Structure keys counted by connected part: the ions of a salt may share one fragment or not."""
+    return Counter(semantic_key(part) for mol in molecules for part in Chem.GetMolFrags(mol, asMols=True))
+
+
 def document_inventory(path):
-    return Counter(semantic_key(m) for m in read_molecules(Path(path)))
+    return inventory(read_molecules(Path(path)))
 
 
 def validate_document_preserved(source, output):

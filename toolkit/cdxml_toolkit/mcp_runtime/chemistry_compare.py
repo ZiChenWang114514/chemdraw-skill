@@ -107,12 +107,12 @@ def _fingerprint(molecule, kind: str, radius: int, n_bits: int, use_chirality: b
 
 
 def _normalized(info: dict[str, Any], molecule) -> dict[str, Any]:
-    from cdxml_toolkit.chemistry_semantics import has_relative_stereo, stereo_smiles
+    from cdxml_toolkit.chemistry_semantics import inchi_gap, stereo_smiles
 
     norm_mol = _normalize_dummy_labels(molecule) if _has_dummy_atoms(molecule) else molecule
     return {
         "formula": info.get("formula"),
-        "inchi": None if has_relative_stereo(molecule) else info.get("inchi"),
+        "inchi": None if inchi_gap(molecule) else info.get("inchi"),
         "canonical_smiles": stereo_smiles(norm_mol),
         "atom_count": info.get("atom_count"),
         "bond_count": info.get("bond_count"),

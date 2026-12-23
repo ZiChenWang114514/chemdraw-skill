@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import tempfile
 from typing import Any, Optional, Union
+import xml.etree.ElementTree as ET
 
 from ..runtime_support import artifact_safety
 from . import mcp_compat
@@ -99,7 +100,8 @@ def draw_molecule(mol_json: dict, output_path: Optional[str] = None,
             validation = repair_and_validate_drawn_cdxml(str(smiles), staged)
             metadata = dict(result.get("metadata") or {})
             metadata["chemistry_validation"] = validation
-            result = {**result, "metadata": metadata}
+            result = {**result, "metadata": metadata,
+                      **{key: validation[key] for key in ("notes", "warnings") if validation[key]}}
         return result
 
     return _run_file_tool(
@@ -130,16 +132,23 @@ def render_scheme(
         )
     anchor = json_path if json_path else None
     destination = _destination(anchor, output_path, tag="rendered", suffix=".cdxml")
-    return _run_file_tool(
-        destination,
-        lambda staged: upstream(
+
+    def draw(staged: Path):
+        result = upstream(
             yaml_text=yaml_text,
             compact_text=compact_text,
             json_path=json_path,
             layout=layout,
             output_path=str(staged),
-        ),
-    )
+        )
+        open_ = ET.parse(staged).findall(".//b[@BS='U']") if isinstance(result, dict) and staged.is_file() else []
+        if open_:
+            result = {**result, "notes": [
+                f"{len(open_)} double bond(s) without E or Z in the input: the side their groups are drawn on means "
+                "nothing. Write / and \\ in the SMILES (C/C=C/C is E, C/C=C\\C is Z) to fix it."]}
+        return result
+
+    return _run_file_tool(destination, draw)
 
 
 def parse_reaction(

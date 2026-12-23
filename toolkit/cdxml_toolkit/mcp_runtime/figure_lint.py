@@ -24,8 +24,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from ..cdxml_utils import (  # noqa: F401  (label_issues is part of this module's checks)
     arc_points,
-    crossing_issues, drawn_fragment_bbox, label_boxes, label_issues, pad_box as _pad,
-    segment_hits_box as _segment_hits_box, line_pitch, text_line_widths,
+    crossing_issues, drawn_fragment_bbox, label_boxes, label_issues, pad_box as _pad, electron_dots,
+    segment_hits_box as _segment_hits_box, line_pitch, text_line_widths, unmarked_radicals,
 )
 
 MIN_FONT_SIZE = 6.0
@@ -101,6 +101,7 @@ def _ink(fragment: ET.Element) -> Optional[Tuple[List[Tuple[Point, Point]], List
     segments = [(points[b.get("B")], points[b.get("E")]) for b in fragment.findall("b")
                 if b.get("B") in points and b.get("E") in points]
     boxes = [box for _, box in label_boxes(fragment)]
+    boxes += [(x - 1.0, y - 1.0, x + 1.0, y + 1.0) for x, y in electron_dots(fragment)]
     bonded = {p for segment in segments for p in segment}
     boxes += [(x, y, x, y) for x, y in points.values() if (x, y) not in bonded]
     return segments, boxes
@@ -383,6 +384,13 @@ def lint_cdxml(cdxml_text: str, max_width: Optional[float] = None) -> List[Dict[
                     "message": f"Text in {obj['tag']} {obj['id']} is {size:g} pt, below {MIN_FONT_SIZE:g} pt.",
                 })
                 break
+
+    for node in unmarked_radicals(root):
+        issues.append({
+            "kind": "radical_not_shown",
+            "ids": [node.get("id")],
+            "message": f"Atom {node.get('id')} is stored as a radical, but no electron dot is drawn beside it.",
+        })
 
     for obj in objects:
         if obj["tag"] == "fragment":

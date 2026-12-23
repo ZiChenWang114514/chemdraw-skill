@@ -14,6 +14,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from rdkit import Chem, RDLogger, rdBase
 from rdkit.Chem import Draw, rdCIPLabeler, rdDepictor, rdFMCS, rdMolDescriptors
 
+from ..chemistry_semantics import stereo_smiles
+
 RDLogger.DisableLog("rdApp.*")
 
 try:
@@ -2066,11 +2068,11 @@ def edit_structure(
             Chem.SanitizeMol(rw)
     except Exception as exc:
         raise ValueError(f"the edit gave an invalid structure ({str(exc).splitlines()[0]})") from None
-    out = Chem.MolToSmiles(rw)
+    out = stereo_smiles(rw)
     out_mol = Chem.MolFromSmiles(out)
     if out_mol is None:
         raise ValueError("the edit gave an invalid structure")
-    if skeleton and out.count(".") > Chem.MolToSmiles(mol).count("."):
+    if skeleton and Chem.MolToSmiles(out_mol).count(".") > Chem.MolToSmiles(mol).count("."):
         raise ValueError(f"the edit splits the structure into pieces ({out}); remove or reconnect the loose atoms")
     return EditedSmiles(
         out,

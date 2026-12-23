@@ -7,7 +7,8 @@ from xml.etree import ElementTree as ET
 from PIL import ImageFont
 from rdkit import Chem
 from rdkit.Chem import rdDepictor, rdFMCS
-from ..chemistry_semantics import read_molecules, semantic_key, document_inventory
+from ..chemistry_diff import depict_on
+from ..chemistry_semantics import inventory, read_molecules, semantic_key, stereo_remarks
 from ..mcp_runtime.figure_tools import compose_chemical_figure, _move
 from .data import field_text, write_json
 
@@ -78,7 +79,9 @@ def molecule_coordinates(mol, bond_length, reference=None):
         else:
             query=Chem.MolFromSmarts(mcs.smartsString)
             pairs=list(zip(reference.GetSubstructMatch(query),mol.GetSubstructMatch(query)))
-            rdDepictor.GenerateDepictionMatching2DStructure(mol,reference,atomMap=pairs)
+            if not depict_on(mol,reference,pairs):
+                _depict(mol)
+                warning='The common core differs in E/Z; independently depicted'
     else:
         _depict(mol)
     scale=float(bond_length)/1.5
@@ -113,7 +116,8 @@ def prepare(records,spec):
             ref=Chem.MolFromSmiles(by_id[ref_id]['smiles']); _depict(ref); refs[group]=ref
         mol,xy,warning=molecule_coordinates(Chem.MolFromSmiles(record['smiles']),style['bond_length'],refs.get(group))
         refs.setdefault(group,mol)
-        if warning: warnings.append({'compound_id':record['compound_id'],'message':warning})
+        for message in (*filter(None,[warning]),*sum(stereo_remarks(record['smiles']),[])):
+            warnings.append({'compound_id':record['compound_id'],'message':message})
         xs,ys=zip(*xy); molecule_width=max(xs)-min(xs)+size*4
         if molecule_width>usable:
             raise ValueError(f"Structure {record['compound_id']} exceeds figure width at requested bond length")
@@ -315,7 +319,7 @@ def check_pages(project, roots, spec):
     style=style_settings(spec); issues=[]; errors=[]
     expected=[Counter() for _ in roots]; boxes=[[] for _ in roots]
     if spec.get('reaction_cdxml') and expected:
-        expected[0].update(semantic_key(m) for m in read_molecules(spec['reaction_cdxml']))
+        expected[0].update(inventory(read_molecules(spec['reaction_cdxml'])))
     for cid,record in project['compounds'].items():
         index=record['page']; root=roots[index]; ids=record['objects']
         group=root.find(f".//group[@id='{ids['group']}']")
@@ -327,7 +331,7 @@ def check_pages(project, roots, spec):
         mol=fragment_mol(fragment)
         if semantic_key(mol)!=record['displayed_identity']:
             errors.append({'page':index+1,'compound_id':cid,'error':'structure_changed'})
-        expected[index].update(semantic_key(m) for m in Chem.GetMolFrags(Chem.MolFromSmiles(record['displayed_identity']),asMols=True))
+        expected[index].update(inventory([Chem.MolFromSmiles(record['displayed_identity'])]))
         for field,oid in {'label':ids['label'],**ids['fields']}.items():
             node=group.find(f"t[@id='{oid}']")
             if node is None or node_text(node)!=record['display'][field]:
@@ -355,7 +359,7 @@ def check_pages(project, roots, spec):
             if box:boxes[index].append(('annotation',node.get('id'),box))
             if any(float(run.get('size',style['font_size']))<7 for run in node.findall('s')):
                 issues.append({'page':index+1,'object_id':node.get('id'),'issue':'text_below_7pt'})
-        actual=Counter(semantic_key(m) for m in read_molecules(ET.tostring(root,encoding='unicode'))) if root.find('.//fragment') is not None else Counter()
+        actual=inventory(read_molecules(ET.tostring(root,encoding='unicode'))) if root.find('.//fragment') is not None else Counter()
         if actual!=expected[index]: errors.append({'page':index+1,'error':'document_inventory_changed'})
         page=project['pages'][index]
         for cid,oid,box in boxes[index]:

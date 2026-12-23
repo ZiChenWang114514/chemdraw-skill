@@ -45,3 +45,28 @@ def test_publication_update_refuses_a_core_with_two_pictures(tmp_path):
     root, fragment = _fragment("Oc1ccccc1")
     with pytest.raises(ValueError, match="Symmetric core mapping"):
         replacement_fragment(fragment, "Oc1ccccc1C", None, str(tmp_path), root, "c1")
+
+
+def test_axes_and_groups_are_compared_by_meaning():
+    plain = "Oc1ccc2ccccc2c1-c1c(O)ccc2ccccc12"
+    kept = structural_diff(plain + " |wU:10.10|", "C" + plain + " |wU:11.11|")
+    assert kept["status"] == "completed" and kept["stereo_changes"] == []
+    lost = structural_diff(plain + " |wU:10.10|", "C" + plain)
+    assert [c["kind"] for c in lost["stereo_changes"]] == ["bond_stereo_changed"]
+    # The same racemate drawn as its other enantiomer, and the racemate against one enantiomer.
+    racemate = "C[C@H](O)[C@@H](C)c1ccccc1 |&1:1,3|"
+    assert structural_diff(racemate, "CO[C@H](C)[C@H](C)c1ccccc1 |&1:2,4|")["stereo_changes"] == []
+    pure = structural_diff(racemate, "C[C@H](OC)[C@@H](C)c1ccccc1")
+    assert {c["kind"] for c in pure["stereo_changes"]} == {"stereo_group_changed"}
+
+
+def test_alignment_gives_way_to_a_different_double_bond():
+    from rdkit import Chem
+    from rdkit.Chem import rdDepictor
+    from cdxml_toolkit.chemistry_diff import depict_on
+
+    reference, mol = (Chem.MolFromSmiles(s) for s in ("C/C=C/c1ccccc1", "C/C=C\\c1ccccc1"))
+    rdDepictor.Compute2DCoords(reference)
+    pairs = depict_on(mol, reference, [(i, i) for i in range(9)])
+    assert [i for i, _ in pairs] == [2, 3, 4, 5, 6, 7, 8]
+    assert Chem.MolToSmiles(Chem.MolFromMolBlock(Chem.MolToMolBlock(mol))) == Chem.MolToSmiles(mol)

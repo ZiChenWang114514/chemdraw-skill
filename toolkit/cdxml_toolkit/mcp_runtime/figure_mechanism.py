@@ -25,7 +25,7 @@ from ..constants import (
     LAYOUT_INTER_GAP_BONDS,
     LAYOUT_PLUS_GAP,
 )
-from ..chemistry_semantics import mol_with_written_hydrogens
+from ..chemistry_semantics import mol_with_written_hydrogens, unpaired_electrons
 from ..render import renderer as R
 from ..render.schema import StructureRef
 from ..text_formatting import normalize_condition_text
@@ -200,7 +200,7 @@ def _describe(end: dict, mol) -> str:
 
 def _lone_pairs(atom) -> int:
     outer = Chem.GetPeriodicTable().GetNOuterElecs(atom.GetAtomicNum())
-    nonbonding = outer - atom.GetFormalCharge() - atom.GetTotalValence() - atom.GetNumRadicalElectrons()
+    nonbonding = outer - atom.GetFormalCharge() - atom.GetTotalValence() - unpaired_electrons(atom)
     return max(nonbonding // 2, 0)
 
 
@@ -215,7 +215,7 @@ def _move_checks(move: dict, mol) -> list[str]:
         if atom.GetFormalCharge() >= 0 and _lone_pairs(atom) == 0:
             checks.append(f"{name} has no lone pair or negative charge to donate; "
                           "start the arrow on a bond or on an atom that has one.")
-    elif atom.GetNumRadicalElectrons() == 0:
+    elif unpaired_electrons(atom) == 0:
         checks.append(f"{name} has no unpaired electron for a one-electron arrow.")
     return checks
 
@@ -230,7 +230,7 @@ def _overfull(move: dict, moves: list[dict], mols: dict[str, Any]) -> list[str]:
         return []
     atom = mols[target["species"]].GetAtomWithIdx(target["atom"])
     room = _SHELL.get(atom.GetAtomicNum())
-    held = 2 * _lone_pairs(atom) + 2 * atom.GetTotalValence() + atom.GetNumRadicalElectrons()
+    held = 2 * _lone_pairs(atom) + 2 * atom.GetTotalValence() + unpaired_electrons(atom)
     if room is None or held + 2 <= room:
         return []
     for other in moves:
@@ -268,7 +268,7 @@ class _Drawing:
 
 
 def _reach(atom: dict) -> float:
-    plain = atom.get("symbol", "C") == "C" and not atom.get("charge") and not atom.get("isotope")
+    plain = atom.get("symbol", "C") == "C" and not any(atom.get(k) for k in ("charge", "isotope", "radical"))
     return CARBON_REACH if plain else LABEL_REACH
 
 

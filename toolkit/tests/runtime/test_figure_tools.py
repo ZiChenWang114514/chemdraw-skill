@@ -193,3 +193,21 @@ def test_cli_errors_are_json(tmp_path, capsys, arguments):
     assert main(['rdkit_workbench','--arguments',str(path)])==1
     result=json.loads(capsys.readouterr().out)
     assert result['ok'] is False and result['error']['type']
+
+
+@pytest.mark.parametrize('smiles', ['C[N+](C)(C)CCO.[Cl-]', '[Na+].[Cl-]', 'ON=Cc1ccccc1', 'CC(C)(C)[O]'])
+def test_composer_takes_salts_open_geometry_and_radicals(tmp_path, smiles):
+    manifest = tmp_path / 'm.json'
+    manifest.write_text(json.dumps({'objects': [{'type': 'molecule', 'smiles': smiles}]}))
+    result = compose_chemical_figure(str(manifest), str(tmp_path / 'out.cdxml'))
+    assert result['ok'] and bool(result['notes']) == ('N=C' in smiles)
+
+
+def test_workbench_edits_keep_the_racemate_and_name_the_axis():
+    racemate = {'smiles': 'C[C@H](O)[C@@H](C)c1ccccc1 |&1:1,3|'}
+    for operation, options in (('edit_smarts', {'smarts': '[C:1][OH:2]>>[C:1][O:2]C'}),
+                               ('edit_structure', {'set_atom': [{'atom': 2, 'element': 'N'}]})):
+        assert '|&1:' in rdkit_workbench([racemate], operation, options)['smiles']
+    binol = 'Oc1ccc2ccccc2c1-c1c(O)ccc2ccccc12 |w%s:10.10|'
+    labels = [rdkit_workbench([{'smiles': binol % w}], 'inspect')['results'][0]['stereo_axes'][0]['cip'] for w in 'DU']
+    assert labels == ['M (Ra)', 'P (Sa)']

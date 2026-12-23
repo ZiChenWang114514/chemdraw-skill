@@ -16,7 +16,7 @@ from typing import Any
 
 from rdkit import Chem
 
-from ..chemistry_semantics import document_inventory, read_molecules, semantic_key
+from ..chemistry_semantics import document_inventory, inventory, read_molecules
 from ..text_formatting import normalize_condition_text
 from ..runtime_support import artifact_safety
 from . import figure_brief, figure_house
@@ -161,9 +161,9 @@ def _write_inputs(work: Path, brief: dict, grounded: list[dict], fields: list[di
 
 
 def _readback(pages: list[Path], grounded: list[dict], reaction: str = "") -> dict:
-    wanted: Counter = Counter(semantic_key(m) for m in read_molecules(reaction)) if reaction else Counter()
+    wanted: Counter = inventory(read_molecules(reaction)) if reaction else Counter()
     for item in grounded:
-        wanted.update(semantic_key(m) for m in Chem.GetMolFrags(Chem.MolFromSmiles(item["smiles"]), asMols=True))
+        wanted.update(inventory([Chem.MolFromSmiles(item["smiles"])]))
     found: Counter = Counter()
     for page in pages:
         found.update(document_inventory(page))
@@ -254,7 +254,10 @@ def draw_scope(brief: dict, output_path: str | None, render: bool) -> dict:
         warnings.append(f"Layout check: {item}")
     for item in checks["data_binding"]["errors"]:
         warnings.append(f"Data binding: {item}")
+    reported = {text for g in grounded for texts in g["stereo_remarks"] for text in texts}  # by finish_figure
     for item in project.get("warnings", []):
+        if item.get("message") in reported:
+            continue
         warnings.append(f"{item.get('compound_id')}: {item.get('message')}")
     if readback["status"] != "matched":
         warnings.append(f"The saved pages do not match the brief: {readback['missing']} missing, "

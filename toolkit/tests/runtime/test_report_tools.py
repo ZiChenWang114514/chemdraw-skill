@@ -342,3 +342,10 @@ def test_sd_alias_reads_and_writes_every_sdf_record(tmp_path):
     rows = export_structures(str(source), output_path=str(dest))['structures']
     assert [(row['label'], row['smiles']) for row in rows] == [('one', 'O'), ('two', 'CO')]
     assert molecule_report([{'file': str(dest), 'fragment_index': 1}])['results'][0]['formula'] == 'CH4O'
+
+
+def test_a_stereo_axis_leaves_no_inchi():
+    binol = {'smiles': 'Oc1ccc2ccccc2c1-c1c(O)ccc2ccccc12 |wU:10.10|'}
+    for result in (molecule_report([binol]), export_structures([binol])):
+        row, = result.get('results') or result['structures']
+        assert row['inchikey'] is None and 'stereo axis' in result['warnings'][0]

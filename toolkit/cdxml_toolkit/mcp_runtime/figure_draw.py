@@ -24,7 +24,7 @@ import xml.etree.ElementTree as ET
 from rdkit import Chem
 
 from ..chemdraw import mac_automation
-from ..chemistry_semantics import read_fragments, semantic_key
+from ..chemistry_semantics import read_fragments, semantic_key, smiles_error, stereo_remarks
 from ..render import renderer
 from ..render.ligand_labels import LIGAND_LABELS, ligand_groups
 from ..render.route_graph import classify_route
@@ -251,15 +251,16 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
         smiles = metal_templates.donor_bonds(written)
         if smiles != written:
             record["donor_bonds"] = True
-        if Chem.MolFromSmiles(smiles) is None:
-            errors.append(f"Species {ident}: {smiles!r} is not a valid SMILES.")
+        problem = smiles_error(smiles)
+        if problem:
+            errors.append(f"Species {ident}: {problem}")
             continue
         template = name_template or metal_templates.find_template(smiles=smiles)
         if template is not None:
             # Draw the complex with its metal-ligand bonds instead of a lone metal atom.
             record["template"] = template.id
             smiles = template.smiles
-        grounded.append({**record, "smiles": smiles, "source": source})
+        grounded.append({**record, "smiles": smiles, "source": source, "stereo_remarks": stereo_remarks(smiles)})
     return grounded, errors
 
 
@@ -284,6 +285,13 @@ def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path]) -> 
             report["warnings"].insert(0, f"Species {species['id']}: {finding['message']}")
             if finding["status"] in stereo_check.UNRESOLVED:
                 report["checks_passed"] = False
+    for entry in grounded:
+        notes, warnings = entry.get("stereo_remarks") or ([], [])
+        report["notes"] += [f"Species {entry['id']}: {note}" for note in notes]
+        report["warnings"] += [f"Species {entry['id']}: {warning}" for warning in warnings]
+        if warnings:
+            report["checks_passed"] = False
+            unchecked_stereo = True
     review = []
     if not report.get("checks_passed"):
         review.append("drawing_checks")

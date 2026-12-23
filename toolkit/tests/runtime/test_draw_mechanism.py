@@ -372,3 +372,14 @@ def test_an_arrow_into_a_full_carbon_says_how_to_show_the_proton(tmp_path):
 def test_an_attack_on_a_carbonyl_is_not_called_overfull(tmp_path):
     report = draw_figure(brief=ADDITION, output_path=str(tmp_path / "x.cdxml"), render=False)
     assert not any(move["checks"] for move in report["moves"])
+
+
+def test_radicals_and_carbenes_show_their_electrons_in_a_mechanism(tmp_path):
+    report = draw_figure({"kind": "mechanism", "species": [
+        {"id": "c", "smiles": "[C](Cl)Cl"}, {"id": "e", "smiles": "C=C"}, {"id": "p", "smiles": "C1CC1(Cl)Cl"}],
+        "steps": [{"substrates": ["c", "e"], "products": ["p"], "moves": [
+            {"from": {"species": "c", "atom": 0}, "to": {"species": "e", "atom": 0}},
+            {"from": {"species": "e", "bond": [0, 1]}, "to": {"species": "c", "atom": 0}}]}]},
+        output_path=str(tmp_path / "carbene.cdxml"))
+    assert report["ok"] and not any("lone pair" in w for w in report["warnings"])
+    assert (tmp_path / "carbene.cdxml").read_text(encoding="utf-8").count('SymbolType="LonePair"') == 1
