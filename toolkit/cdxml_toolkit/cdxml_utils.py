@@ -18,7 +18,7 @@ from __future__ import annotations
 import math
 from itertools import combinations
 import xml.etree.ElementTree as ET
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 from xml.sax.saxutils import escape
 
 from .constants import NONMETALS, ACS_LABEL_FONT, ACS_LABEL_SIZE, LAYOUT_HANGING_LABEL_GAP
@@ -324,11 +324,12 @@ LABEL_CLEARANCE = 2.0
 LABEL_BOND_INSET = 1.0
 # A bond that ends this close outside a label it does not belong to, and points at it, reads as
 # bonded to that atom (pt). So does an unbonded atom closer than this part of a bond length.
-LABEL_TOUCH = 4.0
-LABEL_NEAR = 0.7
-METAL_NEAR = 0.95  # a metal takes bonds from any side, so it needs more room
+LABEL_TOUCH = 2.0
+LABEL_NEAR = 0.65
+METAL_TOUCH, METAL_NEAR = 4.0, 0.95  # a metal takes bonds from any side, so it needs more room
 # A bond between two labels needs this much of its line in sight (pt), a donor arrow enough for its head.
 MIN_VISIBLE_BOND = 1.0
+CHARGE_RISE = 3.0  # a charge reaches this much higher than its label (pt)
 MIN_VISIBLE_ARROW = 8.5
 # Unbonded atoms closer than this part of a bond length are drawn on the same spot.
 COINCIDENT_ATOMS = 0.2
@@ -362,6 +363,27 @@ def _part_in_box(a, b, box) -> Optional[Tuple[float, float]]:
         if t0 > t1:
             return None
     return t0, t1
+
+
+def eta_attachment(node_id: Any, bond_id: Any, ligand_atoms: Any, metal_id: Any,
+                   order: Optional[str] = None, display: Optional[str] = None) -> Tuple[ET.Element, ET.Element]:
+    """The multi-attachment node and the bond of an eta-n ligand; ``ligand_atoms`` holds (atom id, x, y).
+
+    The bond runs from the ligand to the metal, so a donor arrow points at the metal. It is a donor
+    arrow unless a ``display`` such as "Dash" asks for a plain line: ChemDraw draws no style on an arrow.
+    """
+    atoms = list(ligand_atoms)
+    x, y = (sum(atom[k] for atom in atoms) / len(atoms) for k in (1, 2))
+    node = ET.Element("n", {"id": str(node_id), "p": f"{x:.2f} {y:.2f}", "NodeType": "MultiAttachment",
+                            "Attachments": " ".join(str(atom[0]) for atom in atoms)})
+    bond = ET.Element("b", {"id": str(bond_id), "B": str(node_id), "E": str(metal_id)})
+    display = None if display == "None" else display
+    order = order or (None if display else "dative")
+    if order and order != "None":
+        bond.set("Order", str(order))
+    if display:
+        bond.set("Display", str(display))
+    return node, bond
 
 
 def label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list:
@@ -402,9 +424,9 @@ def label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> lis
             return False
         a, b = points[begin], points[end]
         length = math.dist(a, b) or 1.0
-        near = bond_length * (METAL_NEAR if ident in metals else LABEL_NEAR)
-        beyond = tuple(q + (q - p) * LABEL_TOUCH / length for p, q in zip(a, b))
-        return math.dist(b, points[ident]) < near or segment_hits_box(b, beyond, box)
+        touch, near = (METAL_TOUCH, METAL_NEAR) if ident in metals else (LABEL_TOUCH, LABEL_NEAR)
+        beyond = tuple(q + (q - p) * touch / length for p, q in zip(a, b))
+        return math.dist(b, points[ident]) < near * bond_length or segment_hits_box(b, beyond, box)
 
     boxes = {}
     for atom, box in labelled:
@@ -426,11 +448,23 @@ def label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> lis
                     "message": f"An atom label of fragment {fragment_id} sits on one of its bonds." if across else
                                f"A bond of fragment {fragment_id} ends at the label of an atom it is not bonded to.",
                 })
+    charges = {n.get("id"): abs(int(n.get("Charge") or 0)) for n in fragment.findall("n")}
+
+    def covered(a, b, ident: str):
+        """The part of the line a-b under the atom's label; a metal's charge stands higher than the letters."""
+        x1, y1, x2, y2 = boxes[ident]
+        parts = [_part_in_box(a, b, boxes[ident])]
+        if ident in metals and charges[ident]:
+            width = LABEL_CHAR_WIDTH * (1 if charges[ident] == 1 else 2)
+            parts.append(_part_in_box(a, b, (x2 - width, y1 - CHARGE_RISE, x2 + 1.0, y2)))
+        parts = [part for part in parts if part]
+        return (min(p[0] for p in parts), max(p[1] for p in parts)) if parts else None
+
     for bond_id, begin, end in bonds:
         if begin not in boxes or end not in boxes:
             continue
         a, b = points[begin], points[end]
-        first, last = _part_in_box(a, b, boxes[begin]), _part_in_box(a, b, boxes[end])
+        first, last = covered(a, b, begin), covered(a, b, end)
         if first and last and (last[0] - first[1]) * math.dist(a, b) < (
                 MIN_VISIBLE_ARROW if bond_id in arrows else MIN_VISIBLE_BOND):
             issues.append({
@@ -487,8 +521,11 @@ def _ring_systems(bonds: list) -> list:
     return systems
 
 
-def _shared_lines(fragment: ET.Element, points: dict, declared: dict, near: float) -> int:
-    """Bonds drawn along another bond of the same atom, the line to an eta-n ligand included."""
+def _shared_lines(fragment: ET.Element, points: dict, declared: dict, near: float, belts: list) -> int:
+    """Bonds drawn along another bond of the same atom, the line to an eta-n ligand included.
+
+    Two bonds of one of the ``belts`` (sets of bond ids) may line up in perspective.
+    """
     centres = {n.get("id"): (tuple(map(float, n.get("p").split()[:2])), set((n.get("Attachments") or "").split()))
                for n in fragment.findall("n") if n.get("NodeType") == "MultiAttachment" and n.get("p")}
     places = {**points, **{ident: at for ident, (at, _) in centres.items()}}
@@ -504,7 +541,8 @@ def _shared_lines(fragment: ET.Element, points: dict, declared: dict, near: floa
     for rays in leaving.values():
         for (first, one), (second, two) in combinations(rays, 2):
             if (abs((one - two + 180.0) % 360.0 - 180.0) < SAME_LINE_ANGLE
-                    and second not in declared.get(first, ()) and first not in declared.get(second, ())):
+                    and second not in declared.get(first, ()) and first not in declared.get(second, ())
+                    and not any(first in belt and second in belt for belt in belts)):
                 count += 1
     return count
 
@@ -568,7 +606,7 @@ def crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> 
             if (abs(points[second][1] - points[first][1]) < near and frozenset((first, second)) not in joined
                     and not any(first in atoms and second in atoms for _, atoms in systems)):
                 stacked += 1
-    same_line = _shared_lines(fragment, points, declared, near)
+    same_line = _shared_lines(fragment, points, declared, near, [{bonds[k][0] for k in edges} for edges, _ in systems])
     if not crossings and not stacked and not same_line:
         return []
     return [{

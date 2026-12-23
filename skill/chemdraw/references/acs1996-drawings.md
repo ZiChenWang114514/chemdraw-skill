@@ -46,7 +46,7 @@ This build spec is not the figure manifest of [publication figures](publication-
 
 ## <a id="jacs--angew-palette-organometallics--3d-conformers"></a>🎨 JACS / Angew palette, organometallics & 3D conformers
 
-`build_acs_figure` takes the same `JACS_PALETTE`, `ring_fills`, `atom_halos`, `multi_attachments`, `ts_bracket`, `orbital`, `interaction` and conformer primitives as `draw_figure`; see [scheme drawing](scheme-drawing.md#jacs--angew-publication-styling--3d-conformers).
+`build_acs_figure` takes the same `JACS_PALETTE`, `ring_fills`, `atom_halos`, `ts_bracket`, `orbital`, `interaction` and conformer primitives as `draw_figure`, and also `multi_attachments` for eta-n ligands; see [scheme drawing](scheme-drawing.md#jacs--angew-publication-styling--3d-conformers).
 
 For a Fischer projection, list `centers` from top to bottom with `left` and `right` substituents as viewed. For Haworth D-glucopyranose, choose `"anomer": "alpha"` or `"beta"`. For Newman, list three substituents on each carbon in the template's front and rear order and use `dihedral_deg` for rotation about the C–C axis. Check a saved projection against the intended stereoisomer using the [SMILES readback procedure](figure-validation.md#verify-the-smiles-from-a-drawing).
 

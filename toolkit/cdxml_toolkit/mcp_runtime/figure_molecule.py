@@ -25,7 +25,7 @@ from ..runtime_support import artifact_safety
 
 MOLECULE_KEYS = {"kind", "species", "max_width", "columns", "title", "panel_label", "style", "numbering", "properties"}
 SPECIES_KEYS = {
-    "id", "smiles", "name", "label", "caption", "orientation",
+    "id", "smiles", "name", "label", "caption", "orientation", "geometry",
     "ring_fills", "atom_halos", "ts_bracket", "box", *figure_house.SPECIES_STYLE_KEYS,
 }
 NUMBERING_STYLES = (
@@ -338,6 +338,7 @@ def _layout_fragments(
                 orientation=sp.get("orientation"),
                 ligand_labels=species_ligand_labels(sp),
                 hapto=metal_templates.hapto_rings(item["smiles"]),
+                geometry=item.get("geometry"),
             )
         )
         resolved.append((frag, sp))

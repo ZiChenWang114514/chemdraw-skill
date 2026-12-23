@@ -23,6 +23,7 @@ class StructureRef:
     orientation: Optional[str] = None  # "flip_horizontal", "flip_vertical" or "rotate_180"
     ligand_labels: tuple = ()  # phosphines to lay out at the size of their label (see render.ligand_labels)
     hapto: tuple = ()  # (metal, ring atoms) pairs of a sandwich complex (see render.sandwich_layout)
+    geometry: Optional[str] = None  # "cis", "trans", "fac" or "mer" of a metal complex (see render.coordination_layout)
     written_hydrogens: bool = False  # draw every [H] the SMILES spells out as an atom of its own
 
 

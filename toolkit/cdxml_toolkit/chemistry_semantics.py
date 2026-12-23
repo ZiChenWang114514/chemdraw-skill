@@ -81,7 +81,7 @@ def require_supported(
     allowed = {Chem.ChiralType.CHI_UNSPECIFIED, Chem.ChiralType.CHI_TETRAHEDRAL_CW,
                Chem.ChiralType.CHI_TETRAHEDRAL_CCW}
     if any(a.GetChiralTag() not in allowed for a in mol.GetAtoms()):
-        raise ValueError('unsupported_stereochemistry: non-tetrahedral center needs a native template')
+        raise ValueError('unsupported_stereochemistry: a square-planar or octahedral stereo tag is not drawn from SMILES; in draw_figure leave the tag out and give the species a geometry (cis, trans, fac or mer)')
     if not allow_radicals and any(a.GetNumRadicalElectrons() and not _elemental_metal(a) for a in mol.GetAtoms()):
         raise ValueError('unsupported_radical: use a verified native template; radical export is not yet validated')
     if not allow_dative and any(

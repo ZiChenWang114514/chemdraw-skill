@@ -24,12 +24,15 @@ from functools import lru_cache
 
 from rdkit import Chem
 
+from ..cdxml_utils import eta_attachment
 from ..chemistry_semantics import read_fragment_element, semantic_key
 from ..postconditions import free_ligand, is_carbon_monoxide, is_transition_metal
 from ..render.sandwich_layout import sandwich_coordinates
 
 _PPH3 = "P(c1ccccc1)(c1ccccc1)c1ccccc1"
 _PCY3 = "P(C4CCCCC4)(C4CCCCC4)C4CCCCC4"  # ring digit 4: it is spliced inside open rings 1-3
+_PPH2 = "P(c2ccccc2)(c2ccccc2)"  # opens a chelate on ring bond 1
+_PPH2_LAST = "P->1(c1ccccc1)c1ccccc1"
 
 
 @dataclass(frozen=True)
@@ -38,6 +41,7 @@ class MetalTemplate:
     names: tuple[str, ...]
     smiles: str  # donor bonds written as dative bonds; eta-n rings left unbonded
     hapto: tuple[tuple[int, tuple[int, ...]], ...] = field(default=())  # (metal atom, ring atoms)
+    geometry: str | None = None  # the isomer the name stands for
 
 
 TEMPLATES: tuple[MetalTemplate, ...] = (
@@ -66,6 +70,37 @@ TEMPLATES: tuple[MetalTemplate, ...] = (
                         "[1,1'-bis(diphenylphosphino)ferrocene]dichloropalladium(II)"),
         "[cH-]1cccc1P(c1ccccc1)(c1ccccc1)->[Pd](Cl)(Cl)<-P(c1ccccc1)(c1ccccc1)c1ccc[cH-]1.[Fe+2]",
         hapto=((39, (0, 1, 2, 3, 4)), (39, (34, 35, 36, 37, 38))),
+    ),
+    MetalTemplate(
+        "pd_pph3_2_cl2", ("PdCl2(PPh3)2", "Pd(PPh3)2Cl2", "bis(triphenylphosphine)palladium(II) dichloride",
+                          "dichlorobis(triphenylphosphine)palladium(II)"),
+        f"Cl[Pd](Cl)(<-{_PPH3})<-{_PPH3}", geometry="trans",
+    ),
+    MetalTemplate(
+        "vaska", ("Vaska's complex", "IrCl(CO)(PPh3)2"),
+        f"Cl[Ir](<-[C-]#[O+])(<-{_PPH3})<-{_PPH3}", geometry="trans",
+    ),
+    MetalTemplate("pd_dppe_cl2", ("PdCl2(dppe)", "Pd(dppe)Cl2"), f"Cl[Pd]1(Cl)<-{_PPH2}CC{_PPH2_LAST}"),
+    MetalTemplate("pd_dppp_cl2", ("PdCl2(dppp)", "Pd(dppp)Cl2"), f"Cl[Pd]1(Cl)<-{_PPH2}CCC{_PPH2_LAST}"),
+    MetalTemplate("ni_dppe_cl2", ("NiCl2(dppe)", "Ni(dppe)Cl2"), f"Cl[Ni]1(Cl)<-{_PPH2}CC{_PPH2_LAST}"),
+    MetalTemplate("ni_dppp_cl2", ("NiCl2(dppp)", "Ni(dppp)Cl2"), f"Cl[Ni]1(Cl)<-{_PPH2}CCC{_PPH2_LAST}"),
+    MetalTemplate(
+        "peppsi_ipr", ("PEPPSI-IPr", "Pd-PEPPSI-IPr"),
+        "CC(C)c1cccc(C(C)C)c1-n1ccn(-c2c(C(C)C)cccc2C(C)C)[c]1=[Pd](Cl)(Cl)<-n1cccc(Cl)c1", geometry="trans",
+    ),
+    MetalTemplate(
+        "hoveyda_grubbs_ii", ("Hoveyda-Grubbs II", "Hoveyda-Grubbs 2nd generation catalyst",
+                              "Hoveyda-Grubbs second generation catalyst", "Hoveyda-Grubbs catalyst 2nd generation"),
+        "Cc1cc(C)c(N2CCN(c3c(C)cc(C)cc3C)[C]2=[Ru]2(Cl)(Cl)=[CH]c3ccccc3O->2C(C)C)c(C)c1",
+    ),
+    MetalTemplate(
+        "ir_ppy_3", ("Ir(ppy)3", "fac-Ir(ppy)3", "tris(2-phenylpyridine)iridium", "tris[2-phenylpyridinato-C2,N]iridium(III)"),
+        "c1ccc2-c3ccccn3->[Ir]34(-c2c1)(-c1ccccc1-c1ccccn->31)-c1ccccc1-c1ccccn->41", geometry="fac",
+    ),
+    MetalTemplate(
+        "ru_bpy_3_cl2", ("Ru(bpy)3Cl2", "[Ru(bpy)3]Cl2", "tris(bipyridine)ruthenium(II) chloride",
+                         "tris(2,2'-bipyridyl)ruthenium(II) chloride"),
+        "[Ru+2]123(<-n4ccccc4-c4ccccn->14)(<-n1ccccc1-c1ccccn->21)<-n1ccccc1-c1ccccn->31.[Cl-].[Cl-]",
     ),
 )
 
@@ -357,14 +392,9 @@ def hapto_fragment(template: MetalTemplate, center_x: float, center_y: float, fi
     fragment = ET.fromstring(xml)
     by_index = {a["index"]: a for a in atoms}
     for metal, ring in template.hapto:
-        pts = [by_index[k + 1] for k in ring]
-        cx = sum(p["x"] for p in pts) / len(pts)
-        cy = sum(p["y"] for p in pts) / len(pts)
-        node_id = str(ids.next())
-        ET.SubElement(fragment, "n", {"id": node_id, "p": f"{cx:.2f} {cy:.2f}", "NodeType": "MultiAttachment",
-                                      "Attachments": " ".join(str(atom_map[k + 1]) for k in ring)})
-        ET.SubElement(fragment, "b", {"id": str(ids.next()), "B": node_id, "E": str(atom_map[metal + 1]),
-                                      "Order": "dative"})
+        fragment.extend(eta_attachment(
+            ids.next(), ids.next(), [(atom_map[k + 1], by_index[k + 1]["x"], by_index[k + 1]["y"]) for k in ring],
+            atom_map[metal + 1]))
     return fragment
 
 

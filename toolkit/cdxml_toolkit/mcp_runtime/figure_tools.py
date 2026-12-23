@@ -12,6 +12,7 @@ from xml.etree import ElementTree as ET
 from rdkit import Chem
 from rdkit.Chem import AllChem, rdCIPLabeler, rdDepictor
 
+from ..cdxml_utils import eta_attachment
 from ..chemistry_semantics import semantic_key, validate_fragment, document_inventory, read_molecules
 from ..vision import stereo_audit
 from ..runtime_support import artifact_safety
@@ -1014,24 +1015,9 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                 ligand_indices = [int(k) for k in ma['ligand_atoms']]
                 if metal_idx not in range(len(atoms)) or any(k not in range(len(atoms)) for k in ligand_indices) or not ligand_indices:
                     raise ValueError('Invalid multi_attachments atom indices')
-                mcx = sum(atoms[k]['x'] for k in ligand_indices) / len(ligand_indices)
-                mcy = sum(atoms[k]['y'] for k in ligand_indices) / len(ligand_indices)
-                ma_id = uid()
-                att_str = ' '.join(str(atom_map[k + 1]) for k in ligand_indices)
-                ET.SubElement(fragment, 'n', {
-                    'id': ma_id,
-                    'p': f'{mcx:.2f} {mcy:.2f}',
-                    'NodeType': 'MultiAttachment',
-                    'Attachments': att_str,
-                })
-                b_disp = str(ma.get('bond_display', 'Dash'))
-                b_order = str(ma.get('bond_order', 'dative'))
-                b_attrs = {'id': uid(), 'B': str(atom_map[metal_idx + 1]), 'E': ma_id}
-                if b_disp and b_disp != 'None':
-                    b_attrs['Display'] = b_disp
-                if b_order and b_order != 'None':
-                    b_attrs['Order'] = b_order
-                ET.SubElement(fragment, 'b', b_attrs)
+                fragment.extend(eta_attachment(
+                    uid(), uid(), [(atom_map[k + 1], atoms[k]['x'], atoms[k]['y']) for k in ligand_indices],
+                    atom_map[metal_idx + 1], ma.get('bond_order'), ma.get('bond_display')))
 
             page.append(fragment)
             frag_meta.append({'id': item.get('id'), 'fragment': fragment, 'atom_map': atom_map})

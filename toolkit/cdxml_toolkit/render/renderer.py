@@ -248,7 +248,6 @@ def _declash(mol: Any, straighten: bool = False, adjust: Optional[Any] = None) -
     ``adjust`` changes the coordinates of every fresh depiction before it is judged.
     """
     from ..chemistry_semantics import is_metal
-    from .declash import declash
     from ..publication.house_styles import group_matches
     from .ligand_labels import LIGAND_LABELS, lengthen_metal_bonds
 
@@ -271,6 +270,13 @@ def _declash(mol: Any, straighten: bool = False, adjust: Optional[Any] = None) -
             return lay_out
 
         alternatives[:0] = [("longer metal bonds", with_long_bonds(1)), ("longest metal bonds", with_long_bonds(2))]
+    return _clearest(mol, alternatives)
+
+
+def _clearest(mol: Any, alternatives: List[Tuple[str, Any]]) -> Optional[str]:
+    """Run :func:`.declash.declash` on ``mol`` as this renderer draws it."""
+    from .declash import declash
+
     unit = _depiction_unit(mol)
     token = _fragment_receipts.set(None)  # trial drawings are not part of the drawing
     try:
@@ -288,6 +294,7 @@ def _smiles_to_fragment_data(
     written_hydrogens: bool = False,
     ligand_labels: Tuple[str, ...] = (),
     hapto: Tuple[Tuple[int, Tuple[int, ...]], ...] = (),
+    geometry: Optional[str] = None,
 ) -> Optional[Tuple[List[Dict], List[Dict]]]:
     """
     Convert SMILES to atom/bond dicts in CDXML point coordinates.
@@ -295,7 +302,7 @@ def _smiles_to_fragment_data(
     Returns (atoms, bonds) or None on failure.
     """
     cache_key = ("smiles", smiles, round(center_x, 4), round(center_y, 4), straighten, written_hydrogens,
-                 tuple(ligand_labels), tuple(hapto))
+                 tuple(ligand_labels), tuple(hapto), geometry)
     cached = _cache_get(cache_key)
     if cached is not None:
         return cached
@@ -319,9 +326,18 @@ def _smiles_to_fragment_data(
         _cache_put(cache_key, atoms, bonds)
         return atoms, bonds
 
+    from .coordination_layout import coordination_coordinates, coordination_metal
     from .ligand_labels import compute_contracted
 
+    metal = coordination_metal(mol, geometry)
+
     def lay_out(molecule: Any, adjust: Optional[Any] = None) -> None:
+        if metal is not None:
+            centre = coordination_metal(molecule, geometry)
+            coordination_coordinates(molecule, centre, geometry)
+            _clearest(molecule, [(f"metal bonds x{k}", partial(coordination_coordinates, metal=centre, geometry=geometry,
+                                                               stretch=k)) for k in (1.25, 1.5, 1.9)])
+            return
         _compute_coords(molecule, straighten)
         if adjust is not None:
             adjust(molecule)
@@ -1354,7 +1370,7 @@ def _resolve_structure_unoriented(
     # Tier 2: Declared SMILES
     if smiles:
         # Try MCS alignment to reference if available
-        if reference_mol is not None and not ref.ligand_labels and not ref.hapto:
+        if reference_mol is not None and not (ref.ligand_labels or ref.hapto or ref.geometry):
             try:
                 from rdkit import Chem
                 target_mol = Chem.MolFromSmiles(smiles)
@@ -1378,7 +1394,7 @@ def _resolve_structure_unoriented(
                 pass  # Fall through to standard coords
 
         result = _smiles_to_fragment_data(smiles, center_x, center_y, straighten, ref.written_hydrogens,
-                                          ref.ligand_labels, ref.hapto)
+                                          ref.ligand_labels, ref.hapto, ref.geometry)
         if result is None:
             raise ValueError(f"Failed to generate 2D coords for '{ref.id}' (SMILES: {smiles})")
         atoms, bonds = result

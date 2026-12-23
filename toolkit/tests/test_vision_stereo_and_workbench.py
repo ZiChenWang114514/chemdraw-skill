@@ -408,7 +408,7 @@ def test_compose_figure_power_features_without_template(tmp_path: Path):
     assert len(ma_nodes) == 1
     assert len(ma_nodes[0].get("Attachments", "").split()) == 5
     ma_id = ma_nodes[0].get("id")
-    coord_bonds = [b for b in frag.findall("b") if b.get("E") == ma_id]
+    coord_bonds = [b for b in frag.findall("b") if b.get("B") == ma_id]
     assert len(coord_bonds) == 1
     assert coord_bonds[0].get("Display") == "Dash"
 

@@ -645,4 +645,17 @@ def resolve_condensed_formula(formula: str) -> Optional[str]:
     if " " in clean:
         return None
 
-    return _parse(clean)
+    smiles = _parse(clean)
+    return None if smiles and "(" in clean and _ligand_on_carbon(smiles) else smiles
+
+
+def _ligand_on_carbon(smiles: str) -> bool:
+    """Whether a neutral phosphorus or nitrogen ligand such as (dppe) was read as a carbon group of a d-block metal."""
+    from rdkit import Chem
+
+    from ..postconditions import is_transition_metal
+
+    mol = Chem.MolFromSmiles(smiles)
+    return mol is not None and any(
+        is_transition_metal(atom) and any(n.GetAtomicNum() == 6 for n in atom.GetNeighbors()) for atom in mol.GetAtoms()
+    ) and any(atom.GetAtomicNum() in (7, 15) for atom in mol.GetAtoms())
