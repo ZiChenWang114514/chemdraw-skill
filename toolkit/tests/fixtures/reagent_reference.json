@@ -1852,6 +1852,146 @@
    "cid": 10039,
    "formula": "COS",
    "charge": 0
+  },
+  "tsoh": {
+   "status": "verified",
+   "query": "p-toluenesulfonic acid",
+   "cid": 6101,
+   "formula": "C7H8O3S",
+   "charge": 0
+  },
+  "msoh": {
+   "status": "verified",
+   "query": "methanesulfonic acid",
+   "cid": 6395,
+   "formula": "CH4O3S",
+   "charge": 0
+  },
+  "eedq": {
+   "status": "verified",
+   "query": "EEDQ",
+   "cid": 27833,
+   "formula": "C14H17NO3",
+   "charge": 0
+  },
+  "tcfh": {
+   "status": "verified",
+   "query": "chloro-N,N,N',N'-tetramethylformamidinium hexafluorophosphate",
+   "cid": 10989639,
+   "formula": "C5H12ClF6N2P",
+   "charge": 0
+  },
+  "bopcl": {
+   "status": "verified",
+   "query": "bis(2-oxo-3-oxazolidinyl)phosphinic chloride",
+   "cid": 152842,
+   "formula": "C6H8ClN2O5P",
+   "charge": 0
+  },
+  "hctu": {
+   "status": "verified",
+   "query": "HCTU",
+   "cid": 42624899,
+   "formula": "C11H15ClF6N5OP",
+   "charge": 0
+  },
+  "dmtmm": {
+   "status": "verified",
+   "query": "4-(4,6-dimethoxy-1,3,5-triazin-2-yl)-4-methylmorpholinium chloride",
+   "cid": 2734059,
+   "formula": "C10H17ClN4O3",
+   "charge": 0
+  },
+  "nmi": {
+   "status": "verified",
+   "query": "1-methylimidazole",
+   "cid": 1390,
+   "formula": "C4H6N2",
+   "charge": 0
+  },
+  "imidazole": {
+   "status": "verified",
+   "query": "imidazole",
+   "cid": 795,
+   "formula": "C3H4N2",
+   "charge": 0
+  },
+  "collidine": {
+   "status": "verified",
+   "query": "2,4,6-trimethylpyridine",
+   "cid": 7953,
+   "formula": "C8H11N",
+   "charge": 0
+  },
+  "naoet": {
+   "status": "verified",
+   "query": "sodium ethoxide",
+   "cid": 2723922,
+   "formula": "C2H5NaO",
+   "charge": 0
+  },
+  "naome": {
+   "status": "verified",
+   "query": "sodium methoxide",
+   "cid": 10942334,
+   "formula": "CH3NaO",
+   "charge": 0
+  },
+  "naoac": {
+   "status": "verified",
+   "query": "sodium acetate",
+   "cid": 31372,
+   "formula": "C2H3NaO2",
+   "charge": 0
+  },
+  "koac": {
+   "status": "verified",
+   "query": "potassium acetate",
+   "cid": 517044,
+   "formula": "C2H3KO2",
+   "charge": 0
+  },
+  "bipy": {
+   "status": "verified",
+   "query": "2,2'-bipyridine",
+   "cid": 1474,
+   "formula": "C10H8N2",
+   "charge": 0
+  },
+  "dtbbpy": {
+   "status": "verified",
+   "query": "4,4'-di-tert-butyl-2,2'-bipyridine",
+   "cid": 4249187,
+   "formula": "C18H24N2",
+   "charge": 0
+  },
+  "phen": {
+   "status": "verified",
+   "query": "1,10-phenanthroline",
+   "cid": 1318,
+   "formula": "C12H8N2",
+   "charge": 0
+  },
+  "nmo": {
+   "status": "verified",
+   "query": "N-methylmorpholine-N-oxide",
+   "cid": 82029,
+   "formula": "C5H11NO2",
+   "charge": 0
+  },
+  "pida": {
+   "status": "verified",
+   "query": "(diacetoxyiodo)benzene",
+   "cid": 76724,
+   "formula": "C10H11IO4",
+   "charge": 0
+  },
+  "ddq": {
+   "status": "verified",
+   "query": "2,3-dichloro-5,6-dicyano-1,4-benzoquinone",
+   "cid": 6775,
+   "formula": "C8Cl2N2O2",
+   "charge": 0
   }
  }
 }

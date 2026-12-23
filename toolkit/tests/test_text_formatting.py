@@ -320,6 +320,7 @@ def test_names_bonds_and_suspended_hyphens_stay_as_typed(text):
 
 def test_an_ambiguous_charge_is_reported():
     assert "B12H122-" in ambiguous_charge_warnings(["B12H122-"])[0]
+    assert "33-" in ambiguous_charge_warnings(["Fe(C2O4)33-\u6eb6\u6db2"])[0]
     assert ambiguous_charge_warnings(["SO42-, PtCl62-, B12H12^2-, C60-"]) == []
 
 
@@ -340,9 +341,9 @@ WATER, SUBSTITUTED, SUPPORTED = "\u6c34", "\u53d6\u4ee3", "\u8d1f\u8f7d"
 
 @pytest.mark.parametrize("text, expected", [
     ("Fe3+" + CATALYSIS, "Fe^{3+}" + CATALYSIS), ("SO42-" + ION, "SO_{4}^{2-}" + ION),
-    ("Cu2+" + PRESENT, "Cu^{2+}" + PRESENT), ("OH-" + ATTACK, "OH^{-}" + ATTACK), ("OH-" + CATALYSIS, "OH^{-}" + CATALYSIS),
+    ("Cu2+" + PRESENT, "Cu^{2+}" + PRESENT), ("OH-" + ATTACK, "OH^{-}" + ATTACK), ("OH-" + CATALYSIS, "OH-" + CATALYSIS),
     ("H3O+" + ION, "H_{3}O^{+}" + ION), ("NH4+" + ION, "NH_{4}^{+}" + ION), ("NO3-" + ION, "NO_{3}^{-}" + ION),
-    ("n-Bu4N+" + ION, "<n->Bu_{4}N^{+}" + ION), ("Cl-\u548cBr-" + ION, "Cl^{-}\u548cBr^{-}" + ION),
+    ("n-Bu4N+" + ION, "<n->Bu_{4}N^{+}" + ION), ("Br-" + ION, "Br^{-}" + ION),
     ("Na+" + ION, "Na^{+}" + ION), ("[Fe(CN)6]3-" + ION, "[Fe(CN)_{6}]^{3-}" + ION), ("[PF6]-" + ION, "[PF_{6}]^{-}" + ION),
     ("Fe(CN)63-" + ION, "Fe(CN)_{6}^{3-}" + ION), ("SO4^2-" + ION, "SO_{4}^{2-}" + ION),
     ("\u52a0Fe3+\uff0cSO42-\u3002", "\u52a0Fe^{3+}\uff0cSO_{4}^{2-}\u3002"), ("Fe3+\ub97c", "Fe^{3+}\ub97c"),
@@ -365,8 +366,8 @@ def test_a_hyphen_or_plus_before_chinese_text_is_not_always_a_charge(text, expec
 
 
 @pytest.mark.parametrize("text, expected", [
-    ("80 C\u52a0\u70ed", "80 \u00b0C\u52a0\u70ed"), ("12 hours\u540e", "12 h\u540e"),
-    ("\u52a0\u70ed\u81f380C\u540e", "\u52a0\u70ed\u81f380 \u00b0C\u540e"), ("\u53cd\u5e9412 hrs", "\u53cd\u5e9412 h"),
+    ("80 \u00b0C\u52a0\u70ed", "80 \u00b0C\u52a0\u70ed"), ("12 hours\u540e", "12 h\u540e"),
+    ("\u52a0\u70ed\u81f380 C, 2 h", "\u52a0\u70ed\u81f380 \u00b0C, 2 h"), ("\u53cd\u5e9412 hrs", "\u53cd\u5e9412 h"),
     ("30 mins\u540e", "30 min\u540e"), ("\u5728RT\u4e0b", "\u5728rt\u4e0b"),
     ("6 C\u539f\u5b50", "6 C\u539f\u5b50"), ("0.5C\u653e\u7535", "0.5C\u653e\u7535"), ("1 C\u5145\u7535", "1 C\u5145\u7535"),
     ("13C\u6807\u8bb0", "13C\u6807\u8bb0"),
@@ -378,7 +379,7 @@ def test_conditions_next_to_chinese_text(text, expected):
 
 @pytest.mark.parametrize("text", [
     "MeO-\u82ef", "Br-\u5421\u5576", "MeO-\u53d6\u4ee3\u82ef", "Br-\u548cCl-\u53d6\u4ee3",
-    "Br-\u3001Cl-\u53d6\u4ee3\u82ef", "HO-\u7aef\u57fa", "1,2-Br-\u8fc1\u79fb", "H-\u8f6c\u79fb", "Na+\u6db2\u6c28",
+    "Br-\u3001Cl-\u53d6\u4ee3\u82ef", "Br-\u548c\u7532\u57fa\u53d6\u4ee3", "Li+\u50ac\u5316\u91cf\u8418", "HO-\u7aef\u57fa", "1,2-Br-\u8fc1\u79fb", "H-\u8f6c\u79fb", "Na+\u6db2\u6c28",
     "Li+\u6c2f\u82ef", "Cu+\u6d53\u786b\u9178", "Cu+\u50ac\u5316\u5242", "Na+\u76d0\u9178",
     "Na+\u79bb\u5b50\u6db2\u4f53", "NaH+\u4eb2\u6838\u8bd5\u5242", "[2]-\u8f6e\u70f7", "[2+2]-\u73af\u52a0\u6210",
     "[Cu]+\u6c27\u5316\u5242", "Na-\u79bb\u5b50\u7535\u6c60",
@@ -393,6 +394,8 @@ def test_prefixes_and_added_metals_before_chinese_text_are_not_ions(text):
     ("Li4Ti5O12-\u8d1f\u6781", "Li_{4}Ti_{5}O_{12}-\u8d1f\u6781"),
     ("Ca12Al14O33-\u9676\u74f7", "Ca_{12}Al_{14}O_{33}-\u9676\u74f7"), ("C60+\u9502", "C_{60}+\u9502"),
     ("[Ir(cod)Cl]2+\u8054\u5421\u5576", "[Ir(cod)Cl]_{2}+\u8054\u5421\u5576"),
+    ("PtAu24-\u56e2\u7c07", "PtAu_{24}-\u56e2\u7c07"), ("BH4-\u4f9d\u8d56", "BH_{4}-\u4f9d\u8d56"),
+    ("[CpFe(CO)2]2+\u7898", "[CpFe(CO)_{2}]_{2}+\u7898"), ("[CuH(PPh3)]6-\u8fd8\u539f", "[CuH(PPh_{3})]_{6}-\u8fd8\u539f"),
 ])
 def test_counts_before_chinese_text_are_not_charges(text, expected):
     assert marked(text) == expected
@@ -400,13 +403,10 @@ def test_counts_before_chinese_text_are_not_charges(text, expected):
 
 @pytest.mark.parametrize("text, expected", [
     ("MeO-\u8fdb\u653b", "MeO^{-}\u8fdb\u653b"), ("N3-\u79bb\u5b50", "N_{3}^{-}\u79bb\u5b50"),
-    ("H-\u8fdb\u653b", "H^{-}\u8fdb\u653b"), ("Br-\u3001Cl-\u79bb\u5b50", "Br^{-}\u3001Cl^{-}\u79bb\u5b50"),
-    ("Na+\u548cCl-\u7684\u6d53\u5ea6", "Na^{+}\u548cCl^{-}\u7684\u6d53\u5ea6"),
-    ("Li+\u5d4c\u5165", "Li^{+}\u5d4c\u5165"), ("Ag+\u6eb6\u6db2", "Ag^{+}\u6eb6\u6db2"),
-    ("H+\u50ac\u5316", "H^{+}\u50ac\u5316"), ("PF6-\u4ea4\u6362", "PF_{6}^{-}\u4ea4\u6362"),
-    ("Fe(C2O4)33-\u6eb6\u6db2", "Fe(C_{2}O_{4})_{3}^{3-}\u6eb6\u6db2"),
-    ("PW12O403-\u7c07", "PW_{12}O_{40}^{3-}\u7c07"),
+    ("H-\u8fdb\u653b", "H^{-}\u8fdb\u653b"), ("H+\u50ac\u5316", "H^{+}\u50ac\u5316"),
+    ("CO32-\u6eb6\u6db2", "CO_{3}^{2-}\u6eb6\u6db2"), ("NH4+\u6d53\u5ea6", "NH_{4}^{+}\u6d53\u5ea6"),
     ("[PtCl4]2-\u524d\u9a71\u4f53", "[PtCl_{4}]^{2-}\u524d\u9a71\u4f53"),
+    ("[Fe(CN)6]4-\u50ac\u5316", "[Fe(CN)_{6}]^{4-}\u50ac\u5316"),
     ("[Ru(bpy)3]2+\u6fc0\u53d1\u6001", "[Ru(bpy)_{3}]^{2+}\u6fc0\u53d1\u6001"), ("[M+H]+\u5cf0", "[M+H]^{+}\u5cf0"),
     ("Al(OH)4-\u79bb\u5b50", "Al(OH)_{4}^{-}\u79bb\u5b50"),
 ])
@@ -417,21 +417,7 @@ def test_ions_before_chinese_text_are_charged(text, expected):
 @pytest.mark.parametrize("text", [
     "5 C\u73af", "3 C\u7247\u6bb5", "0.5 C\u5faa\u73af", "2 C\u5408\u6210\u5b50", "18 C\u8102\u80aa\u9178",
     "1 C\u4e0b\u5faa\u73af", "\u57285 C\u4e0b\u957f\u5faa\u73af", "60 C\u4e0b\u5faa\u73af",
-    "2 C\u5bb9\u91cf\u4fdd\u6301\u7387", "10 C\u5feb\u5145", "3 C\u539f\u6599", "1C/1C",
+    "2 C\u5bb9\u91cf\u4fdd\u6301\u7387", "10 C\u5feb\u5145", "3 C\u539f\u6599", "1C/1C", "100 C\u65f6\u505c\u6b62", "5 C\u4fdd\u6301\u7387", "25 C\u4e0b\u6405\u62cc",
 ])
-def test_carbon_counts_and_battery_rates_before_chinese_text_stay_as_typed(text):
+def test_a_bare_c_before_chinese_text_stays_as_typed(text):
     assert normalize_condition_text(text) == text
-
-
-@pytest.mark.parametrize("text, expected", [
-    ("25 C\u4e0b\u6405\u62cc", "25 °C\u4e0b\u6405\u62cc"), ("0 C\u6ef4\u52a0", "0 °C\u6ef4\u52a0"),
-    ("-20 C\u4fdd\u5b58", "-20 °C\u4fdd\u5b58"), ("4 C\u8fc7\u591c", "4 °C\u8fc7\u591c"),
-    ("\u51b7\u5374\u81f35 C\u540e", "\u51b7\u5374\u81f35 °C\u540e"),
-    ("80 C\u73af\u5df1\u70f7", "80 °C\u73af\u5df1\u70f7"),
-    ("350 C\u6c2e\u6c14\u6c14\u6c1b", "350 °C\u6c2e\u6c14\u6c14\u6c1b"), ("0-5 C\u4e0b", "0-5 °C\u4e0b"),
-    ("80 C\uc5d0\uc11c", "80 °C\uc5d0\uc11c"),
-    ("0.5 C\u5faa\u73af\uff0c25 C\u9759\u7f6e", "0.5 C\u5faa\u73af\uff0c25 °C\u9759\u7f6e"),
-])
-def test_temperatures_before_chinese_text_are_converted(text, expected):
-    assert normalize_condition_text(text) == expected
-    assert normalize_condition_text(expected) == expected

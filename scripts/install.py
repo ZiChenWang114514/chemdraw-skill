@@ -982,7 +982,15 @@ def _yaml_section(lines, key, indent, first, last):
     brackets = _yaml_bracket_list(lines[start:last]) if value.lstrip().startswith('[') else None
     if brackets:
         end = start + brackets.group().count('\n')
+    if _yaml_open_brackets(''.join(lines[start:end])):
+        raise ValueError(f'{key} holds a bracket that closes outside it')
     return start, end, _yaml_without_comment(value.strip())
+
+
+def _yaml_open_brackets(text):
+    """How many more brackets the text opens than it closes, quoted texts and comments aside."""
+    bare = re.sub(rf'(?<![^\s\[\]{{}},:])(?:{_YAML_QUOTED})|(?<!\S)#[^\n]*', '', text)
+    return len(re.findall(r'[\[{]', bare)) - len(re.findall(r'[\]}]', bare))
 
 
 def _yaml_bracket_list(lines):
@@ -1175,8 +1183,9 @@ def _upsert_aider_yaml(path, skill_md_path):
         elif value:
             entries = [json.dumps(entry) for entry in _yaml_items(lines, section)]
         else:
+            indent = _yaml_child_indent(lines[start + 1:end], r'-\s')
             entries = [_yaml_without_comment(line.strip()[1:].strip()) for line in lines[start + 1:end]
-                       if line.lstrip().startswith('-')]
+                       if re.match(rf'{" " * indent}-\s', line)]
         for entry in entries:
             try:
                 name = _yaml_scalar(entry)
@@ -1253,7 +1262,7 @@ def _yaml_merge_list_server(lines, name, python_cmd):
         entry = [_yaml_swap(lines[first], dash, ' '), *lines[first + 1:last]]  # the entry as a plain mapping
         indent = _yaml_child_indent(entry, r'["\']?\w')
         named = _yaml_section(entry, 'name', indent, 0, len(entry))
-        if named and named[2].strip('"\'') == name:
+        if named and named[1] == named[0] + 1 and named[2].strip('"\'') == name:
             own.append((first, last, entry, indent))
     if len(own) != 1:
         raise ValueError(f'the file has no single {name} server')

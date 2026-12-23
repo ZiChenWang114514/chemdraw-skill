@@ -298,6 +298,17 @@ class InstallerTests(unittest.TestCase):
         self._check(installer, "goose_yaml", goose % "old", goose % '"/n/py"')
         self._check(installer, "goose_yaml", "extensions:\n  cdxml-toolkit:\n    cmd: old\n    args: [\n    ]\n", None)
 
+    def test_a_section_cut_off_inside_a_bracket_is_left_alone(self) -> None:
+        installer = self._installer()
+        ours = ("  cdxml-toolkit:\n    enabled: true\n    type: stdio\n    name: n\n    cmd: %s\n"
+                "    args: [-m, cdxml_toolkit.mcp_runtime]\n    timeout: 9\n    description: d\n")
+        head = "extensions:\n  other:\n    env: {\n      A: b\n"
+        self._check(installer, "goose_yaml", head + "}\n" + ours % "old", None)
+        for text in (head + "    }\n", 'extensions:\n  other:\n    description: "a [ b" # it\'s [\n'):
+            self._check(installer, "goose_yaml", text + ours % "old", text + ours % '"/n/py"')
+        self._check(installer, "aider_yaml", "read:\n  - a.md\n     - C:/x/SKILL.md\n",
+                    'read:\n  - "C:/x/SKILL.md"\n  - a.md\n     - C:/x/SKILL.md\n')
+
     def test_continue_updates_only_the_server_of_our_name(self) -> None:
         installer = self._installer()
         head = "name: cdxml-toolkit\nversion: 1.0.0\nschema: v1\n"

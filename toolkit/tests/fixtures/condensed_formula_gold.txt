@@ -331,6 +331,21 @@ Ph3PCH3I C[P+](c1ccccc1)(c1ccccc1)c1ccccc1.[I-]
 Ph3PCH2PhBr c1ccc(C[P+](c2ccccc2)(c2ccccc2)c2ccccc2)cc1.[Br-]
 Ph3PCH2OMeCl COC[P+](c1ccccc1)(c1ccccc1)c1ccccc1.[Cl-]
 
+# ylides and iminophosphoranes, silyl sulfenates
+CH2PPh3 C=P(c1ccccc1)(c1ccccc1)c1ccccc1
+PhCHPPh3 C(c1ccccc1)=P(c1ccccc1)(c1ccccc1)c1ccccc1
+EtO2CCHPPh3 CCOC(=O)C=P(c1ccccc1)(c1ccccc1)c1ccccc1
+CH2PMe3 C=P(C)(C)C
+CH2SMe2 C=S(C)C
+HNPPh3 N=P(c1ccccc1)(c1ccccc1)c1ccccc1
+PhNPPh3 c1ccc(N=P(c2ccccc2)(c2ccccc2)c2ccccc2)cc1
+TsNPPh3 Cc1ccc(S(=O)(=O)N=P(c2ccccc2)(c2ccccc2)c2ccccc2)cc1
+TMSNPPh3 C[Si](C)(C)N=P(c1ccccc1)(c1ccccc1)c1ccccc1
+BocNPPh3 CC(C)(C)OC(=O)N=P(c1ccccc1)(c1ccccc1)c1ccccc1
+(EtO)2P(O)CO2Et CCOC(=O)P(=O)(OCC)OCC
+PhSOSiMe3 C[Si](C)(C)OSc1ccccc1
+PhSOTMS C[Si](C)(C)OSc1ccccc1
+
 # nitrogen
 Et3N CCN(CC)CC
 NEt3 CCN(CC)CC
@@ -563,7 +578,12 @@ RuCl2(DMSO)4 -
 NiBr2(dppe) -
 Me2SO3 -
 
-# not readable: impossible valences or an incomplete group
+(EtO)2POCO2Et -
+(MeO)2POCO2Me -
+PhSOAc -
+PhSOBz -
+
+# not readable: impossible valences, an incomplete group, or a form that is not supported
 CH5 -
 CH3CH2 -
 Na2Cl -
@@ -593,6 +613,11 @@ Ph3PCH2CH2Br -
 Co(CO)9Cl -
 Pd(NH3)6Cl2Br -
 KHSO5 -
+
+PhSe(O)OH -
+PhSe(O)Me -
+CH2PPh2 -
+NCPPh3 -
 
 # not readable: acronyms and words
 BPO -

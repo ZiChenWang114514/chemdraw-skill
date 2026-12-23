@@ -389,6 +389,7 @@ class ChemScriptBridge:
             stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
+            errors="replace",
         )
         self._watch(self._proc)
         ready_line = self._answer("start")

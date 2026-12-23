@@ -509,15 +509,16 @@ class _Chain:
                 self.bond(i, entry)
 
     def _oxo_first(self, i: int, n: int) -> None:
-        """Read the leading atom of "OPPh3" or "SP(OMe)3" as =O or =S when the centre lacks one valence."""
+        """Double the bond before a centre that lacks one valence: "OPPh3", "SP(OMe)3" and the ylides "CH2PPh3", "TsNPPh3"."""
         from rdkit import Chem
 
         if self.symbol(i) not in _EXPANDING or i not in self.limit or self.free(i) != n - 1:
             return
         for bond in self.mol.GetAtomWithIdx(i).GetBonds():
             other = bond.GetOtherAtomIdx(i)
-            if (self.symbol(other) in _TERMINAL.get(self.symbol(i), ())
-                    and self.used(other) == 1 and self.mol.GetAtomWithIdx(other).GetDegree() == 1 and other in self.limit):
+            terminal = (self.symbol(other) in _TERMINAL.get(self.symbol(i), ())
+                        and self.used(other) == 1 and self.mol.GetAtomWithIdx(other).GetDegree() == 1)
+            if other in self.limit and (terminal or self.symbol(other) in ("C", "N") and self.free(other) == 1):
                 self._expand(i, self.limit[i] + 2)
                 bond.SetBondType(Chem.BondType.DOUBLE)
                 return
@@ -778,6 +779,8 @@ def _oxygen_is_terminal(chain: _Chain, item: Tuple[str, Any], count: int, rest) 
     symbol = _first_atom(item) if bracketed or item[0] == "element" else None
     if i not in chain.limit:
         return False
+    if centre == "Se" and bracketed and symbol == "O":
+        raise _ParseError("an oxygen on selenium(IV)")
     if centre == "I":
         return symbol == "O" and count == 1 and not rest and chain.free(i) == 0
     if symbol not in _TERMINAL.get(centre, ()):
@@ -796,13 +799,16 @@ def _oxygen_is_terminal(chain: _Chain, item: Tuple[str, Any], count: int, rest) 
         return False
     if centre == "C":
         return chain.free(i) >= 3
-    if chain.has_oxo(i) or _is_metal(first) or _keeps_oxygen(after):
+    others = {n.GetSymbol() for n in chain.mol.GetAtomWithIdx(i).GetNeighbors()}
+    if not chain.has_oxo(i) and (centre == "S" or others == {"O"}) and (
+            _is_carbonyl(after) or _group_matches(after, "$([#6]=O)")):
+        raise _ParseError("an acyl group on oxygen or on the centre")
+    if chain.has_oxo(i) or first == "Si" or _is_metal(first) or _keeps_oxygen(after):
         return False
     if centre == "S" or first in ("N", "O", "S", *_HALOGENS) or (times > 1 and first != "C"):
         return True
     if _is_pseudohalide(rest) or _is_stabilised_carbon(rest):
         return True
-    others = {n.GetSymbol() for n in chain.mol.GetAtomWithIdx(i).GetNeighbors()}
     if first in ("C", None) and others == {"O"}:
         raise _ParseError("a phosphite ester or a phosphonate")
     return False

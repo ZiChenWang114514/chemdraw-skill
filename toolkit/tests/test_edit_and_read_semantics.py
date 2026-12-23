@@ -216,6 +216,11 @@ TBTU = "CN(C)C(=[N+](C)C)On1nnc2ccccc21.F[B-](F)(F)F"
     (["BrCc1ccccc1", "c1ccncc1"], [], "c1ccc(C[n+]2ccccc2)cc1.[Br-]"),
     (["O=Cc1ccccc1", "[Li]CCCC"], [], "CCCCC(O)c1ccccc1"),
     (["CCCCCCOS(C)(=O)=O", "CCCC[N+](CCCC)(CCCC)CCCC.[F-]"], [], "CCCCCCF"),
+    (["C=CC(C)=O", "CC(=O)CC(C)=O"], [ET3N], "CC(=O)CCC(C(C)=O)C(C)=O"),
+    (["Nc1ccccc1", "CC(=O)OC(C)=O"], ["CC(=O)O"], "CC(=O)Nc1ccccc1"),
+    (["O=Cc1ccccc1", "CC[P+](c1ccccc1)(c1ccccc1)c1ccccc1.[Br-]"], ["[Li]N([Si](C)(C)C)[Si](C)(C)C"], "CC=Cc1ccccc1"),
+    (["C1=CCCCC1"], ["C[N+]1([O-])CCOCC1"], "OC1CCCCC1O"),
+    (["CCOC(C)=O"], ["CC[O-].[Na+]"], "CCOC(=O)CC(C)=O"),
 ])
 @pytest.mark.parametrize("position", ["reactant", "above_arrow"])
 def test_a_helper_is_no_reactant_wherever_it_is_drawn(reactants, helpers, product, position):

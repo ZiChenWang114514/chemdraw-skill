@@ -14,6 +14,7 @@ Examples:
 """
 
 import argparse
+import functools
 import json
 import os
 import re
@@ -431,28 +432,36 @@ def role_lookup(smiles: Optional[str], name: Optional[str]
     return None
 
 
-def _role_for_smiles_no_stereo(smiles: str, db) -> Optional[str]:
-    """Match SMILES against DB after stripping stereochemistry."""
-    try:
-        from rdkit import Chem
-        mol = Chem.MolFromSmiles(smiles)
-        if mol is None:
-            return None
-        Chem.RemoveStereochemistry(mol)
-        flat_smi = Chem.MolToSmiles(mol)
+def _role_key(smiles: str) -> Optional[str]:
+    """SMILES without stereo, and with alkali metals written as ions, so that both forms of a salt agree."""
+    from rdkit import Chem
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None:
+        return None
+    Chem.RemoveStereochemistry(mol)
+    alkali = {a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() in ("Li", "Na", "K", "Cs")}
+    ends = [(b.GetBeginAtomIdx(), b.GetEndAtomIdx()) for b in mol.GetBonds()]
+    if any(alkali & set(pair) for pair in ends):
+        mol = Chem.RWMol(mol)
+        for pair in ends:
+            if len(alkali & set(pair)) == 1:
+                mol.RemoveBond(*pair)
+                for idx in pair:
+                    atom = mol.GetAtomWithIdx(idx)
+                    atom.SetFormalCharge(atom.GetFormalCharge() + (1 if idx in alkali else -1))
+        Chem.SanitizeMol(mol)
+    return Chem.MolToSmiles(mol)
 
-        for smi_key, entry in db._by_smiles.items():
-            mol2 = Chem.MolFromSmiles(smi_key)
-            if mol2 is None:
-                continue
-            Chem.RemoveStereochemistry(mol2)
-            if flat_smi == Chem.MolToSmiles(mol2):
-                return entry.get("role")
-    except ImportError:
-        pass
-    except Exception:
-        pass
-    return None
+
+@functools.lru_cache(maxsize=2)
+def _roles_by_key(db) -> Dict[str, str]:
+    return {_role_key(smiles): entry.get("role") for smiles, entry in reversed(db._by_smiles.items())}
+
+
+def _role_for_smiles_no_stereo(smiles: str, db) -> Optional[str]:
+    """Match SMILES against DB whatever the stereo and the way a salt is written."""
+    key = _role_key(smiles)
+    return _roles_by_key(db).get(key) if key else None
 
 
 # ---------------------------------------------------------------------------
@@ -605,11 +614,14 @@ _HELPER_ROLES = frozenset({
 
 def _table_role(mol, reagent: ReagentInfo) -> str:
     """"helper", "solvent" or "" for a species, after the reagent table."""
+    from rdkit import Chem
     role = (role_lookup(reagent.smiles, reagent.name) or ("",))[0]
     # The salt check also passes neutral molecules such as CBr4 and POCl3.
     if role in _HELPER_ROLES or (role == "inorganic_salt" and any(a.GetFormalCharge() for a in mol.GetAtoms())):
         return "helper"
-    return "solvent" if role == "solvent" else ""
+    if role == "solvent":  # acetic acid is also the usual acid
+        return "helper" if mol.HasSubstructMatch(Chem.MolFromSmarts("C(=O)[OH]")) else "solvent"
+    return ""
 
 
 def _heavy_elements(mol) -> Counter:
@@ -665,22 +677,27 @@ def _balance_atoms(chosen: list, candidates: list, product_mol, score, named=fro
             reached = score(combo + [c])
             better = reached > best
             first = listed and not again and c["role"] != "helper"
-            if again and not better:
+            fits = (again or first) and _completes(c["mol"], supplied, missing)
+            if again and not better and not fits:
+                continue
+            if combo and not again and set(supplied) <= {"O"}:
                 continue
             if combo and not again and not first and (
-                    set(supplied) <= {"O"} or (c["role"] == "helper" and set(supplied) <= named)
+                    (c["role"] == "helper" and set(supplied) <= named)
                     or not (better or _can_give(c["mol"], supplied, missing))):
                 continue
-            fits = (again or listed) and _completes(c["mol"], supplied, missing)
+            entire = listed and not again and supplied == _heavy_elements(c["mol"])
+            exact = entire and supplied == missing
             # A true further equivalent brings no more carbon than is missing, unless a group leaves.
             whole = _heavy_elements(c["mol"])["C"] <= missing["C"]
-            rank = (5 if fits else 4 if better and (whole if again else listed) else 3 if first
+            rank = (7 if entire and first else 6 if fits else 5 if exact or (first and supplied == missing)
+                    else 4 if better and (whole if again else listed) else 3 if first
                     else 2 if again else 1 if c["role"] != "helper" else 0)
-            found.append((rank, reached, sum(supplied.values()), -c["n_atoms"], c, supplied))
+            found.append((rank, reached, sum(supplied.values()), -c["n_atoms"], c, supplied, exact))
         # A helper gives way to a drawn reactant, new or once more, that supplies the same elements.
         known = [set(f[5]) for f in found if f[0] > 1 and f[4]["role"] != "helper"
                  and (any(f[4] is x for x in combo) or _can_give(f[4]["mol"], f[5], missing))]
-        found = [f for f in found if f[4]["role"] != "helper" or not any(set(f[5]) <= e for e in known)]
+        found = [f for f in found if f[6] or f[4]["role"] != "helper" or not any(set(f[5]) <= e for e in known)]
         if not found:
             return combo, best
         combo.append(max(found, key=lambda f: f[:4])[4])
@@ -707,7 +724,6 @@ def _schneider_classify(reagents: List[ReagentInfo],
     except ImportError:
         return
 
-    import functools
     import itertools
 
     # Parse product(s) — each may contain fragments separated by '.'
