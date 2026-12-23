@@ -91,7 +91,7 @@ _ISOTOPE_CONTEXT = r"(?=\s*NMR|\{|\]|=|[HO]\d?|\d|\s*(?:label|enriched|satellite
 _ISOTOPE_RES = tuple(re.compile(p) for p in (
     r"(?:(?<=\[)|(?<=\[U-)|(?<=\[\d\d[A-Z],))(\d{1,3}m?)(?=(?:[A-Z][a-z]?)\d{0,2}[\],])",  # [13C]MeI, [13C,15N]
     rf"(?={_CARBON_ISOTOPE})(\d+)",
-    rf"(?<![\w.])([123])(?=H(?:\s*NMR|\{{|\s*label|[-–/]\d+[A-Z]|,\s*\d+\s*MHz))",
+    rf"(?<![\w.])([123])(?=H(?:\s*NMR|\{{|\}}|\s*label|[-–/]\d+[A-Z]|,\s*\d+\s*MHz))",
     rf"(?<![\w.])(10|11|15|17|18|19|29|31|77|119|195)(?=(?:B|N|O|F|Si|P|Se|Sn|Pt){_ISOTOPE_CONTEXT})",
 ))
 

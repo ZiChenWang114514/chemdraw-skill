@@ -11,7 +11,6 @@ from rdkit.Chem import rdDepictor, rdFMCS
 from ..cdxml_utils import crossing_issues, label_issues
 from ..chemdraw.style_presets import _POINT_ATTRIBUTES, _scaled
 from ..chemistry_semantics import component_inventory, read_molecules, semantic_key
-from ..mcp_runtime.figure_lint import _objects, _union
 from ..mcp_runtime.figure_tools import compose_chemical_figure, _move
 from ..render import declash, renderer
 from ..text_formatting import drawn_text, normalize_condition_text, styled_runs
@@ -270,9 +269,10 @@ def place_header(root, page, header, width, top, scale=1.0):
 
 def drawing_box(page):
     """Extent of what is drawn on a page, as the scheme's own width check measures it."""
-    boxes=[item['box'] for item in _objects(page)]
+    boxes=[list(map(float,n.get('BoundingBox').split())) for tag in ('fragment','arrow','t') for n in page.iter(tag)
+           if n.get('BoundingBox')]
     if not boxes: raise ValueError('The reaction drawing is empty')
-    return _union(boxes)
+    return [min(b[0] for b in boxes),min(b[1] for b in boxes),max(b[2] for b in boxes),max(b[3] for b in boxes)]
 
 
 def create_pages(records,spec,stage,start_index=0,finish=None):

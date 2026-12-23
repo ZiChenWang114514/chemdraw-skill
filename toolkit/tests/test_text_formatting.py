@@ -278,7 +278,7 @@ def test_bare_temperatures_are_still_converted(text, expected):
 
 @pytest.mark.parametrize("text, expected", [
     # isotopes
-    ("[13C]MeI", "[^{13}C]MeI"), ("13C{1H} NMR", "^{13}C{1H} NMR"), ("[18F]KF", "[^{18}F]KF"),
+    ("[13C]MeI", "[^{13}C]MeI"), ("13C{1H} NMR", "^{13}C{^{1}H} NMR"), ("[18F]KF", "[^{18}F]KF"),
     ("[13C6]glucose", "[^{13}C_{6}]glucose"), ("14CO2", "^{14}CO_{2}"), ("1H-13C HSQC", "^{1}H-^{13}C HSQC"),
     # charges
     ("PtCl62-", "PtCl_{6}^{2-}"), ("SiF62-", "SiF_{6}^{2-}"), ("ZnCl42-", "ZnCl_{4}^{2-}"),

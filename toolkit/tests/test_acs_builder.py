@@ -148,3 +148,13 @@ def test_generic_names_retain_all_authored_groups(name, bond_x):
     assert actual == ('H21C10' if name == 'C10H21' and bond_x > 0 else name)
     if name == 'C12-linker':
         assert node.find('t/s').text == name
+
+
+@pytest.mark.parametrize("label, markup", [
+    ("CO2-", "CO{sub:2}{sup:\u2212}"), ("NMe3+", "NMe{sub:3}{sup:+}"), ("R1", "R{sup:1}"), ("C10H21", "C{sub:10}H{sub:21}"),
+    ("C12-linker", "C12-linker"),
+])
+def test_labels_get_their_sub_and_superscripts(label, markup):
+    from cdxml_toolkit.acs_builder import formula_markup
+
+    assert formula_markup(label) == markup

@@ -18,7 +18,7 @@ Choose a brief for a [substrate-scope panel](#substrate-scope-panel), a [mechani
     ],
     "steps": [{"substrates": ["s"], "products": ["p"], "above": ["As supplied by the user"]}]
   },
-  "footnotes": ["a Isolated yield."],
+  "footnotes": ["^a Isolated yield."],
   "fields": [{"key": "yield", "label": "Yield"}, {"key": "ee", "label": "ee"}],
   "species": [
     {"id": "3a", "smiles": "Cc1ccc(cc1)C(=O)N", "label": "3a", "group": "para", "values": {"yield": "88%", "ee": "95%"}},
@@ -29,8 +29,10 @@ Choose a brief for a [substrate-scope panel](#substrate-scope-panel), a [mechani
 
 - A species may give a `name`, a `smiles` or both; when both are given and the name resolves, they must describe the same structure.
 
-- `reaction` is the general reaction drawn above the compounds on the first page: `species` and `steps` as in a [scheme brief](scheme-drawing.md). `[*:1]` or `[1*]` is drawn R¹ and `*` is drawn R. Leave it out when the source gives none; `conditions` is then a line of text in its place.
-- Compounds stand on one grid for the whole page, their numbers and values centred under them on a common line; a structure wider than a column takes two.
+- `reaction` is the general reaction drawn above the compounds on the first page: `species` and `steps` as in a [scheme brief](scheme-drawing.md). `[*:1]` or `[1*]` is drawn R¹ and `*` is drawn R. Leave it out when the source gives none; `conditions` is then a line of text in its place. A general reaction wider than the page is scaled down to it, which a warning states; if its text would fall below 5 pt the panel is refused and the error names the `width_mm` it needs.
+- Compounds stand on one grid for the whole page, their numbers and values centred under them on a common line; a structure wider than a column takes two. On a page too narrow for such a grid, compounds that fit side by side still share a row.
+- A salt is one species: write its ions or parts in one SMILES (`C[N+](C)(C)C.[Br-]`).
+- Text follows the [condition-line rules](scheme-drawing.md) and wraps between words. Mark a footnote with `88%^a` in the value and `^a ...` in `footnotes`.
 - `fields` is optional; without it the keys used in `values` become the columns, in first-seen order. A `unit` is added after the value, so do not repeat it in the text.
 - `group` makes a heading; groups and compounds keep first-seen order. A value you were not given is left out: the panel shows a dash, never zero, and the report names the compound.
 - `width_mm` and `height_mm` set the page (default 180 x 240 mm); more compounds continue on further pages, labels and values staying with their structure.

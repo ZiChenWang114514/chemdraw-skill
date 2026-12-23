@@ -148,7 +148,9 @@ When a scheme or figure requires top-journal visual highlights, transition state
 
 A route stays on one row unless told otherwise. Set `@max_row_width 504` (points, the width of a two-column journal page) and the renderer picks the largest number of steps per row that fits; an explicit `@steps_per_row` always wins. In YAML the keys are `max_row_width` and `steps_per_row`. A wrapped route is `@wrap serpentine` unless you say otherwise, as in `draw_figure`.
 
-Condition lines are tidied on every path: `80 C` becomes `80 °C`, `RT` and `room temperature` become `rt`, `12 hrs` becomes `12 h`, formula digits become subscripts, charges (`Fe3+`, `SO42-`, `OH-`) and isotope numbers (`13C NMR`) become superscripts, and prefixes such as `n-` and `tert-` and the descriptors in `E/Z` and `(2R,3S)` are italic. Write `SO4^2-` with a caret when a charge could be read another way; the caret is not drawn. Text that is already correct is left alone.
+Condition lines are tidied on every path: `80 C` becomes `80 °C`, `RT` and `room temperature` become `rt`, `12 hrs` becomes `12 h`, formula digits become subscripts, charges (`Fe3+`, `SO42-`, `OH-`), isotope numbers (`13C NMR`, `[18F]KF`), R-group numbers (`R1`), `sp3`, unit exponents (`mA/cm2`, `h-1`) and powers of ten become superscripts, and prefixes such as `n-` and `tert-` and the descriptors in `E/Z` and `(2R,3S)` are italic. Names with digits (`B3LYP`, `P450`, `C18`) and text that is already correct are left alone. The same rules format titles, captions, footnotes and the values of scope panels.
+
+To decide the format yourself, write `^{...}` for superscript, `_{...}` for subscript and `!{...}` for text exactly as typed (`!{K2CO3}`); the short forms `SO4^2-`, `cm^2` and `88%^a` also work. The marks are not drawn. A charge that can be read two ways (`B12H122-`) is named in the report's warnings; write it with a caret.
 
 ## <a id="a-scheme-file-that-already-exists"></a>🖼️ A scheme file that already exists
 

@@ -330,3 +330,145 @@ def test_most_structures_fit_in_one_column():
     items = [{"width": width} for width in (90, 90, 150, 150, 150, 90)]
     _, (rows,) = grid_rows([items], 478)
     assert sum(span > 1 for row in rows for _, _, span in row) * 4 <= len(items)
+
+
+def _species(*smiles):
+    return [{"id": f"s{i}", "smiles": s, "label": f"3{chr(97 + i)}"} for i, s in enumerate(smiles)]
+
+
+def _marked(node):
+    """Text of a <t> with its raised and lowered runs shown."""
+    shown = {32: "_{%s}", 64: "^{%s}"}
+    return "".join(shown.get(int(s.get("face") or 0) & 96, "%s") % (s.text or "") for s in node.iter("s"))
+
+
+def test_all_scope_text_follows_the_condition_text_rules(tmp_path):
+    report = draw_figure({
+        "kind": "scope", "title": "Scope with K2CO3", "conditions": "SO42-, 80 C, 13C NMR",
+        "footnotes": ["^a K2CO3 in CH2Cl2, 25 C."], "fields": [{"key": "y", "label": None}],
+        "species": [{"id": "a", "smiles": "Cc1ccccc1", "label": "3a", "group": "R1 = 4-MeC6H4",
+                     "values": {"y": "88% (K2CO3)^a"}}]}, output_path=str(tmp_path / "scope"))
+
+    assert report["checks_passed"], report["warnings"]
+    texts = {_marked(t) for root in _pages(report) for t in root.iter("t")}
+    assert {"Scope with K_{2}CO_{3}", "SO_{4}^{2-}, 80 \u00b0C, ^{13}C NMR", "R^{1} = 4-MeC_{6}H_{4}",
+            "88% (K_{2}CO_{3})^{a}", "^{a} K_{2}CO_{3} in CH_{2}Cl_{2}, 25 \u00b0C."} <= texts
+
+
+def test_long_scope_text_wraps_between_words(tmp_path):
+    words = "isolated yields after chromatography are the average of two independent experiments " * 3
+    report = draw_figure(_brief(footnotes=[words.strip()]), output_path=str(tmp_path / "scope"))
+
+    note = next(t for t in _pages(report)[0].iter("t") if "chromatography" in "".join(t.itertext()))
+    lines = "".join(note.itertext()).split("\n")
+    assert len(lines) > 1
+    assert " ".join(lines).split() == words.split()
+
+
+@pytest.mark.parametrize("salt", [
+    "CN1CCNCC1.Cl", "C[N+](C)(C)Cc1ccccc1.[Br-]", "CCCC[N+](CCCC)(CCCC)CCCC.F[B-](F)(F)F", "CC(=O)[O-].[Na+]"])
+def test_a_salt_is_one_compound_of_the_scope(salt, tmp_path):
+    report = draw_figure({"kind": "scope", "species": _species("Cc1ccccc1", salt)}, output_path=str(tmp_path / "scope"))
+
+    assert report["ok"], report.get("errors")
+    assert report["checks_passed"], report["warnings"]
+    assert report["readback"]["status"] == "matched"
+
+
+@pytest.mark.parametrize("smiles", [
+    ("COC(=O)C(Cc1ccccc1)NC(C)=O", "COC(=O)C(Cc1ccccc1C(C)(C)C)(c1ccccc1)N(C)C(C)=O"),
+    ("OC(c1ccccc1)c1ccccc1", "OC(c1ccccc1)(c1ccccc1)c1ccccc1"),
+])
+def test_core_alignment_does_not_stack_atoms(smiles, tmp_path):
+    from cdxml_toolkit.cdxml_utils import crossing_issues, label_issues
+
+    report = draw_figure({"kind": "scope", "species": _species(*smiles)}, output_path=str(tmp_path / "scope"))
+
+    assert report["checks_passed"], report["warnings"]
+    for fragment in _pages(report)[0].iter("fragment"):
+        assert not [*crossing_issues(fragment), *label_issues(fragment)]
+        points = [tuple(map(float, n.get("p").split())) for n in fragment.findall("n")]
+        assert min(((a - c) ** 2 + (b - d) ** 2) ** .5
+                   for i, (a, b) in enumerate(points) for c, d in points[:i]) > 7
+
+
+def test_stacked_atoms_fail_the_layout_check(tmp_path, monkeypatch):
+    from cdxml_toolkit.publication import layout
+
+    monkeypatch.setattr(layout, "_clashes", lambda mol: 0)  # keep the forced alignment
+    report = draw_figure({"kind": "scope", "species": _species(
+        "COC(=O)C(Cc1ccccc1)NC(C)=O", "COC(=O)C(Cc1ccccc1C(C)(C)C)(c1ccccc1)N(C)C(C)=O")},
+        output_path=str(tmp_path / "scope"))
+
+    assert report["checks_passed"] is False
+    assert {i["compound_id"] for i in report["lint"]["issues"]} == {"s1"}
+
+
+WIDE = {"species": [{"id": "a", "smiles": "Brc1ccccc1"}, {"id": "b", "smiles": "OB(O)c1ccccc1"},
+                    {"id": "c", "smiles": "c1ccc(cc1)-c1ccccc1"}],
+        "steps": [{"substrates": ["a", "b"], "products": ["c"], "above": ["Pd(PPh3)4"]}]}
+
+
+def test_a_wide_general_reaction_is_scaled_to_the_page(tmp_path):
+    report = draw_figure({"kind": "scope", "width_mm": 85, "reaction": WIDE, "species": _species("Cc1ccccc1")},
+                         output_path=str(tmp_path / "scope"))
+
+    assert report["ok"], report.get("errors")
+    assert report["checks_passed"], report["warnings"]
+    assert any("scaled to" in w for w in report["warnings"])
+
+
+def test_a_general_reaction_that_would_be_illegible_names_the_width_it_needs(tmp_path):
+    import re
+    brief = {"kind": "scope", "width_mm": 60, "reaction": WIDE, "species": _species("Cc1ccccc1")}
+    refused = draw_figure(brief, output_path=str(tmp_path / "narrow"))
+
+    assert refused["ok"] is False
+    needed = int(re.search(r"set width_mm to (\d+)", refused["errors"][0]).group(1))
+    assert draw_figure({**brief, "width_mm": needed}, output_path=str(tmp_path / "wide"))["ok"]
+
+
+@pytest.mark.parametrize("style", ["nature_portfolio", "science_aaas", "beilstein_joc", "list_group",
+                                   "sarpong_group", "studer_group"])
+def test_small_text_of_a_style_passes_the_size_check(style, tmp_path):
+    reaction = {"species": [{"id": "a", "smiles": "[*:1]c1ccc(Br)cc1", "label": "1"},
+                            {"id": "p", "smiles": "[*:1]c1ccccc1", "label": "3"}],
+                "steps": [{"substrates": ["a"], "products": ["p"], "above": ["Pd(PPh3)4 (5 mol%)"]}]}
+    report = draw_figure({"kind": "scope", "style": style, "reaction": reaction,
+                          "species": _species("COc1ccc(-c2ccccc2)cc1")}, output_path=str(tmp_path / "scope"))
+
+    assert not [i for i in report["lint"]["issues"] if i["issue"] == "text_below_7pt"]
+
+
+def test_small_compounds_share_rows_in_a_single_column_figure(tmp_path):
+    species = [{**s, "values": {"y": 80}} for s in _species("COc1ccccc1", "Cc1ccccc1", "Clc1ccccc1", "Fc1ccccc1")]
+    report = draw_figure({"kind": "scope", "width_mm": 85, "species": species}, output_path=str(tmp_path / "scope"))
+
+    assert report["checks_passed"], report["warnings"]
+    labels = [t for t in _pages(report)[0].iter("t") if "".join(t.itertext()).split()[0] in {"3a", "3b", "3c", "3d"}]
+    assert len({t.get("p").split()[1] for t in labels}) == 2
+
+
+@pytest.mark.parametrize("brief", [{"style": "baran_group"}, {"color": "#0072B2"}])
+def test_a_styled_panel_can_be_checked_and_updated(brief, tmp_path):
+    import json
+    from cdxml_toolkit.mcp_runtime.publication_figure import publication_figure
+
+    species = {"id": "a", "smiles": "COc1ccc(-c2ccccc2)cc1", "label": "3a", "values": {"yield": "80%"},
+               **({"color": brief["color"]} if "color" in brief else {})}
+    style = {k: v for k, v in brief.items() if k == "style"}
+    report = draw_figure({"kind": "scope", "species": [species], **style}, output_path=str(tmp_path / "scope"))
+    assert report["checks_passed"], report["warnings"]
+    project = str(Path(report["output_dir"]) / "project.json")
+    table = tmp_path / "new.csv"
+    table.write_text("compound_id,smiles,label,group,v1\na,COc1ccc(-c2ccccc2)cc1,3a,,85% (K2CO3)^a\n", encoding="utf-8")
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps({"project_path": project, "native_render": False}), encoding="utf-8")
+    assert publication_figure("check", str(spec), str(tmp_path / "check"))["ok"]
+
+    spec.write_text(json.dumps({"project_path": project, "table": str(table), "native_render": False}), encoding="utf-8")
+    result = publication_figure("update", str(spec), str(tmp_path / "update"))
+
+    assert result["ok"], result
+    page = ET.parse(tmp_path / "update" / "page-001.cdxml").getroot()
+    assert any(_marked(t).endswith("85% (K_{2}CO_{3})^{a}") for t in page.iter("t"))
