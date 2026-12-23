@@ -2,12 +2,15 @@
 """
 reagent_db.py — Shared reagent database loader (two-tier).
 
-Loads a curated ``reagent_abbreviations.json`` (tier-1, ~172 entries with
+Loads a curated ``reagent_abbreviations.json`` (tier-1, about 260 entries with
 roles) and a larger ``chemscanner_abbreviations.json`` (tier-2, ~5,800
 entries, no roles) for name/SMILES → display/role resolution.
 
-Tier-1 always wins.  Tier-2 is consulted only when tier-1 returns None,
-and entries listed in ``chemscanner_quarantine.json`` are never loaded.
+Tier-1 always wins.  Tier-2 is consulted only when tier-1 returns None;
+entries listed in ``chemscanner_quarantine.json`` are never loaded, nor are
+names that the superatom vocabulary holds: those are substituents ("Boc",
+"NPh"), which the file stores as if they were whole molecules.  Names ignore
+capitals except where the capitals make a different formula (Co and CO).
 Role lookups and ``entry_for_smiles`` are tier-1 only.  Salt, hydrate and
 solvate names ("Et3N·HCl") resolve component by component.
 
@@ -22,25 +25,26 @@ Usage:
     db.resolve_display("cs2co3")         # "Cs2CO3"  (or original if unknown)
 """
 
+import difflib
 import json
 import os
 import re
 import sys
 from typing import Dict, List, Optional, Tuple, Union
 
+from .name_check import formula_conflict, formula_key, plain
+from .superatom_table import substituent_labels
+
 
 # ---------------------------------------------------------------------------
 # Name normalization helpers
 # ---------------------------------------------------------------------------
 
-# Unicode subscript digits → ASCII digits
-_SUBSCRIPT_MAP = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
-
 # Separators between the components of a salt, hydrate or solvate name
 # ("Et3N·HCl", "CuSO4.5H2O"). Components are kept, never dropped.
 _COMPONENT_SEPARATOR = re.compile(r"\s*[·•⋅.]\s*")
 # Leading stoichiometric count of a component ("5h2o").
-_COMPONENT_COUNT = re.compile(r"^(\d+)\s*(?=[a-z(\[])")
+_COMPONENT_COUNT = re.compile(r"^(\d+)\s*(?=[A-Za-z(\[])")
 
 # Racemic/stereochemical prefixes to strip
 _RAC_PREFIX = re.compile(r"^(?:rac-|\(±\)-)", re.IGNORECASE)
@@ -49,9 +53,9 @@ _RAC_PREFIX = re.compile(r"^(?:rac-|\(±\)-)", re.IGNORECASE)
 def _normalize_name(name: str) -> str:
     """Normalize a reagent name for lookup.
 
-    Converts Unicode subscript digits to ASCII and lowercases.
+    Writes Greek letters, dashes and subscript digits in plain ASCII and lowercases.
     """
-    return name.translate(_SUBSCRIPT_MAP).strip().lower()
+    return plain(name).lower()
 
 
 class ReagentDB:
@@ -99,12 +103,30 @@ class ReagentDB:
                     with open(quarantine_path, encoding="utf-8") as f:
                         quarantined = set(json.load(f).get("entries", {}))
                     cs_raw = {k: v for k, v in cs_raw.items() if k not in quarantined}
+                cs_raw = self._without_substituents(cs_raw)
                 self._index_entries(cs_raw, self._cs_by_name,
                                     self._cs_by_smiles,
                                     canonical_defaults_to_smiles=True)
             except Exception as exc:
                 print(f"[reagent_db] Warning: could not load tier-2 "
                       f"database: {exc}", file=sys.stderr)
+
+        self._by_formula = {formula_key(entry["display"]): entry for entry in reversed(list(raw.values()))}
+        self._by_formula.pop(None, None)
+
+    @staticmethod
+    def _without_substituents(raw: Dict[str, dict]) -> Dict[str, dict]:
+        """Drop every name that is a substituent label, and an entry that has no other name."""
+        labels = substituent_labels()
+        kept: Dict[str, dict] = {}
+        for key, entry in raw.items():
+            names = [name for name in [key, *entry.get("aliases", [])] if name not in labels]
+            if len(names) == 1 + len(entry.get("aliases", [])):
+                kept[key] = entry
+            elif names:
+                display = names[0] if entry["display"].lower() in labels else entry["display"]
+                kept[names[0]] = {**entry, "display": display, "aliases": names[1:]}
+        return kept
 
     def _get_rdkit_chem(self):
         if not self._rdkit_checked:
@@ -173,20 +195,28 @@ class ReagentDB:
 
     # ----- name-based lookups -----
 
-    def _lookup_single(self, key: str, tiers: Tuple[str, ...]
+    def _lookup_single(self, name: str, tiers: Tuple[str, ...]
                        ) -> Optional[Tuple[dict, str]]:
-        """Exact, then rac-/(±)-stripped lookup of one normalized name."""
-        candidates = [key]
+        """Exact, then rac-/(±)-stripped lookup of one name; a formula must also match by its capitals."""
+        key = _normalize_name(name)
         stripped_rac = _RAC_PREFIX.sub("", key).strip()
-        if stripped_rac != key:
-            candidates.append(stripped_rac)
-        for cand in candidates:
+        for cand in dict.fromkeys((key, stripped_rac)):
             for tier in tiers:
                 index = self._by_name if tier == "primary" else self._cs_by_name
                 entry = index.get(cand)
-                if entry:
+                if entry and not self._contradicts(name, entry):
                     return entry, tier
+        if "primary" in tiers:
+            entry = self._by_formula.get(formula_key(name))
+            if entry:
+                return entry, "primary"
         return None
+
+    def _contradicts(self, name: str, entry: dict) -> bool:
+        smiles = self.entry_smiles(entry)
+        if name == name.lower() or not smiles:
+            return False
+        return formula_conflict(name, smiles) is not None
 
     @staticmethod
     def entry_smiles(entry: dict) -> Optional[str]:
@@ -198,14 +228,14 @@ class ReagentDB:
                 return value
         return None
 
-    def _lookup_composite(self, key: str, tiers: Tuple[str, ...]
+    def _lookup_composite(self, name: str, tiers: Tuple[str, ...]
                           ) -> Optional[Tuple[dict, str]]:
         """Resolve a salt, hydrate or solvate name component by component.
 
         ``"et3n·hcl"`` becomes Et3N + HCl and ``"cuso4·5h2o"`` CuSO4 + 5 H2O;
         every component must be known, otherwise the whole name is unknown.
         """
-        parts = [p for p in _COMPONENT_SEPARATOR.split(key) if p]
+        parts = [p for p in _COMPONENT_SEPARATOR.split(name.strip()) if p]
         if len(parts) < 2:
             return None
         components = []
@@ -222,7 +252,7 @@ class ReagentDB:
             smiles = self.entry_smiles(entry)
             if smiles is None:
                 return None
-            components.append({"name": part, "display": entry["display"],
+            components.append({"name": _normalize_name(part), "display": entry["display"],
                                "smiles": smiles, "count": count, "tier": tier})
         display = "·".join((f"{c['count']}" if c["count"] > 1 else "") + c["display"]
                                 for c in components)
@@ -243,12 +273,23 @@ class ReagentDB:
         without their own entry resolve to a composite entry whose
         ``components`` list every part; nothing is silently dropped.
         """
-        key = _normalize_name(name)
         for tier in tiers:
-            found = self._lookup_single(key, (tier,))
+            found = self._lookup_single(name, (tier,))
             if found:
                 return found
-        return self._lookup_composite(key, tiers)
+        return self._lookup_composite(name, tiers)
+
+    @staticmethod
+    def is_short_name(name: str, entry: dict) -> bool:
+        """True when ``name`` is the entry's abbreviation and not one of its full names."""
+        return _normalize_name(name) == entry["display"].lower()
+
+    def close_names(self, name: str, limit: int = 3) -> List[str]:
+        """Known names spelled almost like ``name``, for the message after a failed lookup."""
+        known = [*self._by_name, *self._cs_by_name]
+        near = difflib.get_close_matches(_normalize_name(name), known, n=limit, cutoff=0.8)
+        shown = ((key, self._by_name.get(key) or self._cs_by_name[key]) for key in near)
+        return list(dict.fromkeys(entry["display"] if key == entry["display"].lower() else key for key, entry in shown))
 
     def _lookup_name_entry(self, name: str, tier1_only: bool = False
                            ) -> Optional[dict]:

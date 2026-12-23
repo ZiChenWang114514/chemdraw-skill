@@ -6,6 +6,7 @@ import os
 import pytest
 
 from cdxml_toolkit.resolve.reagent_db import ReagentDB, get_reagent_db
+from cdxml_toolkit.resolve.superatom_table import substituent_labels
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JSON_PATH = os.path.join(PROJECT_ROOT, "cdxml_toolkit", "resolve", "reagent_abbreviations.json")
@@ -378,12 +379,14 @@ class TestTierTwoCanonicalStorage:
         assert set(by_smiles) == {"CCO", "OCC", "C/C=C/C", r"C/C=C\C"}
 
     def test_every_tier_two_smiles_is_still_indexed(self):
+        """Except entries known only by a substituent's label ("Et"), which are no whole molecules."""
         db = get_reagent_db()
+        labels = substituent_labels()
         with open(CS_JSON_PATH, encoding="utf-8") as f:
             cs_data = json.load(f)
         quarantined = _quarantined_keys()
         for key, entry in cs_data.items():
-            if key in quarantined:
+            if key in quarantined or labels.issuperset([key, *entry.get("aliases", [])]):
                 continue
             for field in ("smiles", "canonical_smiles"):
                 value = entry.get(field)

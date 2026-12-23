@@ -220,8 +220,11 @@ _ANIONS: Dict[str, str] = {
     "HPO4": "OP(=O)([O-])[O-]", "H2PO4": "OP(=O)(O)[O-]", "NO3": "[O-][N+](=O)[O-]",
     "NO2": "[O-]N=O", "BH4": "[BH4-]", "AlH4": "[AlH4-]", "ClO": "[O-]Cl",
     "ClO4": "[O-]Cl(=O)(=O)=O", "MnO4": "[O-][Mn](=O)(=O)=O",
+    "OTf": "O=S(=O)([O-])C(F)(F)F", "NTf2": "O=S(=O)([N-]S(=O)(=O)C(F)(F)F)C(F)(F)F", "acac": "CC(=O)[CH-]C(C)=O",
 }
-_SALT = re.compile(r"^(NH4|Li|Na|Rb|Cs|Mg|Ca|Sr|Ba|K)(\d*)(?:\(([A-Za-z0-9]+)\)(\d+)|([A-Za-z0-9]+))$")
+# Anions that also make a transition-metal formula a salt; its cation takes the charge they leave.
+_WEAK_LIGANDS = ("OTf", "NTf2", "acac")
+_SALT = re.compile(r"^(NH4|Li|Na|Rb|Cs|Mg|Ca|Sr|Ba|K|[A-Z][a-z]?)(\d*)(?:\(([A-Za-z0-9]+)\)(\d+)|([A-Za-z0-9]+))$")
 
 
 class _Unit:
@@ -305,7 +308,10 @@ def _lex(text: str) -> List[Tuple[str, Any]]:
                 tokens.append(("element", ch))
                 i += 1
             else:
-                # Other abbreviations come from the superatom vocabulary.
+                # Other abbreviations come from the superatom vocabulary, but an
+                # acronym ("DPPH") is not taken apart into them.
+                if text.isalpha() and text.isupper():
+                    raise _ParseError(f"{text!r} is an acronym")
                 table = table if table is not None else _get_abbrev_table()
                 longest = max((len(k) for k in table), default=0)
                 for length in range(min(longest, len(text) - i), 0, -1):
@@ -526,6 +532,8 @@ def _salt(text: str) -> Optional[str]:
     """Charge-separated SMILES for an ionic salt such as K2CO3 or Ca(OH)2."""
     from rdkit import Chem
 
+    from .name_check import element_symbol
+
     match = _SALT.match(text)
     if not match:
         return None
@@ -542,7 +550,12 @@ def _salt(text: str) -> Optional[str]:
     if anion not in _ANIONS:
         return None
     n_cation = int(n_cation) if n_cation else 1
-    parts = [_CATIONS[cation]] * n_cation + [_ANIONS[anion]] * n_anion
+    ion = _CATIONS.get(cation)
+    if ion is None:
+        if anion not in _WEAK_LIGANDS or n_cation != 1 or not element_symbol(cation):
+            return None
+        ion = f"[{cation}+{n_anion}]"
+    parts = [ion] * n_cation + [_ANIONS[anion]] * n_anion
     mol = Chem.MolFromSmiles(".".join(parts))
     if mol is None or sum(a.GetFormalCharge() for a in mol.GetAtoms()) != 0:
         return None
@@ -574,7 +587,9 @@ def _parse(text: str) -> Optional[str]:
     from rdkit import Chem, RDLogger
 
     from ..postconditions import check_formula
+    from .name_check import plain_alkyl
 
+    text = plain_alkyl(text)
     salt = _salt(text)
     if salt is not None:
         return salt

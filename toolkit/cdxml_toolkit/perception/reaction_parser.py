@@ -365,6 +365,24 @@ def _is_condition_token(token: str) -> bool:
     return any(p.match(token) for p in _CONDITION_PATTERNS)
 
 
+_AMOUNT = (r"(?:\d+(?:\.\d+)?\s*[-\u2013]\s*)?\d+(?:\.\d+)?\s*(?:eq(?:uiv(?:alents?)?)?\.?|mol\s*%|wt\s*%|"
+           r"atm|bar|psi|[mk]Pa|m?M|m?mol|mg|g|mL)")
+# A comma inside a pair of brackets does not separate reagents: "NaH (1.2 equiv, 60%)".
+_SEPARATOR = re.compile(r"[;,]\s*(?![^()]*\))")
+_QUALIFIER = r"cat\.?|catalytic|aq\.?|sat\.?|conc\.?|dil\.?|anhyd\.?|anhydrous|xs\.?|excess"
+_LOADING = re.compile(rf"\s*\(\s*(?:{_AMOUNT}|{_QUALIFIER})(?:\s*,\s*(?:{_AMOUNT}|{_QUALIFIER}))*\s*\)\s*$", re.IGNORECASE)
+
+
+def strip_loading(text: str) -> str:
+    """The reagent without its amount or qualifier: "Pd(OAc)2 (5 mol %)" and "HCl (aq.)" as Pd(OAc)2 and HCl."""
+    text = text.strip()
+    while True:
+        shorter = _LOADING.sub("", text)
+        if shorter == text or not shorter:
+            return text
+        text = shorter
+
+
 def split_condition_text(text: str) -> List[str]:
     """Split a merged condition text block into individual chemical tokens.
 
@@ -386,22 +404,20 @@ def split_condition_text(text: str) -> List[str]:
         if not line:
             continue
 
-        # Strip trailing equiv annotations: "Cs2CO3 (2 eq.)" → "Cs2CO3"
-        line = re.sub(r"\s*\(\d+\.?\d*\s*eq\.?\)\s*$", "", line,
-                      flags=re.IGNORECASE)
+        line = strip_loading(line)
 
         # If the entire line (before comma-split) is a known reagent, keep it
-        if db.entry_for_name(line.strip().lower()):
-            tokens.append(line.strip())
+        if db.entry_for_name(line):
+            tokens.append(line)
             continue
 
         # Split on comma/semicolon, but protect names like "1,4-dioxane"
         # Strategy: try splitting, and if any resulting segment is a known
         # chemical, use the split; otherwise keep the line intact.
-        parts = re.split(r"[;,]\s*", line)
+        parts = [strip_loading(part) for part in _SEPARATOR.split(line)]
         if len(parts) == 1:
             # No delimiter found
-            token = parts[0].strip()
+            token = parts[0]
             if token and not _is_condition_token(token):
                 tokens.append(token)
         else:
@@ -428,11 +444,7 @@ def extract_conditions_from_text(text: str) -> List[str]:
         line = line.strip()
         if not line:
             continue
-        # Strip trailing equiv annotations before splitting
-        line = re.sub(r"\s*\(\d+\.?\d*\s*eq\.?\)\s*$", "", line,
-                      flags=re.IGNORECASE)
-        parts = re.split(r"[;,]\s*", line)
-        for part in parts:
+        for part in _SEPARATOR.split(strip_loading(line)):
             part = part.strip()
             if part and _is_condition_token(part):
                 conditions.append(part)
@@ -453,17 +465,19 @@ def _resolve_text_label(text: str,
       3. OPSIN                     (offline, IUPAC/systematic names)
       4. PubChem                   (online, if *use_network*)
 
+    An answer that contradicts the text ("CO" and cobalt) is dropped.
     Returns canonical SMILES or None.
     """
+    from ..resolve.name_check import judge, substituent
     from ..resolve.reagent_db import get_reagent_db
     db = get_reagent_db()
 
-    # Normalize: strip equiv annotations, whitespace
-    clean = re.sub(r"\s*\(\d+\.?\d*\s*eq\.?\)\s*$", "", text,
-                   flags=re.IGNORECASE).strip()
+    clean = strip_loading(text)
+    if substituent(clean) and not db.lookup_name(clean, ("primary",)):
+        return None  # "Boc" is a group, not a species
 
     # 1. Reagent DB name → SMILES
-    entry = db.entry_for_name(clean.lower())
+    entry = db.entry_for_name(clean)
     if entry:
         smi = entry.get("smiles")
         if smi:
@@ -484,7 +498,7 @@ def _resolve_text_label(text: str,
     try:
         from ..resolve.condensed_formula import resolve_condensed_formula
         smi = resolve_condensed_formula(clean)
-        if smi:
+        if smi and judge(clean, smi, "condensed").status != "reject":
             return smi
     except (ImportError, Exception):
         pass
@@ -503,7 +517,7 @@ def _resolve_text_label(text: str,
         try:
             from ..resolve.cas_resolver import resolve_name_to_smiles
             smi = resolve_name_to_smiles(clean)
-            if smi:
+            if smi and judge(clean, smi, "pubchem").status != "reject":
                 return smi
         except (ImportError, Exception):
             pass
@@ -1134,7 +1148,7 @@ def _match_csv_data(species: List[SpeciesDescriptor],
                 sp_name = (sp.name or "").strip()
                 if not sp_name:
                     continue
-                entry = db.entry_for_name(sp_name.lower())
+                entry = db.entry_for_name(sp_name)
                 if not entry:
                     continue
                 smi = entry.get("smiles")
@@ -1408,11 +1422,12 @@ def _apply_display_names(species: List[SpeciesDescriptor]) -> None:
         # follow the same precedence as other species (no special "SM"/"DP"
         # override; compound labels are a layout-layer decision).
 
-        # 1. Reagent DB display name from SMILES
+        # 1. Curated display name from SMILES; the unreviewed table would
+        #    call benzaldehyde "Bz"
         if sp.smiles:
-            display = db.display_for_smiles(sp.smiles)
-            if display:
-                sp.name = display
+            entry = db.entry_for_smiles(sp.smiles)
+            if entry:
+                sp.name = entry["display"]
                 continue
 
         # 3. Reagent DB display name from name
@@ -1428,7 +1443,7 @@ def _apply_display_names(species: List[SpeciesDescriptor]) -> None:
 
         # 3b. Reagent DB display name from csv_name (abbreviation > full name)
         if sp.csv_name:
-            display = db.display_for_name(sp.csv_name.lower())
+            display = db.display_for_name(sp.csv_name)
             if display:
                 sp.name = display
                 continue
@@ -1495,7 +1510,7 @@ def _detect_solvents(species: List[SpeciesDescriptor],
             continue
         # Check if this is a known reagent
         smi = None
-        entry = db.entry_for_name(solv_name.lower())
+        entry = db.entry_for_name(solv_name)
         if entry:
             smi_val = entry.get("smiles")
             if isinstance(smi_val, list):

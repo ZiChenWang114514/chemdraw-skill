@@ -1485,7 +1485,7 @@ def reaction_from_image_to_json(
                  (len(product_indices) == 1 or idx == min(product_indices)))
 
         # Try to get a display name from reagent DB (by SMILES)
-        display = db.display_for_smiles(canon_smiles) if canon_smiles else None
+        display = (db.entry_for_smiles(canon_smiles) or {}).get("display") if canon_smiles else None
         name = display or canon_smiles
 
         # Role detail from reagent DB (by SMILES)
@@ -1660,7 +1660,7 @@ def _structures_json_to_descriptor(
         is_dp = (role == "product" and
                  (len(product_indices) == 1 or idx == min(product_indices)))
 
-        display = db.display_for_smiles(canon_smiles) if canon_smiles else None
+        display = (db.entry_for_smiles(canon_smiles) or {}).get("display") if canon_smiles else None
         name = display or canon_smiles
         role_detail = db.role_for_smiles(canon_smiles) if canon_smiles else None
 
