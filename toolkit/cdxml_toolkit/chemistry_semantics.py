@@ -427,6 +427,7 @@ def read_fragment_element(fragment, *, sanitize=True, remove_hs=True):
             node.set('Element', '0')
     block = '<CDXML><page id="90000000">' + ET.tostring(fragment, encoding='unicode') + '</page></CDXML>'
     molecules = list(Chem.MolsFromCDXML(block, sanitize=sanitize, removeHs=remove_hs))
+    mapped = any(n.get('AtomMap') for n in fragment.iter('n'))
     for mol in molecules:
         for atom in mol.GetAtoms():
             if atom.GetAtomicNum() or not atom.HasProp('atomLabel'):
@@ -436,6 +437,8 @@ def read_fragment_element(fragment, *, sanitize=True, remove_hs=True):
                 atom.SetProp('atomLabel', labels[name])
             elif name.startswith('R') and name[1:].isdigit():
                 atom.SetIsotope(int(name[1:]))  # R1 is [1*], so R1 and R2 stay different groups
+                if not mapped:
+                    atom.SetAtomMapNum(0)  # RDKit numbers R1 when it expands a label beside it
     return molecules
 
 

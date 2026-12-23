@@ -72,6 +72,20 @@ class MoleculeComparisonTests(unittest.TestCase):
         self.assertEqual(bridge.calls, ["ethanol-a", "ethanol-b"])
         self.assertTrue(bridge.closed)
 
+    def test_same_inchi_is_not_the_same_drawing(self):
+        """Tautomers, zwitterions and salts share an InChI but differ in bonds, hydrogens or charges."""
+        for a, b in [
+            ("CC(=O)Nc1ccccc1", "CC(O)=Nc1ccccc1"),
+            ("NCC(=O)O", "[NH3+]CC(=O)[O-]"),
+            ("CC(=O)O.CCN(CC)CC", "CC(=O)[O-].CC[NH+](CC)CC"),
+        ]:
+            bridge = FakeBridge({a: info(a, "InChI=1S/same"), b: info(b, "InChI=1S/same")})
+            with mock.patch.object(chemistry_compare, "_bridge_factory", return_value=bridge):
+                result = chemistry_compare.compare_molecules(a, b)
+            self.assertFalse(result["outputs"]["exact_match"])
+            self.assertTrue(result["outputs"]["same_inchi"])
+            self.assertTrue(any("Same InChI" in warning for warning in result["warnings"]))
+
     def test_compare_reports_stereochemical_difference(self):
         bridge = FakeBridge(
             {

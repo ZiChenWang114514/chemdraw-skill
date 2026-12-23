@@ -154,21 +154,16 @@ def _compare_infos(
     canonical_a = _normalized(info_a, molecule_a)
     canonical_b = _normalized(info_b, molecule_b)
     inchi_a, inchi_b = canonical_a["inchi"], canonical_b["inchi"]
-    has_dummies = _has_dummy_atoms(molecule_a) or _has_dummy_atoms(molecule_b)
     enhanced = bool(molecule_a.GetStereoGroups() or molecule_b.GetStereoGroups())
+    # The drawn structures decide. InChI moves mobile hydrogens and protons, so
+    # it is the same for tautomers and for an acid with its base drawn as a salt.
     if enhanced:
-        # InChI and plain SMILES have no place for or/and stereo groups: (R or S) would equal (R).
         exact_match = semantic_key(molecule_a) == semantic_key(molecule_b)
         identity_basis = "RDKit CXSMILES with enhanced stereo groups"
-    elif has_dummies:
-        exact_match = canonical_a["canonical_smiles"] == canonical_b["canonical_smiles"]
-        identity_basis = "RDKit canonical isomeric SMILES (dummy atom labels preserved)"
-    elif isinstance(inchi_a, str) and inchi_a and isinstance(inchi_b, str) and inchi_b:
-        exact_match = inchi_a == inchi_b
-        identity_basis = "ChemScript InChI"
     else:
         exact_match = canonical_a["canonical_smiles"] == canonical_b["canonical_smiles"]
-        identity_basis = "RDKit canonical isomeric SMILES (ChemScript InChI unavailable)"
+        identity_basis = "RDKit canonical isomeric SMILES"
+    same_inchi = inchi_a == inchi_b if inchi_a and inchi_b else None
 
     fingerprint_a = _fingerprint(molecule_a, fingerprint, radius, n_bits, True)
     fingerprint_b = _fingerprint(molecule_b, fingerprint, radius, n_bits, True)
@@ -179,9 +174,11 @@ def _compare_infos(
         float(DataStructs.TanimotoSimilarity(connectivity_a, connectivity_b)), 6
     )
     warnings = []
-    if not enhanced and (not inchi_a or not inchi_b):
-        warnings.append("ChemScript did not return both InChI values; exact identity used canonical isomeric SMILES")
-    if not exact_match and connectivity == 1.0:
+    if same_inchi and not exact_match:
+        warnings.append(
+            "Same InChI, different tautomer, protonation or charge drawing: the two are not the same structure as drawn"
+        )
+    elif not exact_match and connectivity == 1.0:
         warnings.append(
             "Connectivity fingerprints match while exact identity differs; inspect stereochemistry, isotopes, charge, or tautomer state"
         )
@@ -190,6 +187,7 @@ def _compare_infos(
     return (
         {
             "exact_match": bool(exact_match),
+            "same_inchi": same_inchi,
             "identity_basis": identity_basis,
             "tanimoto": tanimoto,
             "connectivity_tanimoto": connectivity,

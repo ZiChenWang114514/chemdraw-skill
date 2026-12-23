@@ -46,10 +46,11 @@ Write the arguments to `op.json`, then run `cdx.py call modify_molecule --args o
 When OCSR returns a structure that needs targeted atom/bond edits, wedge/dash inspection, or 2D orientation alignment to match the source crop, use `rdkit_workbench`:
 
 - **`edit_structure`:** apply deterministic graph edits by zero-based atom index (`set_atom`, `set_bond`, `add_group`, `remove_atoms`, `set_ez` for $E/Z$ alkene geometry) with full valence and sanitisation checks.
-- **`read_wedges`:** set stereocentres from wedges you read off the drawing (a `wedges` list of atom, neighbor and kind, optional `positions`) and return CIP labels; see [rdkit-workbench](rdkit-workbench.md).
+- **`read_wedges`:** set stereocentres from wedges you read off the drawing (a `wedges` list of atom, neighbor and kind) and return CIP labels. A wedge has a meaning only together with the drawn directions of the bonds at its centre, so `positions` of the centre and all its neighbours are required (image pixels, y down). Read every warning: a wedge that sets no stereocentre usually means a wrong atom index or a misread narrow end, and undefined centres and double bonds are listed; see [rdkit-workbench](rdkit-workbench.md#read-wedges-from-a-drawing).
+- **`check_transcription`:** lay the transcription over the source image (`reference_image`, `positions` of every atom). It lists bonds with no line under them and places with ink that nothing explains, and writes an overlay PNG. Run it before rebuilding a figure and look at each place: a missed methyl or ring shows up here. An empty list is no proof, because bond orders, elements and wedges are not compared.
 - **`depict_like`:** align a molecule onto a reference template (or search 16 candidate rotation/flip orientations) to match the source drawing's ring and substituent orientation while recomputing stereo wedges consistently.
 - **`enumerate_markush`:** expand R-group tables and variable attachment points into concrete member structures.
-- **Checkpoints and diagnosis:** `rdkit_workbench` results carry a `checkpoints` list (ring sizes, hetero-labels, wedge narrow ends, charges) to check by eye. An unparseable SMILES returns a `diagnosis` naming the syntax or valence error instead of a structure.
+- **Checkpoints and diagnosis:** `rdkit_workbench` results carry a `checkpoints` list (double bonds, heteroatoms, charges, isotopes and radicals, silyl groups, ring sizes, benzene substitution, stereocentres) to check by eye, numbered like `atoms` in the same result; `index_convention` says whether that is the order of the input or of the returned `smiles`. An unparseable SMILES returns a `diagnosis` naming the syntax or valence error instead of a structure.
 
 At every crossing decide: occluded solid bond (keep one bond, set depth with `crossings`), dashed bond, or hashed wedge. See [publication figures](publication-figures.md) for `crossings` and bond-display edits.
 
@@ -62,7 +63,7 @@ Place molecules with `compose_chemical_figure`:
 ]}
 ```
 
-For an exact source orientation, replace `position` with `coordinates` — one `[x,y]` (points, y down) per atom in MOL/SMILES order: `source_xy = crop_xy / scale + box_origin`, then `point_xy = source_xy * points_per_pixel + offset`, with uniform scaling. Do not mirror or stretch. Wedges are recalculated from the final coordinates.
+For an exact source orientation, replace `position` with `coordinates` — one `[x,y]` (points, y down) per atom in MOL/SMILES order: `source_xy = crop_xy / scale + box_origin`, then `point_xy = source_xy * points_per_pixel + offset`, with uniform scaling. Do not mirror or stretch. The points must follow the atom order of the `smiles`, `molblock` or `file` in the same object: a canonical SMILES from another tool has another order. After `read_wedges` use its `molblock` (input order) with the positions you measured, or reorder them with `atom_map`. A warning names bonds that come out more than twice or less than half the usual length. Wedges are recalculated from the final coordinates.
 
 <!-- example: commands -->
 ```bash
@@ -150,7 +151,7 @@ A cache `spec` contains `source_image`, `crop`, `definitions`, `parameters`, `ve
 
 ## <a id="comparison-modes"></a>✅ Comparison modes
 
-`compare` defaults to a side-by-side visual panel (panels may be resized). `--mode aligned --offset DX DY` compares at the original scale and reports MAE and ink IoU; `--region X1 Y1 X2 Y2 --height N` zooms into one area. Pixel scores help find differences; they do not decide chemistry. See [lessons](lessons.md) for known mistakes.
+`compare` defaults to a side-by-side visual panel (panels may be resized). `--mode aligned` lays the candidate over the reference and reports MAE and ink IoU. A rendered PNG has another scale than the source, so give the same two atoms in both images, far apart: `--match X1 Y1 X2 Y2 X1 Y1 X2 Y2` (reference first) scales the candidate uniformly and moves it; the scale and offset are in the JSON. Use `--offset DX DY` when the scale is already equal. `--region X1 Y1 X2 Y2 --height N` zooms into one area. Pixel scores help find differences; they do not decide chemistry. See [lessons](lessons.md) for known mistakes.
 
 ## <a id="one-image-or-crop"></a>🔬 One image or crop
 

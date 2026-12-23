@@ -2616,32 +2616,6 @@ def draw_molecule(
 # Tool 11: modify_molecule
 # ---------------------------------------------------------------------------
 
-def _compute_formula(smiles: str) -> Optional[str]:
-    """Get molecular formula string from SMILES using RDKit."""
-    try:
-        from rdkit import Chem
-        from rdkit.Chem import rdMolDescriptors
-        mol = Chem.MolFromSmiles(smiles)
-        if mol is None:
-            return None
-        return rdMolDescriptors.CalcMolFormula(mol)
-    except Exception:
-        return None
-
-
-def _compute_mw(smiles: str) -> Optional[float]:
-    """Get exact molecular weight (monoisotopic) from SMILES using RDKit."""
-    try:
-        from rdkit import Chem
-        from rdkit.Chem import Descriptors
-        mol = Chem.MolFromSmiles(smiles)
-        if mol is None:
-            return None
-        return round(Descriptors.ExactMolWt(mol), 4)
-    except Exception:
-        return None
-
-
 def _parse_formula_counts(formula: str) -> Dict[str, int]:
     """Parse a molecular formula string into element counts.
 
@@ -2694,6 +2668,7 @@ def _build_mol_diff(input_smiles: str, output_smiles: str) -> Dict[str, Any]:
         "mcs_smarts": None,
         "delta_formula": None,
         "delta_mw": None,
+        "delta_exact_mass": None,
     }
 
     try:
@@ -2735,15 +2710,11 @@ def _build_mol_diff(input_smiles: str, output_smiles: str) -> Dict[str, Any]:
         pass
 
     # Formula and MW delta (always computed — does not need MCS)
-    formula_in = _compute_formula(input_smiles)
-    formula_out = _compute_formula(output_smiles)
-    mw_in = _compute_mw(input_smiles)
-    mw_out = _compute_mw(output_smiles)
-
-    if formula_in and formula_out:
-        diff["delta_formula"] = _delta_formula(formula_in, formula_out)
-    if mw_in is not None and mw_out is not None:
-        diff["delta_mw"] = round(mw_out - mw_in, 4)
+    before, after = _rdkit_properties(input_smiles), _rdkit_properties(output_smiles)
+    if before["formula"] and after["formula"]:
+        diff["delta_formula"] = _delta_formula(before["formula"], after["formula"])
+        diff["delta_mw"] = round(after["mw"] - before["mw"], 4)
+        diff["delta_exact_mass"] = round(after["exact_mass"] - before["exact_mass"], 4)
 
     from cdxml_toolkit.chemistry_diff import structural_diff
     comparison = structural_diff(input_smiles, output_smiles)
@@ -2886,10 +2857,12 @@ def modify_molecule(mol_json: Dict[str, Any],
           - ``atoms_changed``: list of ``{"from": ..., "to": ...}`` dicts
           - ``mcs_smarts``: maximum common substructure SMARTS (str or None)
           - ``delta_formula``: formula difference (e.g. ``"+C6H5, -F"``)
-          - ``delta_mw``: MW difference in Da (float)
+          - ``delta_mw``: difference in average molecular weight (float)
+          - ``delta_exact_mass``: difference in monoisotopic mass (float)
 
         - ``formula``: molecular formula of output
-        - ``mw``: exact monoisotopic MW of output
+        - ``mw``: average molecular weight of output
+        - ``exact_mass``: monoisotopic mass of output
 
     Examples
     --------
@@ -3269,9 +3242,6 @@ def modify_molecule(mol_json: Dict[str, Any],
         except Exception:
             pass
 
-        formula = _compute_formula(input_smiles)
-        mw_val = _compute_mw(input_smiles)
-
         return {
             "ok": True,
             "input_smiles": input_smiles,
@@ -3280,8 +3250,7 @@ def modify_molecule(mol_json: Dict[str, Any],
             "functional_groups": functional_groups,
             "prefix_form": prefix_form,
             "bracket_tree": bracket_tree_str,
-            "formula": formula,
-            "mw": mw_val,
+            **_rdkit_properties(input_smiles),
         }
 
     elif operation == "set_name":
@@ -3339,9 +3308,6 @@ def modify_molecule(mol_json: Dict[str, Any],
     aligned_names = _build_aligned_names(input_smiles, output_smiles)
     diff = _build_mol_diff(input_smiles, output_smiles)
 
-    formula = _compute_formula(output_smiles)
-    mw_out = _compute_mw(output_smiles)
-
     result = {
         "ok": True,
         "input_smiles": input_smiles,
@@ -3350,8 +3316,7 @@ def modify_molecule(mol_json: Dict[str, Any],
         "output_name": output_name,
         "aligned_names": aligned_names,
         "diff": diff,
-        "formula": formula,
-        "mw": mw_out,
+        **_rdkit_properties(output_smiles),
     }
     if alternative_products:
         result["alternative_products"] = alternative_products

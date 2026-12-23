@@ -1392,7 +1392,7 @@ def reaction_from_image_to_json(
     hand_drawn: bool = False,
     verbose: bool = False,
     merge_gap: Optional[int] = None,
-    use_network: bool = True,
+    use_network: bool = False,
 ) -> "ReactionDescriptor":
     """
     Full pipeline: image + reaction descriptor → ReactionDescriptor JSON.
@@ -1705,7 +1705,7 @@ def _structures_json_to_descriptor(
         if _is_non_chemistry_text(cond_text):
             condition_strings.append(cond_text)
             continue
-        smi = _resolve_text_label(cond_text, use_network=True)
+        smi = _resolve_text_label(cond_text)
         if smi:
             display = db.display_for_name(cond_text) or cond_text
             role_detail_cond = db.role_for_name(cond_text)

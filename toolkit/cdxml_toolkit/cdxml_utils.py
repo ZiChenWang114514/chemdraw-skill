@@ -18,7 +18,7 @@ from __future__ import annotations
 import math
 from itertools import combinations
 import xml.etree.ElementTree as ET
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 from xml.sax.saxutils import escape
 
 from .constants import ACS_BOND_LENGTH, NONMETALS, ACS_LABEL_FONT, ACS_LABEL_SIZE, LAYOUT_HANGING_LABEL_GAP
@@ -865,9 +865,43 @@ def build_id_map(parent: ET.Element) -> Dict[str, ET.Element]:
     return m
 
 
+def page_objects(parent: ET.Element) -> Iterator[ET.Element]:
+    """The objects drawn on a page in document order, taken out of their
+    ``<group>`` elements.  Grouping (Object > Group) is an editing
+    convenience; nested ``<fragment>`` elements stay inside their molecule."""
+    for el in parent:
+        if el.tag == "group":
+            yield from page_objects(el)
+        else:
+            yield el
+
+
 # ---------------------------------------------------------------------------
 # Arrow geometry
 # ---------------------------------------------------------------------------
+
+def arrow_style(arrow: ET.Element) -> str:
+    """What an ``<arrow>`` (or an old ``<graphic>`` arrow) says, in the words
+    the renderer accepts: ``solid``, ``dashed``, ``failed``, ``reversible``,
+    ``resonance`` or ``retrosynthetic``.  The inverse of the renderer's
+    ``_build_arrow``."""
+    line = (arrow.get("LineType") or "").lower()
+    shape = (arrow.get("ArrowheadType") or "").lower()
+    head = (arrow.get("ArrowheadHead") or "").lower()
+    tail = (arrow.get("ArrowheadTail") or "").lower()
+    legacy = (arrow.get("ArrowType") or "").lower()
+    if (arrow.get("NoGo") or "None") != "None":
+        return "failed"
+    if "retro" in legacy or (shape == "angle" and "double" in line):
+        return "retrosynthetic"
+    if "equilibrium" in legacy or head.startswith("half"):
+        return "reversible"
+    if "resonance" in legacy or (head == "full" and tail == "full"):
+        return "resonance"
+    if "dash" in line or "dot" in line or shape == "dashed":
+        return "dashed"
+    return "solid"
+
 
 def arc_points(arc: Tuple[float, float, float, float], tail: Tuple[float, float],
                count: int = 24) -> List[Tuple[float, float]]:

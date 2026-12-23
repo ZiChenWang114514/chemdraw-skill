@@ -73,7 +73,7 @@ _ELEMENT_COLLISIONS = {
 # ---------------------------------------------------------------------------
 
 def _get_abbrev_table() -> Dict[str, str]:
-    """Return the superatom abbreviation table (lowercase key → SMILES)."""
+    """Return the superatom abbreviation table (label → SMILES)."""
     from .superatom_table import get_superatom_table
     return get_superatom_table()
 
@@ -91,6 +91,8 @@ def tokenize(formula: str) -> List[Tuple[str, Any]]:
 
     Returns an empty list if the formula contains unrecognisable tokens.
     """
+    from .superatom_table import lookup_smiles
+
     table = _get_abbrev_table()
     tokens: List[Tuple[str, Any]] = []
     i = 0
@@ -143,7 +145,7 @@ def tokenize(formula: str) -> List[Tuple[str, Any]]:
         for length in range(hi, 0, -1):
             candidate = s[i:i + length]
             key = candidate.lower()
-            if key in table and key not in _ELEMENT_COLLISIONS:
+            if lookup_smiles(candidate) and key not in _ELEMENT_COLLISIONS:
                 tokens.append(("abbrev", candidate))
                 i += length
                 matched = True
@@ -279,6 +281,8 @@ def _element_unit(symbol: str) -> _Unit:
 def _lex(text: str) -> List[Tuple[str, Any]]:
     """Tokens ``("(",)``, ``(")",)``, ``("count", n)``, ``("group", key)``,
     ``("element", symbol)`` or ``("superatom", text)``; raises on anything else."""
+    from .superatom_table import lookup_smiles
+
     table = None
     tokens: List[Tuple[str, Any]] = []
     i = 0
@@ -315,9 +319,9 @@ def _lex(text: str) -> List[Tuple[str, Any]]:
                 table = table if table is not None else _get_abbrev_table()
                 longest = max((len(k) for k in table), default=0)
                 for length in range(min(longest, len(text) - i), 0, -1):
-                    key = text[i:i + length].lower()
-                    if key in table and key not in _ELEMENT_COLLISIONS:
-                        tokens.append(("superatom", table[key]))
+                    smiles = lookup_smiles(text[i:i + length])
+                    if smiles and text[i:i + length].lower() not in _ELEMENT_COLLISIONS:
+                        tokens.append(("superatom", smiles))
                         i += length
                         break
                 else:

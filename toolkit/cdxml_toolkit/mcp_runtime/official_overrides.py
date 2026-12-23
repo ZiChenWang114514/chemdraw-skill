@@ -162,6 +162,7 @@ def parse_reaction(
     rxn: Optional[str] = None,
     input_dir: Optional[str] = None,
     output_path: Optional[str] = None,
+    confirm_pubchem: bool = False,
 ) -> dict:
     """Parse a reaction and atomically publish its JSON descriptor."""
     from cdxml_toolkit.mcp_server.server import parse_reaction as upstream
@@ -190,6 +191,7 @@ def parse_reaction(
                             rxn=rxn,
                             input_dir=str(native_dir),
                             output_path=str(staged),
+                            confirm_pubchem=confirm_pubchem,
                         )
                         native_io.rewrite_json_paths(staged, replacements)
                         return result
@@ -200,6 +202,7 @@ def parse_reaction(
                     rxn=rxn,
                     input_dir=str(native_dir),
                     output_path=str(staged),
+                    confirm_pubchem=confirm_pubchem,
                 )
                 native_io.rewrite_json_paths(staged, replacements)
                 return result
@@ -211,6 +214,7 @@ def parse_reaction(
                     csv=csv,
                     rxn=rxn,
                     output_path=str(staged),
+                    confirm_pubchem=confirm_pubchem,
                 )
                 native_io.rewrite_json_paths(
                     staged,
@@ -227,12 +231,13 @@ def parse_reaction(
             csv=csv,
             rxn=rxn,
             output_path=str(staged),
+            confirm_pubchem=confirm_pubchem,
         )
 
     return _run_file_tool(destination, invoke)
 
 
-def parse_scheme(cdxml_path: str, output_path: Optional[str] = None) -> dict:
+def parse_scheme(cdxml_path: str, output_path: Optional[str] = None, confirm_pubchem: bool = False) -> dict:
     """Parse a scheme and atomically publish its JSON descriptor."""
     from cdxml_toolkit.mcp_server.server import parse_scheme as upstream
 
@@ -243,7 +248,7 @@ def parse_scheme(cdxml_path: str, output_path: Optional[str] = None) -> dict:
     destination = _destination(cdxml_path, output_path, tag="parsed", suffix=".json")
     return _run_file_tool(
         destination,
-        lambda staged: upstream(cdxml_path, output_path=str(staged)),
+        lambda staged: upstream(cdxml_path, output_path=str(staged), confirm_pubchem=confirm_pubchem),
     )
 
 

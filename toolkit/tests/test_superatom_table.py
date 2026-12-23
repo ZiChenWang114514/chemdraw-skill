@@ -204,3 +204,66 @@ class TestSmilesValidity:
             if mol is None:
                 failures.append((label, smiles))
         assert not failures, f"Unparseable SMILES: {failures}"
+
+    @pytest.mark.parametrize("label, smiles", [
+        ("Mes", "c1c(C)cc(C)cc1C"), ("MeS", "SC"), ("sBu", "C(C)CC"), ("SBu", "SCCCC"),
+        ("OBz", "OC(=O)c1ccccc1"), ("OPiv", "OC(=O)C(C)(C)C"), ("tBu", "C(C)(C)C"),
+        ("OMs", "OS(C)(=O)=O"), ("NO2", "[N+](=O)[O-]"), ("CF3", "C(F)(F)F"),
+    ])
+    def test_group_attached_through_its_first_atom(self, label, smiles):
+        from cdxml_toolkit.resolve.superatom_table import lookup_smiles
+        key = [Chem.CanonSmiles("[*]" + s) for s in (lookup_smiles(label), smiles)]
+        assert key[0] == key[1]
+
+
+# =========================================================================
+# Labels in a drawn structure
+# =========================================================================
+
+INNER_OBZ = """<fragment id="50">
+  <n id="51" p="40 0" NodeType="ExternalConnectionPoint"/>
+  <n id="52" p="60 0" Element="8"/><n id="53" p="70 10"/><n id="54" p="70 20" Element="8"/>
+  <n id="55" p="80 5"/><n id="56" p="90 5"/><n id="57" p="95 10"/><n id="58" p="90 15"/>
+  <n id="59" p="80 15"/><n id="60" p="75 10"/>
+  <b id="61" B="51" E="52"/><b id="62" B="52" E="53"/><b id="63" B="53" E="54" Order="2"/>
+  <b id="64" B="53" E="55"/><b id="65" B="55" E="56" Order="2"/><b id="66" B="56" E="57"/>
+  <b id="67" B="57" E="58" Order="2"/><b id="68" B="58" E="59"/>
+  <b id="69" B="59" E="60" Order="2"/><b id="70" B="60" E="55"/></fragment>"""
+
+
+def _drawn(label, inner="", start=""):
+    return ET.fromstring(
+        f'<fragment id="1"><n id="2" p="0 0" {start}/><n id="3" p="20 0"/>'
+        f'<n id="4" p="40 0" NodeType="Nickname">{inner}<t p="40 0"><s>{label}</s></t></n>'
+        '<b id="5" B="2" E="3"/><b id="6" B="3" E="4"/></fragment>')
+
+
+@needs_rdkit
+class TestLabelsInStructures:
+    def test_embedded_graph_defines_the_group(self):
+        """The graph under a label wins over the table, whatever the label says."""
+        from cdxml_toolkit.rdkit_utils import frag_to_mw, frag_to_smiles_resolved
+        frag = _drawn("Q", INNER_OBZ)
+        assert Chem.CanonSmiles(frag_to_smiles_resolved(frag)) == Chem.CanonSmiles("CCOC(=O)c1ccccc1")
+        assert frag_to_mw(frag) == pytest.approx(150.18, abs=0.02)
+
+    @pytest.mark.parametrize("label, smiles", [("Mes", "CCc1c(C)cc(C)cc1C"), ("MeS", "CCSC")])
+    def test_case_decides_between_mesityl_and_methylthio(self, label, smiles):
+        from cdxml_toolkit.rdkit_utils import frag_to_smiles_resolved
+        assert Chem.CanonSmiles(frag_to_smiles_resolved(_drawn(label))) == Chem.CanonSmiles(smiles)
+
+    def test_generic_group_beside_an_abbreviation(self):
+        from cdxml_toolkit.rdkit_utils import frag_to_mw, frag_to_smiles_resolved
+        frag = _drawn("OBz", INNER_OBZ)
+        r1 = frag.find("n")
+        r1.set("NodeType", "GenericNickname")
+        r1.set("GenericNickname", "R1")
+        ET.SubElement(ET.SubElement(r1, "t"), "s").text = "R1"
+        smiles = frag_to_smiles_resolved(frag)
+        assert "OC(=O)c1ccccc1" in smiles and "*" in smiles and ":1]" not in smiles
+        assert not frag_to_mw(frag)
+
+    def test_unknown_label_stays_open(self):
+        from cdxml_toolkit.rdkit_utils import frag_to_mw, frag_to_smiles_resolved
+        assert "*" in (frag_to_smiles_resolved(_drawn("Xyz")) or "*")
+        assert not frag_to_mw(_drawn("Xyz"))

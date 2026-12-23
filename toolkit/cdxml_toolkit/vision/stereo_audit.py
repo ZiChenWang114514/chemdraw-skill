@@ -71,10 +71,19 @@ _BOND_TYPE_BY_NAME = {
     "aromatic": Chem.BondType.AROMATIC,
     "4": Chem.BondType.AROMATIC,
 }
-_SILYL = (
-    "TBS = [Si](C)(C)C(C)(C)C, TMS = [Si](C)(C)C, "
-    "TES = [Si](CC)(CC)CC, TIPS = [Si](C(C)C)(C(C)C)C(C)C"
-)
+# Silyl groups by the three substituents on silicon
+_SILYL = {
+    ("Me", "Me", "Me"): "TMS",
+    ("Et", "Et", "Et"): "TES",
+    ("iPr", "iPr", "iPr"): "TIPS",
+    ("Me", "Me", "tBu"): "TBS",
+    ("Ph", "Ph", "tBu"): "TBDPS",
+    ("Ph", "Ph", "Ph"): "TPS",
+}
+_SILYL_TEXT = ", ".join(f"{name} = Si({')('.join(subs)})" for subs, name in _SILYL.items())
+_SUBSTITUENTS = {
+    "C": "Me", "CC": "Et", "C(C)C": "iPr", "C(C)(C)C": "tBu", "c1ccccc1": "Ph",
+}
 SKELETON_OPS = ("set_atom", "set_bond", "add_group", "remove_atoms")
 WEAK = 0.65
 
@@ -209,7 +218,14 @@ class TransferStereoResult(dict):
 
 
 class ReadWedgesResult(dict):
-    """Result of read_wedges(smiles, wedges), usable as dict or unpacked as (smiles, cip_labels)."""
+    """Result of read_wedges, usable as dict or unpacked as (smiles, cip_labels).
+
+    ``mol`` is the molecule with its new stereo, in the atom order of the input.
+    """
+
+    def __init__(self, data: dict, mol: Chem.Mol | None = None):
+        super().__init__(data)
+        self.mol = mol
 
     def __getitem__(self, key):
         if isinstance(key, int):
@@ -465,30 +481,50 @@ def _stereo_from_wedges_mapped(
     *,
     flip_y: bool = True,
 ) -> str:
-    """Assign tetrahedral centers from wedge drawings on an atom-mapped SMILES."""
+    """Assign tetrahedral centers from wedge drawings on an atom-mapped SMILES.
+
+    *centers* maps the map number of a centre to ``{map number of a neighbour:
+    (dx, dy, kind)}``.
+    """
     params = Chem.SmilesParserParams()
     params.removeHs = False
     mol = Chem.MolFromSmiles(mapped_smiles, params)
     if mol is None:
         raise ValueError("invalid mapped SMILES")
     by_map = {a.GetAtomMapNum(): a.GetIdx() for a in mol.GetAtoms() if a.GetAtomMapNum()}
+    out = _apply_wedges(
+        mol,
+        {by_map[c]: {by_map[n]: v for n, v in nbrs.items()} for c, nbrs in centers.items()},
+        flip_y=flip_y,
+        name=lambda i: mol.GetAtomWithIdx(i).GetAtomMapNum(),
+    )
+    for a in out.GetAtoms():
+        a.SetAtomMapNum(0)
+    Chem.AssignStereochemistry(out, cleanIt=True, force=True)
+    return Chem.MolToSmiles(Chem.RemoveHs(out))
+
+
+def _apply_wedges(mol: Chem.Mol, centers: dict[int, dict[int, tuple]], *, flip_y: bool = True, name=int) -> Chem.Mol:
+    """A copy of *mol* with the tetrahedral tags that drawn wedges give.
+
+    *centers* maps an atom index to ``{neighbour index: (dx, dy, kind)}``;
+    *name* turns an index into the number the caller uses, for messages.
+    """
     final = Chem.RWMol(mol)
     y_sign = -1.0 if flip_y else 1.0
-    for cmap, nbrs in centers.items():
+    for c, nbrs in centers.items():
         work = Chem.RWMol(mol)
-        c = by_map[cmap]
         missing = [
-            n.GetIdx()
+            name(n.GetIdx())
             for n in mol.GetAtomWithIdx(c).GetNeighbors()
-            if n.GetAtomicNum() > 1 and n.GetAtomMapNum() not in nbrs
+            if n.GetAtomicNum() > 1 and n.GetIdx() not in nbrs
         ]
         if missing:
-            raise ValueError(f"center {cmap}: directions missing for neighbour atom(s) {missing}")
+            raise ValueError(f"center {name(c)}: directions missing for neighbour atom(s) {missing}")
         rdDepictor.Compute2DCoords(work)
         conf = work.GetConformer()
         conf.SetAtomPosition(c, (0.0, 0.0, 0.0))
-        for nmap, (dx, dy, kind) in nbrs.items():
-            n = by_map[nmap]
+        for n, (dx, dy, kind) in nbrs.items():
             length = (dx * dx + dy * dy) ** 0.5 or 1.0
             conf.SetAtomPosition(n, (dx / length, y_sign * dy / length, 0.0))
             bond = work.GetBondBetweenAtoms(c, n)
@@ -510,7 +546,11 @@ def _stereo_from_wedges_mapped(
         wedged = any(KINDS.get(str(v[2]).lower().strip(), "plain") in ("wedge", "hash") for v in nbrs.values())
         if tag not in (Chem.ChiralType.CHI_TETRAHEDRAL_CW, Chem.ChiralType.CHI_TETRAHEDRAL_CCW):
             if wedged:
-                raise ValueError(f"center {cmap}: the wedges do not define a tetrahedral configuration")
+                raise ValueError(
+                    f"center {name(c)}: the wedges do not define a tetrahedral configuration. The narrow end of a "
+                    f"wedge is at its stereocentre: check which end is narrow at atom {name(c)}, and swap atom and "
+                    "neighbor if it is the other one"
+                )
             continue
         # Copy the tag by neighbour-order parity (bond order differs between work and final),
         # so centres without an R/S label (ring cis/trans, pseudoasymmetric) survive.
@@ -525,11 +565,7 @@ def _stereo_from_wedges_mapped(
                 else Chem.ChiralType.CHI_TETRAHEDRAL_CW
             )
         final.GetAtomWithIdx(c).SetChiralTag(tag)
-    out = final.GetMol()
-    for a in out.GetAtoms():
-        a.SetAtomMapNum(0)
-    Chem.AssignStereochemistry(out, cleanIt=True, force=True)
-    return Chem.MolToSmiles(Chem.RemoveHs(out))
+    return final.GetMol()
 
 
 def _atom_from_symbol(symbol: str, charge: int = 0) -> Chem.Atom:
@@ -1374,7 +1410,14 @@ def read_wedges(
     wedges: list[dict],
     positions: list[dict[int, tuple[float, float]]] | dict[int, tuple[float, float]] | None = None,
 ) -> ReadWedgesResult:
-    """Set stereocenters in smiles from visual wedges and return canonical SMILES + per-center CIP labels."""
+    """Set stereocentres from the wedges of a drawing.
+
+    *positions* maps atom indices to the places where the atoms are drawn, in
+    image pixels with y down.  A wedge only has a meaning together with the
+    directions of the bonds around its centre, so every centre that has a wedge
+    needs its own position and those of its neighbours.  All indices in the
+    result, except the values of ``atom_map``, are those of the input.
+    """
     mol = _mol(smiles)
     if mol is None:
         raise ValueError("the SMILES does not parse")
@@ -1425,89 +1468,158 @@ def read_wedges(
         if "H" in nbs and c not in hdir and any(k != "plain" for n, k in nbs.items() if n != "H"):
             del nbs["H"]
 
-    if positions is None:
-        mol_2d = Chem.Mol(mol)
-        rdDepictor.Compute2DCoords(mol_2d)
-        conf_2d = mol_2d.GetConformer()
-        default_pos = {
-            i: (float(conf_2d.GetAtomPosition(i).x), float(-conf_2d.GetAtomPosition(i).y))
-            for i in range(mol_2d.GetNumAtoms())
-        }
-        pos_list = [default_pos]
-        used_default = True
-    else:
-        # Positions that came through JSON have string keys: index them by int.
-        raw = [positions] if isinstance(positions, dict) else list(positions)
-        try:
-            pos_list = [
-                {int(k): (float(v[0]), float(v[1])) for k, v in (pm or {}).items()} for pm in raw
-            ]
-        except (TypeError, ValueError, IndexError, AttributeError):
-            raise ValueError("positions must map atom indices to (x, y) coordinates") from None
-        if not any(pos_list):
-            raise ValueError("no atom coordinates were given; pass positions or leave them out to use a 2D layout")
-        used_default = False
-
+    pos_list = _position_maps(positions)
     h_centers = [c for c, nbs in by_center.items() if "H" in nbs]
     molh = Chem.AddHs(mol, onlyOnAtoms=tuple(h_centers)) if h_centers else Chem.Mol(mol)
-    for a in molh.GetAtoms():
-        a.SetAtomMapNum(a.GetIdx() + 1)
-    centers, notes = {}, []
+    centers = {}
     for c, nbs in by_center.items():
         heavy = [n.GetIdx() for n in mol.GetAtomWithIdx(c).GetNeighbors()]
-        pos = next((pm for pm in pos_list if pm and c in pm and all(n in pm for n in heavy)), None)
+        needed = sorted([c, *heavy])
+        pos = next((pm for pm in pos_list if all(i in pm for i in needed)), None)
         if pos is None:
-            raise ValueError(f"atom {c}: no image positions for this centre and its neighbours")
-        src = "rdkit_2d" if used_default else ("image" if pos is pos_list[0] else "drawing")
+            missing = [i for i in needed if not any(i in pm for pm in pos_list)] or needed
+            raise ValueError(
+                f"atom {c}: positions are needed for the wedged centre and its neighbours, and there are none for "
+                f"atom(s) {', '.join(map(str, missing))}. Give positions as {{atom index: [x, y]}} read off the "
+                "drawing, in image pixels with y down"
+            )
         cx, cy = pos[c]
         vec = {n: (pos[n][0] - cx, pos[n][1] - cy) for n in heavy}
-        entry = {n + 1: (dx, dy, nbs.get(n, "plain")) for n, (dx, dy) in vec.items()}
+        entry = {n: (dx, dy, nbs.get(n, "plain")) for n, (dx, dy) in vec.items()}
         if "H" in nbs:
-            h = next(n.GetIdx() for n in molh.GetAtomWithIdx(c).GetNeighbors() if n.GetAtomicNum() == 1)
+            h = next(n.GetIdx() for n in molh.GetAtomWithIdx(c).GetNeighbors() if n.GetIdx() >= mol.GetNumAtoms())
             if c in hdir:
                 hx, hy = hdir[c]
             else:
                 units = [np.array(v) / (np.hypot(*v) or 1.0) for v in vec.values()]
                 hx, hy = -sum(units) if np.hypot(*sum(units)) > 0.3 else (-units[0][1], units[0][0])
-            entry[h + 1] = (float(hx), float(hy), nbs["H"])
-        centers[c + 1] = entry
-        notes.append((c, src))
-    try:
-        new = _stereo_from_wedges_mapped(Chem.MolToSmiles(molh), centers)
-    except ValueError:
-        raise
-    except Exception as exc:
-        raise ValueError(
-            f"RDKit could not set the stereocentres from these wedges ({type(exc).__name__}); check that "
-            f"every wedge names a bonded neighbour of its atom. Stereocentres: {_centre_list(mol)}"
-        ) from None
-    newmol = _mol(new)
-    match = newmol.GetSubstructMatch(mol) if newmol is not None else ()
-    before, after = cip_labels(mol), cip_labels(newmol) if newmol is not None else {}
-    out_notes = []
-    mapped_cips: dict[int, str] = {}
-    for i in range(mol.GetNumAtoms()):
-        if match and i < len(match) and match[i] in after:
-            mapped_cips[i] = after[match[i]]
-    for c, src in notes:
-        old = before.get(c, "none")
-        now = after.get(match[c], "none") if match else "?"
-        where = (
-            "RDKit 2D coordinates"
-            if src == "rdkit_2d"
-            else ("MolScribe atom positions on the image" if src == "image" else "the compare_structure drawing")
+            entry[h] = (float(hx), float(hy), nbs["H"])
+        centers[c] = entry
+
+    new = _apply_wedges(molh, centers)
+    if h_centers:
+        params = Chem.RemoveHsParameters()
+        params.removeMapped = False
+        for a in new.GetAtoms():
+            a.SetAtomMapNum(0 if a.GetIdx() >= mol.GetNumAtoms() else a.GetIdx() + 1)
+        new = Chem.RemoveHs(new, params)
+        for a in new.GetAtoms():
+            a.SetAtomMapNum(0)
+    for a in mol.GetAtoms():
+        new.GetAtomWithIdx(a.GetIdx()).SetAtomMapNum(a.GetAtomMapNum())
+    Chem.AssignStereochemistry(new, cleanIt=True, force=True)
+
+    before, after = cip_labels(mol), cip_labels(new)
+    notes, warnings = [], []
+    for c in centers:
+        old, now = before.get(c, "none"), after.get(c, "none")
+        notes.append(
+            (f"atom {c}: stays {now}" if old == now else f"atom {c}: {old} -> {now}")
+            + " (directions from the supplied positions)"
         )
-        out_notes.append(f"atom {c}: {old} -> {now}" if old != now else f"atom {c}: stays {now}")
-        out_notes[-1] += f" (directions from {where})"
+        if new.GetAtomWithIdx(c).GetChiralTag() == Chem.ChiralType.CHI_UNSPECIFIED:
+            warnings.append(
+                f"the wedge at atom {c} sets no stereocentre: atom {c} has no four different substituents in this "
+                "SMILES. Check the atom index, which end of the wedge is narrow, and the transcription around it"
+            )
+    warnings += _open_stereo(new, pos_list[0])
+    drawn = Chem.Mol(new)
+    _set_drawing(drawn, pos_list[0])
+    smiles = Chem.MolToSmiles(new)
+    order = new.GetPropsAsDict(True, True)["_smilesAtomOutputOrder"]
     return ReadWedgesResult(
         {
-            "smiles": new,
-            "canonical_smiles": new,
-            "cip_labels": mapped_cips,
-            "output_cip_labels": after,
-            "notes": out_notes,
-        }
+            "smiles": smiles,
+            "canonical_smiles": smiles,
+            "atom_map": {int(i): k for k, i in enumerate(order)},
+            "molblock": Chem.MolToMolBlock(drawn),
+            "cip_labels": after,
+            "notes": notes,
+            "warnings": warnings,
+        },
+        mol=new,
     )
+
+
+def _position_maps(positions) -> list[dict[int, tuple[float, float]]]:
+    """Atom positions as a list of ``{index: (x, y)}``.
+
+    Accepts such a dict (its keys may be strings, as they arrive from JSON), a
+    list of dicts to try in order, or a list with one point per atom.
+    """
+    wrong = "positions must map atom indices to (x, y) coordinates, or list one [x, y] per atom"
+    if positions is None:
+        return [{}]
+    raw = [positions] if isinstance(positions, dict) else list(positions)
+    if raw and not any(isinstance(item, dict) or item is None for item in raw):
+        raw = [dict(enumerate(raw))]
+    try:
+        maps = [{int(k): (float(v[0]), float(v[1])) for k, v in (pm or {}).items()} for pm in raw]
+    except (TypeError, ValueError, IndexError, KeyError, AttributeError):
+        raise ValueError(wrong) from None
+    if not any(maps):
+        raise ValueError(f"no atom coordinates were given; {wrong}")
+    return maps
+
+
+def _set_drawing(mol: Chem.Mol, positions: dict[int, tuple[float, float]]) -> bool:
+    """Give *mol* the drawn positions (y down) with a usual bond length, or a
+    computed layout and False when some atom has none."""
+    pairs = [(b.GetBeginAtomIdx(), b.GetEndAtomIdx()) for b in mol.GetBonds()]
+    if not all(i in positions for i in range(mol.GetNumAtoms())):
+        rdDepictor.Compute2DCoords(mol)
+        return False
+    lengths = [np.hypot(*np.subtract(positions[i], positions[j])) for i, j in pairs]
+    scale = 1.5 / (float(np.median(lengths)) or 1.5) if lengths else 1.0
+    conf = Chem.Conformer(mol.GetNumAtoms())
+    for i in range(mol.GetNumAtoms()):
+        conf.SetAtomPosition(i, (positions[i][0] * scale, -positions[i][1] * scale, 0.0))
+    mol.RemoveAllConformers()
+    mol.AddConformer(conf, assignId=True)
+    return True
+
+
+def _open_stereo(mol: Chem.Mol, positions: dict[int, tuple[float, float]]) -> list[str]:
+    """Warnings for the stereocentres and double bonds *mol* leaves undefined,
+    with the geometry the drawn positions imply for a double bond."""
+    open_ = [s for s in Chem.FindPotentialStereo(mol) if s.specified != Chem.StereoSpecified.Specified]
+    out = []
+    centres = [s.centeredOn for s in open_ if s.type == Chem.StereoType.Atom_Tetrahedral]
+    if centres:
+        out.append(
+            f"stereocentre(s) left undefined: atom {listed(centres)}. Add their wedges if the drawing shows any"
+        )
+    drawn = Chem.Mol(mol)
+    conf = Chem.Conformer(mol.GetNumAtoms())
+    for i, (x, y) in positions.items():
+        if 0 <= i < mol.GetNumAtoms():
+            conf.SetAtomPosition(i, (x, -y, 0.0))
+    drawn.RemoveAllConformers()
+    drawn.AddConformer(conf, assignId=True)
+    Chem.DetectBondStereochemistry(drawn)
+    Chem.AssignStereochemistry(drawn, cleanIt=True, force=True)
+    names = {Chem.BondStereo.STEREOE: "E", Chem.BondStereo.STEREOZ: "Z"}
+    for s in open_:
+        if s.type != Chem.StereoType.Bond_Double:
+            continue
+        bond = drawn.GetBondWithIdx(s.centeredOn)
+        ends = (bond.GetBeginAtom(), bond.GetEndAtom())
+        i, j = (a.GetIdx() for a in ends)
+        around = {i, j} | {n.GetIdx() for a in ends for n in a.GetNeighbors()}
+        implied = names.get(bond.GetStereo()) if around <= set(positions) else None
+        shown = f"; the positions show {implied}" if implied else ""
+        out.append(
+            f"double bond {i}={j} has no E/Z geometry{shown}. If the drawing defines it, set it with "
+            "edit_structure set_ez"
+        )
+    return out
+
+
+def listed(items, limit: int = 12) -> str:
+    """The items joined by commas, with the number left out when there are more than *limit*."""
+    items = [str(x) for x in items]
+    more = f" and {len(items) - limit} more" if len(items) > limit else ""
+    return ", ".join(items[:limit]) + more
 
 
 def stereo_notes(smiles: str) -> list[str]:
@@ -2086,37 +2198,45 @@ def edit_structure(
     )
 
 
-def _classify_silyl_group(mol: Chem.Mol, si_atom: Chem.Atom, carbon_count: int) -> str | None:
-    if carbon_count == 3:
-        return "TMS"
-    if carbon_count == 6:
-        c_nbrs = [x for x in si_atom.GetNeighbors() if x.GetSymbol() == "C"]
-        branch_sizes = []
-        for cn in c_nbrs:
-            visited = {si_atom.GetIdx()}
-            stack = [cn]
-            while stack:
-                cur = stack.pop()
-                if cur.GetIdx() not in visited:
-                    visited.add(cur.GetIdx())
-                    stack.extend(
-                        y for y in cur.GetNeighbors() if y.GetSymbol() == "C" and not y.IsInRing()
-                    )
-            branch_sizes.append(len(visited) - 1)
-        if sorted(branch_sizes) == [1, 1, 4]:
-            return "TBS"
-        if sorted(branch_sizes) == [2, 2, 2]:
-            return "TES"
-    if carbon_count == 9:
-        return "TIPS"
-    if carbon_count == 16:
-        return "TBDPS"
-    return None
+def _carbon_substituents(mol: Chem.Mol, si: Chem.Atom) -> list[tuple[str | None, int]]:
+    """``(name, number of carbons)`` of each group bonded to *si* through carbon."""
+    groups = []
+    for first in si.GetNeighbors():
+        if first.GetAtomicNum() != 6:
+            continue
+        seen, todo = set(), [first]
+        while todo:
+            a = todo.pop()
+            if a.GetIdx() not in seen and a.GetIdx() != si.GetIdx():
+                seen.add(a.GetIdx())
+                todo += a.GetNeighbors()
+        frag = Chem.MolFragmentToSmiles(
+            mol, sorted(seen), rootedAtAtom=first.GetIdx(), isomericSmiles=False
+        )
+        carbons = sum(mol.GetAtomWithIdx(i).GetAtomicNum() == 6 for i in seen)
+        groups.append((_SUBSTITUENTS.get(frag), carbons))
+    return groups
 
 
-def visual_checkpoints(smiles: str, limit: int = 12) -> list[str]:
-    """Flag terminal =CH2, Si carbon counts (TMS/TES/TBS/TIPS), and benzene ortho/meta/para substitution indices."""
-    mol = Chem.MolFromSmiles(smiles or "")
+def _silyl_checkpoint(mol: Chem.Mol, si: Chem.Atom) -> str:
+    groups = sorted(_carbon_substituents(mol, si), key=lambda g: g[1])
+    # Four carbon neighbours: the largest is the molecule the silyl group sits on.
+    groups = groups[:3]
+    name = _SILYL.get(tuple(sorted((g[0] or "?" for g in groups), key=("Me", "Et", "iPr", "Ph", "tBu", "?").index)))
+    tag = f" [{name}]" if name else ""
+    return (
+        f"Si at atom {si.GetIdx()} carries {sum(g[1] for g in groups)} carbons{tag} "
+        f"({', '.join(g[0] or 'other' for g in groups) or 'no carbon group'}): check the label drawn there ({_SILYL_TEXT})."
+    )
+
+
+def visual_checkpoints(smiles: str | Chem.Mol, limit: int = 12) -> list[str]:
+    """What to compare with the drawing by eye: double bonds, terminal =CH2, heteroatoms, charges, isotopes and
+    radicals, silyl groups, ring sizes, benzene substitution and stereocentres.
+
+    Atom numbers are those of the molecule or SMILES that is passed in.
+    """
+    mol = Chem.Mol(smiles) if isinstance(smiles, Chem.Mol) else Chem.MolFromSmiles(smiles or "")
     if mol is None:
         return []
     out = []
@@ -2124,9 +2244,12 @@ def visual_checkpoints(smiles: str, limit: int = 12) -> list[str]:
     if dbl:
         out.append(
             "double bonds outside aromatic rings (is each drawn, and to the right atom?): "
-            + ", ".join(
-                f"{b.GetBeginAtomIdx()}{b.GetBeginAtom().GetSymbol()}={b.GetEndAtomIdx()}{b.GetEndAtom().GetSymbol()}"
-                for b in dbl[:limit]
+            + listed(
+                (
+                    f"{b.GetBeginAtomIdx()}{b.GetBeginAtom().GetSymbol()}={b.GetEndAtomIdx()}{b.GetEndAtom().GetSymbol()}"
+                    for b in dbl
+                ),
+                limit,
             )
         )
     ch2 = [
@@ -2144,24 +2267,29 @@ def visual_checkpoints(smiles: str, limit: int = 12) -> list[str]:
     if het:
         out.append(
             "heteroatoms (right element in the right place?): "
-            + ", ".join(f"{a.GetIdx()} {a.GetSymbol()}" for a in het[:limit])
+            + listed((f"{a.GetIdx()} {a.GetSymbol()}" for a in het), limit)
         )
+    special = []
     for a in mol.GetAtoms():
-        if a.GetSymbol() == "Si":
-            seen, todo = {a.GetIdx()}, [x for x in a.GetNeighbors() if x.GetSymbol() == "C"]
-            while todo:
-                x = todo.pop()
-                if x.GetIdx() not in seen:
-                    seen.add(x.GetIdx())
-                    todo += [y for y in x.GetNeighbors() if y.GetSymbol() == "C" and not y.IsInRing()]
-            c_count = len(seen) - 1
-            silyl_tag = _classify_silyl_group(mol, a, c_count)
-            tag_str = f" [{silyl_tag}]" if silyl_tag else ""
-            out.append(
-                f"Si at atom {a.GetIdx()} carries {c_count} carbons{tag_str}: check the label drawn there ({_SILYL})."
+        charge, radical = a.GetFormalCharge(), a.GetNumRadicalElectrons()
+        if charge or radical or a.GetIsotope():
+            size = str(abs(charge)) if abs(charge) > 1 else ""
+            special.append(
+                f"{a.GetIdx()} {a.GetIsotope() or ''}{a.GetSymbol()}"
+                + (f" charge {size}{'+' if charge > 0 else '-'}" if charge else "")
+                + (f" {radical} unpaired electron(s)" if radical else "")
             )
+    if special:
+        out.append("charges, isotopes and radicals (is each drawn?): " + listed(special, limit))
+    out += [_silyl_checkpoint(mol, a) for a in mol.GetAtoms() if a.GetSymbol() == "Si"]
+    rings = mol.GetRingInfo().AtomRings()
+    if rings:
+        out.append(
+            "rings (count the corners): "
+            + listed((f"{len(r)}-membered {'-'.join(map(str, r))}" for r in rings), limit)
+        )
     rel = {1: "ortho", 2: "meta", 3: "para"}
-    for ring in mol.GetRingInfo().AtomRings():
+    for ring in rings:
         if len(ring) != 6 or not all(mol.GetAtomWithIdx(i).GetIsAromatic() for i in ring):
             continue
         subs = [
@@ -2184,9 +2312,112 @@ def visual_checkpoints(smiles: str, limit: int = 12) -> list[str]:
     if centers:
         out.append(
             "stereocentres (is a wedge drawn at each, and which way?): "
-            + ", ".join(f"{i} {c}" for i, c in centers[:limit])
+            + listed((f"{i} {c}" for i, c in centers), limit)
         )
     return out
+
+
+def check_transcription(
+    molecule: str | Chem.Mol,
+    positions,
+    image: str | Path | Image.Image,
+    output_path: str | Path | None = None,
+) -> dict:
+    """Lay a transcribed molecule over the picture it was read from.
+
+    Lists the bonds with no line under them and the places with ink that no
+    atom or bond explains (a missed methyl, a missed ring, but also numbers and
+    arrows inside the crop).  These are places to look at, not a verdict: bond
+    orders, elements and wedges are not compared.  *output_path* takes a PNG
+    with the bonds and the unexplained places marked.
+    """
+    from scipy import ndimage
+
+    mol = _mol(molecule)
+    if mol is None:
+        raise ValueError("the SMILES does not parse")
+    pos = _position_maps(positions)[0]
+    missing = [a.GetIdx() for a in mol.GetAtoms() if a.GetIdx() not in pos]
+    if missing:
+        raise ValueError(
+            f"check_transcription needs the pixel position of every atom; missing for atom(s) {listed(missing)}"
+        )
+    pairs = [(b.GetBeginAtomIdx(), b.GetEndAtomIdx()) for b in mol.GetBonds()]
+    if not pairs:
+        raise ValueError("check_transcription needs a molecule with at least one bond")
+    picture = _open_image(image).convert("RGBA")
+    picture = Image.alpha_composite(Image.new("RGBA", picture.size, "white"), picture).convert("RGB")
+    dark = np.asarray(picture).min(axis=2) < 160
+    h, w = dark.shape
+    xy = np.array([pos[a.GetIdx()] for a in mol.GetAtoms()], float)
+    outside = [i for i, (x, y) in enumerate(xy) if not (0 <= x < w and 0 <= y < h)]
+    if outside:
+        raise ValueError(
+            f"atom(s) {listed(outside)} lie outside the {w} x {h} pixel image; give positions in pixels of this "
+            "image, y down"
+        )
+    length = float(np.median([np.hypot(*(xy[i] - xy[j])) for i, j in pairs]))
+    to_ink = ndimage.distance_transform_edt(~dark) if dark.any() else np.full(dark.shape, np.inf)
+
+    bare = []
+    along = np.linspace(0.25, 0.75, 21)[:, None]
+    for i, j in pairs:
+        pts = (xy[i] + (xy[j] - xy[i]) * along).round().astype(int)
+        found = float((to_ink[pts[:, 1], pts[:, 0]] <= max(1.5, 0.12 * length)).mean())
+        if found < 0.6:
+            bare.append({"atoms": [i, j], "ink_fraction": round(found, 2)})
+
+    # Everything near the skeleton is explained, and so are letters beside a labelled atom.
+    skeleton = Image.new("1", (w, h))
+    pen = ImageDraw.Draw(skeleton)
+    for i, j in pairs:
+        pen.line([tuple(xy[i]), tuple(xy[j])], fill=1)
+    explained = ndimage.distance_transform_edt(~np.asarray(skeleton)) <= 0.25 * length
+    labelled = [xy[a.GetIdx()] for a in mol.GetAtoms() if a.GetAtomicNum() != 6 or a.GetFormalCharge()]
+    parts, _ = ndimage.label(dark, structure=np.ones((3, 3)))
+    for k, (rows, cols) in enumerate(ndimage.find_objects(parts), 1):
+        if max(rows.stop - rows.start, cols.stop - cols.start) > 0.8 * length:
+            continue
+        cx, cy = (cols.start + cols.stop) / 2, (rows.start + rows.stop) / 2
+        if any(abs(cx - x) <= 1.3 * length and abs(cy - y) <= length for x, y in labelled):
+            explained[rows, cols] |= parts[rows, cols] == k
+    rest = ndimage.binary_dilation(dark & ~explained, iterations=max(1, round(0.1 * length)))
+    rest, _ = ndimage.label(rest, structure=np.ones((3, 3)))
+    boxes = []
+    for k, (rows, cols) in enumerate(ndimage.find_objects(rest), 1):
+        ys, xs = np.nonzero((rest[rows, cols] == k) & dark[rows, cols] & ~explained[rows, cols])
+        box = [int(cols.start + xs.min()), int(rows.start + ys.min()),
+               int(cols.start + xs.max() + 1), int(rows.start + ys.max() + 1)]
+        if max(box[2] - box[0], box[3] - box[1]) >= 0.3 * length:
+            boxes.append(box)
+
+    hints = [f"no line under bond {a}-{b} (ink on {r['ink_fraction']:.0%} of it)" for r in bare for a, b in [r["atoms"]]]
+    if boxes:
+        hints.append(
+            f"{len(boxes)} place(s) with ink that no atom or bond explains, as pixel boxes: {listed(boxes)}. "
+            "Look there for a missed atom, bond or ring; a drawn H, a number or an arrow is no error"
+        )
+    result = {
+        "bonds_without_ink": bare,
+        "unexplained_ink": boxes,
+        "hints": hints + _open_stereo(mol, pos),
+        "bond_length_pixels": round(length, 1),
+        "not_compared": ["bond orders", "elements", "wedges"],
+        "visual_review": "pending_agent_inspection",
+    }
+    if output_path is not None:
+        draw = ImageDraw.Draw(picture)
+        line = max(1, round(0.05 * length))
+        bad = {tuple(r["atoms"]) for r in bare}
+        for i, j in pairs:
+            draw.line([tuple(xy[i]), tuple(xy[j])], fill=RED if (i, j) in bad else GREEN, width=line)
+        for i, (x, y) in enumerate(xy):
+            draw.text((x + 2, y + 2), str(i), fill=BLUE, font=_FONT)
+        for box in boxes:
+            draw.rectangle([box[0] - 3, box[1] - 3, box[2] + 3, box[3] + 3], outline=RED, width=line)
+        picture.save(output_path)
+        result["overlay_path"] = str(output_path)
+    return result
 
 
 check_points = visual_checkpoints
