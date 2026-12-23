@@ -8,7 +8,6 @@ convention that is not applied is reported with the reason, never guessed.
 """
 from __future__ import annotations
 
-import copy
 import math
 import re
 import xml.etree.ElementTree as ET
@@ -17,7 +16,7 @@ from typing import Any
 
 from rdkit import Chem, rdBase
 
-from ..cdxml_utils import drawn_fragment_bbox, plain_line_width
+from ..cdxml_utils import drawn_fragment_bbox, plain_line_width, strip_hapto
 from ..chemistry_semantics import read_fragments, semantic_key
 from ..constants import ACS_LABEL_FACE, ACS_LABEL_FONT, ACS_LABEL_SIZE
 from ..drawing_objects import frame_style
@@ -29,7 +28,6 @@ from ..render import renderer
 from ..render.depiction import compute_coords
 from ..render.group_labels import label_box, label_side
 from ..text_formatting import ambiguous_charge_warnings, drawn_text, normalize_condition_text
-from . import metal_templates
 from .figure_brief import unknown_keys_error
 
 _YIELD_VALUE = re.compile(r"\s*\(?\s*(\d+(?:\.\d+)?)\s*%?\s*(?:yield)?\s*\)?\s*", re.IGNORECASE)
@@ -243,10 +241,7 @@ def _species_fragments(root: ET.Element, cdxml: str, grounded: list[dict]):
     out = []
     if any(n.get("NodeType") == "MultiAttachment" for n in page.iter("n")):
         # The species' SMILES has no eta-n bonds, so read the structures without them.
-        plain = copy.deepcopy(root)
-        for parent in plain.iter("page"):
-            parent[:] = [metal_templates.strip_hapto(e) if e.tag == "fragment" else e for e in parent]
-        cdxml = ET.tostring(plain, encoding="unicode")
+        cdxml = ET.tostring(strip_hapto(root), encoding="unicode")
     for frag_id, frag_mol in read_fragments(cdxml):
         el = frag_els.get(str(frag_id))
         ids = key_to_ids.get(semantic_key(frag_mol), []) if el is not None else []

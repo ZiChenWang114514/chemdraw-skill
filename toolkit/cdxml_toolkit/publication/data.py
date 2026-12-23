@@ -80,6 +80,13 @@ def table_rows(path, sheet=None):
     return header, rows
 
 
+def _smiles_to_draw(text, mol):
+    """The SMILES of the table, whose atom numbers a brief's colours use; rewritten when it brings old coordinates."""
+    smiles, _, extension = text.strip().partition(' ')
+    plain = smiles and (not extension or extension.startswith('|') and '(' not in extension)
+    return text.strip() if plain else drawing_smiles(mol)
+
+
 def load_records(spec, base):
     table = local_path(base, spec['table'])
     header, rows = table_rows(table, spec.get('sheet'))
@@ -137,8 +144,8 @@ def load_records(spec, base):
         records.append({'compound_id':cid, 'row':row_number,
                         'label':row.get(spec.get('label_column','label'), '') or cid,
                         'group':row.get(spec.get('group_column',''), ''),
-                        # New layout must not import old CX coordinates.
-                        'smiles':drawing_smiles(mol), 'identity':semantic_key(mol),
+                        'smiles':_smiles_to_draw(row[structure.get('column','smiles')] if fmt == 'smiles' else '', mol),
+                        'identity':semantic_key(mol),
                         'values':{f['column']:row[f['column']] for f in fields}})
     return records, sources
 

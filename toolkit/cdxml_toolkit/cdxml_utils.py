@@ -16,6 +16,7 @@ Key design decisions:
 from __future__ import annotations
 
 import math
+from copy import deepcopy
 from itertools import combinations
 import xml.etree.ElementTree as ET
 from typing import Any, Dict, Iterator, List, Optional, Tuple
@@ -488,6 +489,17 @@ def eta_attachment(node_id: Any, bond_id: Any, ligand_atoms: Any, metal_id: Any,
     if display:
         bond.set("Display", str(display))
     return node, bond
+
+
+def strip_hapto(element: ET.Element) -> ET.Element:
+    """A copy of a fragment, or of what holds fragments, without multi-attachment nodes and their bonds (for read-back)."""
+    out = deepcopy(element)
+    for fragment in out.iter("fragment"):
+        ids = {n.get("id") for n in fragment.findall("n") if n.get("NodeType") == "MultiAttachment"}
+        for part in [*fragment.findall("n"), *fragment.findall("b")]:
+            if ids & {part.get("id") if part.tag == "n" else None, part.get("B"), part.get("E")}:
+                fragment.remove(part)
+    return out
 
 
 def label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list:

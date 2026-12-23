@@ -23,7 +23,7 @@ from ..render.depiction import lay_out
 from ..runtime_support import artifact_safety
 from ..option_errors import unknown_keys_error
 from .. import drawing_objects
-from ..cdxml_utils import drawn_fragment_bbox
+from ..cdxml_utils import drawn_fragment_bbox, strip_hapto
 
 
 JACS_PALETTE = {
@@ -637,26 +637,6 @@ def _resolve_crossing_bond_id(ref, fragment, atom_map):
         if b.get('id') == ref_str:
             return ref_str
     return ref_str
-
-
-def _strip_multi_attachments_for_inventory(root_el: ET.Element) -> ET.Element:
-    """Return a deep copy of root_el with MultiAttachment nodes and their coordination bonds removed."""
-    cleaned = deepcopy(root_el)
-    for frag in cleaned.iter('fragment'):
-        ma_ids = {
-            n.get('id')
-            for n in list(frag.findall('n'))
-            if n.get('NodeType') == 'MultiAttachment'
-        }
-        if not ma_ids:
-            continue
-        for n in list(frag.findall('n')):
-            if n.get('id') in ma_ids:
-                frag.remove(n)
-        for b in list(frag.findall('b')):
-            if b.get('B') in ma_ids or b.get('E') in ma_ids:
-                frag.remove(b)
-    return cleaned
 
 
 def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
@@ -1387,8 +1367,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
         serialized = ET.parse(stage)
         if serialized.find('.//fragment') is not None:
             if serialized.find('.//*[@NodeType="MultiAttachment"]') is not None:
-                cleaned_root = _strip_multi_attachments_for_inventory(serialized.getroot())
-                cleaned_xml = ET.tostring(cleaned_root, encoding='unicode')
+                cleaned_xml = ET.tostring(strip_hapto(serialized.getroot()), encoding='unicode')
                 after = component_inventory(read_molecules(cleaned_xml))
             else:
                 after = document_inventory(stage)

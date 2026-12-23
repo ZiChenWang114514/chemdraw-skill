@@ -8,12 +8,14 @@ from xml.etree import ElementTree as ET
 from PIL import ImageFont
 from rdkit import Chem
 from rdkit.Chem import rdDepictor, rdFMCS
-from ..cdxml_utils import crossing_issues, label_issues
+from ..cdxml_utils import crossing_issues, label_issues, strip_hapto
 from ..chemdraw.style_presets import _POINT_ATTRIBUTES, _scaled
 from ..chemistry_diff import depict_on
 from ..chemistry_semantics import component_inventory, read_molecules, semantic_key, stereo_remarks
+from ..constants import ACS_BOND_LENGTH
 from ..depiction_geometry import Skeleton
 from ..mcp_runtime.figure_tools import compose_chemical_figure, _move
+from ..postconditions import is_transition_metal
 from ..render import declash, renderer
 from ..render.depiction import UNEVEN, lay_out, positions
 from ..text_formatting import drawn_text, normalize_condition_text, styled_runs
@@ -67,7 +69,7 @@ def wrap(value, width, style):
 
 
 def fragment_mol(fragment):
-    molecules=read_molecules('<CDXML><page>'+ET.tostring(fragment,encoding='unicode')+'</page></CDXML>')
+    molecules=read_molecules('<CDXML><page>'+ET.tostring(strip_hapto(fragment),encoding='unicode')+'</page></CDXML>')
     mol=molecules[0]
     for other in molecules[1:]: mol=Chem.CombineMols(mol,other)
     return mol
@@ -132,10 +134,25 @@ def molecule_coordinates(mol, bond_length, reference=None):
                 mol=min(enumerate((mol,laid,free)),key=lambda c:(round(_clashes(c[1]),1),c[0]))[1]
     else:
         _depict(mol)
-    scale=float(bond_length)/1.5
-    conf=mol.GetConformer()
-    xy=[(conf.GetAtomPosition(i).x*scale,-conf.GetAtomPosition(i).y*scale) for i in range(mol.GetNumAtoms())]
-    return mol,xy,warning
+    return mol,_scaled_points(renderer.placed_atoms(mol)[0],mol,bond_length),warning
+
+
+def _scaled_points(atoms, mol, bond_length):
+    """The places of ``mol``'s atoms in atom dicts at ACS geometry, at another bond length."""
+    scale=float(bond_length)/ACS_BOND_LENGTH
+    return [(a['x']*scale,a['y']*scale) for a in atoms[:mol.GetNumAtoms()]]
+
+
+def _is_complex(mol, record):
+    return bool(record.get('complex')) or any(is_transition_metal(a) and a.GetDegree() for a in mol.GetAtoms())
+
+
+def complex_coordinates(mol, record, bond_length):
+    """A metal complex as schemes and structure grids draw it: its isomer, eta-n rings and ligand labels kept."""
+    options=record.get('complex') or {}
+    atoms,_=renderer._smiles_to_fragment_data(record['smiles'],0.0,0.0,geometry=options.get('geometry'),
+                                              hapto=options.get('hapto',()),ligand_labels=options.get('ligand_labels',()))
+    return _scaled_points(atoms,mol,bond_length)
 
 
 def formula_runs(value):
@@ -155,9 +172,14 @@ def prepare(records,spec):
         group=record['group']; ref_id=spec.get('core_by_group',{}).get(group)
         if group not in refs and ref_id:
             if ref_id not in by_id: raise ValueError(f'Unknown reference compound: {ref_id}')
-            ref=Chem.MolFromSmiles(by_id[ref_id]['smiles']); _depict(ref); refs[group]=ref
-        mol,xy,warning=molecule_coordinates(Chem.MolFromSmiles(record['smiles']),style['bond_length'],refs.get(group))
-        refs.setdefault(group,mol)
+            ref=Chem.MolFromSmiles(by_id[ref_id]['smiles'])
+            if _is_complex(ref,by_id[ref_id]): refs[group]=None
+            else: _depict(ref); refs[group]=ref
+        mol=Chem.MolFromSmiles(record['smiles']); warning=None
+        if _is_complex(mol,record): xy=complex_coordinates(mol,record,style['bond_length'])
+        else:
+            mol,xy,warning=molecule_coordinates(mol,style['bond_length'],refs.get(group))
+            refs.setdefault(group,mol)
         for message in (*filter(None,[warning]),*sum(stereo_remarks(record['smiles']),[])):
             warnings.append({'compound_id':record['compound_id'],'message':message})
         xs,ys=zip(*xy); molecule_width=max(xs)-min(xs)+size*4
@@ -270,7 +292,7 @@ def drawing_box(page):
 
 
 def create_pages(records,spec,stage,start_index=0,finish=None):
-    """Lay out ``records`` on new pages; ``finish(path)`` may restyle each saved page."""
+    """Lay out ``records`` on new pages; ``finish(path, compound_ids)`` may restyle each saved page."""
     style=style_settings(spec); prepared,warnings=prepare(records,spec)
     width=style['width_mm']*72/25.4; height=style['height_mm']*72/25.4
     margin=16; gap=GAP; size=style['font_size']; pages=[]; compounds={}
@@ -327,7 +349,9 @@ def create_pages(records,spec,stage,start_index=0,finish=None):
                 centre=margin+offset
                 key=f'c{len(compounds)}'; cid=p['input']['compound_id']
                 current['objects'].append({'type':'molecule','id':key+'_mol','smiles':p['input']['smiles'],
-                                           'coordinates':[[a+centre,b-up+size*2+y] for a,b in p['coords']]})
+                                           'coordinates':[[a+centre,b-up+size*2+y] for a,b in p['coords']],
+                                           'multi_attachments':[{'metal_atom':metal,'ligand_atoms':list(ring)} for metal,ring
+                                                                in (p['input'].get('complex') or {}).get('hapto',())]})
                 ty=y+text_top
                 for field,value in p['texts'].items():
                     # Compound numbers are bold, as the journal style sheets set them.
@@ -374,7 +398,7 @@ def create_pages(records,spec,stage,start_index=0,finish=None):
             record['displayed_identity']=semantic_key(fragment_mol(group.find('fragment')))
         if 'header_top' in page: place_header(root,native_page,header,width,page['header_top'],scale)
         tree.write(stage/name,encoding='utf-8',xml_declaration=True)
-        if finish: finish(stage/name)
+        if finish: finish(stage/name,[entry['cid'] for entry in page['entries']])
         pages.append({'file':name,'width_pt':width,'height_pt':height,
                       **({'header_scale':scale} if 'header_top' in page else {})})
     return pages,compounds,warnings
@@ -390,7 +414,7 @@ def bounds(node, style):
         elif node.get('Justification')=='Right':left-=width
         return [left,coords[1]-size,left+width,coords[1]+max(0,text.count('\n'))*size*1.5+size*.3]
     points=[]
-    for n in node.iter('n'):
+    for n in node.findall('n'):  # not the atoms a label such as PPh3 stands for
         if n.get('p'): points.append(list(map(float,n.get('p').split()))[:2])
     if not points: return None
     pad=style['font_size']*1.2
@@ -402,13 +426,23 @@ def overlap(a,b):
     return min(a[2],b[2])-max(a[0],b[0])>1 and min(a[3],b[3])-max(a[1],b[1])>1
 
 
+def _at_acs_size(fragment, bond_length):
+    """The fragment scaled to ACS bonds, the size the limits of the clash checks and every other figure's check have."""
+    scaled=deepcopy(fragment)
+    for node in scaled.iter():
+        for name in ('p','BoundingBox'):
+            if node.get(name): node.set(name,_scaled(node.get(name),ACS_BOND_LENGTH/float(bond_length)))
+    return scaled
+
+
 def check_pages(project, roots, spec):
     style=style_settings(spec); issues=[]; errors=[]
     expected=[Counter() for _ in roots]; boxes=[[] for _ in roots]
     # The general reaction keeps the text size of its style, which the scheme check has accepted.
     header_sizes={}
     if spec.get('reaction_cdxml') and expected:
-        expected[0].update(component_inventory(read_molecules(spec['reaction_cdxml'])))
+        expected[0].update(component_inventory(read_molecules(
+            ET.tostring(strip_hapto(ET.fromstring(spec['reaction_cdxml'])),encoding='unicode'))))
         scale=project['pages'][0].get('header_scale',1)
         for t in ET.fromstring(spec['reaction_cdxml']).iter('t'):
             sizes=[float(s.get('size',10))*scale for s in t.findall('s')]
@@ -425,7 +459,8 @@ def check_pages(project, roots, spec):
         if semantic_key(mol)!=record['displayed_identity']:
             errors.append({'page':index+1,'compound_id':cid,'error':'structure_changed'})
         expected[index].update(component_inventory([Chem.MolFromSmiles(record['displayed_identity'])]))
-        clashes=[i['kind'] for i in (*crossing_issues(fragment),*label_issues(fragment))]
+        drawn=_at_acs_size(fragment,style['bond_length'])
+        clashes=[i['kind'] for i in (*crossing_issues(drawn),*label_issues(drawn))]
         for kind in dict.fromkeys(clashes):
             issues.append({'page':index+1,'compound_id':cid,'object_id':ids['fragment'],'issue':kind})
         for field,oid in {'label':ids['label'],**ids['fields']}.items():
@@ -459,7 +494,7 @@ def check_pages(project, roots, spec):
             smallest=min(7,header_sizes.get(node_text(node),7)-.05) if index==0 else 7
             if any(float(run.get('size',style['font_size']))<smallest for run in node.findall('s')):
                 issues.append({'page':index+1,'object_id':node.get('id'),'issue':'text_below_7pt'})
-        actual=component_inventory(read_molecules(ET.tostring(root,encoding='unicode'))) if root.find('.//fragment') is not None else Counter()
+        actual=component_inventory(read_molecules(ET.tostring(strip_hapto(root),encoding='unicode'))) if root.find('.//fragment') is not None else Counter()
         if actual!=expected[index]: errors.append({'page':index+1,'error':'document_inventory_changed'})
         page=project['pages'][index]
         for cid,oid,box in boxes[index]:

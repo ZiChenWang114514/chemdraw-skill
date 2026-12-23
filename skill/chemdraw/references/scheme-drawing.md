@@ -115,7 +115,7 @@ Read the report before you answer:
 | Kind | Top level | Species | Step |
 | --- | --- | --- | --- |
 | `scheme` | `cleanup_reaction`, `kind`, `layout`, `max_width`, `panel_label`, `species`, `steps`, `steps_per_row`, `style`, `title`, `wrap` | `abbreviate`, `atom_colors`, `atom_halos`, `bond_colors`, `box`, `caption`, `color`, `geometry`, `id`, `label`, `name`, `orientation`, `repeat_unit`, `ring_fills`, `smiles`, `template`, `ts_bracket` | `above`, `arrow`, `below`, `products`, `substrates`, `ts_bracket`, `yield` |
-| `scope` | `conditions`, `fields`, `footnotes`, `height_mm`, `kind`, `reaction`, `species`, `style`, `title`, `width_mm` | `abbreviate`, `atom_colors`, `bond_colors`, `color`, `group`, `id`, `label`, `name`, `smiles`, `values` | in `reaction`, as in a scheme |
+| `scope` | `conditions`, `fields`, `footnotes`, `height_mm`, `kind`, `reaction`, `species`, `style`, `title`, `width_mm` | `abbreviate`, `atom_colors`, `bond_colors`, `color`, `geometry`, `group`, `id`, `label`, `name`, `smiles`, `values` | in `reaction`, as in a scheme |
 | `mechanism` | `kind`, `max_width`, `show_atom_numbers`, `species`, `steps`, `style`, `title` | `id`, `label`, `name`, `smiles` | `above`, `arrow`, `below`, `moves`, `products`, `substrates`, `yield` |
 | `molecule` | `columns`, `kind`, `max_width`, `numbering`, `panel_label`, `properties`, `species`, `style`, `title` | `abbreviate`, `atom_colors`, `atom_halos`, `bond_colors`, `box`, `caption`, `color`, `geometry`, `id`, `label`, `name`, `orientation`, `repeat_unit`, `ring_fills`, `smiles`, `ts_bracket` | none |
 

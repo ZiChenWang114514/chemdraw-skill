@@ -479,3 +479,139 @@ def test_a_styled_panel_can_be_checked_and_updated(brief, tmp_path):
     assert result["ok"], result
     page = ET.parse(tmp_path / "update" / "page-001.cdxml").getroot()
     assert any(_marked(t).endswith("85% (K_{2}CO_{3})^{a}") for t in page.iter("t"))
+
+
+CISPLATIN = "Cl[Pt](Cl)(<-N)<-N"
+ACYL_FERROCENE = "[Fe+2].c1cc[cH-]c1.O=C(OC)c1cc[cH-]c1"
+
+
+@pytest.mark.parametrize("species", [
+    {"name": "cisplatin"}, {"smiles": "Cl[Pt@SP1](Cl)(<-N)<-N"}, {"smiles": "Cl[Pt@SP2](Cl)(<-N)<-N"},
+    {"name": "PdCl2(PPh3)2"}, {"name": "NiCl2(dppp)"}, {"name": "Pd(dppf)Cl2"}, {"name": "ferrocene"},
+    {"smiles": ACYL_FERROCENE}, {"smiles": "O=C=[Cr](=C=O)(=C=O)(=C=O)(=C=O)=C1N(C)C=CN1C"}])
+def test_a_complex_is_drawn_in_a_scope_as_in_a_molecule_panel(species, tmp_path):
+    entry = {"id": "a", "label": "1", **species}
+    scope = draw_figure({"kind": "scope", "species": [entry]}, output_path=str(tmp_path / "scope"))
+    grid = draw_figure({"kind": "molecule", "species": [entry]}, output_path=str(tmp_path / "grid.cdxml"))
+
+    assert scope["checks_passed"] and grid["checks_passed"], scope["warnings"]
+
+    def shape(root):
+        fragment = next(root.iter("fragment"))
+        points = [tuple(map(float, n.get("p").split())) for n in fragment.findall("n")]
+        return [round(x - points[0][0], 0) for x, _ in points], sorted(n.get("NodeType", "") for n in fragment.findall("n"))
+
+    drawn, expected = shape(_pages(scope)[0]), shape(ET.parse(grid["output_path"]).getroot())
+    assert drawn[1] == expected[1]
+    assert drawn[0] == pytest.approx(expected[0], abs=1.1)
+
+
+def test_phosphines_without_a_clear_drawing_become_labels(tmp_path):
+    report = draw_figure({"kind": "scope", "species": [
+        {"id": "a", "name": "Pd(PPh3)4"}, {"id": "b", "smiles": "Cc1ccccc1"}]}, output_path=str(tmp_path / "scope"))
+
+    assert report["checks_passed"], report["warnings"]
+    assert "PPh3" in report["lint"]["relayout"]["changed"][0]
+    assert _texts(report).count("PPh3") == 4
+
+
+def test_isomers_are_checked_per_compound_on_every_page(tmp_path):
+    def entry(ident, group, **more):
+        return {"id": ident, "smiles": CISPLATIN, "label": ident, "group": group, **more}
+
+    report = draw_figure({"kind": "scope", "height_mm": 60, "species": [
+        entry("c", "A", geometry="cis"), entry("t", "B", geometry="trans"), entry("u", "A", geometry="trans"),
+        entry("open", "C")]}, output_path=str(tmp_path / "scope"))
+
+    assert len(report["pages"]) > 1
+    assert report["checks_passed"], report["warnings"]
+    [warning] = [w for w in report["warnings"] if w.startswith("Metal complex")]
+    assert warning.startswith("Metal complex: open is drawn as the")
+
+
+def test_the_wrong_isomer_on_a_later_page_fails(tmp_path, monkeypatch):
+    from cdxml_toolkit.publication import layout
+
+    real = layout.complex_coordinates
+    monkeypatch.setattr(layout, "complex_coordinates", lambda mol, record, bond: real(
+        mol, {**record, "complex": {"geometry": "trans"}}, bond))
+    report = draw_figure({"kind": "scope", "height_mm": 60, "species": [
+        {"id": "x", "smiles": "Cc1ccccc1", "group": "A"}, {"id": "c", "smiles": CISPLATIN, "geometry": "cis", "group": "B"}]},
+        output_path=str(tmp_path / "scope"))
+
+    assert len(report["pages"]) == 2
+    assert report["checks_passed"] is False
+    assert any("c is not drawn as the cis isomer" in w for w in report["warnings"])
+
+
+def test_a_geometry_that_does_not_fit_is_refused(tmp_path):
+    for geometry in ("sideways", "cis"):
+        report = draw_figure({"kind": "scope", "species": [{"id": "a", "smiles": "CCO", "geometry": geometry}]},
+                             output_path=str(tmp_path / "scope"))
+        assert report["ok"] is False and "geometry" in report["errors"][0]
+
+
+def test_loose_ligands_still_fail_in_a_scope(tmp_path):
+    report = draw_figure({"kind": "scope", "species": [{"id": "a", "smiles": "[Fe+3].CC(=O)[CH-]C(C)=O"}]},
+                         output_path=str(tmp_path / "scope"))
+    assert report["checks_passed"] is False
+    assert any(w.startswith("Metal complex:") for w in report["warnings"])
+
+
+def test_a_complex_is_no_core_for_the_other_compounds(tmp_path):
+    ketone = "CC(=O)c1ccc(-c2ccccc2)cc1"
+    alone = draw_figure({"kind": "scope", "species": [{"id": "k", "smiles": ketone}]}, output_path=str(tmp_path / "one"))
+    after = draw_figure({"kind": "scope", "species": [{"id": "f", "smiles": ACYL_FERROCENE}, {"id": "k", "smiles": ketone}]},
+                        output_path=str(tmp_path / "two"))
+
+    def shape(fragment):
+        points = [tuple(map(float, n.get("p").split())) for n in fragment.findall("n")]
+        return [v - w for point in points for v, w in zip(point, points[0])]
+
+    assert after["checks_passed"], after["warnings"]
+    assert shape(list(_pages(after)[0].iter("fragment"))[1]) == pytest.approx(
+        shape(next(_pages(alone)[0].iter("fragment"))), abs=0.05)
+
+
+def test_a_sandwich_heads_the_panel_and_stands_in_it(tmp_path):
+    reaction = {"species": [{"id": "a", "name": "ferrocene"}, {"id": "b", "smiles": ACYL_FERROCENE}],
+                "steps": [{"substrates": ["a"], "products": ["b"]}]}
+    report = draw_figure({"kind": "scope", "reaction": reaction, "species": [
+        {"id": "p", "smiles": ACYL_FERROCENE, "color": "#ff0000"}]}, output_path=str(tmp_path / "scope"))
+    assert report["ok"], report
+    assert report["readback"]["status"] == "matched"
+    assert report["checks_passed"], report["warnings"]
+
+
+@pytest.mark.parametrize("style", ["sarpong_group", "rsc_1col", "nature", "chemdraw_default"])
+@pytest.mark.parametrize("smiles", ["F[P-](F)(F)(F)(F)F.C[n+]1ccn(-c2c(C)cc(C)cc2C)c1", "CCN(CC)CC.Cl",
+                                    "O=[13C](O)c1ccc(OC(F)(F)F)cc1"])
+def test_small_groups_pass_in_a_scope_as_in_a_molecule_panel(style, smiles, tmp_path):
+    reports = [draw_figure({"kind": kind, "style": style, "species": [{"id": "f", "smiles": smiles, "label": "3f"}]},
+                           output_path=str(tmp_path / name)) for kind, name in (("scope", "scope"), ("molecule", "m.cdxml"))]
+    assert [r["checks_passed"] for r in reports] == [True, True], reports[0]["warnings"]
+
+
+def test_atom_colours_follow_the_atom_numbers_of_the_given_smiles(tmp_path):
+    report = draw_figure({"kind": "scope", "species": [
+        {"id": "a", "smiles": "OC(=O)c1ccc(Br)cc1N", "atom_colors": [{"atoms": [7], "color": "#ff0000"}]}]},
+        output_path=str(tmp_path / "scope"))
+    assert [n.get("Element") for n in _pages(report)[0].iter("n") if n.get("color")] == ["35"]
+
+
+def test_replacing_a_compound_by_a_sandwich_asks_for_a_new_layout(tmp_path):
+    import json
+    from cdxml_toolkit.mcp_runtime.publication_figure import publication_figure
+
+    report = draw_figure({"kind": "scope", "species": [{"id": "a", "smiles": "Cc1ccccc1"}, {"id": "f", "name": "ferrocene"}]},
+                         output_path=str(tmp_path / "scope"))
+    table, spec = tmp_path / "new.csv", tmp_path / "spec.json"
+    spec.write_text(json.dumps({"project_path": str(tmp_path / "scope" / "project.json"), "native_render": False,
+                                "table": str(table)}), encoding="utf-8")
+    ferrocene = report["species"][1]["smiles"]
+    table.write_text(f"compound_id,smiles,label,group\na,Cc1ccccc1,1,\nf,{ferrocene},2,\n", encoding="utf-8")
+    assert publication_figure("update", str(spec), str(tmp_path / "same"))["ok"]
+    table.write_text(f"compound_id,smiles,label,group\na,{ferrocene},1,\nf,{ferrocene},2,\n", encoding="utf-8")
+    changed = publication_figure("update", str(spec), str(tmp_path / "changed"))
+    assert changed["ok"] is False
+    assert "sandwich_complex" in (tmp_path / "changed" / "conflicts.json").read_text(encoding="utf-8")

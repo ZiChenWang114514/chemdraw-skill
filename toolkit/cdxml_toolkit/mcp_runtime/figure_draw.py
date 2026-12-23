@@ -360,17 +360,20 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
     return grounded, errors
 
 
-def _check_isomers(report: dict, grounded: list[dict], artifacts: list[Path]) -> None:
+def _check_isomers(report: dict, grounded: list[dict], artifacts: list[Path], drawn_species=None) -> None:
     """Compare the cis/trans or fac/mer isomer of each metal in the saved file with the one asked for."""
     asked = {entry["id"]: entry.get("geometry") for entry in grounded}
     saved = next((path for path in artifacts if Path(path).suffix.lower() == ".cdxml"), None)
     if saved is None or not any(is_metal(a) for g in grounded for a in Chem.MolFromSmiles(g["smiles"]).GetAtoms()):
         return
-    text = Path(saved).read_text(encoding="utf-8")
+    if drawn_species is None:
+        text = Path(saved).read_text(encoding="utf-8")
+        drawn_species = [(ident, mol) for ident, _, mol in
+                         figure_house._species_fragments(ET.parse(str(saved)).getroot(), text, grounded)]
     sandwiches = {g["id"] for g in grounded if metal_templates.hapto_rings(g["smiles"])}
     wrong = set(asked) - {ident for ident, geometry in asked.items() if not geometry}
     assumed = {}
-    for ident, _, mol in figure_house._species_fragments(ET.parse(str(saved)).getroot(), text, grounded):
+    for ident, mol in drawn_species:
         drawn = [name for _, name in coordination_layout.drawn_isomers(mol, bool(asked[ident]))]
         if asked[ident]:
             if drawn == [asked[ident]]:
@@ -386,15 +389,18 @@ def _check_isomers(report: dict, grounded: list[dict], artifacts: list[Path]) ->
             f"against the source and give the species a geometry ({', '.join(coordination_layout.GEOMETRIES)}).")
 
 
-def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path]) -> dict:
-    """Findings every kind of figure shares: loose metal complexes, rewritten bonds, name resolution."""
+def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path], drawn_species=None) -> dict:
+    """Findings every kind of figure shares: loose metal complexes, rewritten bonds, name resolution.
+
+    ``drawn_species`` are (species id, molecule read back) pairs of a figure whose first file does not hold them all.
+    """
     problems = report.get("readback", {}).get("metal_connectivity")
     if problems is None:  # a panel of loose parts is read back by its parts, so ask the species themselves
         problems = [result.message for result in (check_connected_metal(g["smiles"]) for g in grounded) if not result.ok]
     for problem in problems:
         report["checks_passed"] = False
         report["warnings"].append(f"Metal complex: {problem}")
-    _check_isomers(report, grounded, artifacts)
+    _check_isomers(report, grounded, artifacts, drawn_species)
     rewritten = [str(entry["id"]) for entry in grounded if entry.get("donor_bonds")]
     if rewritten:
         report["notes"].append(f"Plain metal-ligand bonds in {', '.join(rewritten)} were read as donor bonds "
@@ -1239,8 +1245,19 @@ def groups_as_labels(brief: dict, grounded: list[dict], issues: list[dict], cdxm
     root = ET.fromstring(text.split("?>", 1)[-1])
     owner = {el.get("id"): ident for ident, el, _ in figure_house._species_fragments(root, text, grounded)}
 
+    found: dict[str, set[str]] = {}
+    for issue in issues:
+        for i in issue["ids"]:
+            if i in owner:
+                found.setdefault(owner[i], set()).add(issue["kind"])
+    return labels_for_tangles(brief, grounded, found, card_groups)
+
+
+def labels_for_tangles(brief: dict, grounded: list[dict], found: Mapping[str, set[str]],
+                       card_groups=()) -> dict[str, list[str]]:
+    """Labels that can clear the kinds of findings each species has (``found``: species id -> kinds)."""
     def tangled(kinds) -> set[str]:
-        return {owner[i] for issue in issues if issue["kind"] in kinds for i in issue["ids"] if i in owner}
+        return {ident for ident, has in found.items() if has & set(kinds)}
 
     asked = {str(sp.get("id")) for sp in brief["species"] if "abbreviate" in sp}
     ligands, small = tangled(LIGAND_TANGLES), tangled(CF3_TANGLES) - asked
