@@ -8,21 +8,24 @@ import tempfile
 import time
 from xml.etree import ElementTree as ET
 
+from rdkit import Chem
+
+from ..chemistry_semantics import semantic_key
 from ..runtime_support import artifact_safety
 from ..publication.data import load_records, local_path, sha256, write_json
 from ..publication.layout import create_pages, check_pages
 from ..publication.update import update_pages
-from . import figure_house
+from . import figure_house, metal_templates
 
 
 def _page_styler(spec, records):
     """(function that applies the house and species styles to a saved page, record of what it did).
 
     ``house_style`` names a house style; ``species_style`` maps compound IDs to the colour and
-    abbreviation keys of a figure brief. The function is None when the specification has neither.
+    abbreviation keys of a figure brief; ``geometry`` maps them to the isomer of their metal.
+    A metal complex gets what its layout needs to know as the ``complex`` entry of its record.
     """
     done={'applied':[],'skipped':[],'warnings':[]}
-    if not spec.get('house_style') and not spec.get('species_style'): return None,done
     from . import figure_draw
     style={'style':spec['house_style']} if spec.get('house_style') else {}
     house,slug=figure_draw.brief_house(style),figure_draw.brief_style(style)[0]
@@ -31,8 +34,20 @@ def _page_styler(spec, records):
     brief={**style,'species':[{**g,**keys.get(g['id'],{})} for g in grounded]}
     errors=[e for entry in brief['species'] for e in figure_house.species_style_errors(entry)]
     if errors: raise ValueError('; '.join(errors))
-    def finish(path):
-        text,*found=figure_house.apply_scope_conventions(path.read_text(encoding='utf-8'),brief,grounded,house,slug)
+    brief=figure_draw.with_usual_labels(brief,grounded,house.convention('abbreviate_groups') or () if house else ())
+    entries={e['id']:e for e in brief['species']}
+    for record in records:
+        cid=record['compound_id']
+        found={'geometry':(spec.get('geometry') or {}).get(cid),'hapto':metal_templates.hapto_rings(record['smiles']),
+               'ligand_labels':figure_draw.species_ligand_labels(entries[cid])}
+        if any(found.values()): record['complex']={k:v for k,v in found.items() if v}
+    if house is None and not any('abbreviate' in e or keys.get(e['id']) for e in brief['species']): return None,done
+    by_id={g['id']:g for g in grounded}
+    def finish(path, compound_ids):
+        # The compounds in the order of the page, so that two of one constitution keep their own styles.
+        here={**brief,'species':[entries[cid] for cid in compound_ids]}
+        text,*found=figure_house.apply_scope_conventions(path.read_text(encoding='utf-8'),here,
+                                                         [by_id[cid] for cid in compound_ids],house,slug)
         path.write_text(str(text),encoding='utf-8')
         for key,items in zip(done,found): done[key]+=[i for i in items if i not in done[key]]
     return finish,done
@@ -87,7 +102,7 @@ def publication_figure(operation: str, spec_path: str, output_dir: str) -> dict:
         settings.update(requested)
         if 'style' in requested:settings['style']={**project['settings'].get('style',{}),**requested['style']}
         # Altering figure-wide policies during a locked update needs a new create.
-        for field in ('fields','mode','style','conditions','footnotes','title','reaction_cdxml','house_style','species_style'):
+        for field in ('fields','mode','style','conditions','footnotes','title','reaction_cdxml','house_style','species_style','geometry'):
             if operation=='update' and field in requested and settings.get(field)!=project['settings'].get(field):
                 raise ValueError(f'Changing {field} requires creating a new layout')
         spec=settings
@@ -102,6 +117,9 @@ def publication_figure(operation: str, spec_path: str, output_dir: str) -> dict:
     records=[]
     if operation!='check':
         records,inputs=load_records(spec,spec_file.parent);sources.update(inputs)
+        for record in records:
+            template=metal_templates.find_template(smiles=record['smiles'])
+            if template: record.update(smiles=template.smiles,identity=semantic_key(Chem.MolFromSmiles(template.smiles)))
     target.parent.mkdir(parents=True,exist_ok=True)
     finish,styling=_page_styler(spec,records)
     with tempfile.TemporaryDirectory(prefix='.publication-',dir=target.parent) as temporary:

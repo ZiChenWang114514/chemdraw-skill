@@ -211,8 +211,32 @@ def _mol_fragment_data(mol: Any, center_x: float, center_y: float,
 
     ``part_ions`` moves separate parts out of each other's labels.
     """
-    from rdkit import Chem
     from ..image.structure_from_image import normalize_for_cdxml
+
+    atoms, bonds = normalize_for_cdxml(*_kekulized_dicts(mol), center_x, center_y, unit)
+    _make_room(atoms, bonds, part_ions)
+    return atoms, bonds
+
+
+def placed_atoms(mol: Any) -> Tuple[List[Dict], List[Dict]]:
+    """Atom/bond dicts in CDXML points for a molecule that has 2D coordinates, its origin kept in place."""
+    atoms, bonds = _kekulized_dicts(mol)
+    scale = ACS_BOND_LENGTH / _BOND_UNIT
+    for a in atoms:
+        a["x"], a["y"] = a["x"] * scale, -a["y"] * scale
+    _make_room(atoms, bonds)
+    return atoms, bonds
+
+
+def _make_room(atoms: List[Dict], bonds: List[Dict], part_ions: bool = True) -> None:
+    """Move atoms whose labels would hide a bond or run into another part."""
+    _open_out(atoms, bonds)
+    if part_ions:
+        _separate_components(atoms, bonds)
+
+
+def _kekulized_dicts(mol: Any) -> Tuple[List[Dict], List[Dict]]:
+    from rdkit import Chem
 
     source_mol = Chem.Mol(mol)
     # Kekulize a copy for explicit single/double bonds: clearAromaticFlags=True
@@ -223,12 +247,7 @@ def _mol_fragment_data(mol: Any, center_x: float, center_y: float,
         mol = mol_kek
     except Exception:
         pass
-    atoms, bonds = _extract_mol_atom_bond_dicts(mol, source_mol=source_mol)
-    atoms, bonds = normalize_for_cdxml(atoms, bonds, center_x, center_y, unit)
-    _open_out(atoms, bonds)
-    if part_ions:
-        _separate_components(atoms, bonds)
-    return atoms, bonds
+    return _extract_mol_atom_bond_dicts(mol, source_mol=source_mol)
 
 
 _CROWDED_CENTRE_BOND = 1.4 * ACS_BOND_LENGTH  # shortest bond that _open_out leaves (pt)

@@ -25,7 +25,7 @@ from functools import lru_cache
 from rdkit import Chem
 
 from ..cdxml_utils import eta_attachment
-from ..chemistry_semantics import read_fragment_element, semantic_key, without_centre_bonds as strip_hapto
+from ..chemistry_semantics import read_fragment_element, semantic_key
 from ..postconditions import free_ligand, is_carbon_monoxide, is_transition_metal
 from ..render.sandwich_layout import sandwich_coordinates
 

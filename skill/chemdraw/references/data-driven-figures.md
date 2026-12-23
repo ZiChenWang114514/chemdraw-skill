@@ -71,7 +71,7 @@ sizes. Text is formatted by the [condition-line rules](scheme-drawing.md): formu
 digits, charges and `88%^a` footnote marks need no further work, and lines break
 between words. `house_style` names a [house style](figure-styles.md), and
 `species_style` maps a compound ID to the species styling keys of a figure brief
-(`{"3a": {"color": "#0072B2"}}`). A `reaction_cdxml` drawing wider than the page is
+(`{"3a": {"color": "#0072B2"}}`); `geometry` maps it to the isomer of its metal (`{"3b": "cis"}`). A `reaction_cdxml` drawing wider than the page is
 scaled to it while its text stays at 5 pt or more. Each page is a separate native editable CDXML. An oversized structure is
 reported rather than silently shrunk. Native exports may crop surrounding whitespace;
 assess final reproduction size when inserting them into a manuscript.

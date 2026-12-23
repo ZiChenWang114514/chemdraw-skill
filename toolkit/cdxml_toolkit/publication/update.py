@@ -176,6 +176,8 @@ def update_pages(base_project,base_dir,records,spec,spec_dir,stage,finish=None):
             if identity!=record['displayed_identity'] and identity!=new['identity']:
                 conflicts.append({'compound_id':cid,'reason':'both_sides_changed_structure'});continue
             if identity!=new['identity']:
+                if any((r.get('complex') or {}).get('hapto') for r in (old_input,new)):
+                    conflicts.append({'compound_id':cid,'reason':'sandwich_complex_requires_new_layout'});continue
                 try:
                     with tempfile.TemporaryDirectory(prefix='.replacement-',dir=stage) as work:
                         replacement,diff=replacement_fragment(fragment,new['smiles'],spec.get('atom_maps',{}).get(cid),work,root,cid)

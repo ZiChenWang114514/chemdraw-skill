@@ -8,7 +8,6 @@ convention that is not applied is reported with the reason, never guessed.
 """
 from __future__ import annotations
 
-import copy
 import math
 import re
 import xml.etree.ElementTree as ET
@@ -29,7 +28,6 @@ from ..render import renderer
 from ..render.depiction import compute_coords
 from ..render.group_labels import label_box, label_side
 from ..text_formatting import ambiguous_charge_warnings, drawn_text, normalize_condition_text
-from . import metal_templates
 from .figure_brief import unknown_keys_error
 
 _YIELD_VALUE = re.compile(r"\s*\(?\s*(\d+(?:\.\d+)?)\s*%?\s*(?:yield)?\s*\)?\s*", re.IGNORECASE)
@@ -283,12 +281,6 @@ def _species_fragments(root: ET.Element, cdxml: str, grounded: list[dict]):
         key_to_ids.setdefault(key, []).append(ident)
     seen: dict[str, int] = {}
     out = []
-    if any(n.get("NodeType") == "MultiAttachment" for n in page.iter("n")):
-        # The species' SMILES has no eta-n bonds, so read the structures without them.
-        plain = copy.deepcopy(root)
-        for parent in plain.iter("page"):
-            parent[:] = [metal_templates.strip_hapto(e) if e.tag == "fragment" else e for e in parent]
-        cdxml = ET.tostring(plain, encoding="unicode")
     drawn = [(str(frag_id), semantic_key(mol), mol) for frag_id, mol in read_fragments(cdxml)]
     owners = _owners(root, {frag_id: key for frag_id, key, _ in drawn}, species_keys, grounded)
     for frag_id, key, frag_mol in drawn:
