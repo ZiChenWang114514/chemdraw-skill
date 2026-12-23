@@ -38,7 +38,7 @@
 
 ## `chemdraw.cdxml_to_image_rdkit`
 
-- **function**, line 157: `cdxml_to_image_rdkit(cdxml_path: str, output_path: Optional[str] = None, width: int = 600, height: int = 400) -> str` - Render a single-molecule CDXML to PNG or SVG using RDKit.
+- **function**, line 160: `cdxml_to_image_rdkit(cdxml_path: str, output_path: Optional[str] = None, width: int = 600, height: int = 400) -> str` - Render a single-molecule CDXML to PNG or SVG using RDKit.
 - **function**, line 56: `cdxml_to_rdkit_mol(path: str)` - Read a single-molecule CDXML into one RDKit Mol with its drawn 2D layout.
 
 ## `chemdraw.chemscript_bridge`

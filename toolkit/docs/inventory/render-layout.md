@@ -117,19 +117,20 @@
 
 ## `render.compact_parser`
 
-- **function**, line 357: `parse_compact(text: str) -> SchemeDescriptor` - Parse compact syntax text into a :class:`SchemeDescriptor`.
-- **function**, line 659: `parse_compact_file(path: str) -> SchemeDescriptor` - Read a file and parse it as compact syntax.
+- **function**, line 370: `parse_compact(text: str) -> SchemeDescriptor` - Parse compact syntax text into a :class:`SchemeDescriptor`.
+- **function**, line 672: `parse_compact_file(path: str) -> SchemeDescriptor` - Read a file and parse it as compact syntax.
 - **class**, line 38: `ParseError` - Syntax or semantic error with optional line number.
 
 ## `render.coordination_layout`
 
-- **function**, line 210: `check_geometry(mol: Any, geometry: str) -> None` - Raise ValueError, saying what fits, when ``geometry`` cannot be drawn for the complex.
-- **function**, line 247: `coordination_coordinates(mol: Any, metal: int, geometry: Optional[str] = None, stretch: float = 1.0) -> None` - Give ``mol`` 2D coordinates with ``metal`` in the middle, its bonds ``stretch`` times their usual length.
-- **function**, line 199: `coordination_metal(mol: Any, geometry: Optional[str] = None) -> Optional[int]` - The metal this layout is for: the one ``geometry`` is about, or one with chelates RDKit tangles.
-- **function**, line 91: `drawn_isomers(mol: Any, stated: bool = False) -> List[Tuple[int, Optional[str]]]` - (metal, isomer) as drawn, for the metals whose isomer is an open question, or for all with ``stated``.
-- **function**, line 59: `isomer(classes: Dict[int, int], order: Sequence[int]) -> Optional[str]` - cis, trans, fac or mer for donors listed going round the metal; None when these words do not apply.
-- **function**, line 71: `open_question(mol: Any, metal: int) -> bool` - Whether the complex has cis/trans or fac/mer isomers that its connectivity does not decide.
-- **function**, line 220: `read_geometry_tag(smiles: str) -> Tuple[str, Optional[str]]` - ``smiles`` without its square-planar tag, and the isomer the tag states.
+- **function**, line 295: `check_geometry(mol: Any, geometry: str) -> None` - Raise ValueError, saying what fits, when ``geometry`` cannot be drawn for the complex.
+- **function**, line 332: `coordination_coordinates(mol: Any, metal: int, geometry: Optional[str] = None, stretch: float = 1.0, reach_out: float = 1.0, rigid: bool = False) -> None` - Give ``mol`` 2D coordinates with ``metal`` in the middle, its bonds ``stretch`` times their usual length.
+- **function**, line 272: `coordination_metal(mol: Any, geometry: Optional[str] = None) -> Optional[int]` - The metal this layout is for: the one ``geometry`` is about, or one with chelates RDKit tangles.
+- **function**, line 138: `drawn_isomers(mol: Any, stated: bool = False) -> List[Tuple[int, Optional[str]]]` - (metal, isomer) as drawn, for the metals whose isomer is an open question, or for all with ``stated``.
+- **function**, line 68: `isomer(special: Sequence[int], order: Sequence[int]) -> Optional[str]` - cis, trans, fac or mer for donors listed going round the metal; None when these words do not apply.
+- **function**, line 98: `open_question(mol: Any, metal: int) -> bool` - Whether the complex has geometric isomers that its connectivity does not decide.
+- **function**, line 283: `other_layouts(mol: Any, metal: int, geometry: Optional[str] = None) -> List[Tuple[str, Callable[[Any], None]]]` - More layouts to choose from when the first one is not clear, each a function that gives coordinates.
+- **function**, line 305: `read_geometry_tag(smiles: str) -> Tuple[str, Optional[str]]` - ``smiles`` without its square-planar tag, and the isomer the tag states.
 
 ## `render.cycle_layout`
 
@@ -171,15 +172,16 @@
 
 ## `render.renderer`
 
-- **function**, line 835: `above_arrow_baseline(arrow_y: float, lines: List[str]) -> float` - First-line baseline of an above-arrow text block whose lines stack upward.
-- **function**, line 844: `below_arrow_baseline(arrow_y: float) -> float` - First-line baseline of a below-arrow text block (its top LAYOUT_BELOW_GAP under the shaft).
-- **function**, line 2934: `content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]]` - ``(x1, y1, x2, y2)`` over every point and bounding box in *inner_xml*, or None.
-- **function**, line 2987: `render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None, *, _defer_atom_maps = False) -> str` - Render a scheme with per-fragment validation and native reaction atom pairs.
-- **function**, line 3027: `render_to_file(scheme: SchemeDescriptor, output_path: str, yaml_dir: Optional[str] = None) -> None` - Render and write to a file.
-- **function**, line 2975: `render_with(build) -> str` - Build page content with ``build(ids) -> inner_xml`` and wrap it like a rendered scheme.
+- **function**, line 866: `above_arrow_baseline(arrow_y: float, lines: List[str]) -> float` - First-line baseline of an above-arrow text block whose lines stack upward.
+- **function**, line 875: `below_arrow_baseline(arrow_y: float) -> float` - First-line baseline of a below-arrow text block (its top LAYOUT_BELOW_GAP under the shaft).
+- **function**, line 2962: `content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]]` - ``(x1, y1, x2, y2)`` over every point and bounding box in *inner_xml*, or None.
+- **function**, line 221: `placed_atoms(mol: Any) -> Tuple[List[Dict], List[Dict]]` - Atom/bond dicts in CDXML points for a molecule that has 2D coordinates, its origin kept in place.
+- **function**, line 3015: `render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None, *, _defer_atom_maps = False) -> str` - Render a scheme with per-fragment validation and native reaction atom pairs.
+- **function**, line 3055: `render_to_file(scheme: SchemeDescriptor, output_path: str, yaml_dir: Optional[str] = None) -> None` - Render and write to a file.
+- **function**, line 3003: `render_with(build) -> str` - Build page content with ``build(ids) -> inner_xml`` and wrap it like a rendered scheme.
 - **class**, line 145: `ResolvedFragment` - A structure that has been resolved to atom/bond data + XML.
 - **class**, line 160: `ResolvedStep` - A step with all structures resolved and laid out.
-- **function**, line 2950: `wrap_page(inner_xml: str, page_id: int) -> str` - A complete ACS-style CDXML document whose page fits *inner_xml* plus PAGE_MARGIN.
+- **function**, line 2978: `wrap_page(inner_xml: str, page_id: int) -> str` - A complete ACS-style CDXML document whose page fits *inner_xml* plus PAGE_MARGIN.
 
 ## `render.route_graph`
 
@@ -226,11 +228,11 @@
 
 ## `text_formatting`
 
-- **function**, line 362: `ambiguous_charge_warnings(texts: Iterable[str]) -> list[str]` - One warning for each charge whose digits can be split in more than one way, such as "B12H122-".
-- **function**, line 399: `build_formatted_s_xml(text: str, font: str = '3', size: str = '10', color: str = '0', italic_font: str | None = None) -> str` - The CDXML ``<s>`` elements of *text*, one for each run of :func:`styled_runs`.
-- **function**, line 357: `drawn_text(text: str) -> str` - The characters :func:`build_formatted_s_xml` writes for *text* (markup removed).
-- **function**, line 369: `needs_subscript(text: str) -> bool` - Whether *text* contains digits that are drawn as subscripts, such as atom counts.
-- **function**, line 176: `normalize_condition_text(text: str) -> str` - Write temperatures, room temperature and times the way papers do.
-- **function**, line 382: `split_italic_prefix(text: str) -> Tuple[str, str]` - Split *text* into ``(italic_prefix, remainder)``; the prefix is "" when it has none.
-- **function**, line 344: `styled_runs(text: str) -> list[tuple[str, str]]` - Split *text* into ``(characters, face)`` runs; markup characters are dropped.
+- **function**, line 408: `ambiguous_charge_warnings(texts: Iterable[str]) -> list[str]` - One warning for each charge whose digits can be split in more than one way, such as "B12H122-".
+- **function**, line 445: `build_formatted_s_xml(text: str, font: str = '3', size: str = '10', color: str = '0', italic_font: str | None = None) -> str` - The CDXML ``<s>`` elements of *text*, one for each run of :func:`styled_runs`.
+- **function**, line 403: `drawn_text(text: str) -> str` - The characters :func:`build_formatted_s_xml` writes for *text* (markup removed).
+- **function**, line 415: `needs_subscript(text: str) -> bool` - Whether *text* contains digits that are drawn as subscripts, such as atom counts.
+- **function**, line 201: `normalize_condition_text(text: str) -> str` - Write temperatures, room temperature and times the way papers do.
+- **function**, line 428: `split_italic_prefix(text: str) -> Tuple[str, str]` - Split *text* into ``(italic_prefix, remainder)``; the prefix is "" when it has none.
+- **function**, line 390: `styled_runs(text: str) -> list[tuple[str, str]]` - Split *text* into ``(characters, face)`` runs; markup characters are dropped.
 - **function**, line 27: `xml_escape(data: str) -> str` - Escape &, < and > as xml.sax.saxutils.escape does, without that module's import cost.
