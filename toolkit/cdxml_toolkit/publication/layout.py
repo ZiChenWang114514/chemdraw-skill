@@ -10,6 +10,7 @@ from rdkit.Chem import rdDepictor, rdFMCS
 from ..chemistry_diff import depict_on
 from ..chemistry_semantics import inventory, read_molecules, semantic_key, stereo_remarks
 from ..mcp_runtime.figure_tools import compose_chemical_figure, _move
+from ..render.depiction import lay_out
 from .data import field_text, write_json
 
 
@@ -64,7 +65,7 @@ def node_text(node):
 
 def _depict(mol):
     """RDKit coordinates turned the little it takes for the bonds to run at multiples of 30 degrees."""
-    rdDepictor.Compute2DCoords(mol)
+    lay_out(mol)
     rdDepictor.StraightenDepiction(mol,minimizeRotation=True)
 
 

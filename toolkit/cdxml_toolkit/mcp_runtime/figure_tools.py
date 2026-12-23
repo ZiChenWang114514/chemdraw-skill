@@ -18,6 +18,7 @@ from ..chemistry_semantics import (
     stereo_remarks, stereo_smiles, validate_fragment,
 )
 from ..vision import stereo_audit
+from ..render.depiction import lay_out
 from ..runtime_support import artifact_safety
 from ..option_errors import unknown_keys_error
 
@@ -538,7 +539,7 @@ def rdkit_workbench(
     if options.get('include_molblock') and operation == 'inspect':
         for result, mol in zip(results, mols):
             if mol.GetNumConformers() == 0:
-                rdDepictor.Compute2DCoords(mol)
+                lay_out(mol)
             result['molblock'] = Chem.MolToMolBlock(mol, forceV3000=True)
     all_checkpoints = []
     for r in results:
@@ -961,7 +962,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                         reference_record['file'] = str(local_path(reference_record['file']))
                     reference = _mol(reference_record)
                     if not reference.GetNumConformers():
-                        rdDepictor.Compute2DCoords(reference)
+                        lay_out(reference)
                     params = rdDepictor.ConstrainedDepictionParams()
                     params.acceptFailure = False
                     params.adjustMolBlockWedging = True
@@ -980,7 +981,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                 elif item.get('preserve_coordinates') and mol.GetNumConformers():
                     pass
                 else:
-                    rdDepictor.Compute2DCoords(mol, useRingTemplates=True)
+                    lay_out(mol)
             Chem.Kekulize(mol, clearAromaticFlags=True)
             atoms, bonds = _rdkit_mol_to_atom_bond_dicts(mol)
             angle = math.radians(float(item.get('rotation', 0)))

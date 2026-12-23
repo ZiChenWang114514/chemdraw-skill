@@ -16,7 +16,6 @@ from collections.abc import Mapping
 from typing import Any
 
 from rdkit import Chem
-from rdkit.Chem import rdDepictor
 
 from ..chemistry_semantics import read_fragments, semantic_key
 from ..constants import ACS_LABEL_FACE, ACS_LABEL_FONT, ACS_LABEL_SIZE
@@ -25,6 +24,7 @@ from ..publication.house_styles import (
     ABBREVIATIONS, APPLIED_FIGURE_CONVENTIONS, CONVENTION_KEYS, HouseStyle, group_matches, group_name,
 )
 from ..render import renderer
+from ..render.depiction import compute_coords
 from . import metal_templates
 
 _YIELD_VALUE = re.compile(r"\s*\(?\s*(\d+(?:\.\d+)?)\s*%?\s*(?:yield)?\s*\)?\s*", re.IGNORECASE)
@@ -1051,7 +1051,7 @@ def _inner_fragment(expansion: str, at: tuple[float, float], outside: tuple[floa
     """The abbreviation's expansion, its attachment atom at ``at`` and the connection point at ``outside``."""
     mol = Chem.MolFromSmiles("*" + expansion)
     Chem.Kekulize(mol, clearAromaticFlags=True)
-    rdDepictor.Compute2DCoords(mol)
+    compute_coords(mol)
     conf = mol.GetConformer()
     d0, a0 = conf.GetAtomPosition(0), conf.GetAtomPosition(1)
     # Similarity transform taking the dummy to ``outside`` and the attachment atom to ``at``.

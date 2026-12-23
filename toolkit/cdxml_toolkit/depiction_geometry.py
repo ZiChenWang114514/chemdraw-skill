@@ -1,0 +1,253 @@
+"""How well a flat drawing shows its skeleton: one measure for choosing a layout and for checking a file.
+
+Everything is measured in bond lengths (the median of the drawing). ``faults`` counts what makes a
+drawing read as another structure; ``penalty`` ranks drawings that a chemist would rate differently.
+"""
+from __future__ import annotations
+
+from typing import Iterable, Sequence
+
+import numpy as np
+
+STACKED = 0.12         # unbonded atoms closer than this are printed on one spot
+CROWDED = 0.5          # unbonded atoms closer than this are hard to tell apart
+ON_BOND = 0.06         # an atom this close to a bond that is not its own seems to be part of it
+SQUEEZED = 0.36        # a bond shorter than this disappears under a label or a line join
+STRETCHED = 2.6        # a bond longer than this does not read as one bond
+FLAT_RING = 0.12       # area of a small ring, as part of the regular polygon with the same outline
+SMALL_RING = 8
+
+
+def small_rings(count: int, pairs: Sequence[tuple[int, int]]) -> list[tuple[int, ...]]:
+    """A shortest ring through every bond, up to ``SMALL_RING`` atoms, each as an ordered path."""
+    around: list[list[int]] = [[] for _ in range(count)]
+    for a, b in pairs:
+        around[a].append(b)
+        around[b].append(a)
+    rings: dict[frozenset, tuple[int, ...]] = {}
+    for a, b in pairs:
+        came_from, level = {a: a}, [a]
+        for _ in range(SMALL_RING - 1):
+            level = [(node, near) for node in level for near in around[node] if (node, near) != (a, b)]
+            for node, near in level:
+                came_from.setdefault(near, node)
+            if b in came_from:
+                break
+            level = list(dict.fromkeys(near for node, near in level if came_from[near] == node and near != a))
+        if b in came_from:
+            ring = [b]
+            while ring[-1] != a:
+                ring.append(came_from[ring[-1]])
+            rings.setdefault(frozenset(ring), tuple(ring))
+    return list(rings.values())
+
+
+def ring_systems(pairs: Sequence[tuple]) -> list[set[int]]:
+    """Bond numbers of every fused or bridged ring system (biconnected components with a cycle).
+
+    Iterative, since a polymer chain can be long.
+    """
+    around: dict = {}
+    for k, (a, b) in enumerate(pairs):
+        around.setdefault(a, []).append((b, k))
+        around.setdefault(b, []).append((a, k))
+    order: dict = {}
+    low: dict = {}
+    systems: list = []
+    for root in around:
+        if root in order:
+            continue
+        order[root] = low[root] = len(order)
+        path, edges = [(root, None, iter(around[root]))], []
+        while path:
+            node, via, neighbours = path[-1]
+            step = next(neighbours, None)
+            if step is None:
+                path.pop()
+                if path:
+                    parent = path[-1][0]
+                    low[parent] = min(low[parent], low[node])
+                    if low[node] >= order[parent]:
+                        system = set(edges[edges.index(via):])
+                        del edges[edges.index(via):]
+                        if len(system) > 1:
+                            systems.append(system)
+                continue
+            other, k = step
+            if k == via:
+                continue
+            if other not in order:
+                order[other] = low[other] = len(order)
+                edges.append(k)
+                path.append((other, k, iter(around[other])))
+            elif order[other] < order[node]:
+                edges.append(k)
+                low[node] = min(low[node], order[other])
+    return systems
+
+
+class Skeleton:
+    """Atoms 0..count-1 and the bonds between them; ``measure`` rates coordinates for them.
+
+    ``in_front`` lists pairs of bond numbers that the drawing declares to pass over each other. A ring
+    system with such a pair is a perspective drawing: its atoms may share a spot and its rings lie flat.
+    """
+
+    def __init__(self, count: int, pairs: Sequence[tuple[int, int]],
+                 in_front: Iterable[tuple[int, int]] = ()):
+        self.count = count
+        self.pairs = np.array(pairs, dtype=int).reshape(-1, 2)
+        self.in_front = {frozenset(p) for p in in_front}
+        self.system = np.full(len(self.pairs), -1)
+        perspective = np.zeros(count, dtype=bool)
+        for number, edges in enumerate(ring_systems(pairs)):
+            self.system[list(edges)] = number
+            if any(p <= edges for p in self.in_front):
+                perspective[self.pairs[list(edges)].ravel()] = True
+        self.perspective = perspective
+        self.rings = small_rings(count, pairs)
+        joined = np.zeros((count, count), dtype=bool)
+        joined[self.pairs[:, 0], self.pairs[:, 1]] = joined[self.pairs[:, 1], self.pairs[:, 0]] = True
+        self.apart = np.triu(~joined, 1).nonzero()
+        around: list[list[int]] = [[] for _ in range(count)]
+        for a, b in self.pairs.tolist():
+            around[a].append(b)
+            around[b].append(a)
+        self.angles = np.array([(x, i, y) for i, near in enumerate(around)
+                                for k, x in enumerate(near) for y in near[k + 1:]], dtype=int).reshape(-1, 3)
+
+    @classmethod
+    def of(cls, mol) -> "Skeleton":
+        """The skeleton of an RDKit molecule."""
+        return cls(mol.GetNumAtoms(), [(b.GetBeginAtomIdx(), b.GetEndAtomIdx()) for b in mol.GetBonds()])
+
+    def measure(self, points) -> "Measure":
+        return Measure(self, np.asarray(points, dtype=float).reshape(-1, np.shape(points)[-1])[:, :2])
+
+    def relaxed(self, points, steps: int = 300) -> np.ndarray:
+        """``points`` evened out: bonds to one length, small rings to regular ones, other atoms apart.
+
+        Damped springs. The result is in bond lengths and may still have bonds that cross.
+        """
+        unit = _unit(np.asarray(points, dtype=float)[:, :2], self.pairs)
+        # Atoms on one spot have no direction to part in; a small fixed disturbance gives them one.
+        xy = np.asarray(points, dtype=float)[:, :2] / unit
+        xy = xy + np.random.default_rng(3).normal(scale=0.02, size=xy.shape)
+        springs = {tuple(sorted(p)): (1.0, 1.0) for p in self.pairs.tolist()}
+        for ring in sorted(self.rings, key=len):
+            n = len(ring)
+            for k in range(n):
+                for m in range(k + 2, n):
+                    chord = np.sin(np.pi * (m - k) / n) / np.sin(np.pi / n)
+                    springs.setdefault(tuple(sorted((ring[k], ring[m]))), (chord, 0.35))
+        first, second = np.array(list(springs)).T
+        length, stiffness = np.array(list(springs.values())).T
+        free = np.triu(np.ones((self.count, self.count), dtype=bool), 1)
+        free[first, second] = False
+        left, right = free.nonzero()
+        speed = np.zeros_like(xy)
+        for _ in range(steps):
+            force = np.zeros_like(xy)
+            for a, b, rest, strength in ((first, second, length, stiffness), (left, right, 1.05, 0.6)):
+                along = xy[a] - xy[b]
+                size = np.maximum(np.linalg.norm(along, axis=1), 1e-6)
+                pull = strength * (size - rest)
+                if a is left:
+                    pull = np.minimum(pull, 0.0)
+                step = (pull / size)[:, None] * along
+                np.add.at(force, a, -step)
+                np.add.at(force, b, step)
+            speed = 0.8 * speed + 0.12 * force
+            xy = xy + speed
+        return xy
+
+
+def _unit(xy: np.ndarray, pairs: np.ndarray) -> float:
+    if not len(pairs):
+        return 1.0
+    lengths = np.sort(np.linalg.norm(xy[pairs[:, 0]] - xy[pairs[:, 1]], axis=1))
+    return float(lengths[len(lengths) // 2]) or 1.0
+
+
+class Measure:
+    """What is wrong with one set of coordinates."""
+
+    def __init__(self, skeleton: Skeleton, xy: np.ndarray):
+        pairs, solid = skeleton.pairs, ~skeleton.perspective
+        xy = xy / _unit(xy, pairs)
+        self.lengths = np.linalg.norm(xy[pairs[:, 0]] - xy[pairs[:, 1]], axis=1)
+        self.squeezed = int((self.lengths < SQUEEZED).sum())
+        self.stretched = int((self.lengths > STRETCHED).sum())
+
+        first, second = skeleton.apart
+        gaps = np.linalg.norm(xy[first] - xy[second], axis=1)[solid[first] | solid[second]]
+        self.stacked = int((gaps < STACKED).sum())
+        self.crowded = int((gaps < CROWDED).sum()) - self.stacked
+        tightness = float(np.maximum(0.0, CROWDED - gaps).sum())
+
+        crossed = self._crossed_bonds(skeleton, xy)
+        same = [skeleton.system[i] >= 0 and skeleton.system[i] == skeleton.system[j] for i, j in crossed]
+        self.bridge_crossings = int(sum(same))              # a bridge drawn over its own ring system
+        self.crossings = len(crossed) - int(sum(same))      # anything else drawn across another part
+
+        self.atoms_on_bonds: list[int] = []  # one entry for every bond the atom lies on
+        if len(pairs):
+            start, along = xy[pairs[:, 0]], xy[pairs[:, 1]] - xy[pairs[:, 0]]
+            size = np.maximum(np.linalg.norm(along, axis=1), 1e-6)[:, None]
+            offset = xy[None, :, :] - start[:, None, :]
+            down = (offset * along[:, None, :]).sum(axis=2) / size
+            away = np.abs(offset[..., 0] * along[:, None, 1] - offset[..., 1] * along[:, None, 0]) / size
+            hit = (down > STACKED) & (down < size - STACKED) & (away < ON_BOND)
+            hit[np.arange(len(pairs)), pairs[:, 0]] = hit[np.arange(len(pairs)), pairs[:, 1]] = False
+            hit &= solid[None, :] | solid[pairs].any(axis=1)[:, None]
+            self.atoms_on_bonds = hit.nonzero()[1].tolist()
+
+        shapes = []
+        for ring in skeleton.rings:
+            atoms = list(ring)
+            if solid[atoms].any():
+                shapes.append(_roundness(xy[atoms]))
+        self.flat_rings = sum(q < FLAT_RING for q in shapes)
+
+        a, i, b = skeleton.angles.T
+        u, v = xy[a] - xy[i], xy[b] - xy[i]
+        size = np.maximum(np.linalg.norm(u, axis=1) * np.linalg.norm(v, axis=1), 1e-9)
+        degrees = np.degrees(np.arccos(np.clip((u * v).sum(axis=1) / size, -1.0, 1.0)))
+
+        self.faults = (self.stacked + self.crossings + len(self.atoms_on_bonds) + self.squeezed
+                       + self.stretched + self.flat_rings)
+        spread = np.maximum(0.0, np.abs(np.log(np.maximum(self.lengths, 0.05))) - 0.1).sum()
+        self.penalty = float(12.0 * self.faults + 6.0 * tightness + 2.0 * self.crowded
+                             + 1.5 * self.bridge_crossings + 2.0 * spread
+                             + 2.0 * sum(max(0.0, 0.85 - q) for q in shapes)
+                             + np.maximum(0.0, 40.0 - degrees).sum() / 10.0)
+
+    @staticmethod
+    def _crossed_bonds(skeleton: Skeleton, xy: np.ndarray) -> list[tuple[int, int]]:
+        pairs = skeleton.pairs
+        low, high = np.minimum(*xy[pairs.T]), np.maximum(*xy[pairs.T])
+        found = []
+        for k, (a, b) in enumerate(pairs.tolist()):
+            rest = slice(k + 1, None)
+            near = ((low[rest] <= high[k]) & (high[rest] >= low[k])).all(axis=1)
+            near &= ~np.isin(pairs[rest], (a, b)).any(axis=1)
+            for j in (np.nonzero(near)[0] + k + 1).tolist():
+                c, d = pairs[j].tolist()
+                if (_side(xy[a], xy[b], xy[c]) * _side(xy[a], xy[b], xy[d]) < 0
+                        and _side(xy[c], xy[d], xy[a]) * _side(xy[c], xy[d], xy[b]) < 0
+                        and frozenset((k, j)) not in skeleton.in_front):
+                    found.append((k, j))
+        return found
+
+
+def _side(o, p, q) -> float:
+    return (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
+
+
+def _roundness(corners: np.ndarray) -> float:
+    """Area of a polygon as part of the regular one with as many corners and the same outline."""
+    x, y = corners.T
+    area = abs(float(x @ np.roll(y, -1) - y @ np.roll(x, -1))) / 2.0
+    outline = float(np.hypot(x - np.roll(x, -1), y - np.roll(y, -1)).sum())
+    n = len(corners)
+    return area * 4.0 * n * float(np.tan(np.pi / n)) / max(outline * outline, 1e-9)

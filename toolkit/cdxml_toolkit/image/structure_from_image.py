@@ -97,7 +97,6 @@ except ImportError:
 
 try:
     from rdkit import Chem
-    from rdkit.Chem import AllChem
     HAS_RDKIT = True
 except ImportError:
     HAS_RDKIT = False
@@ -533,9 +532,9 @@ def smiles_to_coords(smiles: str, offset_index: int = 0) -> Optional[Dict]:
     # alkyl chains in a straight line (all bonds collinear) instead of a
     # proper zigzag, because the algorithm spaces out explicit H positions
     # and the heavy-atom backbone becomes linear.
-    result = AllChem.Compute2DCoords(mol)
-    if result != 0:
-        return None
+    from ..render.depiction import lay_out
+
+    lay_out(mol)
 
     # Kekulize AFTER coord generation so bond orders are explicit SINGLE/DOUBLE.
     # clearAromaticFlags=True ensures GetBondType() returns SINGLE/DOUBLE, not

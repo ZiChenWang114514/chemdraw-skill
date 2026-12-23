@@ -90,7 +90,7 @@ class LayoutRules:
     # Bond lengths of arrow beyond its widest text at each end, the text measured by
     # its characters. None: 5 pt at each end of a width guessed from the character count.
     arrow_end_bonds: Optional[float] = None
-    straighten: bool = False         # fresh coordinates use ring templates and are straightened
+    straighten: bool = False         # fresh coordinates are turned so that bonds run at multiples of 30 degrees
     yield_under_product: bool = False  # under the first product (and its number), not the arrow
 
 

@@ -415,8 +415,6 @@ LABEL_CLEARANCE = 2.0
 # A label clashes with a bond of its own structure (one not drawn to it) that
 # passes deeper than this inside its box (pt).
 LABEL_BOND_INSET = 1.0
-# Unbonded atoms closer than this part of a bond length are drawn on the same spot.
-COINCIDENT_ATOMS = 0.2
 
 
 def pad_box(box, by: float):
@@ -476,119 +474,55 @@ def label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> lis
     return issues
 
 
-def _ring_systems(bonds: list) -> list:
-    """Edge sets of the fused or bridged ring systems (biconnected components with a cycle).
-
-    ``bonds`` holds (id, begin, end). Iterative, since a polymer chain can be long.
-    """
-    around: dict = {}
-    for k, (_, a, b) in enumerate(bonds):
-        around.setdefault(a, []).append((b, k))
-        around.setdefault(b, []).append((a, k))
-    order: dict = {}
-    low: dict = {}
-    systems: list = []
-    for root in around:
-        if root in order:
-            continue
-        order[root] = low[root] = len(order)
-        path, edges = [(root, None, iter(around[root]))], []
-        while path:
-            node, via, neighbours = path[-1]
-            step = next(neighbours, None)
-            if step is None:
-                path.pop()
-                if path:
-                    parent = path[-1][0]
-                    low[parent] = min(low[parent], low[node])
-                    if low[node] >= order[parent]:
-                        system = set(edges[edges.index(via):])
-                        del edges[edges.index(via):]
-                        if len(system) > 1:
-                            systems.append(system)
-                continue
-            other, k = step
-            if k == via:
-                continue
-            if other not in order:
-                order[other] = low[other] = len(order)
-                edges.append(k)
-                path.append((other, k, iter(around[other])))
-            elif order[other] < order[node]:
-                edges.append(k)
-                low[node] = min(low[node], order[other])
-    return systems
-
-
 def crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list:
-    """Parts of one structure drawn across each other, as one ``bond_overlap`` issue.
+    """What makes the skeleton of one structure read as another (see :mod:`.depiction_geometry`).
 
-    Two bonds may cross when a bridge is drawn over its own ring system, when a
-    substituent on a bridged system passes over it, or when the file declares
-    which one is in front (``CrossingBonds``). Bonds to a ring centroid (an
-    eta-n ligand) are not counted. Unbonded atoms on the same spot count too,
-    unless they belong to one ring system (a belt or cage in perspective).
+    ``bond_overlap``: parts drawn across each other or atoms on the same spot. Two bonds may cross
+    when a bridge is drawn over its own ring system, or when the file declares which one is in front
+    (``CrossingBonds``), as a belt or cage in perspective does. ``distorted_skeleton``: bonds or small
+    rings so out of shape that they are lost. Bonds to a ring centroid (an eta-n ligand) are not counted.
     """
+    from .depiction_geometry import Skeleton
+
     fragment_id = fragment_id if fragment_id is not None else fragment.get("id")
-    skipped = {n.get("id") for n in fragment.findall("n")
-               if n.get("NodeType") in ("MultiAttachment", "VariableAttachment", "ExternalConnectionPoint")}
     points = {n.get("id"): (float(p[0]), float(p[1])) for n in fragment.findall("n")
-              if len(p := n.get("p", "").split()) >= 2 and n.get("id") not in skipped}
-    declared = {b.get("id"): set((b.get("CrossingBonds") or "").split()) for b in fragment.findall("b")}
-    bonds = [(b.get("id"), b.get("B"), b.get("E")) for b in fragment.findall("b")
-             if b.get("B") in points and b.get("E") in points]
-    if len(bonds) < 2:
+              if len(p := n.get("p", "").split()) >= 2
+              and n.get("NodeType") not in ("MultiAttachment", "VariableAttachment", "ExternalConnectionPoint")}
+    bonds = [b for b in fragment.findall("b")
+             if b.get("B") in points and b.get("E") in points and b.get("B") != b.get("E")]
+    if not bonds:
         return []
-    systems = [(edges, {atom for k in edges for atom in bonds[k][1:]}) for edges in _ring_systems(bonds)]
-
-    def shares_a_system(i: int, j: int) -> bool:
-        for edges, atoms in systems:
-            if i in edges and j in edges:
-                return True
-            bridged = len(edges) - len(atoms) + 1 >= 2
-            if bridged and ((i in edges and atoms & set(bonds[j][1:])) or (j in edges and atoms & set(bonds[i][1:]))):
-                return True
-        return False
-
-    def side(o, p, q) -> float:
-        return (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
-
-    crossings = 0
-    for (i, (id1, a, b)), (j, (id2, c, d)) in combinations(enumerate(bonds), 2):
-        if {a, b} & {c, d}:
-            continue
-        pa, pb, pc, pd = points[a], points[b], points[c], points[d]
-        if (max(pa[0], pb[0]) < min(pc[0], pd[0]) or max(pc[0], pd[0]) < min(pa[0], pb[0])
-                or max(pa[1], pb[1]) < min(pc[1], pd[1]) or max(pc[1], pd[1]) < min(pa[1], pb[1])):
-            continue
-        if side(pa, pb, pc) * side(pa, pb, pd) < 0 and side(pc, pd, pa) * side(pc, pd, pb) < 0:
-            if id2 in declared.get(id1, ()) or id1 in declared.get(id2, ()) or shares_a_system(i, j):
-                continue
-            crossings += 1
-    lengths = sorted(((points[a][0] - points[b][0]) ** 2 + (points[a][1] - points[b][1]) ** 2) ** 0.5
-                     for _, a, b in bonds)
-    near = COINCIDENT_ATOMS * lengths[len(lengths) // 2]
-    joined = {frozenset(bond[1:]) for bond in bonds}
-    ends = sorted({atom for bond in bonds for atom in bond[1:]}, key=lambda atom: points[atom])
-    stacked = 0
-    for k, first in enumerate(ends):
-        for second in ends[k + 1:]:
-            if points[second][0] - points[first][0] >= near:
-                break
-            if (abs(points[second][1] - points[first][1]) < near and frozenset((first, second)) not in joined
-                    and not any(first in atoms and second in atoms for _, atoms in systems)):
-                stacked += 1
-    if not crossings and not stacked:
-        return []
-    return [{
-        "kind": "bond_overlap",
-        "ids": [fragment_id],
-        "crossings": crossings,
-        "stacked_atoms": stacked,
-        "message": f"Parts of structure {fragment_id} are drawn on top of each other "
-                   f"({crossings} bond crossings, {stacked} atoms on the same spot). Contract bulky groups or "
-                   "arrange the structure in ChemDraw.",
-    }]
+    atom = {ident: k for k, ident in enumerate(points)}
+    number = {b.get("id"): k for k, b in enumerate(bonds)}
+    skeleton = Skeleton(len(atom), [(atom[b.get("B")], atom[b.get("E")]) for b in bonds],
+                        [(k, number[other]) for k, b in enumerate(bonds)
+                         for other in (b.get("CrossingBonds") or "").split() if other in number])
+    found = skeleton.measure(list(points.values()))
+    issues = []
+    if found.crossings or found.stacked:
+        issues.append({
+            "kind": "bond_overlap",
+            "ids": [fragment_id],
+            "crossings": found.crossings,
+            "stacked_atoms": found.stacked,
+            "message": f"Parts of structure {fragment_id} are drawn on top of each other "
+                       f"({found.crossings} bond crossings, {found.stacked} atoms on the same spot). Contract "
+                       "bulky groups or arrange the structure in ChemDraw.",
+        })
+    # A label on a bond that is not its own is reported by label_issues.
+    bare = [n.find("t") is None for n in fragment.findall("n") if n.get("id") in atom]
+    lost = {"atoms_on_other_bonds": sum(bare[k] for k in found.atoms_on_bonds), "collapsed_bonds": found.squeezed,
+            "stretched_bonds": found.stretched, "flattened_rings": found.flat_rings}
+    if any(lost.values()):
+        issues.append({
+            "kind": "distorted_skeleton",
+            "ids": [fragment_id],
+            **lost,
+            "message": f"The skeleton of structure {fragment_id} is too distorted to read ("
+                       + ", ".join(f"{count} {name.replace('_', ' ')}" for name, count in lost.items() if count)
+                       + "). Arrange the structure in ChemDraw.",
+        })
+    return issues
 
 
 def drawn_fragment_bbox(

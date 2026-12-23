@@ -12,7 +12,7 @@ Set `style` in a [drawing brief](scheme-drawing.md) to control the appearance of
 
 `style` is a measurement preset from ChemDraw's stock style sheets (default `acs1996`; also `wiley`, `adv_synth_catal`, `rsc`, `rsc_1col`, `nature`, `synthesis` and others; `cdx.py styles` lists them, `cdx.py draw --style PRESET` sets it). The figure is laid out at ACS geometry and rescaled to the preset's bond length, fonts and line widths; `max_width` still applies to the styled figure, and the report's `style` field names the preset and bond length. Scope and mechanism briefs take the same key; `cdx.py build` specs take a top-level `style` too.
 
-A reaction scheme in plain `acs1996` (the default, with no house style) also follows the ACS layout. Each arrow is centred on its conditions and reaches one bond length past the widest line at each end, with a minimum of 2.5 bond lengths. New coordinates use ring templates and are straightened before shared scaffolds are aligned. The yield goes under the step's first product, on the line below its number; a catalytic cycle keeps it by the arrow. Other presets and all house styles, including those based on `acs1996`, keep their own arrows, orientation and yield position.
+A reaction scheme in plain `acs1996` (the default, with no house style) also follows the ACS layout. Each arrow is centred on its conditions and reaches one bond length past the widest line at each end, with a minimum of 2.5 bond lengths. New coordinates are straightened before shared scaffolds are aligned. The yield goes under the step's first product, on the line below its number; a catalytic cycle keeps it by the arrow. Other presets and all house styles, including those based on `acs1996`, keep their own arrows, orientation and yield position.
 
 ## <a id="house-styles"></a>🎨 House styles
 
@@ -37,7 +37,7 @@ The brief accepts the following overrides with any preset or house style.
 
 - a species' `color` paints the whole structure; `atom_colors` `[{"atoms": [0, 1], "color": "#0072B2"}]` paints atoms (a bond between two listed atoms too) and `bond_colors` `[{"bonds": [[7, 8]], "color": "#D55E00"}]` paints bonds, with atoms numbered from 0 in SMILES order;
 - a species' `abbreviate` lists the groups to contract in that structure; it replaces the house style's `abbreviate_groups` for it, and `[]` keeps it fully drawn;
-- a species' `orientation` (`flip_horizontal`, `flip_vertical` or `rotate_180`) mirrors or turns the structure about its centre; wedges and hashes are swapped on a mirror image, so the drawn compound keeps its configuration;
+- a species' `orientation` (`flip_horizontal`, `flip_vertical` or `rotate_180`) mirrors or turns the structure about its centre, starting from the default layout (a steroid already has ring A at the lower left); wedges and hashes are swapped on a mirror image, so the drawn compound keeps its configuration;
 - `title` and `panel_label` (`"a"`, `"(b)"`) are drawn above the figure at its left edge, the label in bold;
 - a species' `caption` is a line under its compound number (`"gram scale"`, `"98:2 er"`);
 - a species' `box` frames the structure and the text under it: `true` for a thin black frame, or `{"color": "#1F4E9E", "fill": "#EAF2FB", "style": "dashed", "rounded": true}`; the fill is drawn behind the structure;

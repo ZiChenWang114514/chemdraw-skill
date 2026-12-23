@@ -13,8 +13,7 @@ from rdkit import Chem  # noqa: E402
 
 from cdxml_toolkit.cdxml_utils import label_issues  # noqa: E402
 from cdxml_toolkit.chemistry_semantics import read_molecules, semantic_key  # noqa: E402
-from cdxml_toolkit.render import renderer  # noqa: E402
-from cdxml_toolkit.render.declash import declash  # noqa: E402
+from cdxml_toolkit.render import depiction, renderer  # noqa: E402
 
 SITAGLIPTIN = "N[C@@H](CC(=O)N1CCn2c(nnc2C(F)(F)F)C1)Cc1cc(F)c(F)cc1F"
 BOC_OSELTAMIVIR = "CCOC(=O)C1=C[C@@H](OC(CC)CC)[C@H](NC(C)=O)[C@@H](NC(=O)OC(C)(C)C)C1"
@@ -32,7 +31,7 @@ def _plain_fragment(mol):
 
 def _depiction(smiles, straighten=False):
     mol = Chem.MolFromSmiles(smiles)
-    renderer._compute_coords(mol, straighten)
+    depiction.compute_coords(mol, straighten)
     return mol
 
 
@@ -48,7 +47,7 @@ def test_crowded_drugs_come_out_with_clear_labels(smiles, straighten):
 def test_a_clear_depiction_is_left_alone():
     mol = _depiction("CC(=O)Nc1ccc(O)cc1")
     before = mol.GetConformer().GetPositions().tolist()
-    assert declash(mol, lambda m: ET.tostring(_plain_fragment(m), encoding="unicode")) is None
+    assert depiction.improve(mol, lambda m: ET.tostring(_plain_fragment(m), encoding="unicode")) is None
     assert mol.GetConformer().GetPositions().tolist() == before
 
 
@@ -64,7 +63,7 @@ def test_a_turn_that_would_change_the_molecule_is_never_chosen():
         first.append(1)
         return ET.tostring(_plain_fragment(trial), encoding="unicode")
 
-    assert declash(mol, draw) is None
+    assert depiction.improve(mol, draw) is None
     assert mol.GetConformer().GetPositions().tolist() == original
 
 

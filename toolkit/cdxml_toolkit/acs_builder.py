@@ -27,7 +27,8 @@ from rdkit import Chem
 from rdkit.Chem import rdDepictor, AllChem
 
 from .cdxml_utils import atom_label, electron_marks, electron_symbols, literal_label_display
-from .chemistry_semantics import radical_state, validate_fragment
+from .chemistry_semantics import _elemental_metal, conventional_halogen_oxides, radical_state, validate_fragment
+from .render.depiction import improve
 
 BL = 14.4
 _ENHANCED_STEREO_NAMES = {
@@ -275,12 +276,14 @@ class Fig:
             Chem.Kekulize(m, clearAromaticFlags=True)
         except Exception:
             pass
+        m = conventional_halogen_oxides(m)
         if coords is None:
             rdDepictor.SetPreferCoordGen(True)
             try:
                 rdDepictor.Compute2DCoords(m)
             finally:
                 rdDepictor.SetPreferCoordGen(False)
+            improve(m)
             conf = m.GetConformer()
             pts = [(conf.GetAtomPosition(i).x, -conf.GetAtomPosition(i).y) for i in range(m.GetNumAtoms())]
             ds = [math.dist(pts[b.GetBeginAtomIdx()], pts[b.GetEndAtomIdx()]) for b in m.GetBonds()]

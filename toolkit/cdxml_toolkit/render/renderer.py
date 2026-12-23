@@ -18,6 +18,7 @@ import json
 import math
 import os
 import re
+import xml.etree.ElementTree as ET
 from copy import deepcopy
 from functools import partial
 from dataclasses import dataclass, field, replace as dataclass_replace
@@ -47,7 +48,8 @@ from ..constants import (
     LAYOUT_PLUS_GAP,
     LAYOUT_ROW_GAP,
 )
-from ..cdxml_utils import ELECTRON_CLEARANCE, LABEL_H_WIDTH, arc_points, atom_label, drawn_fragment_bbox, electron_marks, electron_symbols, hydrogens_lead, incident_vectors, line_pitch, plain_line_width, text_line_widths
+from ..cdxml_utils import ELECTRON_CLEARANCE, LABEL_H_WIDTH, arc_points, atom_label, drawn_fragment_bbox, electron_marks, electron_symbols, hydrogens_lead, incident_vectors, label_issues, line_pitch, plain_line_width, text_line_widths
+from ..depiction_geometry import Skeleton
 from ..text_formatting import build_formatted_s_xml, normalize_condition_text
 
 from . import atom_maps
@@ -191,15 +193,6 @@ def _cache_put(key: Tuple[Any, ...], atoms: List[Dict], bonds: List[Dict]) -> No
     _depiction_cache[key] = (deepcopy(atoms), deepcopy(bonds))
 
 
-def _compute_coords(mol: Any, straighten: bool = False) -> None:
-    """Fresh 2D coordinates; ``straighten`` as in ``LayoutRules``."""
-    from rdkit.Chem import rdDepictor
-
-    rdDepictor.Compute2DCoords(mol, useRingTemplates=straighten)
-    if straighten:
-        rdDepictor.StraightenDepiction(mol)
-
-
 def _mol_fragment_data(mol: Any, center_x: float, center_y: float) -> Tuple[List[Dict], List[Dict]]:
     """Atom/bond dicts in CDXML points for a molecule that has 2D coordinates."""
     from rdkit import Chem
@@ -215,22 +208,70 @@ def _mol_fragment_data(mol: Any, center_x: float, center_y: float) -> Tuple[List
     except Exception:
         pass
     atoms, bonds = _extract_mol_atom_bond_dicts(mol, source_mol=source_mol)
-    return normalize_for_cdxml(atoms, bonds, center_x, center_y)
+    atoms, bonds = normalize_for_cdxml(atoms, bonds, center_x, center_y)
+    _open_out(atoms, bonds)
+    _separate_components(atoms, bonds)
+    return atoms, bonds
 
 
-def _declash(mol: Any, straighten: bool = False) -> Optional[str]:
-    """Turn, flip or lay out afresh coordinates whose atom labels clash (see :mod:`.declash`)."""
-    from rdkit.Chem import rdCoordGen
-    from .declash import declash
+_CROWDED_CENTRE_BOND = 1.4  # length of the bonds that _open_out lengthens, in bond lengths
 
-    alternatives = [("not straightened", lambda m: _compute_coords(m, False))] if straighten else []
-    alternatives.append(("coordgen", rdCoordGen.AddCoords))
+
+def _open_out(atoms: List[Dict], bonds: List[Dict]) -> None:
+    """Lengthen the bonds to the end atoms around a centre with five or more neighbours (SbF6-).
+
+    Their directions are too close together for a normal bond to come out from under the labels.
+    """
+    at = {a["index"]: a for a in atoms}
+    near: Dict[int, List[int]] = {}
+    for b in bonds:
+        near.setdefault(b["atom1"], []).append(b["atom2"])
+        near.setdefault(b["atom2"], []).append(b["atom1"])
+    for centre, around in near.items():
+        for end in around:
+            if len(around) >= 5 and len(near[end]) == 1:
+                for axis in ("x", "y"):
+                    at[end][axis] = at[centre][axis] + _CROWDED_CENTRE_BOND * (at[end][axis] - at[centre][axis])
+
+
+def _trial_fragment(mol: Any) -> str:
+    """Fragment XML of a candidate layout; raises when it does not read back as the molecule."""
     token = _fragment_receipts.set(None)  # trial drawings are not part of the drawing
     try:
-        return declash(mol, lambda m: _build_fragment(*_mol_fragment_data(m, 0.0, 0.0), _IDGen(1000))[0],
-                       alternatives)
+        return _build_fragment(*_mol_fragment_data(mol, 0.0, 0.0), _IDGen(1000))[0]
     finally:
         _fragment_receipts.reset(token)
+
+
+def _improve(mol: Any, **options: Any) -> Any:
+    """The best layout for ``mol``, which has 2D coordinates (see :mod:`.depiction`), as a molecule to draw.
+
+    The result shows the hydrogens of ring-fusion stereocentres and those the SMILES spelled out on a
+    stereocentre; its other atoms keep their numbers.
+    """
+    from . import depiction
+
+    written = [a.GetIdx() for a in mol.GetAtoms() if a.HasProp("_written_hydrogen")]
+    plain = any(a.GetAtomicNum() == 1 for a in mol.GetAtoms())  # every hydrogen is already an atom
+
+    def shown(trial: Any, fusion: bool = True) -> Any:
+        return trial if plain else depiction.display_hydrogens(trial, written, fusion)
+
+    try:
+        depiction.improve(mol, lambda trial: _trial_fragment(shown(trial)), **options)
+    except ValueError as exc:
+        if "chemical_semantics_changed" not in str(exc):
+            raise
+        raise ValueError("The structure is valid, but no flat layout could show its stereochemistry. Draw it in "
+                         f"ChemDraw, or give a molfile or CDXML with coordinates. ({exc})") from exc
+    full = shown(mol)
+    if full.GetNumAtoms() > mol.GetNumAtoms() + len(written):
+        # Hydrogens nobody asked for must not crowd the drawing.
+        lean = shown(mol, False)
+        if len(label_issues(ET.fromstring(_trial_fragment(full)))) > len(
+                label_issues(ET.fromstring(_trial_fragment(lean)))):
+            return lean
+    return full
 
 
 def _smiles_to_fragment_data(
@@ -258,7 +299,8 @@ def _smiles_to_fragment_data(
     except ImportError:
         raise RuntimeError("RDKit is required for SMILES→structure conversion")
 
-    from ..chemistry_semantics import mol_with_written_hydrogens
+    from ..chemistry_semantics import mark_written_hydrogens, mol_with_written_hydrogens
+    from .depiction import compute_coords
 
     mol = mol_with_written_hydrogens(smiles) if written_hydrogens else Chem.MolFromSmiles(smiles)
     if mol is None:
@@ -272,18 +314,18 @@ def _smiles_to_fragment_data(
         _cache_put(cache_key, atoms, bonds)
         return atoms, bonds
 
-    def lay_out(molecule: Any) -> None:
-        _compute_coords(molecule, straighten)
-        _declash(molecule, straighten)
-
     from .ligand_labels import compute_contracted
 
-    if not (ligand_labels and compute_contracted(
-            mol, ligand_labels, lay_out, lambda molecule: _declash(molecule, straighten))):
-        lay_out(mol)
-    atoms, bonds = _mol_fragment_data(mol, center_x, center_y)
-    _separate_components(atoms, bonds)
+    def lay_out(molecule: Any) -> None:
+        compute_coords(molecule, straighten)
+        _improve(molecule)
 
+    if not (ligand_labels and compute_contracted(mol, ligand_labels, lay_out, _improve)):
+        if not written_hydrogens:
+            mark_written_hydrogens(mol, smiles)
+        compute_coords(mol, straighten)
+        mol = _improve(mol)
+    atoms, bonds = _mol_fragment_data(mol, center_x, center_y)
     _cache_put(cache_key, atoms, bonds)
     return atoms, bonds
 
@@ -377,6 +419,7 @@ def _align_mol_to_reference(
             "align",
             Chem.MolToCXSmiles(target_mol),
             Chem.MolToCXSmiles(ref_mol),
+            tuple(a.GetIdx() for a in target_mol.GetAtoms() if a.HasProp("_written_hydrogen")),
             round(center_x, 4),
             round(center_y, 4),
             straighten,
@@ -416,20 +459,25 @@ def _align_mol_to_reference(
     # Build atom map: (ref_idx, target_idx) for MCS atoms
     atom_map = list(zip(ref_match, target_match))
 
+    from .depiction import UNEVEN, compute_coords, orient_like, positions
+
     # Ensure reference has 2D coordinates
     if ref_mol.GetNumConformers() == 0:
-        _compute_coords(ref_mol, straighten)
+        compute_coords(ref_mol, straighten)
 
     # Generate aligned 2D coordinates for target
     try:
-        _compute_coords(target_mol, straighten)
+        compute_coords(target_mol, straighten)
         if not depict_on(target_mol, ref_mol, atom_map):
-            _compute_coords(target_mol, straighten)
+            compute_coords(target_mol, straighten)
     except Exception:
         # Alignment failed — fall back to standard coords
-        _compute_coords(target_mol, straighten)
-    # Clear labels matter more than matching the reference's orientation.
-    _declash(target_mol, straighten)
+        compute_coords(target_mol, straighten)
+    # Clear labels and an even skeleton matter more than matching the reference atom by atom, but the
+    # reference was the best layout of its own skeleton, so a small gain is no reason to leave it.
+    shared = positions(ref_mol)[list(ref_match)]
+    target_mol = _improve(target_mol, tolerance=UNEVEN + Skeleton.of(ref_mol).measure(positions(ref_mol)).penalty,
+                          orient=lambda trial: orient_like(trial, target_match, shared))
     atoms, bonds = _mol_fragment_data(target_mol, center_x, center_y)
 
     if cache_key is not None:
@@ -1286,8 +1334,10 @@ def _resolve_structure_unoriented(
         if reference_mol is not None and not ref.ligand_labels and not ref.hapto:
             try:
                 from rdkit import Chem
+                from ..chemistry_semantics import mark_written_hydrogens
                 target_mol = Chem.MolFromSmiles(smiles)
                 if target_mol is not None:
+                    mark_written_hydrogens(target_mol, smiles)
                     aligned = _align_mol_to_reference(
                         target_mol, reference_mol, center_x, center_y, straighten,
                     )
@@ -2815,8 +2865,10 @@ def _product_mol_for_steps(
     if mol is None:
         return None
 
-    _compute_coords(mol, straighten)
-    _declash(mol, straighten)
+    from .depiction import compute_coords
+
+    compute_coords(mol, straighten)
+    _improve(mol)
     return mol
 
 

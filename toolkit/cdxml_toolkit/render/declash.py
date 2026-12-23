@@ -1,36 +1,46 @@
-"""Turn or flip a fresh 2D depiction whose labels or unconnected parts run into each other.
+"""Pick, among several 2D depictions of a molecule, the one that reads best.
 
 ChemDraw's Clean Up Structure is disabled for a document opened through COM,
-so the toolkit picks an orientation itself before any layout: every candidate
-is the depiction turned by a multiple of 60 degrees (rings keep their look),
-with or without a mirror flip, and the same after flipping side chains over
-their single bonds (as a chemist turns a carbamate so its C=O points away).
-When none is clear, the same is tried on other depictions of the molecule
-(for example one that is not straightened, or CoordGen). Bonds are wedged
-afterwards from the final coordinates and the chiral tags, and every
-candidate must read back as the same molecule, so double bonds keep E/Z. A
-side-chain flip may not put atoms on top of each other or cross bonds. The candidate
-with the fewest clashes wins; the depiction as it came wins every tie, and of
-equal candidates one that does not make the drawing bigger comes first.
+so the toolkit settles a depiction itself before any layout. Each candidate
+carries the penalty of its skeleton (:mod:`..depiction_geometry`). It is tried
+turned by multiples of 60 degrees (rings keep their look), with or without a
+mirror flip, and after flipping side chains over their single bonds (as a
+chemist turns a carbamate so its C=O points away), until no label runs into
+another label or a bond. Bonds are wedged afterwards from the final coordinates
+and the chiral tags, and every candidate must read back as the same molecule,
+so double bonds keep E/Z. The smallest penalty wins, a label clash counting
+``CLASH``; the depiction as it came wins every tie, and of equal candidates one
+that does not make the drawing bigger comes first.
 """
 from __future__ import annotations
 
 import math
 import xml.etree.ElementTree as ET
-from typing import Callable, Optional, Sequence
+from dataclasses import dataclass
+from typing import Callable, Optional
 
-from ..cdxml_utils import crossing_issues, label_boxes, label_issues
+from ..cdxml_utils import label_boxes, label_issues
 
 ANGLES = (0, 60, 120, 180, 240, 300)
+CLASH = 4.0  # penalty of one label drawn into another label or a bond
 
 
-def _measure(xml: str) -> tuple[int, float, float]:
-    """Clashes (labels, and parts drawn across each other), width and height of one fragment."""
+@dataclass
+class Candidate:
+    """Another layout of the molecule and the penalty of its skeleton."""
+    name: str
+    mol: object
+    penalty: float
+
+
+def _measure(xml: Optional[str]) -> tuple[int, float, float]:
+    """Label clashes, width and height of one fragment; nothing to count without a drawing."""
+    if xml is None:
+        return 0, 0.0, 0.0
     fragment = ET.fromstring(xml)
     boxes = [box for _, box in label_boxes(fragment, glyph=True)]
     boxes += [(x, y, x, y) for x, y in (map(float, n.get("p").split()[:2]) for n in fragment.iter("n") if n.get("p"))]
-    overlaps = sum(i["crossings"] + i["stacked_atoms"] for i in crossing_issues(fragment))
-    return (len(label_issues(fragment)) + overlaps,
+    return (len(label_issues(fragment)),
             max(b[2] for b in boxes) - min(b[0] for b in boxes),
             max(b[3] for b in boxes) - min(b[1] for b in boxes))
 
@@ -99,38 +109,15 @@ def _flipped(mol, a: int, b: int, atoms: list[int]):
     return trial
 
 
-def _sound(mol) -> bool:
-    """No two atoms closer than half a bond and no two bonds crossing."""
-    xy = _xy(mol)
-    pairs = [(b.GetBeginAtomIdx(), b.GetEndAtomIdx()) for b in mol.GetBonds()]
-    if not pairs:
-        return True
-    lengths = sorted(math.dist(xy[i], xy[j]) for i, j in pairs)
-    near = 0.5 * lengths[len(lengths) // 2]
-    if any(math.dist(xy[i], xy[j]) < near for i in range(len(xy)) for j in range(i + 1, len(xy))):
-        return False
-
-    def cross(o, p, q):
-        return (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
-
-    for k, (i, j) in enumerate(pairs):
-        for m, n in pairs[k + 1:]:
-            if {i, j} & {m, n}:
-                continue
-            if (cross(xy[i], xy[j], xy[m]) * cross(xy[i], xy[j], xy[n]) < 0
-                    and cross(xy[m], xy[n], xy[i]) * cross(xy[m], xy[n], xy[j]) < 0):
-                return False
-    return True
-
-
-def _untangled(mol, clashes: int, count: Callable[[object], Optional[int]], rounds: int = 3):
-    """``mol`` with side chains flipped, one at a time, while that removes clashes."""
-    current, flips = mol, 0
+def _untangled(mol, clashes: int, count: Callable[[object], Optional[int]],
+               penalty: Callable[[object], float], rounds: int = 3):
+    """``mol`` with side chains flipped, one at a time, while that removes clashes and spoils nothing."""
+    current, flips, allowed = mol, 0, penalty(mol) + 0.5
     for _ in range(rounds):
         best = None
         for a, b, atoms in _side_chains(current):
             trial = _flipped(current, a, b, atoms)
-            found = count(trial) if _sound(trial) else None
+            found = count(trial) if penalty(trial) <= allowed else None
             if found is not None and found < clashes and (best is None or found < best[0]):
                 best = (found, trial)
         if best is None:
@@ -142,75 +129,83 @@ def _untangled(mol, clashes: int, count: Callable[[object], Optional[int]], roun
     return current, flips
 
 
-def declash(mol, draw: Callable[[object], str],
-            alternatives: Sequence[tuple[str, Callable[[object], None]]] = ()) -> Optional[str]:
-    """Reorient ``mol``'s 2D conformer in place when its labels clash.
+def choose(mol, draw: Callable[[object], Optional[str]], penalty: Callable[[object], float],
+           more: Callable[[bool], list[Candidate]], tolerance: float) -> Optional[str]:
+    """Replace ``mol``'s 2D conformer in place by the best candidate.
 
-    ``draw`` turns a molecule with coordinates into fragment XML;
-    ``alternatives`` are named ways to lay the molecule out afresh, tried in
-    order when no turn of the given depiction is clear. Returns the change made
-    ("rotate 60", "flip 1 side chain(s) + rotate 120"), or None.
+    ``draw`` turns a molecule with coordinates into fragment XML and raises when
+    the drawing is no longer the molecule; ``penalty`` rates its skeleton;
+    ``more(uneven)`` lists other layouts, asked for only when the one given has
+    clashing labels, cannot be drawn, or has a skeleton penalty above
+    ``tolerance`` (``uneven``). Returns the change made ("rotate 60",
+    "coordgen + flip 1 side chain(s)"), or None. Raises what ``draw`` raised
+    first when no candidate can be drawn.
     """
-    from rdkit import Chem
-
-    if mol.GetNumAtoms() < 2 or not mol.GetNumConformers():
-        return None
-    try:
-        clashes, width, height = _measure(draw(mol))
-    except Exception:
-        return None
-    if not clashes:
-        return None
-
-    def depictions():
-        yield "", mol
-        for name, layout in alternatives:
-            fresh = Chem.Mol(mol)
-            try:
-                layout(fresh)
-            except Exception:
-                continue
-            yield name, fresh
+    first_error: Optional[Exception] = None
 
     def count(trial) -> Optional[int]:
+        nonlocal first_error
         try:
             return _measure(draw(trial))[0]
-        except Exception:  # includes a candidate that no longer reads back as the molecule
+        except Exception as exc:  # includes a candidate that no longer reads back as the molecule
+            first_error = first_error or exc
             return None
 
+    own, own_clashes = penalty(mol), count(mol)
+    uneven = own > tolerance or own_clashes is None
+    if own_clashes == 0 and not uneven:
+        return None
+    width = height = None
     best, best_score, best_name, order = None, None, None, 0
-    for prefix, depiction in depictions():
-        start = clashes if depiction is mol else count(depiction)
-        variants = [(depiction, 0)]
+    if own_clashes is not None:
+        _, width, height = _measure(draw(mol))
+        best, best_score = mol, (own + CLASH * own_clashes, 0, 0)
+
+    def consider(depiction: Candidate) -> None:
+        nonlocal best, best_score, best_name, order, width, height
+        start = count(depiction.mol)
+        if start is None:
+            return
+        variants = [(depiction.mol, 0)]
         if start:
-            untangled, flips = _untangled(depiction, start, count)
+            untangled, flips = _untangled(depiction.mol, start, count, penalty)
             if flips:
                 variants.append((untangled, flips))
         for base, flips in variants:
             for mirror in (False, True):
                 for angle in ANGLES:
+                    order += 1
                     if base is mol and not mirror and not angle:
                         continue
-                    order += 1
                     trial = _turned(base, angle, mirror)
                     try:
                         found, w, h = _measure(draw(trial))
                     except Exception:
                         continue
-                    if found >= clashes:
-                        continue
+                    if width is None:
+                        width, height = w, h
                     # A turn that makes the structure bigger can push it into its neighbours.
-                    score = (found, int(w > width + 1.0 or h > height + 1.0), order)
+                    score = (depiction.penalty + CLASH * found, int(w > width + 1.0 or h > height + 1.0), order)
                     if best_score is None or score < best_score:
                         best, best_score = trial, score
                         best_name = " + ".join(filter(None, (
-                            prefix, f"flip {flips} side chain(s)" if flips else "",
+                            depiction.name, f"flip {flips} side chain(s)" if flips else "",
                             "mirror" if mirror else "", f"rotate {angle}" if angle else "")))
-            if best_score is not None and best_score[0] == 0:
+                    if not found and not score[1]:
+                        return
+            if best_score is not None and best_score[0] <= depiction.penalty:
+                return
+
+    if own_clashes:
+        consider(Candidate("", mol, own))
+    if uneven or best_score[0] >= own + CLASH:
+        for depiction in sorted(more(uneven), key=lambda c: c.penalty):
+            if best_score is not None and depiction.penalty >= best_score[0]:
                 break
-        if best_score is not None and best_score[0] == 0:
-            break
+            consider(depiction)
     if best is None:
+        raise first_error
+    if best is mol:
         return None
     conf, conf_best = mol.GetConformer(), best.GetConformer()
     for i in range(mol.GetNumAtoms()):
