@@ -667,8 +667,42 @@ def _unique_pairs(pairs):
     return dict(pairs)
 
 
+_SERVER_ARGS = ['-m', 'cdxml_toolkit.mcp_runtime']
+
+
+def _server_args(command, args):
+    """Arguments an existing entry keeps once its interpreter is replaced.
+
+    ValueError when the entry starts the server in another way (a launcher, a URL, another
+    module): a new interpreter in front of those arguments would not work.
+    """
+    if not command or not isinstance(command, str):
+        raise ValueError('the existing cdxml-toolkit entry has no plain command')
+    if not args and _SERVER_ARGS[1] not in command:
+        return _SERVER_ARGS
+    if not isinstance(args, list) or args[:2] != _SERVER_ARGS:
+        raise ValueError('the existing cdxml-toolkit entry has arguments of its own')
+    return args
+
+
+def _merged_server(old, new):
+    """`new` with everything the user set in `old`; only the interpreter is replaced."""
+    if old is None or old == {}:
+        return new
+    if not isinstance(old, dict):
+        raise ValueError('the existing cdxml-toolkit entry is not an object')
+    command = old.get('command')
+    if isinstance(new['command'], list):  # the interpreter and its arguments in one list
+        if not isinstance(command, list) or not command:
+            raise ValueError('the existing cdxml-toolkit entry has no command list')
+        ours = {'command': [new['command'][0], *_server_args(command[0], command[1:])]}
+    else:
+        ours = {'command': new['command'], 'args': _server_args(command, old.get('args'))}
+    return {**old, **ours, **{key: item for key, item in new.items() if key not in old and key not in ours}}
+
+
 def _merge_json_config(path, keys, value, *, ensure_ascii=True, prepare=None):
-    """Set ``data[keys[0]][keys[1]]... = value`` in a JSON configuration file.
+    """Merge the server entry ``value`` into ``data[keys[0]][keys[1]]...`` of a JSON configuration file.
 
     A file with comments is left alone: writing it back as JSON would delete them. So is one whose
     sections are not objects, because the entry would replace the user's value.
@@ -696,7 +730,10 @@ def _merge_json_config(path, keys, value, *, ensure_ascii=True, prepare=None):
             if section.get(key) is None:
                 section[key] = {}
             section = section[key]
-    section[keys[-1]] = value
+    try:
+        section[keys[-1]] = _merged_server(section.get(keys[-1]), value)
+    except ValueError as exc:
+        raise ManualConfig(str(exc), snippet) from exc
     if json.dumps(data) != before:
         _write_config(path, json.dumps(data, indent=2, ensure_ascii=ensure_ascii) + '\n')
 
@@ -840,42 +877,68 @@ def _load_toml(text):
     return tomllib.loads(text)
 
 
+_TOML_STRING = r'"(?:[^"\\\n]|\\.)*"' r"|'[^'\n]*'"
+
+
+def _toml_server_body(body, python_cmd):
+    """The lines of an existing server table with a new interpreter; everything else stays."""
+    if not any(line.split('#')[0].strip() for line in body.splitlines()):
+        return f'command = {json.dumps(python_cmd, ensure_ascii=False)}\nargs = {json.dumps(_SERVER_ARGS)}\n' + body
+
+    def find(key, value):
+        return re.search(rf"""(?m)^[ \t]*(["']?){key}\1[ \t]*=[ \t]*({value})[ \t]*(?:#.*)?$""", body)
+
+    def text(token):
+        return json.loads(token) if token[0] == '"' else token[1:-1]
+
+    command, args = find('command', _TOML_STRING), find('args', rf"""\[(?:[^\]"'#]|{_TOML_STRING})*\]""")
+    if not command or (not args and re.search(r"""(?m)^[ \t]*["']?args\b""", body)):
+        raise ValueError('the existing cdxml-toolkit entry has a command or arguments in an unexpected form')
+    old = [text(token) for token in re.findall(_TOML_STRING, args.group(2))] if args else []
+    new = _server_args(text(command.group(2)), old)
+    edits = [(*command.span(2), json.dumps(python_cmd, ensure_ascii=False))]
+    if args and new != old:
+        edits.append((*args.span(2), json.dumps(new)))
+    elif not args:
+        edits.append((command.start(), command.start(), f'args = {json.dumps(new)}\n'))
+    for start, end, value in sorted(edits, reverse=True):
+        body = body[:start] + value + body[end:]
+    return body
+
+
 def _upsert_codex_toml(path, python_cmd):
-    block = (
-        '[mcp_servers.cdxml-toolkit]\n'
-        f'command = {json.dumps(python_cmd, ensure_ascii=False)}\n'
-        'args = ["-m", "cdxml_toolkit.mcp_runtime"]\n'
-    )
+    header_line = '[mcp_servers.cdxml-toolkit]\n'
+    block = header_line + _toml_server_body('', python_cmd)
     existing = _read_config(path)
     lines = existing.splitlines(keepends=True)
-    header = re.compile(r"""\s*\[\s*(["']?)mcp_servers\1\s*\.\s*(["']?)cdxml-toolkit\2\s*\]\s*(#.*)?$""")
+    table = r"""\s*\[\s*(["']?)mcp_servers\1\s*\.\s*(["']?)cdxml-toolkit\2\s*"""
+    header, subtable = re.compile(table + r'\]\s*(#.*)?$'), re.compile(table + r'\.')
     found = [i for i, line in enumerate(lines) if header.match(line)]
-    if found:
-        start = found[0]
-        end = next((i for i in range(start + 1, len(lines)) if re.match(r'\s*\[', lines[i])), len(lines))
-        while not lines[end - 1].split('#')[0].strip():  # comments and blank lines before the next table
-            end -= 1
-        updated = ''.join(lines[:start]) + block + ''.join(lines[end:])
-    else:
-        sep = '' if not existing or existing.endswith('\n') else '\n'
-        updated = existing + (sep + '\n' if existing else '') + block
-    other = [line for line in lines if not header.match(line)]
     # Without a parser, any other spelling of our entry or of an inline mcp_servers table is left to the user.
-    unread = any(re.search(r"""^[^#]*cdxml-toolkit["']?\s*[.=]|^\s*["']?mcp_servers["']?\s*=""", line) for line in other)
+    unread = any(re.search(r"""^[^#]*cdxml-toolkit["']?\s*[.=]|^\s*["']?mcp_servers["']?\s*=""", line)
+                 for line in lines if not header.match(line) and not (found and subtable.match(line)))
     try:
-        before, after = _load_toml(existing), _load_toml(updated)
+        before = _load_toml(existing)
         if before is None:
-            safe = len(found) <= 1 and not unread
+            if len(found) > 1 or unread:
+                raise ValueError('the file spells the entry in a way this installer cannot update')
         else:
-            before.get('mcp_servers', {}).pop('cdxml-toolkit', None)
-            kept = after['mcp_servers']
-            kept.pop('cdxml-toolkit')
-            before.setdefault('mcp_servers', {})
-            safe = before == after
-    except (ValueError, KeyError, AttributeError):
-        safe = False
-    if not safe:
-        raise ManualConfig('the file spells the entry in a way this installer cannot update', block)
+            servers = before.setdefault('mcp_servers', {})
+            servers['cdxml-toolkit'] = _merged_server(servers.get('cdxml-toolkit'),
+                                                      {'command': python_cmd, 'args': _SERVER_ARGS})
+        if found:
+            start = found[0] + 1
+            end = next((i for i in range(start, len(lines)) if re.match(r'\s*\[', lines[i])), len(lines))
+            head = ''.join(lines[:start])
+            updated = (head if head.endswith('\n') else head + '\n') + _toml_server_body(
+                ''.join(lines[start:end]), python_cmd) + ''.join(lines[end:])
+        else:
+            sep = '' if not existing or existing.endswith('\n') else '\n'
+            updated = existing + (sep + '\n' if existing else '') + block
+        if before is not None and _load_toml(updated) != before:
+            raise ValueError('the file spells the entry in a way this installer cannot update')
+    except (ValueError, KeyError, AttributeError, TypeError) as exc:
+        raise ManualConfig(str(exc), block) from exc
     _write_config(path, updated)
 
 
@@ -906,9 +969,83 @@ def _yaml_section(lines, key, indent, first, last):
             break
         end = i + 1
     value = (pattern.match(lines[start].rstrip('\n')).group(2) or '').strip()
-    if value[:1] not in ('"', "'"):  # a quoted value may contain #
-        value = re.sub(r'(^|\s)#.*$', '', value).strip()
-    return start, end, value
+    return start, end, _yaml_without_comment(value)
+
+
+_YAML_QUOTED = r'"(?:[^"\\]|\\.)*"' r"|'(?:[^']|'')*'"
+
+
+def _yaml_without_comment(value):
+    if value[:1] in ('"', "'"):  # a quoted value may contain #
+        quoted = re.match(rf'({_YAML_QUOTED})\s+#', value)
+        return quoted.group(1) if quoted else value
+    return re.sub(r'(^|\s)#.*$', '', value).strip()
+
+
+def _yaml_scalar(value):
+    """Text of a one-line scalar, None for null; ValueError for an anchor, alias, tag, block or collection."""
+    if value in ('', 'null', '~'):
+        return None
+    if value[0] in ('"', "'"):
+        if not re.fullmatch(_YAML_QUOTED, value):
+            raise ValueError('a quoted value has an unexpected form')
+        return json.loads(value) if value[0] == '"' else value[1:-1].replace("''", "'")
+    if re.match(r'[\[\]{}&*!|>%@`,#]|[-?:](\s|$)', value) or re.search(r':(\s|$)', value):
+        raise ValueError('a value is not plain text')
+    return value
+
+
+def _yaml_items(lines, section):
+    """Values of a list of scalars, written as a block or in brackets."""
+    start, end, value = section
+    rows = [line.strip() for line in lines[start + 1:end] if line.strip() and not line.lstrip().startswith('#')]
+    if value[:1] == '[':
+        rest, items = ' '.join([value, *rows])[1:].strip(), []
+        while rest != ']':
+            item = re.match(rf"""({_YAML_QUOTED}|[^,\[\]{{}}"']+)(?:\s*,\s*|\s*(?=\]))""", rest)
+            if not item:
+                raise ValueError('a list has an unexpected form')
+            items.append(_yaml_scalar(item.group(1).strip()))
+            rest = rest[item.end():]
+        return items
+    if value not in ('', 'null', '~') or not all(re.match(r'-(\s|$)', row) for row in rows):
+        raise ValueError('a list has an unexpected form')
+    return [_yaml_scalar(_yaml_without_comment(row[1:].strip())) for row in rows]
+
+
+def _yaml_set_value(line, old, new):
+    """`key: old  # comment` with another value and the same comment."""
+    key, _, tail = line.partition(':')
+    return f'{key}:{tail.replace(old, new, 1)}'.rstrip() + '\n'
+
+
+def _yaml_merge_server(lines, first, last, key, indent, python_cmd):
+    """Replace the interpreter of the server whose `key:` (command) stands at `indent`; the rest stays."""
+    command = _yaml_section(lines, key, indent, first, last)
+    if command is None or command[1] > command[0] + 1:
+        raise ValueError('the existing cdxml-toolkit entry has no plain command')
+    at, _, value = command
+    old, args = _yaml_scalar(value), _yaml_section(lines, 'args', indent, first, last)
+    items = _yaml_items(lines, args) if args else []
+    new = _server_args(old, items)
+    if old != python_cmd:
+        lines[at] = _yaml_set_value(lines[at], value, json.dumps(python_cmd))
+    if new != items:
+        pad = ' ' * indent
+        rows = [f'{pad}  - {json.dumps(item)}\n' for item in new]
+        if args:
+            lines[args[0]] = _yaml_set_value(lines[args[0]], args[2], '')
+            lines[args[0] + 1:args[0] + 1] = rows
+        else:
+            lines[at + 1:at + 1] = [f'{pad}args:\n', *rows]
+
+
+def _yaml_command_indent(lines, first, last):
+    """Indent of the only `command:` key within lines[first:last]."""
+    found = [line for line in lines[first:last] if re.match(r"""\s*(["']?)command\1\s*:""", line)]
+    if len(found) != 1:
+        raise ValueError('the existing cdxml-toolkit entry has no single command')
+    return _indent(found[0])
 
 
 def _yaml_child_indent(lines, form):
@@ -921,27 +1058,61 @@ def _yaml_child_indent(lines, form):
     return 2
 
 
-def _yaml_lines(existing):
-    """Lines of a block-style YAML mapping; ValueError for any layout this installer cannot edit."""
-    lines = existing.splitlines(keepends=True)
-    if lines and not lines[-1].endswith('\n'):
-        lines[-1] += '\n'
+def _yaml_content(lines):
+    """The lines that are neither blank, a comment nor a leading `---`; ValueError for a second document or a tab."""
     content = [line for line in lines if line.strip() and not line.lstrip().startswith('#')]
     if content and content[0].rstrip() == '---':
         content = content[1:]
-    if content and (re.match(r'[\s{\[-]', content[0])
-                    or any(re.match(r'(---|\.\.\.)(\s|$)|\t', line) for line in content)):
+    if any(re.match(r'(---|\.\.\.)(\s|$)|[\t%]', line) for line in content):
+        raise ValueError('the file is not one plain YAML document')
+    return content
+
+
+def _yaml_split(existing):
+    lines = existing.splitlines(keepends=True)
+    if lines and not lines[-1].endswith('\n'):
+        lines[-1] += '\n'
+    return lines
+
+
+def _yaml_lines(existing):
+    """Lines of a block-style YAML mapping; ValueError for any layout this installer cannot edit."""
+    lines = _yaml_split(existing)
+    content = _yaml_content(lines)
+    if content and re.match(r'[\s{\[-]', content[0]):
         raise ValueError('the file is not one block-style YAML mapping')
     return lines
 
 
+def _write_yaml(path, lines):
+    """Write the lines; ValueError when PyYAML is at hand and cannot read them."""
+    text = ''.join(lines)
+    try:
+        import yaml
+    except ImportError:
+        yaml = None
+    if yaml:
+        try:
+            yaml.compose(text)
+        except yaml.YAMLError as exc:
+            raise ValueError('the file would not be valid YAML') from exc
+    _write_config(path, text)
+
+
 def _upsert_goose_yaml(path, python_cmd):
-    def entry(indent):
+    fields = {'enabled': 'true', 'type': 'stdio', 'name': 'cdxml-toolkit', 'cmd': json.dumps(python_cmd),
+              'args': None, 'timeout': '600',
+              'description': 'ChemDraw CDXML and 3D Mol* / 2D Studio chemistry toolkit'}
+
+    def body(indent):
         pad = ' ' * indent
-        body = ('enabled: true', 'type: stdio', 'name: cdxml-toolkit', f'cmd: {json.dumps(python_cmd)}', 'args:',
-                '- -m', '- cdxml_toolkit.mcp_runtime', 'timeout: 600',
-                'description: ChemDraw CDXML and 3D Mol* / 2D Studio chemistry toolkit')
-        return [f'{pad}cdxml-toolkit:\n', *(f'{pad}  {line}\n' for line in body)]
+        rows = []
+        for key, value in fields.items():
+            rows += [f'{pad}{key}: {value}\n'] if value else [f'{pad}args:\n', *(f'{pad}- {a}\n' for a in _SERVER_ARGS)]
+        return rows
+
+    def entry(indent):
+        return [f'{" " * indent}cdxml-toolkit:\n', *body(indent + 2)]
 
     try:
         lines = _yaml_lines(_read_config(path))
@@ -951,70 +1122,135 @@ def _upsert_goose_yaml(path, python_cmd):
         else:
             start, end, value = section
             if value in ('{}', 'null', '~'):
-                lines[start] = 'extensions:\n'
+                lines[start] = _yaml_set_value(lines[start], value, '')
             elif value:
                 raise ValueError('extensions is not a block-style mapping')
             indent = _yaml_child_indent(lines[start + 1:end], r'["\']?\w')
             own = _yaml_section(lines, 'cdxml-toolkit', indent, start + 1, end)
-            first, last = own[:2] if own else (start + 1, start + 1)
-            lines[first:last] = entry(indent)
+            if own is None:
+                lines[start + 1:start + 1] = entry(indent)
+            else:
+                first, last, value = own
+                if value not in ('', '{}', 'null', '~'):
+                    raise ValueError('the existing cdxml-toolkit entry is not a plain block-style mapping')
+                if value:
+                    lines[first] = _yaml_set_value(lines[first], value, '')
+                if last == first + 1:
+                    lines[last:last] = body(indent + 2)
+                else:
+                    child = _yaml_child_indent(lines[first + 1:last], r'["\']?\w')
+                    if _yaml_section(lines, '<<', child, first + 1, last):
+                        raise ValueError('the existing cdxml-toolkit entry takes values from another one')
+                    _yaml_merge_server(lines, first + 1, last, 'cmd', child, python_cmd)
+                    last = _yaml_section(lines, 'cdxml-toolkit', indent, start + 1, len(lines))[1]
+                    lines[last:last] = [f'{" " * child}{key}: {value}\n' for key, value in fields.items()
+                                        if value and not _yaml_section(lines, key, child, first + 1, last)]
+        _write_yaml(path, lines)
     except ValueError as exc:
         raise ManualConfig(str(exc), 'extensions:\n' + ''.join(entry(2))) from exc
-    _write_config(path, ''.join(lines))
 
 
 def _upsert_aider_yaml(path, skill_md_path):
-    existing = _read_config(path)
     item = json.dumps(str(skill_md_path))
-    if item in existing or str(skill_md_path) in existing:
-        return
+
+    def reads_skill(section):
+        """True when the list or the single value of `read` names SKILL.md."""
+        start, end, value = section
+        if value and value[0] != '[':
+            entries = [value]
+        elif value:
+            entries = [json.dumps(entry) for entry in _yaml_items(lines, section)]
+        else:
+            entries = [_yaml_without_comment(line.strip()[1:].strip()) for line in lines[start + 1:end]
+                       if line.lstrip().startswith('-')]
+        for entry in entries:
+            try:
+                name = _yaml_scalar(entry)
+            except ValueError:  # an entry of another form is not ours
+                continue
+            if name and os.path.normcase(os.path.normpath(name)) == os.path.normcase(os.path.normpath(skill_md_path)):
+                return True
+        return False
+
     try:
-        lines = _yaml_lines(existing)
+        lines = _yaml_lines(_read_config(path))
         section = _yaml_section(lines, 'read', 0, 0, len(lines))
         if section is None:
             lines += ['read:\n', f'  - {item}\n']
         else:
+            if reads_skill(section):
+                return
             start, end, value = section
+            if value == '[]':
+                lines[start], value = _yaml_set_value(lines[start], value, ''), ''
             if value and (value[0] in '[{&*!|>' or end > start + 1):
                 raise ValueError('read is not a block-style list')
             indent = _yaml_child_indent(lines[start + 1:end], r'-\s')
             kept = [f'  - {value}\n'] if value and value not in ('null', '~') else []
             if value:
-                lines[start] = 'read:\n'
+                lines[start] = _yaml_set_value(lines[start], value, '')
             lines[start + 1:start + 1] = [f'{" " * indent}- {item}\n', *kept]
+        _write_yaml(path, lines)
     except ValueError as exc:
         raise ManualConfig(str(exc), f'read:\n  - {item}\n') from exc
-    _write_config(path, ''.join(lines))
 
 
 def _upsert_dsh_cordis_yaml(path, python_cmd):
-    existing = _read_config(path)
-    quoted = json.dumps(python_cmd)
-    block = (
-        '# BEGIN chemdraw-skill mcp\n'
-        '- insert:\n'
-        '    - id: mcp-cdxml-toolkit\n'
-        '      name: "@deepseek-ai/dsh-mcp-client"\n'
-        '      config:\n'
-        '        transport: stdio\n'
-        '        serverName: cdxml_toolkit\n'
-        f'        command: {quoted}\n'
-        '        args:\n'
-        '          - "-m"\n'
-        '          - "cdxml_toolkit.mcp_runtime"\n'
-        '# END chemdraw-skill mcp\n'
+    begin, finish, server_id = '# BEGIN chemdraw-skill mcp', '# END chemdraw-skill mcp', 'mcp-cdxml-toolkit'
+
+    def block(indent):
+        pad = ' ' * indent
+        rows = ('- insert:', f'    - id: {server_id}', '      name: "@deepseek-ai/dsh-mcp-client"', '      config:',
+                '        transport: stdio', '        serverName: cdxml_toolkit',
+                f'        command: {json.dumps(python_cmd)}', '        args:',
+                *(f'          - {json.dumps(arg)}' for arg in _SERVER_ARGS))
+        return [f'{begin}\n', *(f'{pad}{row}\n' for row in rows), f'{finish}\n']
+
+    try:
+        lines = _yaml_split(_read_config(path))
+        content = _yaml_content(lines)
+        first = next((i for i, line in enumerate(lines) if line.rstrip() == begin), None)
+        last = next((i for i in range(first, len(lines)) if lines[i].rstrip() == finish), None) if first is not None else None
+        outside = lines if last is None else lines[:first] + lines[last:]
+        if any(server_id in line.split('#')[0] for line in outside):
+            raise ValueError(f'the file has a {server_id} entry of its own')
+        if last is not None:
+            _yaml_merge_server(lines, first, last, 'command', _yaml_command_indent(lines, first, last), python_cmd)
+        elif [line.strip() for line in content] == ['[]']:
+            at = lines.index(content[0])
+            lines[at:at + 1] = block(0)
+        elif content and not re.match(r'\s*-(\s|$)', content[0]):
+            raise ValueError('the file is not a block-style YAML list')
+        else:
+            lines += block(_indent(content[0]) if content else 0)
+        _write_yaml(path, lines)
+    except ValueError as exc:
+        raise ManualConfig(str(exc), ''.join(block(0))) from exc
+
+
+def _upsert_continue_yaml(path, python_cmd):
+    content = (
+        'name: ChemDraw Toolkit MCP\n'
+        'version: 1.0.0\n'
+        'schema: v1\n'
+        'mcpServers:\n'
+        '  - name: cdxml-toolkit\n'
+        f'    command: {json.dumps(python_cmd)}\n'
+        '    args:\n'
+        '      - -m\n'
+        '      - cdxml_toolkit.mcp_runtime\n'
     )
-    marker_re = re.compile(r'(?ms)^# BEGIN chemdraw-skill mcp\r?\n.*?^# END chemdraw-skill mcp\r?\n?')
-    if marker_re.search(existing):
-        updated = marker_re.sub(lambda _match: block, existing, count=1)
-    elif existing.strip() in ('', '[]'):
-        updated = block
-    elif not re.match(r'(?:\s*(?:#.*)?\n)*-\s', existing):
-        raise ManualConfig('the file is not a block-style YAML list', block)
-    else:
-        sep = '' if existing.endswith('\n') else '\n'
-        updated = existing + sep + block
-    _write_config(path, updated)
+    try:
+        lines = _yaml_lines(_read_config(path))
+        if not _yaml_content(lines):
+            lines += [content]
+        elif not any(re.match(r"""\s*(-\s+)?name\s*:\s*(["']?)cdxml-toolkit\2\s*(#.*)?$""", line) for line in lines):
+            raise ValueError('the file describes another server')
+        else:
+            _yaml_merge_server(lines, 0, len(lines), 'command', _yaml_command_indent(lines, 0, len(lines)), python_cmd)
+        _write_yaml(path, lines)
+    except ValueError as exc:
+        raise ManualConfig(str(exc), content) from exc
 
 
 def _drop_removed_opencode_server(data):
@@ -1063,33 +1299,22 @@ def apply_mcp_configs(specs, python_cmd, skill_md_path, backups=None):
                 _upsert_dsh_cordis_yaml(path, python_cmd)
             elif fmt == 'zcode_json':
                 _merge_json_config(path, ('mcp', 'servers', 'cdxml-toolkit'),
-                                   {'command': python_cmd, 'args': ['-m', 'cdxml_toolkit.mcp_runtime']},
+                                   {'command': python_cmd, 'args': _SERVER_ARGS},
                                    ensure_ascii=False)
             elif fmt == 'continue_yaml':
-                content = (
-                    'name: ChemDraw Toolkit MCP\n'
-                    'version: 1.0.0\n'
-                    'schema: v1\n'
-                    'mcpServers:\n'
-                    '  - name: cdxml-toolkit\n'
-                    f'    command: {json.dumps(python_cmd)}\n'
-                    '    args:\n'
-                    '      - -m\n'
-                    '      - cdxml_toolkit.mcp_runtime\n'
-                )
-                _write_config(path, content)
+                _upsert_continue_yaml(path, python_cmd)
             elif fmt == 'aider_yaml':
                 _upsert_aider_yaml(path, skill_md_path)
             elif fmt == 'opencode_json':
                 _merge_json_config(path, ('mcp', 'cdxml-toolkit'),
-                                   {'type': 'local', 'command': [python_cmd, '-m', 'cdxml_toolkit.mcp_runtime'],
+                                   {'type': 'local', 'command': [python_cmd, *_SERVER_ARGS],
                                     'enabled': True}, prepare=_drop_removed_opencode_server)
             elif fmt == 'json_key':
                 _merge_json_config(path, (spec['root_key'], spec['entry_key']), spec['value'])
             results.append({**spec, 'status': 'configured',
                             'backup': str(_LAST_CONFIG_BACKUP) if _LAST_CONFIG_BACKUP else None})
         except ManualConfig as manual:
-            results.append({**spec, 'status': 'manual', 'reason': f'{manual}; add this to {path} by hand',
+            results.append({**spec, 'status': 'manual', 'reason': f'{manual}; put this entry into {path} by hand',
                             'snippet': manual.snippet})
         except Exception as exc:
             results.append({**spec, 'status': 'failed', 'error': str(exc)})
