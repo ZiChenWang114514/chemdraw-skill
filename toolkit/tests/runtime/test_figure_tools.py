@@ -193,3 +193,37 @@ def test_cli_errors_are_json(tmp_path, capsys, arguments):
     assert main(['rdkit_workbench','--arguments',str(path)])==1
     result=json.loads(capsys.readouterr().out)
     assert result['ok'] is False and result['error']['type']
+
+
+def test_a_line_has_no_head_and_frames_can_be_dashed(tmp_path):
+    _,output=compose(tmp_path,{'objects':[
+        {'type':'line','style':'dashed','start':[80,200],'end':[120,120]},
+        {'type':'line','start':[120,120],'end':[160,120]},
+        {'type':'rectangle','start':[200,100],'end':[260,140],'dashed':True,'round_edge':True},
+        {'type':'ellipse','start':[300,100],'end':[360,140],'dashed':True}]})
+    page=ET.parse(output).find('page')
+    assert [(a.get('ArrowheadHead'),a.get('LineType')) for a in page.findall('arrow')]==[('None','Dashed'),('None',None)]
+    assert page.find("graphic[@GraphicType='Rectangle']").get('RectangleType')=='RoundEdge Dashed'
+    assert page.find("graphic[@GraphicType='Oval']").get('OvalType')=='Dashed'
+
+def test_a_highlighted_atom_label_is_darker_than_its_halo(tmp_path):
+    _,output=compose(tmp_path,{'objects':[{'type':'molecule','smiles':'CC=O','position':[90,90],'highlight_atoms':[2]}]})
+    root=ET.parse(output).getroot()
+    table=[[float(c.get(k)) for k in 'rgb'] for c in root.find('colortable')]
+    rgb=lambda node:table[int(node.get('color'))-2]
+    halo=next(g for g in root.iter('graphic') if g.get('GraphicType')=='Oval')
+    label=next(n for n in root.iter('n') if n.get('Element')=='8').find('t/s')
+    assert min(rgb(halo))>0.75 and sum(rgb(label))<1.5
+
+def test_composer_orbitals_brackets_and_arrow_values(tmp_path):
+    _,output=compose(tmp_path,{'objects':[
+        {'type':'orbital','at':[60,60],'kind':'dz2','size':30},{'type':'orbital','at':[120,60],'kind':'s','shaded':'unfilled'},
+        {'type':'ts_bracket','start':[200,40],'end':[260,90],'charge':'-'}]})
+    page=ET.parse(output).find('page')
+    kinds=[g.get('OrbitalType') for g in page.iter('graphic') if g.get('GraphicType')=='Orbital']
+    assert kinds[-1]=='s' and len(kinds)>=2 and kinds[0].startswith('dz2')
+    assert page.find("graphic[@GraphicType='Bracket']").get('BoundingBox')=='200.00 90.00 200.00 40.00'
+    for bad in ({'type':'orbital','at':[0,0],'orbital_type':'nonsense'},{'type':'line','start':[0,0],'end':[9,9],'style':'retro'},
+                {'type':'ts_bracket','start':[0,0],'end':[9,9],'bracket_type':'Angle'}):
+        with pytest.raises(ValueError,match='accepted'):
+            compose(tmp_path,{'objects':[bad]},'bad')

@@ -26,6 +26,7 @@ from ..constants import (
     LAYOUT_PLUS_GAP,
 )
 from ..chemistry_semantics import mol_with_written_hydrogens
+from ..drawing_objects import undrawn_groups_warning
 from ..render import renderer as R
 from ..render.schema import StructureRef
 from ..text_formatting import normalize_condition_text
@@ -700,6 +701,8 @@ def draw_mechanism(brief: dict, output_path: str | None, render: bool) -> dict:
     balance, warnings, notes = figure_draw._check_balance(brief, smiles)
     moves, move_warnings = _move_report(brief, mols)
     warnings += move_warnings
+    warnings += [f"Species {ident}: {note}" for ident, text in smiles.items()
+                 if (note := undrawn_groups_warning(Chem.MolFromSmiles(text)))]
     used = {i for step in brief["steps"] for side in ("substrates", "products") for i in _as_ids(step[side])}
     for item in grounded:
         if item["id"] not in used:

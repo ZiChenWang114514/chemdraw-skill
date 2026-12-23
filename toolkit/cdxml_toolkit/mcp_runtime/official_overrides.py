@@ -94,12 +94,16 @@ def draw_molecule(mol_json: dict, output_path: Optional[str] = None,
     def draw_and_validate(staged: Path):
         result = upstream(mol_json, output_path=str(staged), **layout)
         if isinstance(result, dict) and result.get("ok"):
+            from rdkit import Chem
+            from ..drawing_objects import undrawn_groups_warning
             from .structure_fidelity import repair_and_validate_drawn_cdxml
 
             validation = repair_and_validate_drawn_cdxml(str(smiles), staged)
             metadata = dict(result.get("metadata") or {})
             metadata["chemistry_validation"] = validation
             result = {**result, "metadata": metadata}
+            if note := undrawn_groups_warning(Chem.MolFromSmiles(str(smiles))):
+                result["warnings"] = [*(result.get("warnings") or []), note]
         return result
 
     return _run_file_tool(

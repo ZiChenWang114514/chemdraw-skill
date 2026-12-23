@@ -22,9 +22,9 @@ def _skip_reason(brief, house):
         return "The step uses a specialized arrow or a transition-state bracket."
     if house or brief.get("layout") in ("cycle", "catalytic-cycle"):
         return "The requested layout follows its own placement rules."
-    authored = {"orientation", "box", "template", "ts_bracket", "ring_fills", "atom_halos",
+    authored = {"orientation", "box", "template", "ts_bracket", "repeat_unit", "ring_fills", "atom_halos",
                 *figure_house.SPECIES_STYLE_KEYS}
-    if any(authored.intersection(species) for species in brief["species"]):
+    if any(authored.intersection(species) or "Sg:" in str(species.get("smiles")) for species in brief["species"]):
         return "The brief specifies a species depiction to preserve."
     return None
 

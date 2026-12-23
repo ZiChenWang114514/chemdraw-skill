@@ -23,6 +23,8 @@ import xml.etree.ElementTree as ET
 
 from rdkit import Chem
 
+from .. import drawing_objects
+from ..cdxml_utils import drawn_fragment_bbox
 from ..chemdraw import mac_automation
 from ..chemistry_semantics import read_fragments, semantic_key
 from ..render import renderer
@@ -54,7 +56,7 @@ BRIEF_KEYS = {"kind", "species", "steps", "max_width", "title", "panel_label", "
 # What one drawn structure may say; a key outside the set is a typo, and it is reported, not ignored.
 SPECIES_KEYS = {
     "id", "smiles", "name", "label", "caption", "orientation", "template",
-    "ring_fills", "atom_halos", "ts_bracket", "box", *figure_house.SPECIES_STYLE_KEYS,
+    "ring_fills", "atom_halos", "ts_bracket", "repeat_unit", "box", *figure_house.SPECIES_STYLE_KEYS,
 }
 
 JACS_PALETTE = {
@@ -408,10 +410,12 @@ def _scheme(brief: dict, grounded: list[dict], max_width: float | None, gap_scal
     orientation = {str(sp.get("id")): sp.get("orientation") for sp in brief.get("species") or []
                    if isinstance(sp, dict) and sp.get("orientation")}
     labels = {str(sp.get("id")): species_ligand_labels(sp) for sp in brief.get("species") or [] if isinstance(sp, dict)}
+    chains = {str(sp.get("id")): unit["ends"] for sp in brief.get("species") or []
+              if isinstance(sp, dict) and (unit := _repeat_unit(sp))}
     structures = {
         g["id"]: StructureRef(id=g["id"], smiles=g["smiles"], label=(str(g["label"]) if g["label"] else None),
                               orientation=orientation.get(g["id"]), ligand_labels=labels.get(g["id"], ()),
-                              hapto=metal_templates.hapto_rings(g["smiles"]))
+                              hapto=metal_templates.hapto_rings(g["smiles"]), chain=chains.get(g["id"], ()))
         for g in grounded
     }
     steps = _step_descriptors(brief, line_chars, house)
@@ -543,8 +547,22 @@ def _species_atom_points(frag_mol: Any, src_mol: Any, top_pts: list[tuple[float,
     return pts
 
 
+def _repeat_unit(species: Mapping) -> dict | None:
+    """The polymer repeat unit a species asks for, by ``repeat_unit`` or a CXSMILES Sg:n group."""
+    written = species.get("smiles")
+    mol = Chem.MolFromSmiles(str(written)) if written else None
+    if mol is None:
+        if species.get("repeat_unit"):
+            raise ValueError(f"species {species.get('id')!r}: repeat_unit needs the smiles its atoms are counted in")
+        return None
+    try:
+        return drawing_objects.repeat_unit_of(mol, species.get("repeat_unit"))
+    except ValueError as exc:
+        raise ValueError(f"species {species.get('id')!r}: {exc}") from None
+
+
 def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
-    """Inject ring_fills, atom_halos, and ts_bracket decorations around species fragments."""
+    """Draw ring_fills, atom_halos, ts_bracket and polymer repeat units around species fragments."""
     raw_species = {str(s["id"]): s for s in brief.get("species", []) if isinstance(s, Mapping) and s.get("id")}
     step_ts_ids: set[str] = set()
     for step in brief.get("steps", []):
@@ -564,7 +582,8 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
             for sid in ts_val:
                 step_ts_ids.add(str(sid))
 
-    has_any = bool(step_ts_ids) or any(
+    repeat_units = {i: unit for i, sp in raw_species.items() if (unit := _repeat_unit(sp))}
+    has_any = bool(step_ts_ids or repeat_units) or any(
         sp.get("ring_fills") or sp.get("atom_halos") or sp.get("ts_bracket")
         for sp in raw_species.values()
     )
@@ -622,6 +641,12 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
     key_seen: dict[str, int] = {}
     bg_xml: list[str] = []
     fg_xml: list[str] = []
+    chain_ends: set[str] = set()
+
+    def new_id() -> int:
+        nonlocal next_id
+        next_id += 1
+        return next_id
 
     for frag_id_str, frag_mol in parsed_frags:
         frag_el = frag_elem_by_id.get(str(frag_id_str))
@@ -651,7 +676,8 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
         if not top_pts:
             continue
 
-        needs_atoms = bool(sp_cfg.get("ring_fills") or sp_cfg.get("atom_halos"))
+        unit = repeat_units.get(sp_id)
+        needs_atoms = bool(sp_cfg.get("ring_fills") or sp_cfg.get("atom_halos") or unit)
         node_pts: list[tuple[float, float]] = []
         if needs_atoms:
             node_pts = _species_atom_points(frag_mol, src_mol, top_pts, sp_id)
@@ -713,56 +739,50 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
                         f'MinorAxisEnd3D="{ax:.2f} {ay + r:.2f} 0"/>'
                     )
 
-        # 3. Transition-state bracket
+        # 3. Transition-state bracket and polymer repeat unit
+        captions: list[dict] = []
         ts_spec = sp_cfg.get("ts_bracket") or (sp_id in step_ts_ids)
         if ts_spec:
-            ts_dict = ts_spec if isinstance(ts_spec, Mapping) else {}
-            superscript = str(ts_dict.get("superscript", "\u2021"))
-            bracket_type = str(ts_dict.get("bracket_type", "Square"))
-            lip = float(ts_dict.get("lip_size", 5.0))
-            fx1, fy1 = min(p[0] for p in top_pts), min(p[1] for p in top_pts)
-            fx2, fy2 = max(p[0] for p in top_pts), max(p[1] for p in top_pts)
-            bx1, by1, bx2, by2 = fx1 - 5.0, fy1 - 4.0, fx2 + 5.0, fy2 + 4.0
-            next_id += 1
-            left_id = next_id
-            next_id += 1
-            right_id = next_id
-            next_id += 1
-            bg_id = next_id
-            next_id += 1
-            att1_id = next_id
-            next_id += 1
-            att2_id = next_id
-            next_id += 1
-            tid = next_id
-            tx = bx2 + 2.5
-            ty = by1 - 2.0
-            fg_xml.append(
-                f'<graphic id="{left_id}" BoundingBox="{bx1:.2f} {by1:.2f} {bx1 + lip:.2f} {by2:.2f}" '
-                f'GraphicType="Bracket" BracketType="{bracket_type}" LipSize="{lip:g}"/>'
-            )
-            fg_xml.append(
-                f'<graphic id="{right_id}" BoundingBox="{bx2:.2f} {by1:.2f} {bx2 - lip:.2f} {by2:.2f}" '
-                f'GraphicType="Bracket" BracketType="{bracket_type}" LipSize="{lip:g}"/>'
-            )
-            bracketed_ids = " ".join(node_ids)
-            fg_xml.append(
-                f'<bracketedgroup id="{bg_id}" BracketedObjectIDs="{bracketed_ids}" BracketType="{bracket_type}">'
-                f'<bracketattachment id="{att1_id}" GraphicID="{left_id}"/>'
-                f'<bracketattachment id="{att2_id}" GraphicID="{right_id}"/>'
-                f'</bracketedgroup>'
-            )
-            fg_xml.append(
-                f'<t id="{tid}" p="{tx:.2f} {ty:.2f}" '
-                f'BoundingBox="{tx:.2f} {ty - 7.5:.2f} {tx + 5.5:.2f} {ty + 1.0:.2f}" '
-                f'InterpretChemically="no">'
-                f'<s font="3" size="10" color="0" face="0">{superscript}</s></t>'
-            )
+            options = dict(ts_spec) if isinstance(ts_spec, Mapping) else {}
+            color = resolve_color(options["color"]) if options.get("color") else None
+            x1, y1, x2, y2 = drawn_fragment_bbox(frag_el)
+            pad = drawing_objects.BRACKET_PAD
+            elements, captions = drawing_objects.ts_bracket(
+                (x1 - pad, y1 - pad, x2 + pad, y2 + pad), options, new_id, color=color, object_ids=node_ids)
+            fg_xml.extend(ET.tostring(el, encoding="unicode") for el in elements)
+            for caption in captions:
+                caption["color"] = color
+        if unit:
+            # Atoms inside a contracted group share the node of its label.
+            node_of = [node_ids[top_pts.index(p)] for p in node_pts]
+            unit_ids = list(dict.fromkeys(node_of[i] for i in unit["atoms"]))
+            elements, caption = drawing_objects.repeat_unit_brackets(frag_el, unit_ids, unit["label"], new_id)
+            fg_xml.extend(ET.tostring(el, encoding="unicode") for el in elements)
+            captions.append(caption)
+            chain_ends |= {node_of[a.GetIdx()] for a in src_mol.GetAtoms()
+                          if a.GetAtomicNum() == 0 and not a.GetIsotope() and node_of[a.GetIdx()] not in unit_ids}
+        for caption in captions:
+            x, y, align = caption["x"], caption["y"], caption["align"]
+            width = 6.0 * len(caption["text"])
+            left = x - width / 2.0 if align == "Center" else x
+            t = ET.Element("t", {"id": str(new_id()), "p": f"{x:.2f} {y:.2f}", "InterpretChemically": "no",
+                                 "BoundingBox": f"{left:.2f} {y - 7.5:.2f} {left + width:.2f} {y + 1.0:.2f}"})
+            if align == "Center":
+                t.attrib.update({"Justification": "Center", "CaptionJustification": "Center"})
+            ET.SubElement(t, "s", {"font": "3", "size": "10", "face": "0",
+                                   "color": caption.get("color") or "0"}).text = caption["text"]
+            fg_xml.append(ET.tostring(t, encoding="unicode"))
 
     if not bg_xml and not fg_xml:
         return cdxml
 
-    text_out = str(cdxml)
+    if chain_ends:
+        for node in page.iter("n"):
+            if node.get("id") in chain_ends:
+                drawing_objects.star_chain_end(node)
+        text_out = str(figure_house._wrap(root, cdxml))
+    else:
+        text_out = str(cdxml)
     if added_colors and "</colortable>" in text_out:
         text_out = text_out.replace("</colortable>", "\n".join(added_colors) + "\n</colortable>", 1)
     if bg_xml:

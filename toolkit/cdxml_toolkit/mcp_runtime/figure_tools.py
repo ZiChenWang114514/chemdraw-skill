@@ -16,6 +16,8 @@ from ..chemistry_semantics import semantic_key, validate_fragment, document_inve
 from ..vision import stereo_audit
 from ..runtime_support import artifact_safety
 from ..option_errors import unknown_keys_error
+from .. import drawing_objects
+from ..cdxml_utils import drawn_fragment_bbox
 
 
 JACS_PALETTE = {
@@ -759,7 +761,8 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
         ET.SubElement(colors, 'color', {'r': '1', 'g': '1', 'b': '1'})
         ET.SubElement(colors, 'color', {'r': '0', 'g': '0', 'b': '0'})
 
-    def color(value):
+    def color(value, tint=0.0):
+        """Colour-table index of a hex colour or palette name, mixed with ``tint`` parts of white."""
         if not value:
             return '3' if not template else '0'
         raw = str(value).strip()
@@ -770,7 +773,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             v = ''.join(ch * 2 for ch in v)
         if len(v) != 6:
             raise ValueError('Colors must be six-digit RGB hex values')
-        rgb = [int(v[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        rgb = [round(tint + (1 - tint) * int(v[i:i + 2], 16) / 255, 4) for i in (0, 2, 4)]
         ET.SubElement(colors, 'color', dict(zip(('r', 'g', 'b'), map(str, rgb))))
         return str(len(colors) + 1)
 
@@ -823,53 +826,15 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
         remember(item, node, (left, y - size, left + width, y + size * .3))
         return node
 
-    def emit_ts_bracket(box_coords, spec_dict, bracketed_ids=None):
-        bx1, by1, bx2, by2 = map(float, box_coords)
-        if bx2 < bx1:
-            bx1, bx2 = bx2, bx1
-        if by2 < by1:
-            by1, by2 = by2, by1
-        lip = float(spec_dict.get('lip_size', 5.0))
-        bracket_type = str(spec_dict.get('bracket_type', 'Square'))
-        superscript = str(spec_dict.get('superscript', spec_dict.get('label', '\u2021')))
-        c_idx = color(spec_dict.get('color'))
-        left_id = uid()
-        right_id = uid()
-        bg_id = uid()
-        att1_id = uid()
-        att2_id = uid()
-        ET.SubElement(page, 'graphic', {
-            'id': left_id,
-            'BoundingBox': f'{bx1:.2f} {by1:.2f} {bx1 + lip:.2f} {by2:.2f}',
-            'GraphicType': 'Bracket',
-            'BracketType': bracket_type,
-            'LipSize': f'{lip:g}',
-            'color': c_idx,
-        })
-        ET.SubElement(page, 'graphic', {
-            'id': right_id,
-            'BoundingBox': f'{bx2:.2f} {by1:.2f} {bx2 - lip:.2f} {by2:.2f}',
-            'GraphicType': 'Bracket',
-            'BracketType': bracket_type,
-            'LipSize': f'{lip:g}',
-            'color': c_idx,
-        })
-        bg_attrs = {'id': bg_id, 'BracketType': bracket_type}
-        obj_ids = bracketed_ids or spec_dict.get('object_ids')
-        if obj_ids:
-            bg_attrs['BracketedObjectIDs'] = ' '.join(str(named.get(i, i)) for i in obj_ids)
-        bg_node = ET.SubElement(page, 'bracketedgroup', bg_attrs)
-        ET.SubElement(bg_node, 'bracketattachment', {'id': att1_id, 'GraphicID': left_id})
-        ET.SubElement(bg_node, 'bracketattachment', {'id': att2_id, 'GraphicID': right_id})
-        if superscript:
-            text(page, {
-                'position': [bx2 + 3.5, by1 + 4.0],
-                'text': superscript,
-                'align': 'Left',
-                'size': font_size,
-                'color': spec_dict.get('color'),
-            })
-        return bg_node
+    def emit_ts_bracket(box_coords, options, bracketed_ids=()):
+        elements, captions = drawing_objects.ts_bracket(
+            box_coords, options, uid, color=color(options.get('color')),
+            object_ids=[named.get(i, i) for i in bracketed_ids])
+        page.extend(elements)
+        for caption in captions:
+            text(page, {'position': [caption['x'], caption['y']], 'text': caption['text'], 'align': caption['align'],
+                        'size': font_size, 'color': options.get('color')})
+        return elements[-1]
 
     for edit in data.get('edits', []):
         if set(edit) - {'id', 'translate', 'text', 'runs', 'display'}:
@@ -896,6 +861,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             for child in list(replacement):
                 node.append(child)
 
+    notes = []
     for item in objects:
         kind = item.get('type')
         fields = {
@@ -914,8 +880,8 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             'rectangle': {'start', 'end', 'color', 'fill_type', 'round_edge', 'dashed', 'background'},
             'ellipse': {'start', 'end', 'color', 'fill_type', 'round_edge', 'dashed', 'background'},
             'bracket': {'start', 'end', 'color', 'label'},
-            'ts_bracket': {'start', 'end', 'from', 'to', 'box', 'color', 'label', 'superscript', 'bracket_type', 'lip_size', 'object_ids'},
-            'orbital': {'center', 'at', 'position', 'cx', 'cy', 'start', 'end', 'orbital_type', 'angle_deg', 'angle', 'length', 'width', 'color'},
+            'ts_bracket': {'start', 'end', 'from', 'to', 'box', 'object_ids', *drawing_objects.TS_BRACKET_FIELDS},
+            'orbital': {'center', 'at', 'position', 'cx', 'cy', 'start', 'color', *drawing_objects.ORBITAL_FIELDS},
             'interaction': {'start', 'end', 'from', 'to', 'p1', 'p2', 'style', 'color', 'label', 'clip_margin'},
         }
         accepted = fields.get(kind, set()) | {'type', 'id'}
@@ -926,6 +892,8 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             if record.get('file'):
                 record['file'] = str(local_path(record['file']))
             mol = _mol(record)
+            if note := drawing_objects.undrawn_groups_warning(mol):
+                notes.append(note)
             if item.get('multi_attachments'):
                 expected_inventory.update([semantic_key(mol)])
             else:
@@ -1010,28 +978,8 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             validations.append(validate_fragment(source, ET.tostring(fragment, encoding='unicode')))
 
             for ma in item.get('multi_attachments', []):
-                metal_idx = int(ma['metal_atom'])
-                ligand_indices = [int(k) for k in ma['ligand_atoms']]
-                if metal_idx not in range(len(atoms)) or any(k not in range(len(atoms)) for k in ligand_indices) or not ligand_indices:
-                    raise ValueError('Invalid multi_attachments atom indices')
-                mcx = sum(atoms[k]['x'] for k in ligand_indices) / len(ligand_indices)
-                mcy = sum(atoms[k]['y'] for k in ligand_indices) / len(ligand_indices)
-                ma_id = uid()
-                att_str = ' '.join(str(atom_map[k + 1]) for k in ligand_indices)
-                ET.SubElement(fragment, 'n', {
-                    'id': ma_id,
-                    'p': f'{mcx:.2f} {mcy:.2f}',
-                    'NodeType': 'MultiAttachment',
-                    'Attachments': att_str,
-                })
-                b_disp = str(ma.get('bond_display', 'Dash'))
-                b_order = str(ma.get('bond_order', 'dative'))
-                b_attrs = {'id': uid(), 'B': str(atom_map[metal_idx + 1]), 'E': ma_id}
-                if b_disp and b_disp != 'None':
-                    b_attrs['Display'] = b_disp
-                if b_order and b_order != 'None':
-                    b_attrs['Order'] = b_order
-                ET.SubElement(fragment, 'b', b_attrs)
+                fragment.extend(drawing_objects.hapto_bond(
+                    ma, [atom_map[k + 1] for k in range(len(atoms))], [(a['x'], a['y']) for a in atoms], uid))
 
             page.append(fragment)
             frag_meta.append({'id': item.get('id'), 'fragment': fragment, 'atom_map': atom_map})
@@ -1083,7 +1031,9 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                     page.insert(0, rf_el)
                     bg_z_elements.append(rf_el)
 
-            highlight = color(item.get('highlight_color', '#cc3333')) if item.get('highlight_atoms') else None
+            if item.get('highlight_atoms'):
+                highlight = color(item.get('highlight_color', '#cc3333'))
+                halo_color = color(item.get('highlight_color', '#cc3333'), tint=0.75)
             for i in item.get('highlight_atoms', []):
                 if int(i) not in range(len(atoms)):
                     raise ValueError('Invalid highlight atom index')
@@ -1102,7 +1052,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                     'Center3D': f'{x} {y} 0',
                     'MajorAxisEnd3D': f'{x + radius} {y} 0',
                     'MinorAxisEnd3D': f'{x} {y + radius} 0',
-                    'color': highlight,
+                    'color': halo_color,
                     'Z': '1',
                 })
                 page.insert(0, halo_el)
@@ -1163,56 +1113,21 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                     'align': 'Center',
                 })
             if item.get('ts_bracket'):
-                ts_cfg = item['ts_bracket'] if isinstance(item['ts_bracket'], dict) else {}
-                emit_ts_bracket(
-                    (min(xx) - 5.0, min(yy) - 4.0, max(xx) + 5.0, max(yy) + 4.0),
-                    ts_cfg,
-                    bracketed_ids=[fragment.get('id')],
-                )
+                options = item['ts_bracket'] if isinstance(item['ts_bracket'], dict) else {}
+                pad = drawing_objects.BRACKET_PAD
+                x1, y1, x2, y2 = drawn_fragment_bbox(fragment)
+                emit_ts_bracket((x1 - pad, y1 - pad, x2 + pad, y2 + pad), options, [fragment.get('id')])
         elif kind == 'text':
             text(page, item)
         elif kind in ('arrow', 'line'):
             start, end = _point(item['start']), _point(item['end'])
-            style_name = item.get('style', 'forward' if kind == 'arrow' else 'line')
-            if style_name not in ('forward', 'line', 'dashed', 'failed', 'resonance', 'equilibrium', 'retro'):
-                raise ValueError('Unsupported straight arrow style')
-
-            def arrow(a, b, half=False):
-                node = ET.SubElement(page, 'arrow', {
-                    'id': uid(),
-                    'Tail3D': f'{a[0]} {a[1]} 0',
-                    'Head3D': f'{b[0]} {b[1]} 0',
-                    'ArrowheadHead': 'HalfLeft' if half else 'Full',
-                    'ArrowheadType': 'Solid',
-                    'HeadSize': '1000',
-                    'ArrowheadWidth': '250',
-                    'FillType': 'None',
-                    'LineWidth': root.get('LineWidth', '0.6'),
-                    'color': color(item.get('color')),
-                })
-                return node
-
-            node = arrow(start, end, style_name == 'equilibrium')
-            if style_name == 'line':
-                node.set('ArrowheadHead', 'None')
-            if style_name == 'dashed':
-                node.set('LineType', 'Dashed')
-            if style_name == 'failed':
-                node.set('NoGo', 'Cross')
-            if style_name == 'resonance':
-                node.set('ArrowheadTail', 'Full')
-            if style_name == 'retro':
-                node.set('ArrowShaftSpacing', '300')
-                node.set('ArrowheadType', 'Angle')
-                node.set('LineType', 'Double')
-            if style_name == 'equilibrium':
-                dx, dy = end[0] - start[0], end[1] - start[1]
-                length = math.hypot(dx, dy)
-                if length == 0:
-                    raise ValueError('Arrow length must be nonzero')
-                sx, sy = -dy / length * 4, dx / length * 4
-                arrow((end[0] + sx, end[1] + sy), (start[0] + sx, start[1] + sy), True)
-            remember(item, node)
+            stroke = {'line_width': root.get('LineWidth', '0.6'), 'color': color(item.get('color'))}
+            if kind == 'line':
+                nodes = [drawing_objects.straight_line(start, end, item.get('style', 'line'), uid, **stroke)]
+            else:
+                nodes = drawing_objects.straight_arrow(start, end, item.get('style', 'forward'), uid, **stroke)
+            page.extend(nodes)
+            remember(item, nodes[0])
         elif kind in ('curve', 'electron_arrow'):
             points = [_point(x) for x in item['points']]
             if len(points) != 4:
@@ -1280,13 +1195,8 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                     if ft not in fill_map:
                         raise ValueError(f'Unsupported fill_type: {item["fill_type"]}')
                     node.set('FillType', fill_map[ft])
-                    if kind == 'ellipse' and ft == 'solid':
-                        node.set('OvalType', 'Circle Filled')
-                if item.get('round_edge'):
-                    if kind == 'rectangle':
-                        node.set('RectangleType', 'RoundEdge')
-                if item.get('dashed'):
-                    node.set('LineType', 'Dashed')
+                drawing_objects.frame_style(node, rounded=bool(item.get('round_edge')), dashed=bool(item.get('dashed')),
+                                            filled=str(item.get('fill_type')).strip().lower() == 'solid')
                 if item.get('background'):
                     node.set('Z', '1')
                     page.insert(0, node)
@@ -1308,7 +1218,8 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                     raise ValueError('ts_bracket requires box or start/end coordinates')
                 x1, y1 = _point(s_pt)
                 x2, y2 = _point(e_pt)
-            node = emit_ts_bracket((x1, y1, x2, y2), item)
+            options = {k: v for k, v in item.items() if k in drawing_objects.TS_BRACKET_FIELDS}
+            node = emit_ts_bracket((x1, y1, x2, y2), options, item.get('object_ids') or ())
             remember(item, node)
         elif kind == 'orbital':
             center_pt = item.get('center') or item.get('at') or item.get('position') or item.get('start')
@@ -1318,27 +1229,11 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                 ocx, ocy = _point([item['cx'], item['cy']])
             else:
                 raise ValueError('orbital requires center/at/position or cx/cy')
-            orb_type = str(item.get('orbital_type', 'pShaded'))
-            ang_deg = float(item.get('angle_deg', item.get('angle', -90.0)))
-            length = float(item.get('length', 18.0))
-            width = float(item.get('width', 7.5))
-            rad = math.radians(ang_deg)
-            tip_x = ocx + length * math.cos(rad)
-            tip_y = ocy + length * math.sin(rad)
-            perp_rad = rad + math.pi / 2.0
-            side_x = ocx + width * math.cos(perp_rad)
-            side_y = ocy + width * math.sin(perp_rad)
-            node = ET.SubElement(page, 'graphic', {
-                'id': uid(),
-                'GraphicType': 'Orbital',
-                'OrbitalType': orb_type,
-                'BoundingBox': f'{ocx:.2f} {ocy:.2f} {tip_x:.2f} {tip_y:.2f}',
-                'Center3D': f'{ocx:.2f} {ocy:.2f} 0',
-                'MajorAxisEnd3D': f'{tip_x:.2f} {tip_y:.2f} 0',
-                'MinorAxisEnd3D': f'{side_x:.2f} {side_y:.2f} 0',
-                'color': color(item.get('color', 'jacs_blue')),
-            })
-            remember(item, node)
+            nodes, _ = drawing_objects.orbital(
+                (ocx, ocy), {k: item[k] for k in drawing_objects.ORBITAL_FIELDS if k in item}, uid,
+                color=color(item.get('color', 'jacs_blue')))
+            page.extend(nodes)
+            remember(item, nodes[0])
         elif kind == 'interaction':
             p1 = _point(item.get('start') or item.get('from') or item['p1'])
             p2 = _point(item.get('end') or item.get('to') or item['p2'])
@@ -1351,7 +1246,8 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                 ux, uy, clip = 1.0, 0.0, 0.0
             cx1, cy1 = p1[0] + ux * clip, p1[1] + uy * clip
             cx2, cy2 = p2[0] - ux * clip, p2[1] - uy * clip
-            line_type = 'Solid' if str(item.get('style', 'dashed')).lower() == 'solid' else 'Dashed'
+            line_type = {'dashed': 'Dashed', 'solid': 'Solid'}[
+                drawing_objects.choice(item.get('style', 'dashed'), ('dashed', 'solid'), 'interaction style')]
             node = ET.SubElement(page, 'graphic', {
                 'id': uid(),
                 'GraphicType': 'Line',
@@ -1464,7 +1360,8 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             'component_overlap_candidates': collisions,
             'object_ids': named,
         },
-        'warnings': ['Inspect overlap candidates and native rendering before acceptance.'] if collisions else [],
+        'warnings': [*notes, *(['Inspect overlap candidates and native rendering before acceptance.']
+                               if collisions else [])],
     }, [target])
 
 

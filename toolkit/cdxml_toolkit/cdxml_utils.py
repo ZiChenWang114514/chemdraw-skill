@@ -427,7 +427,7 @@ def _ring_systems(bonds: list) -> list:
     return systems
 
 
-def crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list:
+def crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None, disks=()) -> list:
     """Parts of one structure drawn across each other, as one ``bond_overlap`` issue.
 
     Two bonds may cross when a bridge is drawn over its own ring system, when a
@@ -435,7 +435,12 @@ def crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> 
     which one is in front (``CrossingBonds``). Bonds to a ring centroid (an
     eta-n ligand) are not counted. Unbonded atoms on the same spot count too,
     unless they belong to one ring system (a belt or cage in perspective).
+    ``disks`` are filled circles ``(x, y, radius)`` of the page: what meets inside
+    one is hidden, as the two carbons of a Newman projection are.
     """
+    def covered(x: float, y: float) -> bool:
+        return any((x - cx) ** 2 + (y - cy) ** 2 <= r * r for cx, cy, r in disks)
+
     fragment_id = fragment_id if fragment_id is not None else fragment.get("id")
     skipped = {n.get("id") for n in fragment.findall("n")
                if n.get("NodeType") in ("MultiAttachment", "VariableAttachment", "ExternalConnectionPoint")}
@@ -471,6 +476,9 @@ def crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> 
         if side(pa, pb, pc) * side(pa, pb, pd) < 0 and side(pc, pd, pa) * side(pc, pd, pb) < 0:
             if id2 in declared.get(id1, ()) or id1 in declared.get(id2, ()) or shares_a_system(i, j):
                 continue
+            share = side(pc, pd, pa) / (side(pc, pd, pa) - side(pc, pd, pb))
+            if covered(pa[0] + share * (pb[0] - pa[0]), pa[1] + share * (pb[1] - pa[1])):
+                continue
             crossings += 1
     lengths = sorted(((points[a][0] - points[b][0]) ** 2 + (points[a][1] - points[b][1]) ** 2) ** 0.5
                      for _, a, b in bonds)
@@ -483,6 +491,7 @@ def crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> 
             if points[second][0] - points[first][0] >= near:
                 break
             if (abs(points[second][1] - points[first][1]) < near and frozenset((first, second)) not in joined
+                    and not covered(*points[first])
                     and not any(first in atoms and second in atoms for _, atoms in systems)):
                 stacked += 1
     if not crossings and not stacked:

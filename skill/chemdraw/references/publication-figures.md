@@ -42,7 +42,7 @@ Sources: tool-produced `smiles`/CXSMILES, `molblock`, or `file` ending CDXML/MOL
 - `bond_length`: per-molecule point override; `rotation`: degrees in the mathematical y-up frame before conversion to CDXML.
 - `atom_numbers: true`: display zero-based input indices; `cip_labels: true`: labels computed with RDKit CIPLabeler. These labels supplement, never replace, wedge bonds.
 - `annotation_offsets`: object keyed by atom index string, e.g. `{"1":[12,-8]}`, to place crowded index/CIP labels precisely.
-- `highlight_atoms`, `highlight_bonds`: zero-based index lists; `highlight_color` RGB hex. Atoms receive a visible halo, including unlabeled carbon atoms. `color` colors a whole molecule.
+- `highlight_atoms`, `highlight_bonds`: zero-based index lists; `highlight_color` RGB hex. Atoms receive a pale halo of that colour behind the label, including unlabeled carbon atoms. `color` colors a whole molecule.
 - `bond_displays`: zero-based bond index to `None`, `WedgeBegin`, `WedgeEnd`, `WedgedHashBegin`, `WedgedHashEnd`, `Wavy`, `Bold`, or `Dash`. Used to match a reference's specific bond depiction; final semantic readback rejects changes that remove/invert specified chirality. These are presentation attributes, not a way to invent missing chemistry. Plain `Hash` (a non-directional hashed bond) is not in this list: the toolkit's fresh-generation validator rejects it, while native template edits (below) accept it, because RDKit readback of a fresh figure cannot tell a plain hashed bond from stereo hashing, whereas a template edit is checked by comparing readback before and after. Use `Dash` for partial or forming bonds in new figures, or apply `Hash` as a template edit.
 
 Stereo AND/OR/ABS attributes are retained and round-trip checked. Native ChemDraw may place stereo-group labels close together; inspect and use longer bonds or a native template when the target requires different label placement.
@@ -50,11 +50,14 @@ Stereo AND/OR/ABS attributes are retained and round-trip checked. Native ChemDra
 ### Text, arrows and graphics
 
 - `text`: `position`, `text` or `runs`, optional `size`, `align` (`Left`, `Center`, `Right`), `color`. Runs accept `text`, `bold`, `italic`, `underline`, `subscript`, `superscript`, `color`. Subscript and superscript are mutually exclusive per run. Unicode text is preserved, but local font glyph availability requires native inspection.
-- `arrow`: `start`, `end`, `style`: `forward`, `dashed`, `failed`, `resonance`, `equilibrium`, `retro`. Arbitrary direction is allowed. `line` is also an object type.
+- `arrow`: `start`, `end`, `style`: `forward`, `dashed`, `failed`, `resonance`, `equilibrium`, `retro`. Arbitrary direction is allowed.
+- `line`: `start`, `end`, `style` `line` or `dashed`; it never has an arrowhead. The levels of an energy profile are plain lines and the connectors dashed ones: `{"type":"line","start":[40,200],"end":[80,200]}`, `{"type":"line","style":"dashed","start":[80,200],"end":[120,120]}`.
+- `interaction`: `start`, `end`, optional `label` such as `2.8 Å`, `style` (`dashed` or `solid`), `clip_margin` (white space left at both ends). For a hydrogen bond or stacking contact between atoms.
+- `ts_bracket`: `start` and `end` corners, optional `charge`, `label`, `superscript`, `bracket_type`, `lip_size`. `orbital`: `at`, `kind`, `angle`, `size`, `shaded`. Both take the values listed in [ACS drawings](acs1996-drawings.md).
 - `electron_arrow`: four cubic Bezier `points` in start/control/control/end order; `electrons: 1` gives a fishhook, `2` a full head. These are editable graphic arrows, not inferred mechanistic correctness.
 - `curve`: the same four Bezier points without an arrowhead.
 - `symbol`: native ChemDraw electron/charge symbol, with native bounding coordinates `start` and `end`, optional `color`, and `symbol` chosen from `LonePair`, `Electron`, `RadicalCation`, `RadicalAnion`, `CirclePlus`, `CircleMinus`, `Dagger`, `DoubleDagger`, `Plus`, or `Minus`. Prefer these native objects to text dots or a drawn circle. They annotate the figure; a molecular formal charge must also be present in the grounded molecule graph. Symbol anchors vary with native type; inspect the native preview for placement, size and arrow clearance. For circled charges, follow the native save-cycle verification in [scientific workflows](scientific-workflows.md).
-- `rectangle`, `ellipse`, `bracket`: upper-left `start`, lower-right `end`, optional `color`; bracket may include a `label` such as `n`. This is a **visual bracket**, not a machine-readable polymer SRU graph. Preserve a native polymer template when SRU semantics matter.
+- `rectangle`, `ellipse`, `bracket`: upper-left `start`, lower-right `end`, optional `color`; rectangle and ellipse also take `dashed` and `"fill_type": "solid"`, rectangle `round_edge`; bracket may include a `label` such as `n`. This is a **visual bracket**, not a machine-readable polymer SRU graph. `build_acs_figure` and `draw_figure` place brackets on the chain bonds with `repeat_unit`. Preserve a native polymer template when SRU semantics matter.
 
 Place rich chemical conditions with explicit runs when typography matters:
 
