@@ -138,7 +138,7 @@ def test_two_bonds_along_one_line_are_an_overlap():
 # Eta-n attachments -------------------------------------------------------------------------------------
 
 def test_an_eta_bond_runs_from_the_ligand_to_the_metal():
-    node, bond = eta_attachment(7, 8, [(1, 0, 0), (2, 4, 2)], 3)
+    node, bond = eta_attachment(7, 8, [(1, 0, 0), (2, 4, 2)], 3, "dative")
     assert (node.get("p"), node.get("Attachments")) == ("2.00 1.00", "1 2")
     assert (bond.get("B"), bond.get("E"), bond.get("Order"), bond.get("Display")) == ("7", "3", "dative", None)
     _, plain = eta_attachment(7, 8, [(1, 0, 0)], 3, display="Dash")
@@ -147,7 +147,8 @@ def test_an_eta_bond_runs_from_the_ligand_to_the_metal():
 
 def test_acs_figure_points_the_eta_arrow_at_the_metal():
     doc = acs_builder.Doc()
-    doc.add_smiles("[Cr].c1ccccc1", at=(100, 100), multi_attachments=[{"metal_atom": 0, "ligand_atoms": [1, 2, 3, 4, 5, 6]}])
+    doc.add_smiles("[Cr].c1ccccc1", at=(100, 100), multi_attachments=[{"metal_atom": 0, "ligand_atoms": [1, 2, 3, 4, 5, 6],
+                                                                "bond_order": "dative"}])
     root = ET.fromstring(doc.to_cdxml())
     centre = root.find('.//n[@NodeType="MultiAttachment"]').get("id")
     metal = next(n.get("id") for n in root.iter("n") if n.get("Element") == "24")
@@ -174,7 +175,7 @@ def test_an_isomer_nobody_stated_is_named_in_a_warning(tmp_path):
 def test_a_drawing_of_the_other_isomer_fails(tmp_path, monkeypatch):
     from cdxml_toolkit.render import renderer
     draw_as = renderer._smiles_to_fragment_data
-    monkeypatch.setattr(renderer, "_smiles_to_fragment_data", lambda *a: draw_as(*a[:-1], "trans"))
+    monkeypatch.setattr(renderer, "_smiles_to_fragment_data", lambda *a: draw_as(*a[:7], "trans", *a[8:]))
     report = draw(tmp_path, CISPLATIN, geometry="cis")
     assert report["checks_passed"] is False
     assert any("not drawn as the cis isomer" in w for w in report["warnings"])

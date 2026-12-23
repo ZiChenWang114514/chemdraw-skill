@@ -302,6 +302,7 @@ def _smiles_to_fragment_data(
     ligand_labels: Tuple[str, ...] = (),
     hapto: Tuple[Tuple[int, Tuple[int, ...]], ...] = (),
     geometry: Optional[str] = None,
+    chain: Tuple[int, ...] = (),
 ) -> Optional[Tuple[List[Dict], List[Dict]]]:
     """
     Convert SMILES to atom/bond dicts in CDXML point coordinates.
@@ -309,7 +310,7 @@ def _smiles_to_fragment_data(
     Returns (atoms, bonds) or None on failure.
     """
     cache_key = ("smiles", smiles, round(center_x, 4), round(center_y, 4), straighten, written_hydrogens,
-                 tuple(ligand_labels), tuple(hapto), geometry)
+                 tuple(ligand_labels), tuple(hapto), geometry, tuple(chain))
     cached = _cache_get(cache_key)
     if cached is not None:
         return cached
@@ -325,12 +326,17 @@ def _smiles_to_fragment_data(
     if mol is None:
         return None
 
-    if hapto:
-        from .sandwich_layout import sandwich_coordinates
+    if hapto or chain:
+        if hapto:
+            from .sandwich_layout import sandwich_coordinates
 
-        sandwich_coordinates(mol, hapto)
-        # The metal has no bond to its rings here, but it stands where it belongs.
-        atoms, bonds = _mol_fragment_data(mol, center_x, center_y, _BOND_UNIT, part_ions=False)
+            sandwich_coordinates(mol, hapto)
+        else:
+            from .chain_layout import chain_coordinates
+
+            chain_coordinates(mol, *chain)
+        # The metal of a sandwich has no bond to its rings here, but it stands where it belongs.
+        atoms, bonds = _mol_fragment_data(mol, center_x, center_y, _BOND_UNIT, part_ions=not hapto)
         _cache_put(cache_key, atoms, bonds)
         return atoms, bonds
 
@@ -1521,7 +1527,7 @@ def _resolve_structure_unoriented(
     # Tier 2: Declared SMILES
     if smiles:
         # Try MCS alignment to reference if available
-        if reference_mol is not None and not (ref.ligand_labels or ref.hapto or ref.geometry):
+        if reference_mol is not None and not (ref.ligand_labels or ref.hapto or ref.geometry or ref.chain):
             try:
                 from rdkit import Chem
                 from ..chemistry_semantics import mark_written_hydrogens
@@ -1544,7 +1550,7 @@ def _resolve_structure_unoriented(
                 pass  # Fall through to standard coords
 
         result = _smiles_to_fragment_data(smiles, center_x, center_y, straighten, ref.written_hydrogens,
-                                          ref.ligand_labels, ref.hapto, ref.geometry)
+                                          ref.ligand_labels, ref.hapto, ref.geometry, ref.chain)
         if result is None:
             raise ValueError(f"Failed to generate 2D coords for '{ref.id}' (SMILES: {smiles})")
         atoms, bonds = result

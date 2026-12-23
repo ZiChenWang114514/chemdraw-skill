@@ -614,7 +614,7 @@ def test_a_layout_name_is_checked_and_a_misfit_is_noted(tmp_path):
     ({"atom_halos": [{"atoms": [66]}]}, "numbered 0 to 9"),
     ({"atom_halos": [{"atom": 1, "colour": "#FFFFFF"}]}, "'colour' as 'color'"),
     ({"atom_halos": [{"atoms": [1], "color": "teal"}]}, "pastel_blue"),
-    ({"ts_bracket": {"charge": 1}}, "superscript"),
+    ({"ts_bracket": {"sign": 1}}, "superscript"),
 ])
 @pytest.mark.parametrize("kind", ["scheme", "molecule"])
 def test_a_decoration_that_cannot_be_placed_is_refused(tmp_path, decoration, message, kind):

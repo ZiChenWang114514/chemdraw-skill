@@ -53,8 +53,8 @@ def test_chair_cyclohexane_chair1_and_chair2_geometry():
         for k in range(3):
             v1 = (pts[(k + 1) % 6][0] - pts[k][0], pts[(k + 1) % 6][1] - pts[k][1])
             v2 = (pts[(k + 4) % 6][0] - pts[k + 3][0], pts[(k + 4) % 6][1] - pts[k + 3][1])
-            assert math.isclose(math.hypot(*v1), 14.4, abs_tol=1e-6)
-            assert math.isclose(math.hypot(*v2), 14.4, abs_tol=1e-6)
+            assert math.isclose(math.hypot(*v1), 1.3 * 14.4, abs_tol=1e-6)
+            assert math.isclose(math.hypot(*v2), 1.3 * 14.4, abs_tol=1e-6)
             cross = v1[0] * v2[1] - v1[1] * v2[0]
             assert abs(cross) < 1e-6
 
@@ -192,12 +192,12 @@ def test_acs_builder_ferrocene_multi_attachment_ts_bracket_orbital_and_interacti
         "[Fe].c1cc[cH-]c1.c1cc[cH-]c1",
         at=(180, 140),
         multi_attachments=[
-            {"metal_atom": 0, "ligand_atoms": [1, 2, 3, 4, 5], "bond_display": "WedgeBegin", "bond_order": "dative"},
-            {"metal_atom": 0, "ligand_atoms": [6, 7, 8, 9, 10], "bond_display": "Dash", "bond_order": "dative"},
+            {"metal_atom": 0, "ligand_atoms": [1, 2, 3, 4, 5], "bond_display": "Dash"},
+            {"metal_atom": 0, "ligand_atoms": [6, 7, 8, 9, 10], "bond_order": "dative"},
         ],
     )
     doc.add_ts_bracket((120, 90, 240, 190), superscript="\u2021")
-    doc.add_orbital(180, 140, orbital_type="pShaded", angle_deg=-90.0, length=18.0, width=7.5, color="jacs_blue")
+    doc.add_orbital(180, 140, orbital_type="p", angle_deg=-90.0, color="jacs_blue")
     doc.add_interaction((140, 140), (220, 140), style="dashed", color="jacs_red", label="2.05 A", clip_margin=3.5)
     doc.add_conformer({"template": "norbornane", "at": [320, 140]})
 
@@ -209,7 +209,10 @@ def test_acs_builder_ferrocene_multi_attachment_ts_bracket_orbital_and_interacti
     assert all(len(n.get("Attachments", "").split()) == 5 for n in ma_nodes)
 
     dative_bonds = [b for b in root.findall(".//fragment/b") if b.get("Order") == "dative"]
-    assert len(dative_bonds) == 2
+    centres = {n.get("id") for n in ma_nodes}
+    assert len(dative_bonds) == 1 and dative_bonds[0].get("B") in centres  # the arrow points at the metal
+    dashed, = [b for b in root.findall(".//fragment/b") if b.get("Display") == "Dash"]
+    assert dashed.get("Order") is None and centres & {dashed.get("B"), dashed.get("E")}
 
     brackets = root.findall('.//page/graphic[@GraphicType="Bracket"]')
     assert len(brackets) == 2
@@ -219,7 +222,7 @@ def test_acs_builder_ferrocene_multi_attachment_ts_bracket_orbital_and_interacti
     assert "2.05 A" in all_text
 
     orbital = root.find('.//page/graphic[@GraphicType="Orbital"]')
-    assert orbital is not None and orbital.get("OrbitalType") == "pShaded"
+    assert orbital is not None and orbital.get("OrbitalType") == "p"
 
     dashed_lines = [
         g for g in root.findall('.//page/graphic[@GraphicType="Line"]') if g.get("LineType") == "Dashed"
@@ -311,22 +314,69 @@ def test_conformer_labels_are_real_chemistry():
     assert Chem.MolToSmiles(fis[0], isomericSmiles=False) == Chem.CanonSmiles("O=CC(O)CO")
 
 
-def test_haworth_lower_up_labels_sit_outside_the_ring():
-    haw = haworth_pyranose()
-    ring = [haw["ring_coords"][i] for i in (1, 2, 3, 4, 5, 6)]
+def _layout_issues(cdxml):
+    from cdxml_toolkit.mcp_runtime.figure_lint import lint_cdxml
+    return [issue["kind"] for issue in lint_cdxml(cdxml)]
 
-    def inside(x, y):
-        hit = False
-        for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
-            if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
-                hit = not hit
-        return hit
 
-    ups = [a for a in haw["atoms"] if a.get("direction") == "up" and a["ring_position"] in (2, 3)]
-    assert ups
-    for a in ups:
-        assert not inside(a["x"], a["y"])
-        assert a["y"] < haw["ring_coords"][a["ring_position"]][1]
+@pytest.mark.parametrize("spec", [
+    {"anomer": "alpha"}, {"anomer": "beta"},
+    {"substituents": {"1": {"down": "OMe"}, "2": {"up": "NHAc"}, "3": {"up": "OAc"}, "4": {"up": "OH"}}},
+])
+def test_haworth_substituents_are_vertical_and_clear_of_each_other(spec):
+    haw = haworth_pyranose(**spec)
+    ring = haw["ring_coords"]
+    for atom in haw["atoms"]:
+        if "direction" in atom:
+            x, y = ring[atom["ring_position"]]
+            assert atom["x"] == x
+            assert (atom["y"] < y) == (atom["direction"] == "up")
+    assert _layout_issues(haw["cdxml"]) == []
+
+
+def test_haworth_anomer_sets_c1_when_the_substituents_leave_it_out():
+    haw = haworth_pyranose(anomer="alpha", substituents={5: {"up": "CH2OH"}})
+    assert [(a["symbol"], a["direction"]) for a in haw["atoms"] if a.get("direction") and a["ring_position"] == 1] \
+        == [("OH", "down")]
+
+
+@pytest.mark.parametrize("position", range(1, 7))
+@pytest.mark.parametrize("flip", [False, True])
+def test_neighbouring_equatorial_chair_labels_do_not_overlap(position, flip):
+    pair = {position: {"eq": "OMe"}, position % 6 + 1: {"eq": "NH2"}}
+    assert _layout_issues(chair_cyclohexane(flip=flip, substituents=pair)["cdxml"]) == []
+
+
+def test_all_axial_chair_labels_clear_the_ring_bonds_they_pass():
+    chair = chair_cyclohexane(substituents={k: {"ax": "OH"} for k in range(1, 7)})
+    assert _layout_issues(chair["cdxml"]) == []
+
+
+@pytest.mark.parametrize("angle", [14, 60, 100, 180])
+def test_newman_labels_are_clear_and_the_hidden_carbon_is_not_reported(angle):
+    drawing = newman_projection(front=("Me", "H", "H"), rear=("Me", "H", "H"), dihedral_offset=angle)
+    assert _layout_issues(drawing["cdxml"]) == []
+
+
+def test_labels_beside_vertical_bonds_state_their_reading_direction():
+    root = ET.fromstring(fischer_projection(top="COOH", bottom="COOH")["cdxml"])
+    acids = [n for n in root.findall("./page/fragment/n") if n.find("t") is not None and "".join(n.find("t").itertext()) == "COOH"]
+    assert [n.get("LabelDisplay") for n in acids] == ["Left", "Left"]
+
+
+@pytest.mark.parametrize("spec", [
+    {"template": "chair", "substituents": {"7": {"eq": "OH"}}},
+    {"template": "chair", "substituents": {"1": {"equatoral": "OH"}}},
+    {"template": "chair", "substitutents": {"1": {"eq": "OH"}}},
+    {"template": "haworth", "substituents": {"1": {"ax": "OH"}}},
+    {"template": "newman", "front": "HHH"},
+    {"template": "fischer", "centers": [{"Left": "OH"}]},
+    {"template": "norbornane", "substituents": {"9": "Br"}},
+    {"template": "boat"},
+])
+def test_unknown_template_input_is_refused(spec):
+    with pytest.raises(ValueError):
+        build_conformer_cdxml(spec)
 
 
 @pytest.mark.parametrize(("reverse", "canonical"), [

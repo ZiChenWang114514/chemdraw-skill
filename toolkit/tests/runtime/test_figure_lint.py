@@ -346,3 +346,24 @@ def test_a_radical_without_a_dot_is_reported():
     kinds = [[i["kind"] for i in figure_lint.lint_cdxml(_page(f'<fragment id="1">{node}{extra}</fragment>'))]
              for extra in ("", dot)]
     assert kinds == [["radical_not_shown"], []]
+def _bracket(ident, x1, y1, x2, y2):
+    return f'<graphic id="{ident}" GraphicType="Bracket" BracketType="Square" BoundingBox="{x1} {y1} {x2} {y2}"/>'
+
+
+_CHAIN = ('<fragment id="1" BoundingBox="100 100 160 100"><n id="2" p="100 100"/><n id="3" p="130 100"/>'
+          '<n id="4" p="160 100"/><b id="5" B="2" E="3"/><b id="6" B="3" E="4"/></fragment>')
+
+
+def test_a_bracket_through_a_structure_or_text_is_reported():
+    assert "bracket_collision" in _kinds(figure_lint.lint_cdxml(_page(_CHAIN, _bracket("9", 145, 120, 145, 80))))
+    assert "bracket_collision" in _kinds(figure_lint.lint_cdxml(
+        _page(_text("1", 100, 95, 160, 105), _bracket("9", 145, 120, 145, 80))))
+    assert _kinds(figure_lint.lint_cdxml(_page(_CHAIN, _bracket("9", 95, 120, 95, 80)))) == []
+
+
+def test_a_repeat_unit_bracket_may_cross_the_bond_it_is_attached_to():
+    group = '<bracketedgroup id="10"><bracketattachment id="11" GraphicID="9"><crossingbond id="12" BondID="{}"/>' \
+            '</bracketattachment></bracketedgroup>'
+    bracket = _bracket("9", 145, 120, 145, 80)
+    assert _kinds(figure_lint.lint_cdxml(_page(_CHAIN, bracket, group.format(6)))) == []
+    assert _kinds(figure_lint.lint_cdxml(_page(_CHAIN, bracket, group.format(5)))) == ["bracket_collision"]

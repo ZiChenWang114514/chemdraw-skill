@@ -26,7 +26,7 @@ from ..runtime_support import artifact_safety
 MOLECULE_KEYS = {"kind", "species", "max_width", "columns", "title", "panel_label", "style", "numbering", "properties"}
 SPECIES_KEYS = {
     "id", "smiles", "name", "label", "caption", "orientation", "geometry",
-    "ring_fills", "atom_halos", "ts_bracket", "box", *figure_house.SPECIES_STYLE_KEYS,
+    "ring_fills", "atom_halos", "ts_bracket", "repeat_unit", "box", *figure_house.SPECIES_STYLE_KEYS,
 }
 NUMBERING_STYLES = (
     "arabic", "roman", "letter",
@@ -317,7 +317,7 @@ def _layout_fragments(
     brief: dict, grounded: list[dict], layout_width: float, scale: float, gap_scale: float, plan: Mapping
 ) -> tuple[list[tuple[Any, float]], float | None]:
     """Pack structures left-to-right into rows; returns ([(frag, label_y)], title_y)."""
-    from .figure_draw import species_ligand_labels
+    from .figure_draw import _repeat_unit, species_ligand_labels
 
     by_id = {str(sp["id"]): sp for sp in brief["species"] if isinstance(sp, Mapping) and sp.get("id")}
     columns = brief.get("columns")
@@ -328,6 +328,7 @@ def _layout_fragments(
     for item in grounded:
         sp = by_id[item["id"]]
         label = str(item["label"]) if item.get("label") not in (None, "") else None
+        unit = _repeat_unit(sp)
         frag = renderer._resolve_structure(
             StructureRef(
                 id=item["id"],
@@ -340,6 +341,7 @@ def _layout_fragments(
                 contract=plan.get(item["id"], ((),))[0],
                 under_lines=tuple(figure_house.caption_lines(sp["caption"])) if sp.get("caption") else (),
                 framed=bool(sp.get("box")),
+                chain=unit["ends"] if unit else (),
             )
         )
         resolved.append((frag, sp))

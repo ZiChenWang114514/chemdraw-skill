@@ -20,6 +20,7 @@ from rdkit import Chem, rdBase
 from ..cdxml_utils import drawn_fragment_bbox, plain_line_width
 from ..chemistry_semantics import read_fragments, semantic_key
 from ..constants import ACS_LABEL_FACE, ACS_LABEL_FONT, ACS_LABEL_SIZE
+from ..drawing_objects import frame_style
 from ..chemdraw.style_presets import style_preset
 from ..publication.house_styles import (
     ABBREVIATIONS, APPLIED_FIGURE_CONVENTIONS, CONVENTION_KEYS, HouseStyle, group_matches, group_name,
@@ -1062,16 +1063,12 @@ def apply_species_boxes(cdxml: Any, brief: Mapping, grounded: list[dict]) -> tup
         if box.get("fill"):
             fill = ET.Element("graphic", {"id": str(ids.next()), "GraphicType": "Rectangle", "BoundingBox": bbox,
                                           "color": colors.index(box["fill"]), "FillType": "Solid", "Z": "1"})
-            if box.get("rounded"):
-                fill.set("RectangleType", "RoundEdge")
+            frame_style(fill, rounded=bool(box.get("rounded")))
             page.insert(0, fill)
         if box.get("color") or not box.get("fill"):
             frame = ET.Element("graphic", {"id": str(ids.next()), "GraphicType": "Rectangle", "BoundingBox": bbox,
                                            "color": colors.index(box.get("color") or "#000000")})
-            if box.get("rounded"):
-                frame.set("RectangleType", "RoundEdge")
-            if box.get("style") == "dashed":
-                frame.set("LineType", "Dashed")
+            frame_style(frame, rounded=bool(box.get("rounded")), dashed=box.get("style") == "dashed")
             page.append(frame)
         count += 1
     return _wrap(root, cdxml), [f"species boxes ({count})"] if count else []

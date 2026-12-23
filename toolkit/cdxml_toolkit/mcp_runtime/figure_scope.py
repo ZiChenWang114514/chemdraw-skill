@@ -17,6 +17,7 @@ from typing import Any
 from rdkit import Chem
 
 from ..chemistry_semantics import component_inventory, document_inventory, read_molecules
+from ..drawing_objects import undrawn_groups_warning
 from ..runtime_support import artifact_safety
 from . import figure_brief, figure_house
 from .figure_draw import (
@@ -233,6 +234,8 @@ def draw_scope(brief: dict, output_path: str | None, render: bool) -> dict:
         blank = [f["key"] for f in fields if values.get(f["key"]) in (None, "")]
         if blank:
             notes.append(f"species {entry['id']} has no {', '.join(blank)}; shown as a dash, not as zero.")
+    warnings += [f"Species {g['id']}: {note}" for g in grounded
+                 if (note := undrawn_groups_warning(Chem.MolFromSmiles(g["smiles"])))]
     warnings += [f"General reaction: {w}" for w in scheme.get("warnings") or []]
     warnings += styling["warnings"] + figure_house.text_warnings(brief)
     for item in checks["layout"]["issues"]:

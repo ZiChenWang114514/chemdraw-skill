@@ -24,6 +24,7 @@ class StructureRef:
     ligand_labels: tuple = ()  # phosphines to lay out at the size of their label (see render.ligand_labels)
     hapto: tuple = ()  # (metal, ring atoms) pairs of a sandwich complex (see render.sandwich_layout)
     geometry: Optional[str] = None  # "cis", "trans", "fac" or "mer" of a metal complex (see render.coordination_layout)
+    chain: tuple = ()  # the two end atoms of a polymer chain to lay out horizontally (see render.chain_layout)
     written_hydrogens: bool = False  # draw every [H] the SMILES spells out as an atom of its own
     contract: tuple = ()  # groups that become labels: (name, atoms, atom they hang on), see render.group_labels
     label_tail: str = ""  # text that will follow the number on its line; the layout keeps room for it

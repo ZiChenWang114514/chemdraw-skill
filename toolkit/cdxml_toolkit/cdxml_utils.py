@@ -21,7 +21,7 @@ import xml.etree.ElementTree as ET
 from typing import Any, Dict, List, Optional, Tuple
 from xml.sax.saxutils import escape
 
-from .constants import NONMETALS, ACS_LABEL_FONT, ACS_LABEL_SIZE, LAYOUT_HANGING_LABEL_GAP
+from .constants import ACS_BOND_LENGTH, NONMETALS, ACS_LABEL_FONT, ACS_LABEL_SIZE, LAYOUT_HANGING_LABEL_GAP
 
 
 def incident_vectors(atoms, bonds):
@@ -428,7 +428,8 @@ LABEL_CLEARANCE = 2.0
 # passes deeper than this inside its box (pt).
 LABEL_BOND_INSET = 1.0
 # A bond that ends this close outside a label it does not belong to, and points at it, reads as
-# bonded to that atom (pt). So does an unbonded atom closer than this part of a bond length.
+# bonded to that atom (pt). So does an unbonded atom closer than this part of a bond length; letters
+# do not grow with longer bonds, so a standard bond is the most that counts.
 LABEL_TOUCH = 2.0
 LABEL_NEAR = 0.65
 METAL_TOUCH, METAL_NEAR = 4.0, 0.95  # a metal takes bonds from any side, so it needs more room
@@ -474,18 +475,16 @@ def eta_attachment(node_id: Any, bond_id: Any, ligand_atoms: Any, metal_id: Any,
                    order: Optional[str] = None, display: Optional[str] = None) -> Tuple[ET.Element, ET.Element]:
     """The multi-attachment node and the bond of an eta-n ligand; ``ligand_atoms`` holds (atom id, x, y).
 
-    The bond runs from the ligand to the metal, so a donor arrow points at the metal. It is a donor
-    arrow unless a ``display`` such as "Dash" asks for a plain line: ChemDraw draws no style on an arrow.
+    A plain line, in the style of ``display`` ("Dash"). With ``order`` "dative" it is an arrow; the bond runs
+    from the ligand to the metal, so the arrow points at the metal, and ChemDraw draws no style on it.
     """
     atoms = list(ligand_atoms)
     x, y = (sum(atom[k] for atom in atoms) / len(atoms) for k in (1, 2))
     node = ET.Element("n", {"id": str(node_id), "p": f"{x:.2f} {y:.2f}", "NodeType": "MultiAttachment",
                             "Attachments": " ".join(str(atom[0]) for atom in atoms)})
     bond = ET.Element("b", {"id": str(bond_id), "B": str(node_id), "E": str(metal_id)})
-    display = None if display == "None" else display
-    order = order or (None if display else "dative")
-    if order and order != "None":
-        bond.set("Order", str(order))
+    if order == "dative":
+        bond.set("Order", "dative")
     if display:
         bond.set("Display", str(display))
     return node, bond
@@ -523,17 +522,18 @@ def label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> lis
               if n.get("id") in around and int(n.get("Element") or 6) not in NONMETALS}
     from .depiction_geometry import ring_systems
 
+    lettered = {atom.get("id") for atom, _ in labelled}  # a bond stops at the label of its own atom
     systems = [{atom for k in edges for atom in bonds[k][1:]} for edges in ring_systems([b[1:] for b in bonds])]
 
     def reads_as_bonded(ident: str, box, begin: str, end: str) -> bool:
-        """The bond's end is no neighbour of the label's atom, yet touches the label or stands on the atom."""
-        if end in centres or end in around.get(ident, ()) or any(ident in system and end in system for system in systems):
+        """The bond's bare end is no neighbour of the label's atom, yet touches the label or stands on the atom."""
+        if end in centres or end in lettered or end in around.get(ident, ()) or any(ident in system and end in system for system in systems):
             return False
         a, b = points[begin], points[end]
         length = math.dist(a, b) or 1.0
         touch, near = (METAL_TOUCH, METAL_NEAR) if ident in metals else (LABEL_TOUCH, LABEL_NEAR)
         beyond = tuple(q + (q - p) * touch / length for p, q in zip(a, b))
-        return math.dist(b, points[ident]) < near * bond_length or segment_hits_box(b, beyond, box)
+        return math.dist(b, points[ident]) < near * min(bond_length, ACS_BOND_LENGTH) or segment_hits_box(b, beyond, box)
 
     boxes = {}
     for atom, box in labelled:
@@ -610,7 +610,7 @@ def _shared_lines(fragment: ET.Element, points: dict, declared: dict, near: floa
     return count
 
 
-def crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list:
+def crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None, disks=()) -> list:
     """What makes the skeleton of one structure read as another (see :mod:`.depiction_geometry`).
 
     ``bond_overlap``: parts drawn across each other, atoms on the same spot, or two bonds that leave an
@@ -618,6 +618,8 @@ def crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> 
     when a bridge is drawn over its own ring system, or when the file declares which one is in front
     (``CrossingBonds``), as a belt or cage in perspective does. ``distorted_skeleton``: bonds or small
     rings so out of shape that they are lost. Bonds to a ring centroid may cross the ring.
+    ``disks`` are filled circles ``(x, y, radius)`` of the page: two bonded atoms on one spot under a disk,
+    the two carbons of a Newman projection, count as one atom.
     """
     from .depiction_geometry import Skeleton, ring_systems
 
@@ -629,16 +631,24 @@ def crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> 
              if b.get("B") in points and b.get("E") in points and b.get("B") != b.get("E")]
     if not bonds:
         return []
-    atom = {ident: k for k, ident in enumerate(points)}
+    hidden = {}
+    for b in list(bonds):
+        front, rear = b.get("B"), b.get("E")
+        if math.dist(points[front], points[rear]) < 0.1 and any(
+                math.dist(points[front], disk[:2]) <= disk[2] for disk in disks):
+            hidden[rear] = front
+            bonds.remove(b)
+    atom = {ident: k for k, ident in enumerate(ident for ident in points if ident not in hidden)}
+    atom.update({rear: atom[front] for rear, front in hidden.items() if front in atom})
     number = {b.get("id"): k for k, b in enumerate(bonds)}
     pairs = [(atom[b.get("B")], atom[b.get("E")]) for b in bonds]
     metals = {atom[n.get("id")] for n in fragment.findall("n")
               if n.get("id") in atom and int(n.get("Element") or 6) not in NONMETALS}
-    skeleton = Skeleton(len(atom), pairs,
+    skeleton = Skeleton(len(points) - len(hidden), pairs,
                         [(k, number[other]) for k, b in enumerate(bonds)
                          for other in (b.get("CrossingBonds") or "").split() if other in number],
                         elastic=[k for k, pair in enumerate(pairs) if metals & {*pair}])
-    places = list(points.values())
+    places = [at for ident, at in points.items() if ident not in hidden]
     found = skeleton.measure(places)
     lengths = sorted(math.dist(places[a], places[b]) for a, b in pairs)
     declared = {b.get("id"): (b.get("CrossingBonds") or "").split() for b in bonds}

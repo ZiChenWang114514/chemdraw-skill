@@ -247,8 +247,8 @@ def test_boxes_frame_and_fill_a_structure(tmp_path):
     assert len(rects) == 3
     fill = next(g for g in rects if g.get("FillType") == "Solid")
     assert fill.get("color") == _index(root, "#EAF2FB") and list(page).index(fill) == 0
-    frame = next(g for g in rects if g.get("LineType") == "Dashed")
-    assert frame.get("color") == _index(root, "#1F4E9E") and frame.get("RectangleType") == "RoundEdge"
+    frame = next(g for g in rects if "Dashed" in g.get("RectangleType", ""))
+    assert frame.get("color") == _index(root, "#1F4E9E") and frame.get("RectangleType") == "RoundEdge Dashed"
     x1, y1, x2, y2 = (float(v) for v in frame.get("BoundingBox").split())
     product = _fragments(root)[2]
     for n in product.findall("n"):

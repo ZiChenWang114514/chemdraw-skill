@@ -749,12 +749,15 @@ def cmd_build(ns):
 
     with artifact_safety.staging_file(target) as staged:
         try:
-            acs_builder.build_from_spec(ns.spec, staged)
+            notes = []
+            acs_builder.build_from_spec(ns.spec, staged, notes)
         except ValueError as exc:
             raise SystemExit(f'{ns.spec} is not valid JSON: {exc}' if isinstance(exc, json.JSONDecodeError)
                              else f'{ns.spec}: {exc}') from None
         except KeyError as exc:
             raise SystemExit(f'{ns.spec}: an object is missing {exc}') from None
+        for note in notes:
+            print(f'note: {note}', file=sys.stderr)
         outputs = [(staged, target)]
         rendered = False
         if ns.render:

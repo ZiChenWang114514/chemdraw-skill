@@ -15,6 +15,8 @@ Objects inside a group are checked like any other.  A curved arrow (a
 runs through a structure's bonds or atom labels, other than the atom or bond
 that each end belongs to.  In a catalytic cycle the lines and arrows that join
 an arc have to stop short of every structure.
+A bracket is checked along its stroke and may cross only the bonds it is
+attached to (the chain bonds of a polymer repeat unit).
 """
 
 from __future__ import annotations
@@ -93,8 +95,9 @@ def _segment_distance(a: Point, b: Point, c: Point, d: Point) -> float:
     return min(to_segment(a, c, d), to_segment(b, c, d), to_segment(c, a, b), to_segment(d, a, b))
 
 
-def _ink(fragment: ET.Element, glyph: bool = False) -> Optional[Tuple[List[Tuple[Point, Point]], List[Box]]]:
-    """A structure's bonds (segments) and atom labels (boxes); None if it has no atoms.
+def _ink(fragment: ET.Element, glyph: bool = False,
+         without=frozenset()) -> Optional[Tuple[List[Tuple[Point, Point]], List[Box]]]:
+    """A structure's bonds (segments, less the ids in ``without``) and atom labels (boxes); None if it has no atoms.
 
     ``glyph`` measures the labels from their atoms, as in ``label_boxes``.
     """
@@ -106,7 +109,7 @@ def _ink(fragment: ET.Element, glyph: bool = False) -> Optional[Tuple[List[Tuple
     if not points:
         return None
     segments = [(points[b.get("B")], points[b.get("E")]) for b in fragment.findall("b")
-                if b.get("B") in points and b.get("E") in points]
+                if b.get("B") in points and b.get("E") in points and b.get("id") not in without]
     boxes = [box for _, box in label_boxes(fragment, glyph=glyph)]
     boxes += [(x - 1.0, y - 1.0, x + 1.0, y + 1.0) for x, y in electron_dots(fragment)]
     bonded = {p for segment in segments for p in segment}
@@ -314,6 +317,36 @@ def _curve_issues(page: ET.Element, objects: List[Dict[str, Any]]) -> List[Dict[
     return issues
 
 
+def _bracket_issues(page: ET.Element, objects: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Brackets whose stroke runs through a structure, an arrow or a text."""
+    crossed: Dict[str, set] = {}
+    for attachment in page.iter("bracketattachment"):
+        crossed.setdefault(attachment.get("GraphicID", ""), set()).update(
+            bond.get("BondID", "") for bond in attachment.findall("crossingbond"))
+    issues: List[Dict[str, Any]] = []
+    for node in _page_objects(page):
+        if node.get("GraphicType") != "Bracket" or len(node.get("BoundingBox", "").split()) < 4:
+            continue
+        x1, y1, x2, y2 = (float(v) for v in node.get("BoundingBox").split()[:4])
+        stroke = ([((x1, y1), (x2, y2))], [])
+        allowed = crossed.get(node.get("id", ""), set())
+        for obj in objects:
+            if obj["tag"] == "fragment":
+                ink = _ink(obj["node"], without=allowed)
+                hit = ink is not None and _inks_meet(stroke, ink)
+            elif obj.get("ink"):
+                hit = _inks_meet(stroke, obj["ink"])
+            else:
+                hit = _ink_meets_box(stroke, _pad(obj["box"], -TEXT_SLACK / 2.0), 0.0)
+            if hit:
+                issues.append({
+                    "kind": "bracket_collision",
+                    "ids": [node.get("id", ""), obj["id"]],
+                    "message": f"Bracket {node.get('id', '')} runs through {obj['tag']} {obj['id']}.",
+                })
+    return issues
+
+
 def _objects(page: ET.Element) -> List[Dict[str, Any]]:
     found: List[Dict[str, Any]] = []
     for child in _page_objects(page):
@@ -448,13 +481,17 @@ def lint_cdxml(cdxml_text: str, max_width: Optional[float] = None) -> List[Dict[
             "message": f"Atom {node.get('id')} is stored as a radical, but no electron dot is drawn beside it.",
         })
 
+    disks = [((x1 + x2) / 2.0, (y1 + y2) / 2.0, abs(x2 - x1) / 2.0)
+             for g in page.iter("graphic") if g.get("OvalType") == "Circle Filled"
+             for x1, y1, x2, y2 in [[float(v) for v in g.get("BoundingBox", "0 0 0 0").split()[:4]]]]
     for obj in objects:
         if obj["tag"] == "fragment":
             issues.extend(label_issues(obj["node"], obj["id"]))
-            issues.extend(crossing_issues(obj["node"], obj["id"]))
+            issues.extend(crossing_issues(obj["node"], obj["id"], disks))
 
     issues.extend(_plus_issues(objects))
     issues.extend(_curve_issues(page, objects))
+    issues.extend(_bracket_issues(page, objects))
 
     if max_width is not None:
         left, _, right, _ = _union([o["box"] for o in objects])
