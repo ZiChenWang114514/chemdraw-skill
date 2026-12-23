@@ -29,7 +29,8 @@ from rdkit.Chem import rdDepictor
 from . import drawing_objects
 from .cdxml_utils import atom_label, electron_marks, electron_symbols, literal_label_display
 from .chemistry_semantics import (
-    conventional_halogen_oxides, radical_state, read_molecules, semantic_key, validate_fragment,
+    conventional_halogen_oxides, radical_state, read_molecules, semantic_key, smiles_error,
+    validate_fragment,
 )
 from .option_errors import unknown_keys_error
 from .render.depiction import improve
@@ -277,8 +278,8 @@ class Fig:
         if isinstance(smiles, str):
             ps = Chem.SmilesParserParams(); ps.removeHs = False
             m = Chem.MolFromSmiles(smiles, ps)
-            if m is None:
-                raise ValueError(f'Invalid SMILES: {smiles!r}')
+            if problem := smiles_error(smiles):
+                raise ValueError(problem)
         else:
             m = Chem.Mol(smiles)
         m = self._with_radicals(m, radicals)
@@ -504,6 +505,8 @@ class Fig:
                     attrs += f' DoublePosition={_attr(pos)}'
             elif bt == Chem.BondType.TRIPLE:
                 attrs += ' Order="3"'
+            elif bt == Chem.BondType.DATIVE:
+                attrs += ' Order="dative"'
             disp = None
             if b.GetIdx() in displays:
                 disp = None if displays[b.GetIdx()] == 'None' else displays[b.GetIdx()]
