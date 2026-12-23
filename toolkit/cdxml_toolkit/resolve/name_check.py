@@ -276,7 +276,8 @@ def element_symbol(name: str) -> Optional[str]:
 def substituent(name: str) -> Optional[str]:
     """SMILES of a common protecting or alkyl group ("Boc", "SEM", "CF3") closed with hydrogen, else None.
 
-    The long tail of the superatom vocabulary is left out: its rare labels are more often a reagent's abbreviation.
+    From the superatom vocabulary only named protecting groups and labels that are their own formula ("OMe") count:
+    a rare label such as "MMS" is more often a reagent's abbreviation.
     """
     from rdkit import Chem
 
@@ -284,15 +285,21 @@ def substituent(name: str) -> Optional[str]:
 
     if name in _GROUPS and _GROUPS[name].count("*") == 1:
         return Chem.MolToSmiles(Chem.RemoveHs(Chem.MolFromSmiles(_GROUPS[name].replace("*", "[H]"))))
-    if name not in _GROUP_FORMULAS:
-        return None
-    mol = Chem.MolFromSmiles(lookup_smiles(name) or "")
-    if mol is None:
+    mol = None if element_symbol(name) else Chem.MolFromSmiles(lookup_smiles(name) or "")
+    if mol is None or not mol.GetNumAtoms():
         return None
     for atom in mol.GetAtoms():
         atom.SetNumExplicitHs(atom.GetNumExplicitHs() + atom.GetNumRadicalElectrons())
         atom.SetNumRadicalElectrons(0)
-    return Chem.MolToSmiles(mol)
+    closed = Chem.MolFromSmiles(Chem.MolToSmiles(mol))
+    if name not in _GROUP_FORMULAS and not _adds_hydrogen(name, structure_composition(closed)):
+        return None
+    return Chem.MolToSmiles(closed)
+
+
+def _adds_hydrogen(name: str, found: Counter) -> bool:
+    """True when the structure is what the formula states with one more hydrogen."""
+    return any(+_add(counts, Counter({"H": 1})) == +found for counts in formula_compositions(name))
 
 
 # --- what a name asks of the structure --------------------------------------------------------------
@@ -423,14 +430,15 @@ def judge(name: str, smiles: str, tier: str) -> Verdict:
     found = structure_composition(mol)
     radical = nonmetal_radical_atoms(mol)
     if radical and not _RADICAL_NAME.search(name):
-        return Verdict("reject", f"the structure found is a radical on {radical[0]}")
+        group = "; the name is that of a substituent, so name the whole compound" if name.endswith("yl") else ""
+        return Verdict("reject", f"the structure found is a radical on {radical[0]}{group}")
     missing = _isotopes_missing(name, mol)
     if missing:
         return Verdict("reject", f"the structure found does not carry the {missing} label")
     stated = formula_compositions(name)
     if any(_same_composition(counts, found) for counts in stated):
         return _OK
-    if any(+_add(counts, Counter({"H": 1})) == +found for counts in stated):
+    if _adds_hydrogen(name, found):
         return Verdict("doubt", f"{name!r} names a substituent; the structure is that group closed with hydrogen")
     if (stated and not is_acronym(name)) or _differs_by_case(name, found):
         return Verdict("reject", f"the structure found is {_formula_text(found)}, which is not the composition the "

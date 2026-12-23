@@ -120,6 +120,7 @@ def test_a_substituent_is_not_a_whole_compound(pubchem):
     result = mol_builder.resolve_compound("Boc")
     assert result["confidence"] == "low"
     assert "substituent" in result["warnings"][0]
+    assert mol_builder.resolve_compound("CF3")["prefix_form"] == "trifluoromethyl"
 
 
 def test_an_acronym_is_not_taken_apart_into_groups(pubchem):
