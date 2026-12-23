@@ -32,7 +32,7 @@ RADIUS_TRIES = 24
 TEXT_REACH = 60.0        # a condition further from its arc than this makes the circle grow
 JOIN = 16.0              # how far a joining line follows the arc's direction, at most
 JOIN_GAP = 5.0           # white space between a joining line and the species it reaches
-JOIN_SPREAD = 12.0       # distance along the arc between lines that join it the same way
+JOIN_SPREAD = 14.0       # distance along the arc between lines that join it the same way
 MIN_BRANCH = 40.0        # shortest arrow of a step beside the circle
 BRANCH_HALF = 4.0        # half the width kept free along that arrow
 BRANCH_TURNS = (0, 20, -20, 40, -40, 60, -60, 80, -80)  # degrees from straight outwards
@@ -41,7 +41,7 @@ BRANCH_TURNS = (0, 20, -20, 40, -40, 60, -60, 80, -80)  # degrees from straight 
 # (distance, outwards, along the arrow, angle from the arrow in degrees).
 _OFFSETS = sorted((math.hypot(outward, 1.5 * along if along < 0 else along), outward, along,
                    math.degrees(math.atan2(outward, along)))
-                  for outward in range(12, 260, 8) for along in range(-80, 200, 8))
+                  for outward in range(12, 260, 6) for along in range(-80, 200, 6))
 
 
 @dataclass

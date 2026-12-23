@@ -1152,8 +1152,10 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     are substrates of the step; atoms, and hydrogens written [H], are numbered from 0 in SMILES order (the report lists
     them) and electrons is 2 (full head, default) or 1 (half head). Nothing is inferred: a
     step without moves is refused, a two-electron arrow that starts on an atom without a lone
-    pair or charge is drawn and flagged, and the arrows are checked for passing through
-    another atom (one automatic re-layout). A step with one substrate and one product
+    pair or charge, or that overfills an atom, is drawn and flagged, and the arrows are checked for
+    passing through a bond, a label or another arrow (one automatic re-layout). Two copies of a
+    reacting species need two ids. Moves that close a ring (a cycloaddition, a [3,3] shift) draw
+    their atoms as that ring. A step with one substrate and one product
     continues the same row with the intermediate drawn once; any other step starts a new
     row, with its substrates drawn again. show_atom_numbers=true prints the atom numbers on a
     draft so the moves can be checked.
