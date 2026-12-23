@@ -11,8 +11,10 @@ object, only its ink counts: its bonds and atom labels, so a caption in the
 empty corner of a bent molecule is not an overlap.  Two structures whose bonds
 cross, and a text label over a bond or atom, are overlaps by this rule.
 Objects inside a group are checked like any other.  A curved arrow (a
-``<curve>`` with an arrowhead) is sampled as a polyline and reported when its
-middle runs through a structure's bonds or atom labels; its ends may touch.
+``<curve>`` with an arrowhead) is sampled as a polyline and reported when it
+runs through a structure's bonds or atom labels, other than the atom or bond
+that each end belongs to.  In a catalytic cycle the lines and arrows that join
+an arc have to stop short of every structure.
 """
 
 from __future__ import annotations
@@ -45,9 +47,11 @@ TEXT_DESCENT = 0.25
 # boxes that meet a text box by no more than this (pt) only share that spacing.
 TEXT_SLACK = 1.0
 # Curved arrows: samples per Bezier segment, and how far from either end the
-# arrow may touch ink (it starts and ends on an atom or a bond).
+# atom or bond that end belongs to is looked for.
 CURVE_SAMPLES = 16
 CURVE_END_REACH = 6.0
+# A curve that starts or ends this close to an arc arrow joins it.
+CURVE_JOIN = 1.5
 
 Box = Tuple[float, float, float, float]
 Point = Tuple[float, float]
@@ -89,8 +93,11 @@ def _segment_distance(a: Point, b: Point, c: Point, d: Point) -> float:
     return min(to_segment(a, c, d), to_segment(b, c, d), to_segment(c, a, b), to_segment(d, a, b))
 
 
-def _ink(fragment: ET.Element) -> Optional[Tuple[List[Tuple[Point, Point]], List[Box]]]:
-    """A structure's bonds (segments) and atom labels (boxes); None if it has no atoms."""
+def _ink(fragment: ET.Element, glyph: bool = False) -> Optional[Tuple[List[Tuple[Point, Point]], List[Box]]]:
+    """A structure's bonds (segments) and atom labels (boxes); None if it has no atoms.
+
+    ``glyph`` measures the labels from their atoms, as in ``label_boxes``.
+    """
     points: Dict[str, Point] = {}
     for n in fragment.findall("n"):
         parts = n.get("p", "").split()
@@ -100,7 +107,7 @@ def _ink(fragment: ET.Element) -> Optional[Tuple[List[Tuple[Point, Point]], List
         return None
     segments = [(points[b.get("B")], points[b.get("E")]) for b in fragment.findall("b")
                 if b.get("B") in points and b.get("E") in points]
-    boxes = [box for _, box in label_boxes(fragment)]
+    boxes = [box for _, box in label_boxes(fragment, glyph=glyph)]
     bonded = {p for segment in segments for p in segment}
     boxes += [(x, y, x, y) for x, y in points.values() if (x, y) not in bonded]
     return segments, boxes
@@ -253,32 +260,51 @@ def _bezier(points: List[Point], per_segment: int = CURVE_SAMPLES) -> List[Point
 
 def _curve_path(node: ET.Element) -> List[Point]:
     values = [float(v) for v in node.get("CurvePoints", "").split()]
-    points = list(zip(values[0::2], values[1::2]))
-    path = _bezier(points)
-    if len(path) < 2:
-        return []
-    start, end = path[0], path[-1]
-    # A curved arrow starts and ends on its atoms or bonds; only its middle must stay clear.
-    return [p for p in path if math.dist(p, start) > CURVE_END_REACH and math.dist(p, end) > CURVE_END_REACH]
+    return _bezier(list(zip(values[0::2], values[1::2])))
+
+
+def _box_distance(point: Point, box: Box) -> float:
+    return math.hypot(max(box[0] - point[0], point[0] - box[2], 0.0), max(box[1] - point[1], point[1] - box[3], 0.0))
+
+
+def _joins_arc(path: List[Point], arcs: List[List[Tuple[Point, Point]]]) -> bool:
+    """Whether a curve starts or ends on an arc: a species entering or leaving a catalytic cycle."""
+    return any(_segment_distance(end, end, a, b) < CURVE_JOIN
+               for end in (path[0], path[-1]) for arc in arcs for a, b in arc)
 
 
 def _curve_issues(page: ET.Element, objects: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     issues: List[Dict[str, Any]] = []
     arrowheads = ("ArrowheadHead", "ArrowheadTail", "ArrowheadType")
-    for curve in (c for c in _page_objects(page)
-                  if c.tag == "curve" and any(c.get(a, "None") != "None" for a in arrowheads)):
+    arcs = [obj["ink"][0] for obj in objects if obj["tag"] == "arrow" and obj["ink"] and len(obj["ink"][0]) > 1]
+    # Every bond and label of every structure: (structure id, distance from a point, whether a segment meets it).
+    ink = []
+    for obj in objects:
+        measured = _ink(obj["node"], glyph=True) if obj["tag"] == "fragment" else None
+        for begin, end in measured[0] if measured else ():
+            ink.append((obj["id"], lambda p, b=begin, e=end: _segment_distance(p, p, b, e),
+                        lambda p, q, b=begin, e=end: _segment_distance(p, q, b, e) < INK_CLEARANCE))
+        for box in measured[1] if measured else ():
+            ink.append((obj["id"], lambda p, b=box: _box_distance(p, b),
+                        lambda p, q, b=box: _segment_hits_box(p, q, _pad(b, INK_CLEARANCE))))
+    for curve in (c for c in _page_objects(page) if c.tag == "curve" and c.get("Closed") != "yes"):
         path = _curve_path(curve)
         if len(path) < 2:
             continue
-        box = _union([(x, y, x, y) for x, y in path])
+        joins = _joins_arc(path, arcs)
+        if not joins and all(curve.get(a, "None") == "None" for a in arrowheads):
+            continue
+        own = set()
+        if not joins:  # an electron arrow starts and ends on its own atoms or bonds
+            for end in (path[0], path[-1]):
+                distances = [distance(end) for _, distance, _ in ink]
+                nearest = min(distances, default=math.inf)
+                if nearest <= CURVE_END_REACH:
+                    own |= {i for i, d in enumerate(distances) if d <= nearest + 0.5}
+        hit = {ident for i, (ident, _, meets) in enumerate(ink)
+               if i not in own and any(meets(a, b) for a, b in zip(path, path[1:]))}
         for obj in objects:
-            if obj["tag"] != "fragment" or not obj.get("ink") or not _overlaps(_pad(box, INK_CLEARANCE), obj["box"]):
-                continue
-            bonds, labels = obj["ink"]
-            pieces = list(zip(path, path[1:]))
-            hit = any(_segment_hits_box(a, b, _pad(label, INK_CLEARANCE)) for a, b in pieces for label in labels) \
-                or any(_segment_distance(a, b, c, d) < INK_CLEARANCE for a, b in pieces for c, d in bonds)
-            if hit:
+            if obj["id"] in hit and obj["tag"] == "fragment":
                 issues.append({
                     "kind": "curve_collision",
                     "ids": [curve.get("id", ""), obj["id"]],
@@ -323,7 +349,8 @@ def _plus_issues(objects: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     for plus in (o for o in objects if o["tag"] == "t" and _text_of(o["node"]) == "+"):
         x1, y1, x2, y2 = plus["box"]
         cx, cy = (x1 + x2) / 2.0, (y1 + y2) / 2.0
-        level = [(obj, box) for obj, box in species if box[1] <= cy <= box[3]]
+        # A linear molecule has a flat box, so its line only has to pass through the "+".
+        level = [(obj, box) for obj, box in species if box[1] <= y2 and box[3] >= y1]
         left = max((box[2] for _, box in level if (box[0] + box[2]) / 2.0 < cx), default=None)
         right = min((box[0] for _, box in level if (box[0] + box[2]) / 2.0 > cx), default=None)
         inline = not (left is None or right is None or x1 - left > PLUS_MAX_GAP or right - x2 > PLUS_MAX_GAP)

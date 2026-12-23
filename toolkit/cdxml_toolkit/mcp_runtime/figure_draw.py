@@ -934,14 +934,16 @@ def fit_print_width(cdxml):
     return figure_house._wrap(root, cdxml)
 
 
-def _relayout(issues: list[dict], max_width: float, gap_scale: float,
-              longest_line: int = 0) -> tuple[float, float, list[str], int | None]:
+def _relayout(issues: list[dict], max_width: float, gap_scale: float, longest_line: int = 0,
+              rows: bool = True) -> tuple[float, float, list[str], int | None]:
+    """What to change for a second try; ``rows`` is false for a cycle, which has none to wrap."""
     changed: list[str] = []
     line_chars = None
     kinds = {issue["kind"] for issue in issues}
     if "too_wide" in kinds:
-        max_width = round(max_width * RELAYOUT_WIDTH_FACTOR, 1)
-        changed.append(f"narrowed the row width budget to {max_width:g} pt so rows wrap sooner")
+        if rows:
+            max_width = round(max_width * RELAYOUT_WIDTH_FACTOR, 1)
+            changed.append(f"narrowed the row width budget to {max_width:g} pt so rows wrap sooner")
         # A long condition line sets the arrow length; break it so the arrow shrinks too.
         over = max(i.get("width", 0) - i.get("budget", 0) for i in issues if i["kind"] == "too_wide")
         wanted = longest_line - math.ceil((over + 12.0) / renderer._CHAR_WIDTH)
@@ -1094,7 +1096,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     take the house style's figure_types colours and arrow weights. The steps may
     form a linear route, a convergent route (arms that merge), one starting material with
     several products (divergent), or a closed catalytic-cycle (a loop of >= 3 steps or
-    layout="catalytic-cycle"), in any order; the report names the layout used, and steps
+    layout="catalytic-cycle", with single steps attached outside the circle), in any order; the report names the layout used, and steps
     that fit none of these are refused. Species entries may also specify optional visual
     decorations: ring_fills ([{ring_index, color, style, inset}]), atom_halos ([{atoms,
     color, radius}]), or ts_bracket (true or {superscript, bracket_type, lip_size}) to
@@ -1204,10 +1206,11 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         highlight = figure_house.add_highlight_fills(brief, grounded, house)
         cdxml, issues, house_record = _draw(brief, grounded, max_width, gap_scale, max_width)
         relayout = None
+        cycle = _route_layout(_step_descriptors(brief), brief.get("layout"))[0] == "catalytic-cycle"
         if issues:
             first_issues = issues
             new_width, new_gap, changed, line_chars = _relayout(issues, max_width, gap_scale,
-                                                                _longest_line(brief))
+                                                                _longest_line(brief), rows=not cycle)
             labels = ligands_as_labels(brief, grounded, issues, house.convention("abbreviate_groups") or ()
                                        if house else ())
             drawn_brief = with_labels(brief, labels) if labels else brief
@@ -1243,6 +1246,9 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     warnings.extend(house_record["warnings"])
     for issue in issues:
         warnings.append(f"Layout check: {issue['message']}")
+    if cycle and any(issue["kind"] == "too_wide" for issue in issues):
+        warnings.append("A catalytic cycle has no rows to wrap. To make it narrower, abbreviate ligands and large "
+                        "groups, write entering and leaving species as text in above or below, or raise max_width.")
     readback = read_saved_scheme(target)
     preset_comparison = readback["scheme"]["geometry"]["preset_comparison"]
     if preset_comparison["differences"]:
@@ -1252,6 +1258,10 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
                          if "mismatch" in (row["conditions_status"], row["yield"]["status"])]
     if annotation_errors:
         warnings.append(f"Saved step annotations differ from the brief for steps {annotation_errors}.")
+    missing_steps = [row["step"] for row in readback["scheme"]["steps"] if row["saved_step"] == "missing"]
+    if missing_steps:
+        warnings.append(f"The saved file has no arrow between the substrates and products of steps {missing_steps}: "
+                        "the drawing shows a different reaction from the brief.")
     unverified = [row["step"] for row in readback["scheme"]["steps"]
                   if row["yield"]["status"] == "unverified" or
                   (row["conditions_status"] == "unverified" and any(row["supplied_conditions"].values()))]
@@ -1309,7 +1319,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         "readback": readback,
         "native": native,
         "balanced": balance_verdict(balance),
-        "checks_passed": (not issues and not annotation_errors and not preset_comparison["differences"]
+        "checks_passed": (not issues and not annotation_errors and not missing_steps and not preset_comparison["differences"]
                           and readback["status"] == "matched" and not repeated
                           and readback["fragment_roundtrip"] == "preserved"
                           and not readback["metal_connectivity"]),

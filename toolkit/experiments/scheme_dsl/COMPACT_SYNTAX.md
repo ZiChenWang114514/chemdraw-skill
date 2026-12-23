@@ -75,6 +75,16 @@ A --> B --> C --> Product (80%)
 
 This creates 3 separate steps. The renderer draws shared intermediates once.
 
+The steps can also stand on separate lines, in any order. Indented condition lines then belong to the reaction above them:
+
+```text
+A + X --> B
+  above: "Pd(PPh3)4"
+B + Y --> C + Z
+```
+
+The route (linear, convergent, divergent or a cycle) is read from the shared IDs. A catalytic cycle with entering and leaving species has to be written this way.
+
 ### Inline Structure Definitions
 
 Define structures directly in the chain:

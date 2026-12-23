@@ -8,6 +8,8 @@ approximated.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from .schema import StepDescriptor
 
 _UNSUPPORTED = (
@@ -26,7 +28,8 @@ def _graph(steps: list[StepDescriptor]):
     for index, step in enumerate(steps):
         for species in step.products:
             if species in producer:
-                raise ValueError(f"Species {species} is produced by more than one step.")
+                raise ValueError(f"Species {species} is produced by more than one step. Give the second one "
+                                 "its own id with the same smiles.")
             producer[species] = index
     consumers: dict[str, list[int]] = {}
     for index, step in enumerate(steps):
@@ -39,48 +42,94 @@ def _graph(steps: list[StepDescriptor]):
     return producer, consumers, feeders
 
 
-def _detect_catalytic_cycle(
-    steps: list[StepDescriptor],
-    producer: dict[str, int],
-    consumers: dict[str, list[int]],
-    feeders: list[list[int]],
-    *,
-    min_steps: int = 3,
-) -> list[int] | None:
-    """Return the step indices around a closed catalytic cycle, or None if not a single cycle."""
-    n = len(steps)
-    if n < min_steps:
-        return None
-    if any(len(f) != 1 for f in feeders):
-        return None
-    if any(len(users) > 1 for sp, users in consumers.items() if sp in producer):
-        return None
-    successors: dict[int, list[int]] = {i: [] for i in range(n)}
-    for step_idx, f_list in enumerate(feeders):
-        successors[f_list[0]].append(step_idx)
-    if any(len(succ) != 1 for succ in successors.values()):
-        return None
-    order: list[int] = []
-    visited: set[int] = set()
-    cur = 0
-    while cur not in visited:
-        visited.add(cur)
-        order.append(cur)
-        cur = successors[cur][0]
-    if cur == 0 and len(order) == n:
-        return order
-    return None
+@dataclass(frozen=True)
+class CatalyticCycle:
+    """The steps on the circle and the steps that hang off it, as indices into the given steps."""
+    ring: list[tuple[int, str]]            # step, and the species on the circle it starts from
+    branches: list[tuple[int, str, bool]]  # step, the ring species it touches, whether it starts there
+
+
+def _find_ring(steps: list[StepDescriptor], min_steps: int) -> list[tuple[int, str]] | None:
+    """The longest closed walk that uses each step and each species at most once.
+
+    Consecutive steps share a species: a product of one is a substrate of the next. When
+    several walks are as long (a proton that every step passes on links them too), the
+    species that take part in the fewest steps make the ring, then those listed first.
+    """
+    users: dict[str, list[int]] = {}
+    uses: dict[str, int] = {}
+    for index, step in enumerate(steps):
+        for species in dict.fromkeys(step.substrates):
+            users.setdefault(species, []).append(index)
+        for species in dict.fromkeys([*step.substrates, *step.products]):
+            uses[species] = uses.get(species, 0) + 1
+
+    best: tuple[tuple, list[tuple[int, str]]] | None = None
+
+    def walk(path: list[tuple[int, str]], seen: set[int]) -> None:
+        nonlocal best
+        first, start = path[0]
+        here = path[-1][0]
+        for species in dict.fromkeys(steps[here].products):
+            if species == start:
+                names = [name for _, name in path]
+                place = sum(steps[i].substrates.index(name) for i, name in path)
+                place += sum(steps[i].products.index(name)
+                             for (i, _), name in zip(path, names[1:] + names[:1]))
+                rank = (-len(path), sum(uses[name] for name in names), place)
+                if len(path) >= min_steps and (best is None or rank < best[0]):
+                    best = (rank, list(path))
+                continue
+            if any(species == name for _, name in path):
+                continue
+            for index in users.get(species, ()):
+                if index > first and index not in seen:
+                    walk(path + [(index, species)], seen | {index})
+
+    for index, step in enumerate(steps):  # every ring is found once, from its first listed step
+        for species in dict.fromkeys(step.substrates):
+            walk([(index, species)], {index})
+    return best[1] if best else None
+
+
+def catalytic_cycle(steps: list[StepDescriptor], min_steps: int = 2) -> CatalyticCycle:
+    """Split the steps into one ring and the branches attached to it; ValueError if they do not fit."""
+    if not steps:
+        raise ValueError("The route has no steps.")
+    ring = _find_ring(steps, min_steps)
+    if ring is None:
+        used = {s for step in steps for s in step.substrates}
+        made = {s for step in steps for s in step.products}
+        breaks = [f"no step uses a product of step {n} ({', '.join(step.products)})"
+                  for n, step in enumerate(steps, 1) if not used & set(step.products)]
+        breaks += [f"no step makes a substrate of step {n} ({', '.join(step.substrates)})"
+                   for n, step in enumerate(steps, 1) if not made & set(step.substrates)]
+        raise ValueError("The steps do not form a closed catalytic cycle: " + ("; ".join(breaks) or "they do not "
+                         "join up one after another") + ". The last step has to give back the species the first "
+                         "one starts from, under the same id; for an open route leave out layout catalytic-cycle.")
+    on_ring = {name for _, name in ring}
+    ring_steps = {index for index, _ in ring}
+    branches = []
+    for index, step in enumerate(steps):
+        if index in ring_steps:
+            continue
+        starts = [s for s in dict.fromkeys(step.substrates) if s in on_ring]
+        ends = [s for s in dict.fromkeys(step.products) if s in on_ring]
+        if len(starts) + len(ends) != 1:
+            where = (f"touches the cycle at more than one species ({', '.join(starts + ends)})" if starts or ends
+                     else "does not touch any species of the cycle")
+            raise ValueError(
+                f"Step {index + 1} {where}. The cycle runs through {', '.join(name for _, name in ring)}; a step "
+                "outside it (precatalyst activation, a resting state) must start from or end at exactly one of "
+                "them. Draw anything else as a separate figure.")
+        branches.append((index, (starts + ends)[0], bool(starts)))
+    return CatalyticCycle(ring, branches)
 
 
 def cycle_order(steps: list[StepDescriptor]) -> list[int]:
-    """Return the step order for a catalytic cycle (or sequential order if open)."""
-    if not steps:
-        raise ValueError("The route has no steps.")
-    producer, consumers, feeders = _graph(steps)
-    detected = _detect_catalytic_cycle(steps, producer, consumers, feeders, min_steps=2)
-    if detected is not None:
-        return detected
-    return list(range(len(steps)))
+    """The steps around a catalytic cycle, then those attached to it; ValueError if there is no cycle."""
+    cycle = catalytic_cycle(steps)
+    return [index for index, *_ in (*cycle.ring, *cycle.branches)]
 
 
 def _topological(feeders: list[list[int]]) -> list[int]:
@@ -98,10 +147,10 @@ def classify_route(steps: list[StepDescriptor]) -> tuple[str, list[int]]:
     """Return ``(kind, order)``: kind is linear, convergent, divergent or catalytic-cycle."""
     if not steps:
         raise ValueError("The route has no steps.")
+    # A cycle is looked for first: there a proton or water may leave in several steps.
+    if _find_ring(steps, min_steps=3) is not None:
+        return "catalytic-cycle", cycle_order(steps)
     producer, consumers, feeders = _graph(steps)
-    cycle = _detect_catalytic_cycle(steps, producer, consumers, feeders, min_steps=3)
-    if cycle is not None:
-        return "catalytic-cycle", cycle
     order = _topological(feeders)
     if len(steps) == 1:
         return "linear", [0]
