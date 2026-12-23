@@ -18,8 +18,9 @@ import json
 import os
 import sys
 import tempfile
+from collections import Counter
 from dataclasses import dataclass, field, asdict
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 from xml.etree import ElementTree as ET
 
 from ..cdxml_utils import page_objects
@@ -595,13 +596,54 @@ def _schneider_score(prod_fp: dict, react_fp: dict) -> float:
     return max(0.0, (1.0 - pos / total) - 0.5 * (neg / total) ** 0.5)
 
 
+# Roles of the reagent table that act on a substrate without, as a rule, ending up in the product.
+_HELPER_ROLES = frozenset({
+    "catalyst", "ligand", "base", "acid", "lewis_acid", "additive", "coupling_reagent", "oxidant",
+    "reducing_agent", "reductant", "deprotecting_agent", "drying_agent"})
+
+
+def _heavy_elements(mol) -> Counter:
+    return Counter(a.GetSymbol() for a in mol.GetAtoms() if a.GetAtomicNum() != 1)
+
+
+def _balance_atoms(chosen: list, listed: list, product_mol, score) -> list:
+    """The members of *listed* to add to *chosen* so that no product atom they can supply is left without a source.
+
+    A fingerprint does not see a reactant whose atoms all change their
+    surroundings (EtOH to acetaldehyde, a Wittig ylide).  Beside another
+    reactant, a species the reagent table knows as a helper (base, ligand,
+    oxidant) is taken only for an element other than C and O, which nearly
+    every helper has; a listed solvent is an ordinary reactant.
+    """
+    added: list = []
+    while True:
+        combo = chosen + added
+        missing = _heavy_elements(product_mol)
+        for c in combo:
+            missing -= _heavy_elements(c["mol"])
+        found = []
+        for c in listed:
+            if any(c is x for x in combo):
+                continue
+            supplied = missing & _heavy_elements(c["mol"])
+            role = role_lookup(c["reagent"].smiles, c["reagent"].name)
+            helper = role is not None and role[0] in _HELPER_ROLES
+            if supplied and not (helper and combo and set(supplied) <= {"C", "O"}):
+                found.append((not helper, sum(supplied.values()), score(combo + [c]), -c["n_atoms"], c))
+        if not found:
+            return added
+        added.append(max(found, key=lambda f: f[:4])[4])
+
+
 def _schneider_classify(reagents: List[ReagentInfo],
-                         product_smiles: str) -> None:
+                         product_smiles: Union[str, List[str]]) -> None:
     """Tier 1: Schneider FP-based reaction role assignment.
 
     Classifies unclassified reagents as atom_contributing or non_contributing
     by finding the combination of candidates whose Morgan fingerprints best
-    explain the product fingerprint.
+    explain the product fingerprint.  Species drawn as reactants come first:
+    the combination holds at least one of them, the list of common reagents
+    does not bar them, and they fill in product atoms it leaves unexplained.
 
     Modifies reagents in place.
     """
@@ -613,12 +655,16 @@ def _schneider_classify(reagents: List[ReagentInfo],
     except ImportError:
         return
 
+    import functools
     import itertools
 
-    # Parse product(s) — may contain fragments separated by '.'
-    prod_mol = Chem.MolFromSmiles(product_smiles)
-    if prod_mol is None:
+    # Parse product(s) — each may contain fragments separated by '.'
+    products = [product_smiles] if isinstance(product_smiles, str) else product_smiles
+    prod_mols = [m for m in map(Chem.MolFromSmiles, products) if m is not None]
+    if not prod_mols:
         return
+    prod_mol = functools.reduce(Chem.CombineMols, prod_mols)
+    Chem.GetSymmSSSR(prod_mol)
 
     prod_fp_d = _schneider_fp(prod_mol, scaffold=False)
     prod_fp_s = _schneider_fp(prod_mol, scaffold=True)
@@ -649,6 +695,12 @@ def _schneider_classify(reagents: List[ReagentInfo],
     if not candidates:
         return
 
+    listed = [c for c in candidates if c["reagent"].position == "reactant"]
+
+    def _score(combo):
+        return (_schneider_score(prod_fp_d, _schneider_sum_fps([c["fp_d"] for c in combo])) +
+                _schneider_score(prod_fp_s, _schneider_sum_fps([c["fp_s"] for c in combo])))
+
     def _find_best(cand_list):
         """Find the best-scoring reactant combination."""
         best_score, best_combo = -1.0, None
@@ -657,19 +709,19 @@ def _schneider_classify(reagents: List[ReagentInfo],
             return best_combo, best_score
         for r in range(1, min(n + 1, 6)):  # max 5 reactants
             for combo in itertools.combinations(cand_list, r):
+                if listed and not any(c is x for c in combo for x in listed):
+                    continue
                 na = sum(c["n_atoms"] for c in combo)
                 if na < total_prod_atoms * 0.5 or na > total_prod_atoms * 6:
                     continue
-                fp_d = _schneider_sum_fps([c["fp_d"] for c in combo])
-                fp_s = _schneider_sum_fps([c["fp_s"] for c in combo])
-                sc = (_schneider_score(prod_fp_d, fp_d) +
-                      _schneider_score(prod_fp_s, fp_s))
+                sc = _score(combo)
                 if sc > best_score:
                     best_score, best_combo = sc, combo
         return best_combo, best_score
 
     # Phase 1: try without common reagents
-    non_common = [c for c in candidates if not c["is_common"]]
+    non_common = [c for c in candidates
+                  if not c["is_common"] or c["reagent"].position == "reactant"]
     best_combo, best_score = _find_best(non_common)
 
     # Phase 2: if no good result, include common reagents
@@ -678,10 +730,14 @@ def _schneider_classify(reagents: List[ReagentInfo],
         if score2 > best_score:
             best_combo, best_score = combo2, score2
 
+    # A score of 0 explains nothing: any combination would do as well.
+    chosen = list(best_combo) if best_combo and best_score > 0 else []
+    best_score = max(best_score, 0.0)
+    added = _balance_atoms(chosen, listed or candidates, prod_mol, _score)
+
     # Apply results
-    reactant_set = set()
-    if best_combo:
-        reactant_set = {id(c["reagent"]) for c in best_combo}
+    reactant_set = {id(c["reagent"]) for c in chosen + added}
+    balanced = {id(c["reagent"]) for c in added}
 
     for c in candidates:
         r = c["reagent"]
@@ -689,7 +745,7 @@ def _schneider_classify(reagents: List[ReagentInfo],
             r.classification = "atom_contributing"
         else:
             r.classification = "non_contributing"
-        r.classification_method = "schneider_fp"
+        r.classification_method = "atom_balance" if id(r) in balanced else "schneider_fp"
         r.schneider_score = round(best_score, 4)
 
     # Mark any remaining unclassified (no SMILES) as unclassified
@@ -711,7 +767,7 @@ def _schneider_classify(reagents: List[ReagentInfo],
 # ---------------------------------------------------------------------------
 
 def classify_reagents(reagents: List[ReagentInfo],
-                      product_smiles: str,
+                      product_smiles: Union[str, List[str]],
                       mcs_threshold: float = 0.3,
                       use_rxnmapper: bool = True) -> List[ReagentInfo]:
     """Classify each reagent using a two-tier strategy.

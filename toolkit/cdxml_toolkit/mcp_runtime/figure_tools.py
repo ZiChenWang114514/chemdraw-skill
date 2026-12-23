@@ -6,7 +6,6 @@ import math
 import statistics
 import hashlib
 from collections import Counter
-from copy import deepcopy
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -365,7 +364,6 @@ def rdkit_workbench(
         if len(mols) != 1 or not options.get('configurations'):
             raise ValueError('set_stereo requires one molecule and explicit configurations')
         source = mols[0]
-        changed = Chem.Mol(source)
         if source.GetStereoGroups():
             raise ValueError('set_stereo on enhanced stereo groups needs explicit group-aware editing')
         potential_centers = {
@@ -373,45 +371,26 @@ def rdkit_workbench(
             for info in Chem.FindPotentialStereo(source)
             if str(info.type) == 'Atom_Tetrahedral'
         }
-        diff = []
-        for raw_index, target in options['configurations'].items():
-            index = int(raw_index)
-            if index not in range(changed.GetNumAtoms()) or target not in ('R', 'S', 'unspecified'):
+        targets = {int(raw_index): target for raw_index, target in options['configurations'].items()}
+        for index, target in targets.items():
+            if index not in range(source.GetNumAtoms()) or target not in ('R', 'S', 'unspecified'):
                 raise ValueError('Specify a valid zero-based atom index and R, S, or unspecified')
-            atom = changed.GetAtomWithIdx(index)
-            rdCIPLabeler.AssignCIPLabels(changed)
-            old = atom.GetProp('_CIPCode') if atom.HasProp('_CIPCode') else None
-            if target == 'unspecified':
-                atom.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
-                if atom.HasProp('_CIPCode'):
-                    atom.ClearProp('_CIPCode')
-            else:
-                if index not in potential_centers:
-                    raise ValueError('Atom is not a potential tetrahedral stereocenter')
-                if atom.GetDegree() not in (3, 4):
-                    raise ValueError('Not a tetrahedral center')
-                atom.SetChiralTag(Chem.ChiralType.CHI_TETRAHEDRAL_CW)
-                if atom.HasProp('_CIPCode'):
-                    atom.ClearProp('_CIPCode')
-                rdCIPLabeler.AssignCIPLabels(changed)
-                if not atom.HasProp('_CIPCode'):
-                    raise ValueError('CIP could not be assigned to this atom')
-                if atom.GetProp('_CIPCode') != target:
-                    atom.InvertChirality()
-                    atom.ClearProp('_CIPCode')
-                    rdCIPLabeler.AssignCIPLabels(changed)
-                if atom.GetProp('_CIPCode') != target:
-                    raise ValueError('Requested CIP configuration was not achieved')
-            diff.append({'atom_index': index, 'before': old, 'after': target})
+            if target != 'unspecified' and index not in potential_centers:
+                raise ValueError('Atom is not a potential tetrahedral stereocenter')
+        changed = Chem.RWMol(source)
+        stereo_audit.apply_stereo_ops(
+            changed, [{'op': 'set_rs', 'atom': index, 'label': target} for index, target in targets.items()])
+        changed = changed.GetMol()
+        old, new = stereo_audit.stereo_labels(source), stereo_audit.stereo_labels(changed)
+        # Centres that changed along with the requested ones are listed after them.
+        others = [i for i in range(source.GetNumAtoms()) if i not in targets and old.get(i) != new.get(i)]
+        diff = [{'atom_index': i, 'before': old.get(i), 'after': new.get(i, 'unspecified')}
+                for i in (*targets, *others)]
         a, b = Chem.Mol(source), Chem.Mol(changed)
         Chem.RemoveStereochemistry(a)
         Chem.RemoveStereochemistry(b)
         if semantic_key(a) != semantic_key(b):
             raise ValueError('Unexpected connectivity change')
-        for raw_index, target in options['configurations'].items():
-            atom = changed.GetAtomWithIdx(int(raw_index))
-            if target != 'unspecified' and atom.GetProp('_CIPCode') != target:
-                raise ValueError('A coupled stereocenter changed an earlier CIP assignment')
         results = [{**_descriptor(changed), 'diff': diff, 'connectivity_preserved': True}]
     elif operation in ('edit_structure', 'set_stereo'):
         if len(mols) != 1:
@@ -637,26 +616,6 @@ def _resolve_crossing_bond_id(ref, fragment, atom_map):
         if b.get('id') == ref_str:
             return ref_str
     return ref_str
-
-
-def _strip_multi_attachments_for_inventory(root_el: ET.Element) -> ET.Element:
-    """Return a deep copy of root_el with MultiAttachment nodes and their coordination bonds removed."""
-    cleaned = deepcopy(root_el)
-    for frag in cleaned.iter('fragment'):
-        ma_ids = {
-            n.get('id')
-            for n in list(frag.findall('n'))
-            if n.get('NodeType') == 'MultiAttachment'
-        }
-        if not ma_ids:
-            continue
-        for n in list(frag.findall('n')):
-            if n.get('id') in ma_ids:
-                frag.remove(n)
-        for b in list(frag.findall('b')):
-            if b.get('B') in ma_ids or b.get('E') in ma_ids:
-                frag.remove(b)
-    return cleaned
 
 
 def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
@@ -1385,15 +1344,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
         ET.ElementTree(root).write(stage, encoding='utf-8', xml_declaration=True)
         artifact_safety.validate_artifact(stage)
         serialized = ET.parse(stage)
-        if serialized.find('.//fragment') is not None:
-            if serialized.find('.//*[@NodeType="MultiAttachment"]') is not None:
-                cleaned_root = _strip_multi_attachments_for_inventory(serialized.getroot())
-                cleaned_xml = ET.tostring(cleaned_root, encoding='unicode')
-                after = component_inventory(read_molecules(cleaned_xml))
-            else:
-                after = document_inventory(stage)
-        else:
-            after = Counter()
+        after = document_inventory(stage) if serialized.find('.//fragment') is not None else Counter()
         if after != expected_inventory:
             raise ValueError('chemical_semantics_changed: the final document does not hold the template plus the inputs; '
                              f'missing {sorted((expected_inventory - after).elements())}, '

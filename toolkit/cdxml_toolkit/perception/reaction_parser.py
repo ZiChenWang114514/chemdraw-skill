@@ -33,7 +33,8 @@ from dataclasses import dataclass, field, asdict
 from typing import Any, Dict, List, Optional, Tuple
 from xml.etree import ElementTree as ET
 
-from ..chemistry_semantics import STEREO_CX_FIELDS, has_generic_atoms, stereo_smiles, unresolved_node_label
+from ..chemistry_semantics import (
+    STEREO_CX_FIELDS, centre_bond_warning, has_generic_atoms, stereo_smiles, unresolved_node_label)
 from ..constants import MW_MATCH_TOLERANCE, MASS_TOLERANCE
 
 # ---------------------------------------------------------------------------
@@ -71,6 +72,7 @@ class SpeciesDescriptor:
     adducts: Dict[str, float] = field(default_factory=dict)
     source: str = ""                        # fragment, text_label, csv_only, rxn
     source_id: Optional[str] = None         # CDXML element id
+    position: Optional[str] = None          # where it is drawn: reactant, above_arrow, below_arrow
     label: Optional[str] = None             # compound number printed under the structure
     csv_equiv: Optional[str] = None         # from the CSV, else as written at the arrow
     csv_mass: Optional[str] = None
@@ -543,11 +545,11 @@ def _extract_geometry(frag_elem) -> Optional[Dict[str, Any]]:
     are flagged with their label text so downstream tools can re-abbreviate.
 
     Returns None for a structure this form cannot hold (charge, isotope,
-    radical, wedge, dative or aromatic bond): it is then redrawn from its
+    radical, wedge, dative, eta-n or aromatic bond): it is then redrawn from its
     SMILES, which keeps them.
     """
     if any(b.get("Order", "1") not in _WHOLE_BOND_ORDERS or b.get("Display")
-           for b in frag_elem.findall("b")):
+           for b in frag_elem.findall("b")) or centre_bond_warning(frag_elem):
         return None
     if any(n.get("Charge", "0") != "0" or n.get("Isotope") or n.get("Radical")
            for n in frag_elem.findall("n")):
@@ -715,6 +717,10 @@ def _extract_from_cdxml(cdxml_path: str,
     at_arrow = step.above_arrow_ids + step.below_arrow_ids
     roles = {eid: "candidate" for eid in left + at_arrow}  # classified later
     roles.update((eid, "product") for eid in right)
+    positions = {eid: "below_arrow" for eid in step.below_arrow_ids}
+    positions.update((eid, "above_arrow") for eid in step.above_arrow_ids)
+    positions.update((eid, "reactant") for eid in left)
+    positions.update((eid, None) for eid in right)
 
     species: List[SpeciesDescriptor] = []
     conditions: List[str] = []
@@ -726,6 +732,7 @@ def _extract_from_cdxml(cdxml_path: str,
         el = id_map.get(eid)
         if el is not None and el.tag == "fragment":
             smi = frag_to_smiles_resolved(el)
+            warnings.extend(filter(None, [centre_bond_warning(el)]))
             generic = any(unresolved_node_label(n) is not None for n in el.iter("n"))
             if generic:
                 warnings.append(f"Fragment {eid} contains a generic group; its exact composition is unknown.")
@@ -733,7 +740,7 @@ def _extract_from_cdxml(cdxml_path: str,
                 native = _try_chemscript_smiles(el, cdxml_path)
                 if native and "*" not in native:
                     smi = native
-            add(smiles=smi, role=role, source="fragment", source_id=eid,
+            add(smiles=smi, role=role, source="fragment", source_id=eid, position=positions[eid],
                 mw=0.0 if generic else frag_to_mw(el) or 0.0,
                 label=_find_nearby_label(el, page, id_map),
                 original_geometry=_extract_geometry(el))
@@ -746,7 +753,7 @@ def _extract_from_cdxml(cdxml_path: str,
             for name, amount in _chemical_names(text):
                 equiv = re.match(r"([\d.]+)\s*eq", amount or "", re.IGNORECASE)
                 add(smiles=_resolve_text_label(name, use_network=use_network, sent=sent),
-                    name=name, role=role, source="text_label", source_id=eid,
+                    name=name, role=role, source="text_label", source_id=eid, position=positions[eid],
                     csv_equiv=equiv.group(1) if equiv else None)
 
     apart = sum(1 for el in page_objects(page)
@@ -834,6 +841,7 @@ def _extract_from_rxn(rxn_path: str) -> Tuple[List[SpeciesDescriptor], List[str]
                     smiles=rct.get("smiles"),
                     name=rct.get("name", ""),
                     role="candidate",
+                    position="reactant",
                     source="rxn",
                     formula=rct.get("formula"),
                 )
@@ -879,6 +887,7 @@ def _extract_from_rxn(rxn_path: str) -> Tuple[List[SpeciesDescriptor], List[str]
                 id=f"sp_{sp_idx}",
                 smiles=smi,
                 role="candidate",
+                position="reactant",
                 source="rxn",
             )
             species.append(sp)
@@ -1123,11 +1132,8 @@ def _classify_species(species: List[SpeciesDescriptor],
     )
 
     # Find product SMILES (needed for classification)
-    product_smiles = None
-    for sp in species:
-        if sp.role == "product" and sp.smiles:
-            product_smiles = sp.smiles
-            break
+    products = [sp.smiles for sp in species if sp.role == "product" and sp.smiles]
+    product_smiles = products[0] if products else None
 
     if not product_smiles:
         _log("  WARNING: No product SMILES found, cannot classify reagents")
@@ -1145,7 +1151,7 @@ def _classify_species(species: List[SpeciesDescriptor],
                 source_type=sp.source,
                 name=sp.name or None,
                 smiles=sp.smiles,
-                position="reactant",
+                position=sp.position or "",
                 classification="",
                 classification_method="",
             )
@@ -1156,7 +1162,7 @@ def _classify_species(species: List[SpeciesDescriptor],
         return None
 
     # Run 2-tier classification (Schneider FP → DB enrichment)
-    classify_reagents(reagents, product_smiles)
+    classify_reagents(reagents, products)
 
     # Apply results back to species
     schneider_score = None
@@ -1274,7 +1280,8 @@ def _identify_sm_dp(species: List[SpeciesDescriptor]) -> None:
         # Priority 1: Largest atom_contributing non-solvent by MW
         atom_contributing = [sp for sp in species
                              if sp.role == "atom_contributing"
-                             and not sp.is_solvent and sp.mw > 50]
+                             and not sp.is_solvent]
+        atom_contributing = [sp for sp in atom_contributing if sp.mw > 50] or atom_contributing
         if atom_contributing:
             sm = max(atom_contributing, key=lambda sp: sp.mw)
             sm.is_sm = True
@@ -1708,6 +1715,8 @@ def _merge_into(existing: "SpeciesDescriptor", incoming: "SpeciesDescriptor",
     _SRC_PRIO = {"fragment": 0, "rxn": 1, "text_label": 2, "csv_only": 3}
     if _SRC_PRIO.get(incoming.source, 9) < _SRC_PRIO.get(existing.source, 9):
         existing.source = incoming.source
+    if incoming.position == "reactant" or not existing.position:
+        existing.position = incoming.position
     # Keep higher role (product > atom_contributing > non_contributing)
     if role_prio.get(incoming.role, 5) < role_prio.get(existing.role, 5):
         existing.role = incoming.role
@@ -1752,7 +1761,8 @@ def _build_reaction_smiles(species: List[SpeciesDescriptor]) -> Optional[str]:
                 if molecule is None:
                     return None
                 add(molecule)
-        flags = STEREO_CX_FIELDS | Chem.CXSmilesFields.CX_ATOM_LABELS
+        flags = (STEREO_CX_FIELDS | Chem.CXSmilesFields.CX_ATOM_LABELS
+                 | Chem.CXSmilesFields.CX_COORDINATE_BONDS)
         return rdChemReactions.ReactionToCXSmiles(reaction, Chem.SmilesWriteParams(), flags)
 
     return ".".join(lhs_parts) + ">>" + ".".join(rhs_parts)
