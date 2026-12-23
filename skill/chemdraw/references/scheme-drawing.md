@@ -147,7 +147,7 @@ Compact text, one scheme in a few lines:
 
 ### Compact Scheme DSL (`compact_text` — "Mermaid for reaction schemes")
 
-`compact_text` lets you write complete multi-step schemes and divergent routes in a concise declarative syntax. A label is written `label "..."` after the SMILES. Write the reactions as one chain (`A --> B --> C`) or as one line per step, in any order; the shape of the route is then read from the steps. Steps are numbered through the lines from the top.
+`compact_text` lets you write complete multi-step schemes and divergent routes in a concise declarative syntax. A label is written `label "..."` after the SMILES. Write the reactions as one chain (`A --> B --> C`) or as one line per step, in any order; the shape of the route is then read from the steps. Steps are numbered through the lines from the top. One id is one structure: a second, different SMILES for the same id is an error.
 
 Catalytic cycles use `@layout catalytic-cycle`, drawn as described above for `draw_figure`. Write one line per step, so that each entering and leaving species belongs to one arrow. A chain such as `A + X --> B + Y --> C` is refused in a cycle because it does not say which arrow `Y` belongs to. A structure given in `above:` enters at that arc, one in `below:` leaves.
 
@@ -195,7 +195,7 @@ A route stays on one row unless told otherwise. Set `@max_row_width 504` (points
 
 Condition lines are tidied on every path: `80 C` becomes `80 °C`, `RT` and `room temperature` become `rt`, `12 hrs` becomes `12 h`, formula digits become subscripts, charges (`Fe3+`, `SO42-`, `OH-`), isotope numbers (`13C NMR`, `[18F]KF`), R-group numbers (`R1`), `sp3`, unit exponents (`mA/cm2`, `h-1`) and powers of ten become superscripts, and prefixes such as `n-` and `tert-` and the descriptors in `E/Z` and `(2R,3S)` are italic. Names with digits (`B3LYP`, `P450`, `C18`) and text that is already correct are left alone. The same rules format titles, captions, footnotes and the values of scope panels.
 
-To decide the format yourself, write `^{...}` for superscript, `_{...}` for subscript and `!{...}` for text exactly as typed (`!{K2CO3}`); the short forms `SO4^2-`, `cm^2` and `88%^a` also work. The marks are not drawn. A charge that can be read two ways (`B12H122-`) is named in the report's warnings; write it with a caret.
+To decide the format yourself, write `^{...}` for superscript, `_{...}` for subscript and `!{...}` for text exactly as typed (`!{K2CO3}`); the short forms `SO4^2-`, `cm^2` and `88%^a` also work. The marks are not drawn. A charge that can be read two ways (`B12H122-`) is named in the report's warnings; write it with a caret. Chinese or Japanese text may follow a formula directly (`Fe3+`, `SO42-`, `NO3-`); there a hyphen or plus after a formula that is not a known ion stays as typed, so write such a charge with a caret too.
 
 ## <a id="a-scheme-file-that-already-exists"></a>🖼️ A scheme file that already exists
 

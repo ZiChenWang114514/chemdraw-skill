@@ -220,3 +220,19 @@ def test_a_compound_number_clears_hydrogens_stacked_under_an_atom(tmp_path):
     lowest = max(box[3] for box in figure_lint._ink(amide, glyph=True)[1])
     number = next(t for t in page.findall("t") if "".join(t.itertext()).strip() == "a")
     assert float(number.get("p").split()[1]) - 8.0 >= lowest
+
+
+@pytest.mark.parametrize("diene", ["C=CC=C", "C=C/C=C/", "C=C/C=C\\"])
+@pytest.mark.parametrize("tether", ["C", "CC", "CCC", "CCCC", "COCC", "CN(C)CCC", "CCCCCCCC"])
+def test_a_tethered_diene_is_drawn_readably(tmp_path, diene, tether):
+    from rdkit import Chem
+
+    smiles = f"{diene}{tether}C=C"
+    x = Chem.MolFromSmiles(smiles).GetNumAtoms() - 2
+    brief = _brief({"a": smiles, "p": f"C1=CC2{tether}C2CC1"}, "a", "p",
+                   "a:0-1 a:1-2", f"a:2-3 a:{x}", f"a:{x}-{x + 1} a:0")
+    report = draw_figure(brief, str(tmp_path / "m.cdxml"))
+    assert report["checks_passed"], report["warnings"]
+    fragment = _page(report).find("fragment")
+    at = {n.get("id"): tuple(map(float, n.get("p").split()[:2])) for n in fragment.findall("n")}
+    assert max(math.dist(at[b.get("B")], at[b.get("E")]) for b in fragment.findall("b")) < 1.7 * 14.4

@@ -17,6 +17,7 @@ from rdkit.Geometry import Point2D
 
 from ..chemistry_semantics import mol_with_written_hydrogens
 from ..constants import ACS_BOND_LENGTH
+from ..depiction_geometry import Skeleton
 from ..render import renderer as R
 from . import figure_draw
 from .figure_electrons import _atoms, _bond_changes
@@ -24,6 +25,7 @@ from .figure_electrons import _atoms, _bond_changes
 RING_SIZES = range(5, 9)
 BOND = 1.5                 # RDKit's bond length
 OPEN_SIDES = (1.75 * BOND, 2.6 * BOND, 3.4 * BOND, 4.4 * BOND)   # lengths tried for a side that is a bond being made
+LONGEST = 1.6              # longest bond of a readable fold, in bond lengths
 CLEAR = 1.0 * BOND         # least distance between atoms of two partners
 
 Atom = tuple  # (species, atom number)
@@ -192,6 +194,9 @@ def _drawn(ring: list[Atom], made: set[frozenset], species: list[str], smiles: d
     for name in species:
         mols[name] = mol = mol_with_written_hydrogens(smiles[name])
         _coordinates(mol, {i: xy for (s, i), xy in places.items() if s == name})
+        shape = Skeleton.of(mol).measure(mol.GetConformer().GetPositions())
+        if shape.faults or max(shape.lengths, default=1.0) > LONGEST:
+            return None  # a chain that ties two reacting atoms together does not reach round this ring
     if len(species) == 2:
         first, second = (mols[name].GetConformer().GetPositions() for name in species)
         if min(math.dist(a[:2], b[:2]) for a in first for b in second) < CLEAR:
