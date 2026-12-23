@@ -1540,7 +1540,7 @@ def test_fuzzy_suggestions_next_free_path_and_doctor_log_and_text(tmp_path, monk
     assert 'ChemDraw Skill' in txt and 'healthy=True' in txt and 'Capabilities: 1 available' in txt
 
 
-def test_doctor_warns_on_stale_skill_copy_and_shows_chemscript_hint(tmp_path, monkeypatch, capsys):
+def test_doctor_warns_on_another_skill_copy_and_shows_chemscript_hint(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv('HOME', str(tmp_path))
     monkeypatch.setenv('USERPROFILE', str(tmp_path))
     stale = tmp_path / '.legacy_agent' / 'skills' / 'chemdraw'
@@ -1568,8 +1568,24 @@ def test_doctor_warns_on_stale_skill_copy_and_shows_chemscript_hint(tmp_path, mo
     with mock.patch.object(cdx, '_worker', return_value=worker_out):
         assert cdx.main(['doctor', '--chemscript', '--text']) == 1
     out = capsys.readouterr().out
-    assert 'Stale Skill copy at' in out
+    assert 'Another Skill copy at' in out
     assert '--configure-chemscript' in out
+
+
+def test_other_skill_copies_are_found_in_every_agent_folder_without_calling_them_old(tmp_path, monkeypatch):
+    monkeypatch.setenv('HOME', str(tmp_path))
+    monkeypatch.setenv('USERPROFILE', str(tmp_path))
+    folders = cdx._agent_folders()
+    expected = {user for user, _project in folders.ALL_AGENTS.values()} | set(folders.LEGACY_SKILL_DIRS)
+    expected |= {folder for _parent, folder in folders.VARIANT_SKILL_DIRS.values()} | {'.new_agent/skills'}
+    for rel in expected:
+        copy = tmp_path / rel / 'chemdraw'
+        copy.mkdir(parents=True)
+        (copy / 'SKILL.md').write_text('# ChemDraw', encoding='utf-8')
+        (copy / 'runtime.json').write_text(json.dumps({'commit': '0' * 40, 'toolkit_fingerprint': '0' * 64}))
+    warnings = cdx._other_revision_warnings()
+    assert len(warnings) == len(expected)
+    assert not any(word in text.lower() for text in warnings for word in ('stale', 'older', 'remove'))
 
 
 def test_bracketed_smiles_is_a_string_not_broken_json():

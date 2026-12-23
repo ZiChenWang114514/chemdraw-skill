@@ -1867,37 +1867,36 @@ def _read_worker_log(spec):
     raise SystemExit(f'Worker log {filename} not found in: {searched}')
 
 
-def _stale_skill_warnings():
+def _agent_folders():
+    sys.path.insert(0, str(Path(__file__).parent))
+    import agent_folders
+    return agent_folders
+
+
+def _other_revision_warnings():
+    """One warning per installed Skill copy of another revision. Which one is newer is not recorded."""
     home = Path(os.environ.get('USERPROFILE') or os.environ.get('HOME') or Path.home())
     curr = _baseline()
     curr_id = curr.get('toolkit_fingerprint') or curr.get('commit')
     if not curr_id or not home.is_dir():
         return []
-    try:
-        dot_dirs = sorted(p for p in home.iterdir() if p.name.startswith('.') and p.is_dir())
-    except OSError:
-        return []
     warnings = []
     skill_resolved = SKILL_ROOT.resolve()
     curr_short = (curr.get('commit') or curr_id)[:12]
-    for dot in dot_dirs:
-        for rel in ('skills/chemdraw', 'agent/skills/chemdraw'):
-            cand = dot / rel
-            if not ((cand / 'SKILL.md').is_file() and (cand / 'runtime.json').is_file()):
+    for folder in _agent_folders().installed_copies(home):
+        try:
+            if folder.resolve() == skill_resolved:
                 continue
-            try:
-                if cand.resolve() == skill_resolved:
-                    continue
-                other = json.loads((cand / 'runtime.json').read_text(encoding='utf-8'))
-            except (OSError, ValueError):
-                continue
-            other_id = other.get('toolkit_fingerprint') or other.get('commit')
-            if other_id and other_id != curr_id:
-                other_short = (other.get('commit') or other_id)[:12]
-                warnings.append(
-                    f'Stale Skill copy at {cand} (revision {other_short} != current {curr_short}); '
-                    'update or remove it so agents do not load an older copy.'
-                )
+            other = json.loads((folder / 'runtime.json').read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        other_id = other.get('toolkit_fingerprint') or other.get('commit')
+        if other_id and other_id != curr_id:
+            other_short = (other.get('commit') or other_id)[:12]
+            warnings.append(
+                f'Another Skill copy at {folder} has a different revision ({other_short}; this one: {curr_short}). '
+                'Either may be the newer one; install both from the same up-to-date checkout.'
+            )
     return warnings
 
 
@@ -1927,15 +1926,15 @@ def _format_doctor_text(report, healthy):
             line += '. Verify with cdx.py doctor ' + ' or '.join(probes)
         lines.append(line)
     warnings = report.get('warnings') or ()
-    stale = [w for w in warnings if w.startswith('Stale Skill copy at')]
+    others = [w for w in warnings if w.startswith('Another Skill copy at')]
     for w in warnings:
-        if w in stale and len(stale) > 1:
+        if w in others and len(others) > 1:
             continue
         lines.append(f'Warning: {w}')
-    if len(stale) > 1:  # the JSON report keeps every copy; the text names the count and the first one
+    if len(others) > 1:  # the JSON report keeps every copy; the text names the count and the first one
         lines.append(
-            f"Warning: {len(stale)} installed Skill copies are older than this runtime (first: {stale[0]}). "
-            'Update them from the repository checkout with: python scripts/install.py --agent auto --apply'
+            f"Warning: {len(others)} installed Skill copies have a different revision (first: {others[0]}) "
+            'To update all of them, run in an up-to-date checkout: python scripts/install.py --agent auto --apply'
         )
     if report.get('runtime_hint'):
         lines.append('Next: ' + report['runtime_hint'])
@@ -1991,7 +1990,7 @@ def cmd_doctor(ns):
     report['capabilities'] = {k: (v.get('status') if isinstance(v, dict) else v) for k, v in caps.items()}
     if isinstance(outputs.get('passive_capabilities'), dict):  # the runtime's own reading, never guessed here
         report['passive_capabilities'] = outputs['passive_capabilities']
-    report['warnings'] = [*(inner.get('warnings') or []), *_stale_skill_warnings()]
+    report['warnings'] = [*(inner.get('warnings') or []), *_other_revision_warnings()]
     if (report['capabilities'].get('chemscript_probe') == 'missing'
             and (report.get('passive_capabilities') or {}).get('chemscript_dll') == 'available'):
         report['chemscript_hint'] = (

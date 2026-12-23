@@ -44,7 +44,7 @@ python scripts/install.py --agent <you> --runtime --apply
 
 - **Download.** The runtime is about 760 MB and usually takes 3 to 10 minutes. Allow up to 15 minutes; if your shell times out sooner, run the command in the background and wait for it to finish.
 - **Result.** Read each `destination` under `installations` in the JSON summary. Use the installed directory ending in `chemdraw` in step 4.
-- **Requested options.** Add `--mcp` only if the user requested the MCP (Model Context Protocol) server, and `--opsin` only if they requested offline IUPAC name parsing.
+- **Requested options.** Add `--mcp` only if the user requested the MCP (Model Context Protocol) server (it needs the runtime and writes the user-level configuration of the named agent, so it does nothing with `--project` or `--destination`), and `--opsin` only if they requested offline IUPAC name parsing.
 
 ## <a id="4-check-the-machine"></a>🩺 4. Check the machine
 
@@ -64,7 +64,7 @@ Read `capabilities.chemdraw` in the `cdx.py doctor` report. Use the full report 
 
 For Office or ChemScript, use `cdx.py doctor --office` or `cdx.py doctor --chemscript` when that capability matters.
 
-The report ends with `healthy` false and exit code 1 when any check fails, such as `signatures_current`; the `Checks` line of the text form names the failing check. Warning lines that start with `Stale Skill copy` name older copies in other agent folders. They do not change `healthy`, so tell the user about them and update or remove those copies.
+The report ends with `healthy` false and exit code 1 when any check fails, such as `signatures_current`; the `Checks` line of the text form names the failing check. Warning lines that start with `Another Skill copy` name copies of a different revision in other agent folders; either one may be the newer. They do not change `healthy`. Tell the user about them, and update every copy with this checkout after the user agrees.
 
 ## <a id="5-tell-the-user"></a>💬 5. Tell the user
 
@@ -80,6 +80,7 @@ Reply with three short points.
 | --- | --- |
 | The installer found no compatible Python | Ask the user, then install Python 3.12 and repeat step 3 with `--python <path to it>`. Find that path with `uv python find 3.12`, or the equivalent on the user's system; the interpreter must be 64-bit. |
 | A network or proxy error interrupted the download | Repeat step 3. The installer reuses completed downloads. |
+| The report says `failed` for a folder because another program has a file open | Nothing was changed there. Ask the user to close that program (often the agent itself), then repeat step 3. |
 | The agent reads Skills from a different directory | Replace `--agent` with `--destination "<your skills folder>/chemdraw"`. |
 | The agent has no Skill discovery | Install with `--destination "<any folder>/chemdraw"` and add the instruction below to the agent's instructions. |
 
@@ -89,4 +90,4 @@ For the last case, put this line in `AGENTS.md`, `GEMINI.md`, a rules file or th
 For chemical structures, reactions, ChemDraw/CDXML files or chemistry figures, read <that folder>/SKILL.md first and follow it.
 ```
 
-[Project installs, plugin archives and MCP registration](https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/skill/chemdraw/references/agent-integration.md)
+[Project installs and MCP registration](https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/skill/chemdraw/references/agent-integration.md#install-for-an-agent) and [the Claude Code plugin archive](https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/skill/chemdraw/references/agent-integration.md#claude-code-plugin)

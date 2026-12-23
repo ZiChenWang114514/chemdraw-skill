@@ -115,7 +115,7 @@ class DocumentedNames(unittest.TestCase):
 
 class InstallTargets(unittest.TestCase):
     def test_agent_integration_table_matches_the_installer(self) -> None:
-        tree = ast.parse((ROOT / "scripts" / "install.py").read_text(encoding="utf-8"))
+        tree = ast.parse((ROOT / "skill" / "chemdraw" / "scripts" / "agent_folders.py").read_text(encoding="utf-8"))
         folders: dict[str, tuple[str, str]] = {}
         for node in tree.body:
             if isinstance(node, ast.Assign) and any(getattr(t, "id", "") in {"AGENTS", "AGENT_ALIASES"}

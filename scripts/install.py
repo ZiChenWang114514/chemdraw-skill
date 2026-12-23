@@ -52,43 +52,6 @@ SKILL_NAME = 'chemdraw'
 # Data-only companion Skills installed beside `chemdraw` as sibling folders (no scripts, no runtime).
 COMPANIONS = ((ROOT / 'skill' / 'chemdraw-figures', 'chemdraw-figures'),)
 
-# Skill folders per agent: (user scope relative to the home folder, project scope).
-# `agents` is the shared Agent Skills folder that most agents read in addition to their own.
-AGENTS = {
-    'claude': ('.claude/skills', '.claude/skills'),
-    'agents': ('.agents/skills', '.agents/skills'),
-    'gemini': ('.gemini/skills', '.gemini/skills'),
-    'copilot': ('.copilot/skills', '.github/skills'),
-    'cursor': ('.cursor/skills', '.cursor/skills'),
-    'opencode': ('.config/opencode/skills', '.opencode/skills'),
-    'kimi': ('.kimi-code/skills', '.kimi-code/skills'),
-    'pi': ('.pi/agent/skills', '.pi/skills'),
-}
-AGENT_ALIASES = {
-    'codex': ('.agents/skills', '.agents/skills'),
-    'antigravity': ('.gemini/antigravity/skills', '.agent/skills'),
-    'windsurf': ('.codeium/windsurf/skills', '.windsurf/skills'),
-    'cline': ('.cline/skills', '.cline/skills'),
-    'roo': ('.roo/skills', '.roo/skills'),
-    'goose': ('.config/goose/skills', '.goose/skills'),
-    'trae': ('.trae/skills', '.trae/skills'),
-    'kiro': ('.kiro/skills', '.kiro/skills'),
-    'aider': ('.aider/skills', '.aider/skills'),
-    'amp': ('.config/agents/skills', '.agents/skills'),
-    'qwen': ('.qwen/skills', '.qwen/skills'),
-    'continue': ('.continue/skills', '.continue/skills'),
-    'zed': ('.zed/skills', '.zed/skills'),
-    'openhands': ('.openhands/skills', '.openhands/skills'),
-    'zcode': ('.zcode/skills', '.zcode/skills'),
-    'dsh': ('.dsh/skills', '.dsh/skills'),
-    'qoder': ('.qoder/skills', '.qoder/skills'),
-    'codebuddy': ('.codebuddy/skills', '.codebuddy/skills'),
-    'lingma': ('.lingma/skills', '.lingma/skills'),
-    'comate': ('.comate/skills', '.comate/skills'),
-    'bailian': ('.bailian/skills', '.bailian/skills'),
-    'codegeex': ('.codegeex/skills', '.codegeex/skills'),
-}
-ALL_AGENTS = {**AGENTS, **AGENT_ALIASES}
 EXTRA_AGENT_DIRS = {
     'codex': ('.codex',),
     'kimi': ('.kimi', '.kimi-code'),
@@ -107,7 +70,6 @@ EXTRA_AGENT_DIRS = {
     'bailian': ('.bailian',),
     'codegeex': ('.codegeex',),
 }
-LEGACY_SKILL_DIRS = ('.codex/skills', '.kimi/skills', '.windsurf/skills')
 # Never copied into an installation; runtime.local.json is written per installation.
 IGNORED = ('__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache', '*.pyc', '*.pyo',
            'manifest.json', 'runtime.local.json', 'tests')
@@ -133,10 +95,15 @@ def mapping_backends(ns):
     return list(dict.fromkeys(ns.mapping)) if ns.mapping and 'all' not in ns.mapping else ['rxnmapper', 'localmapper']
 
 
+def _child_env():
+    """Environment for the Skill's own scripts: they print paths, which may hold any character."""
+    return {**os.environ, 'PYTHONIOENCODING': 'utf-8'}
+
+
 def install_mappers(python, backends):
     """Install the optional atom-mapping backends, each in its own environment, via the Skill's cdx.py."""
     command = [str(python), str(SOURCE / 'scripts' / 'cdx.py'), 'install-mappers', *backends]
-    return subprocess.run(command, stdout=sys.stderr).returncode
+    return subprocess.run(command, stdout=sys.stderr, env=_child_env()).returncode
 
 
 def _load(name, path):
@@ -149,6 +116,9 @@ def _load(name, path):
 # The Skill's own modules are the single source for hashing and runtime locations.
 check_installation = _load('chemdraw_check_installation', SOURCE / 'scripts' / 'check_installation.py')
 cdx = _load('chemdraw_cdx', SOURCE / 'scripts' / 'cdx.py')
+agent_folders = _load('chemdraw_agent_folders', SOURCE / 'scripts' / 'agent_folders.py')
+AGENTS, ALL_AGENTS, LEGACY_SKILL_DIRS = (
+    agent_folders.AGENTS, agent_folders.ALL_AGENTS, agent_folders.LEGACY_SKILL_DIRS)
 
 
 def log(message):
@@ -237,13 +207,10 @@ def destinations(ns):
     seen, out = set(), []
     for agent in resolve_agents(ns.agent, base, scope):
         rels = [ALL_AGENTS[agent][scope]]
-        if scope == 0:
-            if agent == 'qoder' and (base / '.qoder-cn').is_dir():
-                rels.append('.qoder-cn/skills')
-            elif agent == 'trae' and (base / '.trae-cn').is_dir():
-                rels.append('.trae-cn/skills')
-            elif agent == 'codebuddy' and (base / '.workbuddy').is_dir():
-                rels.append('.workbuddy/connectors/skills')
+        if scope == 0 and agent in agent_folders.VARIANT_SKILL_DIRS:
+            parent, folder = agent_folders.VARIANT_SKILL_DIRS[agent]
+            if (base / parent).is_dir():
+                rels.append(folder)
         for rel in rels:
             target = Path(os.path.abspath(base / rel / SKILL_NAME))
             if target not in seen:
@@ -448,31 +415,66 @@ def backup_root(ns):
     return Path(ns.backup_root).expanduser().resolve() if ns.backup_root else data_dir() / 'backups'
 
 
+def _file_in_use(folder):
+    """The first file below `folder` that another program holds open, or None (Windows only)."""
+    for path in sorted(folder.rglob('*')) if os.name == 'nt' else ():
+        try:
+            if path.is_file():
+                os.rename(path, path)  # changes nothing; refused while the file is open elsewhere
+        except OSError:
+            return path
+    return None
+
+
+def _move_folder(source, target):
+    """Move a folder. The source is removed only after every file has arrived."""
+    try:
+        os.rename(source, target)
+    except OSError:  # another volume
+        shutil.copytree(source, target, symlinks=True)
+        shutil.rmtree(source, ignore_errors=True)
+
+
 def install_one(target, source_print, backups, source=None):
-    """Stage, verify and swap one Skill copy (`source` defaults to `SOURCE`). Returns the backup folder (or None)."""
+    """Stage, verify and swap one Skill copy (`source` defaults to `SOURCE`). Returns the backup folder (or None).
+
+    The old copy is set aside by one rename, which either happens completely or not at all, and
+    is renamed back when a later step fails.
+    """
     source = source or SOURCE
     target.parent.mkdir(parents=True, exist_ok=True)
-    staging = target.parent / f'.chemdraw-install-{uuid.uuid4().hex}'
+    unique = uuid.uuid4().hex
+    staging = target.parent / f'.chemdraw-install-{unique}'
+    previous = target.parent / f'.chemdraw-previous-{unique}'
     backup, published = None, False
     try:
         shutil.copytree(source, staging, ignore=shutil.ignore_patterns(*IGNORED))
         if fingerprint(staging) != source_print:
             raise RuntimeError('staged Skill does not match the repository source')
         if target.exists():
-            backups.mkdir(parents=True, exist_ok=True)
-            backup = backups / f'{time.strftime("%Y%m%d-%H%M%S")}-{uuid.uuid4().hex[:8]}'
-            shutil.move(str(target), str(backup))
-            (backup / 'BACKUP_ORIGIN.txt').write_text(f'{target}\n', encoding='utf-8')
+            try:
+                os.rename(target, previous)
+            except OSError as exc:
+                busy = _file_in_use(target)
+                raise OSError(f'{target} was left unchanged because it cannot be moved: '
+                              + (f'another program has {busy} open' if busy else str(exc))
+                              + '. Close the program that uses this folder and run the installer again.') from exc
         os.replace(staging, target)
         published = True
         if fingerprint(target) != source_print:
             raise RuntimeError('installed Skill does not match the repository source')
+        if previous.exists():
+            backups.mkdir(parents=True, exist_ok=True)
+            backup = backups / f'{time.strftime("%Y%m%d-%H%M%S")}-{unique[:8]}'
+            _move_folder(previous, backup)
+            (backup / 'BACKUP_ORIGIN.txt').write_text(f'{target}\n', encoding='utf-8')
     except BaseException:
-        if published and target.exists():
-            shutil.rmtree(target)
-        if backup and backup.exists():
-            (backup / 'BACKUP_ORIGIN.txt').unlink(missing_ok=True)
-            shutil.move(str(backup), str(target))
+        if previous.exists():
+            if published:
+                os.rename(target, staging)  # removed below
+            os.rename(previous, target)
+        elif published and not backup:
+            shutil.rmtree(target, ignore_errors=True)
         raise
     finally:
         if staging.exists():
@@ -496,7 +498,7 @@ def install_runtime(plan, skill):
     command = [str(python), str(skill / 'scripts' / 'install_runtime.py'), '--extras', *plan['extras']]
     if plan['toolkit_path']:
         command += ['--toolkit-path', plan['toolkit_path']]
-    subprocess.run(command, check=True, stdout=sys.stderr)
+    subprocess.run(command, check=True, stdout=sys.stderr, env=_child_env())
 
 
 def needs_local_config(skill, python):
@@ -551,7 +553,8 @@ def parse(argv):
     p.add_argument('--opsin', action='store_true',
                    help=f'download the OPSIN {OPSIN_VERSION} JAR (SHA-256 verified) next to the shared venv')
     p.add_argument('--mcp', action='store_true',
-                   help='register the cdxml-toolkit MCP server config for targeted agents')
+                   help='register the cdxml-toolkit MCP server in the user-level configuration of the targeted '
+                        'agents (not with --project or --destination; needs the runtime)')
     p.add_argument('--rebuild-runtime', action='store_true',
                    help='recreate the runtime venv from scratch (use when it no longer starts)')
     p.add_argument('--toolkit-path', help='toolkit source folder to build the runtime from (default: toolkit/ of this checkout)')
@@ -634,38 +637,68 @@ _CONFIG_BACKUPS = None  # folder for copies of configuration files, set while ap
 _LAST_CONFIG_BACKUP = None
 
 
+def _read_config(path):
+    """Text of a configuration file with \\n line ends, without a byte order mark; '' when absent."""
+    return path.read_text(encoding='utf-8-sig') if path.is_file() else ''
+
+
 def _write_config(path, text):
-    """Write a configuration file, keeping a copy of what was there."""
+    """Write a configuration file, keeping its line ends and a copy of what was there."""
     global _LAST_CONFIG_BACKUP
     path = Path(path)
-    if path.is_file() and _CONFIG_BACKUPS is not None:
-        if path.read_text(encoding='utf-8', errors='replace') == text:
+    newline = os.linesep
+    if path.is_file():
+        if _read_config(path) == text:
             return
-        folder = Path(_CONFIG_BACKUPS) / 'configs' / f'{time.strftime("%Y%m%d-%H%M%S")}-{uuid.uuid4().hex[:8]}'
-        folder.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, folder / path.name)
-        (folder / 'BACKUP_ORIGIN.txt').write_text(f'{path}\n', encoding='utf-8')
-        _LAST_CONFIG_BACKUP = folder / path.name
+        newline = '\r\n' if b'\r\n' in path.read_bytes() else '\n'
+        if _CONFIG_BACKUPS is not None:
+            folder = Path(_CONFIG_BACKUPS) / 'configs' / f'{time.strftime("%Y%m%d-%H%M%S")}-{uuid.uuid4().hex[:8]}'
+            folder.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, folder / path.name)
+            (folder / 'BACKUP_ORIGIN.txt').write_text(f'{path}\n', encoding='utf-8')
+            _LAST_CONFIG_BACKUP = folder / path.name
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding='utf-8')
+    path.write_bytes(text.replace('\n', newline).encode('utf-8'))
 
 
-def _merge_json_config(path, change, *, ensure_ascii=True):
-    """Apply ``change(data)`` to a JSON configuration file.
+def _unique_pairs(pairs):
+    if len(dict(pairs)) != len(pairs):
+        raise ValueError('a key appears twice')
+    return dict(pairs)
 
-    A file with comments is left alone: writing it back as JSON would delete them.
+
+def _merge_json_config(path, keys, value, *, ensure_ascii=True, prepare=None):
+    """Set ``data[keys[0]][keys[1]]... = value`` in a JSON configuration file.
+
+    A file with comments is left alone: writing it back as JSON would delete them. So is one whose
+    sections are not objects, because the entry would replace the user's value.
     """
-    raw = path.read_text(encoding='utf-8') if path.is_file() else '{}'
+    fragment = value
+    for key in reversed(keys):
+        fragment = {key: fragment}
+    snippet = json.dumps(fragment, indent=2, ensure_ascii=ensure_ascii)
+    raw = _read_config(path)
     stripped = _strip_jsonc(raw)
-    data = json.loads(stripped or '{}')
-    if not isinstance(data, dict):
-        data = {}
-    fragment = {}
-    change(fragment)
     if stripped != _drop_trailing_commas(raw):
-        raise ManualConfig('the file has comments', json.dumps(fragment, indent=2, ensure_ascii=ensure_ascii))
-    change(data)
-    _write_config(path, json.dumps(data, indent=2, ensure_ascii=ensure_ascii) + '\n')
+        raise ManualConfig('the file has comments', snippet)
+    try:
+        data = json.loads(stripped, object_pairs_hook=_unique_pairs) if stripped.strip() else {}
+    except ValueError as exc:
+        raise ManualConfig(f'the file is not valid JSON ({exc})', snippet) from exc
+    before = json.dumps(data)
+    if prepare:
+        prepare(data)
+    section = data
+    for depth, key in enumerate(keys):
+        if not isinstance(section, dict):
+            raise ManualConfig(f'{".".join(keys[:depth]) or "the file"} is not a JSON object', snippet)
+        if depth < len(keys) - 1:
+            if section.get(key) is None:
+                section[key] = {}
+            section = section[key]
+    section[keys[-1]] = value
+    if json.dumps(data) != before:
+        _write_config(path, json.dumps(data, indent=2, ensure_ascii=ensure_ascii) + '\n')
 
 
 def _appdata_base(home):
@@ -798,64 +831,164 @@ def _mcp_specs(agents, home, python_cmd):
     return specs
 
 
+def _load_toml(text):
+    """Parsed TOML, or None on a Python without tomllib (3.10 and older)."""
+    try:
+        import tomllib
+    except ImportError:
+        return None
+    return tomllib.loads(text)
+
+
 def _upsert_codex_toml(path, python_cmd):
-    existing = path.read_text(encoding='utf-8') if path.is_file() else ''
-    escaped = python_cmd.replace('\\', '\\\\')
     block = (
         '[mcp_servers.cdxml-toolkit]\n'
-        f'command = "{escaped}"\n'
+        f'command = {json.dumps(python_cmd, ensure_ascii=False)}\n'
         'args = ["-m", "cdxml_toolkit.mcp_runtime"]\n'
     )
-    pattern = re.compile(r'(?ms)^\[mcp_servers\.cdxml-toolkit\]\r?\n.*?(?=^\[|\Z)')
-    if pattern.search(existing):
-        updated = pattern.sub(lambda _match: block + '\n', existing, count=1)
+    existing = _read_config(path)
+    lines = existing.splitlines(keepends=True)
+    header = re.compile(r"""\s*\[\s*(["']?)mcp_servers\1\s*\.\s*(["']?)cdxml-toolkit\2\s*\]\s*(#.*)?$""")
+    found = [i for i, line in enumerate(lines) if header.match(line)]
+    if found:
+        start = found[0]
+        end = next((i for i in range(start + 1, len(lines)) if re.match(r'\s*\[', lines[i])), len(lines))
+        while not lines[end - 1].split('#')[0].strip():  # comments and blank lines before the next table
+            end -= 1
+        updated = ''.join(lines[:start]) + block + ''.join(lines[end:])
     else:
         sep = '' if not existing or existing.endswith('\n') else '\n'
         updated = existing + (sep + '\n' if existing else '') + block
+    other = [line for line in lines if not header.match(line)]
+    # Without a parser, any other spelling of our entry or of an inline mcp_servers table is left to the user.
+    unread = any(re.search(r"""^[^#]*cdxml-toolkit["']?\s*[.=]|^\s*["']?mcp_servers["']?\s*=""", line) for line in other)
+    try:
+        before, after = _load_toml(existing), _load_toml(updated)
+        if before is None:
+            safe = len(found) <= 1 and not unread
+        else:
+            before.get('mcp_servers', {}).pop('cdxml-toolkit', None)
+            kept = after['mcp_servers']
+            kept.pop('cdxml-toolkit')
+            before.setdefault('mcp_servers', {})
+            safe = before == after
+    except (ValueError, KeyError, AttributeError):
+        safe = False
+    if not safe:
+        raise ManualConfig('the file spells the entry in a way this installer cannot update', block)
     _write_config(path, updated)
+
+
+def _indent(line):
+    return len(line) - len(line.lstrip(' '))
+
+
+def _yaml_section(lines, key, indent, first, last):
+    """(start, end, value) of `key:` at `indent` within lines[first:last]; None when it is absent.
+
+    `value` is what follows the colon on the same line. Comments and blank
+    lines after the section are not part of it.
+    """
+    pattern = re.compile(rf"""{' ' * indent}(["']?){re.escape(key)}\1\s*:(\s.*)?$""")
+    found = [i for i in range(first, last) if pattern.match(lines[i].rstrip('\n'))]
+    if not found:
+        return None
+    if len(found) > 1:
+        raise ValueError(f'{key} appears twice')
+    start = found[0]
+    end = start + 1
+    for i in range(start + 1, last):
+        text = lines[i].strip()
+        if not text or text.startswith('#'):
+            continue
+        # A list may stand at the indent of the key that owns it.
+        if _indent(lines[i]) < indent or (_indent(lines[i]) == indent and not re.match(r'-(\s|$)', text)):
+            break
+        end = i + 1
+    value = (pattern.match(lines[start].rstrip('\n')).group(2) or '').strip()
+    if value[:1] not in ('"', "'"):  # a quoted value may contain #
+        value = re.sub(r'(^|\s)#.*$', '', value).strip()
+    return start, end, value
+
+
+def _yaml_child_indent(lines, form):
+    """Indent of the first entry of a section, 2 when it is empty; its text must match `form`."""
+    for line in lines:
+        if line.strip() and not line.lstrip().startswith('#'):
+            if not re.match(form, line.lstrip()):
+                raise ValueError('the section has an unexpected layout')
+            return _indent(line)
+    return 2
+
+
+def _yaml_lines(existing):
+    """Lines of a block-style YAML mapping; ValueError for any layout this installer cannot edit."""
+    lines = existing.splitlines(keepends=True)
+    if lines and not lines[-1].endswith('\n'):
+        lines[-1] += '\n'
+    content = [line for line in lines if line.strip() and not line.lstrip().startswith('#')]
+    if content and content[0].rstrip() == '---':
+        content = content[1:]
+    if content and (re.match(r'[\s{\[-]', content[0])
+                    or any(re.match(r'(---|\.\.\.)(\s|$)|\t', line) for line in content)):
+        raise ValueError('the file is not one block-style YAML mapping')
+    return lines
 
 
 def _upsert_goose_yaml(path, python_cmd):
-    existing = path.read_text(encoding='utf-8') if path.is_file() else ''
-    quoted = json.dumps(python_cmd)
-    entry = (
-        '  cdxml-toolkit:\n'
-        '    enabled: true\n'
-        '    type: stdio\n'
-        '    name: cdxml-toolkit\n'
-        f'    cmd: {quoted}\n'
-        '    args:\n'
-        '    - -m\n'
-        '    - cdxml_toolkit.mcp_runtime\n'
-        '    timeout: 600\n'
-        '    description: ChemDraw CDXML and 3D Mol* / 2D Studio chemistry toolkit\n'
-    )
-    entry_re = re.compile(r'(?ms)^  cdxml-toolkit:\r?\n(?:    .*\r?\n)*')
-    if entry_re.search(existing):
-        updated = entry_re.sub(lambda _match: entry, existing, count=1)
-    elif re.search(r'(?m)^extensions:\s*$', existing):
-        updated = re.sub(r'(?m)^extensions:\s*$', lambda _match: 'extensions:\n' + entry.rstrip('\n'), existing, count=1)
-    else:
-        sep = '' if not existing or existing.endswith('\n') else '\n'
-        updated = existing + (sep if existing else '') + 'extensions:\n' + entry
-    _write_config(path, updated)
+    def entry(indent):
+        pad = ' ' * indent
+        body = ('enabled: true', 'type: stdio', 'name: cdxml-toolkit', f'cmd: {json.dumps(python_cmd)}', 'args:',
+                '- -m', '- cdxml_toolkit.mcp_runtime', 'timeout: 600',
+                'description: ChemDraw CDXML and 3D Mol* / 2D Studio chemistry toolkit')
+        return [f'{pad}cdxml-toolkit:\n', *(f'{pad}  {line}\n' for line in body)]
+
+    try:
+        lines = _yaml_lines(_read_config(path))
+        section = _yaml_section(lines, 'extensions', 0, 0, len(lines))
+        if section is None:
+            lines += ['extensions:\n', *entry(2)]
+        else:
+            start, end, value = section
+            if value in ('{}', 'null', '~'):
+                lines[start] = 'extensions:\n'
+            elif value:
+                raise ValueError('extensions is not a block-style mapping')
+            indent = _yaml_child_indent(lines[start + 1:end], r'["\']?\w')
+            own = _yaml_section(lines, 'cdxml-toolkit', indent, start + 1, end)
+            first, last = own[:2] if own else (start + 1, start + 1)
+            lines[first:last] = entry(indent)
+    except ValueError as exc:
+        raise ManualConfig(str(exc), 'extensions:\n' + ''.join(entry(2))) from exc
+    _write_config(path, ''.join(lines))
 
 
 def _upsert_aider_yaml(path, skill_md_path):
-    existing = path.read_text(encoding='utf-8') if path.is_file() else ''
-    line = f'read:\n  - {json.dumps(str(skill_md_path))}\n'
-    if str(skill_md_path) in existing:
+    existing = _read_config(path)
+    item = json.dumps(str(skill_md_path))
+    if item in existing or str(skill_md_path) in existing:
         return
-    if re.search(r'(?m)^read:\s*$', existing):
-        updated = re.sub(r'(?m)^read:\s*$', lambda _match: f'read:\n  - {json.dumps(str(skill_md_path))}', existing, count=1)
-    else:
-        sep = '' if not existing or existing.endswith('\n') else '\n'
-        updated = existing + (sep if existing else '') + line
-    _write_config(path, updated)
+    try:
+        lines = _yaml_lines(existing)
+        section = _yaml_section(lines, 'read', 0, 0, len(lines))
+        if section is None:
+            lines += ['read:\n', f'  - {item}\n']
+        else:
+            start, end, value = section
+            if value and (value[0] in '[{&*!|>' or end > start + 1):
+                raise ValueError('read is not a block-style list')
+            indent = _yaml_child_indent(lines[start + 1:end], r'-\s')
+            kept = [f'  - {value}\n'] if value and value not in ('null', '~') else []
+            if value:
+                lines[start] = 'read:\n'
+            lines[start + 1:start + 1] = [f'{" " * indent}- {item}\n', *kept]
+    except ValueError as exc:
+        raise ManualConfig(str(exc), f'read:\n  - {item}\n') from exc
+    _write_config(path, ''.join(lines))
 
 
 def _upsert_dsh_cordis_yaml(path, python_cmd):
-    existing = path.read_text(encoding='utf-8') if path.is_file() else ''
+    existing = _read_config(path)
     quoted = json.dumps(python_cmd)
     block = (
         '# BEGIN chemdraw-skill mcp\n'
@@ -876,10 +1009,37 @@ def _upsert_dsh_cordis_yaml(path, python_cmd):
         updated = marker_re.sub(lambda _match: block, existing, count=1)
     elif existing.strip() in ('', '[]'):
         updated = block
+    elif not re.match(r'(?:\s*(?:#.*)?\n)*-\s', existing):
+        raise ManualConfig('the file is not a block-style YAML list', block)
     else:
         sep = '' if existing.endswith('\n') else '\n'
         updated = existing + sep + block
     _write_config(path, updated)
+
+
+def _drop_removed_opencode_server(data):
+    """Remove a `chemdraw` entry that starts scripts/mcp_server.py, a file the Skill no longer has."""
+    servers = data.get('mcp')
+    legacy = servers.get('chemdraw') if isinstance(servers, dict) else None
+    if isinstance(legacy, dict) and any('mcp_server.py' in str(c) for c in (legacy.get('command') or [])):
+        del servers['chemdraw']
+
+
+def has_toolkit(python):
+    """True when this interpreter starts and can import the toolkit."""
+    code = 'import importlib.util, sys; sys.exit(importlib.util.find_spec("cdxml_toolkit") is None)'
+    try:
+        return subprocess.run([str(python), '-I', '-c', code], capture_output=True, timeout=60).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def skip_mcp_without_runtime(specs, python):
+    """Mark every entry that would start a server from an interpreter without the toolkit."""
+    reason = (f'{python} is not a runtime with the toolkit; build it with '
+              '`python scripts/install.py --runtime --mcp --apply`')
+    return [spec if spec['format'] == 'aider_yaml' else {**spec, 'status': 'skipped', 'reason': reason}
+            for spec in specs]
 
 
 def apply_mcp_configs(specs, python_cmd, skill_md_path, backups=None):
@@ -888,6 +1048,9 @@ def apply_mcp_configs(specs, python_cmd, skill_md_path, backups=None):
     _CONFIG_BACKUPS = backups
     results = []
     for spec in specs:
+        if spec.get('status') == 'skipped':
+            results.append(spec)
+            continue
         path = Path(spec['path'])
         fmt = spec['format']
         _LAST_CONFIG_BACKUP = None
@@ -899,13 +1062,9 @@ def apply_mcp_configs(specs, python_cmd, skill_md_path, backups=None):
             elif fmt == 'dsh_cordis_yaml':
                 _upsert_dsh_cordis_yaml(path, python_cmd)
             elif fmt == 'zcode_json':
-                def change(data):
-                    mcp_obj = data.get('mcp') if isinstance(data.get('mcp'), dict) else {}
-                    servers = mcp_obj.get('servers') if isinstance(mcp_obj.get('servers'), dict) else {}
-                    servers['cdxml-toolkit'] = {'command': python_cmd, 'args': ['-m', 'cdxml_toolkit.mcp_runtime']}
-                    mcp_obj['servers'] = servers
-                    data['mcp'] = mcp_obj
-                _merge_json_config(path, change, ensure_ascii=False)
+                _merge_json_config(path, ('mcp', 'servers', 'cdxml-toolkit'),
+                                   {'command': python_cmd, 'args': ['-m', 'cdxml_toolkit.mcp_runtime']},
+                                   ensure_ascii=False)
             elif fmt == 'continue_yaml':
                 content = (
                     'name: ChemDraw Toolkit MCP\n'
@@ -922,26 +1081,11 @@ def apply_mcp_configs(specs, python_cmd, skill_md_path, backups=None):
             elif fmt == 'aider_yaml':
                 _upsert_aider_yaml(path, skill_md_path)
             elif fmt == 'opencode_json':
-                def change(data):
-                    mcp_map = data.get('mcp') if isinstance(data.get('mcp'), dict) else {}
-                    # Repair stale legacy chemdraw entry if pointing to removed scripts/mcp_server.py
-                    legacy = mcp_map.get('chemdraw')
-                    if isinstance(legacy, dict) and any(
-                            'mcp_server.py' in str(c) for c in (legacy.get('command') or [])):
-                        mcp_map.pop('chemdraw', None)
-                    mcp_map['cdxml-toolkit'] = {
-                        'type': 'local',
-                        'command': [python_cmd, '-m', 'cdxml_toolkit.mcp_runtime'],
-                        'enabled': True,
-                    }
-                    data['mcp'] = mcp_map
-                _merge_json_config(path, change)
+                _merge_json_config(path, ('mcp', 'cdxml-toolkit'),
+                                   {'type': 'local', 'command': [python_cmd, '-m', 'cdxml_toolkit.mcp_runtime'],
+                                    'enabled': True}, prepare=_drop_removed_opencode_server)
             elif fmt == 'json_key':
-                def change(data):
-                    section = data.get(spec['root_key']) if isinstance(data.get(spec['root_key']), dict) else {}
-                    section[spec['entry_key']] = spec['value']
-                    data[spec['root_key']] = section
-                _merge_json_config(path, change)
+                _merge_json_config(path, (spec['root_key'], spec['entry_key']), spec['value'])
             results.append({**spec, 'status': 'configured',
                             'backup': str(_LAST_CONFIG_BACKUP) if _LAST_CONFIG_BACKUP else None})
         except ManualConfig as manual:
@@ -1026,6 +1170,14 @@ def main(argv=None):
     )
     mcp_specs = _mcp_specs(resolved_agents, home_dir, mcp_python) if ns.mcp else []
     if ns.mcp:
+        if not mcp_specs:
+            reason = ('--mcp registered nothing: it writes user-level agent configuration, so it needs --agent '
+                      'without --project, --destination or --runtime-only, and an agent with an MCP '
+                      'configuration. See references/agent-integration.md for a manual entry.')
+            record.setdefault('warnings', []).append(reason)
+            log(f'Warning: {reason}')
+        if runtime_proposal['action'] == 'skip' and not has_toolkit(mcp_python):
+            mcp_specs = skip_mcp_without_runtime(mcp_specs, mcp_python)
         record['mcp'] = mcp_specs
     if not ns.apply:
         base_root = Path(ns.project).expanduser().resolve() if ns.project else Path.home()
@@ -1042,28 +1194,36 @@ def main(argv=None):
         return 0
 
     # install_one raises unless the swapped-in copy matches, so its print is the source's.
-    for item, target in zip(record['installations'], targets):
-        backup = None if _is_link_to_source(target, source_resolved) else install_one(target, source_print, backups)
-        item.update(backup=str(backup) if backup else None, installed_fingerprint=source_print)
-    for item, (source, target) in zip(record['companion_installations'], companions):
-        backup = (None if _is_link_to_source(target, source=source)
-                  else install_one(target, companion_prints[source], backups, source))
-        item.update(backup=str(backup) if backup else None, installed_fingerprint=companion_prints[source])
-    record['status'] = 'installed'
+    code, installed = 0, []
+    copies = [(item, SOURCE, target) for item, target in zip(record['installations'], targets)]
+    copies += [(item, source, target)
+               for item, (source, target) in zip(record['companion_installations'], companions)]
+    for item, source, target in copies:
+        wanted = source_print if source == SOURCE else companion_prints[source]
+        try:
+            backup = None if _is_link_to_source(target, source=source) else install_one(target, wanted, backups, source)
+        except (OSError, RuntimeError) as exc:
+            item.update(status='failed', error=str(exc))
+            log(f'Not installed: {exc}')
+            code = 1
+            continue
+        item.update(backup=str(backup) if backup else None, installed_fingerprint=wanted)
+        if source == SOURCE:
+            installed.append(target)
+    record['status'] = 'installed' if code == 0 else 'installed_with_failures'
 
     # A failed runtime install leaves usable Skill copies (docs, diagnostics) and is reported.
-    code = 0
     runtime = record['runtime']
     if ns.runtime:
         try:
-            install_runtime(runtime, targets[0] if targets else SOURCE)
+            install_runtime(runtime, SOURCE)
             runtime['status'] = 'installed'
         except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
             runtime.update(status='failed', error=str(exc))
-            record['status'] = 'installed_runtime_failed'
+            record['status'] = 'installed_runtime_failed' if code == 0 else 'installed_with_failures'
             code = 1
     if ns.runtime and runtime.get('status') == 'installed':
-        non_linked = [t for t in targets if not _is_link_to_source(t, source_resolved)]
+        non_linked = [t for t in installed if not _is_link_to_source(t, source_resolved)]
         recorded = record_runtime([*non_linked, SOURCE], runtime['python'])
         runtime['local_config'] = [str(p) for p in recorded['written']]
         runtime['local_config_removed'] = [str(p) for p in recorded['removed']]
@@ -1086,15 +1246,17 @@ def main(argv=None):
         except OSError as exc:
             opsin.update(status='failed', error=str(exc))
             code = 1
-    for target in targets:
+    for target in installed:
         if _is_link_to_source(target, source_resolved):
             continue
         # Record the installed state so check_installation.py / cdx.py doctor detect later drift.
         check_installation.write_manifest(target)
     if ns.mcp and mcp_specs:
-        skill_ref = (targets[0] if targets else SOURCE) / 'SKILL.md'
+        skill_ref = (installed[0] if installed else SOURCE) / 'SKILL.md'
+        if runtime.get('status') == 'failed':
+            mcp_specs = skip_mcp_without_runtime(mcp_specs, mcp_python)
         record['mcp'] = apply_mcp_configs(mcp_specs, mcp_python, skill_ref, backups=backups)
-        if any(item.get('status') == 'failed' for item in record['mcp']):
+        if any(item.get('status') in ('failed', 'skipped') for item in record['mcp']):
             code = 1
     print(json.dumps(record, indent=2))
     return code

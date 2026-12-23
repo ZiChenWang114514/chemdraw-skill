@@ -70,6 +70,7 @@ class RuntimeBaselineTests(unittest.TestCase):
         self.assertEqual(requirement, str(TOOLKIT.resolve()) + '[office,publication]')
         with patch.object(module.subprocess, 'run') as run, patch.object(module, 'drop_stale_build') as drop:
             run.return_value.returncode = 0
+            module.installed_fingerprint = lambda: module.expected_fingerprint(TOOLKIT)
             self.assertEqual(module.main(['--extras', 'office', 'publication']), 0)
         self.assertEqual(run.call_args.args[0][-1], requirement)
         drop.assert_called_once_with(TOOLKIT.resolve())
@@ -103,6 +104,38 @@ class RuntimeBaselineTests(unittest.TestCase):
     def test_explicit_toolkit_path_wins(self):
         module = self.installer()
         self.assertEqual(module.requirement([], str(TOOLKIT)), str(TOOLKIT.resolve()))
+
+    def run_pinned(self, found, codes=(0, 0)):
+        """Exit code and pip commands of an install outside a checkout; `found` = fingerprints seen after each run."""
+        module = self.installer()
+        with patch.object(module, 'local_toolkit', return_value=None), \
+                patch.object(module, 'installed_fingerprint', side_effect=list(found)), \
+                patch.object(module.subprocess, 'run') as run:
+            run.side_effect = [subprocess.CompletedProcess([], code) for code in codes]
+            code = module.main([])
+        return code, [call.args[0][4:-1] for call in run.call_args_list]
+
+    def test_a_runtime_of_another_commit_with_the_same_version_is_replaced(self):
+        # pip leaves an installed package alone when the pinned commit has the same version number.
+        wanted = self.baseline()['toolkit_fingerprint']
+        self.assertEqual(self.run_pinned([wanted]), (0, [[]]))
+        self.assertEqual(self.run_pinned(['0' * 64, wanted]), (0, [[], ['--force-reinstall', '--no-deps']]))
+        self.assertEqual(self.run_pinned(['0' * 64, '0' * 64])[0], 1)
+        self.assertEqual(self.run_pinned([], codes=(3,)), (3, [[]]))
+
+    def test_a_path_outside_the_output_encoding_is_printed(self):
+        import os
+        import sys
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / '\uae40\ucca0' / 'toolkit'
+            (source / 'cdxml_toolkit').mkdir(parents=True)
+            (source / 'pyproject.toml').write_text('', encoding='utf-8')
+            env = {**os.environ, 'PYTHONIOENCODING': 'cp1252', 'PYTHONUTF8': '0'}
+            done = subprocess.run([sys.executable, str(SCRIPT), '--print-requirement', '--toolkit-path', str(source)],
+                                  capture_output=True, env=env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn(b'\\uae40', done.stdout)
 
     def test_docs_and_ci_use_the_same_install_entrypoint(self):
         for name in ['docs/guide.md', 'docs/guide.zh-cn.md', 'scripts/ci_local.py']:
