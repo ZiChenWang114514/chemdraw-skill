@@ -1,14 +1,14 @@
 """Local visual-review helpers. No OCSR, upload, or automatic chemical acceptance.
 
 prepare IMAGE REGIONS_JSON NEW_DIRECTORY [--scale N]
-compare LEFT RIGHT NEW_PNG [--height N] [--native-receipt JSON] [--mode {display,aligned}] [--offset DX DY] [--region X0 Y0 X1 Y1]
---offset needs --mode aligned. --region crops both images to a pixel box before comparing. --native-receipt JSON must be a ChemDraw COM or ChemDraw for macOS render receipt that lists RIGHT as rendered.
+compare LEFT RIGHT NEW_PNG [--height N] [--native-receipt JSON] [--mode {display,aligned}] [--offset DX DY | --match X1 Y1 X2 Y2 X1 Y1 X2 Y2] [--region X0 Y0 X1 Y1]
+--offset and --match need --mode aligned. --match gives the same two points (two atoms far apart) in LEFT and then in RIGHT; RIGHT is scaled uniformly and moved so that they coincide. --region crops both images to a pixel box before comparing. --native-receipt JSON must be a ChemDraw COM or ChemDraw for macOS render receipt that lists RIGHT as rendered.
 Regions: [{"id":"13a","box":[left,top,right,bottom],"kind":"structure",  # kind: structure, conditions or annotation
            "exclude_boxes": [[left,top,right,bottom]]}]. Exclusions use source pixels.
 The agent must inspect crops and native redraws before recording a verdict.
 """
 from pathlib import Path
-import argparse,hashlib,json,re
+import argparse,cmath,hashlib,json,math,re
 from PIL import Image,ImageDraw,ImageOps
 
 KINDS=('structure','conditions','annotation')
@@ -76,7 +76,20 @@ def prepare(image_path,regions_path,output_dir,scale=1):
     return result
 
 
-def compare(left,right,output_path,height=500,*,native_receipt=None,mode='display',offset=(0,0),region=None):
+def _placement(match):
+    """Uniform scale and offset that put two points of the candidate on the same two points of the reference."""
+    if len(match)!=8:raise ValueError('match needs eight numbers: two points in the reference, then the same two in the candidate')
+    ax,ay,bx,by,cx,cy,dx,dy=map(float,match)
+    reference,candidate=complex(bx-ax,by-ay),complex(dx-cx,dy-cy)
+    if not reference or not candidate:raise ValueError('match needs two different points in each image')
+    turn=reference/candidate
+    if abs(math.degrees(cmath.phase(turn)))>3:
+        raise ValueError('the matched points are rotated or mirrored against each other; aligned mode only scales and moves')
+    scale=abs(turn)
+    return scale,(round((ax+bx-scale*(cx+dx))/2),round((ay+by-scale*(cy+dy))/2))
+
+
+def compare(left,right,output_path,height=500,*,native_receipt=None,mode='display',offset=(0,0),match=None,region=None):
     from cdxml_toolkit.runtime_support import artifact_safety as safety
     left,right,output_path=map(Path,(left,right,output_path))
     if not isinstance(height,int) or not 50<=height<=2000:raise ValueError('height must be 50..2000')
@@ -84,6 +97,10 @@ def compare(left,right,output_path,height=500,*,native_receipt=None,mode='displa
     if mode not in ('display','aligned'):raise ValueError('mode must be display or aligned')
     if len(offset)!=2 or any(type(x) is not int for x in offset):raise ValueError('offset needs two integer pixels')
     if mode=='display' and tuple(offset)!=(0,0):raise ValueError('offset requires aligned mode')
+    if match is not None and mode=='display':raise ValueError('match requires aligned mode')
+    if match is not None and tuple(offset)!=(0,0):raise ValueError('give either offset or match')
+    scale=1
+    if match is not None:scale,offset=_placement(match)
     provenance='unverified'
     if native_receipt:
         proof=json.loads(Path(native_receipt).read_text(encoding='utf-8-sig'))
@@ -104,8 +121,11 @@ def compare(left,right,output_path,height=500,*,native_receipt=None,mode='displa
         images.append(im)
     if mode=='aligned':
         a,b=images;dx,dy=offset
-        if dx<0 or dy<0 or dx+b.width>a.width or dy+b.height>a.height:
-            raise ValueError('Alignment would clip candidate pixels')
+        if scale!=1:b=b.resize((max(1,round(b.width*scale)),max(1,round(b.height*scale))),Image.Resampling.LANCZOS)
+        drawn=ImageOps.invert(b.convert('L')).point(lambda v:255 if v>15 else 0).getbbox()
+        if drawn and (drawn[0]+dx<0 or drawn[1]+dy<0 or drawn[2]+dx>a.width or drawn[3]+dy>a.height):
+            raise ValueError('Alignment would clip candidate pixels: at this scale and offset the drawing reaches outside '
+                             'the reference. Give two matched points with --match, or a reference crop with more margin')
         padded=Image.new('RGB',a.size,'white');padded.paste(b,(dx,dy));images=[a,padded]
     if region is not None:
         if len(region)!=4 or any(type(v) is not int for v in region):raise ValueError('region needs four integer pixels')
@@ -126,7 +146,7 @@ def compare(left,right,output_path,height=500,*,native_receipt=None,mode='displa
             'candidate_sha256':digest(right),'display_uniform_scale_factors':scales,
             'mirroring':False,'warping':False,'visual_review':'pending_agent_inspection',
             'chemical_acceptance':'not_evaluated','candidate_provenance':provenance,
-            'comparison_mode':mode,'translation_pixels':list(offset),'region':region,
+            'comparison_mode':mode,'translation_pixels':list(offset),'candidate_scale':scale,'region':region,
             'strict_pixel_comparison':False}
     if mode=='aligned' and region is None:
         import numpy as np
@@ -147,9 +167,9 @@ def main():
     a=sub.add_parser('prepare');a.add_argument('image');a.add_argument('regions');a.add_argument('output');a.add_argument('--scale',type=int,default=1)
     b=sub.add_parser('compare');b.add_argument('left');b.add_argument('right');b.add_argument('output');b.add_argument('--height',type=int,default=500)
     b.add_argument('--native-receipt');b.add_argument('--mode',choices=['display','aligned'],default='display')
-    b.add_argument('--offset',type=int,nargs=2,default=[0,0]);b.add_argument('--region',type=int,nargs=4)
+    b.add_argument('--offset',type=int,nargs=2,default=[0,0]);b.add_argument('--match',type=float,nargs=8);b.add_argument('--region',type=int,nargs=4)
     args=p.parse_args()
-    result=prepare(args.image,args.regions,args.output,args.scale) if args.op=='prepare' else compare(args.left,args.right,args.output,args.height,native_receipt=args.native_receipt,mode=args.mode,offset=args.offset,region=args.region)
+    result=prepare(args.image,args.regions,args.output,args.scale) if args.op=='prepare' else compare(args.left,args.right,args.output,args.height,native_receipt=args.native_receipt,mode=args.mode,offset=args.offset,match=args.match,region=args.region)
     print(json.dumps(result,ensure_ascii=False,indent=2))
 
 if __name__=='__main__':main()

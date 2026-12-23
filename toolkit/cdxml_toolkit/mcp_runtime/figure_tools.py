@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import statistics
 import hashlib
 from collections import Counter
 from copy import deepcopy
@@ -44,6 +45,11 @@ JACS_PALETTE = {
 }
 
 
+# Which numbering the atom indices of a workbench result use
+INPUT_ORDER = 'zero_based_input_atom_order'
+OUTPUT_ORDER = 'zero_based_order_of_returned_smiles'
+
+
 def _publish(data, output_path):
     target = artifact_safety.resolve_destination(
         source=None, output_path=output_path, tag='rdkit', suffix='.json'
@@ -60,7 +66,8 @@ def _publish(data, output_path):
         'warnings': data.get('warnings', []),
         'checkpoints': data.get('checkpoints', []),
     }
-    for extra_key in ('smiles', 'canonical_smiles', 'cip_labels', 'products', 'diagnosis', 'error'):
+    for extra_key in ('smiles', 'canonical_smiles', 'cip_labels', 'atom_map', 'index_convention', 'products',
+                      'diagnosis', 'error'):
         if extra_key in data:
             out[extra_key] = data[extra_key]
     return artifact_safety.with_artifacts(out, [target])
@@ -130,7 +137,7 @@ def _descriptor(mol):
             }
             for g in mol.GetStereoGroups()
         ],
-        'checkpoints': stereo_audit.visual_checkpoints(canon_smi),
+        'checkpoints': stereo_audit.visual_checkpoints(mol),
     }
 
 
@@ -171,8 +178,8 @@ def rdkit_workbench(
     **kwargs,
 ) -> dict:
     """Analyze and edit grounded molecules: inspect, stereoisomers, tautomers, mcs,
-    r_groups, set_stereo, edit_structure, edit_smarts, read_wedges, depict_like,
-    enumerate_markush.
+    r_groups, set_stereo, edit_structure, edit_smarts, read_wedges, check_transcription,
+    depict_like, enumerate_markush.
     """
     allowed_option_keys = {
         'max_results',
@@ -286,6 +293,7 @@ def rdkit_workbench(
     mols = [_mol(m) for m in molecules]
     results, warnings = [], []
     extra_top: dict = {}
+    index_convention = INPUT_ORDER
 
     if operation == 'inspect':
         results = [_descriptor(m) for m in mols]
@@ -434,6 +442,7 @@ def rdkit_workbench(
         desc = _descriptor(edited_mol)
         desc['smiles'] = str(raw_smi)
         desc['canonical_smiles'] = str(raw_smi)
+        index_convention = OUTPUT_ORDER
         results = [desc]
         extra_top['smiles'] = str(raw_smi)
         extra_top['canonical_smiles'] = str(raw_smi)
@@ -452,8 +461,9 @@ def rdkit_workbench(
         edited_mol = Chem.Mol(prods[0][0])
         Chem.SanitizeMol(edited_mol)
         canon = Chem.MolToSmiles(edited_mol)
-        desc = _descriptor(edited_mol)
+        desc = _descriptor(Chem.MolFromSmiles(canon))
         desc['smiles'] = canon
+        index_convention = OUTPUT_ORDER
         results = [desc]
         extra_top['smiles'] = canon
     elif operation == 'read_wedges':
@@ -464,18 +474,25 @@ def rdkit_workbench(
         if not wedges:
             raise ValueError('read_wedges requires a non-empty wedges list')
         rw_res = stereo_audit.read_wedges(raw_smi, wedges, positions=options.get('positions'))
-        new_mol = Chem.MolFromSmiles(rw_res['smiles'])
-        desc = _descriptor(new_mol)
-        desc.update({
-            'smiles': rw_res['smiles'],
-            'canonical_smiles': rw_res['canonical_smiles'],
-            'cip_labels': rw_res['cip_labels'],
-            'notes': rw_res['notes'],
-        })
-        results = [desc]
-        extra_top['smiles'] = rw_res['smiles']
-        extra_top['canonical_smiles'] = rw_res['canonical_smiles']
-        extra_top['cip_labels'] = rw_res['cip_labels']
+        warnings += rw_res['warnings']
+        results = [{**_descriptor(rw_res.mol), **{k: v for k, v in rw_res.items() if k != 'warnings'}}]
+        for key in ('smiles', 'canonical_smiles', 'cip_labels', 'atom_map'):
+            extra_top[key] = rw_res[key]
+    elif operation == 'check_transcription':
+        image = options.get('reference_image') or options.get('reference_image_path')
+        if len(mols) != 1 or not image or not options.get('positions'):
+            raise ValueError(
+                'check_transcription requires one molecule, reference_image and positions '
+                '({atom index: [x, y]}, image pixels, y down)'
+            )
+        target = artifact_safety.resolve_destination(
+            source=None, output_path=options.get('image_output_path'), tag='transcription', suffix='.png')
+        with artifact_safety.staging_file(target) as stage:
+            found = stereo_audit.check_transcription(mols[0], options['positions'], image, output_path=stage)
+            artifact_safety.publish_file(stage, target)
+        found['overlay_path'] = str(target)
+        warnings += found.pop('hints')
+        results = [{**found, 'checkpoints': stereo_audit.visual_checkpoints(mols[0])}]
     elif operation == 'depict_like':
         if len(mols) != 1:
             raise ValueError('depict_like requires one molecule')
@@ -519,7 +536,8 @@ def rdkit_workbench(
     else:
         raise ValueError(
             'operation must be inspect, stereoisomers, tautomers, mcs, r_groups, '
-            'set_stereo, edit_structure, edit_smarts, read_wedges, depict_like, or enumerate_markush'
+            'set_stereo, edit_structure, edit_smarts, read_wedges, check_transcription, depict_like, or '
+            'enumerate_markush'
         )
     if options.get('include_molblock') and operation == 'inspect':
         for result, mol in zip(results, mols):
@@ -531,7 +549,7 @@ def rdkit_workbench(
         if isinstance(r, dict) and r.get('checkpoints'):
             all_checkpoints.extend(r['checkpoints'])
     if not all_checkpoints and mols:
-        all_checkpoints = stereo_audit.visual_checkpoints(Chem.MolToSmiles(mols[0]))
+        all_checkpoints = stereo_audit.visual_checkpoints(mols[0])
     data = {
         'ok': True,
         'operation': operation,
@@ -539,7 +557,7 @@ def rdkit_workbench(
         'results': results,
         'warnings': warnings,
         'checkpoints': all_checkpoints,
-        'index_convention': 'zero_based_input_atom_order',
+        'index_convention': index_convention,
         **extra_top,
     }
     return _publish(data, output_path)
@@ -549,6 +567,22 @@ def _point(value):
     if len(value) != 2 or not all(math.isfinite(float(x)) and abs(float(x)) < 1e6 for x in value):
         raise ValueError('Coordinates must be two finite point values')
     return tuple(map(float, value))
+
+
+def _bond_length_warnings(mol, name):
+    """Bonds that supplied coordinates draw far from the usual length, mostly a sign of another atom order."""
+    xy = mol.GetConformer().GetPositions()
+    lengths = [(math.dist(xy[b.GetBeginAtomIdx()], xy[b.GetEndAtomIdx()]), b) for b in mol.GetBonds()]
+    if not lengths:
+        return []
+    # The distance to the nearest atom does not depend on the bonds, so it holds for a wrong order too.
+    usual = statistics.median(min(math.dist(p, q) for j, q in enumerate(xy) if j != i) for i, p in enumerate(xy))
+    odd = [f'{b.GetBeginAtomIdx()}-{b.GetEndAtomIdx()} ({length:.0f} pt)' for length, b in lengths
+           if not 0.5 * usual <= length <= 2 * usual]
+    if not odd:
+        return []
+    return [f'{name}: the coordinates draw bond(s) {stereo_audit.listed(odd)} beside a usual length of {usual:.0f} pt. '
+            'coordinates follow the atom order of the smiles or file given with them; check that order']
 
 
 def _move(element, dx, dy):
@@ -775,6 +809,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
         return str(len(colors) + 1)
 
     named, validations, boxes = {}, [], []
+    coordinate_warnings = []
     frag_meta = []
     bg_z_elements = []
     pending_crossings = []
@@ -942,6 +977,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                 mol.RemoveAllConformers()
                 mol.AddConformer(conf)
                 absolute = True
+                coordinate_warnings += _bond_length_warnings(mol, item.get('id') or f'molecule {len(boxes) + 1}')
             else:
                 absolute = False
                 if item.get('align_to'):
@@ -1464,7 +1500,8 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             'component_overlap_candidates': collisions,
             'object_ids': named,
         },
-        'warnings': ['Inspect overlap candidates and native rendering before acceptance.'] if collisions else [],
+        'warnings': coordinate_warnings
+        + (['Inspect overlap candidates and native rendering before acceptance.'] if collisions else []),
     }, [target])
 
 

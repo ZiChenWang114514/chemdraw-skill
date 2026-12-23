@@ -324,10 +324,10 @@ def modify_molecule(
 
     Returns:
         For "analyze": ok, input_smiles, canonical_name, alternative_names,
-        functional_groups, prefix_form, bracket_tree, formula, mw.
+        functional_groups, prefix_form, bracket_tree, formula, mw (average), exact_mass (monoisotopic).
         For modifications: ok, input_smiles, output_smiles, input_name,
         output_name, aligned_names, diff (atoms_added, atoms_removed,
-        atoms_changed, mcs_smarts, delta_formula, delta_mw), formula, mw.
+        atoms_changed, mcs_smarts, delta_formula, delta_mw, delta_exact_mass), formula, mw, exact_mass.
     """
     # ── Input normalization ──────────────────────────────────────
     mol_json = _coerce_mol_json(mol_json)
