@@ -1911,7 +1911,7 @@
         ]
     },
     "pd(ptbu3)2": {
-        "display": "Pd(PtBu3)2",
+        "display": "Pd[P(t-Bu)3]2",
         "role": "catalyst",
         "smiles": "[Pd](<-P(C(C)(C)C)(C(C)(C)C)C(C)(C)C)<-P(C(C)(C)C)(C(C)(C)C)C(C)(C)C",
         "canonical_smiles": "CC(C)(C)[P](->[Pd]<-[P](C(C)(C)C)(C(C)(C)C)C(C)(C)C)(C(C)(C)C)C(C)(C)C",

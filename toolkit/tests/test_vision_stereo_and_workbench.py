@@ -399,8 +399,7 @@ def test_compose_figure_power_features_without_template(tmp_path: Path):
     rects = [el for el in before_frag if el.tag == "graphic" and el.get("GraphicType") == "Rectangle"]
     assert len(rects) == 1
     assert rects[0].get("FillType") == "Faded"
-    assert rects[0].get("RectangleType") == "RoundEdge"
-    assert rects[0].get("LineType") == "Dashed"
+    assert rects[0].get("RectangleType") == "RoundEdge Dashed"
     assert rects[0].get("Z") == "1"
 
     # 4. MultiAttachment node and coordination bond inside <fragment>

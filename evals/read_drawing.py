@@ -203,10 +203,17 @@ class Arrow:
     def __init__(self, element: ET.Element):
         self.tail, self.head, self.kind = _arrow_shape(element)
         self.curved = abs(float(element.get("AngularSize") or 0)) > 0
+        self.center = tuple(_floats(element.get("Center3D"))[:2]) if self.curved else ()
 
     @property
     def middle(self):
-        return (self.tail[0] + self.head[0]) / 2, (self.tail[1] + self.head[1]) / 2
+        """The point halfway along the drawn line, which for an arc lies beside its chord."""
+        chord = (self.tail[0] + self.head[0]) / 2, (self.tail[1] + self.head[1]) / 2
+        if not self.center:
+            return chord
+        out = chord[0] - self.center[0], chord[1] - self.center[1]
+        scale = math.dist(self.tail, self.center) / (math.hypot(*out) or 1.0)
+        return self.center[0] + out[0] * scale, self.center[1] + out[1] * scale
 
     def along(self, point) -> float:
         """Position on the arrow: 0 at the tail, 1 at the head."""
@@ -294,6 +301,7 @@ class Figure:
         self.arrows = [arrow for arrow in self.arrows if arrow.kind != "none"]
         self.curves = [Curve(e) for e in root.iter() if e.tag == "curve" or (
             e.tag == "arrow" and float(e.get("AngularSize") or 0))]
+        self.branches = [curve for curve in self.curves if curve.start and curve.end]
         self.curves = [curve for curve in self.curves if curve.heads]
         self._read_structures(root)
 
@@ -348,6 +356,16 @@ class Figure:
                 break
             found += structure.keys
         return Counter(found) == Counter(keys)
+
+    def leaves(self, structure: Structure, arrow: Arrow) -> bool:
+        """Whether a structure beside a cycle arrow is given off there: the head of a side line points at it.
+
+        Without a side line it leaves when it stands beside the head half of the arrow.
+        """
+        ends = [(_distance(point, structure.box), bool(curve.heads) and point == curve.end)
+                for curve in self.branches for point in (curve.start, curve.end)]
+        gap, at_head = min(ends, default=(math.inf, False))
+        return at_head if gap <= 2 * LINE else arrow.along(_center(structure.box)) > 0.5
 
     def arrow_texts(self, arrow: Arrow) -> dict[str, str]:
         """Texts over the shaft of an arrow, above and below it; both sides of a vertical one count twice."""
@@ -456,7 +474,7 @@ def _shows_step(figure: Figure, arrow: Arrow, step: dict, substrates: list[str],
 
 
 def matches_cycle(figure: Figure, reference: dict) -> bool:
-    """A closed ring of one-way steps; what enters stands at the tail, what leaves at the head."""
+    """A closed ring of one-way steps, with what enters and what leaves beside the right one."""
     steps = reference["steps"]
 
     def keys(step, name):
@@ -476,10 +494,10 @@ def matches_cycle(figure: Figure, reference: dict) -> bool:
         if arrow.kind != "solid" or not figure.beside(arrow, [ring[number]], False, set(ring)) \
                 or not figure.beside(arrow, [ring[(number + 1) % len(ring)]], True, set(ring)):
             return False
-        for name, head in (("enters", False), ("leaves", True)):
+        for name, out in (("enters", False), ("leaves", True)):
             for key in keys(step, name):
                 if not any(key in s.keys and figure.nearest_arrow(s) is arrow
-                           and (arrow.along(_center(s.box)) > 0.5) is head for s in figure.structures):
+                           and figure.leaves(s, arrow) is out for s in figure.structures):
                     return False
         beside = "\n".join(normal_text(text) for box, text in figure.texts
                            if min(figure.arrows, key=lambda a: _distance(a.middle, box)) is arrow)

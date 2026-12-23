@@ -198,7 +198,7 @@ ABBREVIATIONS: Mapping[str, tuple[str, str, str, str]] = {
     "PCy3": ("[PX4+0;$(P->[*])]([CX4;H1]1[CH2][CH2][CH2][CH2][CH2]1)([CX4;H1]1[CH2][CH2][CH2][CH2][CH2]1)[CX4;H1]1[CH2][CH2][CH2][CH2][CH2]1",
              "<-P(C1CCCCC1)(C1CCCCC1)C1CCCCC1", "PCy3", "Cy3P"),
     "PtBu3": ("[PX4+0;$(P->[*])]([CX4]([CH3])([CH3])[CH3])([CX4]([CH3])([CH3])[CH3])[CX4]([CH3])([CH3])[CH3]",
-              "<-P(C(C)(C)C)(C(C)(C)C)C(C)(C)C", "PtBu3", "tBu3P"),
+              "<-P(C(C)(C)C)(C(C)(C)C)C(C)(C)C", "P(t-Bu)3", "(t-Bu)3P"),  # "PtBu3" reads as platinum
     "CO": ("[CX2-;$(C->[*])]#[OX1+]", "<-[C-]#[O+]", "CO", "OC"),
 }
 
@@ -209,7 +209,8 @@ _ON_CARBON = {ester: group for group, ester in _ON_HETEROATOM.items()}
 
 # Other spellings accepted in cards.
 GROUP_ALIASES: Mapping[str, str] = {"t-Bu": "tBu", "NPhth": "PhthN", "n-Bu": "nBu",
-                                     "Bu": "nBu", "i-Pr": "iPr", "BPin": "Bpin", "OSiMe3": "OTMS"}
+                                     "Bu": "nBu", "i-Pr": "iPr", "BPin": "Bpin", "OSiMe3": "OTMS",
+                                     "P(t-Bu)3": "PtBu3", "P(tBu)3": "PtBu3"}
 
 
 def group_name(name: str) -> str:

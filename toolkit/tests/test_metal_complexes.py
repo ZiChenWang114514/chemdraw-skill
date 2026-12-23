@@ -100,6 +100,21 @@ def test_only_the_complex_without_a_clear_drawing_gets_ligand_labels(tmp_path):
     assert "PPh3 as a label in a," in " ".join(changed)
 
 
+def test_tri_tert_butylphosphine_is_never_written_like_platinum(tmp_path):
+    phosphine = "CC(C)(C)P(C(C)(C)C)(C(C)(C)C)->"
+    out = tmp_path / "steps.cdxml"
+    smiles = {"a": phosphine + "[Pd]", "b": phosphine + "[Pd](Br)c1ccccc1", "c": phosphine + "[Pd](c1ccccc1)c1ccc(C)cc1"}
+    report = draw_figure({
+        "layout": "catalytic-cycle", "species": [{"id": ident, "smiles": value} for ident, value in smiles.items()],
+        "steps": [{"substrates": [a], "products": [b], "above": ["step"]} for a, b in ("ab", "bc", "ca")],
+    }, str(out), render=False)
+    labels = ["".join(t.itertext()) for t in ET.parse(out).iter("t")]
+    assert report["checks_passed"] is True, report["warnings"]
+    # One spelling in the whole scheme, although not every species is crowded.
+    assert sum(label in ("P(t-Bu)3", "(t-Bu)3P") for label in labels) == 3
+    assert not any("Pt" in label for label in labels)
+
+
 def test_carbon_monoxide_is_a_label(tmp_path):
     report = draw(tmp_path, "[Ni](<-[C-]#[O+])(<-[C-]#[O+])(<-[C-]#[O+])<-[C-]#[O+]")
     assert report["checks_passed"] is True, report["warnings"]

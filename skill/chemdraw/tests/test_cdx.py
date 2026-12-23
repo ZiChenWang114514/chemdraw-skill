@@ -543,13 +543,13 @@ def test_manifest_ignores_line_endings(tmp_path):
 
 
 def test_skill_instructions_are_client_neutral():
-    # Agent product names belong only in the per-agent installation guide.
+    # Agent product names belong only in the per-agent installation guide and the table of their folders.
     brands = re.compile(r'\b(claude|co' + r'dex|open' + r'ai|gemini|copilot|opencode)\b|\bCursor\b|\.cursor/', re.I)
     hits = [p.relative_to(SKILL_ROOT).as_posix() for p in SKILL_ROOT.rglob('*')
             if p.is_file() and p.suffix in {'.md', '.py', '.json', '.ps1', '.yaml', '.cdxml', '.csv'}
             and '__pycache__' not in p.parts
             # manifest.json / runtime.local.json are per-machine files written by the installer.
-            and p.name not in {'manifest.json', 'runtime.local.json', 'agent-integration.md', 'test_cdx.py'}
+            and p.name not in {'manifest.json', 'runtime.local.json', 'agent-integration.md', 'agent_folders.py', 'test_cdx.py'}
             and brands.search(p.read_text(encoding='utf-8', errors='ignore').replace('$cursor', ''))]
     assert hits == []
     assert not (SKILL_ROOT / 'agents').exists(), 'no client-specific adapter folders'

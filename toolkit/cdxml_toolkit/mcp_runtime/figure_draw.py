@@ -1225,13 +1225,16 @@ def with_usual_labels(brief: dict, grounded: list[dict], card_groups=()) -> dict
 
 
 # Findings that a phosphine, or a CF3 group, written as a label can clear.
-LIGAND_TANGLES = ("bond_overlap", "hidden_bond", "label_bond_clash")
+LIGAND_TANGLES = ("bond_overlap", "distorted_skeleton", "hidden_bond", "label_bond_clash")
 CF3_TANGLES = ("bond_overlap", "label_clash", "label_bond_clash")
 
 
 def groups_as_labels(brief: dict, grounded: list[dict], issues: list[dict], cdxml: str,
                      card_groups=()) -> dict[str, list[str]]:
-    """Labels for the phosphines and CF3 groups of ``cdxml`` that have no clear drawing when drawn out."""
+    """Labels for the phosphines and CF3 groups of ``cdxml`` that have no clear drawing when drawn out.
+
+    A phosphine written as a label in one species is written so in all of them.
+    """
     text = str(cdxml)
     root = ET.fromstring(text.split("?>", 1)[-1])
     owner = {el.get("id"): ident for ident, el, _ in figure_house._species_fragments(root, text, grounded)}
@@ -1241,8 +1244,9 @@ def groups_as_labels(brief: dict, grounded: list[dict], issues: list[dict], cdxm
 
     asked = {str(sp.get("id")) for sp in brief["species"] if "abbreviate" in sp}
     ligands, small = tangled(LIGAND_TANGLES), tangled(CF3_TANGLES) - asked
-    labels = _ligand_labels(brief, grounded, card_groups,
-                            lambda ident, name: ident in ligands or name in ALWAYS_LABELS)
+    unclear = _ligand_labels(brief, grounded, (), lambda ident, name: ident in ligands or name in ALWAYS_LABELS)
+    names = {name for groups in unclear.values() for name in groups}
+    labels = _ligand_labels(brief, grounded, card_groups, lambda _, name: name in names)
     for item in grounded:
         if (item["id"] in small and "CF3" not in card_groups
                 and group_matches(Chem.MolFromSmiles(item["smiles"]), ["CF3"])):

@@ -59,9 +59,18 @@ def _created(pid: int) -> Optional[str]:
         win32api.CloseHandle(handle)
 
 
+def _process_list():
+    import pywintypes
+    import win32ts
+
+    try:
+        return win32ts.WTSEnumerateProcesses(win32ts.WTS_CURRENT_SERVER_HANDLE)
+    except pywintypes.error:  # now and then the call fails while processes come and go
+        return win32ts.WTSEnumerateProcesses(win32ts.WTS_CURRENT_SERVER_HANDLE)
+
+
 def running() -> dict[int, Process]:
     """Every ChemDraw process, including one that COM does not list as active."""
-    import win32ts
 
     server = progid.local_server_command() or ""
     executable = re.match(r'\s*"?(.+?\.exe)(?:"|\s|$)', server, flags=re.IGNORECASE)
@@ -69,7 +78,7 @@ def running() -> dict[int, Process]:
         raise ValueError("ChemDraw's registered executable could not be identified")
     registered = PureWindowsPath(executable.group(1)).name.lower()
     found = {}
-    for _session, pid, name, _owner in win32ts.WTSEnumerateProcesses(win32ts.WTS_CURRENT_SERVER_HANDLE):
+    for _session, pid, name, _owner in _process_list():
         name = str(name).lower()
         if name != registered and not (name.startswith("chemdraw") and name.endswith(".exe")):
             continue
