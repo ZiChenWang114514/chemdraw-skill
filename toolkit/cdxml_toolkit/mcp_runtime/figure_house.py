@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 from collections.abc import Mapping
 from typing import Any
 
-from rdkit import Chem
+from rdkit import Chem, rdBase
 from rdkit.Chem import rdDepictor
 
 from ..chemistry_semantics import read_fragments, semantic_key
@@ -550,6 +550,22 @@ def condition_text(line: Any) -> str:
         return line
     runs = line if isinstance(line, list) else [line]
     return "".join(str(run.get("text", "")) for run in runs if isinstance(run, Mapping))
+
+
+_CHARGED_ATOM = re.compile(r"\[\d*[A-Za-z][a-z]?(?:H\d*)?(?:[+-]\d*|\++|-+)\]")
+
+
+def smiles_in_text(text: str) -> list[str]:
+    """Tokens of a condition line that are SMILES rather than a name or formula, such as ``[Na+]`` or ``CC(=O)O``."""
+    found = []
+    for token in re.split(r"[,;\s]+", text):
+        if _CHARGED_ATOM.search(token):
+            found.append(token)
+        elif len(token) > 3 and re.search(r"[=#]", token):
+            with rdBase.BlockLogs():
+                if Chem.MolFromSmiles(token) is not None:
+                    found.append(token)
+    return found
 
 
 def _styled_runs(brief: Mapping) -> list[Mapping]:

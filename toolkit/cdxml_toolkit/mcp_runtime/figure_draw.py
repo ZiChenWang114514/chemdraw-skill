@@ -56,6 +56,14 @@ SPECIES_KEYS = {
     "id", "smiles", "name", "label", "caption", "orientation", "template",
     "ring_fills", "atom_halos", "ts_bracket", "box", *figure_house.SPECIES_STYLE_KEYS,
 }
+STEP_KEYS = {"substrates", "products", "above", "below", "yield", "arrow", "ts_bracket"}
+DECORATION_KEYS = {
+    "ring_fills": {"ring_index", "atoms", "color", "style", "inset"},
+    "atom_halos": {"atom", "atoms", "color", "radius"},
+}
+TS_BRACKET_KEYS = {"superscript", "bracket_type", "lip_size"}
+# A brief may state the layout; the steps decide it, so these are the names a route can have.
+LAYOUTS = ("linear", "sequential", "convergent", "divergent", "catalytic-cycle", "cycle")
 
 JACS_PALETTE = {
     "pastel_blue": "#D6EAF8",
@@ -131,6 +139,13 @@ def _validate(brief: dict) -> list[str]:
         if not isinstance(step, dict):
             errors.append(f"Step {number} must be an object.")
             continue
+        errors += figure_brief.unknown_keys_error(f"Step {number}", step, STEP_KEYS)
+        for ident in _step_brackets(step):
+            if ident is True:
+                errors.append(f"Step {number}: ts_bracket must name the transition-state species id "
+                              '(ts_bracket: "<species id>"), not true; or set ts_bracket on that species.')
+            elif ident not in ids:
+                errors.append(f"Step {number}: ts_bracket names {ident!r}, which is not in species.")
         for side in ("substrates", "products"):
             members = _as_list(step.get(side))
             if not members:
@@ -148,6 +163,8 @@ def _validate(brief: dict) -> list[str]:
     per_row = brief.get("steps_per_row")
     if per_row is not None and (isinstance(per_row, bool) or not isinstance(per_row, int) or per_row < 1):
         errors.append("steps_per_row must be a whole number of at least 1.")
+    if brief.get("layout") not in (None, *LAYOUTS):
+        errors.append(f"layout {brief['layout']!r} is not known; leave it out, or use one of {list(LAYOUTS)}.")
     if steps and not errors:
         try:
             _route_layout(_step_descriptors(brief), brief.get("layout"))
@@ -543,6 +560,59 @@ def _species_atom_points(frag_mol: Any, src_mol: Any, top_pts: list[tuple[float,
     return pts
 
 
+def _step_brackets(step: Mapping) -> list:
+    """Species ids a step asks to bracket as transition states."""
+    asked = step.get("ts_bracket")
+    return [] if asked in (None, False) else _as_list(asked)
+
+
+def _hex_color(spec: Any) -> str | None:
+    """``rrggbb`` of a palette name or a hex colour, None for anything else."""
+    text = str(spec).strip()
+    text = JACS_PALETTE.get(text.lower(), text).lstrip("#")
+    if len(text) == 3:
+        text = "".join(ch * 2 for ch in text)
+    return text if re.fullmatch(r"[0-9A-Fa-f]{6}", text) else None
+
+
+def decoration_errors(brief: Mapping, grounded: list[dict]) -> list[str]:
+    """Ring fills, halos and brackets that name something the drawn structure does not have."""
+    errors: list[str] = []
+    smiles = {g["id"]: g["smiles"] for g in grounded}
+    for sp in brief.get("species") or []:
+        if not isinstance(sp, Mapping) or str(sp.get("id")) not in smiles:
+            continue
+        mol = Chem.MolFromSmiles(smiles[str(sp["id"])])
+        rings, last = mol.GetRingInfo().NumRings(), mol.GetNumAtoms() - 1
+        if isinstance(sp.get("ts_bracket"), Mapping):
+            errors += figure_brief.unknown_keys_error(f"Species {sp['id']} ts_bracket", sp["ts_bracket"], TS_BRACKET_KEYS)
+        for key, accepted in DECORATION_KEYS.items():
+            where = f"Species {sp['id']} {key}"
+            for item in _as_list(sp.get(key)):
+                if not isinstance(item, Mapping):
+                    errors.append(f"{where}: every entry must be an object with keys from {sorted(accepted)}.")
+                    continue
+                errors += figure_brief.unknown_keys_error(where, item, accepted)
+                if item.get("color") is not None and not str(item["color"]).isdigit() and not _hex_color(item["color"]):
+                    errors.append(f"{where}: color must be a hex colour like #D6EAF8 or one of {sorted(JACS_PALETTE)}.")
+                atoms = _as_list(item.get("atoms")) + _as_list(item.get("atom"))
+                bad = [a for a in atoms if isinstance(a, bool) or not isinstance(a, int) or not 0 <= a <= last]
+                if bad:
+                    errors.append(f"{where}: atoms {bad} are not in the structure; its atoms are numbered 0 to {last} "
+                                  "in SMILES order.")
+                if key == "atom_halos" and not atoms:
+                    errors.append(f"{where}: give atoms, a list of atom indices from 0 to {last}.")
+                if key == "ring_fills" and "atoms" in item:
+                    if len(atoms) < 3:
+                        errors.append(f"{where}: atoms must list the three or more atoms of the filled ring.")
+                elif key == "ring_fills":
+                    index = item.get("ring_index", 0)
+                    if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < rings:
+                        errors.append(f"{where}: ring_index {index!r} is not in the structure, which has "
+                                      + (f"rings 0 to {rings - 1}." if rings else "no ring."))
+    return errors
+
+
 def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
     """Inject ring_fills, atom_halos, and ts_bracket decorations around species fragments."""
     raw_species = {str(s["id"]): s for s in brief.get("species", []) if isinstance(s, Mapping) and s.get("id")}
@@ -550,19 +620,13 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
     for step in brief.get("steps", []):
         if not isinstance(step, Mapping):
             continue
-        ts_val = step.get("ts_bracket")
-        if ts_val is None or ts_val is False:
-            continue
-        if isinstance(ts_val, bool):
-            raise ValueError(
-                'steps[].ts_bracket must name the transition-state species id '
-                '(ts_bracket: "<species id>"), not true; or set ts_bracket on that species'
-            )
-        if isinstance(ts_val, str):
-            step_ts_ids.add(ts_val)
-        elif isinstance(ts_val, (list, tuple)):
-            for sid in ts_val:
-                step_ts_ids.add(str(sid))
+        for sid in _step_brackets(step):
+            if sid is True:
+                raise ValueError(
+                    'steps[].ts_bracket must name the transition-state species id '
+                    '(ts_bracket: "<species id>"), not true; or set ts_bracket on that species'
+                )
+            step_ts_ids.add(str(sid))
 
     has_any = bool(step_ts_ids) or any(
         sp.get("ring_fills") or sp.get("atom_halos") or sp.get("ts_bracket")
@@ -598,15 +662,9 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
         text = str(c_spec or "pastel_blue").strip()
         if text.isdigit():
             return text
-        lower = text.lower()
-        if lower in JACS_PALETTE:
-            text = JACS_PALETTE[lower]
-        if text.startswith("#"):
-            text = text[1:]
-        if len(text) == 3:
-            text = "".join(ch * 2 for ch in text)
-        if len(text) != 6:
-            return "4"
+        text = _hex_color(text)
+        if text is None:
+            raise ValueError(f"{c_spec!r} is not a colour")
         rgb = (int(text[0:2], 16), int(text[2:4], 16), int(text[4:6], 16))
         if rgb in color_cache:
             return color_cache[rgb]
@@ -661,19 +719,8 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
         if ring_fills and src_mol is not None:
             atom_rings = list(src_mol.GetRingInfo().AtomRings())
             for rf in ring_fills:
-                if not isinstance(rf, Mapping):
-                    continue
-                if "atoms" in rf:
-                    r_atoms = [int(x) for x in rf["atoms"]]
-                else:
-                    r_idx = int(rf.get("ring_index", 0))
-                    if 0 <= r_idx < len(atom_rings):
-                        r_atoms = list(atom_rings[r_idx])
-                    else:
-                        continue
-                r_pts = [node_pts[i] for i in r_atoms if 0 <= i < len(node_pts)]
-                if len(r_pts) < 3:
-                    continue
+                r_atoms = rf["atoms"] if "atoms" in rf else atom_rings[rf.get("ring_index", 0)]
+                r_pts = [node_pts[i] for i in r_atoms]
                 c_idx = resolve_color(rf.get("color", "pastel_blue"))
                 style = str(rf.get("style", "polygon")).lower()
                 inset = float(rf.get("inset", 0.0))
@@ -690,28 +737,20 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
         # 2. Atom halos
         atom_halos = sp_cfg.get("atom_halos") or []
         for halo in atom_halos:
-            if not isinstance(halo, Mapping):
-                continue
-            h_atoms = halo.get("atoms")
-            if h_atoms is None and "atom" in halo:
-                h_atoms = [halo["atom"]]
-            if not h_atoms:
-                continue
+            h_atoms = _as_list(halo.get("atoms")) + _as_list(halo.get("atom"))
             r = float(halo.get("radius", 8.0))
             c_idx = resolve_color(halo.get("color", "pastel_yellow"))
             for a_idx in h_atoms:
-                idx_i = int(a_idx)
-                if 0 <= idx_i < len(node_pts):
-                    ax, ay = node_pts[idx_i]
-                    next_id += 1
-                    bg_xml.append(
-                        f'<graphic id="{next_id}" GraphicType="Oval" OvalType="Circle Filled" '
-                        f'color="{c_idx}" Z="1" '
-                        f'BoundingBox="{ax - r:.2f} {ay - r:.2f} {ax + r:.2f} {ay + r:.2f}" '
-                        f'Center3D="{ax:.2f} {ay:.2f} 0" '
-                        f'MajorAxisEnd3D="{ax + r:.2f} {ay:.2f} 0" '
-                        f'MinorAxisEnd3D="{ax:.2f} {ay + r:.2f} 0"/>'
-                    )
+                ax, ay = node_pts[a_idx]
+                next_id += 1
+                bg_xml.append(
+                    f'<graphic id="{next_id}" GraphicType="Oval" OvalType="Circle Filled" '
+                    f'color="{c_idx}" Z="1" '
+                    f'BoundingBox="{ax - r:.2f} {ay - r:.2f} {ax + r:.2f} {ay + r:.2f}" '
+                    f'Center3D="{ax:.2f} {ay:.2f} 0" '
+                    f'MajorAxisEnd3D="{ax + r:.2f} {ay:.2f} 0" '
+                    f'MinorAxisEnd3D="{ax:.2f} {ay + r:.2f} 0"/>'
+                )
 
         # 3. Transition-state bracket
         ts_spec = sp_cfg.get("ts_bracket") or (sp_id in step_ts_ids)
@@ -1184,6 +1223,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         return _failure(errors)
 
     grounded, errors = _ground(brief["species"])
+    errors += decoration_errors(brief, grounded)
     if errors:
         return _failure(errors)
     smiles = {g["id"]: g["smiles"] for g in grounded}
@@ -1192,6 +1232,18 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     for number, step in enumerate(brief["steps"], 1):
         if not _as_list(step.get("above")) and not _as_list(step.get("below")):
             notes.append(f"step {number} has no conditions; none are drawn.")
+    layout = _route_layout(_step_descriptors(brief), brief.get("layout"))[0]
+    asked = {"linear": "sequential", "cycle": "catalytic-cycle"}
+    wanted = brief.get("layout")
+    if wanted and asked.get(wanted, wanted) != asked.get(layout, layout):
+        notes.append(f"The steps form a {layout} scheme and were drawn as one; layout {wanted!r} does not fit them. "
+                     "The layout follows from the steps.")
+    raw_smiles = sorted({token for step in brief["steps"] for side in ("above", "below")
+                         for line in _as_list(step.get(side))
+                         for token in figure_house.smiles_in_text(figure_house.condition_text(line))})
+    if raw_smiles:
+        warnings.append(f"The conditions print SMILES as text: {', '.join(raw_smiles)}. Write a name or formula "
+                        "(NaBH4, MeOH).")
     used = {i for step in brief["steps"] for side in ("substrates", "products") for i in _as_list(step[side])}
     for item in grounded:
         if item["id"] not in used:
@@ -1262,7 +1314,6 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         warnings.append(f"The saved file does not match the brief: missing {readback['missing']}, "
                         f"{readback['unexpected']} unexpected structure(s).")
 
-    layout = _route_layout(_step_descriptors(brief), brief.get("layout"))[0]
     # Only a linear route promises one drawing per species; "repeat" redraws on purpose.
     repeated = (readback["redrawn"] if layout == "sequential" and brief.get("wrap", DEFAULT_WRAP) != "repeat"
                 else [])
@@ -1309,7 +1360,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         "readback": readback,
         "native": native,
         "balanced": balance_verdict(balance),
-        "checks_passed": (not issues and not annotation_errors and not preset_comparison["differences"]
+        "checks_passed": (not issues and not annotation_errors and not raw_smiles and not preset_comparison["differences"]
                           and readback["status"] == "matched" and not repeated
                           and readback["fragment_roundtrip"] == "preserved"
                           and not readback["metal_connectivity"]),

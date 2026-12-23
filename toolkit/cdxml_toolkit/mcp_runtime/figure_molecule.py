@@ -482,6 +482,7 @@ def draw_molecule_figure(brief: dict, output_path: str | None, render: bool) -> 
         return figure_draw._failure(errors)
 
     grounded, errors = figure_draw._ground(brief["species"])
+    errors += figure_draw.decoration_errors(brief, grounded)
     if errors:
         return figure_draw._failure(errors)
 

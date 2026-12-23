@@ -354,6 +354,94 @@ class ReagentDB:
 
 
 # ---------------------------------------------------------------------------
+# Reagent SMILES as text over an arrow
+# ---------------------------------------------------------------------------
+
+# Small molecules and the common anions as written in a scheme; every other label comes from the curated table.
+_SMALL_MOLECULES = {
+    "N": "NH3", "NN": "N2H4", "NO": "NH2OH", "[H][H]": "H2", "N#N": "N2", "O=O": "O2", "O=[O+][O-]": "O3",
+    "F": "HF", "Br": "HBr", "I": "HI", "ClCl": "Cl2", "BrBr": "Br2", "II": "I2", "C=O": "HCHO", "O=CO": "HCO2H",
+    "O=C=O": "CO2", "[C-]#[O+]": "CO", "C#N": "HCN", "CN": "MeNH2", "CS": "MeSH", "CI": "MeI", "CBr": "MeBr",
+    "O=S(=O)(O)O": "H2SO4", "O=[N+]([O-])O": "HNO3", "O=P(O)(O)O": "H3PO4", "OB(O)O": "H3BO3",
+    "[Cu][I]": "CuI", "[Cu][Br]": "CuBr", "[O]=[Mn]=[O]": "MnO2", "CC(=O)[O][Pd][O]C(C)=O": "Pd(OAc)2",
+}
+_ANIONS = {
+    "[H-]": "H", "[OH-]": "OH", "[F-]": "F", "[Cl-]": "Cl", "[Br-]": "Br", "[I-]": "I", "[O-2]": "O", "[S-2]": "S",
+    "[C-]#N": "CN", "[N-]=[N+]=[N-]": "N3", "[BH4-]": "BH4", "[AlH4-]": "AlH4", "[NH2-]": "NH2", "C[O-]": "OMe",
+    "CC[O-]": "OEt", "CC(C)(C)[O-]": "OtBu", "CC(=O)[O-]": "OAc", "O=C([O-])O": "HCO3", "O=C([O-])[O-]": "CO3",
+    "O=[N+]([O-])[O-]": "NO3", "O=N[O-]": "NO2", "O=S(=O)([O-])O": "HSO4", "O=S(=O)([O-])[O-]": "SO4",
+    "O=P([O-])(O)O": "H2PO4", "O=P([O-])([O-])O": "HPO4", "O=P([O-])([O-])[O-]": "PO4",
+    "F[B-](F)(F)F": "BF4", "F[P-](F)(F)(F)(F)F": "PF6", "O=S(=O)([O-])C(F)(F)F": "OTf",
+    "O=C([O-])C(F)(F)F": "TFA",
+}
+
+
+def _salt_formula(chem, mols) -> Optional[str]:
+    """``K2CO3`` or ``Pd(OAc)2`` from the ions of one salt; None when an ion has no short formula."""
+    counts: Dict[str, int] = {}
+    for mol in mols:
+        smiles = chem.MolToSmiles(mol)
+        if mol.GetNumAtoms() == 1 and chem.GetFormalCharge(mol) > 0:
+            part = "NH4" if smiles == "[NH4+]" else mol.GetAtomWithIdx(0).GetSymbol()
+        else:
+            part = _ANIONS.get(smiles)
+        if part is None:
+            return None
+        counts[part] = counts.get(part, 0) + 1
+    cations = [p for p in counts if p not in _ANIONS.values()]
+    several = {part for part in counts if sum(ch.isupper() for ch in part) > 1}
+    return "".join(
+        part if counts[part] == 1 else f"({part}){counts[part]}" if part in several else f"{part}{counts[part]}"
+        for part in [*cations, *(p for p in counts if p not in cations)])
+
+
+def reagent_labels(smiles: str) -> List[Tuple[str, Optional[str]]]:
+    """``(SMILES, text)`` of each reagent in a dot-separated SMILES string.
+
+    Ions are joined into neutral salts first. The text comes from the curated table, or is the
+    formula of a small molecule, a simple salt or a bare metal; None when there is no
+    such label, so that the caller draws the structure instead of printing its SMILES.
+    """
+    from rdkit import Chem, rdBase
+
+    with rdBase.BlockLogs():
+        mol = Chem.MolFromSmiles(smiles)
+        if mol is None:
+            raise ValueError(f"{smiles!r} is not a SMILES")
+        return _reagent_labels(Chem, mol)
+
+
+def _reagent_labels(Chem, mol) -> List[Tuple[str, Optional[str]]]:
+    groups: List[list] = []
+    ions: list = []
+    for part in Chem.GetMolFrags(mol, asMols=True):
+        if not ions and Chem.GetFormalCharge(part) == 0:
+            groups.append([part])
+            continue
+        if Chem.GetFormalCharge(part) == 0:  # a neutral reagent written between the ions of a salt
+            groups.append([part])
+            continue
+        ions.append(part)
+        if sum(Chem.GetFormalCharge(ion) for ion in ions) == 0:
+            groups.append(ions)
+            ions = []
+    if ions:
+        groups.append(ions)
+    db = get_reagent_db()
+    out = []
+    for group in groups:
+        key = Chem.CanonSmiles(".".join(Chem.MolToSmiles(part) for part in group))
+        only = group[0].GetAtomWithIdx(0)
+        entry = db.entry_for_smiles(key)
+        if len(group) == 1 and group[0].GetNumAtoms() == 1 and only.GetTotalNumHs() == 0 and not only.GetFormalCharge():
+            text = only.GetSymbol()
+        else:
+            text = entry["display"] if entry else _SMALL_MOLECULES.get(key)
+        out.append((key, text or (_salt_formula(Chem, group) if len(group) > 1 else None)))
+    return out
+
+
+# ---------------------------------------------------------------------------
 # Singleton accessor
 # ---------------------------------------------------------------------------
 

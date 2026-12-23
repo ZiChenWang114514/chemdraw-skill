@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def run(operation, spec_path, output):
-    spec_path=Path(spec_path).resolve();spec=json.loads(spec_path.read_text(encoding='utf-8-sig'))
+    spec_path=Path(spec_path).resolve();spec=json.loads(spec_path.read_bytes())
     def source(value):
         p=Path(value);return p if p.is_absolute() else spec_path.parent/p
     if operation=='tlc':

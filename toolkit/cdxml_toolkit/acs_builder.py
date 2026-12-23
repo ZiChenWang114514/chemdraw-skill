@@ -732,7 +732,7 @@ def build_from_spec(spec_path, output_path=None):
     if isinstance(spec_path, Mapping):
         spec = dict(spec_path)
     else:
-        spec = json.loads(Path(spec_path).read_text(encoding='utf-8-sig'))
+        spec = json.loads(Path(spec_path).read_bytes())
     if not isinstance(spec, dict) or not isinstance(spec.get('objects'), list):
         raise ValueError('a spec is a JSON object with an "objects" list')
     style = spec.get('style')

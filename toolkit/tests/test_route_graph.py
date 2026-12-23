@@ -65,13 +65,25 @@ def test_one_starting_material_giving_several_products_is_divergent():
     [
         ((("A", "B"), ("C", "B")), "more than one step"),
         ((("A", "B"), ("B", "A")), "cycle"),
-        ((("A", "B"), ("A", "C"), ("B+C", "D")), "not a linear"),
+        ((("A", "B"), ("B", "C"), ("B", "D")), "branches at B.*separate figures"),
+        ((("A", "B+C"), ("B", "D"), ("C", "E")), "branches at B, C.*one figure for each branch"),
+        ((("A", "B"), ("C", "B"), ("B", "D")), "second id"),
         ((("A", "B"), ("C", "D")), "not a linear"),
     ],
 )
 def test_routes_that_are_none_of_these_are_refused(pairs, fragment):
     with pytest.raises(ValueError, match=fragment):
         classify_route(_steps(*pairs))
+
+
+@pytest.mark.parametrize("pairs, kind", [
+    ((("A+R", "B"), ("B+R", "C")), "linear"),            # one reagent used twice
+    ((("A", "B+W"), ("B", "C+W")), "linear"),            # the same by-product twice
+    ((("A", "B"), ("A", "C"), ("B+C", "D")), "convergent"),  # both arms start from one compound
+    ((("A+R", "B"), ("A+R", "C")), "divergent"),
+])
+def test_repeated_reagents_and_by_products_do_not_change_the_shape(pairs, kind):
+    assert classify_route(_steps(*pairs))[0] == kind
 
 
 def test_convergent_sections_refuse_a_route_that_is_not_convergent():

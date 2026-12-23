@@ -6,10 +6,34 @@ written once so the four kinds accept and reject the same things with the same w
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import difflib
+from collections.abc import Callable, Collection
 from typing import Any
 
 from ..publication.house_styles import resolve_style
+
+
+# What callers often write for a step, and the key that draws it.
+KEY_HINTS = {
+    **dict.fromkeys(("conditions", "reagents", "reagent", "catalyst", "solvent", "temperature", "time"),
+                    "above' or 'below"),
+    "reactants": "substrates",
+}
+
+
+def unknown_keys_error(where: str, entry: dict, allowed: Collection[str]) -> list[str]:
+    """One line naming the keys of ``entry`` that are not accepted, the likely ones and all accepted ones."""
+    unknown = sorted(map(str, set(entry) - set(allowed)))
+    if not unknown:
+        return []
+    hints = []
+    for key in unknown:
+        near = difflib.get_close_matches(key, allowed, n=1, cutoff=0.7)
+        hint = KEY_HINTS.get(key) if "above" in allowed and key in KEY_HINTS else (near[0] if near else None)
+        if hint:
+            hints.append(f"write {key!r} as '{hint}'")
+    return [f"{where}: unknown keys {unknown}" + (f" ({'; '.join(hints)})" if hints else "")
+            + f"; accepted keys: {sorted(allowed)}."]
 
 
 def unknown_brief_keys_error(brief: dict, allowed: set[str], default_kind: str) -> str | None:
@@ -63,9 +87,7 @@ def species_errors(species: Any, keys: set[str],
         if ident in ids:
             errors.append(f"Species {ident}: duplicate id.")
         ids.add(ident)
-        extra = sorted(set(entry) - keys)
-        if extra:
-            errors.append(f"Species {ident}: unknown keys {extra}.")
+        errors += unknown_keys_error(f"Species {ident}", entry, keys)
         if not entry.get("smiles") and not entry.get("name"):
             errors.append(f"Species {ident} needs a smiles or a name.")
         if each is not None:
