@@ -17,6 +17,7 @@ Point = Tuple[float, float]
 BOND = 1.5
 SQUASH = 0.55       # height of a ring seen at an angle, as a fraction of its width
 RING_HEIGHT = 2.4   # metal to ring centre
+LIGAND_BOND = 2.2   # metal to any other ligand; the metal's label hides much of a normal bond
 CHELATE_DONOR = (1.6, 0.95)  # from a ring atom to its donor: across, towards the metal's level
 CHELATE_METAL = 1.1          # from the donors to the second metal, across
 
@@ -55,13 +56,14 @@ def _place_ring(mol: Any, ring: List[int], substituted: Sequence[int], centre: P
     """
     away = 1 if centre[1] > 0 else -1
     radius = BOND / (2 * math.sin(math.pi / len(ring)))
-    corners = [(math.cos(math.pi / 2 + 2 * math.pi * k / len(ring)), math.sin(math.pi / 2 + 2 * math.pi * k / len(ring)))
-               for k in range(len(ring))]
+    # A five-membered ring has a corner on top, an arene one at either side.
+    turns = [(math.pi / 2 if len(ring) % 2 else 0.0) + 2 * math.pi * k / len(ring) for k in range(len(ring))]
+    corners = [(math.cos(turn), math.sin(turn)) for turn in turns]
     best = None
     for order in (ring, ring[::-1]):
         for turn in range(len(ring)):
             at = {atom: corners[(k + turn) % len(ring)] for k, atom in enumerate(order)}
-            cost = -sum(side * at[a][0] for a in substituted)
+            cost = sum(0.1 * abs(at[a][1]) - side * at[a][0] for a in substituted)
             cost -= 0.2 * sum(at[a][1] for a in ring if mol.GetAtomWithIdx(a).GetFormalCharge())
             if best is None or cost < best[0] - 1e-6:
                 best = (cost, at)
@@ -79,7 +81,7 @@ def _component(mol: Any, start: int, stop: int) -> List[int]:
     return sorted(found)
 
 
-def _hang(mol: Any, anchor: int, first: int, direction: float, xy: Dict[int, Point]) -> None:
+def _hang(mol: Any, anchor: int, first: int, direction: float, xy: Dict[int, Point], length: float = BOND) -> None:
     """Place the branch that starts at ``first``, its bond from ``anchor`` pointing along ``direction``."""
     branch = _component(mol, first, anchor)
     if any(i in xy for i in branch):
@@ -98,14 +100,16 @@ def _hang(mol: Any, anchor: int, first: int, direction: float, xy: Dict[int, Poi
     a, b = conf.GetAtomPosition(index[anchor]), conf.GetAtomPosition(index[first])
     turn = direction - math.atan2(b.y - a.y, b.x - a.x)
     cos, sin = math.cos(turn), math.sin(turn)
-    ox, oy = xy[anchor]
+    longer = length - math.hypot(b.x - a.x, b.y - a.y)
+    ox, oy = xy[anchor][0] + longer * math.cos(direction), xy[anchor][1] + longer * math.sin(direction)
     for i in branch:
         p = conf.GetAtomPosition(index[i])
         dx, dy = p.x - a.x, p.y - a.y
         xy[i] = (ox + dx * cos - dy * sin, oy + dx * sin + dy * cos)
 
 
-def _hang_all(mol: Any, anchor: int, xy: Dict[int, Point], directions: Optional[List[float]] = None) -> None:
+def _hang_all(mol: Any, anchor: int, xy: Dict[int, Point], directions: Optional[List[float]] = None,
+              length: float = BOND) -> None:
     """Hang every branch still missing from ``anchor``, by default spread over its widest free angle."""
     todo = [n.GetIdx() for n in mol.GetAtomWithIdx(anchor).GetNeighbors() if n.GetIdx() not in xy]
     if not todo:
@@ -114,13 +118,24 @@ def _hang_all(mol: Any, anchor: int, xy: Dict[int, Point], directions: Optional[
         x, y = xy[anchor]
         taken = [math.atan2(xy[n.GetIdx()][1] - y, xy[n.GetIdx()][0] - x)
                  for n in mol.GetAtomWithIdx(anchor).GetNeighbors() if n.GetIdx() in xy]
-        taken = sorted(taken) or [math.pi / 2]
+        taken = sorted(taken)
         gaps = [((taken[(k + 1) % len(taken)] - t) % (2 * math.pi) or 2 * math.pi, t) for k, t in enumerate(taken)]
         width, start = max(gaps)
         directions = [start + width * (k + 1) / (len(todo) + 1) for k in range(len(todo))]
     for first, direction in zip(todo, directions):
         if first not in xy:
-            _hang(mol, anchor, first, direction, xy)
+            _hang(mol, anchor, first, direction, xy, length)
+
+
+def _metal_directions(mol: Any, metal: int, rings: int) -> List[float]:
+    """Where the metal's other ligands point: below a single ring, else into the wedge left of the two rings.
+
+    The left, because the metal's charge and hydrogens are written on its right.
+    """
+    count = mol.GetAtomWithIdx(metal).GetDegree()
+    middle, spread = (180, 45) if rings == 2 else (270, 60)
+    step = min(spread, 150 / max(count - 1, 1))
+    return [math.radians(middle + step * (k - (count - 1) / 2)) for k in range(count)]
 
 
 def sandwich_coordinates(mol: Any, hapto: Sequence[Tuple[int, Sequence[int]]]) -> None:
@@ -153,7 +168,7 @@ def sandwich_coordinates(mol: Any, hapto: Sequence[Tuple[int, Sequence[int]]]) -
                 x, y = xy[atom]
                 lift = 0.3 if k == 0 else -0.3  # lean away from the metal
                 _hang(mol, atom, neighbour, math.atan2(y - cy + lift, x), xy)
-    _hang_all(mol, metal, xy)
+    _hang_all(mol, metal, xy, _metal_directions(mol, metal, len(rings)), LIGAND_BOND)
 
     conf = Chem.Conformer(mol.GetNumAtoms())
     conf.Set3D(False)

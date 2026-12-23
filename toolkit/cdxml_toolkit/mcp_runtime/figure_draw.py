@@ -25,6 +25,7 @@ from rdkit import Chem
 
 from ..chemdraw import mac_automation
 from ..chemistry_semantics import read_fragments, semantic_key
+from ..postconditions import check_connected_metal
 from ..render import renderer
 from ..render.ligand_labels import LIGAND_LABELS, ligand_groups
 from ..render.route_graph import classify_route
@@ -264,7 +265,17 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
 
 
 def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path]) -> dict:
-    """Keep name-resolution evidence with the species even when the stored drawing matches its input."""
+    """Findings every kind of figure shares: loose metal complexes, rewritten bonds, name resolution."""
+    problems = report["readback"].get("metal_connectivity")
+    if problems is None:  # a panel of loose parts is read back by its parts, so ask the species themselves
+        problems = [result.message for result in (check_connected_metal(g["smiles"]) for g in grounded) if not result.ok]
+    for problem in problems:
+        report["checks_passed"] = False
+        report["warnings"].append(f"Metal complex: {problem}")
+    rewritten = [str(entry["id"]) for entry in grounded if entry.get("donor_bonds")]
+    if rewritten:
+        report["notes"].append(f"Plain metal-ligand bonds in {', '.join(rewritten)} were read as donor bonds "
+                               "(ligand atom -> metal); the species' smiles shows the result.")
     by_id = {entry["id"]: entry["resolution"] for entry in grounded if entry.get("resolution")}
     unchecked_stereo = False
     for species in report["species"]:
@@ -994,8 +1005,6 @@ def _hapto_templates(grounded: list[dict]) -> dict:
 
 def _drawn_inventory(target: Path) -> tuple[dict[str, list[str]], list[str]]:
     """Structure keys in a saved file (eta-n attachments set aside) and metal-connectivity findings."""
-    from ..postconditions import check_connected_metal
-
     root = ET.parse(str(target)).getroot()
     problems: list[str] = []
     for page in root.iter("page"):
@@ -1269,8 +1278,6 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     if repeated:
         warnings.append(f"Species {repeated} are drawn more than once in a linear route; list each "
                         "intermediate once, as the product of one step and a substrate of the next.")
-    for problem in readback["metal_connectivity"]:
-        warnings.append(f"Metal complex: {problem}")
     if readback["fragment_roundtrip"] != "preserved":
         warnings.append(f"Per-structure round-trip is {readback['fragment_roundtrip']}: "
                         "a structure may have changed while drawing.")
@@ -1311,8 +1318,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         "balanced": balance_verdict(balance),
         "checks_passed": (not issues and not annotation_errors and not preset_comparison["differences"]
                           and readback["status"] == "matched" and not repeated
-                          and readback["fragment_roundtrip"] == "preserved"
-                          and not readback["metal_connectivity"]),
+                          and readback["fragment_roundtrip"] == "preserved"),
         "notes": notes,
         "warnings": warnings,
     }
