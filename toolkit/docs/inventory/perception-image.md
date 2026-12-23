@@ -4,8 +4,8 @@
 
 ## `deterministic_pipeline.legacy.eln_cdx_cleanup`
 
-- **function**, line 308: `cleanup_eln_cdx(input_path, output_path = None, scale_factor = 0.5, style_path = None)` - Clean up a reaction scheme exported from Findmolecule ELN.
-- **function**, line 459: `cleanup_multiple(input_paths, output_dir = None, scale_factor = 0.5, style_path = None)` - Clean up multiple CDX/CDXML files.
+- **function**, line 317: `cleanup_eln_cdx(input_path, output_path = None, scale_factor = 0.5, style_path = None)` - Clean up a reaction scheme exported from Findmolecule ELN.
+- **function**, line 464: `cleanup_multiple(input_paths, output_dir = None, scale_factor = 0.5, style_path = None)` - Clean up multiple CDX/CDXML files.
 - **function**, line 84: `scale_cdxml_coordinates(input_path, output_path, factor = 0.5)` - Scale all coordinates in a CDXML file by the given factor, centered on the centroid of all node/text positions.
 
 ## `deterministic_pipeline.legacy.eln_enrichment`
@@ -31,7 +31,7 @@
 
 ## `deterministic_pipeline.legacy.scheme_polisher`
 
-- **function**, line 394: `polish_scheme(cdxml_path: str, output_path: str, verbose: bool = False, merge_conditions: bool = False, skip_alignment: bool = False, use_rxnmapper: bool = False) -> Dict` - Polish a CDXML reaction scheme in-place.
+- **function**, line 393: `polish_scheme(cdxml_path: str, output_path: str, verbose: bool = False, merge_conditions: bool = False, skip_alignment: bool = False, use_rxnmapper: bool = False) -> Dict` - Polish a CDXML reaction scheme in-place.
 
 ## `deterministic_pipeline.legacy.scheme_polisher_v2`
 
@@ -49,22 +49,22 @@
 
 ## `image.reaction_from_image`
 
-- **function**, line 793: `build_reaction_scheme(structures: List[Dict], reactant_indices: List[int], product_indices: List[int], conditions_above: List[str], conditions_below: List[str], verbose: bool = False, expanded_above: Optional['ExpandedItems'] = None, expanded_below: Optional['ExpandedItems'] = None) -> str` - Assemble a CDXML reaction scheme from extracted structures + descriptor.
-- **function**, line 1169: `build_reaction_scheme_chemscript(structures: List[Dict], cs_fragments: Dict[int, Tuple[str, float, float, float, float]], reactant_indices: List[int], product_indices: List[int], conditions_above: List[str], conditions_below: List[str], verbose: bool = False, expanded_above: Optional['ExpandedItems'] = None, expanded_below: Optional['ExpandedItems'] = None) -> str` - Assemble a CDXML reaction scheme using ChemScript-cleaned fragment XML.
-- **function**, line 1389: `reaction_from_image(image_path: str, descriptor: Dict, page: int = 0, segment: bool = True, hand_drawn: bool = False, verbose: bool = False, merge_gap: Optional[int] = None, cleanup: bool = False, expand: bool = False) -> str` - Full pipeline: image + reaction descriptor → CDXML reaction scheme.
-- **function**, line 1509: `reaction_from_image_to_json(image_path: str, descriptor: Dict, output_path: Optional[str] = None, page: int = 0, segment: bool = True, hand_drawn: bool = False, verbose: bool = False, merge_gap: Optional[int] = None, use_network: bool = True) -> 'ReactionDescriptor'` - Full pipeline: image + reaction descriptor → ReactionDescriptor JSON.
+- **function**, line 670: `build_reaction_scheme(structures: List[Dict], reactant_indices: List[int], product_indices: List[int], conditions_above: List[str], conditions_below: List[str], verbose: bool = False, expanded_above: Optional['ExpandedItems'] = None, expanded_below: Optional['ExpandedItems'] = None) -> str` - Assemble a CDXML reaction scheme from extracted structures + descriptor.
+- **function**, line 1046: `build_reaction_scheme_chemscript(structures: List[Dict], cs_fragments: Dict[int, Tuple[str, float, float, float, float]], reactant_indices: List[int], product_indices: List[int], conditions_above: List[str], conditions_below: List[str], verbose: bool = False, expanded_above: Optional['ExpandedItems'] = None, expanded_below: Optional['ExpandedItems'] = None) -> str` - Assemble a CDXML reaction scheme using ChemScript-cleaned fragment XML.
+- **function**, line 1266: `reaction_from_image(image_path: str, descriptor: Dict, page: int = 0, segment: bool = True, hand_drawn: bool = False, verbose: bool = False, merge_gap: Optional[int] = None, cleanup: bool = False, expand: bool = False) -> str` - Full pipeline: image + reaction descriptor → CDXML reaction scheme.
+- **function**, line 1386: `reaction_from_image_to_json(image_path: str, descriptor: Dict, output_path: Optional[str] = None, page: int = 0, segment: bool = True, hand_drawn: bool = False, verbose: bool = False, merge_gap: Optional[int] = None, use_network: bool = False) -> 'ReactionDescriptor'` - Full pipeline: image + reaction descriptor → ReactionDescriptor JSON.
 - **function**, line 90: `resolve_abbreviation(text: str) -> str` - Look up text in the reagent database.
 
 ## `image.structure_from_image`
 
-- **function**, line 768: `enrich_with_mass_data(results: List[Dict]) -> None` - Add formula, mw, exact_mass, and adducts to each extracted structure.
-- **function**, line 1211: `extract_structures_from_image(image_path: str, page: int = 0, segment: bool = True, hand_drawn: bool = False, verbose: bool = False, merge_gap: Optional[int] = None, detect_labels: bool = True) -> Dict` - Extract all chemical structures from an image using DECIMER.
-- **function**, line 289: `load_image(path: str, page: int = 0) -> 'np.ndarray'` - Load an image from a PNG/JPG file or from a specific page of a PDF.
-- **function**, line 724: `normalize_for_cdxml(atoms: List[Dict], bonds: List[Dict], center_x: float = 200.0, center_y: float = 300.0) -> Tuple[List[Dict], List[Dict]]` - Scale + flip-y + centre coordinates for CDXML output (ACS 1996, 14.40 pt bonds). RDKit coords are Angstroms, y-up. CDXML is points, y-down.
-- **function**, line 1404: `results_to_cdxml(results: List[Dict]) -> str` - Convert extracted structures to a CDXML document (multiple molecules on one page).
-- **function**, line 1520: `results_to_cdxml_chemscript(results: List[Dict], verbose: bool = False) -> str` - Convert extracted structures to CDXML using ChemScript for cleanup.
-- **function**, line 423: `segment_structures(bgr: 'np.ndarray', merge_gap: Optional[int] = None) -> List[Tuple['np.ndarray', Tuple[int, int, int, int]]]` - Detect chemical structure regions in a BGR image.
-- **function**, line 651: `smiles_to_coords(smiles: str, offset_index: int = 0) -> Optional[Dict]` - Convert a SMILES string to 2D atom/bond data using RDKit.
+- **function**, line 635: `enrich_with_mass_data(results: List[Dict]) -> None` - Add formula, mw, exact_mass, and adducts to each extracted structure.
+- **function**, line 1078: `extract_structures_from_image(image_path: str, page: int = 0, segment: bool = True, hand_drawn: bool = False, verbose: bool = False, merge_gap: Optional[int] = None, detect_labels: bool = True) -> Dict` - Extract all chemical structures from an image using DECIMER.
+- **function**, line 291: `load_image(path: str, page: int = 0) -> 'np.ndarray'` - Load an image from a PNG/JPG file or from a specific page of a PDF.
+- **function**, line 589: `normalize_for_cdxml(atoms: List[Dict], bonds: List[Dict], center_x: float = 200.0, center_y: float = 300.0, unit: Optional[float] = None) -> Tuple[List[Dict], List[Dict]]` - Scale + flip-y + centre coordinates for CDXML output (ACS 1996, 14.40 pt bonds). RDKit coords are Angstroms, y-up. CDXML is points, y-down. ``unit`` is the length of a normal bond in the given coordinates (default: their average bond).
+- **function**, line 1271: `results_to_cdxml(results: List[Dict]) -> str` - Convert extracted structures to a CDXML document (multiple molecules on one page).
+- **function**, line 1387: `results_to_cdxml_chemscript(results: List[Dict], verbose: bool = False) -> str` - Convert extracted structures to CDXML using ChemScript for cleanup.
+- **function**, line 425: `segment_structures(bgr: 'np.ndarray', merge_gap: Optional[int] = None) -> List[Tuple['np.ndarray', Tuple[int, int, int, int]]]` - Detect chemical structure regions in a BGR image.
+- **function**, line 516: `smiles_to_coords(smiles: str, offset_index: int = 0) -> Optional[Dict]` - Convert a SMILES string to 2D atom/bond data using RDKit.
 
 ## `perception.compound_search`
 
@@ -98,40 +98,42 @@
 
 ## `perception.reactant_heuristic`
 
-- **function**, line 835: `classify_from_cdxml(cdxml_path: str, mcs_threshold: float = 0.3, use_rxnmapper: bool = False) -> Dict[str, Any]` - Parse a CDXML reaction file and classify all reagents.
-- **function**, line 954: `classify_from_smiles(reagent_smiles: List[str], product_smiles: str, reagent_names: Optional[List[str]] = None, mcs_threshold: float = 0.3, use_rxnmapper: bool = True) -> Dict[str, Any]` - Classify reagents given as SMILES strings.
-- **function**, line 710: `classify_reagents(reagents: List[ReagentInfo], product_smiles: str, mcs_threshold: float = 0.3, use_rxnmapper: bool = True) -> List[ReagentInfo]` - Classify each reagent using a two-tier strategy.
-- **function**, line 457: `mcs_ratio(reagent_smiles: str, product_smiles: str) -> Optional[float]` - Compute MCS heavy-atom ratio: MCS_atoms / reagent_heavy_atoms.
-- **class**, line 33: `ReagentInfo` - Information about a single reagent being classified.
-- **function**, line 393: `role_lookup(smiles: Optional[str], name: Optional[str]) -> Optional[Tuple[str, str]]` - Tier 1 classification.  Returns (role, method) or None.
+- **function**, line 838: `classify_from_cdxml(cdxml_path: str, mcs_threshold: float = 0.3, use_rxnmapper: bool = False, use_network: bool = False) -> Dict[str, Any]` - Parse a CDXML reaction file and classify all reagents.
+- **function**, line 959: `classify_from_smiles(reagent_smiles: List[str], product_smiles: str, reagent_names: Optional[List[str]] = None, mcs_threshold: float = 0.3, use_rxnmapper: bool = True) -> Dict[str, Any]` - Classify reagents given as SMILES strings.
+- **function**, line 713: `classify_reagents(reagents: List[ReagentInfo], product_smiles: str, mcs_threshold: float = 0.3, use_rxnmapper: bool = True) -> List[ReagentInfo]` - Classify each reagent using a two-tier strategy.
+- **function**, line 460: `mcs_ratio(reagent_smiles: str, product_smiles: str) -> Optional[float]` - Compute MCS heavy-atom ratio: MCS_atoms / reagent_heavy_atoms.
+- **class**, line 34: `ReagentInfo` - Information about a single reagent being classified.
+- **function**, line 396: `role_lookup(smiles: Optional[str], name: Optional[str]) -> Optional[Tuple[str, str]]` - Tier 1 classification.  Returns (role, method) or None.
 
 ## `perception.reaction_parser`
 
-- **function**, line 420: `extract_conditions_from_text(text: str) -> List[str]` - Extract condition tokens (temperature, time, atmosphere) from text.
-- **function**, line 1872: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, experiment: Optional[str] = None, use_rxnmapper: bool = False, use_rxn_insight: bool = True, use_network: bool = True, verbose: bool = False) -> ReactionDescriptor` - Parse reaction from ELN files and return a ReactionDescriptor.
-- **function**, line 286: `reaction_summary(json_path: str, species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Load a reaction JSON and return a slim summary for LLM context.
-- **class**, line 110: `ReactionDescriptor` - Complete parsed reaction description.
-- **method**, line 144: `ReactionDescriptor.from_dict(d: dict) -> 'ReactionDescriptor'` - No public docstring in the audited version.
-- **method**, line 172: `ReactionDescriptor.from_json(path: str) -> 'ReactionDescriptor'` - No public docstring in the audited version.
-- **method**, line 183: `ReactionDescriptor.get_dp() -> Optional[SpeciesDescriptor]` - Return the desired product species, or None.
-- **method**, line 190: `ReactionDescriptor.get_expected_species() -> List[dict]` - Return ExpectedSpecies-compatible dicts for LCMS matching.
-- **method**, line 176: `ReactionDescriptor.get_sm() -> Optional[SpeciesDescriptor]` - Return the starting material species, or None.
-- **method**, line 229: `ReactionDescriptor.summary(species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Return a slim summary dict for LLM context.
-- **method**, line 126: `ReactionDescriptor.to_dict() -> dict` - No public docstring in the audited version.
-- **method**, line 166: `ReactionDescriptor.to_json(path: str, pretty: bool = True) -> None` - No public docstring in the audited version.
+- **function**, line 437: `extract_conditions_from_text(text: str) -> List[str]` - Extract condition tokens (temperature, time, atmosphere) from text.
+- **class**, line 663: `MultiStepSchemeError` - The file holds more than the one reaction this parser describes.
+- **function**, line 1765: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, experiment: Optional[str] = None, use_rxnmapper: bool = False, use_rxn_insight: bool = True, use_network: bool = False, verbose: bool = False) -> ReactionDescriptor` - Parse reaction from ELN files and return a ReactionDescriptor.
+- **function**, line 287: `reaction_summary(json_path: str, species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Load a reaction JSON and return a slim summary for LLM context.
+- **class**, line 111: `ReactionDescriptor` - Complete parsed reaction description.
+- **method**, line 145: `ReactionDescriptor.from_dict(d: dict) -> 'ReactionDescriptor'` - No public docstring in the audited version.
+- **method**, line 173: `ReactionDescriptor.from_json(path: str) -> 'ReactionDescriptor'` - No public docstring in the audited version.
+- **method**, line 184: `ReactionDescriptor.get_dp() -> Optional[SpeciesDescriptor]` - Return the desired product species, or None.
+- **method**, line 191: `ReactionDescriptor.get_expected_species() -> List[dict]` - Return ExpectedSpecies-compatible dicts for LCMS matching.
+- **method**, line 177: `ReactionDescriptor.get_sm() -> Optional[SpeciesDescriptor]` - Return the starting material species, or None.
+- **method**, line 230: `ReactionDescriptor.summary(species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Return a slim summary dict for LLM context.
+- **method**, line 127: `ReactionDescriptor.to_dict() -> dict` - No public docstring in the audited version.
+- **method**, line 167: `ReactionDescriptor.to_json(path: str, pretty: bool = True) -> None` - No public docstring in the audited version.
 - **class**, line 55: `SpeciesDescriptor` - A single chemical species in the reaction.
-- **method**, line 103: `SpeciesDescriptor.to_dict() -> dict` - No public docstring in the audited version.
-- **function**, line 368: `split_condition_text(text: str) -> List[str]` - Split a merged condition text block into individual chemical tokens.
+- **method**, line 104: `SpeciesDescriptor.to_dict() -> dict` - No public docstring in the audited version.
+- **function**, line 387: `split_condition_text(text: str) -> List[str]` - Split a merged condition text block into individual chemical tokens.
+- **function**, line 377: `strip_loading(text: str) -> str` - The reagent without its amount or qualifier: "Pd(OAc)2 (5 mol %)" and "HCl (aq.)" as Pd(OAc)2 and HCl.
 
 ## `perception.scheme_reader`
 
-- **function**, line 2657: `read_scheme(cdxml_path: str, use_network: bool = True, use_chemscript: bool = False, verbose: bool = False, segment: bool = False, _scheme_filter: Optional[Set[str]] = None) -> SchemeDescription` - Read a CDXML reaction scheme and return a structured description.
+- **function**, line 2530: `read_scheme(cdxml_path: str, use_network: bool = False, use_chemscript: bool = False, verbose: bool = False, segment: bool = False, _scheme_filter: Optional[Set[str]] = None) -> SchemeDescription` - Read a CDXML reaction scheme and return a structured description.
 - **class**, line 116: `SchemeDescription` - Complete structured description of a reaction scheme.
-- **method**, line 173: `SchemeDescription.from_dict(d: dict) -> 'SchemeDescription'` - No public docstring in the audited version.
-- **method**, line 168: `SchemeDescription.from_json(path: str) -> 'SchemeDescription'` - No public docstring in the audited version.
-- **method**, line 137: `SchemeDescription.to_dict() -> dict` - No public docstring in the audited version.
-- **method**, line 162: `SchemeDescription.to_json(path: str, pretty: bool = True) -> None` - No public docstring in the audited version.
-- **method**, line 203: `SchemeDescription.to_scheme_descriptor() -> 'SchemeDescriptor'` - Convert to a DSL SchemeDescriptor for round-trip rendering.
+- **method**, line 180: `SchemeDescription.from_dict(d: dict) -> 'SchemeDescription'` - No public docstring in the audited version.
+- **method**, line 175: `SchemeDescription.from_json(path: str) -> 'SchemeDescription'` - No public docstring in the audited version.
+- **method**, line 141: `SchemeDescription.to_dict() -> dict` - No public docstring in the audited version.
+- **method**, line 169: `SchemeDescription.to_json(path: str, pretty: bool = True) -> None` - No public docstring in the audited version.
+- **method**, line 213: `SchemeDescription.to_scheme_descriptor() -> 'SchemeDescriptor'` - Convert to a DSL SchemeDescriptor for round-trip rendering.
 - **class**, line 101: `ScopeEntry` - One entry in a substrate scope table.
 - **method**, line 111: `ScopeEntry.to_dict() -> dict` - No public docstring in the audited version.
 - **class**, line 56: `SpeciesRecord` - One chemical entity identified in the scheme.
@@ -151,18 +153,18 @@
 
 ## `perception.spatial_assignment`
 
-- **class**, line 49: `ArrowVector` - Fully characterised arrow with direction, type, and spatial metadata.
-- **function**, line 975: `assign_elements(arrows: List[ArrowVector], page: ET.Element, layout: Optional[LayoutPattern] = None) -> Tuple[List[RawStep], List[AssignmentResult]]` - Assign all fragments and texts on the page to arrows.
-- **class**, line 90: `AssignmentResult` - Single element-to-arrow assignment with confidence.
-- **function**, line 211: `build_arrow_vector(arrow: ET.Element) -> ArrowVector` - Build an :class:`ArrowVector` from a CDXML ``<arrow>`` or ``<graphic>`` element.
-- **function**, line 243: `build_arrow_vectors(page: ET.Element) -> List[ArrowVector]` - Find all arrows on the page and build ArrowVector objects.
-- **function**, line 469: `classify_layout(arrows: List[ArrowVector]) -> LayoutPattern` - Classify the scheme layout pattern from arrow geometry.
-- **function**, line 347: `cluster_arrows_into_rows(arrows: List[ArrowVector], gap_threshold: Optional[float] = None) -> List[List[ArrowVector]]` - Cluster arrows into horizontal rows by y-coordinate.
+- **class**, line 48: `ArrowVector` - Fully characterised arrow with direction, type, and spatial metadata.
+- **function**, line 977: `assign_elements(arrows: List[ArrowVector], page: ET.Element, layout: Optional[LayoutPattern] = None) -> Tuple[List[RawStep], List[AssignmentResult]]` - Assign all fragments and texts on the page to arrows.
+- **class**, line 89: `AssignmentResult` - Single element-to-arrow assignment with confidence.
+- **function**, line 194: `build_arrow_vector(arrow: ET.Element) -> ArrowVector` - Build an :class:`ArrowVector` from a CDXML ``<arrow>`` or ``<graphic>`` element.
+- **function**, line 226: `build_arrow_vectors(page: ET.Element) -> List[ArrowVector]` - Find all arrows on the page and build ArrowVector objects.
+- **function**, line 471: `classify_layout(arrows: List[ArrowVector]) -> LayoutPattern` - Classify the scheme layout pattern from arrow geometry.
+- **function**, line 349: `cluster_arrows_into_rows(arrows: List[ArrowVector], gap_threshold: Optional[float] = None) -> List[List[ArrowVector]]` - Cluster arrows into horizontal rows by y-coordinate.
 - **function**, line 274: `collect_fragments(page: ET.Element) -> List[FragmentInfo]` - Collect all fragments on the page with spatial metadata.
 - **function**, line 294: `collect_texts(page: ET.Element) -> List[TextInfo]` - Collect all free text elements on the page with positions.
-- **class**, line 73: `FragmentInfo` - Spatial metadata for a CDXML fragment.
-- **class**, line 63: `LayoutPattern` - No public docstring in the audited version.
-- **function**, line 168: `point_to_segment_distance(point: Tuple[float, float], seg_start: Tuple[float, float], seg_end: Tuple[float, float]) -> float` - Shortest distance from *point* to the line segment [seg_start, seg_end].
-- **function**, line 124: `project_onto_arrow(point: Tuple[float, float], tail: Tuple[float, float], head: Tuple[float, float]) -> Tuple[float, float]` - Project *point* into the arrow-relative coordinate system.
-- **class**, line 100: `RawStep` - One reaction step derived from spatial assignment.
-- **class**, line 82: `TextInfo` - Spatial metadata for a CDXML text element.
+- **class**, line 72: `FragmentInfo` - Spatial metadata for a CDXML fragment.
+- **class**, line 62: `LayoutPattern` - No public docstring in the audited version.
+- **function**, line 167: `point_to_segment_distance(point: Tuple[float, float], seg_start: Tuple[float, float], seg_end: Tuple[float, float]) -> float` - Shortest distance from *point* to the line segment [seg_start, seg_end].
+- **function**, line 123: `project_onto_arrow(point: Tuple[float, float], tail: Tuple[float, float], head: Tuple[float, float]) -> Tuple[float, float]` - Project *point* into the arrow-relative coordinate system.
+- **class**, line 99: `RawStep` - One reaction step derived from spatial assignment.
+- **class**, line 81: `TextInfo` - Spatial metadata for a CDXML text element.
