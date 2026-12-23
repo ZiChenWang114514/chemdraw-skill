@@ -142,7 +142,8 @@ def test_each_template_has_the_reagent_table_atoms(template):
     # The primary name, where the reagent table has it, has the same atoms as the template.
     table = figure_draw.offline_structure(template.names[0])
     if table:
-        assert semantic_key(metal_templates._without_dative(mol)) == semantic_key(Chem.MolFromSmiles(table))
+        loose = [semantic_key(metal_templates._without_dative(m)) for m in (mol, Chem.MolFromSmiles(table))]
+        assert loose[0] == loose[1]
 
 
 def test_a_loose_reagent_table_smiles_is_upgraded_to_the_template(tmp_path):
@@ -251,8 +252,9 @@ def test_sandwich_complexes_are_joined_clear_and_labelled(tmp_path, species):
     fragment = _fragments(out)[0]
     rings = {n.get("id") for n in fragment.findall("n") if n.get("NodeType") == "MultiAttachment"}
     assert len(rings) == 2
-    # The rings donate to the metal.
-    assert {b.get("B") for b in fragment.findall("b") if b.get("Order") == "dative"} >= rings
+    # A plain line runs from each ring centre to the metal.
+    joined = [b for b in fragment.findall("b") if {b.get("B"), b.get("E")} & rings]
+    assert len(joined) == 2 and not any(b.get("Order") for b in joined)
 
 
 def test_ions_that_are_not_a_sandwich_keep_their_drawing():

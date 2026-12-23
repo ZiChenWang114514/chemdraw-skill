@@ -11,8 +11,8 @@ Total audited public symbols: **1491**.
 | [inventory/chemistry-resolution.md](inventory/chemistry-resolution.md) | 129 | [molecules.md](../../skill/chemdraw/references/molecules.md) |
 | [inventory/markush.md](inventory/markush.md) | 36 | [markush.md](../../skill/chemdraw/references/markush.md) |
 | [inventory/office-chemdraw.md](inventory/office-chemdraw.md) | 160 | [office.md](../../skill/chemdraw/references/office.md) |
-| [inventory/perception-image.md](inventory/perception-image.md) | 119 | [image-visual-review.md](../../skill/chemdraw/references/image-visual-review.md) |
+| [inventory/perception-image.md](inventory/perception-image.md) | 126 | [image-visual-review.md](../../skill/chemdraw/references/image-visual-review.md) |
 | [inventory/render-layout.md](inventory/render-layout.md) | 161 | [scheme-drawing.md](../../skill/chemdraw/references/scheme-drawing.md) |
-| [inventory/reviewed-exclusions.md](inventory/reviewed-exclusions.md) | 690 | [reviewed-exclusions.md](reviewed-exclusions.md) |
+| [inventory/reviewed-exclusions.md](inventory/reviewed-exclusions.md) | 683 | [reviewed-exclusions.md](reviewed-exclusions.md) |
 | [inventory/scientific-workflows.md](inventory/scientific-workflows.md) | 28 | [scientific-workflows.md](../../skill/chemdraw/references/scientific-workflows.md) |
 | [inventory/tools.md](inventory/tools.md) | 29 | [operations.md](../../skill/chemdraw/references/operations.md) |

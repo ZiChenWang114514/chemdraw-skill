@@ -164,7 +164,7 @@ def parse_reaction(
     output_path: Optional[str] = None,
     confirm_pubchem: bool = False,
 ) -> dict:
-    """Parse a reaction and atomically publish its JSON descriptor."""
+    """Parse a reaction."""
     from cdxml_toolkit.mcp_server.server import parse_reaction as upstream
 
     upstream = _raw_upstream(upstream)
@@ -238,7 +238,7 @@ def parse_reaction(
 
 
 def parse_scheme(cdxml_path: str, output_path: Optional[str] = None, confirm_pubchem: bool = False) -> dict:
-    """Parse a scheme and atomically publish its JSON descriptor."""
+    """Parse a scheme."""
     from cdxml_toolkit.mcp_server.server import parse_scheme as upstream
 
     upstream = _raw_upstream(upstream)

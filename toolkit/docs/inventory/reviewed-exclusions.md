@@ -504,16 +504,6 @@
 - **function**, line 57: `render_markdown(profile: str = 'full') -> str` - No public docstring in the audited version.
 - **function**, line 92: `render_reference(profile: str = 'full') -> str` - Signature reference used by the Skill's catalog checks.
 
-## `mcp_runtime.install_decimer_models`
-
-- **function**, line 48: `download(url: str, destination: Path, proxy: str | None) -> None` - No public docstring in the audited version.
-- **function**, line 58: `file_hash(path: Path, algorithm: str) -> str` - No public docstring in the audited version.
-- **function**, line 129: `install_model(model: dict[str, str], target: Path, *, proxy: str | None, downloader = download) -> dict[str, str]` - No public docstring in the audited version.
-- **function**, line 66: `md5(path: Path) -> str` - No public docstring in the audited version.
-- **function**, line 74: `safe_extract(archive: Path, destination: Path) -> None` - No public docstring in the audited version.
-- **function**, line 87: `select_models(keys: list[str] | None) -> list[dict[str, str]]` - No public docstring in the audited version.
-- **function**, line 70: `sha256(path: Path) -> str` - No public docstring in the audited version.
-
 ## `mcp_runtime.live_chemdraw`
 
 - **function**, line 412: `live_chemdraw_session(action: str = 'status', *, cdxml: str = '', smiles: str = '', output_path: str = '') -> dict[str, Any]` - Interact non-destructively with an already-open user-facing desktop ChemDraw window.
@@ -540,15 +530,15 @@
 
 ## `mcp_runtime.metal_templates`
 
-- **function**, line 417: `apply_hapto_templates(cdxml: str, templates: dict[str, MetalTemplate]) -> str` - Replace each drawn fragment whose structure is an eta-n template by the template drawing.
-- **function**, line 153: `donor_bonds(smiles: str) -> str` - ``smiles`` with plain metal-ligand bonds that overfill a neutral donor written as donor bonds.
-- **function**, line 322: `find_template(name: str | None = None, smiles: str | None = None) -> MetalTemplate | None` - The template a species name or SMILES describes, else None.
-- **function**, line 339: `fragment_graph(fragment: ET.Element) -> Chem.Mol` - The drawn connectivity of a fragment, eta-n attachments counted as bonds to every ring atom.
-- **function**, line 385: `hapto_fragment(template: MetalTemplate, center_x: float, center_y: float, first_id: int) -> ET.Element` - A CDXML fragment of an eta-n template centred on the given point, ids from ``first_id``.
-- **function**, line 372: `hapto_rings(smiles: str) -> tuple` - The eta-n rings of a structure that is drawn from a template, as (metal, ring atoms) pairs.
+- **function**, line 423: `apply_hapto_templates(cdxml: str, templates: dict[str, MetalTemplate]) -> str` - Replace each drawn fragment whose structure is an eta-n template by the template drawing.
+- **function**, line 159: `donor_bonds(smiles: str) -> str` - ``smiles`` with plain metal-ligand bonds that overfill a neutral donor written as donor bonds.
+- **function**, line 328: `find_template(name: str | None = None, smiles: str | None = None) -> MetalTemplate | None` - The template a species name or SMILES describes, else None.
+- **function**, line 345: `fragment_graph(fragment: ET.Element) -> Chem.Mol` - The drawn connectivity of a fragment, eta-n attachments counted as bonds to every ring atom.
+- **function**, line 391: `hapto_fragment(template: MetalTemplate, center_x: float, center_y: float, first_id: int) -> ET.Element` - A CDXML fragment of an eta-n template centred on the given point, ids from ``first_id``.
+- **function**, line 378: `hapto_rings(smiles: str) -> tuple` - The eta-n rings of a structure that is drawn from a template, as (metal, ring atoms) pairs.
 - **class**, line 39: `MetalTemplate` - No public docstring in the audited version.
-- **function**, line 402: `strip_hapto(fragment: ET.Element) -> ET.Element` - A copy of a fragment without its multi-attachment nodes and their bonds (for structure read-back).
-- **function**, line 378: `template_molecule(template: MetalTemplate) -> Chem.Mol` - An eta-n template's molecule with the 2D coordinates it is drawn at.
+- **function**, line 408: `strip_hapto(fragment: ET.Element) -> ET.Element` - A copy of a fragment without its multi-attachment nodes and their bonds (for structure read-back).
+- **function**, line 384: `template_molecule(template: MetalTemplate) -> Chem.Mol` - An eta-n template's molecule with the 2D coordinates it is drawn at.
 
 ## `mcp_runtime.object_tools`
 
@@ -576,8 +566,8 @@
 - **function**, line 320: `extract_cdxml_from_office(file_path: str, output_dir: Optional[str] = None) -> dict` - Extract every object transactionally; publish nothing on partial failure.
 - **function**, line 302: `format_lab_entry(entries_json: Union[list[dict], dict, str], output_path: Optional[str] = None) -> dict` - Format a lab entry and atomically publish verified text.
 - **function**, line 284: `parse_analysis_file(pdf_path: str, output_path: Optional[str] = None) -> dict` - Parse an analysis file and atomically publish verified JSON.
-- **function**, line 158: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, output_path: Optional[str] = None, confirm_pubchem: bool = False) -> dict` - Parse a reaction and atomically publish its JSON descriptor.
-- **function**, line 240: `parse_scheme(cdxml_path: str, output_path: Optional[str] = None, confirm_pubchem: bool = False) -> dict` - Parse a scheme and atomically publish its JSON descriptor.
+- **function**, line 158: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, output_path: Optional[str] = None, confirm_pubchem: bool = False) -> dict` - Parse a reaction.
+- **function**, line 240: `parse_scheme(cdxml_path: str, output_path: Optional[str] = None, confirm_pubchem: bool = False) -> dict` - Parse a scheme.
 - **function**, line 117: `render_scheme(yaml_text: Optional[str] = None, compact_text: Optional[str] = None, json_path: Optional[str] = None, layout: str = 'auto', output_path: Optional[str] = None) -> str` - Render a scheme (yaml_text, compact_text with @layout/-->/..>/X>/run[1], or json_path) through a validated no-overwrite staging file.
 - **function**, line 474: `render_to_png(cdxml_path: str, output_path: Optional[str] = None) -> dict` - Render CDXML to a validated PNG through a staging file.
 

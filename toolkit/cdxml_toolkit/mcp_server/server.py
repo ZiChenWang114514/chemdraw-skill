@@ -699,7 +699,6 @@ def parse_reaction(
         Reaction descriptor dict with keys: version, experiment, input_files,
         reaction_smiles, reaction_class, species (list with role, smiles,
         formula, mw, etc.), conditions, and eln_data.
-        When output_path is provided, returns {ok, output_path} instead.
     """
     if not any([cdxml, cdx, csv, rxn, input_dir]):
         return (
@@ -936,8 +935,7 @@ def parse_scheme(
     returns a structured JSON with a species registry, reaction graph, topology
     classification, and a natural language narrative suitable for LLM reasoning.
 
-    Uses two strategies in order: step-attribute path (reads <scheme><step>
-    attributes if present) then geometry-based fallback (spatial arrow detection).
+    Steps come from the file's scheme records, else from the arrows on the page.
     Text labels near arrows are classified as "chemical", "condition_ref",
     "footnote", "yield", "compound_label", "citation", or "bioactivity".
     Each step has an arrow_style: solid, dashed, failed, reversible, resonance or
@@ -958,7 +956,7 @@ def parse_scheme(
         reactant/product/reagent species IDs and conditions), topology
         (linear/parallel/convergent/divergent), content_type, narrative
         (human-readable summary), and optionally sub_schemes for multi-panel
-        files. When output_path is provided, returns {ok, output_path, size}.
+        files.
     """
     if not cdxml_path or not cdxml_path.strip():
         return (

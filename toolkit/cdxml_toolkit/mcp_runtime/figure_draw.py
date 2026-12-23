@@ -1390,7 +1390,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     steps [{substrates [ids], products [ids], above [lines], below [lines], yield,
     arrow solid|dashed|failed|reversible|resonance|retrosynthetic, ts_bracket? (a species id)}] (an
     above or below entry {"structure": id} draws that species at the arrow), optional layout
-    (e.g. "catalytic-cycle"), max_width (points, default 504, the width of a double-column
+    (e.g. "catalytic-cycle"), max_width (points, default 504, a double-column
     ACS page), wrap (how a route too wide for one row continues: "serpentine", the default,
     turns down with a vertical arrow so each intermediate is drawn once; "repeat" starts
     each row by redrawing the last product; "none" keeps one row) and steps_per_row, title and panel_label (a bold letter before the title, e.g. "a"), both drawn
@@ -1398,29 +1398,26 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     from ChemDraw's stock style sheets (default "acs1996"; others include "wiley", "rsc",
     "nature"; chemdraw://style-guide/{preset} lists its settings): the scheme is laid out at
     ACS geometry and then rescaled to the preset's bond length, and max_width is the width
-    of the styled figure. A plain "acs1996" scheme also follows the ACS layout: each arrow is
-    centred on its conditions with one bond length to spare at each end (2.5 bond lengths
-    at least), structures are straightened before their shared scaffolds are aligned, and
-    the yield goes under the product carried to the next step, else the first one, below its number (in a catalytic cycle
-    it stays by the arrow); other presets and house styles keep their own layout. style may
+    of the styled figure. A plain "acs1996" scheme also follows the ACS layout: arrows are as long
+    as their conditions need, structures are straightened, and the yield goes under the
+    product (in a catalytic cycle it stays by the arrow); other presets and house styles
+    keep their own layout. style may
     instead name a house style (`cdx.py styles` lists them): its drawing conventions
-    (bold compound numbers, yield placement, stacked substrates,
-    abbreviated groups, substrate and new-bond colours, bold arrows) are applied to the
-    scheme and then its base preset; the report's style lists what was applied and skipped.
+    (compound numbers, yield placement, abbreviated groups, colours, arrows) are applied to
+    the scheme and then its base preset; the report's style lists what was applied and skipped.
     Scope panels take the base preset, the compound-number face and colour, the house style's
     abbreviations and its measured geometry; mechanisms and catalytic cycles also
     take the house style's figure_types colours and arrow weights. The steps may
     form a linear route, a convergent route (arms that merge), one starting material with
     several products (divergent), or a closed catalytic-cycle (a loop of >= 3 steps or
     layout="catalytic-cycle", with single steps attached outside the circle), in any order; the report names the layout used, and steps
-    that fit none of these are refused. Species entries may also specify optional visual
-    decorations: ring_fills ([{ring_index, color, style, inset}]), atom_halos ([{atoms,
-    color, radius}]), or ts_bracket (true or {superscript, bracket_type, lip_size}) to
-    wrap the species fragment in a [...] transition-state bracket with a top-right double
+    that fit none of these are refused. A species may carry ring_fills ([{ring_index, color,
+    style, inset}]), atom_halos ([{atoms, color, radius}]) and ts_bracket (true or
+    {superscript, bracket_type, lip_size}), a [...] transition-state bracket with a double
     dagger; a step's ts_bracket names the bracketed species id (true is refused). Atom and
-    ring indices are RDKit indices of the species SMILES. A species may also be painted:
-    color (hex) for the whole structure, atom_colors [{atoms [i...], color}] (a bond between
-    two listed atoms takes the colour too) and bond_colors [{bonds [[i, j]...], color}];
+    ring indices are RDKit indices of the species SMILES. color (hex) paints the whole
+    structure, atom_colors [{atoms [i...], color}] atoms and
+    the bonds between them, bond_colors [{bonds [[i, j]...], color}] bonds;
     abbreviate lists groups to contract (e.g. ["OTf", "Bpin"]; it replaces the house style's
     list for that species, and [] keeps it unabbreviated); orientation flip_horizontal,
     flip_vertical or rotate_180 mirrors or turns the structure about its centre, wedges kept
@@ -1431,37 +1428,32 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     title and a species' caption (a line under its compound number) take the same forms. A
     species' box (true, or {color, fill, style solid|dashed, rounded}) frames the structure
     and the text under it, with an optional fill drawn behind it.
+    geometry (cis, trans, fac, mer) sets the isomer of a four- or six-coordinate metal.
     Only the conditions in the brief are drawn; a
-    step without any is reported, never filled in. Structures given as SMILES are used
-    as they are; names go through the curated reagent table and, when the network is
-    allowed, PubChem; a name that cannot be resolved stops the run. A species that gives
-    both a name and a SMILES stops the run when the name resolves offline to a different
-    structure. Pd(PPh3)4, Pd(dppf)Cl2, ferrocene, Grubbs II and Wilkinson's catalyst
-    (by name or structure) are drawn as connected complexes, with donor bonds and eta-5
-    ring attachments. Each step is checked for atom balance, counting reagents above the
-    arrow that are species ids or resolvable names (a missing by-product is named, not
-    drawn, and the report's balanced is false; checks_passed is about the drawing and does
+    step without any is reported, never filled in. SMILES are used as they are; names go
+    through the curated reagent table and, when the network is allowed, PubChem; a name
+    that cannot be resolved, or that contradicts the SMILES beside it, stops the run.
+    Catalysts such as Pd(PPh3)4, Pd(dppf)Cl2, ferrocene and Grubbs II are drawn as
+    connected complexes, by name or structure. Each step is checked for atom balance
+    (a missing by-product is named, not drawn; checks_passed is about the drawing and does
     not depend on it), the layout is measured
     for overlaps, tiny text and width, and one automatic re-layout is tried if that
-    fails; the report says what changed and what still fails. The saved file is read back
-    and its structures compared with the brief. For schemes, cleanup_reaction defaults
-    to true. ChemDraw's Clean Up Reaction is attempted for eligible layouts. Set
-    cleanup_reaction to false to keep the generated layout. reaction_cleanup reports
-    whether the native layout was applied and why the generated layout was kept.
+    fails; the report says what changed. The saved file is read back
+    and its structures compared with the brief. For schemes, cleanup_reaction (default
+    true) tries ChemDraw's Clean Up Reaction on eligible layouts; false keeps the
+    generated layout, and reaction_cleanup reports what was applied and why.
     render=True also renders a PNG with
-    ChemDraw and returns its path; without ChemDraw the report says native: not_run. The
-    file is never written over an existing one: without output_path a fresh name is made
-    in the temp directory, and an existing output_path is refused.
+    ChemDraw; without ChemDraw the report says native: not_run. An existing output_path is
+    refused; without one a fresh name is made in the temp directory.
 
     kind "scope" draws a substrate-scope panel instead: species [{id, smiles or name,
     label?, group?, values {field: text}, color?, atom_colors?, bond_colors?, abbreviate?}],
     optional fields [{key, label?, unit?}] (default:
     the keys used in values), reaction {species, steps} (the general reaction above the
     compounds, as in a scheme; [*:1] is drawn R1), conditions, footnotes, title, width_mm and height_mm. The
-    structures are packed onto as many editable pages as needed, grouped in first-seen
-    order, each label and value bound to its structure; a missing value is drawn as a
-    dash and listed in the notes. output_path is then a new folder (page-001.cdxml, ...;
-    PNGs in png/ with render=True) and the report lists the pages.
+    structures fill as many editable pages as needed, grouped in first-seen order; a
+    missing value is drawn as a dash and noted. output_path is then a new folder
+    (page-001.cdxml, ...; PNGs in png/ with render=True).
 
     kind "mechanism" draws the structures of a mechanism with the curved arrows the brief
     lists: species [{id, smiles or name, label?}] and steps [{substrates, products, above?,
@@ -1484,8 +1476,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     atom_colors?, bond_colors?, abbreviate?}], optional columns (structures per row),
     numbering ("arabic", "roman", "letter", "plain_roman", "int_number", etc.),
     properties (true or ["formula", "mw", "exact_mass"]), max_width, title, panel_label
-    and style, with the same grounding, house styles, structure_panel conventions, lint,
-    semantic readback and optional native rendering as a scheme.
+    and style, checked and rendered like a scheme.
     """
     brief, errors = _read_brief(brief)
     if brief is not None and brief.get("kind") in ("molecule", "structures", "structure_panel"):

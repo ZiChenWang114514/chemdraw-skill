@@ -217,7 +217,7 @@ def _load_decimer(hand_drawn: bool = False):
 
         # Weights on disk are used; missing ones (~570 MB for both) are downloaded and hash-checked.
         # The tokenizer of the standard model serves both.
-        from cdxml_toolkit.mcp_runtime.install_decimer_models import MODELS, install_model
+        from cdxml_toolkit.image.install_decimer_models import MODELS, install_model
 
         model_root = pystow.join("DECIMER-V2")
         model_paths = {}

@@ -94,6 +94,12 @@ TEMPLATES: tuple[MetalTemplate, ...] = (
         "Cc1cc(C)c(N2CCN(c3c(C)cc(C)cc3C)[C]2=[Ru]2(Cl)(Cl)=[CH]c3ccccc3O->2C(C)C)c(C)c1",
     ),
     MetalTemplate(
+        "cisplatin", ("cisplatin", "cis-diamminedichloroplatinum(II)", "cis-Pt(NH3)2Cl2"),
+        "Cl[Pt](Cl)(<-N)<-N", geometry="cis",
+    ),
+    MetalTemplate("carboplatin", ("carboplatin",), "O=C1O[Pt](<-N)(<-N)OC(=O)C12CCC2"),
+    MetalTemplate("oxaliplatin", ("oxaliplatin",), "O=C1O[Pt]2(OC1=O)<-N[C@@H]1CCCC[C@H]1N->2"),
+    MetalTemplate(
         "ir_ppy_3", ("Ir(ppy)3", "fac-Ir(ppy)3", "tris(2-phenylpyridine)iridium", "tris[2-phenylpyridinato-C2,N]iridium(III)"),
         "c1ccc2-c3ccccn3->[Ir]34(-c2c1)(-c1ccccc1-c1ccccn->31)-c1ccccc1-c1ccccn->41", geometry="fac",
     ),

@@ -69,7 +69,8 @@ def test_simple_salts_are_not_loose_complexes(smiles):
 
 
 @pytest.mark.parametrize("name", ["NiCl2(dppp)", "NiCl2(dppe)", "PEPPSI-IPr", "Hoveyda-Grubbs II", "PdCl2(PPh3)2",
-                                  "Vaska's complex", "Ir(ppy)3", "Ru(bpy)3Cl2"])
+                                  "Vaska's complex", "Ir(ppy)3", "Ru(bpy)3Cl2", "cisplatin", "carboplatin",
+                                  "oxaliplatin"])
 def test_a_named_catalyst_is_drawn_bonded_and_clear(tmp_path, name):
     report = draw(tmp_path, name=name)
     assert report["checks_passed"] is True, report["warnings"]

@@ -427,7 +427,7 @@ print(json.dumps(capabilities.get("decimer_models") or {"status": "unknown", "ro
                 -Status $(if ($decimerReady) { 'pass' } else { 'fail' }) `
                 -Required $true `
                 -Detail $(if ($decimerReady) { "DECIMER model markers are complete under $($decimerInfo.root)." } else { "DECIMER model markers are incomplete under $($decimerInfo.root)." }) `
-                -Help 'Install the official standard and hand-drawn model weights with: cdx.py py -m cdxml_toolkit.mcp_runtime.install_decimer_models'
+                -Help 'Install the official standard and hand-drawn model weights with: cdx.py py -m cdxml_toolkit.image.install_decimer_models'
             if (-not $decimerReady) {
                 Add-NextStep 'Install and verify the DECIMER model weights, then repeat this capability check.'
             }

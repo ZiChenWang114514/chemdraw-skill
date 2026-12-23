@@ -47,6 +47,16 @@
 - **function**, line 45: `main_component(entry: Dict, smiles: str) -> str` - The component of *smiles* to draw for *entry*; records what was left out on the entry.
 - **function**, line 26: `split_components(smiles: str) -> Dict` - ``{"smiles", "main", "dropped_components", "warning"}`` for a recognised SMILES.
 
+## `image.install_decimer_models`
+
+- **function**, line 48: `download(url: str, destination: Path, proxy: str | None) -> None` - No public docstring in the audited version.
+- **function**, line 58: `file_hash(path: Path, algorithm: str) -> str` - No public docstring in the audited version.
+- **function**, line 129: `install_model(model: dict[str, str], target: Path, *, proxy: str | None, downloader = download) -> dict[str, str]` - No public docstring in the audited version.
+- **function**, line 66: `md5(path: Path) -> str` - No public docstring in the audited version.
+- **function**, line 74: `safe_extract(archive: Path, destination: Path) -> None` - No public docstring in the audited version.
+- **function**, line 87: `select_models(keys: list[str] | None) -> list[dict[str, str]]` - No public docstring in the audited version.
+- **function**, line 70: `sha256(path: Path) -> str` - No public docstring in the audited version.
+
 ## `image.reaction_from_image`
 
 - **function**, line 670: `build_reaction_scheme(structures: List[Dict], reactant_indices: List[int], product_indices: List[int], conditions_above: List[str], conditions_below: List[str], verbose: bool = False, expanded_above: Optional['ExpandedItems'] = None, expanded_below: Optional['ExpandedItems'] = None) -> str` - Assemble a CDXML reaction scheme from extracted structures + descriptor.
