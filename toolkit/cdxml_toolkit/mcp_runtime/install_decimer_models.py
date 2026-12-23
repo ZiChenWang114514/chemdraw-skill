@@ -13,7 +13,7 @@ import zipfile
 
 import requests
 
-from ..resolve.network_policy import network_allowed, offline_reason
+from ..resolve.network_policy import require_network
 
 
 MODELS = (
@@ -153,8 +153,7 @@ def install_model(
         archive = stage / "model.zip"
         extracted = stage / "extracted"
         extracted.mkdir()
-        if not network_allowed():
-            raise RuntimeError(offline_reason(f"Download of the {model['name']} model"))
+        require_network(f"Download of the {model['name']} model")
         downloader(model["url"], archive, proxy)
         actual_md5 = md5(archive)
         if actual_md5.lower() != model["md5"].lower():

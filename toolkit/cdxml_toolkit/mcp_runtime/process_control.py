@@ -1,8 +1,9 @@
 """Shared process containment and attributed automation cleanup.
 
-Windows attributes ChemDraw/Word/PowerPoint to the stage that started them by
-parent process. On macOS they are children of launchd, so the toolkit's launch
-registry (``mac_automation.LAUNCH_REGISTRY``) names the owner instead.
+COM and launchd start ChemDraw as a child of the system, not of the stage that asked
+for it, so the toolkit's launch registries (``runtime_support.chemdraw_instances`` on
+Windows, ``mac_automation.LAUNCH_REGISTRY`` on macOS) name the owner. An application
+without a record is attributed by parent process.
 """
 
 from __future__ import annotations
@@ -213,6 +214,26 @@ def _snapshot_macos(timeout_seconds: float) -> dict[int, dict[str, Any]]:
     return snapshot
 
 
+def _windows_owners() -> dict[int, int]:
+    from ..runtime_support import chemdraw_instances
+
+    try:
+        return {pid: record["owner_pid"] for pid, record in chemdraw_instances.launched().items()}
+    except Exception:  # noqa: BLE001 - an unreadable registry leaves the process unattributed
+        return {}
+
+
+def close_abandoned_chemdraw() -> list[str]:
+    """Close what a stopped worker left behind; describe each ChemDraw that stays without a window."""
+    from ..runtime_support import chemdraw_instances
+
+    try:
+        chemdraw_instances.close_orphans()
+        return chemdraw_instances.leftovers()
+    except Exception:  # noqa: BLE001 - reporting must not hide why the worker was stopped
+        return []
+
+
 def snapshot_automation_processes(timeout_seconds: float = 5) -> dict[int, dict[str, Any]]:
     if sys.platform == "darwin":
         return _snapshot_macos(timeout_seconds)
@@ -258,6 +279,7 @@ def snapshot_automation_processes(timeout_seconds: float = 5) -> dict[int, dict[
         raise RuntimeError("Automation process snapshot returned invalid JSON") from exc
     if isinstance(decoded, dict):
         decoded = [decoded]
+    owners = _windows_owners() if decoded else {}
     snapshot: dict[int, dict[str, Any]] = {}
     for item in decoded if isinstance(decoded, list) else []:
         if not isinstance(item, dict):
@@ -281,7 +303,7 @@ def snapshot_automation_processes(timeout_seconds: float = 5) -> dict[int, dict[
             continue
         snapshot[pid] = {
             "pid": pid,
-            "parent_pid": parent_pid,
+            "parent_pid": owners.get(pid, parent_pid),
             "name": name,
             "command_line": str(item.get("command_line") or ""),
             "created": str(item.get("created") or ""),

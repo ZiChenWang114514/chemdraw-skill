@@ -66,6 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", required=True, type=Path, help="new folder for the plugin")
     args = parser.parse_args(argv)
+    sys.stdout.reconfigure(errors="backslashreplace")  # the path may not fit the console encoding
     try:
         plugin = build(args.out)
     except FileExistsError as exc:

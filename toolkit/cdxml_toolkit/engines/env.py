@@ -58,7 +58,9 @@ def hint(name: str) -> dict:
 
 
 def _offline() -> bool:
-    return os.environ.get('CHEMDRAW_OFFLINE', '').strip().lower() in ('1', 'true', 'yes', 'on')
+    from ..resolve.network_policy import network_allowed  # its package loads the compound tables
+
+    return not network_allowed()
 
 
 def home() -> Path:

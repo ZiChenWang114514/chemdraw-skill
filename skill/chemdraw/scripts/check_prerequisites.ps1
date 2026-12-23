@@ -119,15 +119,28 @@ function Invoke-PythonCode {
         [Parameter(Mandatory)][string]$Code
     )
 
-    $scriptPath = Join-Path $env:TEMP ("chemdraw-prerequisite-{0}.py" -f [guid]::NewGuid().ToString('N'))
+    # Python puts the script's folder first on sys.path, so the probe gets a new, empty folder:
+    # a stray json.py or copy.py in the temp folder must not run in place of the standard module.
+    $probeFolder = Join-Path ([IO.Path]::GetTempPath()) ("chemdraw-prerequisite-{0}" -f [guid]::NewGuid().ToString('N'))
+    $scriptPath = Join-Path $probeFolder 'probe.py'
     try {
+        [void][IO.Directory]::CreateDirectory($probeFolder)
         [IO.File]::WriteAllText($scriptPath, $Code, [Text.UTF8Encoding]::new($false))
         return Invoke-Captured -FilePath $PythonPath -Arguments @($scriptPath)
     } finally {
-        if (Test-Path -LiteralPath $scriptPath) {
-            Remove-Item -LiteralPath $scriptPath -Force
+        if (Test-Path -LiteralPath $probeFolder) {
+            Remove-Item -LiteralPath $probeFolder -Recurse -Force
         }
     }
+}
+
+function ConvertFrom-ProbeOutput {
+    # A probe prints one JSON object as its last line; warnings of the imported packages may precede it.
+    param([string]$Output)
+
+    $line = @($Output -split "`r?`n" | Where-Object { $_.StartsWith('{') }) | Select-Object -Last 1
+    if (-not $line) { throw 'no JSON line in the output' }
+    return $line | ConvertFrom-Json
 }
 
 function Get-RegistryDefaultValue {
@@ -266,7 +279,7 @@ if ($pythonPath) {
     $pythonProbe = Invoke-PythonCode -PythonPath $pythonPath -Code $pythonCode
     if ($pythonProbe.ExitCode -eq 0) {
         try {
-            $pythonInfo = $pythonProbe.Output | ConvertFrom-Json
+            $pythonInfo = ConvertFrom-ProbeOutput $pythonProbe.Output
             $major = [int]$pythonInfo.version[0]
             $minor = [int]$pythonInfo.version[1]
             $supportedVersion = $major -eq 3 -and $minor -ge 10 -and $minor -lt 14
@@ -338,7 +351,7 @@ print(json.dumps(result))
     $packageProbe = Invoke-PythonCode -PythonPath $pythonPath -Code $packageCode
     if ($packageProbe.ExitCode -eq 0) {
         try {
-            $packageInfo = $packageProbe.Output | ConvertFrom-Json
+            $packageInfo = ConvertFrom-ProbeOutput $packageProbe.Output
             $missingPackages = [Collections.Generic.List[string]]::new()
             $versions = [Collections.Generic.List[string]]::new()
             foreach ($property in $packageInfo.PSObject.Properties) {
@@ -367,8 +380,8 @@ print(json.dumps(result))
             }
         } catch {
             Add-Check -Name 'python_packages' -Status 'fail' -Required $true `
-                -Detail "The package probe returned invalid JSON: $($_.Exception.Message)" `
-                -Help 'Reinstall the runtime in a clean Python 3.12 venv (scripts/install.py --runtime --apply).'
+                -Detail "The package probe could not be read ($($_.Exception.Message)). Its output was: $($packageProbe.Output)" `
+                -Help 'This says nothing about the runtime itself; check that with cdx.py doctor.'
         }
     } else {
         Add-Check -Name 'python_packages' -Status 'fail' -Required $true `
@@ -408,7 +421,7 @@ print(json.dumps(capabilities.get("decimer_models") or {"status": "unknown", "ro
     $decimerProbe = Invoke-PythonCode -PythonPath $pythonPath -Code $decimerCode
     if ($decimerProbe.ExitCode -eq 0) {
         try {
-            $decimerInfo = $decimerProbe.Output | ConvertFrom-Json
+            $decimerInfo = ConvertFrom-ProbeOutput $decimerProbe.Output
             $decimerReady = $decimerInfo.status -eq 'available'
             Add-Check -Name 'decimer_models' `
                 -Status $(if ($decimerReady) { 'pass' } else { 'fail' }) `
@@ -420,7 +433,7 @@ print(json.dumps(capabilities.get("decimer_models") or {"status": "unknown", "ro
             }
         } catch {
             Add-Check -Name 'decimer_models' -Status 'fail' -Required $true `
-                -Detail "The DECIMER probe returned invalid JSON: $($_.Exception.Message)" `
+                -Detail "The DECIMER probe could not be read ($($_.Exception.Message)). Its output was: $($decimerProbe.Output)" `
                 -Help 'Verify the selected Python environment and reinstall the DECIMER optional dependencies.'
         }
     } else {

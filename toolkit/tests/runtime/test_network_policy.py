@@ -112,3 +112,42 @@ def test_decimer_upload_hides_the_file_name_and_strips_metadata(monkeypatch, tmp
     assert b"Dr. Example" not in sent["body"]
     assert result["metadata_removed"] == ["Author"]
     assert result["upload_filename"] == "image.png"
+
+
+def test_offline_installers_and_downloaders_start_nothing(offline, monkeypatch, tmp_path):
+    import io
+    import subprocess
+    import sys
+    import types
+
+    from cdxml_toolkit import doctor, mapping_backends
+    from cdxml_toolkit.engines import env
+    from cdxml_toolkit.image import structure_from_image
+
+    monkeypatch.setenv("CHEMDRAW_MAPPER_HOME", str(tmp_path / "mappers"))
+    monkeypatch.setenv("CHEMDRAW_ENGINE_HOME", str(tmp_path / "engines"))
+    monkeypatch.setattr(subprocess, "run", _no_network)
+    monkeypatch.setattr(subprocess, "Popen", _no_network)
+    monkeypatch.setattr("urllib.request.urlopen", _no_network)
+    monkeypatch.setattr("requests.get", _no_network)
+    for name in mapping_backends.BACKENDS:
+        report = mapping_backends.install(name, log=io.StringIO())
+        assert report["ok"] is False and network_policy.OFFLINE_ENV in report["error"]
+    assert network_policy.OFFLINE_ENV in env.install("molscribe")["error"]
+
+    # Local DECIMER whose weights are absent: stand-ins for the packages, the real weight lookup.
+    package = tmp_path / "DECIMER"
+    package.mkdir()
+    for name in ("__init__", "utils", "pre_process"):
+        (package / f"{name}.py").write_text("", encoding="utf-8")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.setitem(sys.modules, "tensorflow", types.ModuleType("tensorflow"))
+    pystow = types.ModuleType("pystow")
+    pystow.join = lambda name: tmp_path / name
+    monkeypatch.setitem(sys.modules, "pystow", pystow)
+    monkeypatch.setattr(structure_from_image, "_decimer_predict", None)
+    with pytest.raises(RuntimeError, match=network_policy.OFFLINE_ENV):
+        structure_from_image._load_decimer(False)
+    for name in [key for key in sys.modules if key.split(".")[0] == "DECIMER"]:
+        monkeypatch.delitem(sys.modules, name)
+    assert doctor.offline_reason("x").endswith("leaves this machine")

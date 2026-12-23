@@ -43,6 +43,16 @@ def server_class() -> type[Any]:
     return FastMCP
 
 
+def tool_error_class() -> type[Exception]:
+    """The exception whose text reaches the client. SDK 2.x withholds the text of any other one."""
+    if sdk_major() == 2:
+        from mcp.server.mcpserver.exceptions import ToolError
+    else:
+        from mcp.server.fastmcp.exceptions import ToolError
+
+    return ToolError
+
+
 def install_legacy_fastmcp_alias() -> None:
     """Provide the removed FastMCP import path when MCP SDK 2.x is installed."""
     if _TOOLS_ONLY:

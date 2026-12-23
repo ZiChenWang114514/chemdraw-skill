@@ -5,7 +5,10 @@ from __future__ import annotations
 import asyncio
 from html.parser import HTMLParser
 import json
+import re
 import urllib.request
+
+import pytest
 
 from cdxml_toolkit.cdxml_builder import mol_to_cdxml
 from cdxml_toolkit.mcp_runtime import mcp_compat, mcp_server, tool_registry, ui_apps
@@ -224,3 +227,17 @@ def test_the_3d_viewer_loads_one_pinned_build_with_integrity_checks():
     assert "molstar@latest" not in page
     assert page.count(f"molstar@{ui_apps.MOLSTAR_VERSION}/") == 2
     assert page.count('integrity="sha384-') == 2 and page.count('crossorigin="anonymous"') == 2
+
+
+def test_the_3d_page_names_the_hosts_it_contacts_and_offline_contacts_none(tmp_path, monkeypatch):
+    monkeypatch.delenv("CHEMDRAW_OFFLINE", raising=False)
+    online = ui_apps.view_molecule_3d(smiles="CCO", output_path=str(tmp_path / "a.html"))
+    assert online["metadata"]["page_remote_hosts"] == ["cdn.jsdelivr.net"]
+    assert "archive" in ui_apps.view_molecule_3d(pdb_id="1crn", output_path=str(tmp_path / "b.html"))["warnings"][0]
+    monkeypatch.setenv("CHEMDRAW_OFFLINE", "1")
+    offline = ui_apps.view_molecule_3d(smiles="CCO", output_path=str(tmp_path / "c.html"))
+    assert offline["metadata"]["page_remote_hosts"] == []
+    page = (tmp_path / "c.html").read_text(encoding="utf-8")
+    assert not re.search(r"(?:src|href)=\"https?:", page) and "__MOLSTAR" not in page
+    with pytest.raises(ValueError, match="CHEMDRAW_OFFLINE"):
+        ui_apps.view_molecule_3d(pdb_id="1crn", output_path=str(tmp_path / "d.html"))

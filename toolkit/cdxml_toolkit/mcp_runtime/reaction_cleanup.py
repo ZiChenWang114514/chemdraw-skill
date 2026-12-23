@@ -48,7 +48,7 @@ def apply_to_staged_drawing(
             native = clean_reaction_native(source, candidate)
         except Exception as exc:
             code = getattr(exc, "error_code", None)
-            status = "unavailable" if code == "native_cleanup_unavailable" else "failed"
+            status = "unavailable" if code in ("native_cleanup_unavailable", "chemdraw_in_use") else "failed"
             return {"status": status, "reason": str(exc), "error_code": code or "native_cleanup_failed"}
         details = {key: native[key] for key in ("backend", "command", "native_command_executed") if key in native}
         if not details.get("native_command_executed"):

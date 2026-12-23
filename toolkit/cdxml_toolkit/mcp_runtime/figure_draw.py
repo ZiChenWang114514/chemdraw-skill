@@ -1582,7 +1582,9 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     if cleanup["status"] == "applied":
         issues = []  # The published native candidate passed the saved-file lint.
     elif cleanup["status"] != "skipped":
-        notes.append(f"The initial layout was retained. Native reaction cleanup: {cleanup['reason']}")
+        message = f"The initial layout was retained. Native reaction cleanup: {cleanup['reason']}"
+        # Only the user can free a ChemDraw that is in the way.
+        (warnings if cleanup.get("error_code") == "chemdraw_in_use" else notes).append(message)
     warnings.extend(house_record["warnings"])
     for issue in issues:
         warnings.append(f"Layout check: {issue['message']}")

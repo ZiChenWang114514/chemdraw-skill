@@ -194,7 +194,9 @@ def install(name: str, *, dry_run: bool = False, log=None) -> dict:
         report['python_found'] = find_base(name)
         return report
     log = log or sys.stderr
+    from .resolve.network_policy import require_network
     try:
+        require_network(f'Installation of {spec["title"]}')
         python = interpreter(env) or _create(name, env, log)
         _pip(python, spec['requirements'], log)
     except subprocess.CalledProcessError as exc:

@@ -187,11 +187,21 @@ def _restore_chemdraw_window():
 def _get_chemdraw():
     """
     Acquire ChemDraw through the shared acquisition path (a private instance).
-    Returns (cdApp, launched_new); launched_new is False when ChemDraw was
-    already running, and such an instance is never quit by the callers.
+    Returns (cdApp, launched_new); launched_new is False when the instance
+    may belong to the user; _release_chemdraw never quits such an instance.
     """
     from cdxml_toolkit.runtime_support import native_renderer
     return native_renderer.acquire_application()
+
+
+def _release_chemdraw(cdApp, launched):
+    """Let ChemDraw go; an instance this module launched quits with its window restored."""
+    from cdxml_toolkit.runtime_support import native_renderer
+    if launched:
+        _restore_chemdraw_window()
+    native_renderer.release_application(cdApp, launched)
+    if launched:
+        time.sleep(1)
 
 
 def _chemdraw_open(cdApp, filepath):
@@ -223,9 +233,8 @@ def _cdx_to_cdxml_com(cdx_path, cdxml_path):
     doc.SaveAs(cdxml_path)
     time.sleep(0.5)
     doc.Close(False)
-    if launched:
-        _restore_chemdraw_window()
-        cdApp.Quit()
+    doc = None
+    _release_chemdraw(cdApp, launched)
     return cdxml_path
 
 
@@ -419,12 +428,9 @@ def cleanup_eln_cdx(input_path, output_path=None, scale_factor=0.5,
         doc.SaveAs(pass1_path)
         time.sleep(0.5)
         doc.Close(False)
+        doc = None
 
-        # Close ChemDraw between passes if we launched it
-        if launched:
-            _restore_chemdraw_window()
-            cdApp.Quit()
-            time.sleep(1)
+        _release_chemdraw(cdApp, launched)
 
         # --- Pass 2: Reopen fresh + Clean Up Reaction ---
         print("  Pass 2: Clean Up Reaction...")
@@ -440,10 +446,9 @@ def cleanup_eln_cdx(input_path, output_path=None, scale_factor=0.5,
         doc.SaveAs(output_path)
         time.sleep(0.5)
         doc.Close(False)
+        doc = None
 
-        if launched:
-            _restore_chemdraw_window()
-            cdApp.Quit()
+        _release_chemdraw(cdApp, launched)
 
     finally:
         # Cleanup temp files

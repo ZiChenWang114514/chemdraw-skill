@@ -11,6 +11,8 @@ import json
 import subprocess
 import sys
 
+from .resolve.network_policy import network_allowed, offline_reason
+
 
 # Lowest pythonnet with the ChemScript bridge API the toolkit uses (same floor as pyproject.toml).
 PYTHONNET_REQUIREMENT = "pythonnet>=3.0"
@@ -182,6 +184,9 @@ def _setup_chemscript(*, assume_yes=False):
         return
 
     # Need to create a Python env
+    if not network_allowed():
+        print("  " + offline_reason("Installation of the ChemScript packages"))
+        return
     if bitness == 64:
         # 64-bit: current interpreter works, just need pythonnet
         print("  64-bit ChemScript detected. Installing pythonnet...")

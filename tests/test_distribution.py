@@ -269,6 +269,7 @@ class DistributionTests(unittest.TestCase):
                    "site/index.html", "site/en/index.html",
                    "scripts/ci_local.py", "scripts/install.py",
                    "skill/chemdraw/references/agent-integration.md",
+                   "skill/chemdraw/scripts/agent_folders.py",  # the install targets themselves
                    # The toolkit documents and implements one compatibility alias (`--profile codex`).
                    "toolkit/README.md", "toolkit/AGENTS.md", "toolkit/docs/maintenance.md",
                    "toolkit/cdxml_toolkit/mcp_runtime/tool_registry.py"}

@@ -308,7 +308,12 @@ def test_shared_chemscript_bridge_singleton_caching(monkeypatch):
     assert rdkit_utils._shared_chemscript_bridge is None
 
 
-def test_batch_figure_validation_reuses_shared_render_session(tmp_path, monkeypatch):
+def test_figure_validation_closes_the_session_it_opened(tmp_path, monkeypatch):
+    from unittest import mock
+
+    from PIL import Image
+
+    from cdxml_toolkit.runtime_support.native_renderer import NativeRenderSession
     from cdxml_toolkit.mcp_runtime.official_overrides import draw_molecule
 
     f1 = tmp_path / "m1.cdxml"
@@ -316,23 +321,11 @@ def test_batch_figure_validation_reuses_shared_render_session(tmp_path, monkeypa
     draw_molecule({"smiles": "CCO"}, str(f1))
     draw_molecule({"smiles": "c1ccccc1"}, str(f2))
 
-    sessions_created = []
-
-    class DummySession:
-        def __init__(self):
-            self.renders = []
-            self.closed = False
-            sessions_created.append(self)
-
-        def render(self, cdxml_path, output_png=None):
-            self.renders.append(cdxml_path)
-            return {"ok": True, "png_path": output_png}
-
-        def close(self):
-            self.closed = True
-
-    monkeypatch.setattr(figure_validation, "NativeRenderSession", DummySession)
-    monkeypatch.setattr(figure_validation, "_shared_render_session", None)
+    # The specification of the real session makes a missing method fail here.
+    session = mock.create_autospec(NativeRenderSession, instance=True)
+    session.render.side_effect = lambda _source, png, *_: Image.new("RGB", (8, 6), "white").save(png)
+    factory = mock.Mock(return_value=session)
+    monkeypatch.setattr(figure_validation, "NativeRenderSession", factory)
 
     batch = figure_validation.validate_figures(
         [f1, f2],
@@ -342,8 +335,10 @@ def test_batch_figure_validation_reuses_shared_render_session(tmp_path, monkeypa
     )
     assert batch["ok"] is True
     assert batch["count"] == 2
-    assert len(sessions_created) == 1
-    assert len(sessions_created[0].renders) == 2
+    assert [item["ok"] for item in batch["results"]] == [True, True]
+    factory.assert_called_once_with()
+    assert session.render.call_count == 2
+    session.close.assert_called_once_with()
 
-    figure_validation._close_shared_render_session()
-    assert sessions_created[0].closed is True
+    figure_validation.validate_figure(str(f1), str(tmp_path / "single"), render_png=True)
+    assert session.close.call_count == 2

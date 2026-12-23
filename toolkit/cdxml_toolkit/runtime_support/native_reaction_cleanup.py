@@ -2,12 +2,11 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path, PureWindowsPath
-import re
+from pathlib import Path
 import sys
 
 from ..chemdraw import mac_automation, mac_isolated, progid
-from . import native_io, native_renderer
+from . import chemdraw_instances, native_io, native_renderer
 from .resource_lock import native_resource_lock
 
 
@@ -53,48 +52,26 @@ def _windows_command(application, source: Path, destination: Path) -> None:
         document.Close(False)
 
 
-def _windows_processes() -> dict[int, str | None]:
-    """Inspect only ChemDraw processes, including instances not registered with the Running Object Table."""
-    import win32com.client
-
-    server = progid.local_server_command() or ""
-    executable = re.match(r'\s*"?(.+?\.exe)(?:"|\s|$)', server, flags=re.IGNORECASE)
-    if not executable:
-        raise ValueError("ChemDraw's registered executable could not be identified")
-    name = PureWindowsPath(executable.group(1)).name.replace("'", "\\'")
-    service = win32com.client.GetObject(r"winmgmts:\\.\root\cimv2")
-    rows = service.ExecQuery(
-        "SELECT ProcessId, CommandLine FROM Win32_Process "
-        f"WHERE Name LIKE 'ChemDraw%.exe' OR Name = '{name}'"
-    )
-    return {int(row.ProcessId): row.CommandLine for row in rows}
-
-
 def _windows_private_cleanup(staged: Path, output: Path) -> None:
-    """Run a global menu command only in a newly acquired, hidden COM automation process."""
-    message = "An isolated ChemDraw automation session could not be confirmed on Windows"
-    try:
-        if _windows_processes():
-            raise NativeCleanupError("native_cleanup_unavailable", "ChemDraw is already running on Windows")
-        app, launched = native_renderer.acquire_application()
-        if not launched:
-            raise NativeCleanupError("native_cleanup_unavailable", message)
-        # DispatchEx can attach to a multi-use server opened between the process scan and dispatch.
-        # Windows appends -Embedding when starting a local COM server. A GUI launch is ineligible.
-        processes = _windows_processes()
-        command = next(iter(processes.values())) if len(processes) == 1 else None
-        if not re.search(r'\s-Embedding\s*$', command or "", re.IGNORECASE):
-            raise NativeCleanupError("native_cleanup_unavailable", message)
-        if app.Visible or app.Documents.Count != 0:
-            raise NativeCleanupError("native_cleanup_unavailable", message)
-    except NativeCleanupError:
-        raise
-    except Exception as exc:
-        raise NativeCleanupError("native_cleanup_unavailable", "Could not verify an isolated ChemDraw COM session") from exc
-
+    """Run a global menu command only in a ChemDraw process that this call started."""
+    app, owned = native_renderer.acquire_application()
+    if not owned:
+        raise NativeCleanupError("chemdraw_in_use", _not_private())
     _windows_command(app, staged, output)
     # Release our COM reference on return. Quit is application-wide and could close a document
     # opened by the user after the private-session checks, even after the staged file closed.
+
+
+def _not_private() -> str:
+    try:
+        others = [chemdraw_instances.describe(process) for process in chemdraw_instances.running().values()]
+    except Exception:  # noqa: BLE001 - the reason stands without the list
+        others = []
+    message = "Windows did not provide a private ChemDraw instance for Clean Up Reaction"
+    if others:
+        message += (f"; running now: {'; '.join(others)}. Save your work, close ChemDraw (end a process "
+                    "without a window in Task Manager) and draw again")
+    return message + '. Set "cleanup_reaction": false to keep the generated layout without this message.'
 
 
 def clean_reaction_native(source: str | Path, destination: str | Path) -> dict:
