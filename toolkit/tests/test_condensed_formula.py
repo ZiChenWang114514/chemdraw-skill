@@ -1,8 +1,11 @@
 """Tests for the condensed structural formula parser."""
 
+from pathlib import Path
+
 import pytest
 from rdkit import Chem
 
+from cdxml_toolkit.naming.mol_builder import resolve_compound
 from cdxml_toolkit.resolve.condensed_formula import (
     resolve_condensed_formula,
     tokenize,
@@ -421,3 +424,101 @@ class TestValenceRules:
     ])
     def test_unusual_valences_stay_unread(self, notation):
         assert resolve_condensed_formula(notation) is None
+
+
+# ===================================================================
+# The gold table: what a formula stands for, or that it must stay unread
+# ===================================================================
+
+GOLD_LIGANDS = {"{PPh3}": "P(c9ccccc9)(c9ccccc9)c9ccccc9", "{CO}": "[C-]#[O+]"}
+
+
+def _gold_rows():
+    text = (Path(__file__).parent / "fixtures" / "condensed_formula_gold.txt").read_text(encoding="utf-8")
+    for line in text.splitlines():
+        if line and not line.startswith("#"):
+            notation, expected = line.split(" ")
+            for short, smiles in GOLD_LIGANDS.items():
+                expected = expected.replace(short, smiles)
+            yield notation, expected
+
+
+GOLD = dict(_gold_rows())
+READ = [(notation, smiles) for notation, smiles in GOLD.items() if smiles != "-"]
+UNREAD = [notation for notation, smiles in GOLD.items() if smiles == "-"]
+ALKALI = ("Li", "Na", "K", "Rb", "Cs")
+
+
+def _free_cations(smiles: str) -> str:
+    """Canonical SMILES with every bond between an alkali metal and a heteroatom written as an ion pair."""
+    mol = Chem.RWMol(Chem.MolFromSmiles(smiles))
+    for bond in list(mol.GetBonds()):
+        metal, other = sorted((bond.GetBeginAtom(), bond.GetEndAtom()), key=lambda a: a.GetSymbol() not in ALKALI)
+        if metal.GetSymbol() in ALKALI and other.GetSymbol() != "C":
+            mol.RemoveBond(metal.GetIdx(), other.GetIdx())
+            metal.SetFormalCharge(1)
+            other.SetFormalCharge(other.GetFormalCharge() - 1)
+    return Chem.CanonSmiles(Chem.MolToSmiles(mol))
+
+
+class TestGoldTable:
+    def test_size(self):
+        assert len(READ) >= 250 and len(UNREAD) >= 40
+
+    @pytest.mark.parametrize("notation, expected", READ, ids=[n for n, _ in READ])
+    def test_reads(self, notation, expected):
+        found = resolve_condensed_formula(notation)
+        assert found is not None, f"{notation} was not read"
+        assert _free_cations(found) == _free_cations(expected)
+
+    @pytest.mark.parametrize("notation", UNREAD)
+    def test_stays_unread(self, notation):
+        assert resolve_condensed_formula(notation) is None
+
+    def test_the_resolver_agrees(self):
+        """resolve_compound gives the same compound; its tables write some metal salts as loose ions."""
+        wrong = []
+        for notation, expected in GOLD.items():
+            found = resolve_compound(notation, use_network=False)
+            if expected == "-":
+                ok = found.get("source") != "formula"
+            elif not found.get("smiles") or found["confidence"] != "normal":
+                ok = False
+            elif found["source"] == "formula" or "[" not in expected:
+                ok = _free_cations(found["smiles"]) == _free_cations(expected)
+            else:
+                ok = True
+            if not ok:
+                wrong.append((notation, found.get("smiles"), found.get("confidence")))
+        assert not wrong
+
+
+class TestReadingRules:
+    """Families beside the gold table, one for each rule that decides between two readings."""
+
+    @pytest.mark.parametrize("notation, expected", [
+        ("BnCOCO2Me", "COC(=O)C(=O)Cc1ccccc1"), ("PhCOTES", "CC[Si](CC)(CC)C(=O)c1ccccc1"),
+        ("SPPh2OMe", "COP(=S)(c1ccccc1)c1ccccc1"), ("OPMe2Cl", "CP(C)(=O)Cl"), ("SePPh2Cl", "ClP(=[Se])(c1ccccc1)c1ccccc1"),
+        ("EtS(O)OiPr", "CCS(=O)OC(C)C"), ("BnOS(O)OBn", "O=S(OCc1ccccc1)OCc1ccccc1"),
+        ("(iPrO)2POCH2CO2Me", "COC(=O)CP(=O)(OC(C)C)OC(C)C"), ("(BnO)2PON3", "[N-]=[N+]=NP(=O)(OCc1ccccc1)OCc1ccccc1"),
+        ("(Et3Ge)2", "CC[Ge](CC)(CC)[Ge](CC)(CC)CC"), ("Et2Se2", "CC[Se][Se]CC"),
+    ])
+    def test_oxygen_and_dimers(self, notation, expected):
+        _assert_same_molecule(resolve_condensed_formula(notation), expected, notation)
+
+    @pytest.mark.parametrize("notation, ions", [
+        ("Rh(NH3)5Cl3", 3), ("Zn(NH3)4Br2", 3), ("Fe(H2O)6(ClO4)2", 3), ("Pd(MeCN)4(BF4)2", 3), ("K2Ni(CN)4", 3)])
+    def test_counter_ions_are_free(self, notation, ions):
+        smiles = resolve_condensed_formula(notation)
+        assert len(smiles.split(".")) == ions
+        assert Chem.GetFormalCharge(Chem.MolFromSmiles(smiles)) == 0
+
+    @pytest.mark.parametrize("notation", ["Ru(CO)6", "Co(CO)4", "W(CO)5", "Pt(NH3)6Cl2", "Rh(PPh3)5Cl", "Et(CO)3Cl"])
+    def test_a_metal_holds_no_more_than_it_can(self, notation):
+        assert resolve_condensed_formula(notation) is None
+
+    def test_carbon_monoxide_is_a_terminal_ligand(self):
+        mol = Chem.MolFromSmiles(resolve_condensed_formula("Re(CO)5Br"))
+        metal = next(a for a in mol.GetAtoms() if a.GetSymbol() == "Re")
+        assert sorted(n.GetSymbol() for n in metal.GetNeighbors()) == ["Br"] + ["C"] * 5
+        assert len(mol.GetSubstructMatches(Chem.MolFromSmarts("[C-]#[O+]"))) == 5

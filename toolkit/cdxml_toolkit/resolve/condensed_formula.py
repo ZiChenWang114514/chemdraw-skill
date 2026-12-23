@@ -177,7 +177,13 @@ def tokenize(formula: str) -> List[Tuple[str, Any]]:
 #   atom is a branch ("CHBrCl2", "CH3CH(OH)CH3").  A multiplied item that finds
 #   no room waits for the next centre ("Et3N", "PhMe2SiCl").
 # * Atoms have their lowest valence.  Phosphorus and sulfur go above it only by
-#   a double bond ("Ph3PO", "PhSOMe") or by halogens ("PCl5", "Et2NSF3").
+#   a double bond ("Ph3PO", "PhSOMe") or by halogens ("PCl5", "Et2NSF3"),
+#   iodine by halogens or oxygen ("PhICl2", "PhI(OAc)2").
+# * An oxygen after carbon, phosphorus or sulfur is terminal (=O) or a link
+#   (-O-); _oxygen_is_terminal decides, and refuses where both are in use.
+# * On a d-block metal (CO) is a terminal ligand.  Electron count and
+#   coordination number limit what a metal can hold; anions beyond that are
+#   counter-ions ("Pt(NH3)4Cl2") or the formula is refused.
 # * A bracketed unit is a branch when one open valence completes it ("CN",
 #   "PPh2"), a repeat unit when two do ("CH2"), and a ligand of a d-block metal
 #   when it is a whole molecule with a donor atom ("PPh3").
@@ -205,29 +211,39 @@ _GROUPS: Dict[str, str] = {
     "NO2": "*[N+](=O)[O-]", "N3": "*N=[N+]=[N-]", "SO3H": "*S(=O)(=O)O", "SO2H": "*S(=O)O",
     "SO2Na": "*S(=O)O[Na]", "COOH": "*C(=O)O", "CO2H": "*C(=O)O",
     "COO": "*C(=O)O*", "CO2": "*C(=O)O*", "SO2": "*S(=O)(=O)*",
-    "SO3": "*S(=O)(=O)O*",
+    "SO3": "*S(=O)(=O)O*", "CO3H": "*C(=O)OO", "PO3H2": "*P(=O)(O)O", "PO2H": "*P(*)(=O)O",
+    "C6H5": "*c1ccccc1", "C2H5": "*CC", "C6F5": "*c1c(F)c(F)c(F)c(F)c1F",
 }
+# Groups written from their far end, in front of what they are bonded to ("EtO2CCH2CO2Et", "O2NCH2CO2Et").
+_REVERSED_GROUPS: Dict[str, str] = {
+    "O2C": "*OC(*)=O", "OOC": "*OC(*)=O", "O2N": "*[N+](=O)[O-]", "OHC": "*C=O",
+}
+# The diazonium group is reached only through a salt ("PhN2BF4").
+_GROUP_SMILES = {**_GROUPS, **_REVERSED_GROUPS, "N2+": "*[N+]#N"}
 _MAX_GROUP_LEN = max(len(k) for k in _GROUPS)
 
 # Allowed valences of elements whose bonding the parser checks; other elements
 # (transition metals) are accepted with whatever they are bonded to.
 _VALENCES: Dict[str, Tuple[int, ...]] = {
     "H": (1,), "B": (3,), "C": (4,), "N": (3,), "O": (2,), "F": (1,),
-    "Cl": (1,), "Br": (1,), "I": (1,), "Si": (4,), "P": (3, 5),
+    "Cl": (1,), "Br": (1,), "I": (1, 3, 5, 7), "Si": (4,), "P": (3, 5),
     "S": (2, 4, 6), "Se": (2,), "Al": (3,), "Ga": (3,), "In": (3,), "Ge": (4,),
     "Sn": (2, 4), "Pb": (2, 4), "Zn": (2,), "Cd": (2,),
     "Li": (1,), "Na": (1,), "K": (1,), "Rb": (1,), "Cs": (1,),
     "Be": (2,), "Mg": (2,), "Ca": (2,), "Sr": (2,), "Ba": (2,),
 }
-# Phosphorus and sulfur reach the higher valences through these ligands only.
-_EXPANDING = {"P": ("F", "Cl", "Br", "I"), "S": ("F", "Cl", "Br")}
+# Phosphorus, sulfur and iodine reach the higher valences through these ligands only.
+_EXPANDING = {"P": ("F", "Cl", "Br", "I"), "S": ("F", "Cl", "Br"), "I": ("F", "Cl", "O")}
+# Atoms that are terminal on a double bond to the element.
+_TERMINAL = {"C": ("O", "S", "Se"), "P": ("O", "S", "Se"), "S": ("O",)}
 _HALOGENS = ("F", "Cl", "Br", "I")
+_ALKALI = ("Li", "Na", "K", "Rb", "Cs")
 
 # Highest order of a bond between two elements; pairs not listed form single bonds.
 _BOND_ORDERS: Dict[frozenset, int] = {
     frozenset(pair): order for pair, order in (
         (("C",), 3), (("C", "N"), 3), (("N",), 3), (("C", "O"), 2), (("C", "S"), 2), (("C", "Se"), 2),
-        (("N", "O"), 2), (("S", "N"), 2))
+        (("N", "O"), 2), (("S", "N"), 2), (("Sn", "O"), 2))
 }
 
 # A cationic centre has one bond more than the neutral atom; it bonds to carbon
@@ -236,6 +252,13 @@ _ONIUM_VALENCES: Dict[str, Tuple[int, ...]] = {"N": (4,), "P": (4,), "S": (3, 5)
 
 # "PtBu3" is P(tBu)3 and "HNiPr2" is HN(iPr)2: a non-metal before tBu, iPr, ... may look like a metal.
 _ALKYL_AFTER_ATOM = re.compile(r"([BCNOPSI])(?=[tisn]Bu|[inc]Pr)")
+
+# Closed by a bond although they are ions: an iminium halide ("CH2NMe2I"), an amidinium halide ("PhC(NH2)NH2Cl")
+# and the acid of a halometalate ("HAuCl4").
+_NOT_COVALENT = ("[$([CX4]([Br,I])[NX3]([CX4])[CX4]),$([CX4]([Cl,Br,I])([NX3])[NX3]),"
+                 "$([Pd,Pt,Au;!H0]([F,Cl,Br,I])([F,Cl,Br,I])([F,Cl,Br,I])[F,Cl,Br,I])]")
+# "C2H5NO2" and "CHN" list atoms and say nothing about bonds.
+_MOLECULAR_FORMULA = re.compile(r"CHN[OS]*|C\d+H\d+N?\d*O?\d*P?\d*S?\d*")
 
 # Ionic salts: cation + anion written as one formula (K2CO3, NaOtBu, Ca(OH)2).
 _CATIONS: Dict[str, str] = {
@@ -260,6 +283,11 @@ _ANIONS: Dict[str, str] = {
 }
 # Anions that also make a transition-metal formula a salt; its cation takes the charge they leave.
 _WEAK_LIGANDS = ("OTf", "NTf2", "acac", "BF4", "PF6", "SbF6", "BPh4")
+# Anions that never bind; they also pair with cations that exist only beside them.
+_FREE_ANIONS = ("BF4", "PF6", "SbF6", "BPh4", "ClO4")
+_REACTIVE_CATIONS = {"NO": "N#[O+]", "NO2": "O=[N+]=O"}
+# Acids whose alkyl esters are written R(n)A ("Me2SO4"), with the esters written out.
+_ESTERS = {"CO3": (2, "CO"), "SO4": (2, "SO2"), "PO4": (3, "PO"), "BO3": (3, "B")}
 _SALT = re.compile(r"^(NH4|Li|Na|Rb|Cs|Mg|Ca|Sr|Ba|K|[A-Z][a-z]?)(\d*)(?:\(([A-Za-z0-9]+)\)(\d+)|([A-Za-z0-9]+))$")
 
 
@@ -267,7 +295,8 @@ class _Unit:
     """A piece of the molecule with open attachment points (``slots``).
 
     ``spine`` lists the atoms the chain can continue from, first to last.
-    ``kind`` is "element", "hydrogen", "group", "branch", "repeat" or "ligand";
+    ``kind`` is "element", "hydrogen", "group", "branch", "repeat", "ligand" or,
+    for a leading atom that is double bonded to the next one, "terminal";
     ``entry`` is the atom that bonds to what the unit is attached to.
     """
 
@@ -320,13 +349,15 @@ def _element_unit(symbol: str, valences: Dict[str, Tuple[int, ...]]) -> _Unit:
 _CAPITALS = re.compile(r"(?:[A-Z](?![a-z])){3,}")
 
 
-def _lex(text: str) -> List[Tuple[str, Any]]:
+def _lex(text: str, reverse: bool = False) -> List[Tuple[str, Any]]:
     """Tokens ``("(",)``, ``(")",)``, ``("count", n)``, ``("group", key)``,
     ``("element", symbol)`` or ``("superatom", text)``; raises on anything else.
-    "|" separates two items that would otherwise be read as one."""
+    "|" separates two items that would otherwise be read as one; ``reverse``
+    also takes the groups that are written from their far end."""
     from .superatom_table import lookup_smiles
 
     table = None
+    groups = {**_GROUPS, **_REVERSED_GROUPS} if reverse else _GROUPS
     tokens: List[Tuple[str, Any]] = []
     i = 0
     while i < len(text):
@@ -346,7 +377,8 @@ def _lex(text: str) -> List[Tuple[str, Any]]:
             i = j
             continue
         for length in range(min(_MAX_GROUP_LEN, len(text) - i), 0, -1):
-            if text[i:i + length] in _GROUPS:
+            word = text[i:i + length]
+            if word in groups and not (word == "OHC" and (i or re.match(r"[H\d]|$", text[3:]))):
                 tokens.append(("group", text[i:i + length]))
                 i += length
                 break
@@ -388,7 +420,7 @@ class _Chain:
         from rdkit import Chem
 
         self.mol = Chem.RWMol()
-        self.tracked: Dict[int, Tuple[int, ...]] = {}
+        self.tracked: Dict[int, Tuple[int, ...]] = {}  # allowed valences
         self.limit: Dict[int, int] = {}
         self.slots: Dict[int, int] = {}
         self.spine: List[int] = []
@@ -416,7 +448,7 @@ class _Chain:
         return self.slots.get(i, 99)
 
     def _expand(self, i: int, limit: int) -> None:
-        """Raise phosphorus or sulfur to a higher valence."""
+        """Raise phosphorus, sulfur or iodine to a higher valence."""
         if limit not in self.tracked.get(i, ()):
             raise _ParseError("valence exceeded")
         self.limit[i] = limit
@@ -484,20 +516,21 @@ class _Chain:
             return
         for bond in self.mol.GetAtomWithIdx(i).GetBonds():
             other = bond.GetOtherAtomIdx(i)
-            if (self.symbol(other) in ("O", "S") and self.symbol(other) != self.symbol(i)
+            if (self.symbol(other) in _TERMINAL.get(self.symbol(i), ())
                     and self.used(other) == 1 and self.mol.GetAtomWithIdx(other).GetDegree() == 1 and other in self.limit):
                 self._expand(i, self.limit[i] + 2)
                 bond.SetBondType(Chem.BondType.DOUBLE)
                 return
 
     def make_room(self, i: int, unit: _Unit, n: int) -> None:
-        """Give phosphorus or sulfur the higher valence that ``n`` more groups ask for."""
+        """Give phosphorus, sulfur or iodine the higher valence that ``n`` more groups ask for."""
         self._oxo_first(i, n)
         self.halogenate(i, unit, n)
 
     def halogenate(self, i: int, unit: _Unit, n: int) -> None:
-        """Raise the valence of ``i`` when ``n`` halogens need it ("PCl5", "Ph3PBr2")."""
-        if unit.kind == "element" and unit.mol.GetAtomWithIdx(0).GetSymbol() in _EXPANDING.get(self.symbol(i), ()):
+        """Raise the valence of ``i`` when ``n`` halogens (or O groups on iodine) need it ("PCl5", "PhI(OAc)2")."""
+        if unit.kind in ("element", "branch") and unit.mol.GetAtomWithIdx(unit.entry).GetSymbol() in _EXPANDING.get(
+                self.symbol(i), ()):
             if i in self.limit and n > max(self.free(i), 1):
                 self._expand(i, self.used(i) + n)
 
@@ -506,6 +539,19 @@ class _Chain:
         if self.symbol(i) in _EXPANDING:
             self._expand(i, self.limit[i] + 2)
         self.bond(i, self.merge(unit), order=2)
+
+    def has_oxo(self, i: int) -> bool:
+        return any(b.GetBondTypeAsDouble() == 2 and self.symbol(b.GetOtherAtomIdx(i)) in _TERMINAL.get(self.symbol(i), ())
+                   for b in self.mol.GetAtomWithIdx(i).GetBonds())
+
+    def amine_oxide(self, i: int, oxygen: _Unit) -> None:
+        """Bond an oxygen to a nitrogen without free valence ("Me3NO")."""
+        head = self.merge(oxygen)
+        for atom, charge in ((i, 1), (head, -1)):
+            self.mol.GetAtomWithIdx(atom).SetFormalCharge(charge)
+        self.tracked[i], self.limit[i] = (4,), 4
+        self.tracked[head], self.limit[head] = (1,), 1
+        self.bond(i, head)
 
     def double_branch(self, unit: _Unit) -> bool:
         """Bond a bracketed =CH2, =NH or =NOH ("PhC(NH)NH2", "Me2S(O)(NH)"); False when it has to be a link."""
@@ -529,6 +575,10 @@ class _Chain:
         offset = self.merge(unit)
         head = offset + unit.entry
         for prefix, n in self.pending:
+            if prefix.kind == "terminal":
+                for _ in range(n):
+                    self.oxo(head, prefix)
+                continue
             self.make_room(head, prefix, n)
             self.attach(head, prefix, n)
         self.pending = []
@@ -544,7 +594,8 @@ class _Chain:
         """Continue from an atom without free valence: a donor to a metal, or an ylide ("Ph3PCHR")."""
         if self.is_metal(head) and self.symbol(last) in ("N", "P", "S", "O"):
             self.donate(last, head)
-        elif self.symbol(last) in _EXPANDING and self.symbol(head) in ("C", "N") and last in self.limit:
+        elif (self.symbol(last) in ("P", "S") and self.symbol(head) in ("C", "N") or
+              self.symbol(last) == "I" and self.symbol(head) == "N") and last in self.limit:
             self._expand(last, self.limit[last] + 2)
             self.bond(last, head, order=2)
         else:
@@ -635,10 +686,10 @@ def _unit_for(item: Tuple[str, Any], valences: Dict[str, Tuple[int, ...]], prefi
     if kind == "element":
         return _element_unit(value, valences)
     if kind == "group":
-        return _group_unit(_GROUPS[value])
+        return _group_unit(_GROUP_SMILES[value])
     if kind == "superatom":
         return _group_unit("*" + value)
-    chain = _build(value, valences)
+    chain = _build(value, valences, nested=True)
     if chain.pending or not chain.spine:
         raise _ParseError("multiplied group without a centre")
 
@@ -669,19 +720,55 @@ def _first_atom(item: Tuple[str, Any]) -> Optional[str]:
     return value if kind == "element" else None
 
 
-def _keeps_oxygen(item: Tuple[str, Any]) -> bool:
-    """Whether an oxygen before the group is its ester oxygen: acyl, sulfonyl and silyl groups ("OAc", "OTf", "OTMS")."""
+def _group_matches(item: Tuple[str, Any], attached: str) -> bool:
+    """Whether the first group of an item is bonded through an atom that matches the SMARTS."""
     from rdkit import Chem
 
     kind, value = item
     if kind == "bracket":
-        return _keeps_oxygen(value[0][0])
-    return kind == "group" and Chem.MolFromSmiles(_GROUPS[value]).HasSubstructMatch(
-        Chem.MolFromSmarts("[#0]-[$([#6]=O),$(S=O),$([Si])]"))
+        return _group_matches(value[0][0], attached)
+    return kind == "group" and Chem.MolFromSmiles(_GROUP_SMILES[value]).HasSubstructMatch(
+        Chem.MolFromSmarts(f"[#0]-[{attached}]"))
 
 
-def _is_oxo(chain: _Chain, item: Tuple[str, Any], count: int, following) -> bool:
-    """Whether an oxygen (or sulfur) after a C, P or S atom is a terminal =O (=S), not a link of the chain."""
+def _keeps_oxygen(item: Tuple[str, Any]) -> bool:
+    """Whether an oxygen before the group is its ester oxygen: acyl, sulfonyl and silyl groups ("OAc", "OTf", "OTMS")."""
+    return _group_matches(item, "$([#6]=O),$(S=O),$([Si])")
+
+
+def _is_pseudohalide(items) -> bool:
+    """Whether the rest of a formula is an azide or cyanide group."""
+    return items in ([(("group", "N3"), 1)], [(("element", "C"), 1), (("element", "N"), 1)])
+
+
+def _is_stabilised_carbon(items) -> bool:
+    """Whether the items start with a carbon that carries an acceptor ("CH2CO2Et", "CH2CN", "CHN2").
+
+    This is the carbon of a Horner-Wadsworth-Emmons reagent, which binds to phosphorus and not to its oxygen.
+    """
+    if not items or items[0] != (("element", "C"), 1):
+        return False
+    rest = items[1:]
+    if rest and rest[0][0] == ("element", "H"):
+        rest = rest[1:]
+    for k, (item, count) in enumerate(rest):
+        inner = item[1] + [None] if item[0] == "bracket" else rest[k:] + [None]
+        if _group_matches(item, "$([#6]=O),$(S=O),$([N+](=O))"):
+            return True
+        if inner[0] == (("element", "N"), 2):
+            return True
+        if inner[0] == (("element", "C"), 1) and inner[1] in ((("element", "N"), 1), (("element", "O"), 1)):
+            return True
+        if not (item[0] == "bracket" or item[1] in _HALOGENS or _group_matches(item, "CX4")):
+            return False
+    return False
+
+
+def _oxygen_is_terminal(chain: _Chain, item: Tuple[str, Any], count: int, rest) -> bool:
+    """Whether an oxygen (or S, Se) after a C, P, S or I atom is a terminal =O, not a link of the chain.
+
+    ``rest`` holds the items after it.  Raises when both readings are in use and nothing decides.
+    """
     if chain.pending or not chain.spine:
         return False
     i = chain.anchor()
@@ -689,31 +776,114 @@ def _is_oxo(chain: _Chain, item: Tuple[str, Any], count: int, following) -> bool
     centre = chain.symbol(i)
     bracketed = item[0] == "bracket" and [n for _, n in item[1]] == [1]
     symbol = _first_atom(item) if bracketed or item[0] == "element" else None
-    if i not in chain.limit or centre not in ("C", "P", "S") or symbol not in ("O", "S") or symbol == centre:
+    if i not in chain.limit:
+        return False
+    if centre == "I":
+        return symbol == "O" and count == 1 and not rest and chain.free(i) == 0
+    if symbol not in _TERMINAL.get(centre, ()):
         return False
     if bracketed:
         return True
     if count != 1:
         return False
-    if centre != "C" and (following is None or chain.free(i) == 0):
+    if centre != "C" and (not rest or chain.free(i) == 0):
         return True
-    if following is None:
+    if not rest:
         return False
-    after, times = following
+    after, times = rest[0]
     first = _first_atom(after)
-    if first == "H" or _is_metal(first) or _keeps_oxygen(after):
+    if first == "H" or (_is_metal(first) and first not in ("Sn", "Pb")):
         return False
     if centre == "C":
         return chain.free(i) >= 3
-    # P-O-C is an ester; another heteroatom or several groups belong on the phosphorus.
-    return centre == "S" or first in ("N", "O", "S", *_HALOGENS) or (times > 1 and first != "C")
+    if chain.has_oxo(i) or _is_metal(first) or _keeps_oxygen(after):
+        return False
+    if centre == "S" or first in ("N", "O", "S", *_HALOGENS) or (times > 1 and first != "C"):
+        return True
+    if _is_pseudohalide(rest) or _is_stabilised_carbon(rest):
+        return True
+    others = {n.GetSymbol() for n in chain.mol.GetAtomWithIdx(i).GetNeighbors()}
+    if first in ("C", None) and others == {"O"}:
+        raise _ParseError("a phosphite ester or a phosphonate")
+    return False
 
 
-def _build(items, valences: Dict[str, Tuple[int, ...]]) -> _Chain:
+def _is_d_block(symbol: Optional[str]) -> bool:
+    from rdkit import Chem
+
+    from ..postconditions import is_transition_metal
+
+    return symbol in _BRACKET_ELEMENTS and is_transition_metal(Chem.Atom(symbol))
+
+
+def _has_d_block(items) -> bool:
+    return any(_has_d_block(value) if kind == "bracket" else kind == "element" and _is_d_block(value)
+               for (kind, value), _ in items)
+
+
+def _is_carbonyl(item: Tuple[str, Any]) -> bool:
+    """Whether an item is "(CO)" or "(OC)"."""
+    return item[0] == "bracket" and sorted(item[1]) == [(("element", "C"), 1), (("element", "O"), 1)]
+
+
+def _carbon_monoxide() -> _Unit:
+    from rdkit import Chem
+
+    mol = Chem.MolFromSmiles("[C-]#[O+]")
+    _fixed_hydrogens(mol)
+    return _Unit(mol, [0], {}, {}, "ligand")
+
+
+def _is_dinitrogen(item: Tuple[str, Any], count: int) -> bool:
+    if item[0] == "bracket" and count == 1 and len(item[1]) == 1:
+        item, count = item[1][0]
+    return (item, count) == (("element", "N"), 2)
+
+
+def _diazo_unit() -> _Unit:
+    from rdkit import Chem
+
+    mol = Chem.MolFromSmiles("[N+]=[N-]")
+    _fixed_hydrogens(mol)
+    return _Unit(mol, [0], {0: 2}, {}, "terminal")
+
+
+def _build(items, valences: Dict[str, Tuple[int, ...]], nested: bool = False) -> _Chain:
     chain = _Chain()
     for k, (item, count) in enumerate(items):
         following = items[k + 1] if k + 1 < len(items) else None
-        if _is_oxo(chain, item, count, following):
+        starts = not chain.spine and not chain.pending
+        anchor = chain.anchor()
+        if starts and not nested and following and item[0] == "element" and following[1] == 1 and (
+                item[1] in _TERMINAL.get(_first_atom(following[0]), ()) and following[0][1] in ("P", "S")):
+            leading = _element_unit(item[1], valences)
+            leading.kind = "terminal"
+            chain.pending.append((leading, count))  # "OPPh2Cl", "O2SMe2"
+            continue
+        if _is_dinitrogen(item, count):
+            if starts and following and following[0] == ("element", "C"):
+                chain.pending.append((_diazo_unit(), 1))
+                continue
+            if not chain.pending and anchor is not None and chain.symbol(anchor) == "C" and (
+                    chain.free(anchor) >= 2 if item[0] == "bracket" else chain.free(anchor) == 2 and following is None):
+                chain.oxo(anchor, _diazo_unit())
+                continue
+        if _is_carbonyl(item):
+            if (starts and following and _is_d_block(_first_atom(following[0]))) or (
+                    not chain.pending and anchor is not None and chain.is_metal(anchor)):
+                if starts:
+                    chain.pending.append((_carbon_monoxide(), count))
+                else:
+                    chain.attach(anchor, _carbon_monoxide(), count)
+                continue
+            if count > 1:
+                raise _ParseError("a chain of carbonyl groups")
+        if (item == ("element", "O") and count == 1 and following is None and not chain.pending and chain.spine
+                and anchor is None and chain.symbol(chain.spine[-1]) == "N"
+                and not chain.mol.GetAtomWithIdx(chain.spine[-1]).GetNumExplicitHs()):
+            chain.amine_oxide(chain.spine[-1], _element_unit("O", valences))
+            continue
+        if _oxygen_is_terminal(chain, item, count, items[k + 1:]):
             oxygen = _element_unit(_first_atom(item), valences)
             for _ in range(count):
                 centre = chain.anchor()
@@ -751,9 +921,70 @@ def _build(items, valences: Dict[str, Tuple[int, ...]]) -> _Chain:
     return chain
 
 
-def _assemble(items, valences: Dict[str, Tuple[int, ...]]) -> _Chain:
-    """The completed chain of a parsed formula; raises when a valence stays open."""
-    chain = _build(items, valences)
+def _half(items) -> Optional[list]:
+    """One half of a molecule written as two equal ones ("(Me3Sn)2", "Ph2S2", "B2(OH)4"), else None."""
+    if len(items) == 1 and items[0][1] == 2 and items[0][0][0] == "bracket":
+        return items[0][0][1]
+    centre = [k for k, (item, count) in enumerate(items)
+              if count == 2 and item[0] == "element" and item[1] in ("O", "S", "Se", "N", "P", "B", "Si", "Ge", "Sn")]
+    others = [k for k in range(len(items)) if k not in centre[-1:]]
+    if not centre or not 2 <= len(items) <= 3 or any(items[k][1] % 2 or _is_metal(_first_atom(items[k][0])) for k in others):
+        return None
+    return [(item, count // 2) for item, count in items]
+
+
+def _dimer(half, valences: Dict[str, Tuple[int, ...]], bracketed: bool) -> _Chain:
+    """Two copies of ``half`` joined at their open atoms.
+
+    A bracketed substituent such as (OMe)2 or (CF3)2 is what is left of a larger formula, not a molecule: the open
+    atom has to end the text of the half ("tBuO") or be a carbon with something other than H or three halogens on it.
+    """
+    from rdkit import Chem
+
+    chain = _build(half, valences, nested=True)
+    if chain.pending or not chain.spine:
+        raise _ParseError("multiplied group without a centre")
+    first = half[0][0]
+    ends = chain.spine if first[0] == "element" and first[1] != "H" else chain.spine[::-1]
+    joint = next((i for i in ends if chain.free(i) > 0 and chain.closes(i)), None)
+    if joint is None:
+        raise _ParseError("two groups that do not join")
+    atom = chain.mol.GetAtomWithIdx(joint)
+    if bracketed and len(half) == 1 and not (first[0] == "group" and first[1].startswith("CO")):
+        raise _ParseError("a multiplied substituent")
+    if bracketed and atom.GetSymbol() == "C":
+        around = [n.GetSymbol() for n in atom.GetNeighbors()]
+        if all(a.GetSymbol() == "C" for a in chain.mol.GetAtoms()) or sum(s in _HALOGENS for s in around) == 3:
+            raise _ParseError("a multiplied substituent")
+    elif bracketed and first in (("element", atom.GetSymbol()), ("element", "H")):
+        raise _ParseError("a multiplied substituent")
+    unit = _Unit(chain.mol.GetMol(), [joint], chain.slots, chain.tracked, "branch", joint)
+    whole = _Chain()
+    a, b = whole.merge(unit) + joint, whole.merge(unit) + joint
+    for offset in (0, chain.mol.GetNumAtoms()):
+        whole.limit.update({i + offset: limit for i, limit in chain.limit.items()})
+    whole.bond(a, b)
+    whole.spine = [a, b]
+    return whole
+
+
+def _chain_of(items, valences: Dict[str, Tuple[int, ...]]) -> _Chain:
+    half = _half(items)
+    if half is not None:
+        try:
+            return _dimer(half, valences, len(items) == 1)
+        except _ParseError:
+            if len(items) == 1:
+                raise
+    return _build(items, valences)
+
+
+def _assemble(items, valences: Dict[str, Tuple[int, ...]], charge: int = 0) -> _Chain:
+    """The completed chain of a parsed formula; raises when a valence stays open.
+
+    ``charge`` is the charge of a d-block metal, which its caller sets on the atom.
+    """
+    chain = _chain_of(items, valences)
     if chain.pending or not chain.spine:
         raise _ParseError("multiplied group without a centre")
     chain.saturate()
@@ -762,13 +993,62 @@ def _assemble(items, valences: Dict[str, Tuple[int, ...]]) -> _Chain:
         if symbol in _EXPANDING and chain.used(atom.GetIdx()) > _VALENCES[symbol][0] and (
                 any(_is_metal(n.GetSymbol()) for n in atom.GetNeighbors()) or (symbol == "S" and atom.GetNumExplicitHs())):
             raise _ParseError("a metal or hydrogen that belongs on oxygen")
+        if chain.is_metal(atom.GetIdx()):
+            _check_metal(atom, charge)
+        if symbol in _ALKALI and any(chain.is_metal(n.GetIdx()) or n.GetSymbol() in ("B", "Al") for n in atom.GetNeighbors()):
+            raise _ParseError("a counter-ion read as a bond")
     return chain
+
+
+def _donors(metal) -> list:
+    from rdkit import Chem
+
+    return [b.GetOtherAtom(metal) for b in metal.GetBonds() if b.GetBondType() == Chem.BondType.DATIVE]
+
+
+def _coordination_number(symbol: str, donors, anionic: int) -> int:
+    """How many ligands the metal holds beside ``anionic`` covalent ones."""
+    if symbol in ("Pd", "Pt"):
+        return 4 if anionic <= 2 else 6
+    if symbol in ("Ag", "Au") and anionic <= 1 and all(d.GetSymbol() == "N" for d in donors):
+        return 2
+    if symbol in ("Cu", "Ag", "Au", "Zn", "Cd", "Hg"):
+        return 4 if any(d.GetSymbol() != "O" for d in donors) else 6
+    if symbol in ("Sc", "Y", "La", "Zr", "Hf", "Nb", "Ta"):
+        return 9
+    return 7 if symbol in ("Mo", "W") else 6
+
+
+def _check_metal(metal, charge: int) -> None:
+    """Refuse more ligands than a metal holds: 18 electrons with CO or phosphines, else its coordination number."""
+    donors = _donors(metal)
+    if not donors:
+        return
+    anionic = metal.GetDegree() - len(donors) + metal.GetNumExplicitHs()
+    if len(donors) + anionic > _coordination_number(metal.GetSymbol(), donors, anionic):
+        raise _ParseError("more ligands than the metal holds")
+    if not any(d.GetSymbol() in ("C", "P") for d in donors):
+        return
+    z = metal.GetAtomicNum()
+    electrons = z - (18 if z < 37 else 36 if z < 55 else 54 if z == 57 else 68) + anionic + 2 * len(donors) - charge
+    carbonyls = [d for d in donors if d.GetSymbol() == "C"]
+    fragment = carbonyls and (electrons % 2 or len(carbonyls) == metal.GetDegree() and not anionic and electrons != 18)
+    if electrons > 18 or fragment:
+        raise _ParseError("not a stable electron count")
 
 
 def _onium_cation(text: str) -> Optional[str]:
     """SMILES of a cation such as Bu4N, Et3NH, MePPh3 or Me3SO, else None."""
     from rdkit import Chem
 
+    if text.endswith("N2"):
+        try:
+            mol = _assemble(_parse_items(_lex(text[:-2]), 0, False)[0] + [(("group", "N2+"), 1)], _VALENCES).mol.GetMol()
+            Chem.SanitizeMol(mol)
+            if mol.HasSubstructMatch(Chem.MolFromSmarts("c[N+]#N")):
+                return Chem.MolToSmiles(mol)
+        except (_ParseError, ValueError, RuntimeError):
+            pass
     items = _items(text)
     for symbol, raised in _ONIUM_VALENCES.items():
         try:
@@ -798,6 +1078,8 @@ def _onium_salt(text: str) -> Optional[str]:
             continue
         if Chem.GetFormalCharge(Chem.MolFromSmiles(_ANIONS[anion])) != -1:
             continue
+        if anion in _FREE_ANIONS and rest in _REACTIVE_CATIONS:
+            return Chem.CanonSmiles(f"{_REACTIVE_CATIONS[rest]}.{_ANIONS[anion]}")
         try:
             cation = _onium_cation(rest)
         except (_ParseError, ValueError, RuntimeError):
@@ -805,6 +1087,127 @@ def _onium_salt(text: str) -> Optional[str]:
         if cation:
             return Chem.CanonSmiles(f"{cation}.{_ANIONS[anion]}")
     return None
+
+
+def _borate_salt(text: str) -> Optional[str]:
+    """Alkali salts of four-coordinate boron and aluminium ("NaBH(OAc)3", "PhBF3K")."""
+    from rdkit import Chem
+
+    match = re.fullmatch(r"(Li|Na|K|Cs)(?![a-z])(.+)|(.+?)(Li|Na|K|Cs)", text)
+    if not match:
+        return None
+    metal, rest = match.group(1) or match.group(4), match.group(2) or match.group(3)
+    for symbol in ("B", "Al"):
+        try:
+            chain = _assemble(_items(rest), {**_VALENCES, symbol: (4,)})
+            centres = [chain.mol.GetAtomWithIdx(i) for i in chain.tracked if chain.symbol(i) == symbol]
+            if len(centres) != 1 or any(_is_metal(n.GetSymbol()) for n in centres[0].GetNeighbors()):
+                continue
+            centres[0].SetFormalCharge(-1)
+            mol = chain.mol.GetMol()
+            Chem.SanitizeMol(mol)
+        except (_ParseError, ValueError, RuntimeError):
+            continue
+        return Chem.CanonSmiles(f"{_CATIONS[metal]}.{Chem.MolToSmiles(mol)}")
+    return None
+
+
+def _ammonium_salt(text: str) -> Optional[str]:
+    """An ammonium salt with the cation written last ("HCO2NH4")."""
+    from rdkit import Chem
+
+    acid = _covalent(text[:-3] + "H") if text.endswith("NH4") else None
+    if acid is None:
+        return None
+    mol = Chem.MolFromSmiles(acid)
+    sites = mol.GetSubstructMatches(Chem.MolFromSmarts("[OX2H][$(C=O),$(S(=O)=O)]"))
+    if len(sites) != 1:
+        return None
+    oxygen = mol.GetAtomWithIdx(sites[0][0])
+    oxygen.SetFormalCharge(-1)
+    oxygen.SetNumExplicitHs(0)
+    return Chem.CanonSmiles(f"{_CATIONS['NH4']}.{Chem.MolToSmiles(mol)}")
+
+
+def _split_anions(text: str):
+    """Yield (rest, anion, count) for every anion that can end the text ("Cl3", "(BF4)2", "SO4")."""
+    for anion in sorted(_ANIONS, key=len, reverse=True):
+        match = re.fullmatch(rf"(.+?)(?:\({anion}\)(\d+)|{anion}(\d?))", text)
+        if match:
+            yield match.group(1), anion, int(match.group(2) or match.group(3) or 1)
+
+
+def _complex_salt(text: str) -> Optional[str]:
+    """A cationic complex and its counter-ions ("Pt(NH3)4Cl2", "Cu(MeCN)4PF6").
+
+    The neutral ligands stand before the anions and fill the coordination sphere, unless the anion never binds. A
+    chloride of an ammine complex takes what is left of six places ("Co(NH3)5Cl3").
+    """
+    from rdkit import Chem
+
+    match = re.match(r"[A-Z][a-z]?", text)
+    if not match or not _is_d_block(match.group()):
+        return None
+    for rest, anion, count in _split_anions(text):
+        charge = -Chem.GetFormalCharge(Chem.MolFromSmiles(_ANIONS[anion]))
+        for bound in range(count if anion in _HALOGENS else 1):
+            try:
+                chain = _assemble(_items(rest + (f"{anion}{bound}" if bound else "")),
+                                  {k: v for k, v in _VALENCES.items() if k != match.group()}, charge * (count - bound))
+            except (_ParseError, ValueError, KeyError, RuntimeError):
+                continue
+            metals = [a for a in chain.mol.GetAtoms() if chain.is_metal(a.GetIdx())]
+            donors = _donors(metals[0]) if len(metals) == 1 else []
+            if not donors or metals[0].GetDegree() + metals[0].GetNumExplicitHs() != len(donors) + bound:
+                continue
+            weak = any(d.GetSymbol() in ("C", "P", "S") for d in donors)
+            symbol = metals[0].GetSymbol()
+            full = len(donors) + bound == min(6, _coordination_number(symbol, donors, 0))
+            ammine = all(d.GetSymbol() == "N" and d.GetTotalNumHs() == 3 for d in donors)
+            if bound and not (full and ammine and symbol in ("Co", "Cr", "Rh", "Ir", "Ru")):
+                continue
+            if anion not in _FREE_ANIONS and (not full or weak):
+                continue
+            metals[0].SetFormalCharge(charge * (count - bound))
+            mol = chain.mol.GetMol()
+            Chem.SanitizeMol(mol)
+            return Chem.CanonSmiles(".".join([Chem.MolToSmiles(mol)] + [_ANIONS[anion]] * (count - bound)))
+    return None
+
+
+def _metalate_salt(text: str) -> Optional[str]:
+    """An anionic complex with its alkali cations or protons ("K2PtCl4", "NaCo(CO)4", "HAuCl4", "Me2CuLi")."""
+    from rdkit import Chem
+
+    match = re.fullmatch(r"(Li|Na|K|Rb|Cs|H)(\d?)([A-Z(].+)|([A-Z(].*?)(Li|Na|K)", text)
+    if not match:
+        return None
+    cation, rest = match.group(1) or match.group(5), match.group(3) or match.group(4)
+    count = int(match.group(2) or 1)
+    try:
+        chain = _assemble(_items(rest), _VALENCES, -count)
+    except (_ParseError, ValueError, KeyError, RuntimeError):
+        return None
+    metals = [a for a in chain.mol.GetAtoms() if chain.is_metal(a.GetIdx())]
+    if len(metals) != 1 or not count:
+        return None
+    around = {n.GetSymbol() for n in metals[0].GetNeighbors()}
+    if not around <= {"C", *_HALOGENS} or (cation == "H" and not around <= set(_HALOGENS)):
+        return None
+    metals[0].SetFormalCharge(-count)
+    mol = chain.mol.GetMol()
+    Chem.SanitizeMol(mol)
+    return Chem.CanonSmiles(".".join([_CATIONS.get(cation, "[H+]")] * count + [Chem.MolToSmiles(mol)]))
+
+
+def _ester(text: str) -> Optional[str]:
+    """The full ester of an oxoacid written with the acid's formula ("Me2SO4", "Et2CO3")."""
+    match = re.fullmatch(r"\(?([A-Za-z0-9]+?)\)?(\d)([CSPB]O\d)", text)
+    if not match or match.group(3) not in _ESTERS or int(match.group(2)) != _ESTERS[match.group(3)][0]:
+        return None
+    if match.group(1) != "CH3" and match.group(1) not in _GROUPS:
+        return None
+    return _covalent(f"({match.group(1)}O){match.group(2)}{_ESTERS[match.group(3)][1]}")
 
 
 def _acid(anion: str, count: int) -> Optional[str]:
@@ -882,24 +1285,31 @@ def _notation_counts(items) -> Dict[str, int]:
     return total
 
 
-def _items(text: str) -> list:
-    tokens = _lex(text)
-    if sum(1 for t in tokens if t[0] not in ("count", "(", ")")) < 2:
+def _items(text: str, reverse: bool = False) -> list:
+    tokens = _lex(text, reverse)
+    if sum(1 for t in tokens if t[0] not in ("count", "(", ")")) < 2 and not text.startswith("("):
         raise _ParseError("a single symbol")
-    return _parse_items(tokens, 0, False)[0]
+    items = _parse_items(tokens, 0, False)[0]
+    # A vocabulary group on a metal is mostly a ligand such as dppe that the table lists as a carbon group.
+    if any(kind == "superatom" for kind, _ in tokens) and _has_d_block(items):
+        raise _ParseError("a ligand of unknown binding")
+    return items
 
 
-def _covalent(text: str) -> Optional[str]:
+def _covalent(text: str, reverse: bool = False) -> Optional[str]:
     """SMILES of a formula read as one molecule; None when the valences do not work out."""
     from rdkit import Chem
 
     from ..postconditions import check_formula
 
     try:
-        items = _items(text)
+        items = _items(text, reverse)
         mol = _assemble(items, _VALENCES).mol.GetMol()
         Chem.SanitizeMol(mol)
-        return Chem.MolToSmiles(mol) if check_formula(_notation_counts(items), mol).ok else None
+        counts = _notation_counts(items)
+        if set(counts) <= {"C", "O"} or mol.HasSubstructMatch(Chem.MolFromSmarts(_NOT_COVALENT)):
+            return None
+        return Chem.MolToSmiles(mol) if check_formula(counts, mol).ok else None
     except (_ParseError, ValueError, KeyError, RuntimeError):
         return None
 
@@ -912,11 +1322,13 @@ def _parse(text: str) -> Optional[str]:
 
     text = plain_alkyl(text)
     with rdBase.BlockLogs():
+        if _MOLECULAR_FORMULA.fullmatch(text):
+            return None
         salt = _salt(text)
         if salt is not None:
             return salt
         split = _ALKYL_AFTER_ATOM.sub(r"\1|", text)
-        readings = [_covalent(split)]
+        readings = [_covalent(split), _covalent(split, reverse=True)]
         if split != text:
             metal = _covalent(text)
             if metal and any(_is_d_block(text[m.start():m.start() + 2]) for m in _ALKYL_AFTER_ATOM.finditer(text)):
@@ -925,15 +1337,8 @@ def _parse(text: str) -> Optional[str]:
         found = [smiles for smiles in dict.fromkeys(readings) if smiles]
         if found:
             return found[0] if len(found) == 1 else None
-        return _onium_salt(split)
-
-
-def _is_d_block(symbol: str) -> bool:
-    from rdkit import Chem
-
-    from ..postconditions import is_transition_metal
-
-    return symbol in _TWO_LETTER_ELEMENTS and is_transition_metal(Chem.Atom(symbol))
+        return next(filter(None, (read(split) for read in (
+            _onium_salt, _borate_salt, _ammonium_salt, _complex_salt, _metalate_salt, _ester))), None)
 
 
 # ---------------------------------------------------------------------------
@@ -983,17 +1388,4 @@ def resolve_condensed_formula(formula: str) -> Optional[str]:
     if " " in clean or "|" in clean:
         return None
 
-    smiles = _parse(clean)
-    return None if smiles and "(" in clean and _ligand_on_carbon(smiles) else smiles
-
-
-def _ligand_on_carbon(smiles: str) -> bool:
-    """Whether a neutral phosphorus or nitrogen ligand such as (dppe) was read as a carbon group of a d-block metal."""
-    from rdkit import Chem
-
-    from ..postconditions import is_transition_metal
-
-    mol = Chem.MolFromSmiles(smiles)
-    return mol is not None and any(
-        is_transition_metal(atom) and any(n.GetAtomicNum() == 6 for n in atom.GetNeighbors()) for atom in mol.GetAtoms()
-    ) and any(atom.GetAtomicNum() in (7, 15) for atom in mol.GetAtoms())
+    return _parse(clean)
