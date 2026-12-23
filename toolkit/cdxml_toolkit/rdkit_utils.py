@@ -63,7 +63,8 @@ def _get_shared_chemscript_bridge() -> Any:
 # Core: CDXML <fragment> → RDKit Mol
 # ---------------------------------------------------------------------------
 
-_SKIP_NODETYPES = {"ExternalConnectionPoint"}
+# The centre of an eta-n bond is a point, not an atom.
+_SKIP_NODETYPES = {"ExternalConnectionPoint", "MultiAttachment", "VariableAttachment"}
 _DUMMY_NODETYPES = {
     "Fragment",          # Real abbreviation groups (Boc, OTs, Me, etc.)
     "GenericNickname",   # Generic variable groups (R, X, Ar, etc.)
@@ -534,14 +535,15 @@ def cleanup_fragment_rdkit(frag_elem: ET.Element,
     import copy as _copy
     from rdkit import Chem
     from rdkit.Chem import AllChem
+    from .chemistry_semantics import centre_bond_warning
 
     result = frag_to_mol(frag_elem)
     if result is None or result[0] is None:
         return False
     mol, atoms_data = result
 
-    if mol.GetNumAtoms() < 2:
-        return False
+    if mol.GetNumAtoms() < 2 or centre_bond_warning(frag_elem):
+        return False  # a new layout would pull the parts of a sandwich complex apart
     snapshot = snapshot_attributes(frag_elem)
 
     # Save original coordinates

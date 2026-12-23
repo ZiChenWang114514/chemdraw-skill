@@ -63,6 +63,7 @@ def cdxml_to_rdkit_mol(path: str):
     Raises ValueError for reaction schemes and abbreviated groups.
     """
     from rdkit import Chem
+    from ..chemistry_semantics import CENTRE_NODETYPES
     from ..rdkit_utils import frag_to_mol, set_cdxml_conformer
 
     root = _read_root(path)
@@ -84,6 +85,8 @@ def cdxml_to_rdkit_mol(path: str):
                     "RDKit cannot render abbreviated groups. "
                     "Use cdxml_to_image.py (ChemDraw COM) instead."
                 )
+            if node.get("NodeType") in CENTRE_NODETYPES:
+                del node.attrib["NodeType"]  # the picture keeps a line to this point
         part, atoms = frag_to_mol(frag)
         if part is None:
             raise ValueError(f"RDKit could not read fragment {frag.get('id', '?')}.")

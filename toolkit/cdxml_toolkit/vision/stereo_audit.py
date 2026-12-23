@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from rdkit import Chem, RDLogger, rdBase
 from rdkit.Chem import Draw, rdCIPLabeler, rdDepictor, rdFMCS, rdMolDescriptors
 
-from ..chemistry_semantics import stereo_smiles
+from ..chemistry_semantics import has_relative_stereo, settle_stereo, stereo_smiles
 
 RDLogger.DisableLog("rdApp.*")
 
@@ -85,6 +85,7 @@ _SUBSTITUENTS = {
     "C": "Me", "CC": "Et", "C(C)C": "iPr", "C(C)(C)C": "tBu", "c1ccccc1": "Ph",
 }
 SKELETON_OPS = ("set_atom", "set_bond", "add_group", "remove_atoms")
+STEREO_OPS = ("invert", "set_rs", "set_stereo", "clear_stereo", "set_ez")
 WEAK = 0.65
 
 
@@ -1994,6 +1995,180 @@ def _normalize_edit_ops(
     return normalized
 
 
+_TETRAHEDRAL = (Chem.ChiralType.CHI_TETRAHEDRAL_CW, Chem.ChiralType.CHI_TETRAHEDRAL_CCW)
+_CLEARED = ("NONE", "UNSPECIFIED", "CLEAR")
+_CIS_TRANS = {
+    Chem.BondStereo.STEREOZ: Chem.BondStereo.STEREOCIS,
+    Chem.BondStereo.STEREOCIS: Chem.BondStereo.STEREOCIS,
+    Chem.BondStereo.STEREOE: Chem.BondStereo.STEREOTRANS,
+    Chem.BondStereo.STEREOTRANS: Chem.BondStereo.STEREOTRANS,
+}
+
+
+def _cut_bond(rw: Chem.RWMol, i: int, j: int, instead: tuple[int, Any] | None = None) -> None:
+    """Remove the bond i-j and keep the geometry around both ends.
+
+    A hydrogen (or a lone pair) takes the place of the group that leaves. With ``instead``, an (atom,
+    bond type) pair, that atom takes the place of j at i.
+    """
+    for end, other in ((i, j), (j, i)):
+        a = rw.GetAtomWithIdx(end)
+        order = [b.GetOtherAtomIdx(end) for b in a.GetBonds()]
+        # A chiral tag counts the bonds in order, and what replaces the bond comes last.
+        if a.GetChiralTag() in _TETRAHEDRAL and (len(order) - 1 - order.index(other)) % 2:
+            a.InvertChirality()
+    geometry = []
+    for b in rw.GetBonds():
+        ends, refs = (b.GetBeginAtomIdx(), b.GetEndAtomIdx()), list(b.GetStereoAtoms())
+        stereo = _CIS_TRANS.get(b.GetStereo())
+        if stereo is None or len(refs) != 2 or set(ends) == {i, j}:
+            continue
+        for side, end in enumerate(ends):
+            if {end, refs[side]} != {i, j}:
+                continue
+            if instead is not None and end == i:
+                refs[side] = instead[0]
+                geometry.append((ends, refs, stereo))
+                continue
+            rest = [n.GetIdx() for n in rw.GetAtomWithIdx(end).GetNeighbors()
+                    if n.GetIdx() not in (ends[1 - side], refs[side])]
+            if rest:  # the other group of this end is on the opposite side
+                refs[side] = rest[0]
+                flipped = (Chem.BondStereo.STEREOCIS if stereo == Chem.BondStereo.STEREOTRANS
+                           else Chem.BondStereo.STEREOTRANS)
+                geometry.append((ends, refs, flipped))
+    rw.RemoveBond(i, j)
+    if instead is not None:
+        rw.AddBond(instead[0], i, instead[1])
+    for ends, refs, stereo in geometry:
+        b = rw.GetBondBetweenAtoms(*ends)
+        b.SetStereoAtoms(*refs)
+        b.SetStereo(stereo)
+
+
+def stereo_labels(mol: Chem.Mol) -> dict:
+    """CIP labels of the atoms (by index) and double bonds (by the set of their two indices)."""
+    mol = Chem.Mol(mol)
+    for obj in (*mol.GetAtoms(), *mol.GetBonds()):
+        obj.ClearProp("_CIPCode")
+    rdCIPLabeler.AssignCIPLabels(mol)
+    labels = {a.GetIdx(): a.GetProp("_CIPCode") for a in mol.GetAtoms() if a.HasProp("_CIPCode")}
+    labels.update({
+        frozenset((b.GetBeginAtomIdx(), b.GetEndAtomIdx())): b.GetProp("_CIPCode")
+        for b in mol.GetBonds() if b.GetBondType() == Chem.BondType.DOUBLE and b.HasProp("_CIPCode")
+    })
+    return labels
+
+
+def _choose_label(rw: Chem.RWMol, site, want: str) -> None:
+    """Give the atom or double bond ``site`` the configuration labelled ``want``, if it has one now."""
+    if isinstance(site, frozenset):
+        obj = rw.GetBondBetweenAtoms(*site)
+        choose, options = obj.SetStereo, (Chem.BondStereo.STEREOCIS, Chem.BondStereo.STEREOTRANS)
+    else:
+        obj = rw.GetAtomWithIdx(site)
+        choose, options = obj.SetChiralTag, _TETRAHEDRAL
+    for option in options:
+        choose(option)
+        if stereo_labels(rw).get(site, "").upper() == want:
+            return
+
+
+def _check_labels(labels: dict, wanted: dict, names: dict[int, int]) -> None:
+    for site, want in wanted.items():
+        found = labels.get(site, "")
+        if found.upper() == want:
+            continue
+        name = (f"atom {names.get(site, site)}" if isinstance(site, int)
+                else "the double bond " + "=".join(str(names[i]) for i in sorted(site)))
+        why = ("" if isinstance(site, frozenset) or not want
+               else f": with the other changes it is {found}" if found else ": it is not a stereocenter")
+        raise ValueError(f"{name} cannot be {want or 'unspecified'!r}{why}")
+
+
+def apply_stereo_ops(rw: Chem.RWMol, ops: list[dict], index=int) -> dict:
+    """Apply invert, set_rs, clear_stereo and set_ez records to the sanitized ``rw``, in place.
+
+    ``index`` turns an atom number of the records into one of ``rw``. Returns the labels asked for, by atom
+    index or set of two indices ("" for none); every one of them holds on the result, or ValueError is raised.
+    """
+    wanted: dict = {}
+    names: dict[int, int] = {}
+
+    def at(number):
+        site = index(number)
+        names[site] = int(number)
+        return site
+
+    def clear(a):
+        a.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
+        wanted[a.GetIdx()] = ""
+
+    for op in ops:
+        kind = op["op"]
+        if kind == "set_ez":
+            i, j = (at(x) for x in op["atoms"])
+            b = rw.GetBondBetweenAtoms(i, j)
+            want = str(op.get("label", op.get("geometry", ""))).strip().upper()
+            if b is None or b.GetBondType() != Chem.BondType.DOUBLE:
+                raise ValueError(f"atoms {names[i]} and {names[j]} are not joined by a double bond")
+            for other in rw.GetBonds():
+                other.SetBondDir(Chem.BondDir.NONE)
+            site = frozenset((i, j))
+            if want in (*_CLEARED, ""):
+                b.SetStereo(Chem.BondStereo.STEREONONE)
+                wanted[site] = ""
+                continue
+            begin, end = b.GetBeginAtom(), b.GetEndAtom()
+            refs = [next((x.GetIdx() for x in a.GetNeighbors() if x.GetIdx() != o.GetIdx()), None)
+                    for a, o in ((begin, end), (end, begin))]
+            if None in refs:
+                raise ValueError(f"the double bond {names[i]}={names[j]} has no E/Z (a terminal atom)")
+            b.SetStereoAtoms(*refs)
+            wanted[site] = want
+            _choose_label(rw, site, want)
+            continue
+        label = str(op.get("label", op.get("stereo", ""))).strip().upper()
+        if kind == "clear_stereo" or label in _CLEARED:
+            if op.get("atom", "all") != "all":
+                clear(rw.GetAtomWithIdx(at(op["atom"])))
+                continue
+            for a in rw.GetAtoms():
+                clear(a)
+            if kind == "clear_stereo":
+                for b in rw.GetBonds():
+                    b.SetStereo(Chem.BondStereo.STEREONONE)
+                    b.SetBondDir(Chem.BondDir.NONE)
+                wanted = {site: want for site, want in wanted.items() if isinstance(site, int)}
+        elif kind == "invert" or label == "INVERT":
+            a = rw.GetAtomWithIdx(at(op["atom"]))
+            if a.GetChiralTag() not in _TETRAHEDRAL:
+                raise ValueError(f"atom {names[a.GetIdx()]} has no configuration to invert; use set_rs")
+            a.InvertChirality()
+            wanted.pop(a.GetIdx(), None)
+        else:
+            if label not in ("R", "S"):
+                raise ValueError(f"atom {op['atom']}: {label!r} is not a label; use R, S, invert or unspecified")
+            i = at(op["atom"])
+            if any(i == a.GetIdx() for g in rw.GetStereoGroups() for a in g.GetAtoms()
+                   if g.GetGroupType() != Chem.StereoGroupType.STEREO_ABSOLUTE):
+                raise ValueError(f"atom {names[i]} belongs to an AND/OR stereo group, where R and S are relative; "
+                                 "invert it, or give the structure without the group")
+            wanted[i] = label
+            _choose_label(rw, i, label)
+    # A label can depend on another centre, so one set later can change it.
+    for _ in wanted:
+        labels = stereo_labels(rw)
+        off = [site for site, want in wanted.items() if want and labels.get(site, "").upper() != want]
+        if not off:
+            break
+        for site in off:
+            _choose_label(rw, site, wanted[site])
+    settle_stereo(rw)
+    _check_labels(stereo_labels(rw), wanted, names)
+    return wanted
+
+
 def edit_structure(
     smiles: str,
     ops: list[dict] | None = None,
@@ -2008,7 +2183,8 @@ def edit_structure(
     """Surgical atom-index molecular graph and stereochemistry editor.
 
     ``smiles`` may be a molecule object; its atom numbering is then the one the
-    operations refer to.
+    operations refer to. The skeleton is edited first, so that R/S and E/Z are
+    the labels of the structure that is returned.
     """
     mol = _mol(smiles)
     if mol is None:
@@ -2023,89 +2199,41 @@ def edit_structure(
         set_stereo=set_stereo,
     )
     rw = Chem.RWMol(mol)
-    tetra = (Chem.ChiralType.CHI_TETRAHEDRAL_CW, Chem.ChiralType.CHI_TETRAHEDRAL_CCW)
-    skeleton = any(isinstance(op, dict) and op.get("op") in SKELETON_OPS for op in all_ops)
+    kinds = [op.get("op") if isinstance(op, dict) else None for op in all_ops]
+    for kind in kinds:
+        if kind not in SKELETON_OPS and kind not in STEREO_OPS:
+            raise ValueError(
+                f"unknown op {kind!r}; use invert, set_rs, clear_stereo, set_ez, set_atom, set_bond, "
+                "add_group or remove_atoms"
+            )
+    skeleton = [op for op in all_ops if op["op"] in SKELETON_OPS]
     if skeleton:
         Chem.Kekulize(rw, clearAromaticFlags=True)
-    removed: list[int] = []
+    total = rw.GetNumAtoms()
+    removed: set[int] = set()
+
+    def index(i):
+        i = int(i)
+        if not 0 <= i < total:
+            raise ValueError(f"atom {i} is out of range (0..{total - 1})")
+        return i
+
+    def present(i):
+        if index(i) in removed:
+            raise ValueError(f"atom {i} is removed by the same edit")
+        return int(i)
 
     def atom(i):
-        i = int(i)
-        if not 0 <= i < rw.GetNumAtoms():
-            raise ValueError(f"atom {i} is out of range (0..{rw.GetNumAtoms() - 1})")
-        return rw.GetAtomWithIdx(i)
+        return rw.GetAtomWithIdx(present(i))
 
     gained: dict[int, int] = {}
 
     def bonds_changed(a, delta):
         gained[a.GetIdx()] = gained.get(a.GetIdx(), 0) + delta
 
-    def cip(i=None, bond=None):
-        m = Chem.Mol(rw)
-        rdCIPLabeler.AssignCIPLabels(m)
-        obj = m.GetAtomWithIdx(i) if bond is None else m.GetBondBetweenAtoms(*bond)
-        return obj.GetPropsAsDict().get("_CIPCode", "")
-
-    for op in all_ops:
-        kind = op.get("op")
-        if kind == "invert":
-            a = atom(op["atom"])
-            if a.GetChiralTag() not in tetra:
-                raise ValueError(f"atom {a.GetIdx()} has no configuration to invert; use set_rs")
-            a.InvertChirality()
-        elif kind in ("set_rs", "set_stereo"):
-            raw_label = str(op.get("label", op.get("stereo", ""))).strip()
-            if raw_label.lower() == "invert":
-                a = atom(op["atom"])
-                if a.GetChiralTag() not in tetra:
-                    raise ValueError(f"atom {a.GetIdx()} has no configuration to invert; use set_rs")
-                a.InvertChirality()
-            elif raw_label.lower() in ("none", "unspecified", "clear"):
-                if op.get("atom", "all") == "all":
-                    for a in rw.GetAtoms():
-                        a.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
-                else:
-                    atom(op["atom"]).SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
-            else:
-                a, want = atom(op["atom"]), raw_label.upper()
-                for tag in tetra:
-                    a.SetChiralTag(tag)
-                    if cip(a.GetIdx()) == want:
-                        break
-                else:
-                    raise ValueError(f"atom {a.GetIdx()} cannot be {want!r}: it is not a stereocenter")
-        elif kind == "clear_stereo":
-            if op.get("atom", "all") == "all":
-                for a in rw.GetAtoms():
-                    a.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
-                for b in rw.GetBonds():
-                    b.SetStereo(Chem.BondStereo.STEREONONE)
-                    b.SetBondDir(Chem.BondDir.NONE)
-            else:
-                atom(op["atom"]).SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
-        elif kind == "set_ez":
-            i, j = (atom(x).GetIdx() for x in op["atoms"])
-            b = rw.GetBondBetweenAtoms(i, j)
-            want = str(op.get("label", op.get("geometry", ""))).strip().upper()
-            if b is None or b.GetBondType() != Chem.BondType.DOUBLE:
-                raise ValueError(f"atoms {i} and {j} are not joined by a double bond")
-            for other in rw.GetBonds():
-                other.SetBondDir(Chem.BondDir.NONE)
-            if want in ("NONE", "UNSPECIFIED", ""):
-                b.SetStereo(Chem.BondStereo.STEREONONE)
-            else:
-                ni = next((x.GetIdx() for x in rw.GetAtomWithIdx(i).GetNeighbors() if x.GetIdx() != j), None)
-                nj = next((x.GetIdx() for x in rw.GetAtomWithIdx(j).GetNeighbors() if x.GetIdx() != i), None)
-                if ni is None or nj is None:
-                    raise ValueError(f"the double bond {i}={j} has no E/Z (a terminal atom)")
-                b.SetStereoAtoms(ni, nj)
-                for tag in (Chem.BondStereo.STEREOCIS, Chem.BondStereo.STEREOTRANS):
-                    b.SetStereo(tag)
-                    if cip(bond=(i, j)) == want:
-                        break
-                else:
-                    raise ValueError(f"the double bond {i}={j} cannot be {want!r}")
-        elif kind == "set_atom":
+    for op in skeleton:
+        kind = op["op"]
+        if kind == "set_atom":
             a = atom(op["atom"])
             try:
                 num = Chem.GetPeriodicTable().GetAtomicNumber(str(op.get("element", "")).capitalize())
@@ -2133,7 +2261,7 @@ def edit_structure(
             old = int(b.GetBondTypeAsDouble()) if b is not None else 0
             if order == 0:
                 if b is not None:
-                    rw.RemoveBond(i, j)
+                    _cut_bond(rw, i, j)
             elif b is None:
                 rw.AddBond(i, j, _ORDER[order])
             else:
@@ -2149,43 +2277,46 @@ def edit_structure(
             if frag is None or len(stars) != 1 or frag.GetAtomWithIdx(stars[0]).GetDegree() != 1:
                 raise ValueError("group must be a SMILES with exactly one [*], e.g. [*]C(C)(C)C")
             Chem.Kekulize(frag, clearAromaticFlags=True)
-            nbr = frag.GetAtomWithIdx(stars[0]).GetNeighbors()[0].GetIdx()
-            new = {x.GetIdx(): rw.AddAtom(Chem.Atom(x)) for x in frag.GetAtoms() if x.GetIdx() != stars[0]}
-            for b in frag.GetBonds():
-                u, v = b.GetBeginAtomIdx(), b.GetEndAtomIdx()
-                if u in new and v in new:
-                    rw.AddBond(new[u], new[v], b.GetBondType())
-            bond = frag.GetBondBetweenAtoms(stars[0], nbr)
-            rw.AddBond(a.GetIdx(), new[nbr], bond.GetBondType())
-            bonds_changed(a, int(bond.GetBondTypeAsDouble()))
-        elif kind == "remove_atoms":
-            removed += [atom(x).GetIdx() for x in op.get("atoms") or []]
+            bond = frag.GetAtomWithIdx(stars[0]).GetBonds()[0]
+            site, star, nbr = a.GetIdx(), total + stars[0], total + bond.GetOtherAtomIdx(stars[0])
+            rw.InsertMol(frag)
+            _cut_bond(rw, nbr, star, instead=(site, bond.GetBondType()))
+            rw.RemoveAtom(star)
+            total = rw.GetNumAtoms()
+            bonds_changed(rw.GetAtomWithIdx(site), int(bond.GetBondTypeAsDouble()))
         else:
-            raise ValueError(
-                f"unknown op {kind!r}; use invert, set_rs, clear_stereo, set_ez, set_atom, set_bond, "
-                "add_group or remove_atoms"
-            )
+            removed.update(index(x) for x in op.get("atoms") or [])
     for i in removed:
         a = rw.GetAtomWithIdx(i)
         for b in a.GetBonds():
-            bonds_changed(b.GetOtherAtom(a), -int(b.GetBondTypeAsDouble()))
+            other = b.GetOtherAtom(a)
+            bonds_changed(other, -int(b.GetValenceContrib(other)))
     for i, d in gained.items():
         a = rw.GetAtomWithIdx(i)
         if i not in removed and (a.GetNoImplicit() or a.GetNumExplicitHs()):
             a.SetNumExplicitHs(max(0, a.GetNumExplicitHs() - d))
-    for i in sorted(set(removed), reverse=True):
+    for i in sorted(removed, reverse=True):
+        for n in [n.GetIdx() for n in rw.GetAtomWithIdx(i).GetNeighbors()]:
+            _cut_bond(rw, n, i)
         rw.RemoveAtom(i)
+    kept = {old: new for new, old in enumerate(i for i in range(total) if i not in removed)}
     try:
         if skeleton:
             Chem.SanitizeMol(rw)
+            settle_stereo(rw)
     except Exception as exc:
         raise ValueError(f"the edit gave an invalid structure ({str(exc).splitlines()[0]})") from None
+    apply_stereo_ops(rw, [op for op in all_ops if op["op"] in STEREO_OPS], lambda i: kept[present(i)])
     out = stereo_smiles(rw)
     out_mol = Chem.MolFromSmiles(out)
     if out_mol is None:
         raise ValueError("the edit gave an invalid structure")
     if skeleton and Chem.MolToSmiles(out_mol).count(".") > Chem.MolToSmiles(mol).count("."):
         raise ValueError(f"the edit splits the structure into pieces ({out}); remove or reconnect the loose atoms")
+    # The labels in an AND/OR group are relative: the writer may give the mirror image.
+    if not has_relative_stereo(rw) and (
+            sorted(stereo_labels(out_mol).values()) != sorted(stereo_labels(rw).values())):
+        raise ValueError(f"the edited structure does not read back from its SMILES ({out})")
     return EditedSmiles(
         out,
         meta={

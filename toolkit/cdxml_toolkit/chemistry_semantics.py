@@ -20,10 +20,30 @@ ATROPISOMERS = (Chem.BondStereo.STEREOATROPCW, Chem.BondStereo.STEREOATROPCCW)
 
 def stereo_smiles(mol):
     flags = STEREO_CX_FIELDS
+    donors = any(b.GetBondType() == Chem.BondType.DATIVE for b in mol.GetBonds())
     if any(a.GetAtomicNum() == 0 and a.HasProp('atomLabel') and a.GetProp('atomLabel') != '*'
            for a in mol.GetAtoms()):
         flags |= Chem.CXSmilesFields.CX_ATOM_LABELS
-    return Chem.MolToCXSmiles(mol, Chem.SmilesWriteParams(), flags)
+    text = Chem.MolToCXSmiles(mol, Chem.SmilesWriteParams(), flags)
+    if not donors:
+        return text
+    # CXSMILES writes a donor bond as a plain one and lists it in the extension; plain SMILES has the arrow.
+    if ' |' not in text:
+        return Chem.MolToSmiles(mol)
+    return Chem.MolToCXSmiles(mol, Chem.SmilesWriteParams(), flags | Chem.CXSmilesFields.CX_COORDINATE_BONDS)
+
+
+def settle_stereo(mol):
+    """Drop, in place, the configurations that ``mol`` no longer has after an edit.
+
+    A ring centre whose cis/trans partner was cleared or cut away is not a centre any more, but RDKit
+    keeps the pair on the atoms and would write its mark relative to a partner that has none.
+    """
+    for atom in mol.GetAtoms():
+        atom.ClearProp('_ringStereoAtoms')
+    Chem.FindPotentialStereo(mol, cleanIt=True, flagPossible=False)
+    # Without this mark (sanitizing removes it) the SMILES writer drops E/Z that has no bond directions.
+    mol.SetIntProp('_StereochemDone', 1)
 
 
 def has_relative_stereo(mol):
@@ -393,10 +413,41 @@ def _donor_labels_spelled_out(fragment):
     return fragment
 
 
+# Nodes at the centre of several atoms: a place where a bond is drawn to, not an atom.
+CENTRE_NODETYPES = ('MultiAttachment', 'VariableAttachment')
+
+
+def _centre_nodes(fragment):
+    return {n.get('id') for n in fragment.findall('n') if n.get('NodeType') in CENTRE_NODETYPES}
+
+
+def without_centre_bonds(fragment):
+    """``fragment`` without its multi-centre nodes (eta-n bonds) and their bonds, which a reader takes for carbons."""
+    centres = _centre_nodes(fragment)
+    if not centres:
+        return fragment
+    fragment = deepcopy(fragment)
+    for node in fragment.findall('n'):
+        if node.get('id') in centres:
+            fragment.remove(node)
+    for bond in fragment.findall('b'):
+        if {bond.get('B'), bond.get('E')} & centres:
+            fragment.remove(bond)
+    return fragment
+
+
+def centre_bond_warning(fragment):
+    """What the SMILES of ``fragment`` leaves out because a bond ends at the centre of several atoms, or None."""
+    if not _centre_nodes(fragment):
+        return None
+    return (f"Fragment {fragment.get('id', '?')} has a bond to the centre of several atoms (an eta-n or "
+            "variable-position bond). SMILES cannot express it, so the bonded parts are given as separate components.")
+
+
 def read_fragment_element(fragment, *, sanitize=True, remove_hs=True):
     """Molecules RDKit reads from one ``<fragment>`` element (a list; may be empty)."""
     labels = {}
-    fragment = _donor_labels_spelled_out(fragment)
+    fragment = _donor_labels_spelled_out(without_centre_bonds(fragment))
     if any(b.get('BS') == 'U' for b in fragment.iter('b')):
         fragment = deepcopy(fragment)
         for bond in fragment.iter('b'):

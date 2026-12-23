@@ -25,7 +25,7 @@ from functools import lru_cache
 from rdkit import Chem
 
 from ..cdxml_utils import eta_attachment
-from ..chemistry_semantics import read_fragment_element, semantic_key
+from ..chemistry_semantics import read_fragment_element, semantic_key, without_centre_bonds as strip_hapto
 from ..postconditions import free_ligand, is_carbon_monoxide, is_transition_metal
 from ..render.sandwich_layout import sandwich_coordinates
 
@@ -403,21 +403,6 @@ def hapto_fragment(template: MetalTemplate, center_x: float, center_y: float, fi
             ids.next(), ids.next(), [(atom_map[k + 1], by_index[k + 1]["x"], by_index[k + 1]["y"]) for k in ring],
             atom_map[metal + 1]))
     return fragment
-
-
-def strip_hapto(fragment: ET.Element) -> ET.Element:
-    """A copy of a fragment without its multi-attachment nodes and their bonds (for structure read-back)."""
-    import copy
-
-    out = copy.deepcopy(fragment)
-    ids = {n.get("id") for n in out.findall("n") if n.get("NodeType") == "MultiAttachment"}
-    for node in list(out.findall("n")):
-        if node.get("id") in ids:
-            out.remove(node)
-    for bond in list(out.findall("b")):
-        if bond.get("B") in ids or bond.get("E") in ids:
-            out.remove(bond)
-    return out
 
 
 def apply_hapto_templates(cdxml: str, templates: dict[str, MetalTemplate]) -> str:

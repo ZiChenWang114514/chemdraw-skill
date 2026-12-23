@@ -917,6 +917,13 @@ def _get_shared_chemscript_bridge():
     return _get_bridge()
 
 
+def _centre_bond_warnings(species: Dict[str, SpeciesRecord], id_map: Dict[str, ET.Element]) -> List[str]:
+    from ..chemistry_semantics import centre_bond_warning
+    fragments = [id_map[sp.cdxml_element_id] for sp in species.values()
+                 if sp.element_type == "fragment" and sp.cdxml_element_id in id_map]
+    return list(dict.fromkeys(filter(None, map(centre_bond_warning, fragments))))
+
+
 def _build_static_species_registry(
     page: ET.Element,
     id_map: Dict[str, ET.Element],
@@ -2627,6 +2634,7 @@ def read_scheme(
             composite.pubchem_lookups = [
                 x for s in sub_schemes for x in s.pubchem_lookups]
             composite.network_used = bool(composite.pubchem_lookups)
+            composite.warnings = _centre_bond_warnings(all_species, id_map)
             return composite
 
     raw_steps, parse_method, meta = _find_steps(page, id_map, _scheme_filter)
@@ -2643,7 +2651,8 @@ def read_scheme(
             content_type=content_type,
             species=species_dict,
             warnings=["No reaction steps found "
-                       "(no <step> attributes, no arrows)"],
+                       "(no <step> attributes, no arrows)",
+                      *_centre_bond_warnings(species_dict, id_map)],
         )
         desc.narrative = _generate_narrative(desc)
         return desc
@@ -2710,6 +2719,7 @@ def read_scheme(
                            and sp.name and _names_a_chemical(sp.name)],
         network_used=bool(sent),
         pubchem_lookups=sent,
+        warnings=_centre_bond_warnings(species_dict, id_map),
     )
     for step in steps:
         if step.arrow_style in _ARROW_NOTES:

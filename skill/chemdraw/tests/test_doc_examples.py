@@ -400,3 +400,21 @@ class DocumentedNamesTests(unittest.TestCase):
         self.assertLessEqual({"solvent", "reference_ppm", "kind"}, set(kept["solvent_peaks"][0]))
         self.assertIn("j_hz", kept["multiplets"][0])
         self.assertEqual(len(kept["peaks"]), len(cut["peaks"]) + 1)
+
+
+EDIT_INPUTS = {
+    "set_atom": "CCCCO", "set_bond": "CCCCC", "add_group": "Oc1ccccc1", "remove_atoms": "CCCCCCC",
+    "set_ez": "CC=CC", "set_stereo": "CC(N)C(=O)O",
+}
+
+
+@pytest.mark.parametrize("key", sorted(EDIT_INPUTS))
+def test_the_edit_options_of_the_workbench_table_run(key):
+    from cdxml_toolkit.mcp_runtime.tool_registry import build_registry
+
+    page = (REFERENCES / "rdkit-workbench.md").read_text(encoding="utf-8")
+    row = next(line for line in page.splitlines() if line.startswith("| edit_structure |"))
+    value = json.loads(re.search(rf"`{key}` `([^`]*)`", row).group(1))
+    result = build_registry()["rdkit_workbench"].function(
+        molecules=[{"smiles": EDIT_INPUTS[key]}], operation="edit_structure", options={key: value})
+    assert result["ok"] is True and result["results"][0]["smiles"]
