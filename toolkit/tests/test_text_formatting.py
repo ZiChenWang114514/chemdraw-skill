@@ -186,7 +186,7 @@ def test_render_scheme_subscripts_reagents_above_the_arrow():
 
 import re  # noqa: E402
 
-from cdxml_toolkit.text_formatting import normalize_condition_text  # noqa: E402
+from cdxml_toolkit.text_formatting import normalize_condition_text, styled_runs  # noqa: E402
 
 
 @pytest.mark.parametrize("text, normalized, subscripted", [
@@ -259,3 +259,6 @@ class TestChargesIsotopesAndDescriptors:
     ])
     def test_stereodescriptors_are_italic(self, text, italic):
         assert self.faces(text, 2) == italic
+
+    def test_a_price_is_not_a_subscript(self):
+        assert ("2", "0") in styled_runs("commercially available, $2/g")

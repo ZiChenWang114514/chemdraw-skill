@@ -58,6 +58,14 @@ SPECIES_KEYS = {
     "id", "smiles", "name", "label", "caption", "orientation", "geometry", "template",
     "ring_fills", "atom_halos", "ts_bracket", "box", *figure_house.SPECIES_STYLE_KEYS,
 }
+STEP_KEYS = {"substrates", "products", "above", "below", "yield", "arrow", "ts_bracket"}
+DECORATION_KEYS = {
+    "ring_fills": {"ring_index", "atoms", "color", "style", "inset"},
+    "atom_halos": {"atom", "atoms", "color", "radius"},
+}
+TS_BRACKET_KEYS = {"superscript", "bracket_type", "lip_size"}
+# A brief may state the layout; the steps decide it, so these are the names a route can have.
+LAYOUTS = ("linear", "sequential", "convergent", "divergent", "catalytic-cycle", "cycle")
 
 JACS_PALETTE = {
     "pastel_blue": "#D6EAF8",
@@ -135,6 +143,13 @@ def _validate(brief: dict) -> list[str]:
         if not isinstance(step, dict):
             errors.append(f"Step {number} must be an object.")
             continue
+        errors += figure_brief.unknown_keys_error(f"Step {number}", step, STEP_KEYS)
+        for ident in _step_brackets(step):
+            if ident is True:
+                errors.append(f"Step {number}: ts_bracket must name the transition-state species id "
+                              '(ts_bracket: "<species id>"), not true; or set ts_bracket on that species.')
+            elif ident not in ids:
+                errors.append(f"Step {number}: ts_bracket names {ident!r}, which is not in species.")
         for side in ("substrates", "products"):
             members = _as_list(step.get(side))
             if not members:
@@ -146,15 +161,27 @@ def _validate(brief: dict) -> list[str]:
             errors.append(f"Step {number}: arrow must be one of {list(ARROWS)}.")
         for side in ("above", "below"):
             for line in _as_list(step.get(side)):
-                errors += figure_house.condition_line_errors(line, f"Step {number} {side}")
+                if isinstance(line, dict) and "structure" in line:
+                    errors += figure_brief.unknown_keys_error(f"Step {number} {side}", line, {"structure"})
+                    if line["structure"] not in ids:
+                        errors.append(f"Step {number} {side}: structure names {line['structure']!r}, "
+                                      "which is not in species.")
+                else:
+                    errors += figure_house.condition_line_errors(line, f"Step {number} {side}")
     if brief.get("wrap", DEFAULT_WRAP) not in VALID_WRAPS:
         errors.append(f"wrap must be one of {sorted(VALID_WRAPS)}.")
     per_row = brief.get("steps_per_row")
     if per_row is not None and (isinstance(per_row, bool) or not isinstance(per_row, int) or per_row < 1):
         errors.append("steps_per_row must be a whole number of at least 1.")
+    if brief.get("layout") not in (None, *LAYOUTS):
+        errors.append(f"layout {brief['layout']!r} is not known; leave it out, or use one of {list(LAYOUTS)}.")
     if steps and not errors:
         try:
-            _route_layout(_step_descriptors(brief), brief.get("layout"))
+            descriptors = _step_descriptors(brief)
+            if _route_layout(descriptors, brief.get("layout"))[0] == "catalytic-cycle" and any(
+                    content and content.structures for d in descriptors for content in (d.above_arrow, d.below_arrow)):
+                errors.append("A catalytic cycle writes above and below as text; list a species that enters or leaves "
+                              "as a substrate or product of its step to draw its structure.")
         except ValueError as exc:
             errors.append(str(exc))
     return errors
@@ -371,15 +398,17 @@ ARROW_REAGENT_SPLIT = re.compile(r"\s*[,;]\s*")
 MAX_ARROW_REAGENTS = 6
 
 
-def _arrow_reagents(step: dict, smiles: dict[str, str]) -> list[tuple[str, str]]:
-    """(text, SMILES) of each reagent written above the arrow that has a structure.
+def _arrow_reagents(brief: dict, step: dict, smiles: dict[str, str]) -> list[tuple[str, str]]:
+    """(text, SMILES) of each reagent at the arrow that has a structure: drawn on either side, or written above.
 
     A reagent has a structure when its text is a species id of the brief or a name
     that resolves offline with normal confidence; other text (temperatures, times,
     "cat.") is not a reagent.
     """
-    found: list[tuple[str, str]] = []
-    for line in _as_list(step.get("above")):
+    drawn, lines = figure_house.arrow_content(brief, step, "above")
+    drawn = drawn + figure_house.arrow_content(brief, step, "below")[0]
+    found: list[tuple[str, str]] = [(ident, smiles[ident]) for ident in drawn]
+    for line in lines:
         for token in ARROW_REAGENT_SPLIT.split(figure_house.condition_text(line)):
             token = token.strip()
             if not token:
@@ -432,7 +461,7 @@ def _check_balance(brief: dict, smiles: dict[str, str]) -> tuple[list[dict], lis
         if step.get("arrow") == "retrosynthetic":  # drawn from the target to its precursors
             substrates, products = products, substrates
         try:
-            result, counted = _balance_step(substrates, products, _arrow_reagents(step, smiles))
+            result, counted = _balance_step(substrates, products, _arrow_reagents(brief, step, smiles))
         except Exception as exc:  # generic atoms, unsupported isotopes, ...
             reports.append({"step": number, "balanced": None, "missing": None, "error": str(exc)})
             unchecked.setdefault(str(exc), []).append(number)
@@ -472,25 +501,49 @@ def balance_verdict(steps: list[dict]) -> bool | None:
 
 
 def _scheme(brief: dict, grounded: list[dict], max_width: float | None, gap_scale: float,
-            line_chars: int | None = None, house: HouseStyle | None = None) -> SchemeDescriptor:
+            line_chars: int | None = None, house: HouseStyle | None = None,
+            arrow_bonds: float | None = None, plan: Mapping | None = None) -> SchemeDescriptor:
     orientation = {str(sp.get("id")): sp.get("orientation") for sp in brief.get("species") or []
                    if isinstance(sp, dict) and sp.get("orientation")}
     labels = {str(sp.get("id")): species_ligand_labels(sp) for sp in brief.get("species") or [] if isinstance(sp, dict)}
     structures = {
         g["id"]: StructureRef(id=g["id"], smiles=g["smiles"], label=(str(g["label"]) if g["label"] else None),
                               orientation=orientation.get(g["id"]), ligand_labels=labels.get(g["id"], ()),
-                              hapto=metal_templates.hapto_rings(g["smiles"]), geometry=g.get("geometry"))
+                              hapto=metal_templates.hapto_rings(g["smiles"]), geometry=g.get("geometry"),
+                              contract=(plan or {}).get(g["id"], ((),))[0])
         for g in grounded
     }
+    _reserve_text(structures, brief, house)
     steps = _step_descriptors(brief, line_chars, house)
     layout, order = _route_layout(steps, brief.get("layout"))
     stacked = house is not None and house.convention("substrate_layout") == "stacked_plus"
     return SchemeDescriptor(
         structures=structures, steps=[steps[i] for i in order], layout=layout,
         wrap=brief.get("wrap", DEFAULT_WRAP), steps_per_row=brief.get("steps_per_row"),
-        max_row_width=max_width, gap_scale=gap_scale, title=brief.get("title"),
-        substrate_layout="stacked_plus" if stacked else "inline", rules=_layout_rules(brief),
+        max_row_width=max_width, gap_scale=gap_scale,
+        substrate_layout="stacked_plus" if stacked else "inline", rules=_layout_rules(brief, arrow_bonds),
     )
+
+
+def _reserve_text(structures: dict[str, StructureRef], brief: dict, house: HouseStyle | None) -> None:
+    """Tell the layout which captions, frames and house-style yields are added under the structures later."""
+    for sp in brief["species"]:
+        ref = structures[str(sp["id"])]
+        ref.framed = bool(sp.get("box"))
+        if sp.get("caption") not in (None, "", []):
+            ref.under_lines = tuple(figure_house.caption_lines(sp["caption"]))
+    if house is None or house.convention("yield_placement", "under_arrow") == "under_arrow":
+        return
+    for step in brief["steps"]:
+        if step.get("yield") in (None, ""):
+            continue
+        ref = structures[figure_house.yield_product(brief, step)]
+        text = figure_house.format_yield(str(step["yield"]), house.convention("yield_format"))
+        suffix = figure_house.yield_suffix(text, house)
+        if suffix and ref.label:
+            ref.label_tail = suffix
+        else:
+            ref.under_lines = (text, *ref.under_lines)
 
 
 def _broken_lines(lines: list[str], line_chars: int | None) -> list[str]:
@@ -511,9 +564,13 @@ def _broken_lines(lines: list[str], line_chars: int | None) -> list[str]:
     return out
 
 
+def _condition_texts(brief: dict, step: dict, side: str) -> list[str]:
+    return [figure_house.condition_text(line) for line in figure_house.arrow_content(brief, step, side)[1]]
+
+
 def _longest_line(brief: dict) -> int:
-    return max((len(str(t)) for step in brief["steps"] for side in ("above", "below")
-                for t in _as_list(step.get(side))), default=0)
+    return max((len(t) for step in brief["steps"] for side in ("above", "below")
+                for t in _condition_texts(brief, step, side)), default=0)
 
 
 def _step_descriptors(brief: dict, line_chars: int | None = None,
@@ -521,16 +578,18 @@ def _step_descriptors(brief: dict, line_chars: int | None = None,
     steps = []
     for number, step in enumerate(brief["steps"], 1):
         above, below = figure_house.split_conditions(
-            [figure_house.condition_text(t) for t in _as_list(step.get("above"))],
-            [figure_house.condition_text(t) for t in _as_list(step.get("below"))], house)
+            _condition_texts(brief, step, "above"), _condition_texts(brief, step, "below"), house)
+        over, under = figure_house.split_conditions(
+            *(figure_house.arrow_content(brief, step, side)[0] for side in ("above", "below")), house)
         above = _broken_lines(above, line_chars)
         below = _broken_lines(below, line_chars)
         yield_text = figure_house.step_yield(step, house)
         steps.append(StepDescriptor(
             substrates=[str(i) for i in _as_list(step["substrates"])],
             products=[str(i) for i in _as_list(step["products"])],
-            above_arrow=ArrowContent(text=above) if above else None,
-            below_arrow=ArrowContent(text=below) if below else None,
+            above_arrow=ArrowContent(structures=over, text=above) if over or above else None,
+            below_arrow=ArrowContent(structures=under, text=below) if under or below else None,
+            carried=figure_house.carried_product(brief, step),
             yield_=yield_text,
             arrow_style=step.get("arrow", "solid"),
             id=str(number),
@@ -611,6 +670,59 @@ def _species_atom_points(frag_mol: Any, src_mol: Any, top_pts: list[tuple[float,
     return pts
 
 
+def _step_brackets(step: Mapping) -> list:
+    """Species ids a step asks to bracket as transition states."""
+    asked = step.get("ts_bracket")
+    return [] if asked in (None, False) else _as_list(asked)
+
+
+def _hex_color(spec: Any) -> str | None:
+    """``rrggbb`` of a palette name or a hex colour, None for anything else."""
+    text = str(spec).strip()
+    text = JACS_PALETTE.get(text.lower(), text).lstrip("#")
+    if len(text) == 3:
+        text = "".join(ch * 2 for ch in text)
+    return text if re.fullmatch(r"[0-9A-Fa-f]{6}", text) else None
+
+
+def decoration_errors(brief: Mapping, grounded: list[dict]) -> list[str]:
+    """Ring fills, halos and brackets that name something the drawn structure does not have."""
+    errors: list[str] = []
+    smiles = {g["id"]: g["smiles"] for g in grounded}
+    for sp in brief.get("species") or []:
+        if not isinstance(sp, Mapping) or str(sp.get("id")) not in smiles:
+            continue
+        mol = Chem.MolFromSmiles(smiles[str(sp["id"])])
+        rings, last = mol.GetRingInfo().NumRings(), mol.GetNumAtoms() - 1
+        if isinstance(sp.get("ts_bracket"), Mapping):
+            errors += figure_brief.unknown_keys_error(f"Species {sp['id']} ts_bracket", sp["ts_bracket"], TS_BRACKET_KEYS)
+        for key, accepted in DECORATION_KEYS.items():
+            where = f"Species {sp['id']} {key}"
+            for item in _as_list(sp.get(key)):
+                if not isinstance(item, Mapping):
+                    errors.append(f"{where}: every entry must be an object with keys from {sorted(accepted)}.")
+                    continue
+                errors += figure_brief.unknown_keys_error(where, item, accepted)
+                if item.get("color") is not None and not str(item["color"]).isdigit() and not _hex_color(item["color"]):
+                    errors.append(f"{where}: color must be a hex colour like #D6EAF8 or one of {sorted(JACS_PALETTE)}.")
+                atoms = _as_list(item.get("atoms")) + _as_list(item.get("atom"))
+                bad = [a for a in atoms if isinstance(a, bool) or not isinstance(a, int) or not 0 <= a <= last]
+                if bad:
+                    errors.append(f"{where}: atoms {bad} are not in the structure; its atoms are numbered 0 to {last} "
+                                  "in SMILES order.")
+                if key == "atom_halos" and not atoms:
+                    errors.append(f"{where}: give atoms, a list of atom indices from 0 to {last}.")
+                if key == "ring_fills" and "atoms" in item:
+                    if len(atoms) < 3:
+                        errors.append(f"{where}: atoms must list the three or more atoms of the filled ring.")
+                elif key == "ring_fills":
+                    index = item.get("ring_index", 0)
+                    if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < rings:
+                        errors.append(f"{where}: ring_index {index!r} is not in the structure, which has "
+                                      + (f"rings 0 to {rings - 1}." if rings else "no ring."))
+    return errors
+
+
 def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
     """Inject ring_fills, atom_halos, and ts_bracket decorations around species fragments."""
     raw_species = {str(s["id"]): s for s in brief.get("species", []) if isinstance(s, Mapping) and s.get("id")}
@@ -618,19 +730,13 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
     for step in brief.get("steps", []):
         if not isinstance(step, Mapping):
             continue
-        ts_val = step.get("ts_bracket")
-        if ts_val is None or ts_val is False:
-            continue
-        if isinstance(ts_val, bool):
-            raise ValueError(
-                'steps[].ts_bracket must name the transition-state species id '
-                '(ts_bracket: "<species id>"), not true; or set ts_bracket on that species'
-            )
-        if isinstance(ts_val, str):
-            step_ts_ids.add(ts_val)
-        elif isinstance(ts_val, (list, tuple)):
-            for sid in ts_val:
-                step_ts_ids.add(str(sid))
+        for sid in _step_brackets(step):
+            if sid is True:
+                raise ValueError(
+                    'steps[].ts_bracket must name the transition-state species id '
+                    '(ts_bracket: "<species id>"), not true; or set ts_bracket on that species'
+                )
+            step_ts_ids.add(str(sid))
 
     has_any = bool(step_ts_ids) or any(
         sp.get("ring_fills") or sp.get("atom_halos") or sp.get("ts_bracket")
@@ -666,15 +772,9 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
         text = str(c_spec or "pastel_blue").strip()
         if text.isdigit():
             return text
-        lower = text.lower()
-        if lower in JACS_PALETTE:
-            text = JACS_PALETTE[lower]
-        if text.startswith("#"):
-            text = text[1:]
-        if len(text) == 3:
-            text = "".join(ch * 2 for ch in text)
-        if len(text) != 6:
-            return "4"
+        text = _hex_color(text)
+        if text is None:
+            raise ValueError(f"{c_spec!r} is not a colour")
         rgb = (int(text[0:2], 16), int(text[2:4], 16), int(text[4:6], 16))
         if rgb in color_cache:
             return color_cache[rgb]
@@ -729,19 +829,8 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
         if ring_fills and src_mol is not None:
             atom_rings = list(src_mol.GetRingInfo().AtomRings())
             for rf in ring_fills:
-                if not isinstance(rf, Mapping):
-                    continue
-                if "atoms" in rf:
-                    r_atoms = [int(x) for x in rf["atoms"]]
-                else:
-                    r_idx = int(rf.get("ring_index", 0))
-                    if 0 <= r_idx < len(atom_rings):
-                        r_atoms = list(atom_rings[r_idx])
-                    else:
-                        continue
-                r_pts = [node_pts[i] for i in r_atoms if 0 <= i < len(node_pts)]
-                if len(r_pts) < 3:
-                    continue
+                r_atoms = rf["atoms"] if "atoms" in rf else atom_rings[rf.get("ring_index", 0)]
+                r_pts = [node_pts[i] for i in r_atoms]
                 c_idx = resolve_color(rf.get("color", "pastel_blue"))
                 style = str(rf.get("style", "polygon")).lower()
                 inset = float(rf.get("inset", 0.0))
@@ -758,28 +847,20 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
         # 2. Atom halos
         atom_halos = sp_cfg.get("atom_halos") or []
         for halo in atom_halos:
-            if not isinstance(halo, Mapping):
-                continue
-            h_atoms = halo.get("atoms")
-            if h_atoms is None and "atom" in halo:
-                h_atoms = [halo["atom"]]
-            if not h_atoms:
-                continue
+            h_atoms = _as_list(halo.get("atoms")) + _as_list(halo.get("atom"))
             r = float(halo.get("radius", 8.0))
             c_idx = resolve_color(halo.get("color", "pastel_yellow"))
             for a_idx in h_atoms:
-                idx_i = int(a_idx)
-                if 0 <= idx_i < len(node_pts):
-                    ax, ay = node_pts[idx_i]
-                    next_id += 1
-                    bg_xml.append(
-                        f'<graphic id="{next_id}" GraphicType="Oval" OvalType="Circle Filled" '
-                        f'color="{c_idx}" Z="1" '
-                        f'BoundingBox="{ax - r:.2f} {ay - r:.2f} {ax + r:.2f} {ay + r:.2f}" '
-                        f'Center3D="{ax:.2f} {ay:.2f} 0" '
-                        f'MajorAxisEnd3D="{ax + r:.2f} {ay:.2f} 0" '
-                        f'MinorAxisEnd3D="{ax:.2f} {ay + r:.2f} 0"/>'
-                    )
+                ax, ay = node_pts[a_idx]
+                next_id += 1
+                bg_xml.append(
+                    f'<graphic id="{next_id}" GraphicType="Oval" OvalType="Circle Filled" '
+                    f'color="{c_idx}" Z="1" '
+                    f'BoundingBox="{ax - r:.2f} {ay - r:.2f} {ax + r:.2f} {ay + r:.2f}" '
+                    f'Center3D="{ax:.2f} {ay:.2f} 0" '
+                    f'MajorAxisEnd3D="{ax + r:.2f} {ay:.2f} 0" '
+                    f'MinorAxisEnd3D="{ax:.2f} {ay + r:.2f} 0"/>'
+                )
 
         # 3. Transition-state bracket
         ts_spec = sp_cfg.get("ts_bracket") or (sp_id in step_ts_ids)
@@ -862,12 +943,15 @@ def brief_style(brief: dict) -> tuple[str, float]:
     return slug, style_preset_bond_length(slug) / renderer.ACS_BOND_LENGTH
 
 
-def _layout_rules(brief: dict) -> LayoutRules:
-    """The ACS rules for the plain ACS preset; a house style sets its measured shortest arrow."""
+def _layout_rules(brief: dict, arrow_bonds: float | None = None) -> LayoutRules:
+    """The ACS rules for the plain ACS preset; a house style sets its measured shortest arrow.
+
+    ``arrow_bonds`` replaces the measured arrow when that does not fit the page.
+    """
     house = brief_house(brief)
     if house is None and brief_style(brief)[0] == DEFAULT_STYLE_PRESET:
         return ACS_LAYOUT_RULES
-    arrow_bonds = figure_house.measured_arrow_bonds(house)
+    arrow_bonds = arrow_bonds or figure_house.measured_arrow_bonds(house)
     return LayoutRules(min_arrow_bonds=arrow_bonds) if arrow_bonds else LayoutRules()
 
 
@@ -930,7 +1014,7 @@ def bold_compound_numbers(cdxml: Any, grounded: list[dict], house: HouseStyle | 
 
 
 def _draw(brief: dict, grounded: list[dict], layout_width: float, gap_scale: float, budget: float,
-          line_chars: int | None = None):
+          line_chars: int | None = None, arrow_bonds: float | None = None):
     """Lay out with ``layout_width`` but always measure against the requested ``budget``.
 
     The layout is made at ACS geometry, so both widths are converted to ACS points
@@ -938,18 +1022,23 @@ def _draw(brief: dict, grounded: list[dict], layout_width: float, gap_scale: flo
     """
     slug, scale = brief_style(brief)
     house = brief_house(brief)
-    scheme = _scheme(brief, grounded, layout_width / scale, gap_scale, line_chars, house)
+    record: dict = {"applied": [], "skipped": [], "warnings": []}
+    formed = {}
+    if house is not None and house.convention("new_bond_color"):
+        formed = figure_house.formed_bonds(brief, {g["id"]: g["smiles"] for g in grounded}, record["warnings"])
+    plan = figure_house.contraction_plan(brief, grounded, house, formed)
+    scheme = _scheme(brief, grounded, layout_width / scale, gap_scale, line_chars, house, arrow_bonds, plan)
     # Styling may replace mapped nodes. Check the native pairs against the brief after styling.
     cdxml = renderer.render(scheme, _defer_atom_maps=True)
     cdxml = metal_templates.apply_hapto_templates(cdxml, _hapto_templates(grounded))
     cdxml = _apply_decorations(cdxml, brief, grounded)
-    record: dict = {"applied": [], "skipped": [], "warnings": []}
     if house is not None:
-        cdxml, record["applied"], record["skipped"], record["warnings"] = figure_house.apply_house_conventions(
-            cdxml, brief, grounded, house)
+        cdxml, record["applied"], record["skipped"], warnings = figure_house.apply_house_conventions(
+            cdxml, brief, grounded, house, formed, plan)
+        record["warnings"] += warnings
     cdxml, applied = bold_compound_numbers(cdxml, grounded, house)
     record["applied"] += applied
-    cdxml, applied, warnings = figure_house.apply_species_styling(cdxml, brief, grounded, house)
+    cdxml, applied, warnings = figure_house.apply_species_styling(cdxml, brief, grounded, house, plan)
     record["applied"] += applied
     record["warnings"] += warnings
     cdxml, applied, warnings = figure_house.apply_captions_and_title(cdxml, brief, grounded)
@@ -959,9 +1048,11 @@ def _draw(brief: dict, grounded: list[dict], layout_width: float, gap_scale: flo
     # Frames go on after the overlap check: a frame is meant to surround its structure.
     cdxml, applied = figure_house.apply_species_boxes(cdxml, brief, grounded)
     record["applied"] += applied
+    if applied:
+        issues += figure_lint.frame_issues(cdxml)
     cdxml = styled(cdxml, slug)
     if house is not None:
-        cdxml, applied, skipped = figure_house.apply_measured_geometry(cdxml, house, slug)
+        cdxml, applied, skipped = figure_house.apply_measured_geometry(cdxml, house, slug, arrow_bonds)
         record["applied"] += applied
         record["skipped"] += skipped
     if house is not None and house.convention("arrow_style") == "bold":
@@ -1002,24 +1093,43 @@ def fit_print_width(cdxml):
     return figure_house._wrap(root, cdxml)
 
 
-def _relayout(issues: list[dict], max_width: float, gap_scale: float,
-              longest_line: int = 0) -> tuple[float, float, list[str], int | None]:
+def _relayout(issues: list[dict], max_width: float, gap_scale: float, longest_line: int = 0,
+              card_arrow: float | None = None) -> tuple[float, float, list[str], int | None, float | None]:
+    """What to change for a second layout: (width budget, gap scale, changes, line length, shortest arrow).
+
+    ``card_arrow`` is the shortest arrow a house style asks for, in bond lengths.
+    """
     changed: list[str] = []
-    line_chars = None
+    line_chars = arrow_bonds = None
     kinds = {issue["kind"] for issue in issues}
     if "too_wide" in kinds:
-        max_width = round(max_width * RELAYOUT_WIDTH_FACTOR, 1)
-        changed.append(f"narrowed the row width budget to {max_width:g} pt so rows wrap sooner")
-        # A long condition line sets the arrow length; break it so the arrow shrinks too.
         over = max(i.get("width", 0) - i.get("budget", 0) for i in issues if i["kind"] == "too_wide")
-        wanted = longest_line - math.ceil((over + 12.0) / renderer._CHAR_WIDTH)
-        if longest_line > RELAYOUT_MIN_LINE_CHARS and wanted < longest_line:
-            line_chars = max(RELAYOUT_MIN_LINE_CHARS, wanted)
-            changed.append(f"broke condition lines longer than {line_chars} characters after a comma")
-    if "overlap" in kinds:
+        content = longest_line * renderer._CHAR_WIDTH
+        if card_arrow:
+            # The card's arrow is longer than its text needs: shorten it before anything else.
+            bond = renderer.ACS_BOND_LENGTH
+            shortest = max(content / bond + 1.0, min(card_arrow, LayoutRules().min_arrow_bonds))
+            arrow_bonds = round(max(card_arrow - (over + 2.0) / bond, shortest), 2)
+            if arrow_bonds < card_arrow:
+                changed.append(f"shortened the shortest arrow from {card_arrow:.3g} to {arrow_bonds:.3g} bond lengths")
+                over -= (card_arrow - arrow_bonds) * bond
+            else:
+                arrow_bonds = None
+        if over > 0:
+            max_width = round(max_width * RELAYOUT_WIDTH_FACTOR, 1)
+            changed.append(f"narrowed the row width budget to {max_width:g} pt so rows wrap sooner")
+            # A long condition line sets the arrow length; break it so the arrow shrinks too.
+            wanted = longest_line - math.ceil((over + 12.0) / renderer._CHAR_WIDTH)
+            if longest_line > RELAYOUT_MIN_LINE_CHARS and wanted < longest_line:
+                line_chars = max(RELAYOUT_MIN_LINE_CHARS, wanted)
+                changed.append(f"broke condition lines longer than {line_chars} characters after a comma")
+                if arrow_bonds:  # the text no longer sets the arrow length
+                    arrow_bonds = max(line_chars * renderer._CHAR_WIDTH / bond + 1.0, LayoutRules().min_arrow_bonds)
+                    arrow_bonds = round(min(arrow_bonds, card_arrow), 2)
+    if kinds & {"overlap", "frame_crossing"}:
         gap_scale = round(gap_scale * RELAYOUT_GAP_SCALE, 2)
         changed.append(f"widened the gaps between structures and arrows by x{RELAYOUT_GAP_SCALE:g}")
-    return max_width, gap_scale, changed, line_chars
+    return max_width, gap_scale, changed, line_chars, arrow_bonds
 
 
 def _ligand_labels(brief: dict, grounded: list[dict], card_groups, wanted) -> dict[str, list[str]]:
@@ -1135,12 +1245,41 @@ def _readback(target: Path, grounded: list[dict], used: set[str], fragments: dic
     if brief is not None:
         house = brief_house(brief)
         descriptors = _step_descriptors(brief, house=house)
-        layout, _ = _route_layout(descriptors, brief.get("layout"))
+        layout, order = _route_layout(descriptors, brief.get("layout"))
+        if layout in ("linear", "sequential", "divergent"):
+            expected = _expected_drawings([descriptors[i] for i in order], layout)
+            copies = {key: sum(expected[i] for i in ids) for key, ids in wanted.items()}
+            again = {i for d in descriptors for i in d.products if d.carried == i} \
+                if brief.get("wrap", DEFAULT_WRAP) == "repeat" else set()
+            # A wrapped "repeat" row starts by drawing the carried intermediate again.
+            report["extra_copies"] = [i for key, ids in wanted.items() for i in ids
+                                      if found.get(key, 0) > copies[key] + len(again.intersection(ids))]
+            short = [i for key, ids in wanted.items() for i in ids if 0 < found.get(key, 0) < copies[key]]
+            if short:
+                report["missing"] = [*missing, *short]
+                report["status"] = "mismatch"
+        report["labels_missing"] = [] if layout == "catalytic-cycle" else figure_house.unlabelled_species(
+            target.read_text(encoding="utf-8-sig"), grounded)
         input_keys = {ident: [key] for key, identifiers in wanted.items() for ident in identifiers}
         report["scheme"] = scheme_readback.inspect_scheme(
             target, descriptors, brief, input_keys, fragment_keys, preset=brief_style(brief)[0], house=house,
             arrow_yields=layout == "catalytic-cycle" or not _layout_rules(brief).yield_under_product)
     return report
+
+
+def _expected_drawings(steps: list[StepDescriptor], layout: str) -> Counter:
+    """How often each species is drawn: once per use, but an intermediate or shared starting material once."""
+    drawn: Counter = Counter()
+    for k, step in enumerate(steps):
+        drawn.update(step.products)
+        for content in (step.above_arrow, step.below_arrow):
+            drawn.update(content.structures if content else ())
+        drawn.update(s for s in step.substrates if not k or s != steps[k - 1].carried)
+    if layout == "divergent":
+        uses = Counter(s for step in steps for s in step.substrates)
+        shared, times = uses.most_common(1)[0]
+        drawn[shared] -= times - 1
+    return drawn
 
 
 def _render_png(cdxml_path: str, png_path: str) -> str:
@@ -1169,7 +1308,8 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     species [{id, smiles or name, label?, ring_fills?, atom_halos?, ts_bracket?, color?,
     atom_colors?, bond_colors?, abbreviate?, orientation?, caption?, box?}],
     steps [{substrates [ids], products [ids], above [lines], below [lines], yield,
-    arrow solid|dashed|failed|reversible|resonance|retrosynthetic, ts_bracket? (a species id)}], optional layout
+    arrow solid|dashed|failed|reversible|resonance|retrosynthetic, ts_bracket? (a species id)}] (an
+    above or below entry {"structure": id} draws that species at the arrow), optional layout
     (e.g. "catalytic-cycle"), max_width (points, default 504, the width of a double-column
     ACS page), wrap (how a route too wide for one row continues: "serpentine", the default,
     turns down with a vertical arrow so each intermediate is drawn once; "repeat" starts
@@ -1181,7 +1321,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     of the styled figure. A plain "acs1996" scheme also follows the ACS layout: each arrow is
     centred on its conditions with one bond length to spare at each end (2.5 bond lengths
     at least), structures are straightened before their shared scaffolds are aligned, and
-    the yield goes under the step's first product, below its number (in a catalytic cycle
+    the yield goes under the product carried to the next step, else the first one, below its number (in a catalytic cycle
     it stays by the arrow); other presets and house styles keep their own layout. style may
     instead name a house style (`cdx.py styles` lists them): its drawing conventions
     (bold compound numbers, yield placement, stacked substrates,
@@ -1282,6 +1422,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         return _failure(errors)
 
     grounded, errors = _ground(brief["species"])
+    errors += decoration_errors(brief, grounded)
     if errors:
         return _failure(errors)
     smiles = {g["id"]: g["smiles"] for g in grounded}
@@ -1290,7 +1431,26 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     for number, step in enumerate(brief["steps"], 1):
         if not _as_list(step.get("above")) and not _as_list(step.get("below")):
             notes.append(f"step {number} has no conditions; none are drawn.")
+    layout = _route_layout(_step_descriptors(brief), brief.get("layout"))[0]
+    asked = {"linear": "sequential", "cycle": "catalytic-cycle"}
+    wanted = brief.get("layout")
+    if wanted and asked.get(wanted, wanted) != asked.get(layout, layout):
+        notes.append(f"The steps form a {layout} scheme and were drawn as one; layout {wanted!r} does not fit them. "
+                     "The layout follows from the steps.")
+    raw_smiles = sorted({token for step in brief["steps"] for side in ("above", "below")
+                         for text in _condition_texts(brief, step, side)
+                         for token in figure_house.smiles_in_text(text)})
+    ambiguous = sorted({text for step in brief["steps"] for side in ("above", "below")
+                        for text in _condition_texts(brief, step, side) if text in smiles})
+    if ambiguous:
+        notes.append(f"{', '.join(ambiguous)} at an arrow is printed as text, because the species of that id is also "
+                     f"a substrate or product. To draw its structure there, write {{\"structure\": \"{ambiguous[0]}\"}}.")
+    if raw_smiles:
+        warnings.append(f"The conditions print SMILES as text: {', '.join(raw_smiles)}. Write a name or formula "
+                        "(NaBH4, MeOH).")
     used = {i for step in brief["steps"] for side in ("substrates", "products") for i in _as_list(step[side])}
+    used |= {i for step in brief["steps"] for side in ("above", "below")
+             for i in figure_house.arrow_content(brief, step, side)[0]}
     for item in grounded:
         if item["id"] not in used:
             notes.append(f"species {item['id']} is not used in any step, so it is not drawn.")
@@ -1306,14 +1466,15 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         relayout = None
         if issues:
             first_issues = issues
-            new_width, new_gap, changed, line_chars = _relayout(issues, max_width, gap_scale,
-                                                                _longest_line(brief))
+            new_width, new_gap, changed, line_chars, arrow_bonds = _relayout(
+                issues, max_width, gap_scale, _longest_line(brief), figure_house.measured_arrow_bonds(house))
             labels = groups_as_labels(brief, grounded, issues, cdxml, card_groups)
             if labels:
                 drawn_brief = with_labels(drawn_brief, labels)
                 changed.append(labels_change(labels))
             if changed:
-                cdxml, issues, house_record = _draw(drawn_brief, grounded, new_width, new_gap, max_width, line_chars)
+                cdxml, issues, house_record = _draw(drawn_brief, grounded, new_width, new_gap, max_width, line_chars,
+                                                    arrow_bonds)
                 relayout = {"changed": changed, "first_issues": first_issues}
     except Exception as exc:
         return _failure([f"The layout failed: {exc}"], warnings=warnings)
@@ -1361,13 +1522,13 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         warnings.append(f"The saved file does not match the brief: missing {readback['missing']}, "
                         f"{readback['unexpected']} unexpected structure(s).")
 
-    layout = _route_layout(_step_descriptors(brief), brief.get("layout"))[0]
-    # Only a linear route promises one drawing per species; "repeat" redraws on purpose.
-    repeated = (readback["redrawn"] if layout == "sequential" and brief.get("wrap", DEFAULT_WRAP) != "repeat"
-                else [])
+    repeated = readback.get("extra_copies") or []
     if repeated:
-        warnings.append(f"Species {repeated} are drawn more than once in a linear route; list each "
-                        "intermediate once, as the product of one step and a substrate of the next.")
+        warnings.append(f"Species {repeated} are drawn more often than the steps use them. An intermediate is drawn "
+                        "once when one id is the product of a step and a substrate of the next one.")
+    if readback["labels_missing"]:
+        warnings.append(f"The compound number of {readback['labels_missing']} is missing or not directly under its "
+                        "structure.")
     if readback["fragment_roundtrip"] != "preserved":
         warnings.append(f"Per-structure round-trip is {readback['fragment_roundtrip']}: "
                         "a structure may have changed while drawing.")
@@ -1406,8 +1567,9 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         "readback": readback,
         "native": native,
         "balanced": balance_verdict(balance),
-        "checks_passed": (not issues and not annotation_errors and not preset_comparison["differences"]
+        "checks_passed": (not issues and not annotation_errors and not raw_smiles and not preset_comparison["differences"]
                           and readback["status"] == "matched" and not repeated
+                          and not readback["labels_missing"]
                           and readback["fragment_roundtrip"] == "preserved"),
         "notes": notes,
         "warnings": warnings,

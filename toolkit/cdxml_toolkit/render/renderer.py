@@ -53,7 +53,8 @@ from ..depiction_geometry import Skeleton
 from ..text_formatting import build_formatted_s_xml, normalize_condition_text
 
 from . import atom_maps
-from .route_graph import convergent_sections
+from .group_labels import collapse_groups
+from .route_graph import convergent_sections, linked_steps
 from .schema import (
     ArrowContent,
     LayoutRules,
@@ -165,6 +166,7 @@ class ResolvedStep:
     above_text: List[str]
     below_text: List[str]
     below_structures: List[ResolvedFragment]
+    letters: str = ""  # condition-key letters on the arrow
     # Arrow geometry (set during layout)
     arrow_tail_x: float = 0
     arrow_tail_y: float = 0
@@ -954,12 +956,13 @@ def _build_failed_x(
     )
 
 
-def _is_letter_condition(text_lines: List[str]) -> bool:
-    """Check if below-arrow text is a letter condition like 'a' or 'b,c'."""
-    if len(text_lines) != 1:
-        return False
-    import re
-    return bool(re.match(r'^[a-z](,\s*[a-z])*$', text_lines[0].strip()))
+def _split_letters(text_lines: List[str], condition_key: Optional[Dict[str, str]]) -> Tuple[str, List[str]]:
+    """The line of key letters among an arrow's text ("a" or "b,c"), and the other lines."""
+    for k, line in enumerate(text_lines):
+        letters = [part.strip() for part in line.split(",")]
+        if condition_key and all(letter in condition_key for letter in letters):
+            return ",".join(letters), text_lines[:k] + text_lines[k + 1:]
+    return "", text_lines
 
 
 def _build_letter_label(
@@ -1171,6 +1174,8 @@ def _label_overhang(atom: Dict) -> float:
     Labels start on the atom ("Br", "OH") and ChemDraw may flip hydrogens to
     the left ("HO"), so the extra characters can reach either side.
     """
+    if atom.get("in_label"):  # the atom marks the extent of a group label
+        return 0.0
     symbol = atom.get("symbol", "C")
     hydrogens = atom.get("num_hydrogens") or 0
     if symbol == "C" and not atom.get("charge") and not atom.get("isotope") and not atom.get("radical"):
@@ -1257,20 +1262,145 @@ def _arrow_length(content_width: float, rules: LayoutRules) -> float:
 
 
 def _yield_under_product(step: StepDescriptor, rules: LayoutRules) -> Optional[str]:
-    """The step's yield when it goes under its first product, else None."""
+    """The step's yield when it goes under its main product, else None."""
     return step.yield_ if rules.yield_under_product and step.products else None
 
 
-def _product_slot_width(prod: ResolvedFragment, yield_text: Optional[str]) -> float:
-    """Row width a product takes: a yield wider than the structure needs the room too."""
-    return max(_bbox_width(prod.bbox), _estimate_text_width([yield_text] if yield_text else []))
+FRAME_PAD = 6.0  # white space between a species' frame and what it surrounds
 
 
-def _build_product_yield(text: str, prod: ResolvedFragment, ids: _IDGen) -> Tuple[str, float]:
-    """The yield on the line under a placed product and its number, and the bottom of that line."""
-    baseline = prod.bbox[3] + 14.0 + (_LINE_ADVANCE if prod.ref.label else 0.0)
-    xml, _ = _build_text_element([text], prod.cx, baseline, ids, use_formatting=False)
-    return xml, baseline + _DESCENT
+def _lines_under_structure(frag: ResolvedFragment, yield_text: Optional[str] = None) -> List[str]:
+    """Every text line that is or will be under a structure: its number, yield and later notes."""
+    number = [frag.ref.label + frag.ref.label_tail] if frag.ref.label else []
+    return number + ([yield_text] if yield_text else []) + list(frag.ref.under_lines)
+
+
+def _slot_width(frag: ResolvedFragment, yield_text: Optional[str] = None) -> float:
+    """Row width a structure takes, with the text under it and its frame."""
+    text = max((plain_line_width(line, 10.0) for line in _lines_under_structure(frag, yield_text)), default=0.0)
+    return max(_bbox_width(frag.bbox), text) + (2 * FRAME_PAD if frag.ref.framed else 0.0)
+
+
+def _slot_depth(frag: ResolvedFragment, yield_text: Optional[str] = None) -> float:
+    """Room a structure needs below its box for the text under it and its frame."""
+    lines = len(_lines_under_structure(frag, yield_text))
+    text = 14.0 + (lines - 1) * _LINE_ADVANCE + 6.0 if lines else 0.0
+    return text + (FRAME_PAD if frag.ref.framed else 0.0)
+
+
+def _slot_rise(frag: ResolvedFragment) -> float:
+    """Room a structure needs above its box."""
+    return FRAME_PAD if frag.ref.framed else 0.0
+
+
+def _draw_structure(
+    frag: ResolvedFragment,
+    cx: float,
+    cy: float,
+    ids: _IDGen,
+    xml_parts: List[str],
+    yield_text: Optional[str] = None,
+) -> float:
+    """Draw a structure centred on (cx, cy) with its number and yield; the bottom of its slot."""
+    _shift_atoms(frag.atoms, cx - frag.cx, cy - frag.cy)
+    frag.bbox = _fragment_bbox(frag.atoms)
+    frag.cx, frag.cy = _bbox_center(frag.bbox)
+    frag.xml, _, frag.frag_id = _build_fragment(frag.atoms, frag.bonds, ids)
+    xml_parts.append(frag.xml)
+    baseline = frag.bbox[3] + 14.0
+    if frag.ref.label:
+        label_xml, _ = _build_label_element(frag.ref.label, frag.cx, baseline, ids)
+        xml_parts.append(label_xml)
+        baseline += _LINE_ADVANCE
+    if yield_text:
+        yield_xml, _ = _build_text_element([yield_text], frag.cx, baseline, ids, use_formatting=False)
+        xml_parts.append(yield_xml)
+    bottom = frag.bbox[3] + _slot_depth(frag, yield_text)
+    if frag.ref.under_lines or frag.ref.framed:
+        half = _slot_width(frag, yield_text) / 2.0
+        xml_parts.append(f'<room BoundingBox="{frag.cx - half:.2f} {frag.bbox[1] - _slot_rise(frag):.2f} '
+                         f'{frag.cx + half:.2f} {bottom:.2f}"/>')
+    return bottom
+
+
+def _structures_width(structures: List[ResolvedFragment], gap: float) -> float:
+    return sum(_slot_width(frag) for frag in structures) + gap * max(0, len(structures) - 1)
+
+
+LETTER_ROOM = 11.0  # height of a condition-key letter on an arrow
+
+
+def _above_arrow_height(structures: List[ResolvedFragment], text: List[str], letters: str = "") -> float:
+    """Height of what stands on an arrow: its text and the structures above the text."""
+    height = LAYOUT_BELOW_GAP + _estimate_text_height(text) if text else 0.0
+    if structures:
+        height = (height + 4.0 if text else LAYOUT_ABOVE_GAP) + max(
+            _slot_rise(f) + _bbox_height(f.bbox) + _slot_depth(f) for f in structures)
+    return height + (LETTER_ROOM if letters else 0.0)
+
+
+def _below_arrow_height(structures: List[ResolvedFragment], text: List[str]) -> float:
+    height = 0.0
+    if structures:
+        height = LAYOUT_BELOW_GAP + 4.0 + max(
+            _slot_rise(f) + _bbox_height(f.bbox) + _slot_depth(f) for f in structures)
+    if text:
+        height = (height or LAYOUT_BELOW_GAP) + (4.0 if structures else 0.0) + _estimate_text_height(text)
+    return height
+
+
+def _draw_arrow_content(
+    mid_x: float,
+    arrow_y: float,
+    above: List[ResolvedFragment],
+    above_text: List[str],
+    below: List[ResolvedFragment],
+    below_text: List[str],
+    gap: float,
+    ids: _IDGen,
+    xml_parts: List[str],
+    step_meta: Dict[str, Any],
+    letters: str = "",
+    reactants: int = 0,
+) -> None:
+    """Structures and text over and under a horizontal arrow, structures outside the text.
+
+    ``letters`` point into the condition key; the first ``reactants`` structures over the
+    arrow are substrates of the step.
+    """
+    base_y = arrow_y
+    if letters:
+        xml, text_id = _build_letter_label(letters, mid_x, arrow_y, ids)
+        xml_parts.append(xml)
+        step_meta["above_ids"].append(text_id)
+        base_y -= LETTER_ROOM
+    x = mid_x - _structures_width(above, gap) / 2.0
+    clear = _above_arrow_height([], above_text) + 4.0 if above_text else LAYOUT_ABOVE_GAP
+    for k, frag in enumerate(above):
+        width = _slot_width(frag)
+        bottom = base_y - clear - _slot_depth(frag)
+        _draw_structure(frag, x + width / 2.0, bottom - _bbox_height(frag.bbox) / 2.0, ids, xml_parts)
+        step_meta["reactant_ids" if k < reactants else "above_ids"].append(frag.frag_id)
+        x += width + gap
+    if above_text:
+        xml, text_id = _build_text_element(above_text, mid_x, above_arrow_baseline(base_y, above_text), ids,
+                                           use_formatting=True)
+        xml_parts.append(xml)
+        step_meta["above_ids"].append(text_id)
+    x = mid_x - _structures_width(below, gap) / 2.0
+    for frag in below:
+        width = _slot_width(frag)
+        top = arrow_y + LAYOUT_BELOW_GAP + 4.0 + _slot_rise(frag)
+        _draw_structure(frag, x + width / 2.0, top + _bbox_height(frag.bbox) / 2.0, ids, xml_parts)
+        step_meta["below_ids"].append(frag.frag_id)
+        x += width + gap
+    if below_text:
+        baseline = below_arrow_baseline(arrow_y)
+        if below:
+            baseline = arrow_y + _below_arrow_height(below, []) + 4.0 + _CAP_HEIGHT
+        xml, text_id = _build_text_element(below_text, mid_x, baseline, ids)
+        xml_parts.append(xml)
+        step_meta["below_ids"].append(text_id)
 
 
 def _estimate_text_height(lines: List[str]) -> float:
@@ -1327,10 +1457,11 @@ def _resolve_structure(
 ) -> ResolvedFragment:
     """Resolve a StructureRef, then mirror or turn it as ``ref.orientation`` asks."""
     frag = _resolve_structure_unoriented(ref, center_x, center_y, source_data, reference_mol, straighten)
-    if not ref.orientation:
-        return frag
     frag = _orient_fragment(frag, ref.orientation)
-    frag.ref = dataclass_replace(frag.ref, orientation=ref.orientation)
+    if ref.contract:
+        collapse_groups(frag.atoms, frag.bonds, ref.contract)
+        frag.bbox = _fragment_bbox(frag.atoms)
+        frag.cx, frag.cy = _bbox_center(frag.bbox)
     return frag
 
 
@@ -1388,10 +1519,7 @@ def _resolve_structure_unoriented(
                         atoms, bonds = aligned
                         bbox = _fragment_bbox(atoms)
                         cx, cy = _bbox_center(bbox)
-                        resolved_ref = StructureRef(
-                            id=ref.id, smiles=smiles, name=ref.name, file=ref.file,
-                            cdxml_id=ref.cdxml_id, label=label,
-                        )
+                        resolved_ref = dataclass_replace(ref, smiles=smiles, label=label)
                         return ResolvedFragment(
                             ref=resolved_ref, atoms=atoms, bonds=bonds,
                             bbox=bbox, cx=cx, cy=cy,
@@ -1406,10 +1534,7 @@ def _resolve_structure_unoriented(
         atoms, bonds = result
         bbox = _fragment_bbox(atoms)
         cx, cy = _bbox_center(bbox)
-        resolved_ref = StructureRef(
-            id=ref.id, smiles=smiles, name=ref.name, file=ref.file,
-            cdxml_id=ref.cdxml_id, label=label,
-        )
+        resolved_ref = dataclass_replace(ref, smiles=smiles, label=label)
         return ResolvedFragment(
             ref=resolved_ref, atoms=atoms, bonds=bonds, bbox=bbox, cx=cx, cy=cy,
         )
@@ -1431,10 +1556,8 @@ def _resolve_structure_unoriented(
                 smi = entry["smiles"]
                 if isinstance(smi, list):
                     smi = smi[0]
-                ref_copy = StructureRef(
-                    id=ref.id, smiles=smi, label=label,
-                )
-                return _resolve_structure(
+                ref_copy = dataclass_replace(ref, smiles=smi, label=label)
+                return _resolve_structure_unoriented(
                     ref_copy, center_x, center_y,
                     reference_mol=reference_mol, straighten=straighten,
                 )
@@ -1459,10 +1582,8 @@ def _resolve_structure_unoriented(
             smi = entry["smiles"]
             if isinstance(smi, list):
                 smi = smi[0]
-            ref_copy = StructureRef(
-                id=ref.id, smiles=smi, label=label,
-            )
-            return _resolve_structure(
+            ref_copy = dataclass_replace(ref, smiles=smi, label=label)
+            return _resolve_structure_unoriented(
                 ref_copy, center_x, center_y,
                 reference_mol=reference_mol, straighten=straighten,
             )
@@ -1578,22 +1699,6 @@ def _auto_steps_per_row(
         _fragment_receipts.reset(token)
 
 
-def _carried_intermediate_first(steps: List[StepDescriptor]) -> List[StepDescriptor]:
-    """Move the previous step's product to the front of each step's substrates.
-
-    The row layout draws a step's first substrate once, as the product it
-    continues from; an intermediate listed after a reagent would be drawn again.
-    """
-    out: List[StepDescriptor] = []
-    for i, step in enumerate(steps):
-        carried = steps[i - 1].products[-1] if i and steps[i - 1].products else None
-        if carried in step.substrates[1:]:
-            rest = [s for s in step.substrates if s != carried]
-            step = dataclass_replace(step, substrates=[carried, *rest])
-        out.append(step)
-    return out
-
-
 def _layout_sequential(
     scheme: SchemeDescriptor,
     ids: _IDGen,
@@ -1609,7 +1714,7 @@ def _layout_sequential(
 
     Returns (inner_xml, lowest_y).
     """
-    scheme = dataclass_replace(scheme, steps=_carried_intermediate_first(scheme.steps))
+    scheme = dataclass_replace(scheme, steps=linked_steps(scheme.steps))
     wrap = scheme.wrap
     steps_per_row = scheme.steps_per_row
     if (steps_per_row is None and scheme.max_row_width
@@ -1774,12 +1879,9 @@ def _layout_serpentine(
         # --- Transition: vertical arrow + product of transition step ---
         transition = transitions[row_idx]
         if transition is not None:
-            # Vertical arrow position: below the CENTER of the last product
-            # in the current row (not at the row edge).
-            if direction == "ltr":
-                vert_x = row_info["last_product_cx"]
-            else:
-                vert_x = row_info["last_product_cx"]
+            # Vertical arrow position: below the CENTER of the product it
+            # continues from (not at the row edge).
+            vert_x = row_info["last_product_cx"]
 
             # Vertical arrow geometry:
             # - tail starts BELOW the last product (below its compound label)
@@ -1807,7 +1909,7 @@ def _layout_serpentine(
             # Structures beside the shaft, above the text: the step's other
             # substrates (reactants) and the structures given above or below
             # its arrow (reagents), stacked from the top of the shaft.
-            carried = row_steps[-1].products[-1] if row_steps[-1].products else None
+            carried = row_steps[-1].main_product
             side = ([(sid, "reactant_ids") for sid in transition.substrates if sid != carried]
                     + [(sid, "above_ids") for content in (transition.above_arrow, transition.below_arrow)
                        if content for sid in content.structures])
@@ -1815,14 +1917,11 @@ def _layout_serpentine(
             for sid, role in side:
                 frag = _resolve_structure(_get_ref(sid), source_data=source_data,
                                           reference_mol=reference_mol, straighten=scheme.rules.straighten)
-                edge = vert_x + 12.0 if cond_side == "right" else vert_x - 12.0 - _bbox_width(frag.bbox)
-                _shift_atoms(frag.atoms, edge - frag.bbox[0], side_y - frag.bbox[1])
-                frag.bbox = _fragment_bbox(frag.atoms)
-                frag.cx, frag.cy = _bbox_center(frag.bbox)
-                frag_xml, _, frag_id = _build_fragment(frag.atoms, frag.bonds, ids)
-                xml_parts.append(frag_xml)
-                step_meta[role].append(frag_id)
-                side_y = frag.bbox[3] + 6.0
+                offset = 12.0 + _slot_width(frag) / 2.0
+                side_y = _draw_structure(
+                    frag, vert_x + offset if cond_side == "right" else vert_x - offset,
+                    side_y + _slot_rise(frag) + _bbox_height(frag.bbox) / 2.0, ids, xml_parts) + 6.0
+                step_meta[role].append(frag.frag_id)
             reserve = side_y - vert_top_y if side else 0.0
             text_room = _estimate_text_height(cond_lines) + 16.0 if cond_lines else 0.0
             vert_bottom_y = vert_top_y + max(ROW_GAP, reserve + text_room)
@@ -1846,10 +1945,7 @@ def _layout_serpentine(
 
             # The product the next row continues from goes under the arrow;
             # any other product follows it with "+" on the side away from the next row.
-            next_step = rows[row_idx + 1][0] if row_idx + 1 < len(rows) else None
-            main = next((p for p in transition.products
-                         if next_step and next_step.substrates and p == next_step.substrates[0]),
-                        transition.products[-1])
+            main = transition.main_product
             next_direction = "rtl" if direction == "ltr" else "ltr"
             outward = 1.0 if next_direction == "rtl" else -1.0
             outer_x: Optional[float] = None
@@ -1860,42 +1956,24 @@ def _layout_serpentine(
                     source_data=source_data,
                     reference_mol=reference_mol, straighten=scheme.rules.straighten,
                 )
-                prod_h = _bbox_height(prod_frag.bbox)
+                yield_text = product_yield if k == 0 else None
+                half = _slot_width(prod_frag, yield_text) / 2.0
                 if k == 0:
-                    # Shift so product top is below arrowhead with clearance
+                    # Product top below the arrowhead with clearance
                     target_cx = vert_x
-                    target_cy = vert_bottom_y + frag_gap * 1.0 + prod_h / 2.0
+                    target_cy = (vert_bottom_y + frag_gap * 1.0 + _slot_rise(prod_frag)
+                                 + _bbox_height(prod_frag.bbox) / 2.0)
+                    main_frag, main_half = prod_frag, half
                 else:
                     plus_x = outer_x + outward * inter_gap / 2.0
                     plus_xml, _ = _build_text_element(['+'], plus_x, main_frag.cy + 3.5, ids)
                     xml_parts.append(plus_xml)
-                    target_cx = outer_x + outward * (inter_gap + _bbox_width(prod_frag.bbox) / 2.0)
+                    target_cx = outer_x + outward * (inter_gap + half)
                     target_cy = main_frag.cy
-                _shift_atoms(prod_frag.atoms, target_cx - prod_frag.cx, target_cy - prod_frag.cy)
-                prod_frag.bbox = _fragment_bbox(prod_frag.atoms)
-                prod_frag.cx, prod_frag.cy = _bbox_center(prod_frag.bbox)
-                outer_x = prod_frag.bbox[2] if outward > 0 else prod_frag.bbox[0]
-
-                frag_xml, _, frag_id = _build_fragment(
-                    prod_frag.atoms, prod_frag.bonds, ids,
-                )
-                xml_parts.append(frag_xml)
-                step_meta["product_ids"].append(frag_id)
-
-                # Compound label
-                if prod_frag.ref.label:
-                    lbl_xml, _ = _build_label_element(
-                        prod_frag.ref.label, prod_frag.cx,
-                        prod_frag.bbox[3] + 14.0, ids,
-                    )
-                    xml_parts.append(lbl_xml)
-
-                if product_yield and k == 0:
-                    yield_xml, _ = _build_product_yield(product_yield, prod_frag, ids)
-                    xml_parts.append(yield_xml)
-                if k == 0:
-                    main_frag = prod_frag
-                    last_product_frag_id = frag_id
+                _draw_structure(prod_frag, target_cx, target_cy, ids, xml_parts, yield_text)
+                step_meta["product_ids"].append(prod_frag.frag_id)
+                outer_x = prod_frag.cx + outward * half
+            last_product_frag_id = main_frag.frag_id
 
             xml_parts.append(_scheme_xml([step_meta], ids))
 
@@ -1903,10 +1981,10 @@ def _layout_serpentine(
             # (after the pre-placed substrate).
             if next_direction == "rtl":
                 # RTL: cursor is at the LEFT edge of the substrate
-                last_product_cursor_x = main_frag.bbox[0] - inter_gap
+                last_product_cursor_x = main_frag.cx - main_half - inter_gap
             else:
                 # LTR: cursor is at the RIGHT edge of the substrate
-                last_product_cursor_x = main_frag.bbox[2] + inter_gap
+                last_product_cursor_x = main_frag.cx + main_half + inter_gap
 
             # Next row's arrow_y = below the transition product
             arrow_y = main_frag.cy
@@ -1962,9 +2040,10 @@ def _layout_divergent(
         return _layout_divergent_stacked(scheme, ids, source_data,
                                         reference_mol=reference_mol)
 
-    # Separate steps: those sharing the substrate vs others
     shared_steps = [s for s in steps if shared_id in s.substrates]
-    other_steps = [s for s in steps if shared_id not in s.substrates]
+    if len(shared_steps) < len(steps):
+        raise ValueError(f"The divergent layout draws branches from one starting material ('{shared_id}'); "
+                         "steps that do not start from it need a figure of their own.")
 
     # --- Resolve shared substrate once ---
     def _get_ref(sid: str) -> StructureRef:
@@ -1983,50 +2062,40 @@ def _layout_divergent(
     sm_frag = _resolve_structure(sm_ref, center_x=200.0, center_y=arrow_y,
                                  source_data=source_data,
                                  reference_mol=reference_mol, straighten=scheme.rules.straighten)
-    # Position SM at start
-    sm_w = _bbox_width(sm_frag.bbox)
-    cx_target = start_x + sm_w / 2.0
-    dx = cx_target - sm_frag.cx
-    dy = arrow_y - sm_frag.cy
-    _shift_atoms(sm_frag.atoms, dx, dy)
-    sm_frag.bbox = _fragment_bbox(sm_frag.atoms)
-    sm_frag.cx, sm_frag.cy = _bbox_center(sm_frag.bbox)
-
     xml_parts: List[str] = []
-    all_frag_ids: List[int] = []
     step_metadata: List[Dict] = []
-
-    # Build SM fragment
-    sm_xml, _, sm_frag_id = _build_fragment(sm_frag.atoms, sm_frag.bonds, ids)
-    xml_parts.append(sm_xml)
-    all_frag_ids.append(sm_frag_id)
-
-    # SM label
-    if sm_frag.ref.label:
-        lbl_xml, _ = _build_label_element(
-            sm_frag.ref.label, sm_frag.cx, sm_frag.bbox[3] + 14.0, ids)
-        xml_parts.append(lbl_xml)
-
-    sm_right_x = sm_frag.bbox[2]
-    lowest_y = arrow_y + 60.0
+    sm_half = _slot_width(sm_frag) / 2.0
+    lowest_y = max(arrow_y + 60.0,
+                   _draw_structure(sm_frag, start_x + sm_half, arrow_y, ids, xml_parts))
+    sm_frag_id = sm_frag.frag_id
+    sm_right_x = sm_frag.cx + sm_half
 
     # Every branch is a row with its own horizontal arrow.  The arrows share one
     # tail column right of the starting material, joined by a vertical connector,
     # so each product reads as made from the starting material (a column of
     # stacked vertical arrows reads as a chain, 1 -> 3 -> 4).
     branches = []
+    def _resolved(species: List[str]) -> List[ResolvedFragment]:
+        return [_resolve_structure(_get_ref(sid), source_data=source_data,
+                                   reference_mol=reference_mol, straighten=scheme.rules.straighten)
+                for sid in species]
+
     for step in shared_steps:
         above_text = [normalize_condition_text(t) for t in step.above_arrow.text] if step.above_arrow else []
         below_text = [normalize_condition_text(t) for t in step.below_arrow.text] if step.below_arrow else []
+        letters, below_text = _split_letters(below_text, scheme.condition_key)
         if step.yield_ and not _yield_under_product(step, scheme.rules):
             below_text.append(step.yield_)
-        products = [_resolve_structure(_get_ref(sid), source_data=source_data,
-                                       reference_mol=reference_mol, straighten=scheme.rules.straighten)
-                    for sid in step.products]
-        branches.append((step, above_text, below_text, products))
+        # The branch's other substrates stand over its arrow.
+        reactants = _resolved([sid for sid in step.substrates if sid != shared_id])
+        above = reactants + _resolved(step.above_arrow.structures if step.above_arrow else [])
+        below = _resolved(step.below_arrow.structures if step.below_arrow else [])
+        branches.append((step, letters, len(reactants), above, above_text, below, below_text,
+                         _resolved(step.products)))
 
-    content_w = max((max(_condition_width(above, scheme.rules), _condition_width(below, scheme.rules))
-                     for _, above, below, _ in branches), default=0)
+    content_w = max((max(_condition_width(above_text, scheme.rules), _condition_width(below_text, scheme.rules),
+                         _structures_width(above, inter_gap), _structures_width(below, inter_gap))
+                     for _, _, _, above, above_text, below, below_text, _ in branches), default=0)
     arrow_len = _arrow_length(content_w, scheme.rules)
     tail_x = sm_right_x + frag_gap * 0.3
     head_x = tail_x + arrow_len
@@ -2034,21 +2103,15 @@ def _layout_divergent(
     tail_ys: List[float] = []
     previous_bottom: Optional[float] = None
 
-    for step, above_text, below_text, products in branches:
+    for step, letters, reactants, above, above_text, below, below_text, products in branches:
         # Extent of the row above and below its arrow line.
-        above_h = 0.0
-        if above_text:
-            above_h = LAYOUT_BELOW_GAP + _estimate_text_height(above_text)
-        below_h = 0.0
-        if below_text:
-            below_h = LAYOUT_BELOW_GAP + _estimate_text_height(below_text)
+        above_h = _above_arrow_height(above, above_text, letters)
+        below_h = _below_arrow_height(below, below_text)
         product_yield = _yield_under_product(step, scheme.rules)
-        for k, frag in enumerate(products):
-            above_h = max(above_h, frag.cy - frag.bbox[1])
-            # The compound label sits 14 pt below the structure, a yield on the next line.
-            lines = bool(frag.ref.label) + (bool(product_yield) and k == 0)
-            text_h = 14.0 + (lines - 1) * _LINE_ADVANCE + _DESCENT if lines else 0.0
-            below_h = max(below_h, frag.bbox[3] - frag.cy + text_h)
+        for pid, frag in zip(step.products, products):
+            above_h = max(above_h, frag.cy - frag.bbox[1] + _slot_rise(frag))
+            below_h = max(below_h, frag.bbox[3] - frag.cy
+                          + _slot_depth(frag, product_yield if pid == step.main_product else None))
         if previous_bottom is None:
             branch_y = arrow_y
         else:
@@ -2070,38 +2133,19 @@ def _layout_divergent(
         xml_parts.append(arrow_xml)
         step_meta["arrow_id"] = arrow_id
 
-        # Above-arrow text (p.y = baseline of the first line), its visual bottom
-        # LAYOUT_BELOW_GAP above the arrow like the text below it.
-        if above_text:
-            text_y = above_arrow_baseline(branch_y, above_text)
-            txt_xml, txt_id = _build_text_element(above_text, arrow_mid_x, text_y, ids,
-                                                  use_formatting=True)
-            xml_parts.append(txt_xml)
-            step_meta["above_ids"].append(txt_id)
-        if below_text:
-            text_y = below_arrow_baseline(branch_y)
-            txt_xml, txt_id = _build_text_element(below_text, arrow_mid_x, text_y, ids)
-            xml_parts.append(txt_xml)
-            step_meta["below_ids"].append(txt_id)
+        _draw_arrow_content(arrow_mid_x, branch_y, above, above_text, below, below_text, inter_gap,
+                            ids, xml_parts, step_meta, letters, reactants)
 
         cursor_x = head_x + frag_gap * 1.0
-        for k, prod_frag in enumerate(products):
-            pw = _product_slot_width(prod_frag, product_yield if k == 0 else None)
-            _shift_atoms(prod_frag.atoms, cursor_x + pw / 2.0 - prod_frag.cx, branch_y - prod_frag.cy)
-            prod_frag.bbox = _fragment_bbox(prod_frag.atoms)
-            prod_frag.cx, prod_frag.cy = _bbox_center(prod_frag.bbox)
-            pfrag_xml, _, pfrag_id = _build_fragment(prod_frag.atoms, prod_frag.bonds, ids)
-            xml_parts.append(pfrag_xml)
-            step_meta["product_ids"].append(pfrag_id)
-            all_frag_ids.append(pfrag_id)
-            if prod_frag.ref.label:
-                lbl_xml, _ = _build_label_element(
-                    prod_frag.ref.label, prod_frag.cx, prod_frag.bbox[3] + 14.0, ids)
-                xml_parts.append(lbl_xml)
-            if product_yield and k == 0:
-                yield_xml, _ = _build_product_yield(product_yield, prod_frag, ids)
-                xml_parts.append(yield_xml)
-            cursor_x = prod_frag.cx + pw / 2.0 + inter_gap
+        for k, (pid, prod_frag) in enumerate(zip(step.products, products)):
+            if k:
+                plus_xml, _ = _build_text_element(['+'], cursor_x - inter_gap / 2.0, branch_y + 3.5, ids)
+                xml_parts.append(plus_xml)
+            yield_text = product_yield if pid == step.main_product else None
+            pw = _slot_width(prod_frag, yield_text)
+            _draw_structure(prod_frag, cursor_x + pw / 2.0, branch_y, ids, xml_parts, yield_text)
+            step_meta["product_ids"].append(prod_frag.frag_id)
+            cursor_x += pw + inter_gap
 
         previous_bottom = branch_y + below_h
         lowest_y = max(lowest_y, previous_bottom)
@@ -2198,6 +2242,7 @@ def _layout_stacked_rows(
     content_start_x = 100.0
 
     for sec_idx, sec in enumerate(sections):
+        sec = dataclass_replace(sec, steps=linked_steps(sec.steps))
         # --- Render this section's steps ---
         # Create a temporary sub-scheme sharing the structure definitions
         sub_scheme = SchemeDescriptor(
@@ -2206,6 +2251,7 @@ def _layout_stacked_rows(
             layout=sec.layout or "linear",
             gap_scale=scheme.gap_scale,
             rules=scheme.rules,
+            condition_key=scheme.condition_key,
         )
         sec_ref_mol = _product_mol_for_steps(
             sec.steps, scheme.structures, source_data, straighten=scheme.rules.straighten,
@@ -2262,7 +2308,6 @@ def _layout_stacked_rows(
 # ---------------------------------------------------------------------------
 
 STACKED_PLUS_GAP = 16.0   # vertical room for the "+" between stacked substrates
-LABEL_ROOM = 20.0         # a compound number below a structure: baseline 14 pt + descent
 
 
 def _place_stacked_substrates(
@@ -2274,14 +2319,13 @@ def _place_stacked_substrates(
     ids: _IDGen,
     xml_parts: List[str],
     step_meta: Dict[str, Any],
-    all_frag_ids: List[int],
-) -> Tuple[float, float, float]:
+) -> Tuple[float, float]:
     """Draw a step's substrates in one column, a "+" between them, centred on the arrow.
 
-    Returns the cursor after the column, the column's bottom and its centre x.
+    Returns the cursor after the column and its centre x.
     """
-    col_w = max(_bbox_width(s.bbox) for s in subs)
-    heights = [_bbox_height(s.bbox) + (LABEL_ROOM if s.ref.label else 0.0) for s in subs]
+    col_w = max(_slot_width(s) for s in subs)
+    heights = [_slot_rise(s) + _bbox_height(s.bbox) + _slot_depth(s) for s in subs]
     total = sum(heights) + STACKED_PLUS_GAP * (len(subs) - 1)
     col_cx = cursor_x - col_w / 2.0 if is_rtl else cursor_x + col_w / 2.0
     top = arrow_y - total / 2.0
@@ -2290,20 +2334,11 @@ def _place_stacked_substrates(
             plus_xml, _ = _build_text_element(['+'], col_cx, top + STACKED_PLUS_GAP / 2.0 + 3.5, ids)
             xml_parts.append(plus_xml)
             top += STACKED_PLUS_GAP
-        _shift_atoms(sub.atoms, col_cx - sub.cx, top + _bbox_height(sub.bbox) / 2.0 - sub.cy)
-        sub.bbox = _fragment_bbox(sub.atoms)
-        sub.cx, sub.cy = _bbox_center(sub.bbox)
-        frag_xml, _, frag_id = _build_fragment(sub.atoms, sub.bonds, ids)
-        sub.xml, sub.frag_id = frag_xml, frag_id
-        xml_parts.append(frag_xml)
-        step_meta["reactant_ids"].append(frag_id)
-        all_frag_ids.append(frag_id)
-        if sub.ref.label:
-            lbl_xml, _ = _build_label_element(sub.ref.label, sub.cx, sub.bbox[3] + 14.0, ids)
-            xml_parts.append(lbl_xml)
+        _draw_structure(sub, col_cx, top + _slot_rise(sub) + _bbox_height(sub.bbox) / 2.0, ids, xml_parts)
+        step_meta["reactant_ids"].append(sub.frag_id)
         top += heights[k]
     next_x = col_cx - col_w / 2.0 - inter_gap if is_rtl else col_cx + col_w / 2.0 + inter_gap
-    return next_x, top, col_cx
+    return next_x, col_cx
 
 
 def _layout_steps_row(
@@ -2362,7 +2397,12 @@ def _layout_steps_row(
         return StructureRef(id=sid)
 
     resolved_steps: List[ResolvedStep] = []
-    for step in steps:
+    steps = linked_steps(steps)
+    for position, step in enumerate(steps):
+        if step.carried and position + 1 < len(steps):
+            # The next arrow starts at the last product, so that is the one carried forward.
+            step = dataclass_replace(
+                step, products=[p for p in step.products if p != step.carried] + [step.carried])
         subs = [_resolve_structure(_get_ref(sid), source_data=source_data,
                                    reference_mol=reference_mol, straighten=scheme.rules.straighten)
                 for sid in step.substrates]
@@ -2388,6 +2428,7 @@ def _layout_steps_row(
                                       reference_mol=reference_mol, straighten=scheme.rules.straighten))
             below_text = [normalize_condition_text(t) for t in step.below_arrow.text]
 
+        letters, below_text = _split_letters(below_text, scheme.condition_key)
         # Add yield to below-arrow text unless it goes under the product
         if step.yield_ and not _yield_under_product(step, scheme.rules):
             below_text.append(step.yield_)
@@ -2400,34 +2441,15 @@ def _layout_steps_row(
             above_text=above_text,
             below_text=below_text,
             below_structures=below_structs,
+            letters=letters,
         ))
 
     # --- Phase 2: Compute arrow lengths from content ---
-    use_letter_conditions = bool(scheme.condition_key)
-
     for rs in resolved_steps:
-        # Check if this step uses letter conditions
-        is_letter = (use_letter_conditions
-                     and _is_letter_condition(rs.below_text))
-        rs._is_letter_cond = is_letter
-
-        # Width of above-arrow content
-        above_width = 0.0
-        for af in rs.above_structures:
-            above_width += _bbox_width(af.bbox) + inter_gap
-        above_text_w = _condition_width(rs.above_text, scheme.rules)
-        above_width = max(above_width, above_text_w)
-
-        # Width of below-arrow content (skip if using letter label)
-        below_width = 0.0
-        if not is_letter:
-            for bf in rs.below_structures:
-                below_width += _bbox_width(bf.bbox) + inter_gap
-            below_text_w = _condition_width(rs.below_text, scheme.rules)
-            below_width = max(below_width, below_text_w)
-
-        content_width = max(above_width, below_width)
-        rs._arrow_len = _arrow_length(content_width, scheme.rules)
+        rs._arrow_len = _arrow_length(max(
+            _condition_width(rs.above_text, scheme.rules), _condition_width(rs.below_text, scheme.rules),
+            _structures_width(rs.above_structures, inter_gap), _structures_width(rs.below_structures, inter_gap),
+        ), scheme.rules)
 
     # --- Phase 3: Position everything ---
     # For LTR: cursor_x = left edge of next element, moves right.
@@ -2435,15 +2457,13 @@ def _layout_steps_row(
     cursor_x = start_x
 
     xml_parts: List[str] = []
-    all_frag_ids: List[int] = []
     step_metadata: List[Dict] = []  # for <scheme><step> elements
 
     # Track extra info for serpentine/multi-row callers
+    _last_product_id: Optional[int] = None
     _last_product_cx: float = start_x
     _last_product_bottom: float = arrow_y
     _first_substrate_cx: float = start_x
-    _stack_bottom: float = arrow_y
-    _yield_bottom: float = arrow_y
 
     for step_idx, rs in enumerate(resolved_steps):
         step_meta: Dict[str, Any] = {
@@ -2478,10 +2498,9 @@ def _layout_steps_row(
         stacked = (getattr(scheme, "substrate_layout", "inline") == "stacked_plus"
                    and len(rs.substrates) - start_sub_idx >= 2)
         if stacked:
-            cursor_x, column_bottom, column_cx = _place_stacked_substrates(
+            cursor_x, column_cx = _place_stacked_substrates(
                 rs.substrates[start_sub_idx:], cursor_x, arrow_y, inter_gap, is_rtl, ids,
-                xml_parts, step_meta, all_frag_ids)
-            _stack_bottom = max(_stack_bottom, column_bottom)
+                xml_parts, step_meta)
             if step_idx == 0 and start_sub_idx == 0:
                 _first_substrate_cx = column_cx
         for i in range(len(rs.substrates) if stacked else start_sub_idx, len(rs.substrates)):
@@ -2490,44 +2509,12 @@ def _layout_steps_row(
                 plus_x = cursor_x + inter_gap / 2 if is_rtl else cursor_x - inter_gap / 2
                 plus_xml, _ = _build_text_element(['+'], plus_x, arrow_y + 3.5, ids)
                 xml_parts.append(plus_xml)
-            bbox = sub.bbox
-            w = _bbox_width(bbox)
-            # Shift to position
-            if is_rtl:
-                cx_target = cursor_x - w / 2.0
-            else:
-                cx_target = cursor_x + w / 2.0
-            cy_target = arrow_y
-            dx = cx_target - sub.cx
-            dy = cy_target - sub.cy
-            _shift_atoms(sub.atoms, dx, dy)
-            sub.bbox = _fragment_bbox(sub.atoms)
-            sub.cx, sub.cy = _bbox_center(sub.bbox)
-
-            frag_xml, _, frag_id = _build_fragment(sub.atoms, sub.bonds, ids)
-            sub.xml = frag_xml
-            sub.frag_id = frag_id
-            xml_parts.append(frag_xml)
-            step_meta["reactant_ids"].append(frag_id)
-            all_frag_ids.append(frag_id)
-
-            # Track first substrate center
+            w = _slot_width(sub)
+            _draw_structure(sub, cursor_x - w / 2.0 if is_rtl else cursor_x + w / 2.0, arrow_y, ids, xml_parts)
+            step_meta["reactant_ids"].append(sub.frag_id)
             if step_idx == 0 and i == 0:
                 _first_substrate_cx = sub.cx
-
-            # Compound label below structure
-            if sub.ref.label:
-                label_x = sub.cx
-                label_y = sub.bbox[3] + 14.0  # below structure
-                lbl_xml, lbl_id = _build_label_element(
-                    sub.ref.label, label_x, label_y, ids,
-                )
-                xml_parts.append(lbl_xml)
-
-            if is_rtl:
-                cursor_x = sub.bbox[0] - inter_gap
-            else:
-                cursor_x = sub.bbox[2] + inter_gap
+            cursor_x += -(w + inter_gap) if is_rtl else w + inter_gap
 
         # -- Arrow --
         if is_rtl:
@@ -2554,132 +2541,9 @@ def _layout_steps_row(
         rs.arrow_head_x = arrow_head_x
         rs.arrow_head_y = arrow_y
 
-        # -- Above-arrow content --
-        # Structures above arrow
-        above_cursor_x = arrow_mid_x
-        if rs.above_structures:
-            total_above_w = sum(_bbox_width(af.bbox) for af in rs.above_structures)
-            total_above_w += inter_gap * max(0, len(rs.above_structures) - 1)
-            above_cursor_x = arrow_mid_x - total_above_w / 2.0
-
-            # If there's text below above-arrow structures (e.g. "(1.2 eq)"),
-            # push structures higher to make room for the text between
-            # structure bottom and arrow.
-            # Gap layout: struct -(4pt)- text -(2pt)- arrow
-            above_text_height = 0.0
-            if rs.above_text:
-                # Visual text height + struct-to-text gap (4pt)
-                above_text_height = _estimate_text_height(rs.above_text) + 4.0
-
-            for af in rs.above_structures:
-                af_w = _bbox_width(af.bbox)
-                af_h = _bbox_height(af.bbox)
-                label_height = 20.0 if af.ref.label else 0.0
-                # Position above the arrow, with extra room for text below structure
-                target_cx = above_cursor_x + af_w / 2.0
-                if rs.above_text:
-                    # text sits LAYOUT_BELOW_GAP above arrow; struct sits above text
-                    target_cy = arrow_y - LAYOUT_BELOW_GAP - above_text_height - label_height - af_h / 2.0
-                else:
-                    # no text: struct sits LAYOUT_ABOVE_GAP above arrow
-                    target_cy = arrow_y - LAYOUT_ABOVE_GAP - label_height - af_h / 2.0
-                dx = target_cx - af.cx
-                dy = target_cy - af.cy
-                _shift_atoms(af.atoms, dx, dy)
-                af.bbox = _fragment_bbox(af.atoms)
-                af.cx, af.cy = _bbox_center(af.bbox)
-
-                frag_xml, _, frag_id = _build_fragment(af.atoms, af.bonds, ids)
-                af.xml = frag_xml
-                af.frag_id = frag_id
-                xml_parts.append(frag_xml)
-                step_meta["above_ids"].append(frag_id)
-                all_frag_ids.append(frag_id)
-
-                # Label for above-arrow structure
-                if af.ref.label:
-                    lbl_xml, _ = _build_label_element(
-                        af.ref.label, af.cx, af.bbox[3] + 14.0, ids,
-                    )
-                    xml_parts.append(lbl_xml)
-
-                above_cursor_x += af_w + inter_gap
-
-        # Above-arrow text (equiv text for above structures, or condition text)
-        # p.y is the BASELINE of the first line.
-        # Position so that the visual bottom (last baseline + descent) sits
-        # LAYOUT_BELOW_GAP above the arrow (same gap as below-arrow content).
-        if rs.above_text:
-            text_y = above_arrow_baseline(arrow_y, rs.above_text)
-            if rs.above_structures:
-                # Text sits between above-arrow structures and the arrow.
-                # Structures were already pushed higher to make room.
-                pass  # text_y is already correct
-            txt_xml, txt_id = _build_text_element(
-                rs.above_text, arrow_mid_x, text_y, ids,
-                use_formatting=True,
-            )
-            xml_parts.append(txt_xml)
-            step_meta["above_ids"].append(txt_id)
-
-        # -- Below-arrow content --
-        # p.y is the BASELINE of the first line.
-        # Visual top = p.y - _CAP_HEIGHT, so set p.y so that
-        # (p.y - _CAP_HEIGHT) = arrow_y + LAYOUT_BELOW_GAP.
-        below_y = below_arrow_baseline(arrow_y)
-
-        # Below-arrow structures first
-        if rs.below_structures:
-            below_struct_y = arrow_y + LAYOUT_BELOW_GAP
-            total_below_w = sum(_bbox_width(bf.bbox) for bf in rs.below_structures)
-            total_below_w += inter_gap * max(0, len(rs.below_structures) - 1)
-            below_cursor_x = arrow_mid_x - total_below_w / 2.0
-
-            for bf in rs.below_structures:
-                bf_w = _bbox_width(bf.bbox)
-                bf_h = _bbox_height(bf.bbox)
-                target_cx = below_cursor_x + bf_w / 2.0
-                target_cy = below_struct_y + bf_h / 2.0 + 4.0
-                dx = target_cx - bf.cx
-                dy = target_cy - bf.cy
-                _shift_atoms(bf.atoms, dx, dy)
-                bf.bbox = _fragment_bbox(bf.atoms)
-                bf.cx, bf.cy = _bbox_center(bf.bbox)
-
-                frag_xml, _, frag_id = _build_fragment(bf.atoms, bf.bonds, ids)
-                bf.xml = frag_xml
-                bf.frag_id = frag_id
-                xml_parts.append(frag_xml)
-                step_meta["below_ids"].append(frag_id)
-                all_frag_ids.append(frag_id)
-
-                if bf.ref.label:
-                    lbl_xml, _ = _build_label_element(
-                        bf.ref.label, bf.cx, bf.bbox[3] + 14.0, ids,
-                    )
-                    xml_parts.append(lbl_xml)
-
-                below_cursor_x += bf_w + inter_gap
-
-            # Adjust text Y to be below the structures
-            below_y = max(bf.bbox[3] for bf in rs.below_structures) + 14.0
-
-        # Below-arrow text (or letter label for condition key mode)
-        if rs.below_text:
-            if rs._is_letter_cond:
-                # Letter condition: render small italic label above arrow
-                letter_text = rs.below_text[0].strip()
-                lbl_xml, lbl_id = _build_letter_label(
-                    letter_text, arrow_mid_x, arrow_y, ids,
-                )
-                xml_parts.append(lbl_xml)
-                step_meta["above_ids"].append(lbl_id)
-            else:
-                txt_xml, txt_id = _build_text_element(
-                    rs.below_text, arrow_mid_x, below_y, ids,
-                )
-                xml_parts.append(txt_xml)
-                step_meta["below_ids"].append(txt_id)
+        _draw_arrow_content(arrow_mid_x, arrow_y, rs.above_structures, rs.above_text,
+                            rs.below_structures, rs.below_text, inter_gap, ids, xml_parts,
+                            step_meta, rs.letters)
 
         if is_rtl:
             cursor_x = arrow_head_x - frag_gap * 1.0
@@ -2688,51 +2552,21 @@ def _layout_steps_row(
 
         # -- Products --
         product_yield = _yield_under_product(rs.descriptor, scheme.rules)
-        for i, prod in enumerate(rs.products):
+        carried = rs.descriptor.carried or (rs.descriptor.products or [None])[-1]
+        for i, (pid, prod) in enumerate(zip(rs.descriptor.products, rs.products)):
             if i:
                 plus_x = cursor_x + inter_gap / 2 if is_rtl else cursor_x - inter_gap / 2
                 plus_xml, _ = _build_text_element(['+'], plus_x, arrow_y + 3.5, ids)
                 xml_parts.append(plus_xml)
-            w = _product_slot_width(prod, product_yield if i == 0 else None)
-            if is_rtl:
-                cx_target = cursor_x - w / 2.0
-            else:
-                cx_target = cursor_x + w / 2.0
-            cy_target = arrow_y
-            dx = cx_target - prod.cx
-            dy = cy_target - prod.cy
-            _shift_atoms(prod.atoms, dx, dy)
-            prod.bbox = _fragment_bbox(prod.atoms)
-            prod.cx, prod.cy = _bbox_center(prod.bbox)
-
-            frag_xml, _, frag_id = _build_fragment(prod.atoms, prod.bonds, ids)
-            prod.xml = frag_xml
-            prod.frag_id = frag_id
-            xml_parts.append(frag_xml)
-            step_meta["product_ids"].append(frag_id)
-            all_frag_ids.append(frag_id)
-
-            prod_bottom = prod.bbox[3]
-            if prod.ref.label:
-                lbl_xml, _ = _build_label_element(
-                    prod.ref.label, prod.cx, prod.bbox[3] + 14.0, ids,
-                )
-                xml_parts.append(lbl_xml)
-                prod_bottom = prod.bbox[3] + 14.0 + 6.0  # label baseline + descent
-            if product_yield and i == 0:
-                yield_xml, yield_bottom = _build_product_yield(product_yield, prod, ids)
-                xml_parts.append(yield_xml)
-                prod_bottom = yield_bottom + 4.0
-                _yield_bottom = max(_yield_bottom, yield_bottom)
-
-            # Track last product info for serpentine callers
-            _last_product_cx = prod.cx
-            _last_product_bottom = prod_bottom
-
-            if is_rtl:
-                cursor_x = prod.cx - w / 2.0 - inter_gap
-            else:
-                cursor_x = prod.cx + w / 2.0 + inter_gap
+            yield_text = product_yield if pid == rs.descriptor.main_product else None
+            w = _slot_width(prod, yield_text)
+            bottom = _draw_structure(prod, cursor_x - w / 2.0 if is_rtl else cursor_x + w / 2.0, arrow_y,
+                                     ids, xml_parts, yield_text)
+            step_meta["product_ids"].append(prod.frag_id)
+            if pid == carried:
+                # Where a serpentine turn starts
+                _last_product_id, _last_product_cx, _last_product_bottom = prod.frag_id, prod.cx, bottom
+            cursor_x += -(w + inter_gap) if is_rtl else w + inter_gap
 
         step_metadata.append(step_meta)
 
@@ -2741,18 +2575,8 @@ def _layout_steps_row(
 
     # --- Phase 5: Run arrows ---
     # Compute lowest_y from row content (always needed for return value)
-    lowest_y = arrow_y + 60.0  # baseline estimate
-    for rs in resolved_steps:
-        if rs.below_text:
-            # below_y baseline + distance to visual bottom + margin
-            below_vis_bottom = (
-                arrow_y + LAYOUT_BELOW_GAP + _estimate_text_height(rs.below_text)
-                + 4.0  # margin
-            )
-            lowest_y = max(lowest_y, below_vis_bottom)
-        for bf in rs.below_structures:
-            lowest_y = max(lowest_y, bf.bbox[3] + 20.0)
-    lowest_y = max(lowest_y, _stack_bottom + 4.0, _yield_bottom + 4.0)
+    # A baseline estimate, or the lowest thing drawn plus a margin.
+    lowest_y = max(arrow_y + 60.0, _drawn_extent("\n".join(xml_parts))[1] + 4.0)
 
     # Determine which run arrows to render
     effective_run_arrows = run_arrows if run_arrows is not None else scheme.run_arrows
@@ -2816,7 +2640,7 @@ def _layout_steps_row(
     row_edge_x = cursor_x
 
     row_info = {
-        "last_product_id": (step_metadata[-1]["product_ids"] or [None])[-1] if step_metadata else None,
+        "last_product_id": _last_product_id,
         "last_product_cx": _last_product_cx,
         "last_product_bottom": _last_product_bottom,
         "first_substrate_cx": _first_substrate_cx,
@@ -2870,8 +2694,8 @@ def _product_mol_for_steps(
     steps : list of StepDescriptor
     structures : dict mapping structure IDs to StructureRef
     source_data : optional reaction_parser JSON species lookup
-    pick : "last" (default) = last step's last product;
-           "first" = first step's first product (for divergent).
+    pick : "last" (default) = last step's largest product;
+           "first" = first step's largest product (for divergent).
     straighten : as in ``LayoutRules``.
 
     Returns an RDKit Mol with 2D conformer, or None.
@@ -2881,32 +2705,19 @@ def _product_mol_for_steps(
     except ImportError:
         return None
 
-    pid: Optional[str] = None
-    if pick == "first":
-        if steps and steps[0].products:
-            pid = steps[0].products[0]
-    else:
-        if steps and steps[-1].products:
-            pid = steps[-1].products[-1]
-
-    if pid is None:
+    if not steps:
         return None
-
-    product_smiles: Optional[str] = None
-    ref = structures.get(pid)
-    if ref and ref.smiles:
-        product_smiles = ref.smiles
-    elif source_data:
-        sp = source_data.get(pid) or source_data.get(pid.lower())
-        if sp:
-            product_smiles = sp.get("smiles")
-
-    if not product_smiles:
+    mols = []
+    for pid in steps[0 if pick == "first" else -1].products:
+        smiles = structures[pid].smiles if pid in structures else None
+        if not smiles and source_data:
+            smiles = (source_data.get(pid) or source_data.get(pid.lower()) or {}).get("smiles")
+        mol = Chem.MolFromSmiles(smiles) if smiles else None
+        if mol is not None:
+            mols.append(mol)
+    if not mols:
         return None
-
-    mol = Chem.MolFromSmiles(product_smiles)
-    if mol is None:
-        return None
+    mol = max(mols, key=lambda m: m.GetNumHeavyAtoms())  # not a by-product
 
     from .depiction import compute_coords
 
@@ -2946,7 +2757,6 @@ def _identify_product_mol(
             )
         return None
     else:
-        # linear / sequential — last step's last product
         return _product_mol_for_steps(
             scheme.steps, scheme.structures, source_data, straighten=straighten,
         )
@@ -2966,6 +2776,7 @@ def _layout_convergent(
         max_row_width=scheme.max_row_width,
         gap_scale=scheme.gap_scale,
         rules=scheme.rules,
+        condition_key=scheme.condition_key,
         run_arrows=scheme.run_arrows,
         sections=[SectionDescriptor(steps=steps) for steps in convergent_sections(scheme.steps)],
     )
@@ -3064,13 +2875,24 @@ def _render_impl(scheme: SchemeDescriptor, source_data: Optional[Dict[str, Dict]
         )
         inner_xml += "\n" + key_xml
 
+    if scheme.title:
+        x, top, _, _ = content_bounds(inner_xml)
+        title_xml, _ = _build_text_element([scheme.title], x, top - TITLE_GAP, ids,
+                                           justification="Left", use_formatting=False)
+        inner_xml += "\n" + title_xml
+
     return _wrap_document(inner_xml, ids)
 
 
+TITLE_GAP = 14.0  # from a title's baseline to the drawing below it
 PAGE_MARGIN = 36.0  # pt of white space kept to the right of and below the content
 
 _POINT_ATTRS_RE = re.compile(r'\b(?:p|Head3D|Tail3D)="(-?[\d.]+) (-?[\d.]+)')
 _BOX_ATTR_RE = re.compile(r'\bBoundingBox="(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)"')
+
+
+# Space the layout keeps for text and frames that are added after it; never written to a file.
+_ROOM_RE = re.compile(r'<room BoundingBox="[^"]*"/>\n?')
 
 
 def content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]]:
@@ -3092,6 +2914,7 @@ def content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]
 def wrap_page(inner_xml: str, page_id: int) -> str:
     """A complete ACS-style CDXML document whose page fits *inner_xml* plus PAGE_MARGIN."""
     bounds = content_bounds(inner_xml) or (0.0, 0.0, 0.0, 0.0)
+    inner_xml = _ROOM_RE.sub("", inner_xml)
     width = math.ceil(max(bounds[2], 0.0) + PAGE_MARGIN)
     height = math.ceil(max(bounds[3], 0.0) + PAGE_MARGIN)
     doc_parts = [

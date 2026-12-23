@@ -205,7 +205,7 @@ _ISOTOPE_RE = re.compile(
     r"(?<![\w.])(?:([123])(?=H(?:\s*NMR|\{))"
     r"|(11|13|14|15|17|18|19|29|31|77|119|195)(?=(?:B|C|N|O|F|Si|P|Se|Sn|Pt)(?:\s*NMR|\{|\s*label|[HO]\d?)))")
 _DESCRIPTOR_RE = re.compile(r"\((?:\d*[a-z]?[RSEZ])(?:,\s*\d*[a-z]?[RSEZ])*\)|(?<![\w/])(?:E/Z|Z/E|R/S)(?![\w/])")
-_CJK_NUMBER_RE = re.compile(r"(?<=[\u3000-\u303f\u3400-\u9fff\uff00-\uffef])\d+")
+_CJK_NUMBER_RE = re.compile(r"(?<=[$\u20ac\u00a3\u3000-\u303f\u3400-\u9fff\uff00-\uffef])\d+")
 
 
 def _charge_spans(text: str) -> list[tuple[int, int]]:
@@ -222,8 +222,8 @@ def styled_runs(text: str) -> list[tuple[str, str]]:
 
     Faces: 32 subscript, 64 superscript, 2 italic, 96 formula, 0 plain. Formula
     face makes ChemDraw subscript any digit that follows a letter on its own, or
-    a Chinese character, so a label such as "L1" and a number beside Chinese
-    text leave the formula face. The caret of "SO4^2-" is markup and is dropped.
+    a Chinese character or currency sign, so a label such as "L1", a price and a
+    number beside Chinese text leave the formula face. The caret of "SO4^2-" is markup and is dropped.
     """
     faces = ["96"] * len(text)
 

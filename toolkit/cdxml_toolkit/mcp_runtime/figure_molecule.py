@@ -205,11 +205,9 @@ def _apply_panel_highlights(brief: dict, grounded: list[dict], house: HouseStyle
     for entry in brief["species"]:
         if not isinstance(entry, dict) or entry.get("ring_fills"):
             continue
-        mol = Chem.MolFromSmiles(smiles.get(str(entry["id"]), ""))
-        rings = list(mol.GetRingInfo().AtomRings()) if mol is not None else []
-        if rings:
-            largest = max(range(len(rings)), key=lambda i: len(rings[i]))
-            entry["ring_fills"] = [{"ring_index": largest, "color": panel_fill}]
+        ring = figure_house.largest_ring(smiles.get(str(entry["id"]), ""), figure_house.species_groups(entry, house))
+        if ring is not None:
+            entry["ring_fills"] = [{"ring_index": ring, "color": panel_fill}]
             filled += 1
     return f"structure_panel.highlight_fill={panel_fill}" if filled else None
 
@@ -316,7 +314,7 @@ def _apply_abbrev_label_size(cdxml: Any) -> Any:
 
 
 def _layout_fragments(
-    brief: dict, grounded: list[dict], layout_width: float, scale: float, gap_scale: float
+    brief: dict, grounded: list[dict], layout_width: float, scale: float, gap_scale: float, plan: Mapping
 ) -> tuple[list[tuple[Any, float]], float | None]:
     """Pack structures left-to-right into rows; returns ([(frag, label_y)], title_y)."""
     from .figure_draw import species_ligand_labels
@@ -339,6 +337,9 @@ def _layout_fragments(
                 ligand_labels=species_ligand_labels(sp),
                 hapto=metal_templates.hapto_rings(item["smiles"]),
                 geometry=item.get("geometry"),
+                contract=plan.get(item["id"], ((),))[0],
+                under_lines=tuple(figure_house.caption_lines(sp["caption"])) if sp.get("caption") else (),
+                framed=bool(sp.get("box")),
             )
         )
         resolved.append((frag, sp))
@@ -347,7 +348,7 @@ def _layout_fragments(
     current: list[tuple[Any, dict]] = []
     cursor = X0
     for frag, sp in resolved:
-        width = renderer._bbox_width(frag.bbox)
+        width = renderer._slot_width(frag)
         wrap_col = columns is not None and len(current) >= columns
         wrap_width = cursor + width > acs_limit
         if current and (wrap_col or wrap_width):
@@ -366,7 +367,7 @@ def _layout_fragments(
         row_half_h = max(renderer._bbox_height(frag.bbox) / 2.0 for frag, _ in row)
         row_cy = y_cursor + row_half_h
         for frag, _ in row:
-            width = renderer._bbox_width(frag.bbox)
+            width = renderer._slot_width(frag)
             dx = (x_cursor + width / 2.0) - frag.cx
             dy = row_cy - frag.cy
             renderer._shift_atoms(frag.atoms, dx, dy)
@@ -382,7 +383,7 @@ def _layout_fragments(
         if any(frag.ref.label for frag, _ in row):
             extra_y += 18.0
         if any(sp.get("caption") not in (None, "", []) for _, sp in row):
-            extra_y += 16.0
+            extra_y += 4.5 + renderer._LINE_ADVANCE * max(len(frag.ref.under_lines) for frag, _ in row)
         if any(sp.get("box") for _, sp in row):
             extra_y += 12.0
         y_cursor = row_top + (row_bottom - row_top) + extra_y + 28.0 * gap_scale
@@ -434,7 +435,8 @@ def _draw_once(
 
     slug, scale = figure_draw.brief_style(brief)
     house = figure_draw.brief_house(brief)
-    placed, _ = _layout_fragments(brief, grounded, layout_width, scale, gap_scale)
+    plan = figure_house.contraction_plan(brief, grounded, house)
+    placed, _ = _layout_fragments(brief, grounded, layout_width, scale, gap_scale, plan)
 
     def build(ids) -> str:
         parts: list[str] = []
@@ -454,7 +456,7 @@ def _draw_once(
         cdxml, applied, skipped = _apply_panel_house_labels(cdxml, grounded, house, face_override=face_override)
         record["applied"] += applied
         record["skipped"] += skipped
-    cdxml, applied, warnings = figure_house.apply_species_styling(cdxml, brief, grounded, house)
+    cdxml, applied, warnings = figure_house.apply_species_styling(cdxml, brief, grounded, house, plan)
     record["applied"] += applied
     record["warnings"] += warnings
     cdxml, applied, warnings = figure_house.apply_captions_and_title(cdxml, brief, grounded)
@@ -464,6 +466,8 @@ def _draw_once(
     # Frames go on after the overlap check: a frame is meant to surround its structure.
     cdxml, applied = figure_house.apply_species_boxes(cdxml, brief, grounded)
     record["applied"] += applied
+    if applied:
+        issues += figure_lint.frame_issues(cdxml)
     cdxml = figure_draw.styled(cdxml, slug)
     cdxml = _apply_abbrev_label_size(cdxml)
     if house is not None:
@@ -483,6 +487,7 @@ def draw_molecule_figure(brief: dict, output_path: str | None, render: bool) -> 
         return figure_draw._failure(errors)
 
     grounded, errors = figure_draw._ground(brief["species"])
+    errors += figure_draw.decoration_errors(brief, grounded)
     if errors:
         return figure_draw._failure(errors)
 
@@ -504,7 +509,7 @@ def draw_molecule_figure(brief: dict, output_path: str | None, render: bool) -> 
         relayout = None
         if issues:
             first_issues = issues
-            new_width, new_gap, changed, _ = figure_draw._relayout(issues, max_width, gap_scale)
+            new_width, new_gap, changed, *_ = figure_draw._relayout(issues, max_width, gap_scale)
             labels = figure_draw.groups_as_labels(brief, grounded, issues, cdxml, card_groups)
             if labels:
                 drawn_brief = figure_draw.with_labels(drawn_brief, labels)

@@ -585,6 +585,60 @@ def test_an_unknown_key_names_the_kind_and_the_accepted_keys(tmp_path):
     assert "accepted keys:" in message and "'species'" in message
 
 
+@pytest.mark.parametrize("extra, fragments", [
+    ({"conditions": "rt"}, ["unknown keys ['conditions']", "'above' or 'below'", "'ts_bracket'"]),
+    ({"yeild": "85%"}, ["'yeild' as 'yield'"]),
+    ({"yields": "85%"}, ["'yields' as 'yield'"]),
+    ({"ts_bracket": "zzz"}, ["ts_bracket names 'zzz'"]),
+    ({"ts_bracket": True}, ["species id"]),
+])
+def test_a_step_key_that_is_not_drawn_is_refused(tmp_path, extra, fragments):
+    brief = _brief(ASPIRIN)
+    brief["steps"][0].update(extra)
+    report = draw_figure(brief, output_path=str(tmp_path / "f.cdxml"))
+    assert report["ok"] is False
+    assert all(text in " ".join(report["errors"]) for text in fragments), report["errors"]
+
+
+def test_a_layout_name_is_checked_and_a_misfit_is_noted(tmp_path):
+    report = draw_figure(_brief(ASPIRIN, layout="foo"), output_path=str(tmp_path / "f.cdxml"))
+    assert report["ok"] is False and "'convergent'" in report["errors"][0]
+    report = draw_figure(_brief(ASPIRIN, layout="divergent", cleanup_reaction=False),
+                         output_path=str(tmp_path / "g.cdxml"))
+    assert report["ok"] and any("'divergent' does not fit" in note for note in report["notes"])
+
+
+@pytest.mark.parametrize("decoration, message", [
+    ({"ring_fills": [{"ring_index": 7}]}, "rings 0 to 0"),
+    ({"ring_fills": [{"atoms": [0, 1]}]}, "three or more"),
+    ({"atom_halos": [{"atoms": [66]}]}, "numbered 0 to 9"),
+    ({"atom_halos": [{"atom": 1, "colour": "#FFFFFF"}]}, "'colour' as 'color'"),
+    ({"atom_halos": [{"atoms": [1], "color": "teal"}]}, "pastel_blue"),
+    ({"ts_bracket": {"charge": 1}}, "superscript"),
+])
+@pytest.mark.parametrize("kind", ["scheme", "molecule"])
+def test_a_decoration_that_cannot_be_placed_is_refused(tmp_path, decoration, message, kind):
+    brief = _brief(ASPIRIN)
+    if kind == "molecule":
+        brief = {"kind": "molecule", "species": brief["species"]}
+    brief["species"][0].update(decoration)
+    report = draw_figure(brief, output_path=str(tmp_path / "f.cdxml"))
+    assert report["ok"] is False and message in " ".join(report["errors"]), report
+
+
+@pytest.mark.parametrize("line, flagged", [
+    ("[Na+], [BH4-], CO", True), ("O=C(Cl)c1ccccc1, Et3N", True), ("CC(=O)[O-]", True),
+    ("NaBH4, MeOH, 0 C to rt", False), ("[Ir(cod)Cl]2, [BMIM][PF6]", False), ("CH2=CH2, H+, n = 2", False),
+])
+def test_smiles_printed_as_a_condition_fail_the_checks(tmp_path, line, flagged):
+    brief = _brief(ASPIRIN, cleanup_reaction=False)
+    brief["steps"][0]["above"] = [line]
+    report = draw_figure(brief, output_path=str(tmp_path / "f.cdxml"))
+    assert report["ok"]
+    assert any("print SMILES as text" in w for w in report["warnings"]) is flagged
+    assert report["checks_passed"] is not flagged
+
+
 # --- the ACS Document 1996 layout (issue 97) ----------------------------------
 
 ACS_BOND = 14.4

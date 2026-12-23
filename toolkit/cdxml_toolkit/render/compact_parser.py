@@ -28,6 +28,10 @@ from .schema import (
 )
 
 
+# Directives, written "@name value"; "@conditions" opens the condition key.
+DIRECTIVES = ("layout", "wrap", "steps_per_row", "max_row_width", "gap_scale", "title", "conditions")
+
+
 # ── Error type ────────────────────────────────────────────────────────
 
 class ParseError(Exception):
@@ -218,6 +222,11 @@ def _parse_species_token(
         if brace_close <= brace_open:
             raise ParseError(f"Unclosed '{{' in species: {token}", lineno)
         smiles = token[brace_open + 1 : brace_close]
+        if token[brace_close + 1:].strip():
+            raise ParseError(
+                f"Unexpected text after a structure: {token[brace_close + 1:].strip()!r}. "
+                "A number is written in front of the braces as \"3a\"{SMILES}, a condition-key letter "
+                "after the arrow as -->|a|", lineno)
         id_part = token[:brace_open].strip()
     else:
         id_part = token
@@ -333,20 +342,23 @@ def parse_compact(text: str) -> SchemeDescriptor:
         if line.startswith('@'):
             in_conditions_block = False
             rest = line[1:].strip()
-            if rest.startswith('conditions'):
-                in_conditions_block = True
-                continue
             parts = rest.split(None, 1)
             if not parts:
                 raise ParseError("Empty directive", raw_lineno)
-            key = parts[0]
+            key = parts[0].rstrip(':')
+            if key not in DIRECTIVES:
+                raise ParseError(f"Unknown directive '@{key}'. Accepted: "
+                                 + ", ".join(f"@{name}" for name in DIRECTIVES), raw_lineno)
+            if key == 'conditions':
+                in_conditions_block = True
+                continue
             val = parts[1].strip('"') if len(parts) > 1 else ""
             directives[key] = val
             continue
 
         # Condition key entry: (a) "..."
         if in_conditions_block:
-            m = re.match(r'^\(([a-zA-Z0-9,]+)\)\s*"(.*)"', line.strip())
+            m = re.match(r'^\(([a-zA-Z0-9]+)\)\s*"(.*)"', line.strip())
             if m:
                 condition_key_entries[m.group(1)] = m.group(2)
                 continue
@@ -522,6 +534,13 @@ def parse_compact(text: str) -> SchemeDescriptor:
     # ── Build steps ───────────────────────────────────────────────
     num_steps = len(arrows)
     steps: list[StepDescriptor] = []
+    for given in (step_above, step_below, step_runs):
+        for step_num, entries in given.items():
+            if step_num > num_steps or (step_num == 0 and num_steps > 1 and given is not step_runs):
+                which = f"step {step_num}" if step_num else "no step"
+                raise ParseError(
+                    f"These conditions name {which}; the scheme has {num_steps} step(s). In a scheme of "
+                    'several steps write "[N] above: ..." or put them under "step N:"', entries[0][1])
 
     for i in range(num_steps):
         substrates = [sid for sid, _, _ in segment_species[i]]
@@ -545,14 +564,15 @@ def parse_compact(text: str) -> SchemeDescriptor:
             below.structures.extend(ac.structures)
             below.text.extend(ac.text)
 
-        # Arrow label → populate conditions from letter key if available
-        lbl = arrow_labels[i]
-        if lbl and condition_key_entries:
-            # Letter conditions mode — put the full text below the arrow
-            for letter in re.split(r'[,\s]+', lbl):
-                letter = letter.strip()
-                if letter in condition_key_entries:
-                    below.text.append(condition_key_entries[letter])
+        # Letters on the arrow point into the condition key, which holds the text.
+        letters = [part for part in re.split(r'[,\s]+', arrow_labels[i] or "") if part]
+        missing = [letter for letter in letters if letter not in condition_key_entries]
+        if missing:
+            raise ParseError(
+                f"The arrow is marked ({', '.join(missing)}) but the condition key has no such entry. "
+                'Add "@conditions" and a line like (a) "Pd/C, H2"', reaction_chain_lineno)
+        if letters:
+            below.text.insert(0, ",".join(letters))
 
         step = StepDescriptor(
             substrates=substrates,
@@ -583,6 +603,9 @@ def parse_compact(text: str) -> SchemeDescriptor:
             layout = 'sequential'
     if layout not in VALID_LAYOUTS:
         raise ParseError(f"Unknown layout: {layout!r}")
+    if layout == 'divergent' and num_steps > 1:
+        raise ParseError("Compact text holds one reaction chain, which cannot be divergent. Draw several products "
+                         "of one starting material with draw_figure or a YAML scheme.")
 
     wrap = directives.get('wrap', DEFAULT_WRAP)
     if wrap not in VALID_WRAPS:

@@ -4,9 +4,13 @@ A route is a set of steps, each with substrates and products. This module
 decides whether the steps form a linear chain, a convergent route (arms that
 merge) or reactions from one starting material (divergent), and for a
 convergent route splits it into rows. Anything else is refused rather than
-approximated.
+approximated. Only a compound that one step makes and another uses links two
+steps: a reagent used in several steps, or a by-product several steps give, is
+drawn at each of them and does not change the shape.
 """
 from __future__ import annotations
+
+from dataclasses import replace
 
 from .schema import StepDescriptor
 
@@ -22,11 +26,13 @@ _CYCLE = (
 
 
 def _graph(steps: list[StepDescriptor]):
+    used = {species for step in steps for species in step.substrates}
     producer: dict[str, int] = {}
     for index, step in enumerate(steps):
         for species in step.products:
-            if species in producer:
-                raise ValueError(f"Species {species} is produced by more than one step.")
+            if species in producer and species in used:
+                raise ValueError(f"Species {species} is produced by more than one step and used by another. If it "
+                                 "is meant as a separate copy, list it under a second id.")
             producer[species] = index
     consumers: dict[str, list[int]] = {}
     for index, step in enumerate(steps):
@@ -37,6 +43,23 @@ def _graph(steps: list[StepDescriptor]):
         for i, step in enumerate(steps)
     ]
     return producer, consumers, feeders
+
+
+def linked_steps(steps: list[StepDescriptor]) -> list[StepDescriptor]:
+    """The steps of a chain with each intermediate marked in both steps that share it.
+
+    ``carried`` names the product the next step uses, wherever it stands among the
+    products, and that species comes first among the next step's substrates, so the
+    row layout draws it once and continues from it.
+    """
+    out = list(steps)
+    for i in range(1, len(out)):
+        carried = next((p for p in out[i - 1].products if p in out[i].substrates), None)
+        if carried is None:
+            continue
+        out[i - 1] = replace(out[i - 1], carried=carried)
+        out[i] = replace(out[i], substrates=[carried, *(s for s in out[i].substrates if s != carried)])
+    return out
 
 
 def _detect_catalytic_cycle(
@@ -106,16 +129,30 @@ def classify_route(steps: list[StepDescriptor]) -> tuple[str, list[int]]:
     if len(steps) == 1:
         return "linear", [0]
 
-    consumed = {species for species in consumers if species in producer}
-    finals = [i for i, step in enumerate(steps) if not any(p in consumed for p in step.products)]
-    shared = [species for species, users in consumers.items() if len(users) > 1]
+    if not any(feeders):
+        if any(len(users) == len(steps) for users in consumers.values()):
+            return "divergent", list(range(len(steps)))
+        made = [p for step in steps for p in dict.fromkeys(step.products)]
+        twice = [p for p in dict.fromkeys(made) if made.count(p) > 1]
+        raise ValueError((f"Species {', '.join(twice)} is produced by more than one step. " if twice else "")
+                         + _UNSUPPORTED)
+    followers = [[i for i, feeds in enumerate(feeders) if index in feeds] for index in range(len(steps))]
+    for index, step in enumerate(steps):
+        if len(followers[index]) > 1:
+            branch = [p for p in dict.fromkeys(step.products) if any(i != index for i in consumers.get(p, ()))]
+            raise ValueError(_branch_message(branch))
+    if sum(not later for later in followers) != 1:
+        raise ValueError(_UNSUPPORTED)
+    chain = all(feeders[order[k]] == ([order[k - 1]] if k else []) for k in range(len(order)))
+    return ("linear" if chain else "convergent"), order
 
-    if not shared and len(finals) == 1:
-        chain = all(feeders[order[k]] == ([order[k - 1]] if k else []) for k in range(len(order)))
-        return ("linear" if chain else "convergent"), order
-    if len(shared) == 1 and len(finals) == len(steps) and all(shared[0] in s.substrates for s in steps):
-        return "divergent", list(range(len(steps)))
-    raise ValueError(_UNSUPPORTED)
+
+def _branch_message(species: list[str]) -> str:
+    """Why a route that splits part-way is refused, and how to draw it."""
+    names = ", ".join(species)
+    start = f"the reactions of {names}" if len(species) == 1 else f"one figure for each branch, from {names}"
+    return (f"The route branches at {names}: more than one later step uses what one step makes, and no layout "
+            f"draws a route that branches part-way. Draw separate figures: the steps up to {names}, then {start}.")
 
 
 def convergent_sections(steps: list[StepDescriptor]) -> list[list[StepDescriptor]]:

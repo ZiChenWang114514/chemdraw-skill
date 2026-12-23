@@ -64,9 +64,7 @@ def _end_errors(where: str, end: Any, ids: set[str]) -> list[str]:
     if not isinstance(end, dict):
         return [f"{where}: give the species and exactly one of atom or bond."]
     errors: list[str] = []
-    extra = sorted(set(end) - END_KEYS)
-    if extra:
-        errors.append(f"{where}: unknown keys {extra}.")
+    errors += figure_brief.unknown_keys_error(where, end, END_KEYS)
     species = end.get("species")
     if species is None:
         errors.append(f"{where}: species is missing.")
@@ -108,9 +106,7 @@ def _validate(brief: dict) -> list[str]:
         if not isinstance(step, dict):
             errors.append(f"Step {number} must be an object.")
             continue
-        extra = sorted(set(step) - STEP_KEYS)
-        if extra:
-            errors.append(f"Step {number}: unknown keys {extra}.")
+        errors += figure_brief.unknown_keys_error(f"Step {number}", step, STEP_KEYS)
         members: dict[str, list] = {}
         for side in ("substrates", "products"):
             members[side] = _as_ids(step.get(side))
@@ -145,9 +141,7 @@ def _move_errors(number: int, index: int, move: Any, substrates: list[str], ids:
     if not isinstance(move, dict):
         return [f"{where} must be an object with from and to."]
     errors: list[str] = []
-    extra = sorted(set(move) - MOVE_KEYS)
-    if extra:
-        errors.append(f"{where}: unknown keys {extra}.")
+    errors += figure_brief.unknown_keys_error(where, move, MOVE_KEYS)
     if move.get("electrons", 2) not in (1, 2) or isinstance(move.get("electrons"), bool):
         errors.append(f"{where}: electrons must be 1 or 2.")
     for side in ("from", "to"):
@@ -723,7 +717,7 @@ def draw_mechanism(brief: dict, output_path: str | None, render: bool) -> dict:
         relayout = None
         if issues or crossings:
             first = {"issues": issues, "crossings": crossings}
-            new_width, new_gap, changed, _ = figure_draw._relayout(issues, width, gap_scale)
+            new_width, new_gap, changed, *_ = figure_draw._relayout(issues, width, gap_scale)
             if crossings:
                 if new_gap == gap_scale:
                     new_gap = round(gap_scale * figure_draw.RELAYOUT_GAP_SCALE, 2)

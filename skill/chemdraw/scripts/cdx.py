@@ -12,6 +12,7 @@ envelope are preserved.
 from __future__ import annotations
 
 import argparse
+import codecs
 import difflib
 import glob
 import json
@@ -516,6 +517,19 @@ def _parse_cli_value(raw):
     return raw
 
 
+def read_text_file(path):
+    """A text file the user wrote, in UTF-8 or (as Windows PowerShell's ">" saves it) UTF-16."""
+    try:
+        data = Path(path).read_bytes()
+    except OSError as exc:
+        raise SystemExit(f'{path}: cannot be read ({exc.strerror or exc})') from None
+    encoding = 'utf-16' if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)) else 'utf-8-sig'
+    try:
+        return data.decode(encoding).replace('\r\n', '\n')
+    except UnicodeDecodeError:
+        raise SystemExit(f'{path} is not UTF-8 or UTF-16 text; save it as UTF-8 and try again') from None
+
+
 def _load_args(ns):
     if getattr(ns, 'json', None) and getattr(ns, 'args', None):
         raise SystemExit('Use either --json or --args, not both')
@@ -526,7 +540,7 @@ def _load_args(ns):
     elif given.startswith(('{', '[')):
         text = given
     elif Path(given).is_file():
-        text = Path(given).read_text(encoding='utf-8-sig')
+        text = read_text_file(given)
     else:
         raise SystemExit(f"{given!r} is neither a JSON object nor an existing file; "
                          "pass inline JSON with --json '{...}' or a file with --args FILE")
@@ -826,33 +840,47 @@ def _split_reaction_side(text):
     return [p.strip() for p in parts if p.strip()]
 
 
-def _format_inline_agents(mid):
+def _group_list(abbreviate):
+    """--abbreviate as the brief's list: None when not given, [] for "none"."""
+    if abbreviate is None:
+        return None
+    return [] if abbreviate.strip().lower() == 'none' else [g.strip() for g in abbreviate.split(',') if g.strip()]
+
+
+def _reads_as_name(token):
+    """True for a token the reagent tables list as a name, or that is not a SMILES."""
+    if _rdkit_mol(token) is None:
+        return True
+    from cdxml_toolkit.resolve.reagent_db import get_reagent_db
+    return get_reagent_db().lookup_name(token) is not None
+
+
+def _agent_entries(mid, smiles_mode, add_structure):
+    """The middle of a reaction string as brief lines: reagents as text, one without a label as its structure."""
     raw = (mid or '').strip()
     if not raw:
         return []
-    if ' ' in raw and ' + ' not in raw and '>' not in raw:
+    if ' ' in raw and ' + ' not in raw:
         return [raw]
-    tokens = _split_reaction_side(raw)
-    if not tokens:
-        return []
-    db = None
-    try:
-        from cdxml_toolkit.resolve.reagent_db import get_reagent_db
-        db = get_reagent_db()
-    except Exception:
-        db = None
-    labels = []
-    for tok in tokens:
-        shown = None
-        if db is not None:
-            shown = db.display_for_name(tok)
-            if not shown:
-                try:
-                    shown = db.display_for_smiles(tok)
-                except Exception:
-                    shown = None
-        labels.append(shown or tok)
-    return [', '.join(labels)]
+    from cdxml_toolkit.resolve.reagent_db import get_reagent_db, reagent_labels
+    db = get_reagent_db()
+    texts, structures = [], []
+    if smiles_mode and _rdkit_mol(raw) is not None and db.lookup_name(raw, ('primary',)) is None:
+        found = reagent_labels(raw)
+    else:
+        found = []
+        for token in _split_reaction_side(raw):
+            entry = db.lookup_name(token, ('primary',))
+            if smiles_mode and entry is None and _rdkit_mol(token) is not None:
+                found += reagent_labels(token)
+            else:
+                found.append((token, entry[0]['display'] if entry else token))
+    for smiles, text in found:
+        if text:
+            texts.append(text)
+        else:
+            structures.append({'structure': add_structure(smiles)})
+    return structures + ([', '.join(texts)] if texts else [])
 
 
 def _step_annotations(values, step_count, flag_name):
@@ -867,13 +895,13 @@ def _step_annotations(values, step_count, flag_name):
     return [[p.strip() for p in item.split(';') if p.strip()] for item in items]
 
 
-def _reaction_brief(reactions, above_vals, below_vals, yield_vals, arrow_style, layout, labels, abbrev):
+def _reaction_brief(reactions, above_vals, below_vals, yield_vals, arrow_style, layout, labels, abbrev, number=None):
     species = []
     seen = {}
     steps = []
 
-    def add_token(tok):
-        mol = _rdkit_mol(tok)
+    def add_token(tok, smiles_mode=True):
+        mol = _rdkit_mol(tok) if smiles_mode or not _reads_as_name(tok) else None
         is_smiles = mol is not None
         # One compound written two ways is one species, so a route links through it.
         key = ('smiles', _canonical_smiles(tok, mol)) if is_smiles else ('name', tok.lower())
@@ -884,6 +912,9 @@ def _reaction_brief(reactions, above_vals, below_vals, yield_vals, arrow_style, 
         idx = len(species) + 1
         if idx <= len(labels):
             entry['label'] = labels[idx - 1]
+        elif number not in (None, 'none'):
+            from cdxml_toolkit.mcp_runtime.figure_molecule import _format_number
+            entry['label'] = _format_number(idx, number)
         if abbrev is not None:
             entry['abbreviate'] = abbrev
         species.append(entry)
@@ -905,12 +936,14 @@ def _reaction_brief(reactions, above_vals, below_vals, yield_vals, arrow_style, 
             lhs, mid, rhs = parts
         else:
             raise SystemExit(f'draw: invalid --reaction {rxn!r}; expected "reactants>>products" or "reactants>agents>products"')
-        substrates = [add_token(tok) for tok in _split_reaction_side(lhs)]
-        products = [add_token(tok) for tok in _split_reaction_side(rhs)]
-        if not substrates or not products:
+        sides = [_split_reaction_side(lhs), _split_reaction_side(rhs)]
+        if not all(sides):
             raise SystemExit(f'draw: --reaction {rxn!r} needs at least one reactant and one product')
+        # The whole string is SMILES or names: "CO" is methanol in one and carbon monoxide in the other.
+        smiles_mode = all(_rdkit_mol(tok) is not None for side in sides for tok in side)
+        substrates, products = ([add_token(tok, smiles_mode) for tok in side] for side in sides)
         step = {'substrates': substrates, 'products': products}
-        step_above = _format_inline_agents(mid) + aboves[step_idx]
+        step_above = _agent_entries(mid, smiles_mode, add_token) + aboves[step_idx]
         if step_above:
             step['above'] = step_above
         if belows[step_idx]:
@@ -927,6 +960,40 @@ def _reaction_brief(reactions, above_vals, below_vals, yield_vals, arrow_style, 
     if layout:
         brief['layout'] = layout
     return brief
+
+
+# What each way of giving a figure can use; --render, --no-cleanup and the report options go with all of them.
+DRAW_FLAGS = {
+    '--style': ('structures', 'reaction', 'brief'),
+    '--title': ('structures', 'reaction', 'brief'),
+    '--label': ('structures', 'reaction'),
+    '--abbreviate': ('structures', 'reaction'),
+    '--number': ('structures', 'reaction', 'brief'),
+    '--columns': ('structures',),
+    '--properties': ('structures', 'brief'),
+    '--above': ('reaction',),
+    '--below': ('reaction',),
+    '--yield': ('reaction',),
+    '--arrow': ('reaction',),
+    '--layout': ('reaction', 'brief'),
+}
+DRAW_MODES = {
+    'structures': '--name/--smiles',
+    'reaction': '--reaction',
+    'brief': 'a JSON brief',
+    'compact': '--compact',
+}
+
+
+def _refuse_unused_flags(mode, given):
+    """Stop with every given flag that this mode would ignore, and say which modes take it."""
+    unused = [flag for flag in given if mode not in DRAW_FLAGS[flag]]
+    if not unused:
+        return
+    advice = {'compact': '--compact takes the whole scheme from its text; write it there, or use --reaction or a JSON brief',
+              'brief': 'it is for the shorthand forms, so put it in the JSON brief instead'}.get(mode)
+    takes = '; '.join(f'{flag} goes with {" or ".join(DRAW_MODES[m] for m in DRAW_FLAGS[flag])}' for flag in unused)
+    raise SystemExit(f'draw: {", ".join(unused)} would be ignored with {DRAW_MODES[mode]}: {advice or takes}.')
 
 
 def cmd_draw(ns):
@@ -959,20 +1026,18 @@ def cmd_draw(ns):
         else:
             raise SystemExit(f"draw: --number must be one of {', '.join(DRAW_NUMBER_STYLES)}")
 
+    given_flags = [flag for flag, given in (
+        ('--style', getattr(ns, 'style', None)), ('--label', labels), ('--title', title is not None),
+        ('--abbreviate', abbreviate is not None), ('--columns', columns is not None),
+        ('--number', number is not None), ('--properties', properties), ('--above', above_list),
+        ('--below', below_list), ('--yield', yield_list), ('--arrow', arrow_style), ('--layout', layout)) if given]
     if compact_arg is not None:
         if (entries or reaction_list) or (brief_arg and ns.output is not None) or \
                 (brief_arg and brief_arg.lower().endswith('.json') and Path(brief_arg).is_file()):
             raise SystemExit('draw: cannot combine --compact with a brief file, --name, --smiles, or --reaction')
-        dropped = [flag for flag, given in (
-            ('--style', getattr(ns, 'style', None)), ('--label', labels), ('--title', title is not None),
-            ('--abbreviate', abbreviate is not None), ('--columns', columns is not None),
-            ('--number', number is not None), ('--properties', properties), ('--above', above_list),
-            ('--below', below_list), ('--yield', yield_list), ('--arrow', arrow_style), ('--layout', layout)) if given]
-        if dropped:
-            raise SystemExit(f'draw: --compact takes the whole scheme from its text, so {", ".join(dropped)} '
-                             'would be ignored. Write it in the scheme text, or use --reaction or a JSON brief.')
+        _refuse_unused_flags('compact', given_flags)
         compact_path = Path(compact_arg)
-        compact_text = compact_path.read_text(encoding='utf-8-sig') if compact_path.is_file() else compact_arg
+        compact_text = read_text_file(compact_path) if compact_path.is_file() else compact_arg
         out_target = ns.output if ns.output is not None else brief_arg
         if not out_target:
             root = Path(tempfile.gettempdir()) / 'chemdraw-cdx'
@@ -991,11 +1056,9 @@ def cmd_draw(ns):
         if (brief_arg is not None and ns.output is not None) or \
                 (brief_arg and brief_arg.lower().endswith('.json') and Path(brief_arg).is_file()):
             raise SystemExit('draw: cannot combine a brief JSON file with --reaction')
-        abbrev = None
-        if abbreviate is not None:
-            abbrev = [] if abbreviate.strip().lower() == 'none' else [
-                g.strip() for g in abbreviate.split(',') if g.strip()]
-        brief = _reaction_brief(reaction_list, above_list, below_list, yield_list, arrow_style, layout, labels, abbrev)
+        _refuse_unused_flags('reaction', given_flags)
+        brief = _reaction_brief(reaction_list, above_list, below_list, yield_list, arrow_style, layout, labels,
+                                _group_list(abbreviate), number)
         if title is not None:
             brief['title'] = title
         output_path = ns.output if ns.output is not None else brief_arg
@@ -1007,14 +1070,10 @@ def cmd_draw(ns):
             raise SystemExit('draw: cannot combine a brief JSON file with --name or --smiles')
         if brief_arg and brief_arg.lower().endswith('.json') and Path(brief_arg).is_file():
             raise SystemExit('draw: cannot combine a brief JSON file with --name or --smiles')
-        if above_list or below_list or yield_list or arrow_style or layout:
-            raise SystemExit('draw: --above, --below, --yield, --arrow, and --layout are for --reaction shorthand')
+        _refuse_unused_flags('structures', given_flags)
         if len(labels) > len(entries):
             raise SystemExit(f'draw: got {len(labels)} --label values for {len(entries)} structure(s)')
-        abbrev = None
-        if abbreviate is not None:
-            abbrev = [] if abbreviate.strip().lower() == 'none' else [
-                g.strip() for g in abbreviate.split(',') if g.strip()]
+        abbrev = _group_list(abbreviate)
         species = []
         for idx, (kind_key, value) in enumerate(entries, 1):
             item = {'id': f's{idx}', kind_key: value}
@@ -1037,10 +1096,8 @@ def cmd_draw(ns):
         if brief_arg is None:
             raise SystemExit('draw: give a brief JSON file (or "-"), --name/--smiles, --reaction, or --compact, '
                              'e.g. cdx.py draw --name aspirin aspirin.cdxml --render')
-        if labels or abbreviate is not None or columns is not None or above_list or below_list or yield_list or arrow_style:
-            raise SystemExit('draw: --label, --abbreviate, --columns and --above/--below/--yield are for shorthand; '
-                             'put them in the JSON brief instead')
-        text = sys.stdin.read().lstrip('\ufeff') if brief_arg == '-' else Path(brief_arg).read_text(encoding='utf-8-sig')
+        _refuse_unused_flags('brief', given_flags)
+        text = sys.stdin.read().lstrip('\ufeff') if brief_arg == '-' else read_text_file(brief_arg)
         try:
             brief = json.loads(text)
         except ValueError as exc:
@@ -2348,7 +2405,7 @@ def build_parser():
     s.add_argument('--columns', type=int, metavar='N',
                    help='structures per row when drawing multiple molecules')
     s.add_argument('--number', nargs='?', const='arabic', metavar='STYLE',
-                   help='number structures automatically (arabic, roman, letter, plain_roman, int_number, none)')
+                   help='number structures or the species of --reaction automatically (arabic, roman, letter, plain_roman, int_number, none)')
     s.add_argument('--properties', action='store_true',
                    help='add chemical formula and molecular weight captions under structures')
     s.add_argument('--render', action='store_true', help='also render a native PNG')
