@@ -182,25 +182,71 @@ def _same_structure(a: str, b: str) -> bool | None:
     return semantic_key(mol_a) == semantic_key(mol_b)
 
 
-def _name_against_smiles(match: dict, smiles: str) -> str:
-    """same, unchecked (only stereochemistry nobody confirmed for the name differs) or different."""
+def _agreement(name: str, match: dict, smiles: str) -> str:
+    """How a SMILES compares with what its name resolves to: same, open, stereo or different.
+
+    ``open`` means that the name lookup does not settle the stereochemistry, ``stereo`` that a lookup
+    nobody confirmed gives another stereoisomer.
+    """
     if _same_structure(match["smiles"], smiles) is not False:
         return "same"
-    if (match.get("stereo_check") or {}).get("status", stereo_check.CONFIRMED) == stereo_check.CONFIRMED:
-        return "different"
     verdict = stereo_check.compare(match["smiles"], smiles)
-    if verdict in ("same", "theirs_complete"):  # the SMILES only adds what the name lookup left open
+    if verdict in ("same", "tautomer", "ring_chain"):
         return "same"
-    return "different" if verdict == "structure" else "unchecked"
+    status = (match.get("stereo_check") or {}).get("status", stereo_check.CONFIRMED)
+    if verdict == "structure" or status in (stereo_check.CONFIRMED, stereo_check.COMPLETED):
+        return "different"
+    if verdict == "stereo":
+        return "stereo"
+    # The SMILES adds what the lookup left open; for the name of one stereoisomer that is still a claim.
+    return "open" if verdict == "ours_complete" or stereo_check.names_one_stereoisomer(name) else "same"
+
+
+def _check_user_smiles(name: str, smiles: str) -> tuple[str | None, dict | None]:
+    """(error, finding) of a SMILES given together with a name.
+
+    The name is resolved offline; only when that does not settle its stereochemistry, and the network
+    may be used, is the name looked up online. The SMILES itself is never sent.
+    """
+    from ..naming.mol_builder import resolve_compound
+
+    def contradiction(structure: str) -> str:
+        return (f"the name {name!r} is {structure}, but the SMILES given is {smiles}. "
+                "Correct the name or the SMILES so they describe the same structure.")
+
+    rule = stereo_check.follows_name(name, smiles)
+    match = offline_match(name)
+    agreement = _agreement(name, match, smiles) if match else "same"
+    if rule is False:
+        return contradiction(match["smiles"] if match and agreement != "same" else "of the opposite configuration"), None
+    if agreement in ("open", "stereo") and network_allowed():
+        online = resolve_compound(name, use_network=True)
+        if online.get("ok") and online.get("confidence") == "normal":
+            match, agreement = online, _agreement(name, online, smiles)
+            if agreement == "same" and (online.get("stereo_check") or {}).get("status") == stereo_check.CONFLICT:
+                return None, {"status": stereo_check.UNVERIFIED, "message": (
+                    f"The SMILES given for {name!r} agrees with PubChem, but the name converter gives another structure. "
+                    "Check it against the source.")}
+    if agreement == "different":
+        return contradiction(match["smiles"]), None
+    if agreement == "stereo":
+        return None, {"status": stereo_check.CONFLICT, "message": (
+            f"The SMILES given for {name!r} is drawn, but the name lookup gives another stereoisomer, {match['smiles']}, "
+            "which it could not confirm. Check the SMILES against the source.")}
+    if agreement == "open" and not rule:
+        return None, {"status": stereo_check.UNVERIFIED, "message": (
+            f"The stereochemistry of the SMILES given for {name!r} was not checked against the name, because the name "
+            "lookup leaves it open. Check it against the source.")}
+    return None, None
 
 
 def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
     """Attach a checked SMILES and its provenance to every species.
 
-    A species that gives both a name and a SMILES is cross-checked: when the name
-    resolves offline to a different structure the run stops, unless they differ only
-    in stereochemistry that the name lookup could not confirm. The display label is
-    free text and is never resolved.
+    A species that gives both a name and a SMILES is cross-checked: a contradiction
+    stops the run, a stereochemistry that could not be confirmed is reported. The
+    display label is free text and is never resolved, but the descriptors in it
+    ("(R)-BINAP") are held against the SMILES.
     """
     from ..naming.mol_builder import resolve_compound
 
@@ -213,20 +259,19 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
         name_template = metal_templates.find_template(name=entry.get("name"))
         if smiles:
             source = "user"
-            match = offline_match(entry["name"]) if entry.get("name") and not name_template else None
-            named = str(match["smiles"]) if match else None
-            agreement = _name_against_smiles(match, smiles) if match else "same"
-            if agreement == "unchecked":
-                record["resolution"] = {"stereo_check": {
-                    "status": stereo_check.UNVERIFIED,
-                    "message": f"The SMILES given for {entry['name']!r} is drawn. An offline name lookup gives other "
-                               "stereochemistry, which it could not confirm; check the SMILES against the source."}}
-            elif agreement == "different":
-                errors.append(
-                    f"Species {ident}: the name {entry['name']!r} is {named}, but the SMILES given is "
-                    f"{smiles}. Correct the name or the SMILES so they describe the same structure."
-                )
-                continue
+            stated = str(entry.get("name") or "")
+            if stated and not name_template:
+                error, finding = _check_user_smiles(stated, str(smiles))
+                if error:
+                    errors.append(f"Species {ident}: {error}")
+                    continue
+                if finding:
+                    record["resolution"] = {"stereo_check": finding}
+            elif not stated and stereo_check.has_descriptors(str(entry.get("label") or "")):
+                stated = str(entry["label"])
+            missing = stereo_check.missing_stereo(stated, str(smiles)) if stated else None
+            if missing:
+                record["resolution"] = {"stereo_check": missing}
             if name_template and metal_templates.find_template(
                     smiles=metal_templates.donor_bonds(smiles)) is not name_template:
                 errors.append(
@@ -239,14 +284,12 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
         else:
             found = resolve_compound(str(entry["name"]), use_network=network_allowed())
             if not found.get("ok") or not found.get("smiles"):
-                errors.append(
-                    f"Species {ident}: could not resolve the name {entry['name']!r} "
-                    f"({found.get('error', 'no match')}). Give a SMILES instead."
-                )
+                errors.append(f"Species {ident}: {found.get('error', 'the name could not be resolved.')}")
                 continue
             smiles, source = found["smiles"], str(found.get("source") or "resolved")
             record["resolution"] = {key: found[key] for key in
-                                    ("source_tier", "confidence", "unspecified_stereocentres", "stereo_check") if key in found}
+                                    ("source_tier", "confidence", "unspecified_stereocentres", "stereo_check",
+                                     "warnings", "alternatives") if key in found}
         written = str(smiles)
         smiles = metal_templates.donor_bonds(written)
         if smiles != written:
@@ -276,7 +319,8 @@ def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path]) -> 
             report["checks_passed"] = False
             report["warnings"].append(
                 f"Species {species['id']} ({species['name']!r}) uses a low-confidence name match. "
-                "Verify its identity against the source or supply the confirmed SMILES."
+                + " ".join(resolution.get("warnings") or [])
+                + " Verify its identity against the source or supply the confirmed SMILES."
             )
         finding = resolution.get("stereo_check") or {}
         if finding.get("status", stereo_check.CONFIRMED) != stereo_check.CONFIRMED:
@@ -358,9 +402,13 @@ def _check_balance(brief: dict, smiles: dict[str, str]) -> tuple[list[dict], lis
     reports: list[dict] = []
     found: dict[str, list[str]] = {"reactants": [], "products": [], "": []}
     unchecked: dict[str, list[int]] = {}
+    unchanged: list[str] = []
     for number, step in enumerate(brief["steps"], 1):
         substrates = [{"smiles": smiles[i], "label": i} for i in _as_list(step["substrates"])]
         products = [{"smiles": smiles[i], "label": i} for i in _as_list(step["products"])]
+        if step.get("arrow") != "resonance":
+            unchanged += [f"step {number}: {a['label']} and {b['label']}" for a in substrates for b in products
+                          if _same_structure(a["smiles"], b["smiles"])]
         if step.get("arrow") == "retrosynthetic":  # drawn from the target to its precursors
             substrates, products = products, substrates
         try:
@@ -382,6 +430,9 @@ def _check_balance(brief: dict, smiles: dict[str, str]) -> tuple[list[dict], lis
                 what += f": {missing['formula']}" + (f" ({missing['name']})" if missing["name"] else "")
             found[missing["side"] if missing else ""].append(what)
     warnings = []
+    if unchanged:
+        warnings.append(f"A reactant and a product are the same structure ({'; '.join(unchanged)}); check that both "
+                        "are what the source shows.")
     if found["reactants"] or found[""]:
         warnings.append(
             "The products hold atoms that no drawn reactant supplies, or the sides differ ("

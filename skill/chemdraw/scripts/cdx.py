@@ -408,7 +408,7 @@ def _summary(tool, result, path=None):
             out['smiles'] = payload['smiles']
         if isinstance(payload.get('comparison'), dict) and _scalar_str(payload['comparison'].get('agreed_smiles')):
             out['agreed_smiles'] = payload['comparison']['agreed_smiles']
-        for key in ('formula', 'mw', 'balanced'):
+        for key in ('formula', 'mw', 'balanced', 'confidence'):
             v = payload.get(key)
             if isinstance(v, (bool, int, float)) or _scalar_str(v, 80):
                 out[key] = v
@@ -1078,6 +1078,13 @@ def _unwrap_worker(result):
     return layers[-1] if layers else result
 
 
+def _resolver_warnings(found):
+    """What a resolve_name answer says against using it as it is."""
+    stereo = found.get('stereo_check') or {}
+    message = [stereo['message']] if stereo.get('status') in ('conflict', 'missing', 'unverified') else []
+    return [*(found.get('warnings') or []), *message]
+
+
 def cmd_resolve(ns):
     """Resolve one or more chemical names, abbreviations, formulas, or CAS numbers."""
     queries = list(ns.queries or [])
@@ -1095,7 +1102,8 @@ def cmd_resolve(ns):
             results.append({'query': q, **inner})
         else:
             results.append({'query': q, 'ok': False, 'error': str(inner)})
-    combined = {'ok': all(item.get('ok') is True for item in results), 'count': len(results), 'results': results}
+    combined = {'ok': all(item.get('ok') is True for item in results), 'count': len(results),
+                'warnings': [w for item in results for w in _resolver_warnings(item)], 'results': results}
     return _emit('resolve_name', combined, ns.out, full=full, summary_only=summary_only)
 
 
@@ -1258,7 +1266,17 @@ _STRUCTURE_FILE_EXTS = _MULTI_STRUCTURE_FILE_EXTS | {'.mol'}
 
 
 def _report_molecules(ns):
-    records = []
+    """(records, warnings) of the structures and names to report on."""
+    records, warnings = [], []
+
+    def add_name(name):
+        found = _unwrap_worker(_worker('resolve_name', {'query': name, 'use_network': not getattr(ns, 'offline', False)}))
+        if not isinstance(found, dict) or not found.get('smiles'):
+            reason = found.get('error') if isinstance(found, dict) else None
+            raise SystemExit(f"report: {reason or f'could not resolve {name!r}'}")
+        records.append({'smiles': found['smiles'], 'label': name})
+        warnings.extend(f'{name}: {text}' for text in _resolver_warnings(found))
+
     for raw in getattr(ns, 'targets', None) or ():
         p = Path(raw)
         if p.is_file() or p.suffix.lower() in _STRUCTURE_FILE_EXTS:
@@ -1271,18 +1289,20 @@ def _report_molecules(ns):
         elif _rdkit_mol(raw) is not None:
             records.append({'smiles': raw})
         else:
-            res = _unwrap_worker(_worker('resolve_name', {'query': raw, 'use_network': not getattr(ns, 'offline', False)}))
-            if not isinstance(res, dict) or not res.get('smiles'):
-                raise SystemExit(f'report: could not resolve structure {raw!r}')
-            records.append({'smiles': res['smiles'], 'label': raw})
+            add_name(raw)
     for smi in getattr(ns, 'smiles', None) or ():
         records.append({'smiles': smi})
     for name in getattr(ns, 'name', None) or ():
-        res = _unwrap_worker(_worker('resolve_name', {'query': name, 'use_network': not getattr(ns, 'offline', False)}))
-        if not isinstance(res, dict) or not res.get('smiles'):
-            raise SystemExit(f'report: could not resolve name {name!r}')
-        records.append({'smiles': res['smiles'], 'label': name})
-    return records
+        add_name(name)
+    return records, warnings
+
+
+def _with_warnings(result, warnings):
+    """Add what the resolver said about the names to the payload of a report."""
+    inner = _unwrap_worker(result)
+    if warnings and isinstance(inner, dict):
+        inner['warnings'] = [*warnings, *(inner.get('warnings') or [])]
+    return result
 
 
 REPORT_FIELDS = ('label', 'smiles', 'formula', 'mw', 'exact_mass', 'charge', 'logp', 'tpsa', 'error')
@@ -1355,7 +1375,7 @@ def cmd_report(ns):
     adduct, found = getattr(ns, 'adduct', None), getattr(ns, 'found', None)
     if (adduct or found is not None) and not hrms:
         raise SystemExit('report: --adduct and --found belong to --hrms')
-    molecules = _report_molecules(ns)
+    molecules, name_warnings = _report_molecules(ns)
     if not molecules:
         raise SystemExit('report: give structures, --smiles, --name, --balance RXN, or --map RXN, '
                          'e.g. cdx.py report aspirin --hrms')
@@ -1379,19 +1399,19 @@ def cmd_report(ns):
             kwargs['options'] = opts
         if out_file:
             kwargs['output_path'] = out_file
-        return _emit('hrms_line', _worker('hrms_line', kwargs), ns.out, full=full, summary_only=summary_only)
+        return _emit('hrms_line', _with_warnings(_worker('hrms_line', kwargs), name_warnings), ns.out, full=full, summary_only=summary_only)
 
     if chemdraw_props:
         kwargs = {'molecules': molecules}
         if out_file:
             kwargs['output_path'] = out_file
-        return _emit('chemdraw_chemical_properties', _worker('chemdraw_chemical_properties', kwargs),
-                     ns.out, full=full, summary_only=summary_only)
+        return _emit('chemdraw_chemical_properties',
+                     _with_warnings(_worker('chemdraw_chemical_properties', kwargs), name_warnings), ns.out, full=full, summary_only=summary_only)
 
     kwargs = {'molecules': molecules}
     if out_file:
         kwargs['output_path'] = out_file
-    result = _worker('molecule_report', kwargs)
+    result = _with_warnings(_worker('molecule_report', kwargs), name_warnings)
     short = None if (full or summary_only or ns.out or out_file) else _short_report(result)
     if short is not None:
         print(json.dumps(short, ensure_ascii=False, indent=2))

@@ -403,6 +403,15 @@ def _rate_limit() -> None:
     _last_request_time = time.time()
 
 
+# Records of the PubChem answers of this process, by name; one name may match several compounds.
+_received: Dict[str, List[Dict[str, Any]]] = {}
+
+
+def received_records(name: str) -> List[Dict[str, Any]]:
+    """``{"cid", "title", "smiles"}`` of each record PubChem returned for ``name``; makes no request."""
+    return _received.get(name, [])
+
+
 def resolve_name_to_smiles(name: str) -> Optional[str]:
     """
     Resolve a chemical name to a canonical SMILES via PubChem PUG REST.
@@ -422,16 +431,15 @@ def resolve_name_to_smiles(name: str) -> Optional[str]:
     # Request IsomericSMILES (preserves isotopes, stereochemistry) with
     # CanonicalSMILES as fallback.
     url = (f"{PUBCHEM_BASE}/compound/name/{encoded}"
-           f"/property/IsomericSMILES,CanonicalSMILES/JSON")
+           f"/property/IsomericSMILES,CanonicalSMILES,Title/JSON")
 
     try:
         req = urllib.request.Request(url)
         req.add_header("User-Agent", "chem-tools/1.0 (cas_resolver.py)")
         with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-            props = data.get("PropertyTable", {}).get("Properties", [])
-            if props:
-                p = props[0]
+            records = []
+            for p in data.get("PropertyTable", {}).get("Properties", []):
                 # Prefer IsomericSMILES — preserves isotope labels (e.g.
                 # deuterium in deucravacitinib) and stereochemistry.
                 smiles = (p.get("IsomericSMILES")
@@ -439,7 +447,10 @@ def resolve_name_to_smiles(name: str) -> Optional[str]:
                           or p.get("SMILES")
                           or p.get("ConnectivitySMILES"))
                 if smiles:
-                    return smiles
+                    records.append({"cid": p.get("CID"), "title": p.get("Title"), "smiles": smiles})
+            _received[name] = records
+            if records:
+                return records[0]["smiles"]
     except urllib.error.HTTPError as e:
         if e.code != 404:
             print(f"  PubChem name lookup '{name}': HTTP {e.code}",

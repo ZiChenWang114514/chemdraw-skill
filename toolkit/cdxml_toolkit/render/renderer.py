@@ -1356,7 +1356,7 @@ def _resolve_structure_unoriented(
         try:
             from ..resolve.reagent_db import get_reagent_db
             db = get_reagent_db()
-            entry = db.entry_for_name(name.lower())
+            entry = db.entry_for_name(name)
             if entry and entry.get("smiles"):
                 smi = entry["smiles"]
                 if isinstance(smi, list):
@@ -1384,7 +1384,7 @@ def _resolve_structure_unoriented(
     try:
         from ..resolve.reagent_db import get_reagent_db
         db = get_reagent_db()
-        entry = db.entry_for_name(ref.id.lower())
+        entry = db.entry_for_name(ref.id)
         if entry and entry.get("smiles"):
             smi = entry["smiles"]
             if isinstance(smi, list):

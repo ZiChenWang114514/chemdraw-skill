@@ -54,7 +54,7 @@ import json
 import logging
 import os
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -208,55 +208,72 @@ def _resolve_query(query: str, use_network: bool = True,
 
     ``stereo_check`` in the result is None when there was nothing to check, else
     ``{"status", "message"}`` (see :mod:`cdxml_toolkit.resolve.stereo_check`).
+    ``notes`` collects why a tier could not run or its answer was refused.
     """
-    from cdxml_toolkit.resolve.stereo_check import missing_stereo
+    from cdxml_toolkit.resolve import name_check, stereo_check
 
-    found = _resolve_by_tier(query, use_network, notes)
-    if found is not None:
-        found["stereo_check"] = missing_stereo(query.strip(), found["smiles"]) or found.get("stereo_check")
+    clean = name_check.plain(query)
+    refusal = name_check.refusal(clean) if clean else "The name is empty."
+    if refusal:
+        if notes is not None:
+            notes.append(refusal)
+        return None
+    found = _resolve_by_tier(clean, use_network, notes)
+    if found is None:
+        return None
+    if found["source_tier"] != "cas" and stereo_check.names_a_racemate(clean, found["smiles"]):
+        smiles, found["stereo_check"] = stereo_check.racemate(clean, found["smiles"])
+        found.update({key: value for key, value in _tier_result(smiles, "", "").items()
+                      if key in ("smiles", "unspecified_stereocentres")})
+    else:
+        found["stereo_check"] = stereo_check.missing_stereo(clean, found["smiles"]) or found.get("stereo_check")
     return found
 
 
 def _checked_conversion(name: str, smiles: str, source: str, online: bool) -> Optional[Dict]:
     """A name converter's structure, or PubChem's when the comparison favours it."""
-    from cdxml_toolkit.resolve import stereo_check
-
-    asked: Dict[str, Optional[str]] = {}
+    from cdxml_toolkit.resolve import name_check, stereo_check
 
     def pubchem(clean: str) -> Optional[str]:
-        asked["smiles"] = _resolve_pubchem(clean)
-        return asked["smiles"]
+        found = _resolve_pubchem(clean)
+        return found if found and name_check.judge(name, found, "pubchem").status != "reject" else None
 
-    use_second, finding = stereo_check.check(name, smiles, pubchem if online else None)
-    if use_second:
-        return _tier_result(asked["smiles"], "pubchem", "pubchem", stereo_check=finding)
+    second, finding = stereo_check.check(name, smiles, pubchem if online else None)
+    if second:
+        return _tier_result(second, "pubchem", "pubchem", stereo_check=finding)
     return _tier_result(smiles, source, source, stereo_check=finding)
 
 
-def _resolve_by_tier(query: str, use_network: bool = True,
+def _resolve_by_tier(clean: str, use_network: bool = True,
                      notes: Optional[List[str]] = None) -> Optional[Dict]:
     """The tier order is decided here and only here.
 
-    1. ``primary``    curated reagent table (incl. salts/hydrates by component)
-    2. ``cas``        CAS number via PubChem (a valid CAS number stops here)
-    3. ``chemscript`` ChemDraw name conversion, then ``opsin`` (offline IUPAC);
-       stereochemistry the name does not spell out is compared with PubChem
-    4. ``pubchem``    PubChem by name, only when ``use_network`` and the
-       process-wide network policy both allow it
-    5. ``secondary``  large unreviewed table, quarantine removed; flagged
+    1. ``primary``     curated reagent table, then a bare metal symbol
+    2. ``cas``         CAS number via PubChem (a valid CAS number stops here)
+    3. ``substituent`` a group such as Boc or CF3, closed with hydrogen; always
        ``confidence: "low"``
-    6. ``condensed``  condensed-formula parser ("PhCH2Br")
+    4. components      "CeCl3.7H2O" part by part through this same order
+    5. ``chemscript``  ChemDraw name conversion, then ``opsin`` (offline IUPAC);
+       stereochemistry the name does not spell out is compared with PubChem
+    6. ``condensed``   condensed-formula parser ("PhCH2Br"); names that are not
+       formulas reach it last
+    7. ``pubchem``     PubChem by name, only when ``use_network`` and the
+       process-wide network policy both allow it
+    8. ``secondary``   large unreviewed table, quarantine removed
 
-    Returns a dict with ``smiles``, ``source`` (legacy label), ``source_tier``,
-    ``confidence``, ``unspecified_stereocentres`` and ``components``, or None.
-    ``notes`` collects why a tier could not run, for the caller's error message.
+    :func:`name_check.judge` compares every answer of tiers 5 to 8 with what the
+    name states. A contradicted answer is dropped; a doubtful one is used only
+    when no tier gives a better one, as ``confidence: "low"`` with the other
+    candidates in ``alternatives``, unless a second source agrees with it.
     """
+    from cdxml_toolkit.resolve import name_check
     from cdxml_toolkit.resolve.network_policy import network_allowed
+    from cdxml_toolkit.resolve.stereo_check import compare
 
-    clean = query.strip()
-    if not clean:
-        return None
-    online = use_network and network_allowed()
+    # A structure is never sent to a name lookup.
+    is_smiles = name_check.is_smiles(clean)
+    online = use_network and network_allowed() and not is_smiles
+    notes = notes if notes is not None else []
 
     try:
         from cdxml_toolkit.resolve.reagent_db import get_reagent_db
@@ -264,54 +281,151 @@ def _resolve_by_tier(query: str, use_network: bool = True,
     except Exception:
         db = None
 
-    # 1. Curated table
     hit = _resolve_table(db, clean, "primary")
     if hit:
         return hit
+    symbol = name_check.element_symbol(clean)
+    if symbol:
+        return _tier_result(f"[{symbol}]", "element", "primary")
 
-    # 2. CAS number short-circuit
     from ..resolve.cas_resolver import _validate_cas, resolve_cas
     if _validate_cas(clean):
         if online:
             try:
                 cas_info = resolve_cas(clean)
                 smi = cas_info.get("smiles") if cas_info else None
-                if smi:
+            except Exception:
+                cas_info = smi = None
+            if smi:
+                broken = name_check.broken_complex("", smi)
+                if not broken:
                     return _tier_result(smi, "pubchem", "cas",
                                         iupac_name=cas_info.get("name") or None)
-            except Exception:
-                pass
+                notes.append(f"PubChem has a record, but it shows {broken}.")
         return None
 
-    # 3. Name-to-structure converters
-    smi = _resolve_chemscript(clean, notes)
-    if smi:
-        return _checked_conversion(clean, smi, "chemscript", online)
-    smi = _resolve_opsin(clean)
-    if smi:
-        return _checked_conversion(clean, smi, "opsin", online)
+    group = name_check.substituent(clean)
+    if group:
+        return _low_confidence(clean, _tier_result(group, "substituent", "substituent"), (
+            f"{clean!r} names a substituent; the structure is that group closed with hydrogen. "
+            "Name the whole compound."), [])
 
-    # 4. PubChem by name
-    if online:
-        smi = _resolve_pubchem(clean)
-        if smi:
-            return _tier_result(smi, "pubchem", "pubchem")
+    parts = name_check.split_adduct(clean)
+    if parts:
+        hit = _resolve_components(parts, use_network, notes)
+        if hit:
+            return hit
 
-    # 5. Secondary table (unreviewed)
-    hit = _resolve_table(db, clean, "secondary")
-    if hit:
-        return hit
+    doubtful: List[Tuple[Dict, str]] = []
+    refused: List[str] = []  # why answers were dropped
+    for smi, source, tier in _candidates(db, clean, online, notes, doubtful):
+        verdict = name_check.judge(clean, smi, tier)
+        if verdict.status == "reject":
+            refused.append(verdict.reason)
+            continue
+        hit = _tier_result(smi, source, tier)
+        if verdict.status == "doubt":
+            agreed = next((d for d, _ in doubtful if d["source"] != source
+                           and compare(d["smiles"], smi) in ("same", "theirs_complete", "ours_complete")), None)
+            if agreed is None:
+                doubtful.append((hit, verdict.reason))
+                continue
+            if compare(agreed["smiles"], smi) != "theirs_complete":
+                smi, source, tier = agreed["smiles"], agreed["source"], agreed["source_tier"]
+        if tier in ("chemscript", "opsin"):
+            return _checked_conversion(clean, smi, source, online)
+        return _tier_result(smi, source, tier)
 
-    # 6. Condensed formula
-    try:
-        from cdxml_toolkit.resolve.condensed_formula import resolve_condensed_formula
-        smi = resolve_condensed_formula(clean)
-        if smi:
-            return _tier_result(smi, "formula", "condensed")
-    except Exception:
-        pass
-
+    if doubtful:
+        hit, reason = doubtful[0]
+        return _low_confidence(clean, hit, f"The structure found for {clean!r} is unconfirmed: {reason}. "
+                               "Check it against the source or give the full name.",
+                               [other for other, _ in doubtful[1:]])
+    if refused:
+        notes.append(f"A lookup answered, but {refused[0]}.")
+    if is_smiles:
+        notes.append("The text is a SMILES, not a name; use it as the structure directly.")
     return None
+
+
+def _candidates(db, name: str, online: bool, notes: List[str], doubtful: List):
+    """Yield ``(smiles, source, tier)`` in tier order; a tier runs only when the ones before did not settle the name."""
+    from cdxml_toolkit.resolve import name_check
+    from cdxml_toolkit.resolve.condensed_formula import resolve_condensed_formula
+
+    def condensed():
+        smi = resolve_condensed_formula(name)
+        return [(smi, "formula", "condensed")] if smi else []
+
+    def pubchem():
+        if not online:
+            return []
+        smiles = []
+        for spelling in name_check.pubchem_spellings(name):
+            first = _resolve_pubchem(spelling)
+            if first:
+                smiles = [_rdkit_canonical(first), *(record["smiles"] for record in _pubchem_records(spelling))]
+                break
+        return [(smi, "pubchem", "pubchem") for smi in dict.fromkeys(smiles) if smi]
+
+    def secondary():
+        hit = _resolve_table(db, name, "secondary")
+        return [(hit["smiles"], "reagent_db", "secondary")] if hit else []
+
+    smi = _resolve_chemscript(name, notes)
+    if smi:
+        yield smi, "chemscript", "chemscript"
+    smi = _resolve_opsin(name)
+    if smi:
+        yield smi, "opsin", "opsin"
+    is_formula = bool(name_check.formula_compositions(name))
+    if is_formula:
+        yield from condensed()
+    if doubtful:  # a local second source settles the name without a request
+        yield from secondary()
+        yield from pubchem()
+    else:
+        yield from pubchem()
+        yield from secondary()
+    if not is_formula:
+        yield from condensed()
+
+
+def _resolve_components(parts: List[Tuple[int, str]], use_network: bool, notes: List[str]) -> Optional[Dict]:
+    """A hydrate, salt or adduct from its components, each resolved on its own; None unless all are known."""
+    found = []
+    for count, part in parts:
+        hit = _resolve_query(part, use_network, [])
+        if hit is None:
+            notes.append(f"The component {part!r} is unknown.")
+            return None
+        found.append((count, part, hit))
+    hits = [hit for _, _, hit in found]
+    weakest = next((h for h in hits if h["confidence"] == "low"), hits[0])
+    from cdxml_toolkit.resolve.stereo_check import UNRESOLVED
+    findings = [h["stereo_check"] for h in hits if h.get("stereo_check")]
+    finding = next((f for f in findings if f["status"] in UNRESOLVED), findings[0] if findings else None)
+    return _tier_result(
+        ".".join(".".join([hit["smiles"]] * count) for count, _, hit in found), hits[0]["source"], hits[0]["source_tier"],
+        components=[{"name": part, "display": part, "smiles": hit["smiles"], "count": count} for count, part, hit in found],
+        confidence=weakest["confidence"], stereo_check=finding,
+        warnings=[w for h in hits for w in h["warnings"]], alternatives=[a for h in hits for a in h["alternatives"]])
+
+
+def _low_confidence(name: str, hit: Dict, warning: str, others: List[Dict]) -> Dict:
+    """Mark a hit as an unconfirmed candidate and list what else the name may mean."""
+    titles = {record["smiles"]: record for record in _pubchem_records(name)}
+    alternatives = []
+    for other in [hit, *others]:
+        record = titles.get(other["smiles"], {})
+        item = {"smiles": other["smiles"], "source": other["source"],
+                **{key: record[key] for key in ("title", "cid") if record.get(key)}}
+        if other is hit:
+            if record.get("title"):
+                warning += f" PubChem calls it {record['title']} (CID {record['cid']})."
+        else:
+            alternatives.append(item)
+    return {**hit, "confidence": "low", "warnings": [warning], "alternatives": alternatives}
 
 
 def _tier_result(smiles: str, source: str, tier: str,
@@ -334,9 +448,11 @@ def _tier_result(smiles: str, source: str, tier: str,
         "smiles": canon,
         "source": source,
         "source_tier": tier,
-        "confidence": "low" if tier == "secondary" else "normal",
+        "confidence": "normal",
         "unspecified_stereocentres": unspecified_stereocentres(mol),
         "components": components,
+        "warnings": [],
+        "alternatives": [],
     }
     result.update(extra)
     return result
@@ -352,7 +468,13 @@ def _resolve_table(db, name: str, tier: str) -> Optional[Dict]:
     smiles = db.entry_smiles(entry)
     if not smiles:
         return None
-    return _tier_result(smiles, "reagent_db", tier, components=entry.get("components"))
+    hit = _tier_result(smiles, "reagent_db", tier, components=entry.get("components"))
+    others = entry.get("alternatives")
+    if hit and others and db.is_short_name(name, entry):
+        hit.update(confidence="low", alternatives=[dict(other) for other in others], warnings=[
+            f"{name!r} is used for more than one compound: {entry['aliases'][0]} here, also "
+            + "; ".join(other["name"] for other in others) + ". Give the full name of the one meant."])
+    return hit
 
 
 def _resolve_chemscript(name: str, notes: Optional[List[str]] = None) -> Optional[str]:
@@ -393,6 +515,19 @@ def _resolve_pubchem(name: str) -> Optional[str]:
         return resolve_name_to_smiles(name)
     except Exception:
         return None
+
+
+def _pubchem_records(name: str) -> List[Dict]:
+    """Every record of the PubChem answer already received for ``name``; makes no request."""
+    from rdkit import Chem
+    from cdxml_toolkit.resolve.cas_resolver import received_records
+
+    records = []
+    for record in received_records(name):
+        mol = Chem.MolFromSmiles(record["smiles"])
+        if mol is not None:
+            records.append({**record, "smiles": Chem.MolToSmiles(mol)})
+    return records
 
 
 def _name_to_smiles_cs(name: str) -> Optional[str]:
@@ -539,9 +674,15 @@ def resolve_compound(query: str, use_network: bool = True) -> Dict[str, Any]:
         - ``iupac_name`` (str | None): IUPAC name from ChemScript or PubChem.
         - ``source`` (str): Which tier resolved the SMILES (``"reagent_db"``,
           ``"formula"``, ``"chemscript"``, ``"opsin"``, ``"pubchem"``).
-        - ``source_tier`` (str): ``primary``, ``cas``, ``chemscript``,
-          ``opsin``, ``pubchem``, ``secondary`` or ``condensed``.
-        - ``confidence`` (str): ``"low"`` for the unreviewed secondary table.
+        - ``source_tier`` (str): ``primary``, ``cas``, ``substituent``,
+          ``chemscript``, ``opsin``, ``pubchem``, ``secondary`` or
+          ``condensed``.
+        - ``confidence`` (str): ``"low"`` for an unconfirmed candidate: an
+          abbreviation known to one source only or used for several compounds,
+          a substituent, or an entry of the unreviewed table.
+        - ``warnings`` (list): why the confidence is low.
+        - ``alternatives`` (list): other structures the name may mean, each
+          with ``smiles`` and its ``source`` or ``name``.
         - ``unspecified_stereocentres`` (int): stereocentres left unassigned.
         - ``stereo_check`` (dict | None): ``status`` (``confirmed``,
           ``completed`` from PubChem, ``conflict``, ``unverified`` or
@@ -557,7 +698,8 @@ def resolve_compound(query: str, use_network: bool = True) -> Dict[str, Any]:
           ``"morpholino"`` for morpholine).  ``None`` if the compound is not
           a substituent group or no prefix could be determined.
 
-        On failure: ``ok=False`` with an ``error`` key.
+        On failure: ``ok=False`` with an ``error`` that names the reason and
+        the next step, and ``suggestions`` (known names spelled alike).
 
     Example::
 
@@ -583,7 +725,13 @@ def resolve_compound(query: str, use_network: bool = True) -> Dict[str, Any]:
     notes: List[str] = []
     resolved = _resolve_query(query, use_network=use_network, notes=notes)
     if not resolved:
-        return {"ok": False, "error": " ".join([f"Could not resolve '{query}' to a structure."] + notes)}
+        from cdxml_toolkit.resolve.name_check import failure_hint, plain
+        from cdxml_toolkit.resolve.reagent_db import get_reagent_db
+        suggestions = get_reagent_db().close_names(plain(query))
+        error = [f"Could not resolve '{query}' to a structure.", *dict.fromkeys(notes)]
+        if suggestions:
+            error.append(f"Similar known names: {', '.join(suggestions)}.")
+        return {"ok": False, "error": " ".join([*error, failure_hint(query)]), "suggestions": suggestions}
 
     smiles = resolved["smiles"]
     source = resolved["source"]
@@ -610,7 +758,7 @@ def resolve_compound(query: str, use_network: bool = True) -> Dict[str, Any]:
         # for the same structure.
         entry = None
         if resolved.get("source_tier") in ("primary", "secondary"):
-            entry = db.entry_for_name(query.lower())
+            entry = db.entry_for_name(query)
         if entry is None:
             entry = db.entry_for_smiles(smiles)
         if entry is not None:
@@ -625,14 +773,9 @@ def resolve_compound(query: str, use_network: bool = True) -> Dict[str, Any]:
 
     # --- Step 5: IUPAC substituent prefix form ---
     prefix_form: Optional[str] = None
-    pf_result = get_prefix_form(query, use_network=use_network)
+    pf_result = get_prefix_form(query, use_network=False, smiles=smiles)
     if pf_result.get("ok"):
         prefix_form = pf_result["prefix"]
-    else:
-        # Try on the resolved SMILES as a fallback
-        pf_result2 = get_prefix_form(smiles, use_network=use_network)
-        if pf_result2.get("ok"):
-            prefix_form = pf_result2["prefix"]
 
     return {
         "ok": True,
@@ -648,6 +791,8 @@ def resolve_compound(query: str, use_network: bool = True) -> Dict[str, Any]:
         "unspecified_stereocentres": resolved["unspecified_stereocentres"],
         "stereo_check": resolved["stereo_check"],
         "components": resolved["components"],
+        "warnings": resolved["warnings"],
+        "alternatives": resolved["alternatives"],
         "role": role,
         "display_text": display_text,
         "prefix_form": prefix_form,
@@ -687,7 +832,8 @@ def resolve_to_smiles(query: str, use_network: bool = True) -> Dict[str, Any]:
     if result["ok"]:
         return {"ok": True, "smiles": result["smiles"], "source": result["source"],
                 **{k: result[k] for k in ("source_tier", "confidence",
-                                          "unspecified_stereocentres", "stereo_check", "components")}}
+                                          "unspecified_stereocentres", "stereo_check", "components",
+                                          "warnings", "alternatives")}}
     return {"ok": False, "error": result.get("error", f"Could not resolve '{query}'.")}
 
 
@@ -695,7 +841,8 @@ def resolve_to_smiles(query: str, use_network: bool = True) -> Dict[str, Any]:
 # Tool 2: get_prefix_form
 # ---------------------------------------------------------------------------
 
-def get_prefix_form(group: str, use_network: bool = True) -> Dict[str, Any]:
+def get_prefix_form(group: str, use_network: bool = True,
+                    smiles: Optional[str] = None) -> Dict[str, Any]:
     """Get the IUPAC substituent prefix form for a chemical group.
 
     Given a group name, abbreviation, or formula, returns the prefix
@@ -708,6 +855,8 @@ def get_prefix_form(group: str, use_network: bool = True) -> Dict[str, Any]:
     Args:
         group: Group identifier.  Examples: ``"CF3"``, ``"morpholine"``,
                ``"NO2"``, ``"cyclopropyl"``, ``"OMe"``.
+        smiles: The structure of the group when it is already resolved, so
+               that it is not looked up again.
 
     Returns:
         Dict with keys ``ok``, ``prefix``, ``source``.
@@ -740,10 +889,11 @@ def get_prefix_form(group: str, use_network: bool = True) -> Dict[str, Any]:
 
     # --- Se-probe via name_fragment_as_substituent ---
     # Resolve group to SMILES, add [*] attachment, call the decomposer.
-    resolved = _resolve_query(clean, use_network=use_network)
-    if resolved:
+    if smiles is None:
+        smiles = (_resolve_query(clean, use_network=use_network) or {}).get("smiles")
+    if smiles:
         from rdkit import Chem
-        mol = Chem.MolFromSmiles(resolved["smiles"])
+        mol = Chem.MolFromSmiles(smiles)
         if mol:
             # Build [*]-fragment SMILES by attaching dummy at the most
             # likely bonding position (first atom in canonical SMILES).

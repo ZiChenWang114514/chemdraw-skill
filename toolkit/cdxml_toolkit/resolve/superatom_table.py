@@ -87,6 +87,12 @@ def get_superatom_table() -> Dict[str, str]:
     return _TABLE
 
 
+def substituent_labels() -> frozenset:
+    """The lowercase labels of the data file; each names a group, not a whole molecule. Needs no RDKit."""
+    with open(_JSON_PATH, encoding="utf-8") as f:
+        return frozenset(label.lower() for label in json.load(f))
+
+
 def lookup_smiles(label: str) -> Optional[str]:
     """Look up a superatom label and return its SMILES, or None."""
     return get_superatom_table().get(label.lower())

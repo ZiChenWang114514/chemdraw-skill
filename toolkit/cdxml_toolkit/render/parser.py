@@ -200,7 +200,7 @@ def bare_species_is_structure(text: str) -> bool:
     if text.isalpha():
         try:
             from ..resolve.reagent_db import get_reagent_db
-            if get_reagent_db().entry_for_name(text.lower()):
+            if get_reagent_db().entry_for_name(text):
                 return False
         except ImportError:  # pragma: no cover
             pass
