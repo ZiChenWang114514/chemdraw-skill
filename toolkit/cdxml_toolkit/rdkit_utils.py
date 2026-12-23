@@ -294,117 +294,118 @@ def frag_to_smiles(frag_elem: ET.Element) -> Optional[str]:
         return None
 
 
-def frag_to_smiles_resolved(frag_elem: ET.Element) -> Optional[str]:
-    """Convert a CDXML <fragment> to SMILES, resolving abbreviation groups.
-
-    Unlike :func:`frag_to_smiles`, which turns abbreviation groups
-    (``NodeType="Fragment"``) into ``[*]`` dummy atoms, this function
-    attempts to replace each dummy with the real fragment SMILES from
-    the superatom table.
-
-    Falls back to :func:`frag_to_smiles` if resolution fails.
-    """
+def _group_fragment(label: str) -> Optional[ET.Element]:
+    """The embedded ``<fragment>`` ChemDraw would save under *label*, built
+    from the superatom table, or None for a label it does not hold."""
     from rdkit import Chem
-    from .chemistry_semantics import has_generic_atoms, read_fragment_element, stereo_smiles
+    from rdkit.Chem import AllChem
+    from .resolve.superatom_table import lookup_smiles
 
-    result = frag_to_mol(frag_elem)
-    if result is None or result[0] is None:
+    smiles = lookup_smiles(label)
+    mol = Chem.MolFromSmiles(smiles) if smiles else None
+    if mol is None:
         return None
-    mol, atoms_data = result
-
-    # Check for abbreviation groups — only resolve real abbreviations
-    # (NodeType="Fragment"), NOT generic groups (R, X, Ar — GenericNickname,
-    # Nickname, Unspecified) which should stay as [*].
-    abbrev_atoms = [(a["idx"], a) for a in atoms_data
-                    if a["is_abbrev"]
-                    and a["xml"].get("NodeType") == "Fragment"]
-    if not abbrev_atoms:
-        # No abbreviations — standard path
-        try:
-            smi = stereo_smiles(mol)
-            return smi if smi else None
-        except Exception:
-            return None
-
-    # The embedded graph carries the original attachment, bond order and stereochemistry.
-    if all(a["xml"].find("fragment") is not None for _, a in abbrev_atoms):
-        try:
-            expanded = read_fragment_element(frag_elem)
-            if len(expanded) == 1 and not has_generic_atoms(expanded[0]):
-                return stereo_smiles(expanded[0])
-        except (ValueError, RuntimeError):
-            pass
-
-    # Try to resolve each abbreviation
+    # The first atom carries the open bond; about 120 entries write it as a radical.
+    rw = Chem.RWMol(mol)
+    port = rw.AddAtom(Chem.Atom(0))
+    first = rw.GetAtomWithIdx(0)
+    first.SetNumRadicalElectrons(0)
+    first.SetNoImplicit(False)
+    first.SetNumExplicitHs(0)
+    rw.AddBond(0, port, Chem.BondType.SINGLE)
     try:
-        from .resolve.superatom_table import get_abbrev_label, lookup_smiles
-    except ImportError:
-        return frag_to_smiles(frag_elem)
-
-    em = Chem.RWMol(mol)
-
-    # Process abbreviations in reverse index order to keep indices stable
-    replacements = []
-    for idx, a in sorted(abbrev_atoms, key=lambda x: x[0], reverse=True):
-        label = get_abbrev_label(a["xml"])
-        if not label:
-            return frag_to_smiles(frag_elem)  # Can't resolve — fallback
-
-        abbrev_smi = lookup_smiles(label)
-        if not abbrev_smi:
-            return frag_to_smiles(frag_elem)  # Unknown abbreviation — fallback
-
-        abbrev_mol = Chem.MolFromSmiles(abbrev_smi)
-        if abbrev_mol is None:
-            return frag_to_smiles(frag_elem)
-
-        # Find the bond connecting dummy to core
-        dummy_atom = em.GetAtomWithIdx(idx)
-        dummy_bonds = list(dummy_atom.GetBonds())
-        if len(dummy_bonds) != 1:
-            return frag_to_smiles(frag_elem)  # Multi-attachment — too complex
-
-        bond = dummy_bonds[0]
-        core_idx = bond.GetOtherAtomIdx(idx)
-        bond_type = bond.GetBondType()
-
-        replacements.append((idx, core_idx, bond_type, abbrev_mol))
-
-    # Apply replacements (still in reverse order)
-    for idx, core_idx, bond_type, abbrev_mol in replacements:
-        # Remove bond between dummy and core
-        em.RemoveBond(idx, core_idx)
-
-        # Add abbreviation atoms
-        offset = em.GetNumAtoms()
-        for i in range(abbrev_mol.GetNumAtoms()):
-            new_atom = Chem.Atom(abbrev_mol.GetAtomWithIdx(i).GetAtomicNum())
-            src = abbrev_mol.GetAtomWithIdx(i)
-            new_atom.SetFormalCharge(src.GetFormalCharge())
-            if src.GetNoImplicit():
-                new_atom.SetNoImplicit(True)
-                new_atom.SetNumExplicitHs(src.GetNumExplicitHs())
-            em.AddAtom(new_atom)
-
-        for b in abbrev_mol.GetBonds():
-            em.AddBond(offset + b.GetBeginAtomIdx(),
-                       offset + b.GetEndAtomIdx(),
-                       b.GetBondType())
-
-        # Connect first atom of abbreviation to core
-        em.AddBond(core_idx, offset, bond_type)
-
-    # Remove dummy atoms (highest index first — they were sorted in reverse)
-    for idx, _, _, _ in replacements:
-        em.RemoveAtom(idx)
-
-    try:
-        resolved = em.GetMol()
-        Chem.SanitizeMol(resolved)
-        smi = stereo_smiles(resolved)
-        return smi if smi else frag_to_smiles(frag_elem)
+        Chem.SanitizeMol(rw)
     except Exception:
+        return None
+    Chem.Kekulize(rw, clearAromaticFlags=True)
+    AllChem.Compute2DCoords(rw)
+    conf = rw.GetConformer()
+    group = ET.Element("fragment", {"id": "1"})
+    for atom in rw.GetAtoms():
+        pos = conf.GetAtomPosition(atom.GetIdx())
+        attrs = {"id": str(atom.GetIdx() + 1),
+                 "p": f"{pos.x * ACS_BOND_LENGTH / 1.5:.2f} {-pos.y * ACS_BOND_LENGTH / 1.5:.2f}"}
+        if atom.GetIdx() == port:
+            attrs["NodeType"] = "ExternalConnectionPoint"
+        else:
+            attrs["Element"] = str(atom.GetAtomicNum())
+            attrs["NumHydrogens"] = str(atom.GetTotalNumHs())
+            if atom.GetFormalCharge():
+                attrs["Charge"] = str(atom.GetFormalCharge())
+            if atom.GetIsotope():
+                attrs["Isotope"] = str(atom.GetIsotope())
+        ET.SubElement(group, "n", attrs)
+    for i, bond in enumerate(rw.GetBonds()):
+        ET.SubElement(group, "b", {
+            "id": str(rw.GetNumAtoms() + i + 1),
+            "B": str(bond.GetBeginAtomIdx() + 1), "E": str(bond.GetEndAtomIdx() + 1),
+            "Order": str(int(bond.GetBondTypeAsDouble()))})
+    return group
+
+
+def frag_to_expanded_mol(frag_elem: ET.Element):
+    """The molecule of *frag_elem* with every abbreviation written out, or None.
+
+    The structure ChemDraw saves inside an abbreviation node defines the
+    group.  The label table is used only for a node saved without one, or
+    with one that does not say which atom carries the bond; a label it does not hold, or one with several bonds, stays a dummy atom,
+    as R groups do.
+    """
+    import copy
+    from .chemistry_semantics import read_fragment_element
+    from .resolve.superatom_table import get_abbrev_label
+
+    frag = copy.deepcopy(frag_elem)
+    bonds = frag.findall("b")
+    # Inner ids have to be unique in the document.
+    serial = max([int(el.get("id")) for el in frag.iter() if (el.get("id") or "").isdigit()] or [0])
+    for node in frag.findall("n"):
+        if node.get("NodeType") not in ("Fragment", "Nickname"):
+            continue
+        degree = sum(node.get("id") in (b.get("B"), b.get("E")) for b in bonds)
+        inner = node.find("fragment")
+        if inner is not None:
+            if not degree or any(n.get("NodeType") == "ExternalConnectionPoint" for n in inner.findall("n")):
+                continue
+            node.remove(inner)
+        label = get_abbrev_label(node)
+        group = _group_fragment(label) if label and degree == 1 else None
+        if group is None:
+            node.set("NodeType", "GenericNickname")
+            node.set("GenericNickname", label or "*")
+        else:
+            for el in group.iter():
+                for key in ("id", "B", "E"):
+                    if el.get(key):
+                        el.set(key, str(serial + int(el.get(key))))
+            serial += 1 + sum(1 for _ in group.iter())
+            node.set("NodeType", "Fragment")
+            node.append(group)
+    try:
+        parsed = read_fragment_element(frag)
+    except Exception:
+        return None
+    return parsed[0] if len(parsed) == 1 else None
+
+
+def _has_abbreviation(frag_elem: ET.Element) -> bool:
+    return any(n.get("NodeType") in ("Fragment", "Nickname") for n in frag_elem.findall("n"))
+
+
+def frag_to_smiles_resolved(frag_elem: ET.Element) -> Optional[str]:
+    """Convert a CDXML <fragment> to SMILES, writing abbreviation groups out.
+
+    Unlike :func:`frag_to_smiles`, which turns abbreviation groups into
+    dummy atoms, this expands them with :func:`frag_to_expanded_mol`.
+    Generic groups (R, X, Ar) stay dummy atoms.  Falls back to
+    :func:`frag_to_smiles` when the fragment cannot be expanded.
+    """
+    from .chemistry_semantics import stereo_smiles
+
+    mol = frag_to_expanded_mol(frag_elem) if _has_abbreviation(frag_elem) else None
+    if mol is None:
         return frag_to_smiles(frag_elem)
+    return stereo_smiles(mol) or None
 
 
 def frag_to_smiles_chemscript(frag_elem: ET.Element) -> Optional[str]:
@@ -467,59 +468,23 @@ def frag_to_smiles_chemscript(frag_elem: ET.Element) -> Optional[str]:
 
 
 def frag_to_mw(frag_elem: ET.Element) -> Optional[float]:
-    """Compute molecular weight from a CDXML <fragment>.
+    """Molecular weight of a CDXML <fragment>, abbreviations written out.
 
-    If the fragment contains abbreviation groups (``NodeType="Fragment"``),
-    attempts to resolve their MW via the superatom lookup table
-    (``superatom_table.py``).  Falls back to None only if an abbreviation
-    label cannot be resolved.
+    None when the fragment holds a generic group or an unknown label.
     """
     from rdkit.Chem import Descriptors
-    result = frag_to_mol(frag_elem)
-    if result is None or result[0] is None:
+    from .chemistry_semantics import has_generic_atoms
+
+    if _has_abbreviation(frag_elem):
+        mol = frag_to_expanded_mol(frag_elem)
+    else:
+        mol = frag_to_mol(frag_elem)[0]
+    if mol is None or has_generic_atoms(mol):
         return None
-    mol, atoms_data = result
-
-    abbrev_atoms = [a for a in atoms_data if a["is_abbrev"]]
-    if not abbrev_atoms:
-        # No abbreviations — straightforward MW
-        try:
-            return Descriptors.MolWt(mol)
-        except Exception:
-            return None
-
-    # Has abbreviation groups — try superatom-assisted MW.
-    # Strategy: MolWt(mol_with_dummies) gives MW of the core (dummy atoms
-    # contribute 0 Da).  For each abbreviation, look up its standalone MW
-    # and subtract 1.008 (one H lost when it bonds to the core).
     try:
-        from .resolve.superatom_table import get_abbrev_label, lookup_mw
-    except ImportError:
-        return None
-
-    H_MASS = 1.008
-    abbrev_mw_total = 0.0
-    for a in abbrev_atoms:
-        label = get_abbrev_label(a["xml"])
-        if label is None:
-            return None  # can't read label
-        mw = lookup_mw(label)
-        if mw is None:
-            return None  # unknown abbreviation
-        # Count bonds from this dummy atom to the rest of the molecule
-        dummy_idx = a["idx"]
-        n_bonds = sum(1 for bond in mol.GetBonds()
-                      if bond.GetBeginAtomIdx() == dummy_idx
-                      or bond.GetEndAtomIdx() == dummy_idx)
-        # Each bond replaces one H on the abbreviation fragment
-        abbrev_mw_total += mw - (n_bonds * H_MASS)
-
-    try:
-        core_mw = Descriptors.MolWt(mol)
+        return Descriptors.MolWt(mol)
     except Exception:
         return None
-
-    return core_mw + abbrev_mw_total
 
 
 def frag_to_molblock(frag_elem: ET.Element) -> Optional[str]:

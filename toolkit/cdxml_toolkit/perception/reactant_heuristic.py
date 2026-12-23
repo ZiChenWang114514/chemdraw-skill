@@ -22,6 +22,7 @@ from dataclasses import dataclass, field, asdict
 from typing import Any, Dict, List, Optional, Tuple
 from xml.etree import ElementTree as ET
 
+from ..cdxml_utils import page_objects
 from ..constants import CDXML_FOOTER, CDXML_MINIMAL_HEADER
 
 
@@ -198,17 +199,19 @@ def _fragment_to_smiles(frag: ET.Element) -> Optional[str]:
     return None
 
 
-def _text_to_smiles(text_content: str) -> Optional[str]:
+def _text_to_smiles(text_content: str, use_network: bool = False) -> Optional[str]:
     """Resolve a reagent name to SMILES.
 
     Resolution chain (first success wins):
       1. py2opsin name->SMILES (offline, handles IUPAC/systematic names)
-      2. PubChem name->SMILES via cas_resolver (online, fallback)
+      2. PubChem name->SMILES via cas_resolver (online, only with *use_network*)
     """
     # --- Try OPSIN first (offline) ---
     smiles = _opsin_name_to_smiles(text_content)
     if smiles:
         return smiles
+    if not use_network:
+        return None
 
     # --- Fall back to PubChem (online) ---
     try:
@@ -834,11 +837,13 @@ def _try_rxnmapper_classification(reagents: List[ReagentInfo],
 
 def classify_from_cdxml(cdxml_path: str,
                         mcs_threshold: float = 0.3,
-                        use_rxnmapper: bool = False) -> Dict[str, Any]:
+                        use_rxnmapper: bool = False,
+                        use_network: bool = False) -> Dict[str, Any]:
     """Parse a CDXML reaction file and classify all reagents.
 
     mcs_threshold and use_rxnmapper are deprecated and ignored (kept for
     API compat).  Classification uses Schneider FP scoring internally.
+    Text labels stay on this machine unless *use_network* allows PubChem.
     """
     tree = ET.parse(cdxml_path)
     root = tree.getroot()
@@ -857,7 +862,7 @@ def classify_from_cdxml(cdxml_path: str,
 
     # Build id → element map
     id_to_el: Dict[str, ET.Element] = {}
-    for el in page:
+    for el in page_objects(page):
         eid = el.get("id", "")
         if eid:
             id_to_el[eid] = el
@@ -913,12 +918,12 @@ def classify_from_cdxml(cdxml_path: str,
             if ri.smiles:
                 print(f"  Fragment {eid}: {ri.smiles}", file=sys.stderr)
 
-        # Text → resolve name to SMILES via PubChem
+        # Text → resolve name to SMILES
         elif el.tag == "t":
             ri.source_type = "text"
             text = _get_text_content(el)
             ri.name = text
-            ri.smiles = _text_to_smiles(text)
+            ri.smiles = _text_to_smiles(text, use_network)
             if ri.smiles:
                 print(f"  Text '{text}' → {ri.smiles}", file=sys.stderr)
             else:

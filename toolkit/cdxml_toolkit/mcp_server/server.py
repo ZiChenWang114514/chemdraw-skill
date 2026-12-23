@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
@@ -121,6 +122,15 @@ def _write_output(content, output_path: Optional[str], prefix: str, ext: str) ->
             json.dump(content, f, indent=2, default=str)
 
     return {"ok": True, "output_path": output_path, "size": os.path.getsize(output_path)}
+
+
+def _with_reader_report(out: dict, warnings: list, facts: dict) -> dict:
+    """Put a reader's warnings and its use of the network beside the file it wrote."""
+    if warnings:
+        out["warnings"] = list(warnings)
+    out.setdefault("metadata", {}).update(
+        {key: facts[key] for key in ("network_used", "pubchem_lookups", "unresolved_labels") if key in facts})
+    return out
 
 
 def _coerce_mol_json(mol_json):
@@ -655,8 +665,12 @@ def parse_reaction(
     rxn: Optional[str] = None,
     input_dir: Optional[str] = None,
     output_path: Optional[str] = None,
+    confirm_pubchem: bool = False,
 ) -> dict:
     """Parse reaction files (CDXML, CDX, CSV, RXN) into species with roles and ELN data. For only a drawn scheme's steps and labels, use parse_scheme.
+
+    Describes one reaction: a scheme with several arrows is refused and belongs
+    to parse_scheme.
 
     Extracts every species with canonical SMILES, role classification (using
     Schneider fingerprint scoring for reactant/reagent binary, plus curated
@@ -676,6 +690,10 @@ def parse_reaction(
                      cdxml/cdx/csv/rxn by experiment ID).
         output_path: If given, write the result JSON to this file and return
                      {ok, output_path} instead of the full dict.
+        confirm_pubchem: Allow text labels that no local source resolves to be
+                     sent to PubChem. Default False: nothing leaves the machine
+                     and metadata.unresolved_labels lists such labels.
+                     metadata.pubchem_lookups lists every string sent.
 
     Returns:
         Reaction descriptor dict with keys: version, experiment, input_files,
@@ -728,20 +746,19 @@ def parse_reaction(
             kwargs["input_dir"] = str(p)
 
     try:
-        descriptor = _parse(**kwargs, verbose=False)
+        descriptor = _parse(**kwargs, use_network=confirm_pubchem, verbose=False)
         result = descriptor.to_dict()
     except Exception as e:
         return {
             "ok": False,
             "error": (
-                f"Parse failed: {e}. "
-                "Provide at least one of: cdxml=, csv=, rxn= file paths. "
-                "If using a CDX binary file, convert it first with convert_cdx_cdxml."
+                f"Parse failed: {e}"
             ),
         }
 
     out = _write_output(result, output_path, "reaction", ".json")
     if isinstance(out, dict) and out.get("ok"):
+        _with_reader_report(out, result["warnings"], result["metadata"])
         out["hint"] = (
             "Use summarize_reaction(json_path=...) to view this result. "
             "Do NOT read the full JSON file — it is large and wastes context."
@@ -913,6 +930,7 @@ async def extract_structures_from_image(
 def parse_scheme(
     cdxml_path: str,
     output_path: Optional[str] = None,
+    confirm_pubchem: bool = False,
 ) -> dict:
     """Parse a CDXML reaction scheme into a structured description.
 
@@ -924,11 +942,17 @@ def parse_scheme(
     attributes if present) then geometry-based fallback (spatial arrow detection).
     Text labels near arrows are classified as "chemical", "condition_ref",
     "footnote", "yield", "compound_label", "citation", or "bioactivity".
+    Each step has an arrow_style: solid, dashed, failed, reversible, resonance or
+    retrosynthetic (reactant_ids then holds the target, product_ids its precursors).
 
     Args:
         cdxml_path:  Path to a CDXML file containing a reaction scheme.
         output_path: If given, write the result JSON to this file and return
                      {ok, output_path, size} instead of the full dict.
+        confirm_pubchem: Allow text labels that no local source resolves to be
+                     sent to PubChem. Default False: nothing leaves the machine
+                     and unresolved_labels lists such labels. pubchem_lookups
+                     lists every string sent.
 
     Returns:
         Dict with keys: source_file, species (dict of species records with
@@ -950,29 +974,12 @@ def parse_scheme(
     from cdxml_toolkit.perception.scheme_reader import read_scheme
 
     p = _validate_file(cdxml_path, "CDXML file")
-    desc = read_scheme(str(p))
+    desc = read_scheme(str(p), use_network=confirm_pubchem)
 
-    # SchemeDescription is a dataclass — convert to dict
-    try:
-        from dataclasses import asdict
-        result = asdict(desc)
-    except Exception:
-        # Fallback: use to_dict if available
-        if hasattr(desc, "to_dict"):
-            result = desc.to_dict()
-        else:
-            result = {
-                "source_file": getattr(desc, "source_file", str(p)),
-                "species": {k: v if isinstance(v, dict) else vars(v)
-                            for k, v in (desc.species or {}).items()},
-                "steps": [s if isinstance(s, dict) else vars(s)
-                          for s in (desc.steps or [])],
-                "topology": getattr(desc, "topology", None),
-                "content_type": getattr(desc, "content_type", None),
-                "narrative": getattr(desc, "narrative", None),
-            }
+    result = asdict(desc)
 
-    return _write_output(result, output_path, "scheme_parsed", ".json")
+    return _with_reader_report(
+        _write_output(result, output_path, "scheme_parsed", ".json"), result["warnings"], result)
 
 
 # ---------------------------------------------------------------------------

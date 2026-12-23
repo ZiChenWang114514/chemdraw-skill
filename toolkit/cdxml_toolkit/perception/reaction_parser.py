@@ -71,7 +71,8 @@ class SpeciesDescriptor:
     adducts: Dict[str, float] = field(default_factory=dict)
     source: str = ""                        # fragment, text_label, csv_only, rxn
     source_id: Optional[str] = None         # CDXML element id
-    csv_equiv: Optional[str] = None
+    label: Optional[str] = None             # compound number printed under the structure
+    csv_equiv: Optional[str] = None         # from the CSV, else as written at the arrow
     csv_mass: Optional[str] = None
     csv_name: Optional[str] = None
     csv_volume: Optional[str] = None
@@ -444,14 +445,16 @@ def extract_conditions_from_text(text: str) -> List[str]:
 # ---------------------------------------------------------------------------
 
 def _resolve_text_label(text: str,
-                        use_network: bool = True) -> Optional[str]:
+                        use_network: bool = False,
+                        sent: Optional[List[str]] = None) -> Optional[str]:
     """Resolve a text label to canonical SMILES.
 
     Resolution chain (first success wins):
       1. reagent_db name → SMILES  (curated dictionary)
       2. condensed formula parser  (generative, offline)
       3. OPSIN                     (offline, IUPAC/systematic names)
-      4. PubChem                   (online, if *use_network*)
+      4. PubChem                   (online, only with *use_network*; the
+                                    string is added to *sent*)
 
     Returns canonical SMILES or None.
     """
@@ -502,6 +505,9 @@ def _resolve_text_label(text: str,
     if use_network:
         try:
             from ..resolve.cas_resolver import resolve_name_to_smiles
+            from ..resolve.network_policy import network_allowed
+            if sent is not None and network_allowed():
+                sent.append(clean)
             smi = resolve_name_to_smiles(clean)
             if smi:
                 return smi
@@ -511,64 +517,7 @@ def _resolve_text_label(text: str,
     return None
 
 
-# ---------------------------------------------------------------------------
-# Arrow detection and side assignment (does NOT use <step> attributes)
-# ---------------------------------------------------------------------------
-
-def _find_arrow(page: ET.Element) -> Optional[ET.Element]:
-    """Find the main reaction arrow on the page.
-
-    Looks for ``<arrow>`` elements first, then ``<graphic>`` elements with
-    arrow-type attributes.  Returns the first found, or None.
-    """
-    # Direct <arrow> elements
-    for el in page:
-        if el.tag == "arrow":
-            return el
-
-    # <graphic> with arrow attributes (ChemDraw CDXML variant)
-    for el in page:
-        if el.tag == "graphic":
-            if el.get("GraphicType") == "Line" and el.get("ArrowType"):
-                return el
-            # SupersededBy linkage
-            if el.get("SupersededBy"):
-                continue
-
-    return None
-
-
-def _arrow_endpoints(arrow: ET.Element) -> Tuple[float, float, float, float]:
-    """Return (tail_x, tail_y, head_x, head_y) from an arrow element."""
-    from ..cdxml_utils import arrow_endpoints
-    return arrow_endpoints(arrow)
-
-
-def _fragment_centroid(frag: ET.Element) -> Tuple[float, float]:
-    """Compute centroid from direct-child atom positions."""
-    xs, ys = [], []
-    for n in frag.findall("n"):
-        p = n.get("p")
-        if p:
-            parts = p.split()
-            xs.append(float(parts[0]))
-            ys.append(float(parts[1]))
-    if xs:
-        return sum(xs) / len(xs), sum(ys) / len(ys)
-    return 0.0, 0.0
-
-
-def _text_anchor(t_elem: ET.Element) -> Tuple[float, float]:
-    """Get approximate position of a text element."""
-    p = t_elem.get("p")
-    if p:
-        parts = p.split()
-        return float(parts[0]), float(parts[1])
-    bb = t_elem.get("BoundingBox")
-    if bb:
-        vals = [float(v) for v in bb.split()]
-        return (vals[0] + vals[2]) / 2, (vals[1] + vals[3]) / 2
-    return 0.0, 0.0
+_WHOLE_BOND_ORDERS = {"1": 1, "2": 2, "3": 3}
 
 
 def _extract_geometry(frag_elem) -> Optional[Dict[str, Any]]:
@@ -578,7 +527,20 @@ def _extract_geometry(frag_elem) -> Optional[Dict[str, Any]]:
     stored in ``SpeciesDescriptor.original_geometry``.  Abbreviation groups
     (``NodeType="Fragment"``) and generic groups (``GenericNickname``, etc.)
     are flagged with their label text so downstream tools can re-abbreviate.
+
+    Returns None for a structure this form cannot hold (charge, isotope,
+    radical, wedge, dative or aromatic bond): it is then redrawn from its
+    SMILES, which keeps them.
     """
+    if any(b.get("Order", "1") not in _WHOLE_BOND_ORDERS or b.get("Display")
+           for b in frag_elem.findall("b")):
+        return None
+    if any(n.get("Charge", "0") != "0" or n.get("Isotope") or n.get("Radical")
+           for n in frag_elem.findall("n")):
+        return None
+
+    from rdkit import Chem
+    symbol_of = Chem.GetPeriodicTable().GetElementSymbol
     _GENERIC_NODETYPES = {"GenericNickname", "Nickname", "Unspecified"}
 
     atoms = []
@@ -595,7 +557,7 @@ def _extract_geometry(frag_elem) -> Optional[Dict[str, Any]]:
         p = n.get("p", "0 0").split()
         x, y = float(p[0]), float(p[1])
         elem = int(n.get("Element", "6"))
-        sym = _ELEM_SYMBOLS.get(elem, "C")
+        sym = symbol_of(elem) if elem else "C"
         num_h_attr = n.get("NumHydrogens")
 
         atom_d: Dict[str, Any] = {"id": nid, "x": x, "y": y, "symbol": sym}
@@ -657,7 +619,7 @@ def _extract_geometry(frag_elem) -> Optional[Dict[str, Any]]:
         bi, ei = int(b.get("B", "0")), int(b.get("E", "0"))
         if bi not in id_set or ei not in id_set:
             continue
-        order = int(b.get("Order", "1"))
+        order = _WHOLE_BOND_ORDERS[b.get("Order", "1")]
         bond_d: Dict[str, Any] = {"begin": bi, "end": ei, "order": order}
         dp = b.get("DoublePosition")
         if dp:
@@ -680,189 +642,105 @@ def _extract_geometry(frag_elem) -> Optional[Dict[str, Any]]:
     return result
 
 
-# Element number → symbol mapping for _extract_geometry
-_ELEM_SYMBOLS = {
-    1: "H", 5: "B", 6: "C", 7: "N", 8: "O", 9: "F",
-    14: "Si", 15: "P", 16: "S", 17: "Cl", 35: "Br", 53: "I",
-    3: "Li", 11: "Na", 12: "Mg", 19: "K", 20: "Ca", 26: "Fe",
-    29: "Cu", 30: "Zn", 46: "Pd", 55: "Cs", 78: "Pt",
-}
-
-
-from cdxml_toolkit.cdxml_utils import get_text_content as _get_text_content  # noqa: E402
-
-
 # ---------------------------------------------------------------------------
 # CDXML extraction (fragments + text labels)
 # ---------------------------------------------------------------------------
 
+class MultiStepSchemeError(ValueError):
+    """The file holds more than the one reaction this parser describes."""
+
+
+_ARROW_WARNINGS = {
+    "retrosynthetic": "The arrow is retrosynthetic: the structure at its tail is "
+                      "given as the product and those at its head as reactants.",
+    "reversible": "The arrow is an equilibrium arrow; reaction_smiles is written "
+                  "in the direction tail to head.",
+    "resonance": "The arrow joins resonance forms of one species, not a "
+                 "reaction; reaction_smiles is left empty.",
+    "failed": "The arrow is crossed out: the drawing says this reaction fails.",
+}
+
+
 def _extract_from_cdxml(cdxml_path: str,
-                        use_network: bool = True,
-                        ) -> Tuple[List[SpeciesDescriptor], List[str], List[str]]:
-    """Extract species from a CDXML scheme.
+                        use_network: bool = False,
+                        sent: Optional[List[str]] = None,
+                        ) -> Tuple[List[SpeciesDescriptor], List[str], List[str], Optional[str]]:
+    """Extract species from a one-step CDXML scheme.
 
-    Returns (species_list, warnings, conditions).
-    Determines product vs reactant by position relative to the arrow,
-    NOT from ``<step>`` attributes.  Conditions are non-chemical tokens
-    (temperatures, times, atmospheres) from text labels near the arrow.
+    Returns (species_list, warnings, conditions, arrow_style).  The sides
+    and the objects at the arrow come from the scheme reader; this function
+    only describes them as species.  Conditions are non-chemical tokens
+    (temperatures, times, atmospheres) of the text at the arrow.
     """
-    from ..cdxml_utils import parse_cdxml
+    from ..cdxml_utils import (
+        arrow_style, build_id_map, get_text_content, page_objects, parse_cdxml)
+    from ..rdkit_utils import frag_to_mw, frag_to_smiles_resolved
+    from .scheme_reader import (
+        _chemical_names, _classify_text_species, _find_nearby_label,
+        _find_steps, _resolve_arrow)
 
-    tree = parse_cdxml(cdxml_path)
-    root = tree.getroot()
-    page = root.find(".//page")
+    page = parse_cdxml(cdxml_path).getroot().find(".//page")
     if page is None:
-        return [], ["No <page> element found in CDXML"], []
+        return [], ["No <page> element found in CDXML"], [], None
+    id_map = build_id_map(page)
+    steps, _, _ = _find_steps(page, id_map)
+    if not steps:
+        return [], ["No reaction arrow found in CDXML"], [], None
+    if len(steps) > 1:
+        raise MultiStepSchemeError(
+            f"this scheme has {len(steps)} reaction steps and parse_reaction describes one "
+            "reaction; read it with parse_scheme, which lists every step")
+    step = steps[0]
+    arrow = _resolve_arrow(page, step.arrow_elem_id, id_map) if step.arrow_elem_id else None
+    style = arrow_style(arrow) if arrow is not None else "solid"
+    warnings = [_ARROW_WARNINGS[style]] if style in _ARROW_WARNINGS else []
 
-    # Find the arrow
-    arrow = _find_arrow(page)
-    if arrow is None:
-        return [], ["No reaction arrow found in CDXML"], []
+    left, right = step.reactant_elem_ids, step.product_elem_ids
+    if style == "retrosynthetic":
+        left, right = right, left
+    at_arrow = step.above_arrow_ids + step.below_arrow_ids
+    roles = {eid: "candidate" for eid in left + at_arrow}  # classified later
+    roles.update((eid, "product") for eid in right)
 
-    tail_x, tail_y, head_x, head_y = _arrow_endpoints(arrow)
-    # Ensure tail is left of head
-    if tail_x > head_x:
-        tail_x, head_x = head_x, tail_x
-        tail_y, head_y = head_y, tail_y
+    species: List[SpeciesDescriptor] = []
+    conditions: List[str] = []
 
-    arrow_y = (tail_y + head_y) / 2.0
-    _log(f"  Arrow: tail=({tail_x:.1f}, {tail_y:.1f}), "
-         f"head=({head_x:.1f}, {head_y:.1f})")
+    def add(**fields) -> None:
+        species.append(SpeciesDescriptor(id=f"sp_{len(species)}", **fields))
 
-    # Collect the arrow element id (and any graphic superseding it)
-    arrow_ids = set()
-    aid = arrow.get("id")
-    if aid:
-        arrow_ids.add(aid)
-    # Also find graphic SupersededBy this arrow
-    for el in page:
-        if el.tag == "graphic" and el.get("SupersededBy") == aid:
-            gid = el.get("id")
-            if gid:
-                arrow_ids.add(gid)
+    for eid, role in roles.items():
+        el = id_map.get(eid)
+        if el is not None and el.tag == "fragment":
+            smi = frag_to_smiles_resolved(el)
+            generic = any(unresolved_node_label(n) is not None for n in el.iter("n"))
+            if generic:
+                warnings.append(f"Fragment {eid} contains a generic group; its exact composition is unknown.")
+            elif smi is None or "*" in smi:
+                native = _try_chemscript_smiles(el, cdxml_path)
+                if native and "*" not in native:
+                    smi = native
+            add(smiles=smi, role=role, source="fragment", source_id=eid,
+                mw=0.0 if generic else frag_to_mw(el) or 0.0,
+                label=_find_nearby_label(el, page, id_map),
+                original_geometry=_extract_geometry(el))
+        elif el is not None and el.tag == "t":
+            text = get_text_content(el)
+            if eid in at_arrow:
+                conditions.extend(extract_conditions_from_text(text))
+            if _classify_text_species(text) != "chemical":
+                continue
+            for name, amount in _chemical_names(text):
+                equiv = re.match(r"([\d.]+)\s*eq", amount or "", re.IGNORECASE)
+                add(smiles=_resolve_text_label(name, use_network=use_network, sent=sent),
+                    name=name, role=role, source="text_label", source_id=eid,
+                    csv_equiv=equiv.group(1) if equiv else None)
 
-    species = []
-    warnings = []
-    sp_idx = 0
-
-    # Try to import frag_to_smiles (prefer resolved version for abbreviations)
-    _frag_to_smiles_resolved = None
-    _frag_to_smiles_plain = None
-    try:
-        from ..rdkit_utils import frag_to_smiles_resolved as _frag_to_smiles_resolved
-        from ..rdkit_utils import frag_to_smiles as _frag_to_smiles_plain
-        from ..rdkit_utils import frag_to_mw as _frag_to_mw
-    except ImportError:
-        _frag_to_mw = None
-
-    # Process all fragments
-    for el in page:
-        if el.tag != "fragment":
-            continue
-
-        eid = el.get("id", "")
-        if eid in arrow_ids:
-            continue
-
-        cx, cy = _fragment_centroid(el)
-
-        # Determine role by position relative to arrow
-        if cx > head_x:
-            pos_role = "product"
-        else:
-            pos_role = "candidate"  # reactant or reagent — classified later
-
-        # Extract SMILES — prefer resolved (abbreviation-expanded) version
-        smi = None
-        if _frag_to_smiles_resolved is not None:
-            smi = _frag_to_smiles_resolved(el)
-
-        # Fallback to plain SMILES (may have [*] for abbreviations)
-        if smi is None and _frag_to_smiles_plain is not None:
-            smi = _frag_to_smiles_plain(el)
-
-        # If still has unresolved abbreviations, try ChemScript
-        has_unexpanded_query = any(unresolved_node_label(n) is not None for n in el.iter("n"))
-        if has_unexpanded_query:
-            warnings.append(f"Fragment {eid} contains a generic group; its exact composition is unknown.")
-        if smi is not None and '*' in smi and not has_unexpanded_query:
-            cs_smi = _try_chemscript_smiles(el, cdxml_path)
-            if cs_smi and '*' not in cs_smi:
-                smi = cs_smi
-
-        if smi is None and not has_unexpanded_query:
-            # Try ChemScript fallback for total failures
-            smi = _try_chemscript_smiles(el, cdxml_path)
-
-        mw = 0.0
-        if _frag_to_mw is not None and not has_unexpanded_query:
-            mw_val = _frag_to_mw(el)
-            if mw_val is not None:
-                mw = mw_val
-
-        # Extract original geometry (coordinates + abbreviation data)
-        geom = _extract_geometry(el)
-
-        sp = SpeciesDescriptor(
-            id=f"sp_{sp_idx}",
-            smiles=smi,
-            name="",
-            role=pos_role,
-            source="fragment",
-            source_id=eid,
-            mw=mw,
-            original_geometry=geom,
-        )
-        species.append(sp)
-        sp_idx += 1
-        _log(f"  Fragment id={eid}: smiles={smi}, pos_role={pos_role}, mw={mw:.1f}")
-
-    # Process text labels (may contain reagent names and condition tokens)
-    cdxml_conditions: List[str] = []
-
-    for el in page:
-        if el.tag != "t":
-            continue
-
-        eid = el.get("id", "")
-        if eid in arrow_ids:
-            continue
-
-        text = _get_text_content(el)
-        if not text:
-            continue
-
-        tx, ty = _text_anchor(el)
-
-        # Skip text to the right of the arrow (product labels)
-        if tx > head_x:
-            continue
-
-        # Extract condition tokens from this text block
-        conds = extract_conditions_from_text(text)
-        cdxml_conditions.extend(conds)
-
-        # Split merged condition text into individual chemical tokens
-        tokens = split_condition_text(text)
-        if not tokens:
-            continue
-
-        for token in tokens:
-            smi = _resolve_text_label(token, use_network=use_network)
-
-            sp = SpeciesDescriptor(
-                id=f"sp_{sp_idx}",
-                smiles=smi,
-                name=token,  # provisional — may be overwritten by display names
-                role="candidate",
-                source="text_label",
-                source_id=eid,
-            )
-            species.append(sp)
-            sp_idx += 1
-            _log(f"  Text id={eid}: token='{token}', smiles={smi}")
-
-    return species, warnings, cdxml_conditions
+    apart = sum(1 for el in page_objects(page)
+                if el.tag == "fragment" and el.get("id", "") not in roles)
+    if apart:
+        warnings.append(f"{apart} structure(s) on the page belong to neither side of the arrow and are not listed.")
+    _log(f"  CDXML: {len(species)} species, arrow {style}")
+    return species, warnings, conditions, style
 
 
 def _get_shared_chemscript_bridge():
@@ -1878,7 +1756,7 @@ def parse_reaction(
     experiment: Optional[str] = None,
     use_rxnmapper: bool = False,
     use_rxn_insight: bool = True,
-    use_network: bool = True,
+    use_network: bool = False,
     verbose: bool = False,
 ) -> ReactionDescriptor:
     """Parse reaction from ELN files and return a ReactionDescriptor.
@@ -1895,11 +1773,16 @@ def parse_reaction(
         experiment: Experiment name (with input_dir)
         use_rxnmapper: Deprecated, ignored. Classification uses Schneider FP.
         use_rxn_insight: Enable RXN Insight enrichment
-        use_network: Enable PubChem name resolution
+        use_network: Send text labels no local source resolves to PubChem.
+            Off by default; the strings sent are listed in
+            ``metadata["pubchem_lookups"]``.
         verbose: Print diagnostic messages to stderr
 
     Returns:
         ReactionDescriptor with all species and metadata.
+
+    Raises:
+        MultiStepSchemeError: the CDXML has more than one reaction arrow.
     """
     global _verbose
     _verbose = verbose
@@ -1943,10 +1826,13 @@ def parse_reaction(
     species: List[SpeciesDescriptor] = []
     warnings: List[str] = []
     cdxml_conditions: List[str] = []
+    style: Optional[str] = None
+    sent: List[str] = []
 
     if cdxml:
         _log(f"Extracting from CDXML: {os.path.basename(cdxml)}")
-        sp, w, conds = _extract_from_cdxml(cdxml, use_network=use_network)
+        sp, w, conds, style = _extract_from_cdxml(
+            cdxml, use_network=use_network, sent=sent)
         species.extend(sp)
         warnings.extend(w)
         cdxml_conditions.extend(conds)
@@ -1991,7 +1877,8 @@ def parse_reaction(
     _build_display_texts(species)
 
     # --- Step 9: Build reaction SMILES ---
-    desc.reaction_smiles = _build_reaction_smiles(species)
+    if style != "resonance":
+        desc.reaction_smiles = _build_reaction_smiles(species)
 
     # --- Step 10: Get RXN Insight reaction class (from classify step) ---
     for sp in species:
@@ -2001,6 +1888,12 @@ def parse_reaction(
 
     desc.species = species
     desc.warnings = warnings
+    if style:
+        desc.metadata["arrow_style"] = style
+    desc.metadata["unresolved_labels"] = [
+        s.name for s in species if s.source == "text_label" and not s.smiles]
+    desc.metadata["network_used"] = bool(sent)
+    desc.metadata["pubchem_lookups"] = sent
 
     # --- Step 11: Populate ELN data (run arrow, procedure, solvents) ---
     _populate_eln_data(desc, exp_data)
@@ -2111,8 +2004,8 @@ Examples:
                    help="Deprecated (RXNMapper no longer used for classification)")
     p.add_argument("--no-rxn-insight", action="store_true",
                    help="Skip RXN Insight enrichment")
-    p.add_argument("--no-network", action="store_true",
-                   help="Skip PubChem name resolution (offline only)")
+    p.add_argument("--pubchem", action="store_true",
+                   help="Send text labels no local source resolves to PubChem")
     p.add_argument("--json-errors", action="store_true",
                    help="Output structured JSON errors to stderr")
     p.add_argument("-v", "--verbose", action="store_true",
@@ -2141,7 +2034,7 @@ def main(argv=None) -> int:
             experiment=args.experiment,
             use_rxnmapper=not args.no_rxnmapper,
             use_rxn_insight=not args.no_rxn_insight,
-            use_network=not args.no_network,
+            use_network=args.pubchem,
             verbose=args.verbose,
         )
 
