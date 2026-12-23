@@ -18,7 +18,8 @@ def run(*args: str, home: Path | None = None) -> subprocess.CompletedProcess:
     env = dict(os.environ)
     if home is not None:
         env.update(HOME=str(home), USERPROFILE=str(home), LOCALAPPDATA=str(home / "data"),
-                   XDG_DATA_HOME=str(home / "data"))
+                   XDG_DATA_HOME=str(home / "data"), APPDATA=str(home / "AppData" / "Roaming"),
+                   XDG_CONFIG_HOME=str(home / ".config"))
     return subprocess.run([sys.executable, str(INSTALLER), *args], capture_output=True, text=True,
                           encoding="utf-8", env=env)
 
