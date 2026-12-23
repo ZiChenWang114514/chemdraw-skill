@@ -222,7 +222,7 @@ brief is an object (or its JSON text) the caller writes from the user's request:
 species [{id, smiles or name, label?, ring_fills?, atom_halos?, ts_bracket?, color?,
 atom_colors?, bond_colors?, abbreviate?, orientation?, caption?, box?}],
 steps [{substrates [ids], products [ids], above [lines], below [lines], yield,
-arrow solid|dashed|failed|reversible|resonance, ts_bracket? (a species id)}], optional layout
+arrow solid|dashed|failed|reversible|resonance|retrosynthetic, ts_bracket? (a species id)}], optional layout
 (e.g. "catalytic-cycle"), max_width (points, default 504, the width of a double-column
 ACS page), wrap (how a route too wide for one row continues: "serpentine", the default,
 turns down with a vertical arrow so each intermediate is drawn once; "repeat" starts
@@ -287,7 +287,8 @@ in the temp directory, and an existing output_path is refused.
 kind "scope" draws a substrate-scope panel instead: species [{id, smiles or name,
 label?, group?, values {field: text}, color?, atom_colors?, bond_colors?, abbreviate?}],
 optional fields [{key, label?, unit?}] (default:
-the keys used in values), conditions, footnotes, title, width_mm and height_mm. The
+the keys used in values), reaction {species, steps} (the general reaction above the
+compounds, as in a scheme; [*:1] is drawn R1), conditions, footnotes, title, width_mm and height_mm. The
 structures are packed onto as many editable pages as needed, grouped in first-seen
 order, each label and value bound to its structure; a missing value is drawn as a
 dash and listed in the notes. output_path is then a new folder (page-001.cdxml, ...;
@@ -297,7 +298,7 @@ kind "mechanism" draws the structures of a mechanism with the curved arrows the 
 lists: species [{id, smiles or name, label?}] and steps [{substrates, products, above?,
 below?, arrow?, moves [{from, to, electrons?}]}] drawn in the order given. A move runs
 from {species, atom} or {species, bond [i, j]} to the same kind of end, in species that
-are substrates of the step; atoms are numbered from 0 in SMILES order (the report lists
+are substrates of the step; atoms, and hydrogens written [H], are numbered from 0 in SMILES order (the report lists
 them) and electrons is 2 (full head, default) or 1 (half head). Nothing is inferred: a
 step without moves is refused, a two-electron arrow that starts on an atom without a lone
 pair or charge is drawn and flagged, and the arrows are checked for passing through
