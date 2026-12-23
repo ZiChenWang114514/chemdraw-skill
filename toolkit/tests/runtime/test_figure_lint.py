@@ -338,3 +338,11 @@ def test_the_padding_chemdraw_saves_around_a_label_is_not_a_clash():
     # 9 pt apart the letters stand 3 pt clear; the saved boxes, 0.8 pt wider, would be 1.4 pt apart.
     for pad in (0.0, 0.8):
         assert figure_lint.lint_cdxml(_labelled([("2", 100, 100, "F"), ("3", 109, 100, "F")], pad=pad)) == []
+
+
+def test_a_radical_without_a_dot_is_reported():
+    node = '<n id="11" p="50 50" Element="8" Radical="Doublet"><t p="46 53"><s size="10">O</s></t></n>'
+    dot = '<graphic id="12" BoundingBox="42 50 42 50" GraphicType="Symbol" SymbolType="Electron"/>'
+    kinds = [[i["kind"] for i in figure_lint.lint_cdxml(_page(f'<fragment id="1">{node}{extra}</fragment>'))]
+             for extra in ("", dot)]
+    assert kinds == [["radical_not_shown"], []]

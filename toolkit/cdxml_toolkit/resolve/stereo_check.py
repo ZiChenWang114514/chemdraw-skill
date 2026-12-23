@@ -106,7 +106,21 @@ def missing_stereo(name: str, smiles: str) -> Optional[dict]:
     if assigned and not unspecified_stereocentres(mol):
         return None
     return _finding(MISSING, f"{name!r} names one stereoisomer, but the structure found for it does not define "
-                             "its stereochemistry. Give the confirmed SMILES.")
+                             "its stereochemistry. Give the confirmed SMILES." + _axis_hint(mol))
+
+
+def _axis_hint(mol) -> str:
+    """How to write the configuration when the open element is a stereo axis or an allene."""
+    from rdkit import Chem
+
+    if mol.HasSubstructMatch(Chem.MolFromSmarts("[C]=[C;D2]=[C]")):
+        return " The configuration of an allene cannot be drawn from SMILES; add the wedges in ChemDraw."
+    biaryl = mol.GetSubstructMatch(Chem.MolFromSmarts("a:a(!:[!#1]):a(-!@a(:a(!:[!#1])):a):a"))
+    if not biaryl:
+        return ""
+    return (" An ordinary SMILES cannot state the configuration of a biaryl axis: write it as CXSMILES, e.g. (R)-BINOL "
+            "is Oc1ccc2ccccc2c1-c1c(O)ccc2ccccc12 |wD:10.10| (wU is S), and check the axis with "
+            "rdkit_workbench inspect (stereo_axes).")
 
 
 def check(name: str, smiles: str, second_source: Optional[Callable[[str], Optional[str]]]) -> tuple[bool, Optional[dict]]:

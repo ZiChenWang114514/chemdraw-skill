@@ -15,6 +15,17 @@ When using explicit lower-level steps:
 5. Call `draw_molecule` and require `metadata.chemistry_validation.status=preserved`. A fresh drawing is turned, mirrored, has a side chain flipped or is laid out again until no atom label runs into another label or a bond. To redraw a changed structure in the orientation of an earlier drawing, pass that file as `layout_from`: shared atoms keep their places and only the changed part is laid out anew (`layout_atom_map` settles a core that maps more than one way). Compare source/roundtrip structure signatures and enhanced stereo groups, in addition to E/Z, isotopes and charges.
 6. Render with `cdx.py render FILE.cdxml`; a PNG does not prove identity.
 
+### Axial chirality
+
+An ordinary SMILES cannot state the configuration of a biaryl axis. Write it as CXSMILES with a wedge mark `|wU:atom.bond|` or `|wD:atom.bond|` (counted from 0) on a ring bond next to the axis:
+
+| Compound | CXSMILES |
+| --- | --- |
+| (R)-BINOL, axis M | `Oc1ccc2ccccc2c1-c1c(O)ccc2ccccc12 \|wD:10.10\|` |
+| (S)-BINOL, axis P | `Oc1ccc2ccccc2c1-c1c(O)ccc2ccccc12 \|wU:10.10\|` |
+
+Check a new one with `rdkit_workbench(operation="inspect")`: `stereo_axes` gives M (Ra) or P (Sa) for each axis. The standard InChI has no place for the axis, so reports and exports leave InChI and InChIKey out and say so. The configuration of an allene or a spiro centre is not drawn from SMILES; add the wedges in ChemDraw.
+
 ## <a id="compare-molecules-or-use-chemscript"></a>✅ Compare molecules or use ChemScript
 
 1. Use `compare_molecules` for one pair or `batch_compare_molecules` for up to 256 pairs. Exact identity comes from ChemScript InChI when available; inspect both chirality-aware and connectivity-only Tanimoto values.

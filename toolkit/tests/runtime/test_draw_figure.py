@@ -821,3 +821,29 @@ def test_secondary_name_match_is_visible_in_the_saved_figure_report(tmp_path, mo
     assert report['species'][0]['resolution']['confidence'] == 'low'
     assert report['species'][0]['resolution']['unspecified_stereocentres'] == 1
     assert any('candidate from secondary table' in w and 'verify' in w.lower() for w in report['warnings'])
+
+
+@pytest.mark.parametrize("kind", ["molecule", "scheme"])
+def test_open_geometry_is_drawn_and_noted(tmp_path, kind):
+    brief = {"kind": kind, "species": [{"id": "a", "smiles": "O=CC=Cc1ccccc1"}, {"id": "b", "smiles": "OC/C=C/c1ccccc1"}]}
+    if kind == "scheme":
+        brief["steps"] = [{"substrates": ["a"], "products": ["b"], "above": ["NaBH4"]}]
+    report = draw_figure(brief, output_path=str(tmp_path / "out.cdxml"))
+    assert report["ok"] and report["checks_passed"], report
+    assert [n[:10] for n in report["notes"] if "is not specified" in n] == ["Species a:"]
+
+
+@pytest.mark.parametrize("before, after", [("C/C=C/CO", "C/C=C\\CO"), ("COC(=O)/C=C\\C(=O)OC", "COC(=O)/C=C/C(=O)OC"),
+                                           ("c1ccccc1/C=C/c1ccccc1", "c1ccccc1/C=C\\c1ccccc1")])
+def test_isomers_of_a_double_bond_can_stand_side_by_side(tmp_path, before, after):
+    report = draw_figure({"species": [{"id": "a", "smiles": before}, {"id": "b", "smiles": after}],
+                          "steps": [{"substrates": ["a"], "products": ["b"], "above": ["hv"]}]},
+                         output_path=str(tmp_path / "out.cdxml"))
+    assert report["ok"] and report["checks_passed"], report
+
+
+def test_a_lost_allene_mark_fails_the_checks(tmp_path):
+    report = draw_figure({"kind": "molecule", "species": [{"id": "a", "smiles": "OC(=O)C=[C@@]=CCl"}]},
+                         output_path=str(tmp_path / "out.cdxml"))
+    assert report["ok"] and not report["checks_passed"]
+    assert "allene" in report["warnings"][0] and "stereochemistry" in report["review_required"]

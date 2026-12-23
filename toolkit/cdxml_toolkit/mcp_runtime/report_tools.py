@@ -19,7 +19,7 @@ from rdkit import Chem, rdBase
 from rdkit.Chem import Descriptors, Lipinski, QED, rdMolDescriptors
 from rdkit.Chem import Crippen
 
-from ..chemistry_semantics import has_generic_atoms, has_relative_stereo, read_fragments
+from ..chemistry_semantics import has_generic_atoms, has_relative_stereo, inchi_gap, read_fragments
 from ..reaction_calculator.engine import compute as compute_stoichiometry
 from ..runtime_support import artifact_safety
 from ..option_errors import unknown_keys_error
@@ -183,7 +183,7 @@ def _markdown(rows, columns, headings=None):
 
 def _inchi(mol):
     """(InChI, InChIKey), or (None, None) when the structure has none (generic atoms)."""
-    if has_generic_atoms(mol) or has_relative_stereo(mol):
+    if has_generic_atoms(mol) or inchi_gap(mol):
         return None, None
     with rdBase.BlockLogs():
         inchi = Chem.MolToInchi(mol) or None
@@ -306,9 +306,9 @@ def molecule_report(molecules: list[dict], output_path: str | None = None) -> di
     for item in _expand(molecules, limit=MAX_STRUCTURES):
         _check_grounded(item['mol'], item['label'])
         row = {'label': item['label'], 'source': item['source'], **_properties(item['mol'])}
-        if has_relative_stereo(item['mol']):
+        if inchi_gap(item['mol']):
             warnings.append(f"{row['label']}: Standard InChI and InChIKey omitted; use CXSMILES "
-                            "to retain enhanced AND/OR stereo.")
+                            f"to retain {inchi_gap(item['mol'])}.")
         if row['components'] > 1:
             warnings.append(f"{row['label']}: {row['components']} components; values describe the whole record, "
                             'not the largest fragment.')
@@ -647,7 +647,7 @@ def _sdf(rows, mols):
     with Chem.SDWriter(buffer) as writer:
         for row, mol in zip(rows, mols):
             record = Chem.Mol(mol)
-            if has_relative_stereo(mol) or has_generic_atoms(mol):
+            if inchi_gap(mol) or has_generic_atoms(mol):
                 # These standard identifiers may belong to the drawn representative only.
                 for tag in ('InChI', 'InChIKey', 'SMILES'):
                     record.ClearProp(tag)
@@ -701,9 +701,9 @@ def export_structures(source: str | list, options: dict | None = None,
         if has_generic_atoms(mol):
             row.update(formula=None, mw=None, exact_mass=None)
             warnings.append(f'Structure {index}: unresolved generic atoms; formula, mass and InChI are undefined.')
-        elif has_relative_stereo(mol):
+        elif inchi_gap(mol):
             warnings.append(f'Structure {index}: Standard InChI and InChIKey omitted; use CXSMILES '
-                            'to retain enhanced AND/OR stereo.')
+                            f'to retain {inchi_gap(mol)}.')
         elif inchi is None:
             warnings.append(f'Structure {index}: no InChI could be generated (unsupported valence).')
         if options.get('include_molblock'):

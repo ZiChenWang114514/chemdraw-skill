@@ -47,7 +47,7 @@ from ..constants import (
     LAYOUT_PLUS_GAP,
     LAYOUT_ROW_GAP,
 )
-from ..cdxml_utils import LABEL_H_WIDTH, arc_points, atom_label_runs, drawn_fragment_bbox, hydrogens_lead, line_pitch, plain_line_width, text_line_widths
+from ..cdxml_utils import ELECTRON_CLEARANCE, LABEL_H_WIDTH, arc_points, atom_label, drawn_fragment_bbox, electron_marks, electron_symbols, hydrogens_lead, incident_vectors, line_pitch, plain_line_width, text_line_widths
 from ..text_formatting import build_formatted_s_xml, normalize_condition_text
 
 from . import atom_maps
@@ -131,7 +131,7 @@ def _load_source_json(path: str) -> Dict[str, Dict]:
 # ID generator (same pattern as cdxml_builder)
 # ---------------------------------------------------------------------------
 
-from ..cdxml_builder import _IDGen  # noqa: E402  (one ID generator)
+from ..cdxml_builder import _IDGen, drawn_radical, mol_to_atom_bond_dicts  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -290,45 +290,14 @@ def _smiles_to_fragment_data(
 
 def _extract_mol_atom_bond_dicts(mol: Any, source_mol: Optional[Any] = None) -> Tuple[List[Dict], List[Dict]]:
     """Extract atom/bond dicts from *mol*, preserving dative bonds, radicals, and pre-Kekulize semantic_key."""
-    from rdkit import Chem
-    from ..chemistry_semantics import _elemental_metal, semantic_key
-    from ..image.structure_from_image import _rdkit_mol_to_atom_bond_dicts
+    from ..chemistry_semantics import semantic_key
 
-    source_cx = semantic_key(source_mol if source_mol is not None else mol)
-    try:
-        atoms, bonds = _rdkit_mol_to_atom_bond_dicts(mol)
-    except ValueError as exc:
-        if "unsupported_radical" in str(exc):
-            from ..cdxml_builder import mol_to_atom_bond_dicts
-            atoms, bonds = mol_to_atom_bond_dicts(mol, normalize=False)
-        else:
-            raise
-
+    atoms, bonds = mol_to_atom_bond_dicts(mol, normalize=False)
     if atoms:
-        atoms[0]["_source_cxsmiles"] = source_cx
-    for i, atom in enumerate(mol.GetAtoms()):
-        if i < len(atoms):
-            if atom.GetAtomMapNum():
-                atoms[i]["atom_map"] = atom.GetAtomMapNum()
-            n_rad = atom.GetNumRadicalElectrons()
-            if n_rad > 0 and not _elemental_metal(atom):
-                atoms[i]["num_radical_electrons"] = n_rad
-                atoms[i]["radical"] = "Doublet" if n_rad == 1 else "Triplet"
-                atoms[i]["num_hydrogens"] = atom.GetTotalNumHs(includeNeighbors=False)
-
-    dative_right = {
-        Chem.BondType.DATIVE,
-        Chem.BondType.DATIVER,
-        Chem.BondType.DATIVEONE,
-    }
-    for bi, bond in enumerate(mol.GetBonds()):
-        if bi < len(bonds):
-            bt = bond.GetBondType()
-            if bt in dative_right:
-                bonds[bi]["order"] = "dative"
-            elif bt == Chem.BondType.DATIVEL:
-                bonds[bi]["order"] = "dative"
-                bonds[bi]["atom1"], bonds[bi]["atom2"] = bonds[bi]["atom2"], bonds[bi]["atom1"]
+        atoms[0]["_source_cxsmiles"] = semantic_key(source_mol if source_mol is not None else mol)
+    for data, atom in zip(atoms, mol.GetAtoms()):
+        if atom.GetAtomMapNum():
+            data["atom_map"] = atom.GetAtomMapNum()
     return atoms, bonds
 
 
@@ -394,7 +363,8 @@ def _align_mol_to_reference(
     """
     try:
         from rdkit import Chem
-        from rdkit.Chem import AllChem, rdFMCS
+        from rdkit.Chem import rdFMCS
+        from ..chemistry_diff import depict_on
     except ImportError:
         return None
 
@@ -453,9 +423,8 @@ def _align_mol_to_reference(
     # Generate aligned 2D coordinates for target
     try:
         _compute_coords(target_mol, straighten)
-        AllChem.GenerateDepictionMatching2DStructure(
-            target_mol, ref_mol, atomMap=atom_map
-        )
+        if not depict_on(target_mol, ref_mol, atom_map):
+            _compute_coords(target_mol, straighten)
     except Exception:
         # Alignment failed — fall back to standard coords
         _compute_coords(target_mol, straighten)
@@ -518,6 +487,8 @@ def _build_fragment(
     bb_x1, bb_y1 = min(xs), min(ys)
     bb_x2, bb_y2 = max(xs), max(ys)
 
+    vectors = incident_vectors(atoms, bonds)
+    symbols: List[str] = []
     lines: List[str] = []
     lines.append(
         f'<fragment id="{frag_id}" '
@@ -536,16 +507,7 @@ def _build_fragment(
         nh = a.get("num_hydrogens")
         charge = a.get("charge", 0)
         isotope = a.get("isotope")
-        rad = a.get("radical")
-        rad_attr_val: Optional[str] = None
-        if isinstance(rad, str) and rad in ("Doublet", "Triplet", "Singlet", "Diradical"):
-            rad_attr_val = "Triplet" if rad == "Diradical" else rad
-        else:
-            n_rad = int(rad) if isinstance(rad, (int, float)) else int(a.get("num_radical_electrons", 0))
-            if n_rad == 1:
-                rad_attr_val = "Doublet"
-            elif n_rad >= 2:
-                rad_attr_val = "Triplet"
+        rad_attr_val, unpaired = drawn_radical(a)
 
         attrs = [
             f'id="{atom_xml_id}"',
@@ -576,15 +538,22 @@ def _build_fragment(
 
         if rad_attr_val:
             attrs.append(f'Radical="{rad_attr_val}"')
+            symbols += electron_symbols(atom_xml_id, electron_marks(
+                ax, ay, vectors[a["index"]], rad_attr_val, unpaired, sym, nh or 0, charge), ids.next)
 
         if a.get('enhanced_stereo_type'):
             attrs.append(f'EnhancedStereoType="{a["enhanced_stereo_type"]}"')
             attrs.append(f'EnhancedStereoGroupNum="{a["enhanced_stereo_group"]}"')
 
-        if is_carbon:
+        if is_carbon and not rad_attr_val:
             lines.append(f'<n {" ".join(attrs)}/>')
         else:
-            # Heteroatom needs a text label
+            # A heteroatom needs a text label. So does a radical carbon: whether ChemDraw
+            # writes one of its own accord depends on the document, and it brings its own dot.
+            label, display = ("", "Auto") if is_variable else atom_label(
+                sym, nh or 0, isotope or 0, charge, vectors[a["index"]])
+            if display != "Auto":
+                attrs.append(f'LabelDisplay="{display}"')
             lines.append(f'<n {" ".join(attrs)}>')
             lx = ax - 3.25
             ly = ay + 3.52
@@ -598,7 +567,7 @@ def _build_fragment(
             lines.append(
                 f'<t id="{tid}" p="{lx:.2f} {ly:.2f}" '
                 f'BoundingBox="{lbx1:.2f} {lby1:.2f} {lbx2:.2f} {lby2:.2f}" '
-                f'LabelJustification="Auto">'
+                f'LabelJustification="{display}">'
             )
             if is_variable:
                 lines.append(f'<s font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}" '
@@ -607,7 +576,7 @@ def _build_fragment(
                     lines.append(f'<s font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}" '
                                  f'color="0" face="64">{isotope}</s>')
             else:
-                lines.append(atom_label_runs(sym, nh, isotope, charge))
+                lines.append(label)
             lines.append('</t>')
             lines.append('</n>')
 
@@ -642,9 +611,12 @@ def _build_fragment(
         dp = b.get("double_pos")
         if dp:
             attrs.append(f'DoublePosition="{dp}"')
+        if b.get("open_geometry"):
+            attrs.append('BS="U"')
 
         lines.append(f'<b {" ".join(attrs)}/>')
 
+    lines += symbols
     lines.append('</fragment>')
     fragment_xml = "\n".join(lines)
     source_cx = atoms[0].get('_source_cxsmiles') if atoms else None
@@ -1110,14 +1082,19 @@ def _label_overhang(atom: Dict) -> float:
     """
     symbol = atom.get("symbol", "C")
     hydrogens = atom.get("num_hydrogens") or 0
-    if symbol == "C" and not atom.get("charge") and not atom.get("isotope"):
+    if symbol == "C" and not atom.get("charge") and not atom.get("isotope") and not atom.get("radical"):
         return 0.0
     extra = _LABEL_CHAR_W * (len(symbol) - 1)
     if hydrogens:
         extra += LABEL_H_WIDTH + (_LABEL_DIGIT_W if hydrogens > 1 else 0.0)
     if atom.get("charge"):
         extra += _LABEL_DIGIT_W
-    return extra
+    return max(extra, _electron_reach(atom))
+
+
+def _electron_reach(atom: Dict) -> float:
+    """How far the dots of a radical or carbene reach past its letter."""
+    return ELECTRON_CLEARANCE + 2.0 if atom.get("radical") else 0.0
 
 
 def _fragment_bbox(atoms: List[Dict]) -> Tuple[float, float, float, float]:
@@ -1133,16 +1110,16 @@ def _fragment_bbox(atoms: List[Dict]) -> Tuple[float, float, float, float]:
         overhang = _label_overhang(atom)
         left = hydrogens_lead(atom.get("symbol", "C"), atom.get("num_hydrogens"))
         return (
-            atom["x"] - _FRAG_PAD_W - (overhang if left else 0.0),
+            atom["x"] - _FRAG_PAD_W - (overhang if left else _electron_reach(atom)),
             atom["y"] - _FRAG_PAD_H,
-            atom["x"] + _FRAG_PAD_W + (0.0 if left else overhang),
+            atom["x"] + _FRAG_PAD_W + (_electron_reach(atom) if left else overhang),
             atom["y"] + _FRAG_PAD_H,
         )
     return (
         min(a["x"] - _FRAG_PAD_W - _label_overhang(a) for a in atoms),
-        min(a["y"] for a in atoms) - _FRAG_PAD_H,
+        min(a["y"] - _electron_reach(a) for a in atoms) - _FRAG_PAD_H,
         max(a["x"] + _FRAG_PAD_W + _label_overhang(a) for a in atoms),
-        max(a["y"] for a in atoms) + _FRAG_PAD_H,
+        max(a["y"] + _electron_reach(a) for a in atoms) + _FRAG_PAD_H,
     )
 
 

@@ -12,7 +12,11 @@ from xml.etree import ElementTree as ET
 from rdkit import Chem
 from rdkit.Chem import AllChem, rdCIPLabeler, rdDepictor
 
-from ..chemistry_semantics import semantic_key, validate_fragment, document_inventory, read_molecules
+from ..chemistry_diff import depict_on
+from ..chemistry_semantics import (
+    ATROPISOMERS, carry_stereo, document_inventory, inventory, lost_stereo, read_molecules, semantic_key,
+    stereo_remarks, stereo_smiles, validate_fragment,
+)
 from ..vision import stereo_audit
 from ..runtime_support import artifact_safety
 from ..option_errors import unknown_keys_error
@@ -122,6 +126,11 @@ def _descriptor(mol):
                 'specified': str(s.specified),
             }
             for s in Chem.FindPotentialStereo(mol)
+        ],
+        'stereo_axes': [
+            {'atoms': [b.GetBeginAtomIdx(), b.GetEndAtomIdx()],
+             'cip': {'M': 'M (Ra)', 'P': 'P (Sa)'}.get(b.GetPropsAsDict(True, True).get('_CIPCode'))}
+            for b in mol.GetBonds() if b.GetStereo() in ATROPISOMERS
         ],
         'stereo_groups': [
             {
@@ -408,7 +417,7 @@ def rdkit_workbench(
                 raise ValueError('edit_smarts did not match the input molecule')
             edited_mol = Chem.Mol(prods[0][0])
             Chem.SanitizeMol(edited_mol)
-            raw_smi = Chem.MolToSmiles(edited_mol)
+            raw_smi = stereo_smiles(carry_stereo(mols[0], edited_mol))
         has_struct_ops = any(
             options.get(k) is not None
             for k in ('ops', 'set_atom', 'set_bond', 'add_group', 'remove_atoms', 'set_ez', 'set_stereo', 'configurations')
@@ -429,12 +438,15 @@ def rdkit_workbench(
             )
             raw_smi = str(edited_smi)
         if not isinstance(raw_smi, str):
-            raw_smi = Chem.MolToSmiles(raw_smi)
+            raw_smi = stereo_smiles(raw_smi)
         edited_mol = Chem.MolFromSmiles(raw_smi)
         desc = _descriptor(edited_mol)
         desc['smiles'] = str(raw_smi)
         desc['canonical_smiles'] = str(raw_smi)
         results = [desc]
+        # Taking atoms or a configuration away is the caller's own request.
+        if not any(options.get(k) for k in ('ops', 'remove_atoms', 'set_stereo', 'configurations')):
+            warnings += filter(None, [lost_stereo(mols[0], edited_mol)])
         extra_top['smiles'] = str(raw_smi)
         extra_top['canonical_smiles'] = str(raw_smi)
     elif operation == 'edit_smarts':
@@ -451,9 +463,11 @@ def rdkit_workbench(
             raise ValueError('edit_smarts did not match the input molecule')
         edited_mol = Chem.Mol(prods[0][0])
         Chem.SanitizeMol(edited_mol)
-        canon = Chem.MolToSmiles(edited_mol)
+        edited_mol = carry_stereo(mols[0], edited_mol)
+        canon = stereo_smiles(edited_mol)
         desc = _descriptor(edited_mol)
         desc['smiles'] = canon
+        warnings += filter(None, [lost_stereo(mols[0], edited_mol)])
         results = [desc]
         extra_top['smiles'] = canon
     elif operation == 'read_wedges':
@@ -926,10 +940,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             if record.get('file'):
                 record['file'] = str(local_path(record['file']))
             mol = _mol(record)
-            if item.get('multi_attachments'):
-                expected_inventory.update([semantic_key(mol)])
-            else:
-                expected_inventory.update(semantic_key(m) for m in Chem.GetMolFrags(mol, asMols=True))
+            expected_inventory.update(inventory([mol]))
             source = Chem.MolToCXSmiles(mol)
             if item.get('coordinates') is not None:
                 coords = item['coordinates']
@@ -961,7 +972,9 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                             raise ValueError('No validated MCS alignment core')
                         query = Chem.MolFromSmarts(mcs.smartsString)
                         atom_map_mcs = list(zip(reference.GetSubstructMatch(query), mol.GetSubstructMatch(query)))
-                        rdDepictor.GenerateDepictionMatching2DStructure(mol, reference, atomMap=atom_map_mcs, params=params)
+                        if not depict_on(mol, reference, atom_map_mcs, params):
+                            raise ValueError('The shared core cannot be aligned: the two structures differ in E/Z within it. '
+                                             'Leave out align_to, or align on a ring they share with alignment_mode substructure')
                     else:
                         rdDepictor.GenerateDepictionMatching2DStructure(mol, reference, params=params)
                 elif item.get('preserve_coordinates') and mol.GetNumConformers():
@@ -1007,7 +1020,12 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                 run.set('color', color(item.get('color')))
 
             # Validate fragment BEFORE appending MultiAttachment nodes and coordination bonds
-            validations.append(validate_fragment(source, ET.tostring(fragment, encoding='unicode')))
+            for symbol in fragment.iter('graphic'):
+                symbol.set('color', color(item.get('color')))
+            try:
+                validations.append(validate_fragment(source, ET.tostring(fragment, encoding='unicode')))
+            except ValueError as exc:
+                raise ValueError(f"{exc} [molecule {item.get('id') or item['smiles']}]") from exc
 
             for ma in item.get('multi_attachments', []):
                 metal_idx = int(ma['metal_atom'])
@@ -1438,13 +1456,17 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             if serialized.find('.//*[@NodeType="MultiAttachment"]') is not None:
                 cleaned_root = _strip_multi_attachments_for_inventory(serialized.getroot())
                 cleaned_xml = ET.tostring(cleaned_root, encoding='unicode')
-                after = Counter(semantic_key(m) for m in read_molecules(cleaned_xml))
+                after = inventory(read_molecules(cleaned_xml))
             else:
                 after = document_inventory(stage)
         else:
             after = Counter()
         if after != expected_inventory:
-            raise ValueError('chemical_semantics_changed: final document inventory differs from template plus inputs')
+            raise ValueError('chemical_semantics_changed: the final document does not hold the template plus the inputs; '
+                             f'missing {sorted((expected_inventory - after).elements())}, '
+                             f'unexpected {sorted((after - expected_inventory).elements())}')
+        remarks = [stereo_remarks(item['smiles']) for item in objects if item.get('type') == 'molecule' and item.get('smiles')]
+        notes, lost = (sum((r[i] for r in remarks), []) for i in (0, 1))
         document_validation = {
             'status': 'preserved',
             'method': 'final_cdxml_roundtrip',
@@ -1464,7 +1486,8 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             'component_overlap_candidates': collisions,
             'object_ids': named,
         },
-        'warnings': ['Inspect overlap candidates and native rendering before acceptance.'] if collisions else [],
+        'notes': notes,
+        'warnings': ['Inspect overlap candidates and native rendering before acceptance.'] * bool(collisions) + lost,
     }, [target])
 
 

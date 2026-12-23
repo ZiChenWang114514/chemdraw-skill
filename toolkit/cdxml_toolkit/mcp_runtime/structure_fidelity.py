@@ -236,7 +236,7 @@ def repair_and_validate_drawn_cdxml(
     fragment = _first_fragment(document)
     nodes = _elements(fragment, "n")
     bonds = _elements(fragment, "b")
-    from ..chemistry_semantics import validate_fragment, read_molecules
+    from ..chemistry_semantics import read_molecules, stereo_remarks, validate_fragment
     # Validation is output-derived and accepts equivalent atom ordering and wedges.
     # Repair is only for missing wedges in a graph whose source order is known.
     if (repair_stereo and any(a.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED for a in molecule.GetAtoms())
@@ -256,6 +256,7 @@ def repair_and_validate_drawn_cdxml(
         validation = validate_fragment(smiles, fragment.toxml())
     except ValueError as exc:
         raise StructureFidelityError("stereochemistry_not_preserved", str(exc)) from exc
+    notes, warnings = stereo_remarks(smiles)
     actual = read_molecules(Path(output))[0]
     wedge_count = sum(b.getAttribute("Display") in
         ("WedgeBegin", "WedgeEnd", "WedgedHashBegin", "WedgedHashEnd") for b in bonds)
@@ -267,4 +268,6 @@ def repair_and_validate_drawn_cdxml(
         "isotope_atoms": sum(bool(a.GetIsotope()) for a in actual.GetAtoms()),
         "charged_atoms": sum(bool(a.GetFormalCharge()) for a in actual.GetAtoms()),
         "wedge_bonds": wedge_count,
+        "notes": notes,
+        "warnings": warnings,
     }

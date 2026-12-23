@@ -1972,6 +1972,7 @@ def apply_reaction(reaction_name: str,
     """
     from rdkit import Chem
     from rdkit.Chem import AllChem
+    from ..chemistry_semantics import carry_stereo, stereo_smiles
 
     # Look up template
     templates = _get_reaction_templates()
@@ -2075,7 +2076,7 @@ def apply_reaction(reaction_name: str,
         for prod in prod_tuple:
             try:
                 Chem.SanitizeMol(prod)
-                smi = Chem.MolToSmiles(prod)
+                smi = stereo_smiles(carry_stereo(sub_mol, prod) if len(reactants) == 1 else prod)
                 if smi not in seen:
                     seen.add(smi)
                     name = _smiles_to_name_cs(smi)
@@ -2769,6 +2770,7 @@ def modify_molecule(mol_json: Dict[str, Any],
         )
     """
     from rdkit import Chem
+    from ..chemistry_semantics import carry_stereo, stereo_smiles
     from ..postconditions import check_changed, failure_payload, first_failure
 
     # ---- Validate input ----
@@ -2780,7 +2782,7 @@ def modify_molecule(mol_json: Dict[str, Any],
     if in_mol is None:
         return {"ok": False,
                 "error": f"Could not parse input SMILES: '{input_smiles_raw}'."}
-    input_smiles = Chem.MolToSmiles(in_mol)
+    input_smiles = stereo_smiles(in_mol)
 
     output_smiles: Optional[str] = None
     alternative_products: List[Dict[str, Any]] = []
@@ -2795,7 +2797,7 @@ def modify_molecule(mol_json: Dict[str, Any],
         if out_mol is None:
             return {"ok": False,
                     "error": f"'new_smiles' is not a valid SMILES: '{new_smiles}'."}
-        output_smiles = Chem.MolToSmiles(out_mol)
+        output_smiles = stereo_smiles(out_mol)
 
     elif operation == "smarts":
         smarts_str = kwargs.get("smarts", "")
@@ -2853,7 +2855,7 @@ def modify_molecule(mol_json: Dict[str, Any],
             for prod in prod_tuple:
                 try:
                     Chem.SanitizeMol(prod)
-                    candidate = Chem.MolToSmiles(prod)
+                    candidate = stereo_smiles(carry_stereo(in_mol, prod))
                 except Exception:
                     continue
                 if candidate not in distinct:
@@ -2952,7 +2954,7 @@ def modify_molecule(mol_json: Dict[str, Any],
             }
         out_mol = Chem.MolFromSmiles(output_smiles)
         if out_mol:
-            output_smiles = Chem.MolToSmiles(out_mol)
+            output_smiles = stereo_smiles(out_mol)
             kept = _name_edit_keeps_the_rest(in_mol, out_mol, bool(add_list), bool(remove_list))
             if kept is not None:
                 return failure_payload(

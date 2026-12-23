@@ -12,6 +12,7 @@ from cdxml_toolkit.naming import mol_builder  # noqa: E402
 # PubChem 3034034, and the C8 epimer that ChemDraw's own dictionary returns for the name.
 QUININE = "COC1=CC2=C(C=CN=C2C=C1)[C@H]([C@@H]3C[C@@H]4CCN3C[C@@H]4C=C)O"
 QUININE_CHEMDRAW = "O[C@@H]([C@H]1C[C@H]2[C@H](C[N@@]1CC2)C=C)C3=CC=NC4=CC=C(OC)C=C34"
+BINOL = "Oc1ccc2ccccc2c1-c1c(O)ccc2ccccc12"
 MENTHOL = "C[C@@H]1CC[C@H]([C@@H](C1)O)C(C)C"  # PubChem 16666
 FLAT_MENTHOL = "CC1CCC(C(C)C)C(O)C1"
 
@@ -130,3 +131,10 @@ def test_a_smiles_that_contradicts_the_descriptor_is_still_refused(sources, tmp_
     sources("C=C(C)[C@@H]1CC=C(C)C(=O)C1", None)
     report = _draw(tmp_path, {"id": "c", "name": "(R)-carvone", "smiles": "C=C(C)[C@H]1CC=C(C)C(=O)C1"})
     assert report["ok"] is False
+
+
+def test_a_flat_biaryl_name_says_how_to_write_the_axis():
+    from cdxml_toolkit.resolve.stereo_check import missing_stereo
+
+    assert "|wD:10.10|" in missing_stereo("(R)-BINOL", BINOL)["message"]
+    assert "|wD" not in missing_stereo("(-)-menthol", FLAT_MENTHOL)["message"]

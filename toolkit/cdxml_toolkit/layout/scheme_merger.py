@@ -590,6 +590,8 @@ def _shift_element(el: ET.Element, dx: float, dy: float):
                     n.set("p", f"{nx:.2f} {ny:.2f}")
         for t in el.iter("t"):
             _shift_text_el(t, dx, dy)
+        for graphic in el.iter("graphic"):  # electron dots and charge symbols of its atoms
+            _shift_bbox_attr(graphic, dx, dy)
         _shift_bbox_attr(el, dx, dy)
         for inner in el.iter("fragment"):
             if inner is not el:

@@ -69,6 +69,99 @@ def atom_label_runs(symbol: str, hydrogens: int = 0, isotope: int = 0, charge: i
     return "".join(runs)
 
 
+def atom_label(symbol, hydrogens=0, isotope=0, charge=0, vectors=()):
+    """``(runs, display)`` of an element label for the bonds ``vectors`` (dx, dy, y down).
+
+    ChemDraw turns an "Auto" label round run by run, which would leave the charge of
+    H3N+-R between the hydrogens and the nitrogen. Such a label is written as it reads.
+    """
+    if not (hydrogens and charge) or hydrogen_side(symbol, hydrogens, list(vectors)) != "left":
+        return atom_label_runs(symbol, hydrogens, isotope, charge), "Auto"
+    count = "H" + (str(hydrogens) if hydrogens > 1 else "")
+    lead = f'<s font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}" face="96">{count}</s>'
+    return lead + atom_label_runs(symbol, 0, isotope, charge), "Right"
+
+
+ELECTRON_CLEARANCE = 2.8  # from the letter (or the bare atom) to the middle of a dot, pt
+_PAIR_SPREAD = 2.0  # half the distance between the dots of a lone pair, pt
+
+
+def electron_marks(x, y, vectors, state, count=1, symbol="C", hydrogens=0, charge=0, labelled=True):
+    """Centres of the dots that show an atom's unshared electrons: ``[(symbol type, dot, dot or None)]``.
+
+    Each mark goes to the widest free side of the atom, clear of its bonds, hydrogens and charge.
+    """
+    bonds = [math.degrees(math.atan2(dy, dx)) for dx, dy in vectors]
+    closed = []
+    if hydrogens or len(symbol) > 1:
+        side = hydrogen_side(symbol, hydrogens, list(vectors))
+        closed.append({"right": 0.0, "left": 180.0, "above": -90.0, "below": 90.0}[side])
+    if charge:
+        closed.append(-40.0)
+    taken = []
+
+    def gap(a, b):
+        return abs((a - b + 180.0) % 360.0 - 180.0)
+
+    ordered = sorted(a % 360.0 for a in bonds)
+    between = [a + ((b - a) % 360.0 or 360.0) / 2.0 for a, b in zip(ordered, ordered[1:] + ordered[:1])]
+    sides = [-90.0, 180.0, 0.0, 90.0] if bonds else [180.0, 0.0, -90.0, 90.0]
+
+    def room(angle):
+        return (all(gap(angle, a) > 50.0 for a in closed), all(gap(angle, a) > 40.0 for a in taken),
+                min([gap(angle, a) for a in bonds] + [100.0]))
+
+    marks = []
+    for _ in range(1 if state == "Singlet" else max(1, count)):
+        angle = max([*sides, -135.0, -45.0, 135.0, 45.0, *between], key=room)
+        taken.append(angle)
+        ux, uy = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        edge = min(3.6 / max(abs(ux), 1e-6), 4.0 / max(abs(uy), 1e-6)) if labelled else 1.0
+        cx, cy = x + ux * (edge + ELECTRON_CLEARANCE), y + uy * (edge + ELECTRON_CLEARANCE)
+        if state == "Singlet":
+            marks.append(("LonePair", (cx - uy * _PAIR_SPREAD, cy + ux * _PAIR_SPREAD),
+                          (cx + uy * _PAIR_SPREAD, cy - ux * _PAIR_SPREAD)))
+        else:
+            marks.append(("Electron", (cx, cy), None))
+    return marks
+
+
+def electron_symbols(node_id, marks, next_id):
+    """The ``<graphic>`` elements of :func:`electron_marks`, tied to atom ``node_id``."""
+    out = []
+    for kind, first, second in marks:
+        (x1, y1), (x2, y2) = first, second or first  # ChemDraw centres a dot on each corner given
+        out.append(f'<graphic id="{next_id()}" Z="{next_id()}" BoundingBox="{x1:.2f} {y1:.2f} {x2:.2f} {y2:.2f}" '
+                   f'GraphicType="Symbol" SymbolType="{kind}"><represent attribute="Radical" object="{node_id}"/></graphic>')
+    return out
+
+
+_ELECTRON_GLYPHS = {"\u2022", "\u00b7", "\u25cf", ":"}
+ELECTRON_REACH = 16.0  # a dot this close to an atom belongs to it, pt
+
+
+def unmarked_radicals(root: ET.Element) -> list:
+    """Atoms stored as radicals with no dot beside them: a reader takes them for closed-shell atoms."""
+    dots = []
+    for graphic in root.iter("graphic"):
+        if graphic.get("SymbolType") in ("Electron", "LonePair", "RadicalCation", "RadicalAnion"):
+            box = [float(v) for v in graphic.get("BoundingBox", "").split()]
+            if len(box) >= 4:
+                dots.append(((box[0] + box[2]) / 2.0, (box[1] + box[3]) / 2.0))
+    for text in root.iter("t"):
+        if "".join(text.itertext()).strip() in _ELECTRON_GLYPHS and text.get("p"):
+            dots.append(tuple(float(v) for v in text.get("p").split()[:2]))
+    missing = []
+    for node in root.iter("n"):
+        if node.get("Radical") in ("Doublet", "Triplet", "Singlet", "Diradical"):
+            at = [float(v) for v in node.get("p", "").split()[:2]]
+            written = "".join(node.find("t").itertext()) if node.find("t") is not None else ""
+            if not (len(at) == 2 and any(math.dist(at, dot) <= ELECTRON_REACH for dot in dots)
+                    or _ELECTRON_GLYPHS & set(written)):
+                missing.append(node)
+    return missing
+
+
 # ---------------------------------------------------------------------------
 # Fragment geometry
 # ---------------------------------------------------------------------------
@@ -520,7 +613,17 @@ def drawn_fragment_bbox(
     for _, (x1, y1, x2, y2) in label_boxes(frag):
         xs += [x1, x2]
         ys += [y1, y2]
+    for x, y in electron_dots(frag):
+        xs += [x - 1.0, x + 1.0]
+        ys += [y - 1.0, y + 1.0]
     return min(xs), min(ys), max(xs), max(ys)
+
+
+def electron_dots(frag: ET.Element) -> list:
+    """Corners of the electron symbols drawn inside a <fragment>."""
+    boxes = [[float(v) for v in g.get("BoundingBox", "").split()] for g in frag.findall("graphic")
+             if g.get("SymbolType") in ("Electron", "LonePair")]
+    return [point for b in boxes if len(b) >= 4 for point in ((b[0], b[1]), (b[2], b[3]))]
 
 
 def fragment_centroid(frag: ET.Element) -> Optional[Tuple[float, float]]:

@@ -496,156 +496,19 @@ def segment_structures(
 # SMILES → atom/bond data via RDKit
 # ---------------------------------------------------------------------------
 
-def _ring_double_bond_side(
-    mol: "Chem.Mol",
-    bond: "Chem.Bond",
-) -> Optional[str]:
-    """
-    For a double bond that is part of a ring, determine whether the second
-    bond line should be drawn to the Right or Left (relative to bond direction
-    begin→end).  Returns None for non-ring double bonds.
-
-    Strategy: find the ring neighbour of the begin atom that is NOT the end
-    atom; the cross-product of (end-begin) × (neighbour-begin) gives the
-    side.  Positive z → neighbour is to the left → double bond offset Right,
-    and vice-versa.  This matches ChemDraw's DoublePosition convention.
-    """
-    if not bond.IsInRing():
-        return None
-    conf = mol.GetConformer()
-    bi = bond.GetBeginAtomIdx()
-    ei = bond.GetEndAtomIdx()
-    bx, by = conf.GetAtomPosition(bi).x, conf.GetAtomPosition(bi).y
-    ex, ey = conf.GetAtomPosition(ei).x, conf.GetAtomPosition(ei).y
-    dx, dy = ex - bx, ey - by  # bond vector
-
-    # Find a ring neighbour of begin-atom (other than end-atom)
-    ri = mol.GetRingInfo()
-    # Find the smallest ring containing this bond.  For fused ring systems
-    # (e.g. thienopyrimidine), using only the smallest ring's atoms ensures
-    # the double-bond offset points toward the ring interior, not outward
-    # (which would look exocyclic).
-    containing_rings = [ring for ring in ri.AtomRings()
-                        if bi in ring and ei in ring]
-    if not containing_rings:
-        return None
-    smallest_ring = min(containing_rings, key=len)
-    ring_atoms = set(smallest_ring)
-
-    for nb in mol.GetAtomWithIdx(bi).GetNeighbors():
-        ni = nb.GetIdx()
-        if ni == ei:
-            continue
-        if ni not in ring_atoms:
-            continue
-        nx, ny = conf.GetAtomPosition(ni).x, conf.GetAtomPosition(ni).y
-        # Cross product z-component: (bond vec) × (neighbour vec from begin)
-        cross_z = dx * (ny - by) - dy * (nx - bx)
-        # Positive cross → neighbour is to the left of bond direction
-        # ChemDraw DoublePosition="Right" means the second line is on the
-        # right side of the bond (i.e. away from the ring interior when
-        # neighbour is to the left)
-        return "Right" if cross_z > 0 else "Left"
-
-    return None
-
-
 def _rdkit_mol_to_atom_bond_dicts(
     mol: "Chem.Mol",
     offset_index: int = 0,
 ) -> Tuple[List[Dict], List[Dict]]:
     """
-    Convert an RDKit Mol (with 2D conformer, already Kekulized) to atom/bond
-    dicts matching the format expected by coord_normalizer / cdxml_builder.
+    Atom/bond dicts of an RDKit Mol with a 2D conformer, in its own coordinates.
 
     Atom indices are 1-based and offset by `offset_index` to allow unique
     numbering across multiple molecules.
-
-    The mol MUST have been Kekulized with clearAromaticFlags=True before
-    calling this function, so that all bonds have explicit SINGLE/DOUBLE/TRIPLE
-    types (no AROMATIC).  This is required for correct ChemDraw rendering —
-    ChemDraw 16 does not recognise Order="1.5" as an aromatic bond.
     """
-    from ..chemistry_semantics import require_supported
-    require_supported(mol)
-    # Chiral tags alone do not set bond directions. Wedge the FINAL coordinates.
-    Chem.WedgeMolBonds(mol, mol.GetConformer())
-    source_cx = Chem.MolToCXSmiles(mol, Chem.SmilesWriteParams(), Chem.CXSmilesFields.CX_ENHANCEDSTEREO)
-    enhanced = {}
-    group_names = {Chem.StereoGroupType.STEREO_AND: 'And',
-                   Chem.StereoGroupType.STEREO_OR: 'Or',
-                   Chem.StereoGroupType.STEREO_ABSOLUTE: 'Absolute'}
-    for group_num, group in enumerate(mol.GetStereoGroups(), 1):
-        for atom in group.GetAtoms():
-            enhanced[atom.GetIdx()] = (group_names[group.GetGroupType()], group_num)
-    conf = mol.GetConformer()
-    atoms = []
-    rdkit_to_local: Dict[int, int] = {}  # rdkit 0-based → output 1-based
-    for i, atom in enumerate(mol.GetAtoms()):
-        pos = conf.GetAtomPosition(i)
-        local_idx = i + 1 + offset_index
-        rdkit_to_local[i] = local_idx
-        a: Dict = {
-            "index": local_idx,
-            "symbol": atom.GetSymbol(),
-            "x": round(float(pos.x), 4),
-            "y": round(float(pos.y), 4),
-        }
-        charge = atom.GetFormalCharge()
-        if charge != 0:
-            a["charge"] = charge
-        # GetTotalNumHs works even after Kekulize
-        nh = atom.GetTotalNumHs(includeNeighbors=False)
-        # A charged or labelled carbon gets a text label, which must show its hydrogens.
-        if atom.GetSymbol() != "C" or charge or atom.GetIsotope():
-            a["num_hydrogens"] = nh
-        isotope = atom.GetIsotope()
-        if isotope:
-            a["isotope"] = isotope
-        a['atomic_number'] = atom.GetAtomicNum()
-        if i in enhanced:
-            a['enhanced_stereo_type'], a['enhanced_stereo_group'] = enhanced[i]
-        if i == 0:
-            a['_source_cxsmiles'] = source_cx
-        atoms.append(a)
+    from ..cdxml_builder import mol_to_atom_bond_dicts
 
-    bonds = []
-    for bi, bond in enumerate(mol.GetBonds()):
-        order_map = {
-            Chem.BondType.SINGLE: 1,
-            Chem.BondType.DOUBLE: 2,
-            Chem.BondType.TRIPLE: 3,
-            # AROMATIC should not appear after Kekulize, but keep as fallback
-            Chem.BondType.AROMATIC: 2,
-        }
-        order = order_map.get(bond.GetBondType(), 1)
-
-        # Bond direction for wedge/dash stereo
-        cfg = 0
-        bd = bond.GetBondDir()
-        if bd == Chem.BondDir.BEGINWEDGE:
-            cfg = 1
-        elif bd == Chem.BondDir.BEGINDASH:
-            cfg = 6
-
-        bond_dict: Dict = {
-            "index": bi + 1 + offset_index,
-            "order": order,
-            "atom1": rdkit_to_local[bond.GetBeginAtomIdx()],
-            "atom2": rdkit_to_local[bond.GetEndAtomIdx()],
-            "cfg": cfg,
-        }
-
-        # For in-ring double bonds, add DoublePosition so ChemDraw draws the
-        # second line on the correct (inside-ring) side.
-        if order == 2:
-            side = _ring_double_bond_side(mol, bond)
-            if side:
-                bond_dict["double_pos"] = side
-
-        bonds.append(bond_dict)
-
-    return atoms, bonds
+    return mol_to_atom_bond_dicts(mol, offset_index=offset_index, normalize=False)
 
 
 def smiles_to_coords(smiles: str, offset_index: int = 0) -> Optional[Dict]:

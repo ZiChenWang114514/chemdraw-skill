@@ -106,7 +106,8 @@ def test_acs_refuses_coordinates_that_invert_a_specified_alkene(tmp_path):
     ('NC', [(0, 0), (20, 0)], 'NH2', 7, 0, 0),
     ('CNC', [(-15, 10), (0, 0), (15, 10)], 'NH', 7, 0, 0),
     ('CNC', [(-15, -10), (0, 0), (15, -10)], 'NH', 7, 0, 0),
-    ('[15NH3+]C', [(0, 0), (20, 0)], '15NH3+', 7, 15, 1),
+    ('C[15NH3+]', [(0, 0), (20, 0)], '15NH3+', 7, 15, 1),
+    ('[15NH3+]C', [(0, 0), (20, 0)], 'H315N+', 7, 15, 1),
     ('[13CH3]C', [(0, 0), (20, 0)], '13CH3', 6, 13, 0),
     ('O', [(0, 0)], 'OH2', 8, 0, 0),
 ])
@@ -131,8 +132,10 @@ def test_chemical_atom_labels_use_connection_order_and_automatic_alignment(
         assert int(node.get('Charge', 0)) == charge
         text = node.find('t')
         assert ''.join(s.text for s in text.findall('s')) == formula
-        assert text.get('LabelJustification') == 'Auto'
-        assert text.get('LabelAlignment') is None and node.get('LabelDisplay') is None
+        # A charge stays behind the letter: such a label is stored as it reads, the others are turned by ChemDraw.
+        reading_order = 'Right' if formula == 'H315N+' else None
+        assert text.get('LabelJustification') == (reading_order or 'Auto')
+        assert text.get('LabelAlignment') is None and node.get('LabelDisplay') == reading_order
         assert any(run.get('face') == '96' for run in text.findall('s'))
 
 
@@ -148,3 +151,20 @@ def test_generic_names_retain_all_authored_groups(name, bond_x):
     assert actual == ('H21C10' if name == 'C10H21' and bond_x > 0 else name)
     if name == 'C12-linker':
         assert node.find('t/s').text == name
+
+
+@pytest.mark.parametrize("smiles, radicals", [("[CH2]c1ccccc1", []), ("[CH2]c1ccccc1", [0]), ("[OH]", []), ("CC(C)O", [1])])
+def test_one_dot_per_unpaired_electron(smiles, radicals):
+    fig = acs_builder.Fig()
+    fig.mol(smiles, at=(100, 100), radicals=radicals)
+    root = _root(fig.to_cdxml())
+    assert [g.get("SymbolType") for g in root.iter("graphic")] == ["Electron"]
+    assert not any("\u2022" in "".join(t.itertext()) for t in root.iter("t"))
+    if radicals == [1]:  # the atom gave up its hydrogen
+        node, = [n for n in root.iter("n") if n.get("Radical")]
+        assert "".join(node.find("t").itertext()) == "C" and node.get("NumHydrogens") in (None, "0")
+
+
+def test_a_radical_needs_a_hydrogen_to_give_up():
+    with pytest.raises(ValueError, match="no hydrogen to give up"):
+        acs_builder.Fig().mol("CC(C)(C)O", at=(0, 0), radicals=[1])

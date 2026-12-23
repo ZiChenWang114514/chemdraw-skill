@@ -5,7 +5,7 @@ import hashlib
 import json
 import re
 from rdkit import Chem
-from ..chemistry_semantics import require_supported, semantic_key
+from ..chemistry_semantics import drawing_smiles, require_supported, semantic_key
 
 
 def sha256(path):
@@ -131,14 +131,14 @@ def load_records(spec, base):
                 raise ValueError('invalid or empty structure')
             if mol.GetNumAtoms() > 1000:
                 raise ValueError('structure exceeds 1000 atoms')
-            require_supported(mol)
+            require_supported(mol, allow_radicals=True)
         except Exception as exc:
             raise ValueError(f'row {row_number} ({cid}): {exc}') from exc
         records.append({'compound_id':cid, 'row':row_number,
                         'label':row.get(spec.get('label_column','label'), '') or cid,
                         'group':row.get(spec.get('group_column',''), ''),
-                        # New layout must not import old CX coordinates/wedge directives.
-                        'smiles':semantic_key(mol), 'identity':semantic_key(mol),
+                        # New layout must not import old CX coordinates.
+                        'smiles':drawing_smiles(mol), 'identity':semantic_key(mol),
                         'values':{f['column']:row[f['column']] for f in fields}})
     return records, sources
 

@@ -26,8 +26,8 @@ from xml.sax.saxutils import escape, quoteattr
 from rdkit import Chem
 from rdkit.Chem import rdDepictor, AllChem
 
-from .cdxml_utils import atom_label_runs, literal_label_display
-from .chemistry_semantics import _elemental_metal, validate_fragment
+from .cdxml_utils import atom_label, electron_marks, electron_symbols, literal_label_display
+from .chemistry_semantics import radical_state, validate_fragment
 
 BL = 14.4
 _ENHANCED_STEREO_NAMES = {
@@ -257,6 +257,7 @@ class Fig:
                 raise ValueError(f'Invalid SMILES: {smiles!r}')
         else:
             m = Chem.Mol(smiles)
+        m = self._with_radicals(m, radicals)
         source = Chem.Mol(m)
         unknown_double_bonds = {
             stereo.centeredOn for stereo in Chem.FindPotentialStereo(source)
@@ -267,14 +268,8 @@ class Fig:
             group_type = _ENHANCED_STEREO_NAMES[group.GetGroupType()]
             for atom in group.GetAtoms():
                 enhanced[atom.GetIdx()] = (group_type, number)
-        radical_counts = {
-            atom.GetIdx(): atom.GetNumRadicalElectrons() for atom in source.GetAtoms()
-            if atom.GetNumRadicalElectrons() and not _elemental_metal(atom)
-        }
-        manual_radicals = set(radicals) - radical_counts.keys()
-        for atom_idx in manual_radicals:
-            radical_counts[atom_idx] = 1
-        if any(count > 2 for count in radical_counts.values()):
+        radical_states = {atom.GetIdx(): state for atom in source.GetAtoms() if (state := radical_state(atom))}
+        if any(source.GetAtomWithIdx(i).GetNumRadicalElectrons() > 2 for i in radical_states):
             raise ValueError('ACS CDXML supports at most two radical electrons per atom')
         try:
             Chem.Kekulize(m, clearAromaticFlags=True)
@@ -381,6 +376,7 @@ class Fig:
 
         frag_id = self._id()
         xml = [f'<fragment id="{frag_id}" Z="{self._id()}">']
+        symbols = []
         for i, a in enumerate(m.GetAtoms()):
             x, y = pts[i]; self._bb(x, y)
             sym = a.GetSymbol()
@@ -390,7 +386,8 @@ class Fig:
                 attrs += f' EnhancedStereoType="{group_type}" EnhancedStereoGroupNum="{group_num}" ShowAtomEnhancedStereo="yes"'
             # Explicit nickname and custom text keep their authored orientation.
             text = None
-            just = literal_label_display([(pts[j][0] - x, pts[j][1] - y) for j in nb[i]])
+            vectors = [(pts[j][0] - x, pts[j][1] - y) for j in nb[i]]
+            just = literal_label_display(vectors)
             chemical_label = None
             if a.GetAtomicNum() == 0:
                 lab = labels.get(a.GetAtomMapNum(), 'R')
@@ -407,19 +404,24 @@ class Fig:
                 isotope = a.GetIsotope()
                 if isotope:
                     attrs += f' Isotope="{isotope}"'
-                if i in radical_counts:
-                    radical = 'Doublet' if radical_counts[i] == 1 else 'Triplet'
-                    attrs += f' Radical="{radical}"'
-                if sym != 'C' or chg or isotope or i in radical_counts or (label_text and i in label_text):
+                if i in radical_states:
+                    attrs += f' Radical="{radical_states[i]}"'
+                    marks = electron_marks(x, y, vectors, radical_states[i], a.GetNumRadicalElectrons(), sym, nh, chg)
+                    symbols += electron_symbols(ids[i], marks, self._id)
+                    for _, first, second in marks:
+                        self._bb(*first, 2); self._bb(*(second or first), 2)
+                if sym != 'C' or chg or isotope or i in radical_states or (label_text and i in label_text):
                     attrs += f' Element="{ELEM.get(sym, a.GetAtomicNum())}" NumHydrogens="{nh}"'
                     if chg:
                         attrs += f' Charge="{chg}"'
                     if label_text and i in label_text:
                         text = label_text[i]
-                    elif sym != 'C' or chg or isotope or (i in radical_counts and not nb[i]):
-                        chemical_label = atom_label_runs(sym, nh, isotope, 0 if hide_charge_label else chg)
+                    else:
+                        chemical_label, just = atom_label(sym, nh, isotope, 0 if hide_charge_label else chg, vectors)
             if chemical_label is not None:
-                xml.append(f'<n {attrs}><t p="{x:.2f} {y + 3.5:.2f}" LabelJustification="Auto">{chemical_label}</t></n>')
+                if just != 'Auto':
+                    attrs += f' LabelDisplay="{just}"'
+                xml.append(f'<n {attrs}><t p="{x:.2f} {y + 3.5:.2f}" LabelJustification="{just}">{chemical_label}</t></n>')
             elif text is not None:
                 attrs += f' LabelDisplay="{just}"'
                 xml.append(f'<n {attrs}><t p="{x:.2f} {y + 3.5:.2f}" LabelJustification="{just}" LabelAlignment="{just}">{runs(text)}</t></n>')
@@ -494,16 +496,13 @@ class Fig:
                 attrs += f' Display={_attr(disp)}'
             xml.append(f'<b {attrs}/>')
         xml.extend(ma_bonds_xml)
+        xml.extend(symbols)
         xml.append('</fragment>')
         fragment = '\n'.join(xml)
-        # Generic nicknames and haptic/explicit radical annotations add chemistry
+        # Generic nicknames and haptic bonds add chemistry
         # to the input graph. For literal molecules verify the emitted fragment.
-        if not multi_attachments and not manual_radicals and all(a.GetAtomicNum() for a in source.GetAtoms()):
+        if not multi_attachments and all(a.GetAtomicNum() for a in source.GetAtoms()):
             validate_fragment(source, fragment)
-        for i, count in radical_counts.items():
-            x, y = pts[i]
-            ox, oy = self._free_dir(pts, nb, i)
-            self.text(x + ox * 6 - 1.8, y + oy * 6 + 3.5, '\u2022' * count, size=10, align='Left')
         for (i, side) in lone_pairs:
             x, y = pts[i]
             dx, dy, glyph = LONE_PAIR_OFFSETS[side]
@@ -516,11 +515,23 @@ class Fig:
     add_smiles = mol
 
     @staticmethod
-    def _free_dir(pts, nb, i):
-        x, y = pts[i]
-        vx = -sum(pts[j][0] - x for j in nb[i]); vy = -sum(pts[j][1] - y for j in nb[i])
-        n = math.hypot(vx, vy) or 1
-        return vx / n, vy / n
+    def _with_radicals(mol, radicals):
+        """``mol`` with one hydrogen fewer and one unpaired electron at each listed atom that is not yet a radical."""
+        named = [int(i) for i in radicals if not mol.GetAtomWithIdx(int(i)).GetNumRadicalElectrons()]
+        if not named:
+            return mol
+        edited = Chem.RWMol(mol)
+        for i in named:
+            atom = edited.GetAtomWithIdx(i)
+            hydrogens = atom.GetTotalNumHs()
+            if not hydrogens:
+                raise ValueError(f'radicals: atom {i} ({atom.GetSymbol()}) has no hydrogen to give up. '
+                                 'Name an atom with an implicit hydrogen, or write the radical in the SMILES, e.g. C[CH]C.')
+            atom.SetNoImplicit(True)
+            atom.SetNumExplicitHs(hydrogens - 1)
+            atom.SetNumRadicalElectrons(1)
+        Chem.SanitizeMol(edited)
+        return edited.GetMol()
 
     @staticmethod
     def _side(p, q, s):

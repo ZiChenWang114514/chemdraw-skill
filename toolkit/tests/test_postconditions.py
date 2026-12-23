@@ -5,8 +5,8 @@ import pytest
 from cdxml_toolkit import postconditions as pc
 
 
-def _doc(node_attrs: str, loose_text: str = "") -> str:
-    text = f'<t id="9" p="150 100"><s>{loose_text}</s></t>' if loose_text else ""
+def _doc(node_attrs: str, loose_text: str = "", x: int = 150) -> str:
+    text = f'<t id="9" p="{x} 100"><s>{loose_text}</s></t>' if loose_text else ""
     return ('<CDXML><page id="1"><fragment id="2">'
             f'<n id="3" p="100 100" Element="6" {node_attrs}/>'
             f'</fragment>{text}</page></CDXML>')
@@ -87,8 +87,14 @@ class TestFormula:
 
 class TestCdxmlAnnotations:
     def test_charge_and_radical_on_nodes_pass(self):
-        assert pc.check_cdxml_annotations(_doc('NumHydrogens="3" Radical="Doublet"')).ok
+        assert pc.check_cdxml_annotations(_doc('NumHydrogens="3" Radical="Doublet"', "\u2022", x=92)).ok
+        assert not pc.check_cdxml_annotations(_doc('NumHydrogens="3" Radical="Doublet"', "\u2022")).ok
         assert pc.check_cdxml_annotations(_doc('NumHydrogens="3" Charge="1"')).ok
+
+    def test_radical_without_a_dot_fails(self):
+        # ChemDraw does not show the Radical attribute itself.
+        result = pc.check_cdxml_annotations(_doc('NumHydrogens="3" Radical="Doublet"'))
+        assert not result.ok and result.details["visible_radicals"] == 0
 
     def test_loose_charge_text_fails(self):
         result = pc.check_cdxml_annotations(_doc('NumHydrogens="4"', "+"))

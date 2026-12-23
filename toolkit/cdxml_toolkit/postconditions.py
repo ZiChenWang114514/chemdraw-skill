@@ -10,6 +10,7 @@ Structures are given as SMILES strings or RDKit molecules; CDXML is read with
 """
 from __future__ import annotations
 
+import math
 import re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -20,7 +21,8 @@ from xml.etree import ElementTree as ET
 from rdkit import Chem
 
 from .chemistry_diff import structural_diff
-from .chemistry_semantics import _NONMETALS, read_fragments, semantic_key
+from .cdxml_utils import ELECTRON_REACH, unmarked_radicals
+from .chemistry_semantics import _NONMETALS, radical_state, read_fragments, semantic_key
 
 Structure = Union[str, "Chem.Mol"]
 
@@ -231,12 +233,20 @@ def _text_of(element: ET.Element) -> str:
     return "".join(s.text or "" for s in element.iter("s")) or (element.text or "")
 
 
+def _beside(text: ET.Element, nodes: list) -> bool:
+    """Whether a text dot is the mark of one of these atoms."""
+    at = [float(v) for v in text.get("p", "").split()[:2]]
+    return len(at) == 2 and any(math.dist(at, [float(v) for v in n.get("p").split()[:2]]) <= ELECTRON_REACH
+                                for n in nodes)
+
+
 def check_cdxml_annotations(cdxml: Union[str, Path]) -> PostconditionResult:
     """Charges and radicals a reader sees in the drawing agree with the semantic structure.
 
-    Visible signs are node ``Charge``/``Radical`` attributes plus free text objects
-    (outside any fragment) that read only as a charge (``+``, ``2-``) or a radical dot.
-    A sign drawn as free text carries no chemistry, so it shows up as a disagreement.
+    Visible signs are node ``Charge`` attributes, nodes with a ``Radical`` attribute that have an
+    electron symbol or a dot beside them (ChemDraw does not show the attribute itself), and free
+    text objects (outside any fragment) that read only as a charge (``+``, ``2-``) or a radical dot.
+    A sign that belongs to no atom carries no chemistry, so it shows up as a disagreement.
     """
     root = ET.parse(str(cdxml)).getroot() if isinstance(cdxml, Path) else ET.fromstring(cdxml)
     parents = {child: parent for parent in root.iter() for child in parent}
@@ -250,11 +260,13 @@ def check_cdxml_annotations(cdxml: Union[str, Path]) -> PostconditionResult:
         return False
 
     visible_charge = visible_radicals = 0
+    unmarked = set(unmarked_radicals(root))
+    marked = [n for n in root.iter("n") if n.get("Radical") in ("Doublet", "Triplet", "Singlet", "Diradical")
+              and n not in unmarked]
     for node in root.iter("n"):
         if node.get("Charge", "").lstrip("-").isdigit():
             visible_charge += int(node.get("Charge"))
-        if node.get("Radical") in ("Doublet", "Triplet", "Singlet", "Diradical"):
-            visible_radicals += 1
+        visible_radicals += node in marked
     loose = []
     for text in root.iter("t"):
         if inside_fragment(text):
@@ -266,19 +278,18 @@ def check_cdxml_annotations(cdxml: Union[str, Path]) -> PostconditionResult:
             sign = match.group(2) or match.group(3)
             visible_charge += int(digits) * (1 if sign == "+" else -1)
             loose.append(content)
-        elif content in _RADICAL_TEXT:
+        elif content in _RADICAL_TEXT and not _beside(text, marked):
             visible_radicals += 1
             loose.append(content)
     mols = [mol for _, mol in read_fragments(cdxml)]
     semantic_charge = sum(a.GetFormalCharge() for m in mols for a in m.GetAtoms())
     semantic_radicals = sum(1 for m in mols for a in m.GetAtoms()
-                            if a.GetNumRadicalElectrons() and not (
-                                a.GetDegree() == 0 and a.GetFormalCharge() == 0
-                                and a.GetAtomicNum() not in _NONMETALS))
+                            if radical_state(a))
     details = dict(visible_charge=visible_charge, semantic_charge=semantic_charge,
                    visible_radicals=visible_radicals, semantic_radicals=semantic_radicals,
                    loose_text=loose)
-    if visible_charge != semantic_charge or visible_radicals != semantic_radicals:
+    stray_dots = any(content in _RADICAL_TEXT for content in loose)
+    if visible_charge != semantic_charge or visible_radicals != semantic_radicals or stray_dots:
         return _failed("annotation_mismatch",
                        "Charges or radicals drawn in the document do not match its structures "
                        f"(drawn charge {visible_charge:+d}, structure {semantic_charge:+d}; drawn radicals "

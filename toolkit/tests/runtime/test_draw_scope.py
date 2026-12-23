@@ -330,3 +330,12 @@ def test_most_structures_fit_in_one_column():
     items = [{"width": width} for width in (90, 90, 150, 150, 150, 90)]
     _, (rows,) = grid_rows([items], 478)
     assert sum(span > 1 for row in rows for _, _, span in row) * 4 <= len(items)
+
+
+def test_scope_takes_both_isomers_salts_and_open_geometry(tmp_path):
+    smiles = ["C/C=C/c1ccccc1", "C/C=C\\c1ccccc1", "Cl.NCc1ccccc1", "ON=Cc1ccccc1", "CC1(C)CCCC(C)(C)N1[O]"]
+    report = draw_figure({"kind": "scope", "species": [
+        {"id": f"s{i}", "smiles": s, "label": f"3{i}"} for i, s in enumerate(smiles)]}, output_path=str(tmp_path / "scope"))
+    assert report["ok"], report
+    assert report["checks_passed"], report["warnings"]
+    assert sum("is not specified" in line for line in report["notes"] + report["warnings"]) == 1

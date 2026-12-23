@@ -89,9 +89,13 @@ def test_double_bond_configuration_change_is_reported():
     assert any(change['kind']=='bond_stereo_changed' for change in result['stereo_changes'])
 
 
-def test_unmapped_enhanced_stereo_is_not_empty_success():
+def test_changed_enhanced_stereo_is_reported():
     from cdxml_toolkit.chemistry_diff import structural_diff
     result=structural_diff('F[C@H](Cl)Br |&1:1|','F[C@H](Cl)Br |o1:1|')
+    assert result['stereo_changes']==[{'kind':'stereo_group_changed','before_atom':1,'after_atom':1,
+                                       'before':'AND','after':'OR'}]
+    # Two centres that change together against two independent ones: no single atom shows it.
+    result=structural_diff('C[C@H](F)[C@H](C)Cl |&1:1,3|','C[C@H](F)[C@H](C)Cl |&1:1,&2:3|')
     assert result['status']=='partial'
     assert result['reason']=='unclassified_semantic_difference'
 
