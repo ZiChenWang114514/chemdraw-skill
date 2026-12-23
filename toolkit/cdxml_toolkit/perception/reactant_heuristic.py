@@ -16,6 +16,7 @@ Examples:
 import argparse
 import json
 import os
+import re
 import sys
 import tempfile
 from collections import Counter
@@ -596,43 +597,94 @@ def _schneider_score(prod_fp: dict, react_fp: dict) -> float:
     return max(0.0, (1.0 - pos / total) - 0.5 * (neg / total) ** 0.5)
 
 
-# Roles of the reagent table that act on a substrate without, as a rule, ending up in the product.
+# Roles that act on a substrate without, as a rule, ending up in the product.
 _HELPER_ROLES = frozenset({
     "catalyst", "ligand", "base", "acid", "lewis_acid", "additive", "coupling_reagent", "oxidant",
     "reducing_agent", "reductant", "deprotecting_agent", "drying_agent"})
+
+
+def _table_role(mol, reagent: ReagentInfo) -> str:
+    """"helper", "solvent" or "" for a species, after the reagent table."""
+    role = (role_lookup(reagent.smiles, reagent.name) or ("",))[0]
+    # The salt check also passes neutral molecules such as CBr4 and POCl3.
+    if role in _HELPER_ROLES or (role == "inorganic_salt" and any(a.GetFormalCharge() for a in mol.GetAtoms())):
+        return "helper"
+    return "solvent" if role == "solvent" else ""
 
 
 def _heavy_elements(mol) -> Counter:
     return Counter(a.GetSymbol() for a in mol.GetAtoms() if a.GetAtomicNum() != 1)
 
 
-def _balance_atoms(chosen: list, listed: list, product_mol, score) -> list:
-    """The members of *listed* to add to *chosen* so that no product atom they can supply is left without a source.
+def _completes(mol, supplied: Counter, missing: Counter) -> bool:
+    """Whether *mol* supplies all that is missing and loses no more than what a condensation takes away."""
+    return supplied == missing and set(_heavy_elements(mol) - missing) <= {"O"}
+
+
+def _can_give(mol, supplied: Counter, missing: Counter) -> bool:
+    """Whether *mol* can hand over the *supplied* atoms on its own evidence.
+
+    It is missing as a whole (pyridine in a pyridinium salt) or completes the
+    balance, or the atoms sit in a carbon-free part of it (HBr, the fluoride
+    of TBAF).
+    """
+    from rdkit import Chem
+    if not _heavy_elements(mol) - missing or _completes(mol, supplied, missing):
+        return True
+    parts = [_heavy_elements(f) for f in Chem.GetMolFrags(mol, asMols=True)]
+    return not set(supplied) <= {"C", "O"} and all(
+        any(e in p and "C" not in p for p in parts) for e in supplied)
+
+
+def _balance_atoms(chosen: list, candidates: list, product_mol, score, named=frozenset()) -> Tuple[list, float]:
+    """*chosen* with the *candidates* that supply the product atoms it leaves without a source, and the score.
 
     A fingerprint does not see a reactant whose atoms all change their
-    surroundings (EtOH to acetaldehyde, a Wittig ylide).  Beside another
-    reactant, a species the reagent table knows as a helper (base, ligand,
-    oxidant) is taken only for an element other than C and O, which nearly
-    every helper has; a listed solvent is an ordinary reactant.
+    surroundings (EtOH to acetaldehyde, a Wittig ylide), so a species drawn as
+    a reactant needs only to supply missing atoms.  A chosen reactant counts
+    again when a further equivalent explains the product better (a diamide
+    from one amine).  A helper, or a species at the arrow, must explain the
+    product better too or pass ``_can_give``, and never comes in for oxygen
+    alone, or for elements that a drawn reactant supplies too.  A solvent at
+    the arrow is left out.  *named* are the elements of reagents whose
+    structure is unknown; no helper stands in for those.
     """
-    added: list = []
+    drawn = [c for c in candidates if c["reagent"].position == "reactant"] or candidates
+    combo, best = list(chosen), score(chosen) if chosen else 0.0
     while True:
-        combo = chosen + added
         missing = _heavy_elements(product_mol)
         for c in combo:
             missing -= _heavy_elements(c["mol"])
         found = []
-        for c in listed:
-            if any(c is x for x in combo):
-                continue
+        for c in candidates:
             supplied = missing & _heavy_elements(c["mol"])
-            role = role_lookup(c["reagent"].smiles, c["reagent"].name)
-            helper = role is not None and role[0] in _HELPER_ROLES
-            if supplied and not (helper and combo and set(supplied) <= {"C", "O"}):
-                found.append((not helper, sum(supplied.values()), score(combo + [c]), -c["n_atoms"], c))
+            again = any(c is x for x in combo)
+            listed = any(c is x for x in drawn)
+            if not supplied or (c["role"] == "solvent" and not again and not listed):
+                continue
+            reached = score(combo + [c])
+            better = reached > best
+            first = listed and not again and c["role"] != "helper"
+            if again and not better:
+                continue
+            if combo and not again and not first and (
+                    set(supplied) <= {"O"} or (c["role"] == "helper" and set(supplied) <= named)
+                    or not (better or _can_give(c["mol"], supplied, missing))):
+                continue
+            fits = (again or listed) and _completes(c["mol"], supplied, missing)
+            # A true further equivalent brings no more carbon than is missing, unless a group leaves.
+            whole = _heavy_elements(c["mol"])["C"] <= missing["C"]
+            rank = (5 if fits else 4 if better and (whole if again else listed) else 3 if first
+                    else 2 if again else 1 if c["role"] != "helper" else 0)
+            found.append((rank, reached, sum(supplied.values()), -c["n_atoms"], c, supplied))
+        # A helper gives way to a drawn reactant, new or once more, that supplies the same elements.
+        known = [set(f[5]) for f in found if f[0] > 1 and f[4]["role"] != "helper"
+                 and (any(f[4] is x for x in combo) or _can_give(f[4]["mol"], f[5], missing))]
+        found = [f for f in found if f[4]["role"] != "helper" or not any(set(f[5]) <= e for e in known)]
         if not found:
-            return added
-        added.append(max(found, key=lambda f: f[:4])[4])
+            return combo, best
+        combo.append(max(found, key=lambda f: f[:4])[4])
+        best = score(combo)
 
 
 def _schneider_classify(reagents: List[ReagentInfo],
@@ -690,6 +742,7 @@ def _schneider_classify(reagents: List[ReagentInfo],
             "fp_s": _schneider_fp(mol, scaffold=True),
             "n_atoms": mol.GetNumHeavyAtoms(),
             "is_common": _is_schneider_common_reagent(mol),
+            "role": _table_role(mol, r),
         })
 
     if not candidates:
@@ -719,25 +772,30 @@ def _schneider_classify(reagents: List[ReagentInfo],
                     best_score, best_combo = sc, combo
         return best_combo, best_score
 
-    # Phase 1: try without common reagents
-    non_common = [c for c in candidates
-                  if not c["is_common"] or c["reagent"].position == "reactant"]
-    best_combo, best_score = _find_best(non_common)
+    named = {e for r in reagents if not r.smiles for e in re.findall("[A-Z][a-z]?", r.name or "")}
+
+    def _explain(pool):
+        """The best combination of *pool*, completed from all candidates, and its score."""
+        combo, sc = _find_best(pool)
+        # A score of 0 explains nothing: any combination would do as well.
+        found = list(combo) if combo and sc > 0 else []
+        balanced, sc = _balance_atoms(found, candidates, prod_mol, _score, named)
+        return found, balanced, sc
+
+    # Phase 1: try without helpers and common reagents
+    substrates = [c for c in candidates if c["role"] != "helper"]
+    chosen, balanced, best_score = _explain(
+        [c for c in substrates if not c["is_common"] or c["reagent"].position == "reactant"])
 
     # Phase 2: if no good result, include common reagents
-    if best_combo is None or best_score < 0.5:
-        combo2, score2 = _find_best(candidates)
-        if score2 > best_score:
-            best_combo, best_score = combo2, score2
-
-    # A score of 0 explains nothing: any combination would do as well.
-    chosen = list(best_combo) if best_combo and best_score > 0 else []
-    best_score = max(best_score, 0.0)
-    added = _balance_atoms(chosen, listed or candidates, prod_mol, _score)
+    if not chosen or best_score < 0.5:
+        again = _explain(substrates)
+        if again[2] > best_score:
+            chosen, balanced, best_score = again
 
     # Apply results
-    reactant_set = {id(c["reagent"]) for c in chosen + added}
-    balanced = {id(c["reagent"]) for c in added}
+    reactant_set = {id(c["reagent"]) for c in balanced}
+    added = reactant_set - {id(c["reagent"]) for c in chosen}
 
     for c in candidates:
         r = c["reagent"]
@@ -745,7 +803,7 @@ def _schneider_classify(reagents: List[ReagentInfo],
             r.classification = "atom_contributing"
         else:
             r.classification = "non_contributing"
-        r.classification_method = "atom_balance" if id(r) in balanced else "schneider_fp"
+        r.classification_method = "atom_balance" if id(r) in added else "schneider_fp"
         r.schneider_score = round(best_score, 4)
 
     # Mark any remaining unclassified (no SMILES) as unclassified
