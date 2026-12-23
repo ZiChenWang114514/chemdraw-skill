@@ -230,15 +230,57 @@ def _point(el: ET.Element) -> tuple[float, float]:
     return float(x), float(y)
 
 
+# Sides of a saved <step>, as the ``uses`` of a species name them (see figure_draw.with_uses).
+STEP_SIDES = {"in": ("ReactionStepReactants",), "out": ("ReactionStepProducts",),
+              "at": ("ReactionStepObjectsAboveArrow", "ReactionStepObjectsBelowArrow")}
+
+
+def _owners(root: ET.Element, fragment_keys: Mapping[str, str], species_keys: Mapping[str, str],
+            grounded: list[dict]) -> dict[str, str]:
+    """Fragment id -> species id, read from the steps of the drawing and the ``uses`` of the species.
+
+    Structures alone cannot tell two species of one structure apart; their places in the steps do.
+    Empty when the drawing has other steps than the species name.
+    """
+    named: dict[tuple, list] = {}
+    for item in grounded:
+        for number, side, rank in item.get("uses") or ():
+            named.setdefault((number, side), []).append((rank, item["id"]))
+    free = {slot: [ident for _, ident in sorted(entries)] for slot, entries in named.items()}
+    steps = list(root.iter("step"))
+    if len(steps) != len({number for number, _ in free}):
+        return {}
+    places: dict[str, list] = {}
+    for number, step in enumerate(steps):
+        for side, attributes in STEP_SIDES.items():
+            for ident in " ".join(step.get(a, "") for a in attributes).split():
+                if ident in fragment_keys:
+                    places.setdefault(ident, []).append((number, side))
+    owners = {}
+    # A structure shared by several steps fits the fewest species, so it is settled first.
+    for fragment, slots in sorted(places.items(), key=lambda item: -len(item[1])):
+        owner = next((i for i in free.get(slots[-1], ()) if species_keys.get(i) == fragment_keys[fragment]
+                      and all(i in free.get(slot, ()) for slot in slots)), None)
+        if owner is not None:
+            owners[fragment] = owner
+            for slot in slots:
+                free[slot].remove(owner)
+    return owners
+
+
 def _species_fragments(root: ET.Element, cdxml: str, grounded: list[dict]):
-    """(species id, fragment element, fragment mol) for every drawn species, in document order."""
+    """(species id, fragment element, fragment mol) for every drawn species, in document order.
+
+    Species of one structure are told apart by the steps they stand in, or by their order
+    in a drawing without steps.
+    """
     page = root.find("page")
     frag_els = {f.get("id", ""): f for f in page.iter("fragment")}
+    species_keys = {g["id"]: semantic_key(mol) for g in grounded
+                    if (mol := Chem.MolFromSmiles(g["smiles"])) is not None}
     key_to_ids: dict[str, list[str]] = {}
-    for g in grounded:
-        mol = Chem.MolFromSmiles(g["smiles"])
-        if mol is not None:
-            key_to_ids.setdefault(semantic_key(mol), []).append(g["id"])
+    for ident, key in species_keys.items():
+        key_to_ids.setdefault(key, []).append(ident)
     seen: dict[str, int] = {}
     out = []
     if any(n.get("NodeType") == "MultiAttachment" for n in page.iter("n")):
@@ -247,15 +289,16 @@ def _species_fragments(root: ET.Element, cdxml: str, grounded: list[dict]):
         for parent in plain.iter("page"):
             parent[:] = [metal_templates.strip_hapto(e) if e.tag == "fragment" else e for e in parent]
         cdxml = ET.tostring(plain, encoding="unicode")
-    for frag_id, frag_mol in read_fragments(cdxml):
-        el = frag_els.get(str(frag_id))
-        ids = key_to_ids.get(semantic_key(frag_mol), []) if el is not None else []
+    drawn = [(str(frag_id), semantic_key(mol), mol) for frag_id, mol in read_fragments(cdxml)]
+    owners = _owners(root, {frag_id: key for frag_id, key, _ in drawn}, species_keys, grounded)
+    for frag_id, key, frag_mol in drawn:
+        el = frag_els.get(frag_id)
+        ids = key_to_ids.get(key, []) if el is not None else []
         if not ids:
             continue
-        key = semantic_key(frag_mol)
         n = seen.get(key, 0)
         seen[key] = n + 1
-        out.append((ids[min(n, len(ids) - 1)], el, frag_mol))
+        out.append((owners.get(frag_id) or ids[min(n, len(ids) - 1)], el, frag_mol))
     return out
 
 
@@ -319,20 +362,17 @@ def unlabelled_species(cdxml: str, grounded: list[dict]) -> list[str]:
     limit = NUMBER_GAP_BONDS * float(root.get("BondLength", renderer.ACS_BOND_LENGTH))
     in_structure = {id(t) for f in page.iter("fragment") for t in f.iter("t")}
     texts = [(_text_of(t).strip(), t) for t in page.iter("t") if id(t) not in in_structure]
-    numbers: dict[str, list] = {}
-    for item in grounded:
-        numbers.setdefault(semantic_key(Chem.MolFromSmiles(item["smiles"])), []).append(item)
+    labels = {item["id"]: str(item["label"]) for item in grounded if item.get("label") not in (None, "")}
     missing = []
-    for _, frag_el, frag_mol in _species_fragments(root, cdxml, grounded):
-        items = numbers[semantic_key(frag_mol)]
-        wanted = [str(item["label"]) for item in items if item.get("label") not in (None, "")]
-        if len(wanted) < len(items):
+    for ident, frag_el, _ in _species_fragments(root, cdxml, grounded):
+        label = labels.get(ident)
+        if label is None:
             continue
         x1, _, x2, bottom = _frag_box(frag_el)
         if not any(x1 - 8 <= (_center_x(t)) <= x2 + 8 and 0 < _point(t)[1] - bottom <= limit
-                   and any(text == label or text.startswith((label + " ", label + ",", label + ":")) for label in wanted)
+                   and (text == label or text.startswith((label + " ", label + ",", label + ":")))
                    for text, t in texts):
-            missing.append(items[0]["id"])
+            missing.append(ident)
     return list(dict.fromkeys(missing))
 
 

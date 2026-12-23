@@ -944,7 +944,9 @@ def draw_mechanism(brief: dict, output_path: str | None, render: bool) -> dict:
         "notes": notes,
         "warnings": warnings,
     }
-    return figure_draw.finish_figure(report, grounded, produced)
+    drawn = [item["inst"].species for row in drawing.rows for item in row if item["t"] == "frag"]
+    in_drawing_order = sorted(grounded, key=lambda g: drawn.index(g["id"]) if g["id"] in drawn else len(drawn))
+    return figure_draw.finish_figure(report, in_drawing_order, produced)
 
 
 __all__ = ["MECH_KEYS", "draw_mechanism"]

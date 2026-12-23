@@ -31,7 +31,7 @@ from ..postconditions import check_connected_metal
 from ..render import renderer
 from ..render import coordination_layout
 from ..render.ligand_labels import ALWAYS_LABELS, LIGAND_LABELS, ligand_groups
-from ..render.route_graph import classify_route
+from ..render.route_graph import classify_route, convergent_sections, linked_steps
 from ..render.schema import (
     ACS_LAYOUT_RULES, DEFAULT_WRAP, VALID_WRAPS, ArrowContent, LayoutRules, SchemeDescriptor,
     StepDescriptor, StructureRef,
@@ -362,7 +362,8 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
 
 def _check_isomers(report: dict, grounded: list[dict], artifacts: list[Path]) -> None:
     """Compare the cis/trans or fac/mer isomer of each metal in the saved file with the one asked for."""
-    asked = {entry["id"]: entry.get("geometry") for entry in grounded}
+    # A species that no step uses is not drawn, so it has no isomer to compare.
+    asked = {entry["id"]: entry.get("geometry") if entry.get("uses", True) else None for entry in grounded}
     saved = next((path for path in artifacts if Path(path).suffix.lower() == ".cdxml"), None)
     if saved is None or not any(is_metal(a) for g in grounded for a in Chem.MolFromSmiles(g["smiles"]).GetAtoms()):
         return
@@ -376,14 +377,22 @@ def _check_isomers(report: dict, grounded: list[dict], artifacts: list[Path]) ->
             if drawn == [asked[ident]]:
                 wrong.discard(ident)
         elif drawn and ident not in sandwiches:  # their chelate leaves no choice
-            assumed[ident] = ", ".join(drawn)
+            assumed[ident] = drawn
     for ident in sorted(wrong):
         report["checks_passed"] = False
         report["warnings"].append(f"Metal complex: {ident} is not drawn as the {asked[ident]} isomer that was asked for.")
-    for ident, name in assumed.items():
-        report["warnings"].append(
-            f"Metal complex: {ident} is drawn as the {name} isomer, which its SMILES does not state. Check it "
-            f"against the source and give the species a geometry ({', '.join(coordination_layout.GEOMETRIES)}).")
+    for ident, drawn in assumed.items():
+        names = [name for name in drawn if name in coordination_layout.GEOMETRIES]
+        if names:
+            report["warnings"].append(
+                f"Metal complex: {ident} is drawn as the {', '.join(names)} isomer, which its SMILES does not state. "
+                "Check it against the source and give the species a geometry "
+                f"({', '.join(coordination_layout.GEOMETRIES)}).")
+        for text in drawn:
+            if text not in names:
+                report["warnings"].append(
+                    f"Metal complex: {ident} is drawn with {text}. Its SMILES allows other isomers, and no geometry "
+                    "names this one. Check it against the source.")
 
 
 def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path]) -> dict:
@@ -580,6 +589,24 @@ def _scheme(brief: dict, grounded: list[dict], max_width: float | None, gap_scal
         max_row_width=max_width, gap_scale=gap_scale,
         substrate_layout="stacked_plus" if stacked else "inline", rules=_layout_rules(brief, arrow_bonds),
     )
+
+
+def with_uses(brief: dict, grounded: list[dict], house: HouseStyle | None) -> list[dict]:
+    """The species with their ``uses``: (step, side, rank) in the steps as the layout writes them to the file."""
+    steps = _step_descriptors(brief, house=house)
+    layout, order = _route_layout(steps, brief.get("layout"))
+    steps = [steps[i] for i in order]
+    uses: dict[str, list[tuple[int, str, int]]] = {}
+    number = 0
+    for row in convergent_sections(steps) if layout == "convergent" else [steps]:
+        for step in linked_steps(row):
+            at_arrow = [i for content in (step.above_arrow, step.below_arrow) if content for i in content.structures]
+            sides = {"in": step.substrates, "out": step.products, "at": at_arrow}
+            for side, idents in sides.items():
+                for rank, ident in enumerate(idents):
+                    uses.setdefault(ident, []).append((number, side, rank))
+            number += 1
+    return [{**item, "uses": uses.get(item["id"], [])} for item in grounded]
 
 
 def _reserve_text(structures: dict[str, StructureRef], brief: dict, house: HouseStyle | None) -> None:
@@ -818,20 +845,14 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
         return cdxml
 
     smiles_by_id = {g["id"]: g["smiles"] for g in grounded}
-    key_to_ids: dict[str, list[str]] = {}
-    for g in grounded:
-        mol = Chem.MolFromSmiles(g["smiles"])
-        if mol is not None:
-            key_to_ids.setdefault(semantic_key(mol), []).append(g["id"])
 
     root = ET.fromstring(str(cdxml))
     page = root.find("page")
     if page is None:
         return cdxml
 
-    frag_elem_by_id = {f.get("id", ""): f for f in page.findall("fragment")}
     try:
-        parsed_frags = read_fragments(str(cdxml))
+        drawn = figure_house._species_fragments(root, str(cdxml), grounded)
     except Exception:
         return cdxml
 
@@ -859,7 +880,6 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
 
     used_ids = [int(v) for el in root.iter() for v in [el.get("id")] if v and v.isdigit()]
     next_id = max(used_ids, default=0)
-    key_seen: dict[str, int] = {}
     bg_xml: list[str] = []
     fg_xml: list[str] = []
     chain_ends: set[str] = set()
@@ -869,18 +889,7 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
         next_id += 1
         return next_id
 
-    for frag_id_str, frag_mol in parsed_frags:
-        frag_el = frag_elem_by_id.get(str(frag_id_str))
-        if frag_el is None:
-            continue
-        f_key = semantic_key(frag_mol)
-        cand_ids = key_to_ids.get(f_key, [])
-        if not cand_ids:
-            continue
-        # Species sharing a structure are consumed in document order, one fragment each.
-        seen = key_seen.get(f_key, 0)
-        key_seen[f_key] = seen + 1
-        sp_id = cand_ids[min(seen, len(cand_ids) - 1)]
+    for sp_id, frag_el, frag_mol in drawn:
         sp_cfg = raw_species.get(sp_id, {})
         src_mol = Chem.MolFromSmiles(smiles_by_id.get(sp_id, ""))
 
@@ -1535,6 +1544,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     gap_scale = 1.0
     try:
         house = brief_house(brief)
+        grounded = with_uses(brief, grounded, house)
         highlight = figure_house.add_highlight_fills(brief, grounded, house)
         card_groups = house.convention("abbreviate_groups") or () if house else ()
         drawn_brief = with_usual_labels(brief, grounded, card_groups)
