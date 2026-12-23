@@ -62,7 +62,7 @@ For a Fischer projection, list `centers` from top to bottom with `left` and `rig
 - **Markup.** `{i:x}` italic, `{b:x}` bold, `{bi:x}` bold italic, `{sub:x}`, `{sup:x}`. Use the true minus sign `−` in charges.
 - **Chinese text.** CJK characters and full-width punctuation are written in SimSun (font 5); Latin text, digits and symbols in the same string stay in Arial. Without the separate font entry ChemDraw renders boxes. In JSON specs, CJK text may be written directly or as `\uXXXX` escapes.
 - **Unknown-species codes.** Exam convention: codes such as A, B, X, L in bold Arial. Use `label_box` or `{b:...}`.
-- **Stereo.** Wedges come from the SMILES via RDKit; pass `displays` only to match a required depiction. It changes the named bonds, the others keep their wedges, and a drawing whose stereochemistry differs from the SMILES is refused, also when it carries abbreviation labels.
+- **Stereo.** Wedges come from the SMILES via RDKit; pass `displays` only to match a required depiction. It changes the named bonds, the others keep their wedges, and a drawing whose stereochemistry differs from the SMILES is refused, also when it carries abbreviation labels. A wedge on a centre that the SMILES leaves open is drawn and reported as a warning.
 - **Special bonding.** For ylides or resonance forms that RDKit would normalize, use the library API with explicit `coords` and `label_text`, or write the fragment nodes directly, for example a phosphonium ylide drawn as the P⁺–CH⁻ ↔ P=CH resonance pair.
 - **Layout.** Leave at least about 25 pt between a molecule's bounding box and condition text. Long abbreviations widen the box. Check the PNG.
 

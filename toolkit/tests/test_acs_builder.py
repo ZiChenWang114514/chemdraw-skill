@@ -301,3 +301,11 @@ def test_build_acs_figure_reports_labels_that_run_into_each_other(tmp_path):
                                                                  "3": {"eq": "CH2OAc"}, "2": {"ax": "CH2OAc"}}}
     result = tool_registry.build_acs_figure({"objects": [crowded]}, output_path=str(tmp_path / "f.cdxml"))
     assert any("Layout check" in warning for warning in result["warnings"])
+
+
+def test_a_wedge_on_an_open_centre_is_drawn_and_reported():
+    notes = []
+    xml = acs_builder.build_from_spec({"objects": [
+        {"type": "molecule", "smiles": "[*:1]C(O)[C@@H](F)Cl", "labels": {"1": "Ph"}, "displays": {"0": "WedgeEnd"}}]},
+        warnings=notes)
+    assert "WedgeEnd" in xml and len(notes) == 1 and "leaves open" in notes[0]

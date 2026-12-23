@@ -508,7 +508,18 @@ class Fig:
             xml.append(f'<b {attrs}/>')
         xml.append('</fragment>')
         fragment = '\n'.join(xml)
-        self._validate(source, fragment, ids, manual_radicals)
+        # A wedge on a centre the SMILES leaves open adds a configuration; it contradicts nothing.
+        added = {k: ends[k][0 if str(d).endswith('Begin') else 1] for k, d in displays.items()
+                 if str(d).startswith('Wedge')}
+        added = {k: i for k, i in added.items() if source.GetAtomWithIdx(i).GetChiralTag() == Chem.ChiralType.CHI_UNSPECIFIED}
+        checked = ET.fromstring(fragment)
+        for k in added:
+            del checked.findall('b')[k].attrib['Display']
+        self._validate(source, checked, ids, manual_radicals)
+        open_centres = {s.centeredOn for s in Chem.FindPotentialStereo(source) if s.type == Chem.StereoType.Atom_Tetrahedral}
+        for i in sorted(open_centres & set(added.values())):
+            self.warnings.append(f'displays gives atom {i} of {Chem.MolToSmiles(source)} a configuration that the '
+                                 'SMILES leaves open; write it in the SMILES to have it checked.')
         if multi_attachments or unit:
             root = ET.fromstring(fragment)
             for ma in multi_attachments or ():
@@ -562,7 +573,7 @@ class Fig:
                     Chem.WedgeBond(other, centre, m.GetConformer())
 
     @staticmethod
-    def _validate(source, fragment, ids, manual_radicals):
+    def _validate(source, root, ids, manual_radicals):
         """Refuse a fragment that reads back as another molecule than ``source``.
 
         Abbreviation labels stand for groups the SMILES does not spell out, so both sides are compared
@@ -570,10 +581,9 @@ class Fig:
         """
         dummies = [a.GetIdx() for a in source.GetAtoms() if a.GetAtomicNum() == 0]
         if not dummies and not manual_radicals:
-            validate_fragment(source, fragment)
+            validate_fragment(source, ET.tostring(root, encoding='unicode'))
             return
         expected = Chem.Mol(source)
-        root = ET.fromstring(fragment)
         nodes = {n.get('id'): n for n in root.findall('n')}
         for number, i in enumerate(dummies, 1):
             expected.GetAtomWithIdx(i).SetIsotope(number)
