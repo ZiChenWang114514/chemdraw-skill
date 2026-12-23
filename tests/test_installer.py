@@ -32,6 +32,9 @@ def make_runtime(home: Path) -> None:
     (site / "cdxml_toolkit" / "__init__.py").write_text("", encoding="utf-8")
 
 
+GOOSE_CONFIG = ("AppData/Roaming/Block/goose/config" if os.name == "nt" else ".config/goose") + "/config.yaml"
+
+
 class InstallerTests(unittest.TestCase):
     def test_chemdraw_extras_are_default_where_chemdraw_runs(self) -> None:
         import importlib.util
@@ -297,6 +300,12 @@ class InstallerTests(unittest.TestCase):
                  '      "-m", "cdxml_toolkit.mcp_runtime", # m\n    ]\n    timeout: 9\n    description: d\nz: 1\n')
         self._check(installer, "goose_yaml", goose % "old", goose % '"/n/py"')
         self._check(installer, "goose_yaml", "extensions:\n  cdxml-toolkit:\n    cmd: old\n    args: [\n    ]\n", None)
+
+    def test_goose_is_registered_in_the_folder_it_reads(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            home = Path(raw).resolve()
+            spec, = self._installer()._mcp_specs(["goose"], home, "p")
+        self.assertEqual(Path(spec["path"]), home / GOOSE_CONFIG)
 
     def test_a_section_cut_off_inside_a_bracket_is_left_alone(self) -> None:
         installer = self._installer()
@@ -1084,7 +1093,7 @@ class InstallerTests(unittest.TestCase):
             manual = [item for item in rec["mcp"] if item["status"] == "manual"]
             self.assertEqual([Path(item["path"]).name for item in manual], ["opencode.jsonc"])
             self.assertIn("cdxml-toolkit", manual[0]["snippet"])
-            self.assertIn("cdxml-toolkit:", (home / ".config" / "goose" / "config.yaml").read_text(encoding="utf-8"))
+            self.assertIn("cdxml-toolkit:", (home / GOOSE_CONFIG).read_text(encoding="utf-8"))
             self.assertIn("cdxml-toolkit", json.loads((home / ".cursor" / "mcp.json").read_text(encoding="utf-8"))["mcpServers"])
             self.assertTrue((home / ".qwen" / "skills" / "chemdraw" / "SKILL.md").is_file())
 

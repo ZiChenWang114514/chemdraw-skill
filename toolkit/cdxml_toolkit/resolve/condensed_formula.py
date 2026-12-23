@@ -254,8 +254,10 @@ _ONIUM_VALENCES: Dict[str, Tuple[int, ...]] = {"N": (4,), "P": (4,), "S": (3, 5)
 _ALKYL_AFTER_ATOM = re.compile(r"([BCNOPSI])(?=[tisn]Bu|[inc]Pr)")
 
 # Closed by a bond although they are ions: an iminium halide ("CH2NMe2I"), an amidinium halide ("PhC(NH2)NH2Cl")
-# and the acid of a halometalate ("HAuCl4").
-_NOT_COVALENT = ("[$([CX4]([Br,I])[NX3]([CX4])[CX4]),$([CX4]([Cl,Br,I])([NX3])[NX3]),"
+# and the acid of a halometalate ("HAuCl4"), an ylide with a leaving group beside it (a vinylphosphonium salt,
+# "CH2CHPPh3Br"). Se-O-C, Se-O-O and Se-O-X are how selenium(IV) compounds look when they are read as selenium(II).
+_NOT_COVALENT = ("[$([CX4]([Cl,Br,I,$(OS(=O)=O)])C=[PX4,SX3]),$([SeX2][OX2][!#1;!Si;!Se]),"
+                 "$([CX4]([Br,I])[NX3]([CX4])[CX4]),$([CX4]([Cl,Br,I])([NX3])[NX3]),"
                  "$([Pd,Pt,Au;!H0]([F,Cl,Br,I])([F,Cl,Br,I])([F,Cl,Br,I])[F,Cl,Br,I])]")
 # "C2H5NO2" and "CHN" list atoms and say nothing about bonds.
 _MOLECULAR_FORMULA = re.compile(r"CHN[OS]*|C\d+H\d+N?\d*O?\d*P?\d*S?\d*")
@@ -586,10 +588,30 @@ class _Chain:
         if self.spine:
             anchor = self.anchor()
             if anchor is not None:
-                self.bond(anchor, head)
+                self.bond(self._past_onium(anchor, head), head)
             else:
                 self._join_full(self.spine[-1], head)
         self.spine += [offset + i for i in unit.spine]
+
+    def _past_onium(self, anchor: int, head: int) -> int:
+        """Where a group goes when a full phosphorus or sulfur stands after the open atom.
+
+        It is a further carbon group on that centre, whose bond to the open atom becomes double
+        ("CH2PPh2Me", "TsNSMePh"); the group never goes back to the open atom.
+        """
+        from rdkit import Chem
+
+        centre = next((i for i in reversed(self.spine[self.spine.index(anchor) + 1:])
+                       if self.symbol(i) in ("P", "S") and i in self.limit), None)
+        if centre is None:
+            return anchor
+        bond = self.mol.GetBondBetweenAtoms(anchor, centre)
+        if (bond is None or self.symbol(anchor) not in ("C", "N") or self.free(anchor) != 1
+                or self.symbol(head) != "C" or self.slots.get(head) != 1):
+            raise _ParseError("a group after a full phosphorus or sulfur")
+        self._expand(centre, self.limit[centre] + 2)
+        bond.SetBondType(Chem.BondType.DOUBLE)
+        return centre
 
     def _join_full(self, last: int, head: int) -> None:
         """Continue from an atom without free valence: a donor to a metal, or an ylide ("Ph3PCHR")."""
@@ -801,7 +823,8 @@ def _oxygen_is_terminal(chain: _Chain, item: Tuple[str, Any], count: int, rest) 
         return chain.free(i) >= 3
     others = {n.GetSymbol() for n in chain.mol.GetAtomWithIdx(i).GetNeighbors()}
     if not chain.has_oxo(i) and (centre == "S" or others == {"O"}) and (
-            _is_carbonyl(after) or _group_matches(after, "$([#6]=O)")):
+            _is_carbonyl(after) or _group_matches(after, "$([#6]=O)")
+            or centre == "S" and [r[0] for r in rest[:2]] == [("element", "C"), ("element", "O")]):
         raise _ParseError("an acyl group on oxygen or on the centre")
     if chain.has_oxo(i) or first == "Si" or _is_metal(first) or _keeps_oxygen(after):
         return False

@@ -79,7 +79,8 @@ _R_NUMBER_RE = re.compile(r"(?:R|Ar)(\d)(?!\d)")
 # ---------------------------------------------------------------------------
 # Charges
 # ---------------------------------------------------------------------------
-_ANIONS = frozenset("H D F Cl Br I OH HO SH CN SCN OCN MeO EtO iPrO tBuO PhO AcO TsO TfO RO ArO".split())
+_ANIONS = frozenset("H D F Cl Br I OH HO SH HS CN SCN OCN MeO EtO iPrO tBuO PhO AcO TsO TfO RO ArO CH3O C2H5O C6H5O "
+                     "RS MeS CH3S PhS HCOO RCOO CH3COO CF3COO PhCOO OAc OTf OTs OMs e".split())
 # A charge ends its token ("K2CO3-mediated" and "A+B" carry none), and the hyphen of
 # "Pd-/Cu-catalyzed" or "Ir- and Ni-catalysed" is suspended, not a charge.
 _SUSPENDED = (r"(?:\s*[,/]\s*[A-Z][A-Za-z0-9]*-)*(?:\s*/\s*|,?\s+(?:and|or|to)\s+)[A-Z][A-Za-z0-9]*-[a-z]{2}")
@@ -90,14 +91,21 @@ _SIGN_RE = re.compile(_SIGN)
 # no other reading, or before the word "ion" (not "ionic liquid") or "attack"; ^{...} marks any other.
 _SURE_ION_RE = re.compile(
     rf"(?:{_METALS})[2-7]\+|[HD]\+|H3O\+|(?:H|D|Me|Et|Pr|Bu|Ph)4(?:N|P|As|Sb)\+|(?:N|P|As|Sb)(?:H|D|Me|Et|Pr|Bu|Ph)4\+"
-    r"|(?:SO[34]|S2O[3-8]|CO3|HPO[34]|C2O4|CrO4|Cr2O7|MoO4|WO4|SiO3|SiF6|MnO4)2[-−]|(?:PO4|AsO4|BO3)3[-−]")
+    r"|(?:SO[34]|S2O[3-8]|CO3|HPO[34]|C2O4|CrO4|Cr2O7|MoO4|WO4|SiO3|SiF6|MnO4)2[-−]|(?:PO4|AsO4|BO3)3[-−]"
+    r"|(?:MnO4|ClO[234]|IO[34]|NO3|HCO3|HSO[34]|H2PO4|I3|BF4|PF6|SbF6|AlCl4)[-−]")
 _ION_WORD_RE = re.compile(
     r"(?:[\u9634\u9633\u8ca0\u8d1f\u6b63\u9670\u967d])?[\u79bb\u96e2]\u5b50(?!\u6db2)"
     r"|[\u9670\u967d]?\u30a4\u30aa\u30f3(?!\u6db2)|[\uc74c\uc591]?\uc774\uc628|[\u8fdb\u9032]\u653b|\u653b[\u51fb\u64ca\u6483]")
+# The next item of a list of ions ("Cl-, Br-, I-" with the enumeration comma or a word for "and" or "or").
+_NEXT_ION_RE = re.compile(r"[\u3001\u548c\u4e0e\u8207\u6216\u53ca]\s*([A-Za-z0-9()\[\]*]+?)([+\-−])(?![A-Za-z0-9(])")
 # What a sign stands glued to: a letter, or the enumeration comma.
 _GLUED_RE = re.compile(r"[\w\u3001]")
-# A mass spectrometry adduct, "[M+H]+", and a metal with one kind of ligand, "[Fe(CN)6]".
-_BRACKET_ION_RE = re.compile(rf"\d?M(?:[+\-−].*)?|(?:{_METALS})(?:\([^()]*\)|[A-Z][a-z]?)[3-9]")
+# A mass spectrometry adduct, "[M+H]+", a metal with one kind of ligand, "[Fe(CN)6]", and a metal with ammonia,
+# water, cyanide or another ligand of the classical complex ions; "[Ir(cod)Cl]2" is a dimer.
+_ION_LIGAND = r"(?:NH3|H2O|OH2|en|bpy|phen|terpy|py|CN|SCN|NCS|S2O3|C2O4|ox|OH|NO2|NO|edta|EDTA)"
+_BRACKET_ION_RE = re.compile(
+    rf"\d?M(?:[+\-−].*)?|(?:{_METALS})(?:\([^()]*\)|[A-Z][a-z]?)[3-9]"
+    rf"|(?:{_METALS})(?=.*{_ION_LIGAND})(?:\({_ION_LIGAND}\)\d?|{_ION_LIGAND}|(?:F|Cl|Br|I)\d?)+")
 _ONIUM_RE = re.compile(r"4(?:N|P|As|Sb)$|3(?:S|Se|O|C)$")
 _METAL_RE = re.compile(rf"({_METALS})([2-7]?)")
 _BRACKET_CHARGE_RE = re.compile(rf"\](\d?{_SIGN})")
@@ -113,6 +121,8 @@ _ISOTOPE_RES = tuple(re.compile(p) for p in (
     r"(?:(?<=\[)|(?<=\[U-)|(?<=\[\d\d[A-Z],))(\d{1,3}m?)(?=(?:[A-Z][a-z]?)\d{0,2}[\],])",  # [13C]MeI, [13C,15N]
     rf"(?={_CARBON_ISOTOPE})(\d+)",
     rf"(?<![{_WORD}.])([123])(?=H(?:\s*NMR|\{{|\}}|\s*label|[-–/]\d+[A-Z]|,\s*\d+\s*MHz))",
+    rf"(?<![{_WORD}.])([123])(?=H(?:\s*(?:,|and\b|&|[-–−/])\s*\d+[A-Z][a-z]?)+\s*(?:NMR|HMBC|HSQC|HMQC|COSY))",  # 1H and 13C NMR
+    rf"(?<![{_WORD}.])(\d{{1,3}})(?=(?:Li|Na|Al|V|Cr|Co|Cu|Ga|Rh|Ag|Cd|Te|Xe|Hg|Pb)\s*NMR)",
     rf"(?<![{_WORD}.])(10|11|15|17|18|19|29|31|77|119|195)(?=(?:B|N|O|F|Si|P|Se|Sn|Pt){_ISOTOPE_CONTEXT})",
 ))
 
@@ -141,6 +151,7 @@ _SUBSCRIPT_RES = (
     re.compile(r"(?<![A-Za-z0-9])k([HD])/k([HD])(?![A-Za-z0-9])"),
     re.compile(r"(?<![A-Za-z0-9])C(n)H(2?n(?:[+\-−]\d)?)"),
     re.compile(r"(?<=-)d(\d{1,2})(?![A-Za-z0-9])"),  # DMSO-d6
+    re.compile(r"(?<=[·•])\s*[nx]H(2)O(?![A-Za-z0-9])"),  # RhCl3 with x H2O
 )
 _DESCRIPTOR_RE = re.compile(
     r"(?<![A-Za-z])\((?:\d*[a-z]?[RSEZ])(?:,\s*\d*[a-z]?[RSEZ])*\)"
@@ -165,9 +176,12 @@ _ITALIC_RULES: dict[str, str] = {
     "N-": _LOCANT, "O-": _LOCANT, "S-": _LOCANT, "P-": _LOCANT, "C-": _NAME + r")(?=[a-z])",
 }
 ITALIC_PREFIXES: list[str] = list(_ITALIC_RULES)
+# The same prefixes before a Chinese name; a heteroatom locant needs an alkyl, aryl or acyl stem after it.
+_CJK_PREFIX = (r"(?:tert|sec|cis|trans|rac)-(?=[\u4e00-\u9fff])"
+               r"|(?:[NOS]'?,)*[NOS]'?-(?=[\u4e8c\u4e09]?[\u7532\u4e59\u4e19\u4e01\u82ef\u70f7\u82b3\u9170])")
 _ITALIC_RE = re.compile(
     r"(?:(?<![^\s,;/(\[{+·•:\-–\x00" + _CJK + r"])|(?<=O)(?=[nsti]-))"
-    r"(?:(?:[NOSCP]'?,)+[NOSCP]'?-(?=[A-Za-z(])|"
+    r"(?:(?:[NOSCP]'?,)+[NOSCP]'?-(?=[A-Za-z(])|" + _CJK_PREFIX + "|"
     + "|".join(re.escape(prefix) + rule for prefix, rule in _ITALIC_RULES.items()) + ")")
 
 # Notation used in reaction conditions: temperature, room temperature, times.
@@ -178,9 +192,9 @@ _TEMPERATURE_RE = re.compile(rf"(?<![{_WORD}.])([-−]?\d+(?:\.\d+)?)(\s*)(°|de
 _CARBON_ISOTOPE_RE = re.compile(_CARBON_ISOTOPE)
 # What follows a bare "C" that means carbon, coulombs or a battery rate: "2 C–C bonds", "0.1 C passed".
 _CARBON_AFTER_RE = re.compile(
-    r"-(?!\d|rt\b)|\s*[A-Z]{2}|\s*[-–—=≡]\s*[A-Z]"
+    r"-(?!\d|rt\b)|(?!\s+(?:DMF|DMSO|DMA|DME|DCE|DCM|THF|TFA|NMP|HFIP)\b)\s*[A-Z]{2}|\s*[-–—=≡]\s*[A-Z]"
     r"|\s+(?:atom|bond|rate|passed|unit|cent|chain|signal|peak|site|position|nucle)")
-_ROOM_TEMP_RE = re.compile(rf"(?<![{_WORD}])(?:r\.t\.|RT|room\s+temp(?:erature)?\.?)(?![{_WORD}])")
+_ROOM_TEMP_RE = re.compile(rf"(?<![{_WORD}])(?:r\.t\.|RT(?!-[A-Z])|room\s+temp(?:erature)?\.?)(?![{_WORD}])")
 _HOURS_RE = re.compile(rf"(?<![{_WORD}.])(\d+(?:\.\d+)?)\s*(?:hrs?|hours?)(?![{_WORD}])")
 _MINUTES_RE = re.compile(rf"(?<![{_WORD}.])(\d+(?:\.\d+)?)\s*(?:mins|minutes?)(?![{_WORD}])")
 
@@ -233,6 +247,14 @@ def _is_formula(text: str, start: int, end: int, joined: bool) -> bool:
     return lone[2] in _LONE_COUNTS.get(lone[1], ())
 
 
+def _before_ion(text: str, end: int) -> bool:
+    """Whether a list goes on at ``end`` with an item whose own sign is a charge."""
+    item = _NEXT_ION_RE.match(text, end)
+    return bool(item) and (not _GLUED_RE.match(text, item.end()) or bool(
+        _SURE_ION_RE.fullmatch(text, item.start(1), item.end()) or _ION_WORD_RE.match(text, item.end())
+        or _before_ion(text, item.end())))
+
+
 def _is_bracket_ion(text: str, close: int, sign: re.Match) -> bool:
     """Whether the sign after the square bracket closed at ``close``, and a digit before it, is its charge."""
     if not _GLUED_RE.match(text, sign.end()):
@@ -245,7 +267,7 @@ def _is_bracket_ion(text: str, close: int, sign: re.Match) -> bool:
         if not depth:
             break
         opened -= 1
-    return bool(_ION_WORD_RE.match(text, sign.end()) or _BRACKET_ION_RE.fullmatch(text, opened + 1, close))
+    return bool(_ION_WORD_RE.match(text, sign.end()) or _before_ion(text, sign.end()) or _BRACKET_ION_RE.fullmatch(text, opened + 1, close))
 
 
 def _charge_after(text: str, start: int, end: int) -> re.Match | None:
@@ -255,7 +277,8 @@ def _charge_after(text: str, start: int, end: int) -> re.Match | None:
         return sign
     if text[start - 1:start] == "]" and end - start == 1 and text[start].isdigit():
         return sign if _is_bracket_ion(text, start - 1, sign) else None
-    return sign if _SURE_ION_RE.fullmatch(text, start, sign.end()) or _ION_WORD_RE.match(text, sign.end()) else None
+    return sign if (_SURE_ION_RE.fullmatch(text, start, sign.end()) or _ION_WORD_RE.match(text, sign.end())
+                    or _before_ion(text, sign.end())) else None
 
 
 def _numeric_bracket(text: str, close: int) -> bool:
@@ -287,6 +310,8 @@ def _style_words(text: str, mark, ambiguous: list) -> None:
                 continue
             split = end - 1 if sign and len(digits) > 1 and digits[-1] in "234" else end
             mark(start, split, SUBSCRIPT)
+            if not sign and before == "]" and len(digits) == 1 and _SIGN_RE.match(text, end):
+                ambiguous.append(text[max(text.rfind("[", 0, start), 0):end + 1])  # a dimer, or a charge
             if sign:
                 mark(split, sign.end(), SUPERSCRIPT)  # Fe(CN)63-
             continue
@@ -305,9 +330,9 @@ def _style_words(text: str, mark, ambiguous: list) -> None:
         if sign and not tail and name in _ANIONS and (
                 before not in (")", "]", "-") or re.search(r"\[\d+[A-Z][a-z]?\]$", text[:start])):
             mark(end, sign.end(), SUPERSCRIPT)  # Cl-, MeO-, [18F]F-
-            continue
-        if sign and sign[0] == "+" and _ONIUM_RE.search(name) and _is_formula(text, body, end, True):
-            mark(end, sign.end(), SUPERSCRIPT)  # Bu4N+
+        elif sign and sign[0] == "+" and (_ONIUM_RE.search(name) or not tail and re.match(r"C\d+H\d+", name)) and (
+                _is_formula(text, body, end, True)):
+            mark(end, sign.end(), SUPERSCRIPT)  # Bu4N+, C9H11BrN+
         if not tail:
             if not re.search(r"\d", name):
                 continue
@@ -347,6 +372,8 @@ def _is_exponent(text: str, m: re.Match) -> bool:
             len(unit) > 1 or after_unit or bool(_AFTER_NUMBER.search(before)))
     if unit in ("h", "min", "d") and (power[1:] != "1" or re.match(r"\s+(?:h|min|d|days?)\b", text[m.end():])):
         return False  # "1 h-2 h" is a range
+    if unit == "cm" and power[1:] == "1":
+        return True  # "IR (KBr, cm-1)"
     if unit in tuple("ACFSNVWKL"):
         return after_unit or before.endswith("/")
     return after_unit or bool(_AFTER_NUMBER.search(before)) or (before.endswith("(") and unit in ("h", "s", "min"))

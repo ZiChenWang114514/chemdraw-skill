@@ -613,12 +613,16 @@ _HELPER_ROLES = frozenset({
 
 
 def _table_role(mol, reagent: ReagentInfo) -> str:
-    """"helper", "solvent", "acid" (acetic or formic acid) or "" for a species, after the reagent table."""
+    """"helper", "solvent", "acid", "inert" (an ether solvent) or "" for a species, after the reagent table."""
     from rdkit import Chem
     role = (role_lookup(reagent.smiles, reagent.name) or ("",))[0]
     # The salt check also passes neutral molecules such as CBr4 and POCl3.
     if role in _HELPER_ROLES or (role == "inorganic_salt" and any(a.GetFormalCharge() for a in mol.GetAtoms())):
         return "helper"
+    if role == "solvent" and mol.HasSubstructMatch(Chem.MolFromSmarts("[OX2]([CX4])[CX4]")) and all(
+            a.GetSymbol() in ("C", "O") and a.GetHybridization() == Chem.HybridizationType.SP3
+            and not (a.GetSymbol() == "O" and a.GetTotalNumHs()) for a in mol.GetAtoms()):
+        return "inert"  # THF, ether, dioxane
     if role == "solvent":  # acetic acid is also the usual acid
         return "acid" if mol.HasSubstructMatch(Chem.MolFromSmarts("C(=O)[OH]")) else "solvent"
     return ""
@@ -795,11 +799,11 @@ def _schneider_classify(reagents: List[ReagentInfo],
         combo, sc = _find_best(pool)
         # A score of 0 explains nothing: any combination would do as well.
         found = list(combo) if combo and sc > 0 else []
-        balanced, sc = _balance_atoms(found, candidates, prod_mol, _score, named)
+        balanced, sc = _balance_atoms(found, [c for c in candidates if c["role"] != "inert"], prod_mol, _score, named)
         return found, balanced, sc
 
     # Phase 1: try without helpers and common reagents
-    substrates = [c for c in candidates if c["role"] not in ("helper", "acid")]
+    substrates = [c for c in candidates if c["role"] not in ("helper", "acid", "inert")]
     chosen, balanced, best_score = _explain(
         [c for c in substrates if not c["is_common"] or c["reagent"].position == "reactant"])
 

@@ -289,6 +289,10 @@ def test_bare_temperatures_are_still_converted(text, expected):
     ("[18F]F-", "[^{18}F]F^{-}"), ("Cl-, Br-, I-", "Cl^{-}, Br^{-}, I^{-}"),
     # units, powers of ten, hybrid orbitals
     ("C(sp3)\u2013H", "C(sp^{3})\u2013H"), ("5 mA/cm2", "5 mA/cm^{2}"), ("5 mA cm-2", "5 mA cm^{-2}"),
+    ("CH3COO-", "CH_{3}COO^{-}"), ("e-", "e^{-}"), ("C9H11BrN+", "C_{9}H_{11}BrN^{+}"),
+    ("RhCl3\u00b7nH2O", "RhCl_{3}\u00b7nH_{2}O"), ("IR (KBr, cm-1)", "IR (KBr, cm^{-1})"),
+    ("1H, 13C and 19F NMR", "^{1}H, ^{13}C and ^{19}F NMR"), ("7Li NMR", "^{7}Li NMR"),
+    ("N,N-\u4e8c\u7532\u57fa\u7532\u9170\u80fa", "<N,N->\u4e8c\u7532\u57fa\u7532\u9170\u80fa"), ("cis-\u70ef\u70c3", "<cis->\u70ef\u70c3"),
     ("1200 h-1", "1200 h^{-1}"), ("10-3 M", "10^{-3} M"), ("10-3 h", "10-3 h"), ("1 h-2 h", "1 h-2 h"),
     ("V2O5", "V_{2}O_{5}"), ("10 L mol-1 s-1", "10 L mol^{-1} s^{-1}"),
     # names are not formulas, but these subscripts are conventional
@@ -409,9 +413,23 @@ def test_counts_before_chinese_text_are_not_charges(text, expected):
     ("[Fe(CN)6]4-\u50ac\u5316", "[Fe(CN)_{6}]^{4-}\u50ac\u5316"),
     ("[Ru(bpy)3]2+\u6fc0\u53d1\u6001", "[Ru(bpy)_{3}]^{2+}\u6fc0\u53d1\u6001"), ("[M+H]+\u5cf0", "[M+H]^{+}\u5cf0"),
     ("Al(OH)4-\u79bb\u5b50", "Al(OH)_{4}^{-}\u79bb\u5b50"),
+    ("Cl-\u3001Br-\u3001I-", "Cl^{-}\u3001Br^{-}\u3001I^{-}"),
+    ("K+\u3001Ca2+\u3001SO42-", "K^{+}\u3001Ca^{2+}\u3001SO_{4}^{2-}"),
+    ("NO3-\u548cSO42-", "NO_{3}^{-}\u548cSO_{4}^{2-}"),
+    ("Cl-\u3001Br-\u79bb\u5b50", "Cl^{-}\u3001Br^{-}\u79bb\u5b50"),
+    ("[Co(NH3)5Cl]2+\u6c34\u89e3", "[Co(NH_{3})_{5}Cl]^{2+}\u6c34\u89e3"),
+    ("[Cu(en)2]2+\u6eb6\u6db2", "[Cu(en)_{2}]^{2+}\u6eb6\u6db2"),
+    ("[Fe(SCN)]2+\u663e\u7ea2\u8272", "[Fe(SCN)]^{2+}\u663e\u7ea2\u8272"),
+    ("[Ag(NH3)2]+\u6eb6\u6db2", "[Ag(NH_{3})_{2}]^{+}\u6eb6\u6db2"),
+    ("MnO4-\u88ab\u8fd8\u539f", "MnO_{4}^{-}\u88ab\u8fd8\u539f"),
 ])
 def test_ions_before_chinese_text_are_charged(text, expected):
     assert marked(text) == expected
+
+
+def test_a_dimer_that_could_be_an_ion_is_named_in_a_warning():
+    assert ambiguous_charge_warnings(["[Ir(cod)Cl]2+\u8054\u5421\u5576"])
+    assert not ambiguous_charge_warnings(["[Co(NH3)5Cl]2+\u6c34\u89e3", "[Ir(cod)Cl]2, dtbbpy"])
 
 
 @pytest.mark.parametrize("text", [

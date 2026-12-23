@@ -341,6 +341,15 @@ HNPPh3 N=P(c1ccccc1)(c1ccccc1)c1ccccc1
 PhNPPh3 c1ccc(N=P(c2ccccc2)(c2ccccc2)c2ccccc2)cc1
 TsNPPh3 Cc1ccc(S(=O)(=O)N=P(c2ccccc2)(c2ccccc2)c2ccccc2)cc1
 TMSNPPh3 C[Si](C)(C)N=P(c1ccccc1)(c1ccccc1)c1ccccc1
+CH2CHPPh3Br C=C[P+](c1ccccc1)(c1ccccc1)c1ccccc1.[Br-]
+Ph3PCHCH2Br C=C[P+](c1ccccc1)(c1ccccc1)c1ccccc1.[Br-]
+CH2CHSPh2OTf C=C[S+](c1ccccc1)c1ccccc1.O=S(=O)([O-])C(F)(F)F
+CH2PPh2Me C=P(C)(c1ccccc1)c1ccccc1
+CH2PMePh2 C=P(C)(c1ccccc1)c1ccccc1
+PhNPPh2Me CP(=Nc1ccccc1)(c1ccccc1)c1ccccc1
+TsNS(Me)Ph Cc1ccc(S(=O)(=O)N=S(C)c2ccccc2)cc1
+TsNSMePh Cc1ccc(S(=O)(=O)N=S(C)c2ccccc2)cc1
+HNS(O)MePh CS(=N)(=O)c1ccccc1
 BocNPPh3 CC(C)(C)OC(=O)N=P(c1ccccc1)(c1ccccc1)c1ccccc1
 (EtO)2P(O)CO2Et CCOC(=O)P(=O)(OCC)OCC
 PhSOSiMe3 C[Si](C)(C)OSc1ccccc1
@@ -582,6 +591,8 @@ Me2SO3 -
 (MeO)2POCO2Me -
 PhSOAc -
 PhSOBz -
+PhSOCOPh -
+PhSOCOMe -
 
 # not readable: impossible valences, an incomplete group, or a form that is not supported
 CH5 -
@@ -616,6 +627,10 @@ KHSO5 -
 
 PhSe(O)OH -
 PhSe(O)Me -
+(PhSeO)2O -
+PhSeOCl -
+PhSeOOH -
+PhSeOPh -
 CH2PPh2 -
 NCPPh3 -
 

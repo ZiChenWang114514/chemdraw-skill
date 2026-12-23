@@ -839,7 +839,8 @@ def _mcp_specs(agents, home, python_cmd):
             add(agent, target, 'json_key', root_key='mcpServers', entry_key='cdxml-toolkit',
                 value={'command': python_cmd, 'args': ['-m', 'cdxml_toolkit.mcp_runtime'], 'disabled': False})
         elif agent == 'goose':
-            add(agent, home / '.config' / 'goose' / 'config.yaml', 'goose_yaml')
+            folder = appdata / 'Block' / 'goose' / 'config' if os.name == 'nt' else home / '.config' / 'goose'
+            add(agent, folder / 'config.yaml', 'goose_yaml')
         elif agent == 'trae':
             add(agent, appdata / 'Trae' / 'User' / 'mcp.json', 'json_key', root_key='mcpServers',
                 entry_key='cdxml-toolkit', value={'command': python_cmd, 'args': ['-m', 'cdxml_toolkit.mcp_runtime']})
