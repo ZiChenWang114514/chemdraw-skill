@@ -946,6 +946,16 @@ def _indent(line):
     return len(line) - len(line.lstrip(' '))
 
 
+_YAML_QUOTED = r'"(?:[^"\\]|\\.)*"' r"|'(?:[^']|'')*'"
+_YAML_COMMENT = r'(?<=\s)#[^\n]*'
+# A quoted text, or words of plain text, inside a bracket list.
+_YAML_ITEM = rf"""{_YAML_QUOTED}|(?!["'#])[^\s,\[\]{{}}]+(?:[ \t]+(?!\#)[^\s,\[\]{{}}]+)*"""
+_YAML_GAP = rf'(?:\s|{_YAML_COMMENT}\n)*'
+# What follows `key:` when it is a bracket list of scalars, over any number of lines and at any indent.
+_YAML_LIST = re.compile(rf'[ \t]+\[({_YAML_GAP}(?:(?:{_YAML_ITEM}){_YAML_GAP},{_YAML_GAP})*'
+                        rf'(?:(?:{_YAML_ITEM}){_YAML_GAP})?)\][ \t]*(?:{_YAML_COMMENT})?\n')
+
+
 def _yaml_section(lines, key, indent, first, last):
     """(start, end, value) of `key:` at `indent` within lines[first:last]; None when it is absent.
 
@@ -968,11 +978,16 @@ def _yaml_section(lines, key, indent, first, last):
         if _indent(lines[i]) < indent or (_indent(lines[i]) == indent and not re.match(r'-(\s|$)', text)):
             break
         end = i + 1
-    value = (pattern.match(lines[start].rstrip('\n')).group(2) or '').strip()
-    return start, end, _yaml_without_comment(value)
+    value = pattern.match(lines[start].rstrip('\n')).group(2) or ''
+    brackets = _yaml_bracket_list(lines[start:last]) if value.lstrip().startswith('[') else None
+    if brackets:
+        end = start + brackets.group().count('\n')
+    return start, end, _yaml_without_comment(value.strip())
 
 
-_YAML_QUOTED = r'"(?:[^"\\]|\\.)*"' r"|'(?:[^']|'')*'"
+def _yaml_bracket_list(lines):
+    """Match of the bracket list of scalars that the `key:` on the first line holds, or None."""
+    return _YAML_LIST.match(''.join(lines).partition(':')[2])
 
 
 def _yaml_without_comment(value):
@@ -1000,14 +1015,11 @@ def _yaml_items(lines, section):
     start, end, value = section
     rows = [line.strip() for line in lines[start + 1:end] if line.strip() and not line.lstrip().startswith('#')]
     if value[:1] == '[':
-        rest, items = ' '.join([value, *rows])[1:].strip(), []
-        while rest != ']':
-            item = re.match(rf"""({_YAML_QUOTED}|[^,\[\]{{}}"']+)(?:\s*,\s*|\s*(?=\]))""", rest)
-            if not item:
-                raise ValueError('a list has an unexpected form')
-            items.append(_yaml_scalar(item.group(1).strip()))
-            rest = rest[item.end():]
-        return items
+        brackets = _yaml_bracket_list(lines[start:end])
+        if not brackets:
+            raise ValueError('a list has an unexpected form')
+        found = re.finditer(rf'{_YAML_COMMENT}|({_YAML_ITEM})', brackets.group(1))
+        return [_yaml_scalar(item.group(1)) for item in found if item.group(1)]
     if value not in ('', 'null', '~') or not all(re.match(r'-(\s|$)', row) for row in rows):
         raise ValueError('a list has an unexpected form')
     return [_yaml_scalar(_yaml_without_comment(row[1:].strip())) for row in rows]
@@ -1021,6 +1033,8 @@ def _yaml_set_value(line, old, new):
 
 def _yaml_merge_server(lines, first, last, key, indent, python_cmd):
     """Replace the interpreter of the server whose `key:` (command) stands at `indent`; the rest stays."""
+    if _yaml_section(lines, '<<', indent, first, last):
+        raise ValueError('the existing cdxml-toolkit entry takes values from another one')
     command = _yaml_section(lines, key, indent, first, last)
     if command is None or command[1] > command[0] + 1:
         raise ValueError('the existing cdxml-toolkit entry has no plain command')
@@ -1031,6 +1045,8 @@ def _yaml_merge_server(lines, first, last, key, indent, python_cmd):
     if old != python_cmd:
         lines[at] = _yaml_set_value(lines[at], value, json.dumps(python_cmd))
     if new != items:
+        if args and args[1] > args[0] + 1:
+            raise ValueError('an empty list has an unexpected form')
         pad = ' ' * indent
         rows = [f'{pad}  - {json.dumps(item)}\n' for item in new]
         if args:
@@ -1139,8 +1155,6 @@ def _upsert_goose_yaml(path, python_cmd):
                     lines[last:last] = body(indent + 2)
                 else:
                     child = _yaml_child_indent(lines[first + 1:last], r'["\']?\w')
-                    if _yaml_section(lines, '<<', child, first + 1, last):
-                        raise ValueError('the existing cdxml-toolkit entry takes values from another one')
                     _yaml_merge_server(lines, first + 1, last, 'cmd', child, python_cmd)
                     last = _yaml_section(lines, 'cdxml-toolkit', indent, start + 1, len(lines))[1]
                     lines[last:last] = [f'{" " * child}{key}: {value}\n' for key, value in fields.items()
@@ -1228,6 +1242,30 @@ def _upsert_dsh_cordis_yaml(path, python_cmd):
         raise ManualConfig(str(exc), ''.join(block(0))) from exc
 
 
+def _yaml_merge_list_server(lines, name, python_cmd):
+    """Replace the interpreter of the `mcpServers` list entry called `name`."""
+    section = _yaml_section(lines, 'mcpServers', 0, 0, len(lines))
+    start, end, _ = section or (0, 0, '')
+    dash = _yaml_child_indent(lines[start + 1:end], r'-\s')
+    starts = [i for i in range(start + 1, end) if re.match(rf'{" " * dash}-\s', lines[i])]
+    own = []
+    for first, last in zip(starts, [*starts[1:], end]):
+        entry = [_yaml_swap(lines[first], dash, ' '), *lines[first + 1:last]]  # the entry as a plain mapping
+        indent = _yaml_child_indent(entry, r'["\']?\w')
+        named = _yaml_section(entry, 'name', indent, 0, len(entry))
+        if named and named[2].strip('"\'') == name:
+            own.append((first, last, entry, indent))
+    if len(own) != 1:
+        raise ValueError(f'the file has no single {name} server')
+    first, last, entry, indent = own[0]
+    _yaml_merge_server(entry, 0, len(entry), 'command', indent, python_cmd)
+    lines[first:last] = [_yaml_swap(entry[0], dash, '-'), *entry[1:]]
+
+
+def _yaml_swap(line, at, char):
+    return line[:at] + char + line[at + 1:]
+
+
 def _upsert_continue_yaml(path, python_cmd):
     content = (
         'name: ChemDraw Toolkit MCP\n'
@@ -1244,10 +1282,8 @@ def _upsert_continue_yaml(path, python_cmd):
         lines = _yaml_lines(_read_config(path))
         if not _yaml_content(lines):
             lines += [content]
-        elif not any(re.match(r"""\s*(-\s+)?name\s*:\s*(["']?)cdxml-toolkit\2\s*(#.*)?$""", line) for line in lines):
-            raise ValueError('the file describes another server')
         else:
-            _yaml_merge_server(lines, 0, len(lines), 'command', _yaml_command_indent(lines, 0, len(lines)), python_cmd)
+            _yaml_merge_list_server(lines, 'cdxml-toolkit', python_cmd)
         _write_yaml(path, lines)
     except ValueError as exc:
         raise ManualConfig(str(exc), content) from exc

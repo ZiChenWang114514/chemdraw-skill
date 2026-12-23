@@ -284,6 +284,36 @@ class InstallerTests(unittest.TestCase):
             self._check(installer, "aider_yaml", text, text)
         self._check(installer, "aider_yaml", "read: [C:/x/SKILL.md.bak]\n", None)
 
+    def test_bracket_lists_are_read_in_every_layout(self) -> None:
+        installer = self._installer()
+        for text in ('read: [\n  "C:/x/SKILL.md"\n]\nmodel: y\n', 'read: [\n"C:/x/SKILL.md",\n] # c\nmodel: y\n',
+                     "read: [ # c, d\n  a.md, # e, ]\n  # f\n  C:/x/SKILL.md # g\n  ]\n",
+                     "read: [C:/O'B/a.md, C:/x/SKILL.md]\n", 'read: ["a # b.md", my notes#1.md, C:/x/SKILL.md]\n'):
+            self._check(installer, "aider_yaml", text, text)
+        for text in ("read: [\n  a.md # C:/x/SKILL.md\n]\n", "read: [[C:/x/SKILL.md]]\n", "read: [a.md, C:/x/SKILL.md\n",
+                     "read: ['C:/x/SKILL.md': 1]\n", "read: [a.md,, C:/x/SKILL.md]\n"):
+            self._check(installer, "aider_yaml", text, None)
+        goose = ('extensions:\n  cdxml-toolkit:\n    enabled: true\n    type: stdio\n    name: n\n    cmd: %s\n    args: [\n'
+                 '      "-m", "cdxml_toolkit.mcp_runtime", # m\n    ]\n    timeout: 9\n    description: d\nz: 1\n')
+        self._check(installer, "goose_yaml", goose % "old", goose % '"/n/py"')
+        self._check(installer, "goose_yaml", "extensions:\n  cdxml-toolkit:\n    cmd: old\n    args: [\n    ]\n", None)
+
+    def test_continue_updates_only_the_server_of_our_name(self) -> None:
+        installer = self._installer()
+        head = "name: cdxml-toolkit\nversion: 1.0.0\nschema: v1\n"
+        files = "  - name: files\n    command: files-server.exe\n    env:\n      ROOT: D:/d\n"
+        args = "    args: [-m, cdxml_toolkit.mcp_runtime]\n"
+        self._check(installer, "continue_yaml", head + "mcpServers:\n" + files, None)
+        self._check(installer, "continue_yaml", head, None)
+        nested = "  - name: files\n    command: x\n    env:\n      name: cdxml-toolkit\n"
+        self._check(installer, "continue_yaml", "mcpServers:\n" + nested, None)
+        for ours in ("  - name: cdxml-toolkit # c\n    command: %s\n" + args, "  - command: %s # c\n" + args + "    name: 'cdxml-toolkit'\n",
+                     "  -\n    name: cdxml-toolkit\n    command: %s\n" + args + "    env:\n      command: y\n"):
+            for text in ("mcpServers:\n" + files + ours + "z: 1\n", "mcpServers:\n" + ours + files):
+                self._check(installer, "continue_yaml", text % "old", text % '"/n/py"')
+            self._check(installer, "continue_yaml", "mcpServers:\n" + (ours + ours) % ("a", "b"), None)
+        self._check(installer, "continue_yaml", "mcpServers:\n  - name: cdxml-toolkit\n    <<: *b\n    command: x\n", None)
+
     def test_config_line_ends_are_kept(self) -> None:
         installer = self._installer()
         with tempfile.TemporaryDirectory() as raw:
