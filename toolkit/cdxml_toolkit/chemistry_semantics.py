@@ -8,6 +8,8 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 from rdkit import Chem
 
+from .constants import NONMETALS
+
 
 # Leave atom maps and native SMILES bond syntax intact; omit CDXML 2D coordinates.
 STEREO_CX_FIELDS = Chem.CXSmilesFields.CX_ENHANCEDSTEREO | Chem.CXSmilesFields.CX_BOND_ATROPISOMER
@@ -56,15 +58,15 @@ def semantic_key(mol):
     return Chem.MolToCXSmiles(copy, Chem.SmilesWriteParams(), flags)
 
 
-# Elements that are not metals; any other element alone and uncharged is the element itself.
-_NONMETALS = {1, 2, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 33, 34, 35, 36, 52, 53, 54, 85, 86}
+def is_metal(atom):
+    return atom.GetAtomicNum() != 0 and atom.GetAtomicNum() not in NONMETALS
 
 
 def _elemental_metal(atom):
     """A lone, neutral metal atom ("[Mg]" for magnesium turnings): RDKit counts its
     free valences as radical electrons, but it is drawn and read back as the element."""
     return (atom.GetDegree() == 0 and atom.GetFormalCharge() == 0 and atom.GetTotalNumHs() == 0
-            and atom.GetAtomicNum() not in _NONMETALS)
+            and atom.GetAtomicNum() not in NONMETALS)
 
 
 def require_supported(

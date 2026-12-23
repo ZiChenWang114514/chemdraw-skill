@@ -4,7 +4,7 @@ ChemDraw's Clean Up Structure is disabled for a document opened through COM,
 so the toolkit picks an orientation itself before any layout: every candidate
 is the depiction turned by a multiple of 60 degrees (rings keep their look),
 with or without a mirror flip, and the same after flipping side chains over
-their single bonds (as a chemist turns a carbamate so its C=O points away).
+their single bonds (as a chemist turns a carbamate so its C=O points away) or swinging a ligand a little about its metal.
 When none is clear, the same is tried on other depictions of the molecule
 (for example one that is not straightened, or CoordGen). Bonds are wedged
 afterwards from the final coordinates and the chiral tags, and every
@@ -17,11 +17,14 @@ from __future__ import annotations
 
 import math
 import xml.etree.ElementTree as ET
+from itertools import chain
 from typing import Callable, Optional, Sequence
 
 from ..cdxml_utils import crossing_issues, label_boxes, label_issues
+from ..chemistry_semantics import is_metal
 
 ANGLES = (0, 60, 120, 180, 240, 300)
+SWINGS = (-12, 12, -24, 24)
 
 
 def _measure(xml: str) -> tuple[int, float, float]:
@@ -29,24 +32,25 @@ def _measure(xml: str) -> tuple[int, float, float]:
     fragment = ET.fromstring(xml)
     boxes = [box for _, box in label_boxes(fragment, glyph=True)]
     boxes += [(x, y, x, y) for x, y in (map(float, n.get("p").split()[:2]) for n in fragment.iter("n") if n.get("p"))]
-    overlaps = sum(i["crossings"] + i["stacked_atoms"] for i in crossing_issues(fragment))
+    overlaps = sum(i["crossings"] + i["stacked_atoms"] + i["same_line"] for i in crossing_issues(fragment))
     return (len(label_issues(fragment)) + overlaps,
             max(b[2] for b in boxes) - min(b[0] for b in boxes),
             max(b[3] for b in boxes) - min(b[1] for b in boxes))
 
 
-def _turned(mol, angle: int, mirror: bool):
-    """A copy of ``mol`` with its conformer mirrored (if asked) and turned about its centre."""
+def _turned(mol, angle: int, mirror: bool, atoms: Optional[Sequence[int]] = None, centre=None):
+    """A copy of ``mol``, or of some of its atoms, mirrored (if asked) and turned about its centre."""
     from rdkit import Chem
     from rdkit.Geometry import Point3D
 
     trial = Chem.Mol(mol)
     conf = trial.GetConformer()
-    xy = [(conf.GetAtomPosition(i).x, conf.GetAtomPosition(i).y) for i in range(trial.GetNumAtoms())]
-    cx = (min(p[0] for p in xy) + max(p[0] for p in xy)) / 2.0
-    cy = (min(p[1] for p in xy) + max(p[1] for p in xy)) / 2.0
+    xy = _xy(mol)
+    cx, cy = centre or ((min(p[0] for p in xy) + max(p[0] for p in xy)) / 2.0,
+                        (min(p[1] for p in xy) + max(p[1] for p in xy)) / 2.0)
     cos, sin = math.cos(math.radians(angle)), math.sin(math.radians(angle))
-    for i, (x, y) in enumerate(xy):
+    for i in range(len(xy)) if atoms is None else atoms:
+        x, y = xy[i]
         dx, dy = (cx - x if mirror else x - cx), y - cy
         conf.SetAtomPosition(i, Point3D(cx + dx * cos - dy * sin, cy + dx * sin + dy * cos, 0.0))
     return trial
@@ -55,6 +59,17 @@ def _turned(mol, angle: int, mirror: bool):
 def _xy(mol) -> list[tuple[float, float]]:
     conf = mol.GetConformer()
     return [(conf.GetAtomPosition(i).x, conf.GetAtomPosition(i).y) for i in range(mol.GetNumAtoms())]
+
+
+def _branch(mol, a: int, b: int) -> list[int]:
+    """The atoms on b's side of the acyclic bond a-b."""
+    side, todo = {b}, [b]
+    while todo:
+        for nb in mol.GetAtomWithIdx(todo.pop()).GetNeighbors():
+            if nb.GetIdx() != a and nb.GetIdx() not in side:
+                side.add(nb.GetIdx())
+                todo.append(nb.GetIdx())
+    return sorted(side)
 
 
 def _side_chains(mol) -> list[tuple[int, int, list[int]]]:
@@ -68,17 +83,22 @@ def _side_chains(mol) -> list[tuple[int, int, list[int]]]:
         a, b = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
         if mol.GetAtomWithIdx(a).GetDegree() < 2 or mol.GetAtomWithIdx(b).GetDegree() < 2:
             continue  # flipping a lone end atom over its own bond moves nothing
-        side, todo = {b}, [b]
-        while todo:
-            for nb in mol.GetAtomWithIdx(todo.pop()).GetNeighbors():
-                if nb.GetIdx() != a and nb.GetIdx() not in side:
-                    side.add(nb.GetIdx())
-                    todo.append(nb.GetIdx())
+        side = _branch(mol, a, b)
         if 2 * len(side) > mol.GetNumAtoms():
             a, b = b, a
-            side = set(range(mol.GetNumAtoms())) - side
-        out.append((a, b, sorted(side)))
+            side = sorted(set(range(mol.GetNumAtoms())) - set(side))
+        out.append((a, b, side))
     return out
+
+
+def _swung(mol):
+    """Copies of ``mol`` with one ligand turned a little about its metal, whose bond angles are free."""
+    for bond in mol.GetBonds():
+        for metal, other in ((bond.GetBeginAtom(), bond.GetEndAtom()), (bond.GetEndAtom(), bond.GetBeginAtom())):
+            if is_metal(metal) and not bond.IsInRing() and metal.GetDegree() > 2:
+                atoms = _branch(mol, metal.GetIdx(), other.GetIdx())
+                for angle in SWINGS:
+                    yield _turned(mol, angle, False, atoms, _xy(mol)[metal.GetIdx()])
 
 
 def _flipped(mol, a: int, b: int, atoms: list[int]):
@@ -124,12 +144,11 @@ def _sound(mol) -> bool:
 
 
 def _untangled(mol, clashes: int, count: Callable[[object], Optional[int]], rounds: int = 3):
-    """``mol`` with side chains flipped, one at a time, while that removes clashes."""
+    """``mol`` with side chains flipped or ligands swung, one at a time, while that removes clashes."""
     current, flips = mol, 0
     for _ in range(rounds):
         best = None
-        for a, b, atoms in _side_chains(current):
-            trial = _flipped(current, a, b, atoms)
+        for trial in chain((_flipped(current, *found) for found in _side_chains(current)), _swung(current)):
             found = count(trial) if _sound(trial) else None
             if found is not None and found < clashes and (best is None or found < best[0]):
                 best = (found, trial)
@@ -149,7 +168,7 @@ def declash(mol, draw: Callable[[object], str],
     ``draw`` turns a molecule with coordinates into fragment XML;
     ``alternatives`` are named ways to lay the molecule out afresh, tried in
     order when no turn of the given depiction is clear. Returns the change made
-    ("rotate 60", "flip 1 side chain(s) + rotate 120"), or None.
+    ("rotate 60", "move 1 side chain(s) + rotate 120"), or None.
     """
     from rdkit import Chem
 
@@ -204,7 +223,7 @@ def declash(mol, draw: Callable[[object], str],
                     if best_score is None or score < best_score:
                         best, best_score = trial, score
                         best_name = " + ".join(filter(None, (
-                            prefix, f"flip {flips} side chain(s)" if flips else "",
+                            prefix, f"move {flips} side chain(s)" if flips else "",
                             "mirror" if mirror else "", f"rotate {angle}" if angle else "")))
             if best_score is not None and best_score[0] == 0:
                 break

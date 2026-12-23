@@ -200,8 +200,32 @@ def _compute_coords(mol: Any, straighten: bool = False) -> None:
         rdDepictor.StraightenDepiction(mol)
 
 
-def _mol_fragment_data(mol: Any, center_x: float, center_y: float) -> Tuple[List[Dict], List[Dict]]:
-    """Atom/bond dicts in CDXML points for a molecule that has 2D coordinates."""
+_BOND_UNIT = 1.5  # Angstrom, the bond length of RDKit's depictions
+
+
+def _depiction_unit(mol: Any) -> Optional[float]:
+    """The bond length a fresh depiction is scaled by: None (its average) unless metal bonds, which are longer, distort it."""
+    from ..chemistry_semantics import is_metal
+
+    return _BOND_UNIT if any(is_metal(a) and a.GetDegree() for a in mol.GetAtoms()) else None
+
+
+def _coordgen_coords(mol: Any) -> None:
+    """CoordGen's 2D coordinates, at RDKit's bond length instead of its own."""
+    from rdkit import Chem
+    from rdkit.Chem import rdCoordGen, rdMolTransforms
+
+    rdCoordGen.AddCoords(mol)
+    conf = mol.GetConformer()
+    lengths = sorted(rdMolTransforms.GetBondLength(conf, b.GetBeginAtomIdx(), b.GetEndAtomIdx()) for b in mol.GetBonds())
+    if lengths:
+        for i, p in enumerate(conf.GetPositions() * (_BOND_UNIT / lengths[len(lengths) // 2])):
+            conf.SetAtomPosition(i, p.tolist())
+
+
+def _mol_fragment_data(mol: Any, center_x: float, center_y: float,
+                       unit: Optional[float] = None) -> Tuple[List[Dict], List[Dict]]:
+    """Atom/bond dicts in CDXML points for a molecule that has 2D coordinates (``unit`` as in normalize_for_cdxml)."""
     from rdkit import Chem
     from ..image.structure_from_image import normalize_for_cdxml
 
@@ -215,19 +239,42 @@ def _mol_fragment_data(mol: Any, center_x: float, center_y: float) -> Tuple[List
     except Exception:
         pass
     atoms, bonds = _extract_mol_atom_bond_dicts(mol, source_mol=source_mol)
-    return normalize_for_cdxml(atoms, bonds, center_x, center_y)
+    return normalize_for_cdxml(atoms, bonds, center_x, center_y, unit)
 
 
-def _declash(mol: Any, straighten: bool = False) -> Optional[str]:
-    """Turn, flip or lay out afresh coordinates whose atom labels clash (see :mod:`.declash`)."""
-    from rdkit.Chem import rdCoordGen
+def _declash(mol: Any, straighten: bool = False, adjust: Optional[Any] = None) -> Optional[str]:
+    """Turn, flip or lay out afresh coordinates whose atom labels clash (see :mod:`.declash`).
+
+    ``adjust`` changes the coordinates of every fresh depiction before it is judged.
+    """
+    from ..chemistry_semantics import is_metal
     from .declash import declash
+    from ..publication.house_styles import group_matches
+    from .ligand_labels import LIGAND_LABELS, lengthen_metal_bonds
 
-    alternatives = [("not straightened", lambda m: _compute_coords(m, False))] if straighten else []
-    alternatives.append(("coordgen", rdCoordGen.AddCoords))
+    def depiction(compute):
+        def lay_out(m):
+            compute(m)
+            if adjust is not None:
+                adjust(m)
+        return lay_out
+
+    alternatives = [("not straightened", depiction(lambda m: _compute_coords(m, False)))] if straighten else []
+    alternatives.append(("coordgen", depiction(_coordgen_coords)))
+    if (adjust is None and any(is_metal(a) and a.GetDegree() > 1 for a in mol.GetAtoms())
+            and not group_matches(mol, LIGAND_LABELS)):  # a bulky phosphine is written as a label instead
+        def with_long_bonds(times):
+            def lay_out(m):
+                _compute_coords(m, straighten)
+                for _ in range(times):
+                    lengthen_metal_bonds(m)
+            return lay_out
+
+        alternatives[:0] = [("longer metal bonds", with_long_bonds(1)), ("longest metal bonds", with_long_bonds(2))]
+    unit = _depiction_unit(mol)
     token = _fragment_receipts.set(None)  # trial drawings are not part of the drawing
     try:
-        return declash(mol, lambda m: _build_fragment(*_mol_fragment_data(m, 0.0, 0.0), _IDGen(1000))[0],
+        return declash(mol, lambda m: _build_fragment(*_mol_fragment_data(m, 0.0, 0.0, unit), _IDGen(1000))[0],
                        alternatives)
     finally:
         _fragment_receipts.reset(token)
@@ -268,20 +315,21 @@ def _smiles_to_fragment_data(
         from .sandwich_layout import sandwich_coordinates
 
         sandwich_coordinates(mol, hapto)
-        atoms, bonds = _mol_fragment_data(mol, center_x, center_y)
+        atoms, bonds = _mol_fragment_data(mol, center_x, center_y, _BOND_UNIT)
         _cache_put(cache_key, atoms, bonds)
         return atoms, bonds
 
-    def lay_out(molecule: Any) -> None:
-        _compute_coords(molecule, straighten)
-        _declash(molecule, straighten)
-
     from .ligand_labels import compute_contracted
 
-    if not (ligand_labels and compute_contracted(
-            mol, ligand_labels, lay_out, lambda molecule: _declash(molecule, straighten))):
+    def lay_out(molecule: Any, adjust: Optional[Any] = None) -> None:
+        _compute_coords(molecule, straighten)
+        if adjust is not None:
+            adjust(molecule)
+        _declash(molecule, straighten, adjust)
+
+    if not (ligand_labels and compute_contracted(mol, ligand_labels, lay_out)):
         lay_out(mol)
-    atoms, bonds = _mol_fragment_data(mol, center_x, center_y)
+    atoms, bonds = _mol_fragment_data(mol, center_x, center_y, _depiction_unit(mol))
     _separate_components(atoms, bonds)
 
     _cache_put(cache_key, atoms, bonds)
@@ -332,7 +380,7 @@ def _extract_mol_atom_bond_dicts(mol: Any, source_mol: Optional[Any] = None) -> 
     return atoms, bonds
 
 
-_ION_GAP = 3.0  # white space between the labels of two ions of a salt (pt)
+_ION_GAP = 4.5  # white space between the labels of two ions of a salt (pt)
 
 
 def _separate_components(atoms: List[Dict], bonds: List[Dict]) -> None:
@@ -461,7 +509,7 @@ def _align_mol_to_reference(
         _compute_coords(target_mol, straighten)
     # Clear labels matter more than matching the reference's orientation.
     _declash(target_mol, straighten)
-    atoms, bonds = _mol_fragment_data(target_mol, center_x, center_y)
+    atoms, bonds = _mol_fragment_data(target_mol, center_x, center_y, _depiction_unit(target_mol))
 
     if cache_key is not None:
         _cache_put(cache_key, atoms, bonds)

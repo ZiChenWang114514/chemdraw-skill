@@ -309,3 +309,6 @@ LAYOUT_ROW_GAP = 2.0 * ACS_BOND_LENGTH
 # (smaller than ACS_BOND_LENGTH so they don't overwhelm the scheme)
 # Originally in: reaction_from_image.py (EXPAND_SCALE_BOND, line ~420)
 EXPAND_SCALE_BOND = 10.0
+
+# Atomic numbers of the elements that are not metals.
+NONMETALS = frozenset({1, 2, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 33, 34, 35, 36, 52, 53, 54, 85, 86})

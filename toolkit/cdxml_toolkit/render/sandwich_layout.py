@@ -18,8 +18,8 @@ BOND = 1.5
 SQUASH = 0.55       # height of a ring seen at an angle, as a fraction of its width
 RING_HEIGHT = 2.4   # metal to ring centre
 LIGAND_BOND = 2.2   # metal to any other ligand; the metal's label hides much of a normal bond
-CHELATE_DONOR = (1.6, 0.95)  # from a ring atom to its donor: across, towards the metal's level
-CHELATE_METAL = 1.1          # from the donors to the second metal, across
+CHELATE_DONOR = (2.4, 0.95)  # from a ring atom to its donor: across, towards the metal's level
+CHELATE_METAL = 1.6          # from the donors to the second metal, across
 
 
 def _ordered_ring(mol: Any, atoms: Sequence[int]) -> List[int]:
@@ -159,8 +159,8 @@ def sandwich_coordinates(mol: Any, hapto: Sequence[Tuple[int, Sequence[int]]]) -
             xy[donor] = (x + CHELATE_DONOR[0], y - CHELATE_DONOR[1] * (1 if k == 0 else -1))
         xy[link] = (max(xy[first][0], xy[second][0]) + CHELATE_METAL, (xy[first][1] + xy[second][1]) / 2)
         for donor, sign in ((first, 1), (second, -1)):
-            _hang_all(mol, donor, xy, [math.radians(sign * a) for a in (25, 101)])
-        _hang_all(mol, link, xy, [math.radians(a) for a in (22, -22)])
+            _hang_all(mol, donor, xy, [math.radians(sign * a) for a in (25, 108)])
+        _hang_all(mol, link, xy, [math.radians(a) for a in (18, -18)], LIGAND_BOND)
     for k, (ring, outside) in enumerate(zip(rings, outsides)):
         cy = RING_HEIGHT * (1 if k == 0 else -1)
         for atom, neighbour in outside.items():

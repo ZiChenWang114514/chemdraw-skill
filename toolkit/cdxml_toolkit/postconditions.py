@@ -20,7 +20,8 @@ from xml.etree import ElementTree as ET
 from rdkit import Chem
 
 from .chemistry_diff import structural_diff
-from .chemistry_semantics import _NONMETALS, read_fragments, semantic_key
+from .chemistry_semantics import read_fragments, semantic_key
+from .constants import NONMETALS
 
 Structure = Union[str, "Chem.Mol"]
 
@@ -145,7 +146,7 @@ def is_transition_metal(atom: "Chem.Atom") -> bool:
 
 def is_carbon_monoxide(carbon: "Chem.Atom") -> bool:
     """The carbon of CO, free or on a metal: its only other neighbour is a terminal oxygen."""
-    others = [n for n in carbon.GetNeighbors() if n.GetAtomicNum() in _NONMETALS]
+    others = [n for n in carbon.GetNeighbors() if n.GetAtomicNum() in NONMETALS]
     return (carbon.GetAtomicNum() == 6 and len(others) == 1 and others[0].GetAtomicNum() == 8
             and others[0].GetDegree() == 1 and carbon.GetTotalNumHs() == 0)
 
@@ -156,16 +157,16 @@ def _bare_metal(fragment: "Chem.Mol") -> bool:
     That is one neutral metal atom, or a transition metal (ion) with nothing on it but
     hydrogen, halide, oxygen or CO.
     """
-    metals = [a for a in fragment.GetAtoms() if a.GetAtomicNum() not in _NONMETALS]
+    metals = [a for a in fragment.GetAtoms() if a.GetAtomicNum() not in NONMETALS]
     if not metals:
         return False
     if fragment.GetNumAtoms() == 1 and not metals[0].GetFormalCharge():
         return True
     return all(is_transition_metal(m) for m in metals) and all(
         a.GetAtomicNum() in _HALOGENS | {1} or is_carbon_monoxide(a)
-        or (a.GetAtomicNum() == 8 and all(n.GetAtomicNum() not in _NONMETALS or is_carbon_monoxide(n)
+        or (a.GetAtomicNum() == 8 and all(n.GetAtomicNum() not in NONMETALS or is_carbon_monoxide(n)
                                           for n in a.GetNeighbors()))
-        for a in fragment.GetAtoms() if a.GetAtomicNum() in _NONMETALS)
+        for a in fragment.GetAtoms() if a.GetAtomicNum() in NONMETALS)
 
 
 _LIGANDS = tuple(map(Chem.MolFromSmarts, (
@@ -186,7 +187,7 @@ def free_ligand(fragment: "Chem.Mol") -> bool:
     """A separate piece that is a ligand of a transition metal rather than a counter-ion or a solvent."""
     piece = Chem.Mol(fragment)
     Chem.SanitizeMol(piece, catchErrors=True)
-    if any(a.GetAtomicNum() not in _NONMETALS for a in piece.GetAtoms()):
+    if any(a.GetAtomicNum() not in NONMETALS for a in piece.GetAtoms()):
         return False
     patterns = _LIGANDS if Chem.GetFormalCharge(piece) else _LIGANDS + _NEUTRAL_LIGANDS
     return any(piece.HasSubstructMatch(p) for p in patterns)
@@ -332,7 +333,7 @@ def check_cdxml_annotations(cdxml: Union[str, Path]) -> PostconditionResult:
     semantic_radicals = sum(1 for m in mols for a in m.GetAtoms()
                             if a.GetNumRadicalElectrons() and not (
                                 a.GetDegree() == 0 and a.GetFormalCharge() == 0
-                                and a.GetAtomicNum() not in _NONMETALS))
+                                and a.GetAtomicNum() not in NONMETALS))
     details = dict(visible_charge=visible_charge, semantic_charge=semantic_charge,
                    visible_radicals=visible_radicals, semantic_radicals=semantic_radicals,
                    loose_text=loose)

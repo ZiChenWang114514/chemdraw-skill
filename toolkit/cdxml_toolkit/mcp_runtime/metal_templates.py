@@ -349,19 +349,9 @@ def template_molecule(template: MetalTemplate) -> Chem.Mol:
 
 def hapto_fragment(template: MetalTemplate, center_x: float, center_y: float, first_id: int) -> ET.Element:
     """A CDXML fragment of an eta-n template centred on the given point, ids from ``first_id``."""
-    from ..image.structure_from_image import normalize_for_cdxml
     from ..render import renderer
 
-    mol = template_molecule(template)
-    source = Chem.Mol(mol)
-    kek = Chem.RWMol(mol)
-    try:
-        Chem.Kekulize(kek, clearAromaticFlags=True)
-        mol = kek.GetMol()
-    except Exception:
-        pass
-    atoms, bonds = renderer._extract_mol_atom_bond_dicts(mol, source_mol=source)
-    atoms, bonds = normalize_for_cdxml(atoms, bonds, center_x, center_y)
+    atoms, bonds = renderer._mol_fragment_data(template_molecule(template), center_x, center_y, renderer._BOND_UNIT)
     ids = renderer._IDGen(first_id)
     xml, atom_map, _ = renderer._build_fragment(atoms, bonds, ids)
     fragment = ET.fromstring(xml)

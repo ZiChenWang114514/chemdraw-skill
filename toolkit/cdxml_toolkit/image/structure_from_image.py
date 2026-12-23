@@ -726,10 +726,12 @@ def normalize_for_cdxml(
     bonds: List[Dict],
     center_x: float = 200.0,
     center_y: float = 300.0,
+    unit: Optional[float] = None,
 ) -> Tuple[List[Dict], List[Dict]]:
     """
     Scale + flip-y + centre coordinates for CDXML output (ACS 1996, 14.40 pt bonds).
     RDKit coords are Angstroms, y-up. CDXML is points, y-down.
+    ``unit`` is the length of a normal bond in the given coordinates (default: their average bond).
     """
     atoms = deepcopy(atoms)
     bonds = deepcopy(bonds)
@@ -742,7 +744,7 @@ def normalize_for_cdxml(
         a["y"] = -a["y"]
 
     # Scale
-    avg_bl = _average_bond_length(atoms, bonds)
+    avg_bl = unit or _average_bond_length(atoms, bonds)
     if avg_bl > 1e-6:
         scale = ACS_BOND_LENGTH_PT / avg_bl
         for a in atoms:

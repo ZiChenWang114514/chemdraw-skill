@@ -27,7 +27,7 @@ from ..chemdraw import mac_automation
 from ..chemistry_semantics import read_fragments, semantic_key
 from ..postconditions import check_connected_metal
 from ..render import renderer
-from ..render.ligand_labels import LIGAND_LABELS, ligand_groups
+from ..render.ligand_labels import ALWAYS_LABELS, LIGAND_LABELS, ligand_groups
 from ..render.route_graph import classify_route
 from ..render.schema import (
     ACS_LAYOUT_RULES, DEFAULT_WRAP, VALID_WRAPS, ArrowContent, LayoutRules, SchemeDescriptor,
@@ -965,16 +965,33 @@ def _relayout(issues: list[dict], max_width: float, gap_scale: float,
     return max_width, gap_scale, changed, line_chars
 
 
-def ligands_as_labels(brief: dict, grounded: list[dict], issues: list[dict], card_groups=()) -> dict[str, list[str]]:
-    """Species id -> labels to contract, when rings of a phosphine complex are drawn across each other.
+def _ligand_labels(brief: dict, grounded: list[dict], card_groups, wanted) -> dict[str, list[str]]:
+    """Species id -> labels to contract, for the ligands ``wanted(id, label)`` accepts.
 
     A species whose brief has an ``abbreviate`` list, even an empty one, is left as asked.
     """
-    if not any(issue["kind"] == "bond_overlap" for issue in issues):
-        return {}
     asked = {str(sp.get("id")) for sp in brief["species"] if "abbreviate" in sp}
-    found = {g["id"]: ligand_groups(g["smiles"]) for g in grounded if g["id"] not in asked}
+    found = {g["id"]: [name for name in ligand_groups(g["smiles"]) if wanted(g["id"], name)]
+             for g in grounded if g["id"] not in asked}
     return {ident: list(dict.fromkeys([*card_groups, *groups])) for ident, groups in found.items() if groups}
+
+
+def with_usual_labels(brief: dict, grounded: list[dict], card_groups=()) -> dict:
+    """The brief with the ligands contracted that are written as a label in every drawing."""
+    return with_labels(brief, _ligand_labels(brief, grounded, card_groups, lambda _, name: name in ALWAYS_LABELS))
+
+
+def ligands_as_labels(brief: dict, grounded: list[dict], issues: list[dict], cdxml: str,
+                      card_groups=()) -> dict[str, list[str]]:
+    """Labels for the phosphine complexes of ``cdxml`` that have no clear drawing with the ligands drawn out."""
+    tangled = {ident for issue in issues if issue["kind"] in ("bond_overlap", "hidden_bond") for ident in issue["ids"]}
+    if not tangled:
+        return {}
+    text = str(cdxml)
+    root = ET.fromstring(text.split("?>", 1)[-1])
+    species = {ident for ident, el, _ in figure_house._species_fragments(root, text, grounded) if el.get("id") in tangled}
+    labels = _ligand_labels(brief, grounded, card_groups, lambda ident, _: ident in species)
+    return {ident: groups for ident, groups in labels.items() if {*groups} & {*LIGAND_LABELS} - {*ALWAYS_LABELS}}
 
 
 def with_labels(brief: dict, labels: dict[str, list[str]]) -> dict:
@@ -984,9 +1001,9 @@ def with_labels(brief: dict, labels: dict[str, list[str]]) -> dict:
 
 
 def labels_change(labels: dict[str, list[str]]) -> str:
-    names = sorted({g for groups in labels.values() for g in groups if g in LIGAND_LABELS})
-    return (f"wrote {', '.join(names)} as a label in {', '.join(labels)}, whose rings were drawn across each "
-            "other; abbreviate: [] on a species keeps its ligands drawn out")
+    names = sorted({g for groups in labels.values() for g in groups if g in LIGAND_LABELS and g not in ALWAYS_LABELS})
+    return (f"wrote {', '.join(names)} as a label in {', '.join(labels)}, which had no clear drawing with the "
+            "ligands drawn out; abbreviate: [] on a species keeps its ligands drawn out")
 
 
 def species_ligand_labels(species: dict) -> tuple[str, ...]:
@@ -1211,16 +1228,17 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     try:
         house = brief_house(brief)
         highlight = figure_house.add_highlight_fills(brief, grounded, house)
-        cdxml, issues, house_record = _draw(brief, grounded, max_width, gap_scale, max_width)
+        card_groups = house.convention("abbreviate_groups") or () if house else ()
+        drawn_brief = with_usual_labels(brief, grounded, card_groups)
+        cdxml, issues, house_record = _draw(drawn_brief, grounded, max_width, gap_scale, max_width)
         relayout = None
         if issues:
             first_issues = issues
             new_width, new_gap, changed, line_chars = _relayout(issues, max_width, gap_scale,
                                                                 _longest_line(brief))
-            labels = ligands_as_labels(brief, grounded, issues, house.convention("abbreviate_groups") or ()
-                                       if house else ())
-            drawn_brief = with_labels(brief, labels) if labels else brief
+            labels = ligands_as_labels(brief, grounded, issues, cdxml, card_groups)
             if labels:
+                drawn_brief = with_labels(drawn_brief, labels)
                 changed.append(labels_change(labels))
             if changed:
                 cdxml, issues, house_record = _draw(drawn_brief, grounded, new_width, new_gap, max_width, line_chars)
