@@ -613,14 +613,14 @@ _HELPER_ROLES = frozenset({
 
 
 def _table_role(mol, reagent: ReagentInfo) -> str:
-    """"helper", "solvent" or "" for a species, after the reagent table."""
+    """"helper", "solvent", "acid" (acetic or formic acid) or "" for a species, after the reagent table."""
     from rdkit import Chem
     role = (role_lookup(reagent.smiles, reagent.name) or ("",))[0]
     # The salt check also passes neutral molecules such as CBr4 and POCl3.
     if role in _HELPER_ROLES or (role == "inorganic_salt" and any(a.GetFormalCharge() for a in mol.GetAtoms())):
         return "helper"
     if role == "solvent":  # acetic acid is also the usual acid
-        return "helper" if mol.HasSubstructMatch(Chem.MolFromSmarts("C(=O)[OH]")) else "solvent"
+        return "acid" if mol.HasSubstructMatch(Chem.MolFromSmarts("C(=O)[OH]")) else "solvent"
     return ""
 
 
@@ -672,12 +672,12 @@ def _balance_atoms(chosen: list, candidates: list, product_mol, score, named=fro
             supplied = missing & _heavy_elements(c["mol"])
             again = any(c is x for x in combo)
             listed = any(c is x for x in drawn)
-            if not supplied or (c["role"] == "solvent" and not again and not listed):
+            if not supplied or (c["role"] in ("solvent", "acid") and not again and not listed):
                 continue
             reached = score(combo + [c])
             better = reached > best
-            first = listed and not again and c["role"] != "helper"
-            fits = (again or first) and _completes(c["mol"], supplied, missing)
+            first = listed and not again and c["role"] not in ("helper", "acid")
+            fits = (again or first or (listed and c["role"] == "acid")) and _completes(c["mol"], supplied, missing)
             if again and not better and not fits:
                 continue
             if combo and not again and set(supplied) <= {"O"}:
@@ -692,12 +692,12 @@ def _balance_atoms(chosen: list, candidates: list, product_mol, score, named=fro
             whole = _heavy_elements(c["mol"])["C"] <= missing["C"]
             rank = (7 if entire and first else 6 if fits else 5 if exact or (first and supplied == missing)
                     else 4 if better and (whole if again else listed) else 3 if first
-                    else 2 if again else 1 if c["role"] != "helper" else 0)
+                    else 2 if again else 1 if c["role"] not in ("helper", "acid") else 0)
             found.append((rank, reached, sum(supplied.values()), -c["n_atoms"], c, supplied, exact))
         # A helper gives way to a drawn reactant, new or once more, that supplies the same elements.
         known = [set(f[5]) for f in found if f[0] > 1 and f[4]["role"] != "helper"
                  and (any(f[4] is x for x in combo) or _can_give(f[4]["mol"], f[5], missing))]
-        found = [f for f in found if f[6] or f[4]["role"] != "helper" or not any(set(f[5]) <= e for e in known)]
+        found = [f for f in found if f[0] > 4 or f[4]["role"] not in ("helper", "acid") or not any(set(f[5]) <= e for e in known)]
         if not found:
             return combo, best
         combo.append(max(found, key=lambda f: f[:4])[4])
@@ -799,7 +799,7 @@ def _schneider_classify(reagents: List[ReagentInfo],
         return found, balanced, sc
 
     # Phase 1: try without helpers and common reagents
-    substrates = [c for c in candidates if c["role"] != "helper"]
+    substrates = [c for c in candidates if c["role"] not in ("helper", "acid")]
     chosen, balanced, best_score = _explain(
         [c for c in substrates if not c["is_common"] or c["reagent"].position == "reactant"])
 

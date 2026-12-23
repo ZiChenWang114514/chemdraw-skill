@@ -230,6 +230,21 @@ def test_a_helper_is_no_reactant_wherever_it_is_drawn(reactants, helpers, produc
     assert [r.smiles for r in reagents if r.classification == "atom_contributing"] == reactants
 
 
+@pytest.mark.parametrize("acid,partner,product", [
+    ("CC(=O)O", "CCO", "CCOC(C)=O"),
+    ("CC(=O)O", "OCc1ccccc1", "CC(=O)OCc1ccccc1"),
+    ("O=CO", "CCO", "CCOC=O"),
+    ("CC(=O)O", "Nc1ccccc1", "CC(=O)Nc1ccccc1"),
+    ("O=CO", "Nc1ccccc1N", "c1ccc2[nH]cnc2c1"),
+])
+@pytest.mark.parametrize("at_arrow", [{"smiles": "OS(=O)(=O)O"}, {"name": "H 2 SO 4 (cat.)"}, {"name": "reflux, 2 h"}])
+def test_an_acid_that_is_also_a_solvent_is_the_reactant_of_its_ester_or_amide(acid, partner, product, at_arrow):
+    reagents = [ReagentInfo(smiles=acid, position="reactant"), ReagentInfo(smiles=partner, position="reactant"),
+                ReagentInfo(position="above_arrow", **at_arrow)]
+    classify_reagents(reagents, product)
+    assert [r.smiles for r in reagents if r.classification == "atom_contributing"] == [acid, partner]
+
+
 def test_no_helper_stands_in_for_a_reagent_known_only_by_name():
     reagents = [ReagentInfo(smiles="Cc1ccccc1", position="reactant"),
                 ReagentInfo(smiles="Cl[Al](Cl)Cl", position="reactant"),
