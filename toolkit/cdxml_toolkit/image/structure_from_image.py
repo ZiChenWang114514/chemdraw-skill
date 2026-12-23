@@ -216,15 +216,18 @@ def _load_decimer(hand_drawn: bool = False):
         utils = _load_submodule("utils")
         pre_process = _load_submodule("pre_process")
 
-        # Locate models on disk (downloads ~570 MB on first run)
-        default_path = pystow.join("DECIMER-V2")
-        model_urls = {
-            "DECIMER": "https://zenodo.org/record/8300489/files/models.zip",
-            "DECIMER_HandDrawn": "https://zenodo.org/records/10781330/files/DECIMER_HandDrawn_model.zip",
-        }
-        model_paths = utils.ensure_models(
-            default_path=default_path, model_urls=model_urls,
-        )
+        # Weights on disk are used; missing ones (~570 MB for both) are downloaded and hash-checked.
+        # The tokenizer of the standard model serves both.
+        from cdxml_toolkit.mcp_runtime.install_decimer_models import MODELS, install_model
+
+        model_root = pystow.join("DECIMER-V2")
+        model_paths = {}
+        for entry in MODELS:
+            if entry["name"] == "DECIMER" or hand_drawn:
+                marker = os.path.join(model_root, entry["marker"])
+                if not os.path.isfile(marker):
+                    install_model(entry, model_root, proxy=None)
+                model_paths[entry["name"]] = os.path.dirname(marker)
 
         # Load tokenizer (fast, ~0 s)
         tokenizer_path = os.path.join(

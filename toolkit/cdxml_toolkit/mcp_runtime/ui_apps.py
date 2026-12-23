@@ -15,6 +15,7 @@ from typing import Any
 import webbrowser
 import xml.etree.ElementTree as ET
 
+from ..resolve.network_policy import OFFLINE_ENV, network_allowed
 from ..runtime_support import artifact_safety
 
 MOLSTAR_RESOURCE_URI = "ui://cdxml-toolkit/molstar-viewer.html"
@@ -22,6 +23,11 @@ MOLSTAR_RESOURCE_URI = "ui://cdxml-toolkit/molstar-viewer.html"
 MOLSTAR_VERSION = "4.18.0"
 MOLSTAR_JS_SRI = "sha384-IiSuw0ZVWERio9X4J4ian0a+G3vZcCyeR8Cx1iRsQXhrRYcwTf28LGxwzvnnQiqT"
 MOLSTAR_CSS_SRI = "sha384-aRsrMWWFsk+900B52au0Ko9CyDCzgjjtE6C+oumkJpQmvmLh5CZSKbau6QRYGo/P"
+_MOLSTAR_BUILD = f"https://cdn.jsdelivr.net/npm/molstar@{MOLSTAR_VERSION}/build/viewer/molstar"
+_MOLSTAR_STYLE = (f'<link rel="stylesheet" href="{_MOLSTAR_BUILD}.css" integrity="{MOLSTAR_CSS_SRI}" '
+                  'crossorigin="anonymous">')
+_MOLSTAR_SCRIPT = (f'<script src="{_MOLSTAR_BUILD}.js" integrity="{MOLSTAR_JS_SRI}" '
+                   'crossorigin="anonymous" async></script>')
 STUDIO_SYNC_MAX_BYTES = 32 * 1024 * 1024
 DRAWING_STUDIO_RESOURCE_URI = "ui://cdxml-toolkit/drawing-studio.html"
 
@@ -370,9 +376,12 @@ def _cdxml_to_rdkit_mol(cdxml_path: Path):
 
 
 def render_molstar_app_html(initial_payload: dict[str, Any] | None = None) -> str:
-    """Render the self-contained Mol* + offline 3D WebGL/Canvas MCP App HTML page."""
+    """Render the 3D viewer page: a built-in renderer, plus Mol* from its CDN unless work is offline."""
     payload_json = _html_json(initial_payload or {})
-    return _fill("molstar_app.html", MOLSTAR_VERSION=MOLSTAR_VERSION, MOLSTAR_CSS_SRI=MOLSTAR_CSS_SRI, PAYLOAD_JSON=payload_json, MCP_APP_BRIDGE_JS=_MCP_APP_BRIDGE_JS, MOLSTAR_JS_SRI=MOLSTAR_JS_SRI)
+    return _fill("molstar_app.html", PAYLOAD_JSON=payload_json,
+                 MCP_APP_BRIDGE_JS=_MCP_APP_BRIDGE_JS,
+                 MOLSTAR_STYLE=_MOLSTAR_STYLE if network_allowed() else "",
+                 MOLSTAR_SCRIPT=_MOLSTAR_SCRIPT if network_allowed() else "")
 
 
 _STUDIO_TEMPLATES: dict[str, dict[str, Any]] = {
@@ -858,12 +867,17 @@ def view_molecule_3d(
     output_path: str | None = None,
     launch_browser: bool = False,
 ) -> dict[str, Any]:
-    """Build an interactive 3D Mol* + offline WebGL/Canvas viewer (MCP App + standalone HTML).
+    """Build an interactive 3D viewer page (MCP App + standalone HTML).
 
     Accepts a PDB/mmCIF/SDF/MOL/XYZ/CDXML file path, a SMILES string, a chemical name
     (e.g. ``"aspirin"``, ``"caffeine"``, ``"taxol"``), or a 4-character PDB ID
-    (e.g. ``"1CRN"``, ``"6LU7"``). Returns an MCP Apps UI resource hint plus a
-    self-contained standalone HTML viewer path.
+    (e.g. ``"1CRN"``, ``"6LU7"``). Returns an MCP Apps UI resource hint plus the path of a
+    standalone HTML viewer.
+
+    The page holds the structure and a built-in renderer. When opened it also loads the Mol*
+    viewer from cdn.jsdelivr.net, and a PDB ID from an online PDB archive; the hosts are listed
+    in ``metadata.page_remote_hosts`` and the structure is not sent to them. With
+    ``CHEMDRAW_OFFLINE=1`` the page contacts nothing and a PDB ID is refused.
     """
     source_anchor: Path | None = None
     warnings: list[str] = []
@@ -965,6 +979,9 @@ def view_molecule_3d(
             raise ValueError(f"Unsupported 3D structure extension {ext!r}: {candidate_file}")
     elif pdb_id or (not smiles and query and _PDB_CODE_RE.fullmatch(query.strip())):
         code = (pdb_id or query).strip().upper()
+        if not network_allowed():
+            raise ValueError(f"PDB {code} is loaded online by the viewer page and {OFFLINE_ENV} is set; "
+                             "pass a local PDB or mmCIF file instead.")
         payload.update({
             "title": f"PDB {code}",
             "pdb_id": code,
@@ -993,6 +1010,9 @@ def view_molecule_3d(
         payload.update(built)
         payload["source_kind"] = source_kind
 
+    remote_hosts = re.findall(r"https://([^/]+)", _MOLSTAR_SCRIPT) if network_allowed() else []
+    if payload["pdb_id"]:
+        warnings.append(f"Opening the page downloads PDB {payload['pdb_id']} from an online PDB archive.")
     html_text = render_molstar_app_html(payload)
     html_file = _write_html_artifact(
         html_text,
@@ -1037,7 +1057,7 @@ def view_molecule_3d(
         "outputs": outputs,
         "warnings": warnings,
         "artifacts": artifacts,
-        "metadata": {"network_used": False, "artifacts": artifacts},
+        "metadata": {"network_used": False, "page_remote_hosts": remote_hosts, "artifacts": artifacts},
     }
 
 

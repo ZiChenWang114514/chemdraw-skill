@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,6 +81,19 @@ class PrerequisiteCheckerTests(unittest.TestCase):
         report = self._assert_host_python_verdict(completed)
         names = {item["name"] for item in report["checks"]}
         self.assertFalse(any(name.endswith("_cli") for name in names), names)
+
+    def test_files_in_the_temp_folder_are_never_run(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            for module in ("json", "copy", "importlib"):
+                (Path(tmp) / f"{module}.py").write_text("print('PLANTED')\nraise SystemExit(3)\n", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"TEMP": tmp, "TMP": tmp}):
+                completed = self._run("-Python", sys.executable, "-SkipChemDraw")
+            left = {path.name for path in Path(tmp).iterdir()} - {"__pycache__"}
+        report = json.loads(completed.stdout)
+        checks = {item["name"]: item for item in report["checks"]}
+        self.assertEqual(checks["python_runtime"]["status"], "pass" if HOST_PYTHON_SUPPORTED else "fail")
+        self.assertNotIn("PLANTED", completed.stdout)
+        self.assertFalse([name for name in left if name.startswith("chemdraw-prerequisite")])
 
     def test_missing_explicit_python_is_a_structured_failure(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

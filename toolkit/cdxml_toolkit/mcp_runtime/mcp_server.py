@@ -632,7 +632,7 @@ def _adapt_tool(
         finally:
             _CALL_PROFILE.reset(token)
         if not outcome["ok"]:
-            raise RuntimeError(json.dumps(outcome, indent=2))
+            raise mcp_compat.tool_error_class()(json.dumps(outcome, indent=2, ensure_ascii=False, default=str))
         result = outcome["result"]
         if ui_meta and isinstance(result, dict):
             text_body = json.dumps(result, indent=2, default=str)

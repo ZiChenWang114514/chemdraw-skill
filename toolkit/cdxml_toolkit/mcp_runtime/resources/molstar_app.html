@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ChemDraw Toolkit Mol* 3D Viewer</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/molstar@__MOLSTAR_VERSION__/build/viewer/molstar.css" integrity="__MOLSTAR_CSS_SRI__" crossorigin="anonymous">
+__MOLSTAR_STYLE__
 <style>
   :root {
     --bg: #0f1419; --panel: #171e26; --panel-2: #1f2833;
@@ -289,7 +289,7 @@
       state.engine = "canvas";
       molstarEl.style.display = "none";
       canvas.style.display = "block";
-      hud.textContent = hasGl ? "Mol* CDN script unavailable in sandbox - using built-in 3D engine." : "Built-in 3D engine active.";
+      hud.textContent = hasGl ? "Mol* is not loaded - using built-in 3D engine." : "Built-in 3D engine active.";
       badge.textContent = "Built-in 3D";
       drawCanvas();
       return false;
@@ -447,6 +447,6 @@
   requestAnimationFrame(tick);
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/molstar@__MOLSTAR_VERSION__/build/viewer/molstar.js" integrity="__MOLSTAR_JS_SRI__" crossorigin="anonymous" async></script>
+__MOLSTAR_SCRIPT__
 </body>
 </html>

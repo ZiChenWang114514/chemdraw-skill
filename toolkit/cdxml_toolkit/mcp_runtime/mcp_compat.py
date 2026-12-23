@@ -8,4 +8,5 @@ from cdxml_toolkit.mcp_server._compat import (  # noqa: F401
     sdk_major,
     sdk_version,
     server_class,
+    tool_error_class,
 )

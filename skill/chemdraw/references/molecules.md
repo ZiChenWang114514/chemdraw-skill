@@ -31,7 +31,7 @@ When using explicit lower-level steps:
 
 The current local ChemScript 22.0 assembly reports 85 public types and 3029 public members; these values are runtime evidence and may differ with another ChemDraw release. Do not hard-code them in callers. Generated SWIG pointer, `HandleRef`, and `IntPtr` members remain in the catalog as `interop_infrastructure`. Their explicit isolated-process option is for SDK auditing only and may terminate the worker if the caller supplies an invalid native address.
 
-`execute_chemscript_sdk` accepts only `construct`, `call_static`, `call`, `get`, `set`, `get_index`, `set_index`, `iterate`, `dispose`, and `release`. Results can be named with `as` and referenced later with `{"$ref": "name"}`. Typed arguments support enums, byte arrays, arrays, default values, and, when separately enabled, `IntPtr`/`HandleRef`. There is no Python expression evaluation.
+`execute_chemscript_sdk` accepts only `construct`, `call_static`, `call`, `get`, `set`, `get_index`, `set_index`, `iterate`, `dispose`, and `release`. A step names its result with `as`. A later step acts on it with `"target": "name"` and passes it as an argument with `{"$ref": "name"}`; [verified programs](recipes-chemdraw.md) show both. Typed arguments support enums, byte arrays, arrays, default values, and, when separately enabled, `IntPtr`/`HandleRef`. There is no Python expression evaluation.
 
 File readers/writers and `LoadFile`/`ReadFile`/`WriteFile` require `allow_file_io=true`. Existing file replacement additionally requires `allow_overwrite=true`. The runtime loads the configured assembly name dynamically, so APIs such as `LargestCommonSubstructure.Compute` do not depend on a version-specific `CambridgeSoft.ChemScript16` import.
 

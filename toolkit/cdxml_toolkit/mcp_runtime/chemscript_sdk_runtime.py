@@ -91,8 +91,11 @@ def validate_program(
             if not isinstance(step.get("type"), str) or not step["type"].strip():
                 raise ValueError(f"program step {index} requires type")
         if operation in {"call", "get", "set", "get_index", "set_index", "iterate", "dispose", "release"}:
-            if not isinstance(step.get("target"), str) or not _ALIAS.fullmatch(step["target"]):
-                raise ValueError(f"program step {index} requires a valid target alias")
+            target = step.get("target")
+            if isinstance(target, dict) and set(target) == {"$ref"}:  # the form arguments use
+                target = step["target"] = target["$ref"]
+            if not isinstance(target, str) or not _ALIAS.fullmatch(target):
+                raise ValueError(f"program step {index} requires target: the name an earlier step gave with `as`")
         if operation in {"call", "call_static", "get", "set"}:
             if not isinstance(step.get("member"), str) or not step["member"].strip():
                 raise ValueError(f"program step {index} requires member")

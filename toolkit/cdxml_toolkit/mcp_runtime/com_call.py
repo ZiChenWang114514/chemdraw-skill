@@ -209,6 +209,8 @@ def validate_program(
         if operation not in SUPPORTED_OPERATIONS:
             raise ValueError(f"program step {index} uses an unsupported operation")
         target = step.setdefault("target", ROOT)
+        if isinstance(target, dict) and set(target) == {"$ref"}:  # the form arguments use
+            target = step["target"] = target["$ref"]
         if not isinstance(target, str) or target not in aliases:
             raise ValueError(f"program step {index} uses unknown alias {target!r}")
         if operation == "release":

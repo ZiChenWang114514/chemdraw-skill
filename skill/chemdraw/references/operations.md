@@ -115,7 +115,7 @@ Runtime selection and workers:
 
 Confidential or offline work:
 
-- `CHEMDRAW_OFFLINE=1` (also `true`, `yes`, `on`) — nothing leaves the machine: PubChem lookups return no result, the Java runtime for OPSIN is not downloaded, and DECIMER uploads are refused (the no-upload preflight still works). Set it in the shell that starts the agent or `cdx.py`; workers inherit it. Local tools (RDKit, OPSIN with an installed Java, ChemDraw, ChemScript, local DECIMER weights) keep working.
+- `CHEMDRAW_OFFLINE=1` (also `true`, `yes`, `on`) — nothing leaves the machine: PubChem lookups return no result, the Java runtime for OPSIN is not downloaded, engines, atom mappers and model weights are not installed, DECIMER uploads are refused (the no-upload preflight still works), and the `view_molecule_3d` page uses its built-in renderer instead of loading Mol* from a CDN. Set it in the shell that starts the agent or `cdx.py`; workers inherit it. Local tools (RDKit, OPSIN with an installed Java, ChemDraw, ChemScript, local DECIMER weights) keep working.
 
 Reading structure images ([image reconstruction](image-visual-review.md)):
 
