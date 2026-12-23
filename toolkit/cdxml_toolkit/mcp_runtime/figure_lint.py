@@ -350,6 +350,35 @@ def _plus_issues(objects: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return issues
 
 
+def frame_issues(cdxml_text: str) -> List[Dict[str, Any]]:
+    """Frames whose border runs through text, an arrow, a structure or another frame."""
+    page = ET.fromstring(cdxml_text.split("?>", 1)[-1]).find("page")
+    frames = {}
+    for node in page.iter("graphic"):
+        if node.get("GraphicType") == "Rectangle" and _box(node.get("BoundingBox")):
+            frames.setdefault(_box(node.get("BoundingBox")), node.get("id", ""))
+    others = _objects(page)
+    borders = {}
+    for (x1, y1, x2, y2), ident in frames.items():
+        corners = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+        borders[ident] = list(zip(corners, corners[1:] + corners[:1]))
+    issues: List[Dict[str, Any]] = []
+
+    def report(ident: str, other: str, what: str) -> None:
+        issues.append({"kind": "frame_crossing", "ids": [ident, other],
+                       "message": f"The border of frame {ident} runs through {what} {other}."})
+
+    for ident, border in borders.items():
+        for obj in others:
+            ink = obj["ink"] or ([], [_pad(obj["box"], -TEXT_SLACK / 2.0)])
+            if _inks_meet((border, []), ink):
+                report(ident, obj["id"], {"t": "text"}.get(obj["tag"], obj["tag"]))
+    for (first, a), (second, b) in combinations(borders.items(), 2):
+        if _inks_meet((a, []), (b, [])):
+            report(first, second, "frame")
+    return issues
+
+
 def lint_cdxml(cdxml_text: str, max_width: Optional[float] = None) -> List[Dict[str, Any]]:
     """Return a list of issues; an empty list means the geometry checks passed."""
     root = ET.fromstring(cdxml_text)

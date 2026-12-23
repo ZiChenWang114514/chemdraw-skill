@@ -10,6 +10,8 @@ drawn at each of them and does not change the shape.
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 from .schema import StepDescriptor
 
 _UNSUPPORTED = (
@@ -41,6 +43,23 @@ def _graph(steps: list[StepDescriptor]):
         for i, step in enumerate(steps)
     ]
     return producer, consumers, feeders
+
+
+def linked_steps(steps: list[StepDescriptor]) -> list[StepDescriptor]:
+    """The steps of a chain with each intermediate marked in both steps that share it.
+
+    ``carried`` names the product the next step uses, wherever it stands among the
+    products, and that species comes first among the next step's substrates, so the
+    row layout draws it once and continues from it.
+    """
+    out = list(steps)
+    for i in range(1, len(out)):
+        carried = next((p for p in out[i - 1].products if p in out[i].substrates), None)
+        if carried is None:
+            continue
+        out[i - 1] = replace(out[i - 1], carried=carried)
+        out[i] = replace(out[i], substrates=[carried, *(s for s in out[i].substrates if s != carried)])
+    return out
 
 
 def _detect_catalytic_cycle(

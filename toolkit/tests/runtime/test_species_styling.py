@@ -268,7 +268,7 @@ def test_bad_panel_keys_are_rejected(tmp_path, change, message):
 
 @pytest.mark.parametrize("box, message", [
     ({"style": "dotted"}, "box style"),
-    ({"colour": "#000000"}, "unknown box keys"),
+    ({"colour": "#000000"}, "accepted keys: ['color', 'fill', 'rounded', 'style']"),
     ({"fill": "blue"}, "hex colour"),
     ("yes", "box must be true or an object"),
 ])

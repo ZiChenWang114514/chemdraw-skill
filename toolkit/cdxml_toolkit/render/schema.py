@@ -24,6 +24,10 @@ class StructureRef:
     ligand_labels: tuple = ()  # phosphines to lay out at the size of their label (see render.ligand_labels)
     hapto: tuple = ()  # (metal, ring atoms) pairs of a sandwich complex (see render.sandwich_layout)
     written_hydrogens: bool = False  # draw every [H] the SMILES spells out as an atom of its own
+    contract: tuple = ()  # groups that become labels: (name, atoms, atom they hang on), see render.group_labels
+    label_tail: str = ""  # text that will follow the number on its line; the layout keeps room for it
+    under_lines: tuple = ()  # text lines that will go under the number; the layout keeps room for them
+    framed: bool = False  # a frame will surround the structure and its text
 
 
 @dataclass
@@ -44,6 +48,12 @@ class StepDescriptor:
     number: Optional[int] = None     # for numbered steps
     id: Optional[str] = None
     arrow_style: str = "solid"       # "solid", "dashed", "failed" (X on arrow)
+    carried: Optional[str] = None    # the product the next step starts from (set by route_graph.linked_steps)
+
+    @property
+    def main_product(self) -> Optional[str]:
+        """The product that takes the yield: the one carried forward, else the first."""
+        return self.carried or (self.products[0] if self.products else None)
 
 
 @dataclass

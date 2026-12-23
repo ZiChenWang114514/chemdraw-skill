@@ -43,6 +43,8 @@ def _linked_lines(step, attr, objects):
     lines = []
     for identifier in step.get(attr, "").split():
         obj = objects.get(identifier)
+        if obj is not None and obj.tag == "fragment":
+            continue  # a reagent drawn as a structure
         if obj is None or obj.tag != "t":
             return None
         lines.extend(figure_house._text_of(obj).splitlines())
@@ -86,8 +88,10 @@ def inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yi
     for number, (signature, desc, raw) in enumerate(zip(signatures, descriptors, brief["steps"]), 1):
         supplied_yield = raw.get("yield")
         has_yield = supplied_yield not in (None, "")
-        supplied = {side: [figure_house.condition_text(line) for line in figure_house._as_list(raw.get(side))]
-                    for side in ("above", "below")}
+        supplied = {}
+        for side in ("above", "below"):
+            structures, lines = figure_house.arrow_content(brief, raw, side)
+            supplied[side] = structures + [figure_house.condition_text(line) for line in lines]
         row = {"step": number, "arrow_id": None, "supplied_conditions": supplied, "above": None, "below": None,
                "conditions_status": "unverified",
                "yield": {"supplied": supplied_yield, "status": "unverified" if has_yield else "not_supplied"}}
@@ -108,7 +112,12 @@ def inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yi
             for side, attr in (("above", "ReactionStepObjectsAboveArrow"),
                                ("below", "ReactionStepObjectsBelowArrow")):
                 near_arrow[side] = all(condition_near_arrow(objects[i], arrow, side, bond)
-                                       for i in step.get(attr, "").split())
+                                       for i in step.get(attr, "").split() if objects[i].tag == "t")
+        for content, attr in ((desc.above_arrow, "ReactionStepObjectsAboveArrow"),
+                              (desc.below_arrow, "ReactionStepObjectsBelowArrow")):
+            wanted = _side_keys(content.structures if content else (), input_keys)
+            if wanted != _side_keys((i for i in step.get(attr, "").split() if i in fragment_keys), fragment_keys):
+                near_arrow["above"] = False  # another structure than the brief names stands at the arrow
         wanted_above = [drawn_text(normalize_condition_text(t)) for t in desc.above_arrow.text] if desc.above_arrow else []
         wanted_below = [drawn_text(normalize_condition_text(t)) for t in desc.below_arrow.text] if desc.below_arrow else []
         condition_lines = below
@@ -129,16 +138,14 @@ def inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yi
             spellings = {value, f"({value})"}
             if house and desc.products:
                 labels = {s["id"]: s.get("label") for s in brief.get("species", [])}
-                label = labels.get(desc.products[0])
-                if label:
-                    if house.convention("yield_placement") == "after_product_label":
-                        spellings.add(str(label) + house.convention("yield_separator", ", ") + value)
-                    elif house.convention("yield_placement") == "after_product_label_parenthesised":
-                        spellings.add(f"{label} ({value})")
+                label = labels.get(desc.main_product)
+                suffix = figure_house.yield_suffix(value, house)
+                if label and suffix:
+                    spellings.add(f"{label}{suffix}")
             evidence = product_yield_binding(objects, step, spellings, bond)
-            # The brief renderer puts this yield on its first product. XML IDs and
+            # The brief renderer puts this yield on its main product. XML IDs and
             # ordering can change on save, so use an unambiguous chemical match.
-            target_keys = sorted(input_keys[desc.products[0]])
+            target_keys = sorted(input_keys[desc.main_product])
             matching = [ident for ident in step.get("ReactionStepProducts", "").split()
                         if sorted(fragment_keys[ident]) == target_keys]
             if evidence and matching == [evidence["product_fragment_id"]]:

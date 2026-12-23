@@ -114,6 +114,9 @@ def fragment_bbox(
 LABEL_CHAR_WIDTH = 6.0
 LABEL_SCRIPT_WIDTH = 4.0  # a subscript count or superscript charge
 LABEL_H_WIDTH = 7.0  # H is wider than the average label letter
+# Letters clearly wider than that average (Arial 10 pt advances).
+_LABEL_WIDE = {"M": 8.3, "W": 9.4, "O": 7.8, "C": 7.2, "N": 7.2, "H": LABEL_H_WIDTH, "m": 8.3, "w": 7.2,
+               **dict.fromkeys("ABDEGKPQRSUVXY", 6.7)}
 # A 10 pt label letter reaches this far above and below its atom (baseline 3.52 below).
 LABEL_ASCENT = 4.0
 LABEL_DESCENT = 3.52
@@ -123,6 +126,16 @@ TEXT_CHAR_WIDTH = 0.55
 _NARROW_CHARS = {**dict.fromkeys("ijlI|", 0.22), **dict.fromkeys(" .,:;'!ftr()[]-/", 0.3)}
 _WIDE_CHARS = {**dict.fromkeys("mwMW%", 0.85), **dict.fromkeys("ABCDEFGHKLNOPQRSTUVXYZ", 0.68)}
 SCRIPT_SCALE = 0.7
+
+
+def label_letter_width(letter: str) -> float:
+    """Advance of one full-size letter of an atom or group label."""
+    return _LABEL_WIDE.get(letter, LABEL_CHAR_WIDTH)
+
+
+def label_text_width(text: str) -> float:
+    """Width of a formula label such as CO2Me, its counts written as subscripts."""
+    return sum(LABEL_SCRIPT_WIDTH if c.isdigit() else label_letter_width(c) for c in text)
 
 
 def plain_line_width(line: str, size: float) -> float:
@@ -209,8 +222,7 @@ def _label_reach(t: ET.Element) -> float:
         face = int(run.get("face", "0") or 0)
         script = face & 0x60 in (0x20, 0x40)
         formula = face & 0x60 == 0x60  # counts are drawn as subscripts
-        widths += [LABEL_SCRIPT_WIDTH if script or (formula and c.isdigit())
-                   else LABEL_H_WIDTH if c == "H" else LABEL_CHAR_WIDTH
+        widths += [LABEL_SCRIPT_WIDTH if script or (formula and c.isdigit()) else label_letter_width(c)
                    for c in "".join("".join(run.itertext()).split())]
     return sum(widths[1:])
 

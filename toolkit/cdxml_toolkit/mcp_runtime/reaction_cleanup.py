@@ -18,6 +18,8 @@ def _skip_reason(brief, house):
     if len(brief["steps"]) != 1:
         return "The layout contains multiple steps."
     step = brief["steps"][0]
+    if any(figure_house.arrow_content(brief, step, side)[0] for side in ("above", "below")):
+        return "A reagent is drawn as a structure at the arrow."
     if step.get("arrow", "solid") != "solid" or step.get("ts_bracket"):
         return "The step uses a specialized arrow or a transition-state bracket."
     if house or brief.get("layout") in ("cycle", "catalytic-cycle"):
@@ -66,7 +68,7 @@ def apply_to_staged_drawing(
             annotations_match = all(row["conditions_status"] in verified_statuses
                                     and row["yield"]["status"] in verified_statuses for row in scheme["steps"])
             if (saved["status"] != "matched" or saved["metal_connectivity"] or not annotations_match
-                    or saved["fragment_roundtrip"] != "preserved" or scheme["geometry"]["preset_comparison"]["differences"]):
+                    or saved["labels_missing"] or saved["fragment_roundtrip"] != "preserved" or scheme["geometry"]["preset_comparison"]["differences"]):
                 return {**details, "status": "rejected", "reason": "The saved result could not be verified against the drawing brief.",
                         "validation": validation, "brief_readback": saved}
             candidate.replace(stage)

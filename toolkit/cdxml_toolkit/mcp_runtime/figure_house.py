@@ -18,6 +18,7 @@ from typing import Any
 from rdkit import Chem, rdBase
 from rdkit.Chem import rdDepictor
 
+from ..cdxml_utils import drawn_fragment_bbox, plain_line_width
 from ..chemistry_semantics import read_fragments, semantic_key
 from ..constants import ACS_LABEL_FACE, ACS_LABEL_FONT, ACS_LABEL_SIZE
 from ..chemdraw.style_presets import style_preset
@@ -25,7 +26,9 @@ from ..publication.house_styles import (
     ABBREVIATIONS, APPLIED_FIGURE_CONVENTIONS, CONVENTION_KEYS, HouseStyle, group_matches, group_name,
 )
 from ..render import renderer
+from ..render.group_labels import label_box, label_side
 from . import metal_templates
+from .figure_brief import unknown_keys_error
 
 _YIELD_VALUE = re.compile(r"\s*\(?\s*(\d+(?:\.\d+)?)\s*%?\s*(?:yield)?\s*\)?\s*", re.IGNORECASE)
 
@@ -54,6 +57,49 @@ def step_yield(step: Mapping, house: HouseStyle | None) -> str | None:
     if house.convention("yield_placement", "under_arrow") != "under_arrow":
         return None
     return format_yield(str(raw), house.convention("yield_format"))
+
+
+def yield_suffix(text: str, house: HouseStyle | None) -> str | None:
+    """What a house style writes after the product's number for its yield, or None when it writes nothing there."""
+    placement = house.convention("yield_placement") if house else None
+    if placement == "after_product_label":
+        return house.convention("yield_separator", ", ") + text
+    if placement != "after_product_label_parenthesised":
+        return None
+    if text.startswith("("):
+        return f" {text}"
+    # "85% (94% ee)" is written (85%, 94% ee), without a parenthesis inside the parenthesis.
+    inner = re.fullmatch(r"([^()]*[^()\s])\s*\(([^()]*)\)", text)
+    return f" ({inner[1]}, {inner[2]})" if inner else f" ({text})"
+
+
+def carried_product(brief: Mapping, step: Mapping) -> str | None:
+    """The first product of a step that another step starts from, or None."""
+    substrates = {s for other in brief["steps"] if other is not step for s in _as_list(other.get("substrates"))}
+    return next((p for p in _as_list(step.get("products")) if p in substrates), None)
+
+
+def yield_product(brief: Mapping, step: Mapping) -> str:
+    """The product that takes the step's yield."""
+    return carried_product(brief, step) or _as_list(step.get("products"))[0]
+
+
+def arrow_structure(brief: Mapping, line: Any) -> str | None:
+    """The species an arrow line draws as a structure: ``{"structure": id}``, or a bare id that is used
+    nowhere else in the steps (an id such as "Ac2O" can also be ordinary condition text)."""
+    if isinstance(line, Mapping):
+        return str(line["structure"]) if "structure" in line else None
+    if not isinstance(line, str) or line not in {str(sp.get("id")) for sp in brief.get("species") or []}:
+        return None
+    used = {str(s) for step in brief["steps"] for side in ("substrates", "products") for s in _as_list(step.get(side))}
+    return None if line in used else line
+
+
+def arrow_content(brief: Mapping, step: Mapping, side: str) -> tuple[list[str], list[Any]]:
+    """(species drawn as structures, text lines) on one side of a step's arrow."""
+    lines = _as_list(step.get(side))
+    structures = [arrow_structure(brief, line) for line in lines]
+    return [s for s in structures if s], [line for line, s in zip(lines, structures) if not s]
 
 
 def split_conditions(above: list[str], below: list[str], house: HouseStyle | None) -> tuple[list, list]:
@@ -88,13 +134,66 @@ def add_highlight_fills(brief: dict, grounded: list[dict], house: HouseStyle | N
     for entry in brief["species"]:
         if not isinstance(entry, dict) or entry.get("id") not in final_products(brief) or entry.get("ring_fills"):
             continue
-        mol = Chem.MolFromSmiles(smiles.get(str(entry["id"]), ""))
-        rings = list(mol.GetRingInfo().AtomRings()) if mol is not None else []
-        if rings:
-            largest = max(range(len(rings)), key=lambda i: len(rings[i]))
-            entry["ring_fills"] = [{"ring_index": largest, "color": color}]
+        ring = largest_ring(smiles.get(str(entry["id"]), ""), species_groups(entry, house))
+        if ring is not None:
+            entry["ring_fills"] = [{"ring_index": ring, "color": color}]
             filled += 1
     return "highlight_fill" if filled else None
+
+
+def species_groups(entry: Mapping, house: HouseStyle | None) -> list[str]:
+    """The groups to write as labels: the species' own ``abbreviate`` list, else the card's."""
+    if "abbreviate" in entry:
+        return [str(g) for g in entry["abbreviate"]]
+    return list(house.convention("abbreviate_groups") or []) if house is not None else []
+
+
+def largest_ring(smiles: str, groups: list[str]) -> int | None:
+    """Index of the largest ring that stays drawn when ``groups`` become labels."""
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None:
+        return None
+    hidden = {i for _, match, _ in group_matches(mol, groups) for i in match}
+    rings = mol.GetRingInfo().AtomRings()
+    drawn = [i for i, ring in enumerate(rings) if not hidden & set(ring)]
+    return max(drawn, key=lambda i: len(rings[i]), default=None)
+
+
+def contraction_plan(brief: Mapping, grounded: list[dict], house: HouseStyle | None,
+                     formed: Mapping[str, list] | None = None) -> dict[str, tuple[tuple, list[str]]]:
+    """Species id -> (groups that become labels, what those labels hide).
+
+    A label has one colour and no inside, so a card's group is left drawn out when the
+    figure marks something within it: a coloured bond or atom, a halo, a filled ring or a
+    bond formed in the step (``formed``: species id -> atom pairs). A species' own
+    ``abbreviate`` list is followed, and what it hides is named.
+    """
+    species = {str(sp.get("id")): sp for sp in brief.get("species") or [] if isinstance(sp, Mapping)}
+    plan = {}
+    for item in grounded:
+        entry = species.get(item["id"]) or {}
+        groups = species_groups(entry, house)
+        if not groups:
+            continue
+        mol = Chem.MolFromSmiles(item["smiles"])
+        pairs = [set(p) for mark in _as_list(entry.get("bond_colors")) for p in mark["bonds"]]
+        pairs += [set(p) for p in (formed or {}).get(item["id"], ())]
+        shades = {i: mark["color"] for mark in _as_list(entry.get("atom_colors")) for i in mark["atoms"]}
+        areas = [{i for mark in _as_list(entry.get("atom_halos"))
+                  for i in _as_list(mark.get("atoms")) + _as_list(mark.get("atom"))}]
+        for fill in _as_list(entry.get("ring_fills")):
+            areas.append(set(fill.get("atoms") or mol.GetRingInfo().AtomRings()[fill.get("ring_index", 0)]))
+
+        def marked(match) -> bool:
+            inside = set(match)
+            return (any(pair <= inside for pair in pairs) or len({shades.get(i) for i in match}) > 1
+                    or any(area & set(match[1:]) for area in areas))
+
+        own_list = "abbreviate" in entry
+        matches = group_matches(mol, groups, None if own_list else lambda match: not marked(match))
+        if matches:
+            plan[item["id"]] = tuple(matches), [name for name, match, _ in matches if marked(match)]
+    return plan
 
 
 # --- document helpers ----------------------------------------------------------
@@ -180,9 +279,8 @@ def _bond_elements(frag_el: ET.Element) -> dict[frozenset, ET.Element]:
 
 
 def _frag_box(frag_el: ET.Element) -> tuple[float, float, float, float]:
-    pts = [_point(n) for n in frag_el.findall("n")]
-    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
-    return min(xs), min(ys), max(xs), max(ys)
+    """What the structure covers, atom labels included."""
+    return drawn_fragment_bbox(frag_el)
 
 
 def _label_of(page: ET.Element, frag_el: ET.Element, label: str | None) -> ET.Element | None:
@@ -207,6 +305,38 @@ def _lines_under(page: ET.Element, frag_el: ET.Element) -> list[ET.Element]:
             lines.append(t)
             bottom = y
     return lines
+
+
+NUMBER_GAP_BONDS = 1.75  # a compound number further below its structure than this looks lost
+
+
+def unlabelled_species(cdxml: str, grounded: list[dict]) -> list[str]:
+    """Drawn species whose compound number is not directly under their structure."""
+    root = ET.fromstring(cdxml.split("?>", 1)[-1])
+    page = root.find("page")
+    limit = NUMBER_GAP_BONDS * float(root.get("BondLength", renderer.ACS_BOND_LENGTH))
+    in_structure = {id(t) for f in page.iter("fragment") for t in f.iter("t")}
+    texts = [(_text_of(t).strip(), t) for t in page.iter("t") if id(t) not in in_structure]
+    numbers: dict[str, list] = {}
+    for item in grounded:
+        numbers.setdefault(semantic_key(Chem.MolFromSmiles(item["smiles"])), []).append(item)
+    missing = []
+    for _, frag_el, frag_mol in _species_fragments(root, cdxml, grounded):
+        items = numbers[semantic_key(frag_mol)]
+        wanted = [str(item["label"]) for item in items if item.get("label") not in (None, "")]
+        if len(wanted) < len(items):
+            continue
+        x1, _, x2, bottom = _frag_box(frag_el)
+        if not any(x1 - 8 <= (_center_x(t)) <= x2 + 8 and 0 < _point(t)[1] - bottom <= limit
+                   and any(text == label or text.startswith((label + " ", label + ",", label + ":")) for label in wanted)
+                   for text, t in texts):
+            missing.append(items[0]["id"])
+    return list(dict.fromkeys(missing))
+
+
+def _center_x(t: ET.Element) -> float:
+    box = (t.get("BoundingBox") or "").split()
+    return (float(box[0]) + float(box[2])) / 2.0 if len(box) >= 4 else _point(t)[0]
 
 
 def _paint(el: ET.Element, index: str) -> None:
@@ -251,8 +381,12 @@ def measured_geometry_settings(house: HouseStyle, bond: float) -> dict[str, str]
     return settings
 
 
-def apply_measured_geometry(cdxml: Any, house: HouseStyle, slug: str) -> tuple[Any, list[str], list[str]]:
-    """Apply measured widths and label size to the document and its inherited object styles."""
+def apply_measured_geometry(cdxml: Any, house: HouseStyle, slug: str,
+                            arrow_bonds: float | None = None) -> tuple[Any, list[str], list[str]]:
+    """Apply measured widths and label size to the document and its inherited object styles.
+
+    ``arrow_bonds`` is the shortest arrow the layout used, when that is not the card's.
+    """
     root = ET.fromstring(str(cdxml).split("?>", 1)[-1])
     bond = float(root.get("BondLength") or style_preset(slug)["attributes"]["BondLength"])
     settings = measured_geometry_settings(house, bond)
@@ -274,7 +408,10 @@ def apply_measured_geometry(cdxml: Any, house: HouseStyle, slug: str) -> tuple[A
                     run.set("size", settings["LabelSize"])
         applied.append(f"measured.atom_label_size={settings['LabelSize']} pt")
     root.attrib.update(settings)
-    if measured_arrow_bonds(house):
+    if measured_arrow_bonds(house) and arrow_bonds is not None:
+        skipped.append(f"measured.arrow_length: {measured_arrow_bonds(house):.3g} bonds do not fit max_width; "
+                       f"the shortest arrow is {arrow_bonds:.3g} bonds")
+    elif measured_arrow_bonds(house):
         applied.append(f"measured.arrow_length>={measured_arrow_bonds(house):.3g} bonds")
     if not applied:
         return cdxml, applied, skipped
@@ -339,9 +476,12 @@ def apply_figure_type_conventions(cdxml: Any, house: HouseStyle, figure_type: st
     return wrapped, applied, skipped
 
 
-def apply_house_conventions(cdxml: Any, brief: Mapping, grounded: list[dict],
-                            house: HouseStyle) -> tuple[Any, list[str], list[str], list[str]]:
-    """Edit the drawn scheme; returns (cdxml, applied, skipped reasons, warnings)."""
+def apply_house_conventions(cdxml: Any, brief: Mapping, grounded: list[dict], house: HouseStyle,
+                            formed: Mapping[str, list], plan: Mapping) -> tuple[Any, list[str], list[str], list[str]]:
+    """Edit the drawn scheme; returns (cdxml, applied, skipped reasons, warnings).
+
+    ``formed`` is :func:`formed_bonds` and ``plan`` :func:`contraction_plan`.
+    """
     applied: list[str] = []
     skipped: list[str] = []
     warnings: list[str] = []
@@ -388,17 +528,14 @@ def apply_house_conventions(cdxml: Any, brief: Mapping, grounded: list[dict],
         label_by_id = dict(label_els)
         for number, step in yields:
             text = format_yield(str(step["yield"]), template)
-            product = _as_list(step.get("products"))[0]
+            product = yield_product(brief, step)
             if product not in first:
                 warnings.append(f"Step {number}: the product is not drawn, so its yield {text} was not placed.")
                 continue
             frag_el = first[product][0]
             label_t = label_by_id.get(product)
-            if placement.startswith("after_product_label") and label_t is not None:
-                if placement == "after_product_label_parenthesised":
-                    suffix = " " + (text if text.startswith("(") else f"({text})")
-                else:
-                    suffix = house.convention("yield_separator", ", ") + text
+            suffix = yield_suffix(text, house)
+            if suffix and label_t is not None:
                 last = list(label_t.iter("s"))[-1]
                 run = ET.SubElement(label_t, "s", dict(last.attrib))
                 run.set("face", "0")
@@ -438,11 +575,11 @@ def apply_house_conventions(cdxml: Any, brief: Mapping, grounded: list[dict],
         applied.append("substrate_colors")
     new_bond_color = house.convention("new_bond_color")
     if new_bond_color:
-        coloured = _color_new_bonds(brief, smiles, first, colors.index(new_bond_color), warnings)
+        coloured = _color_new_bonds(formed, smiles, first, colors.index(new_bond_color), plan)
         if coloured:
             applied.append("new_bond_color")
         else:
-            skipped.append("new_bond_color: no formed bond could be mapped; bonds left black")
+            skipped.append("new_bond_color: no formed bond could be mapped and shown; bonds left black")
 
     # Reagent text colour.
     reagent_color = house.convention("reagent_text_color")
@@ -487,6 +624,7 @@ def apply_house_conventions(cdxml: Any, brief: Mapping, grounded: list[dict],
 
 
 SPECIES_STYLE_KEYS = ("color", "atom_colors", "bond_colors", "abbreviate")
+RUN_KEYS = {"text", "color", "bold", "italic"}
 FACE_BITS = {"bold": 1, "italic": 2}
 
 
@@ -533,11 +671,9 @@ def condition_line_errors(line: Any, where: str) -> list[str]:
     errors = []
     for run in runs:
         if not isinstance(run, Mapping) or not isinstance(run.get("text"), str) or not run["text"]:
-            errors.append(f"{where}: a styled condition run needs a non-empty text.")
+            errors.append(f"{where}: a styled run needs a non-empty text; it takes {sorted(RUN_KEYS)}.")
             continue
-        unknown = sorted(set(run) - {"text", "color", "bold", "italic"})
-        if unknown:
-            errors.append(f"{where}: unknown keys {unknown} in a condition run.")
+        errors += unknown_keys_error(f"{where} run", run, RUN_KEYS)
         color = run.get("color")
         if color is not None and not (isinstance(color, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", color)):
             errors.append(f"{where}: a condition run colour must be hex like #1F4E9E.")
@@ -620,14 +756,17 @@ def _style_text_span(t: ET.Element, run: Mapping, colors: "_Colors", done: set) 
     return False
 
 
-def apply_species_styling(cdxml: Any, brief: Mapping, grounded: list[dict],
-                          house: HouseStyle | None = None) -> tuple[Any, list[str], list[str]]:
+def apply_species_styling(cdxml: Any, brief: Mapping, grounded: list[dict], house: HouseStyle | None = None,
+                          plan: Mapping | None = None) -> tuple[Any, list[str], list[str]]:
     """The brief's own colours, abbreviations and condition-text runs; returns (cdxml, applied, warnings).
 
     Runs after the house conventions so a colour the brief asks for wins over the card's.
     Abbreviations come last because they replace atoms that were painted: a species'
-    ``abbreviate`` list replaces the card's ``abbreviate_groups`` for that species.
+    ``abbreviate`` list replaces the card's ``abbreviate_groups`` for that species. ``plan`` is
+    the :func:`contraction_plan` the layout used.
     """
+    if plan is None:
+        plan = contraction_plan(brief, grounded, house)
     species = {str(sp.get("id")): sp for sp in brief.get("species") or [] if isinstance(sp, Mapping)}
     card_groups = list(house.convention("abbreviate_groups") or []) if house is not None else []
     styled_runs = _styled_runs(brief)
@@ -685,7 +824,8 @@ def apply_species_styling(cdxml: Any, brief: Mapping, grounded: list[dict],
                             warnings.append(f"Species {sp_id}: atoms {i} and {j} are not bonded.")
                             continue
                         _paint(b, index)
-        painted += 1
+        # Bond and atom marks that all sit inside labels are not visible.
+        painted += bool(sp.get("color")) or not _all_hidden(sp, plan.get(sp_id))
     if painted:
         applied.append(f"species colours ({painted} structures)")
 
@@ -701,18 +841,20 @@ def apply_species_styling(cdxml: Any, brief: Mapping, grounded: list[dict],
     if wants_abbrev:
         count = 0
         from_card = False
+        for sp_id, (_, hidden) in plan.items():
+            if hidden:
+                warnings.append(f"Species {sp_id}: abbreviate writes {', '.join(hidden)} as a label, which hides a "
+                                "coloured bond or atom, a halo or a ring fill inside it. Take it off the list to show the mark.")
         for sp_id, frag_el, frag_mol in drawn:
-            sp = species.get(sp_id) or {}
-            groups = sp["abbreviate"] if "abbreviate" in sp else card_groups
-            from_card = from_card or ("abbreviate" not in sp and bool(card_groups))
-            if not groups:
+            from_card = from_card or ("abbreviate" not in (species.get(sp_id) or {}) and bool(card_groups))
+            if sp_id not in plan:
                 continue
             src = Chem.MolFromSmiles(smiles[sp_id])
             nodes = _atom_nodes(frag_el, frag_mol, src)
             if nodes is None:
                 warnings.append(f"Species {sp_id}: the drawn structure could not be matched, so no group was abbreviated.")
                 continue
-            count += _abbreviate(frag_el, src, nodes, [str(g) for g in groups], ids)
+            count += _abbreviate(frag_el, plan[sp_id][0], nodes, ids)
         if from_card:
             applied.append(f"abbreviate_groups ({count} contracted)")
         else:
@@ -750,9 +892,7 @@ def panel_errors(brief: Mapping) -> list[str]:
         if not isinstance(box, Mapping):
             errors.append(f"Species {ident}: box must be true or an object {{color, fill, style, rounded}}.")
             continue
-        unknown = sorted(set(box) - BOX_KEYS)
-        if unknown:
-            errors.append(f"Species {ident}: unknown box keys {unknown}.")
+        errors += unknown_keys_error(f"Species {ident} box", box, BOX_KEYS)
         for key in ("color", "fill"):
             value = box.get(key)
             if value is not None and not (isinstance(value, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", value)):
@@ -790,12 +930,32 @@ def _content_box(page: ET.Element) -> tuple[float, float, float, float]:
     return min(xs), min(ys), max(xs), max(ys)
 
 
+CAPTION_WIDTH = 130.0  # pt; a longer caption continues on the next line
+
+
+def caption_lines(line: Any) -> list[str]:
+    """The plain text of a caption, broken between words so that no line is wider than CAPTION_WIDTH."""
+    out: list[str] = []
+    for part in condition_text(line).splitlines():
+        current = ""
+        for word in part.split():
+            candidate = f"{current} {word}" if current else word
+            if current and plain_line_width(candidate, 10.0) > CAPTION_WIDTH:
+                out.append(current)
+                current = word
+            else:
+                current = candidate
+        out.append(current)
+    return out
+
+
 def _text_element(line: Any, x: float, y: float, ids, colors: "_Colors", justification: str = "Center",
-                  bold_prefix: str | None = None) -> ET.Element:
+                  bold_prefix: str | None = None, wrap: bool = False) -> ET.Element:
     plain = condition_text(line)
     if bold_prefix:
         plain = f"{bold_prefix}  {plain}" if plain else bold_prefix
-    xml, _ = renderer._build_text_element([plain], x, y, ids, justification=justification)
+    xml, _ = renderer._build_text_element(caption_lines(line) if wrap else [plain], x, y, ids,
+                                          justification=justification)
     t = ET.fromstring(xml)
     done: set = set()
     if bold_prefix:
@@ -828,12 +988,11 @@ def apply_captions_and_title(cdxml: Any, brief: Mapping, grounded: list[dict]) -
             if sp_id not in captions or sp_id in placed:
                 continue
             x1, y1, x2, y2 = _frag_box(frag_el)
-            below = [t for t in page.findall("t") if x1 - 8 <= _point(t)[0] <= x2 + 8
-                     and y2 < _point(t)[1] < y2 + 40 and t not in frag_el.iter("t")]
+            below = _lines_under(page, frag_el)
             y = max([_point(t)[1] for t in below], default=y2 + 2.0) + renderer._LINE_ADVANCE
             label_t = _label_of(page, frag_el, labels.get(sp_id))
             x = _point(label_t)[0] if label_t is not None else (x1 + x2) / 2.0
-            page.append(_text_element(captions[sp_id], x, y, ids, colors))
+            page.append(_text_element(captions[sp_id], x, y, ids, colors, wrap=True))
             placed.add(sp_id)
         for sp_id in sorted(set(captions) - placed):
             warnings.append(f"Species {sp_id}: not drawn as a structure, so its caption was not placed.")
@@ -866,11 +1025,8 @@ def apply_species_boxes(cdxml: Any, brief: Mapping, grounded: list[dict]) -> tup
         done.add(sp_id)
         box = boxed[sp_id]
         x1, y1, x2, y2 = _frag_box(frag_el)
-        x1, y1, x2, y2 = x1 - 6.0, y1 - 6.0, x2 + 6.0, y2 + 6.0
-        for t in frag_el.iter("t"):
-            if t.get("BoundingBox"):
-                bx1, by1, bx2, by2 = (float(v) for v in t.get("BoundingBox").split()[:4])
-                x1, y1, x2, y2 = min(x1, bx1 - 3), min(y1, by1 - 3), max(x2, bx2 + 3), max(y2, by2 + 3)
+        pad = renderer.FRAME_PAD
+        x1, y1, x2, y2 = x1 - pad, y1 - pad, x2 + pad, y2 + pad
         for t in _lines_under(page, frag_el):
             if t.get("BoundingBox"):
                 bx1, by1, bx2, by2 = (float(v) for v in t.get("BoundingBox").split()[:4])
@@ -959,10 +1115,11 @@ def _resize_text_box(t: ET.Element) -> None:
     t.set("BoundingBox", f"{x - w / 2:.2f} {box[1]} {x + w / 2:.2f} {box[3]}")
 
 
-def _color_new_bonds(brief: Mapping, smiles: dict, first: dict, index: str, warnings: list[str]) -> int:
+def formed_bonds(brief: Mapping, smiles: Mapping[str, str], warnings: list[str]) -> dict[str, list[tuple[int, int]]]:
+    """Species id -> atom pairs (SMILES order) of the bonds each step forms in its products."""
     from .report_tools import map_reaction_atoms
 
-    coloured = 0
+    formed: dict[str, list[tuple[int, int]]] = {}
     for number, step in enumerate(brief["steps"], 1):
         subs = [smiles[s] for s in _as_list(step.get("substrates"))]
         prods = _as_list(step.get("products"))
@@ -986,33 +1143,61 @@ def _color_new_bonds(brief: Mapping, smiles: dict, first: dict, index: str, warn
                 ends.append(by_map.get(int(number_text)) if number_text.isdigit() else None)
             if None in ends or ends[0]["species"] != ends[1]["species"]:
                 continue
-            for pid in prods:
-                if smiles[pid] != ends[0]["species"] or pid not in first:
-                    continue
-                frag_el, frag_mol = first[pid]
-                nodes = _atom_nodes(frag_el, frag_mol, Chem.MolFromSmiles(smiles[pid]))
-                if nodes is None:
-                    warnings.append(f"Step {number}: product {pid} could not be matched; new bonds are left black.")
-                    break
-                key = frozenset((nodes[ends[0]["atom_index"]].get("id"), nodes[ends[1]["atom_index"]].get("id")))
-                bond = _bond_elements(frag_el).get(key)
-                if bond is not None:
-                    bond.set("color", index)
-                    coloured += 1
-                break
+            pid = next((pid for pid in prods if smiles[pid] == ends[0]["species"]), None)
+            if pid is not None:
+                formed.setdefault(pid, []).append((ends[0]["atom_index"], ends[1]["atom_index"]))
+    return formed
+
+
+def _color_new_bonds(formed: Mapping[str, list], smiles: Mapping[str, str], first: Mapping, index: str,
+                     plan: Mapping) -> int:
+    """Colour the formed bonds of every drawn product; the number that stays visible."""
+    coloured = 0
+    for pid, pairs in formed.items():
+        if pid not in first:
+            continue
+        frag_el, frag_mol = first[pid]
+        nodes = _atom_nodes(frag_el, frag_mol, Chem.MolFromSmiles(smiles[pid]))
+        if nodes is None:
+            continue
+        groups = [set(match) for _, match, _ in plan.get(pid, ((), ()))[0]]
+        for i, j in pairs:
+            bond = _bond_elements(frag_el).get(frozenset((nodes[i].get("id"), nodes[j].get("id"))))
+            if bond is not None and not any({i, j} <= group for group in groups):
+                bond.set("color", index)
+                coloured += 1
     return coloured
 
 
-def _abbreviate(frag_el: ET.Element, src: Any, nodes: list[ET.Element], groups: list[str], ids) -> int:
-    found = group_matches(src, groups)
-    for name, match, outside in found:
+def _all_hidden(entry: Mapping, planned: tuple | None) -> bool:
+    """Whether every coloured bond and atom of a species ends up inside a label."""
+    marks = [set(p) for mark in _as_list(entry.get("bond_colors")) for p in mark["bonds"]]
+    marks += [{i} for mark in _as_list(entry.get("atom_colors")) for i in mark["atoms"]]
+    groups = [set(match) for _, match, _ in planned[0]] if planned and planned[1] else []
+    return bool(marks) and all(any(mark <= group for group in groups) for mark in marks)
+
+
+def _abbreviate(frag_el: ET.Element, found: tuple, nodes: list[ET.Element], ids) -> int:
+    inside = {nodes[i].get("id") for _, match, _ in found for i in match}
+    points = {n.get("id"): _point(n) for n in frag_el.findall("n") if n.get("NodeType") != "ExternalConnectionPoint"}
+    bonds = [(points[b.get("B")], points[b.get("E")]) for b in frag_el.findall("b")
+             if not {b.get("B"), b.get("E")} & inside and b.get("B") in points and b.get("E") in points]
+    letters = [_point(n) for n in frag_el.findall("n") if n.get("id") not in inside and n.find("t") is not None]
+    sides = [label_side(name, _point(nodes[match[0]]), _point(nodes[outside]), bonds, letters)
+             for name, match, outside in found]
+    for (name, match, outside), (rightwards, turned) in zip(found, sides):
         _, expansion, canonical_label, leftward_label = ABBREVIATIONS[name]
-        _contract(frag_el, nodes, match, outside, expansion, canonical_label, leftward_label, ids)
+        _contract(frag_el, nodes, match, outside, expansion, canonical_label, leftward_label, ids,
+                  rightwards if turned else None)
+    frag_el.set("BoundingBox", " ".join(f"{v:.2f}" for v in drawn_fragment_bbox(frag_el)))
     return len(found)
 
 
 def _contract(frag_el: ET.Element, nodes: list[ET.Element], match: tuple, outside: int,
-              expansion: str, canonical_label: str, leftward_label: str, ids) -> None:
+              expansion: str, canonical_label: str, leftward_label: str, ids,
+              rightwards: bool | None = None) -> None:
+    """Replace a group's atoms by its label. ``rightwards`` fixes the reading direction; None leaves
+    it to ChemDraw, which writes the label away from its bond."""
     head = nodes[match[0]]
     ax, ay = _point(head)
     nx, ny = _point(nodes[outside])
@@ -1030,37 +1215,23 @@ def _contract(frag_el: ET.Element, nodes: list[ET.Element], match: tuple, outsid
         head.remove(child)
     head.set("NodeType", "Fragment")
     head.append(ET.fromstring(_inner_fragment(expansion, (ax, ay), (nx, ny), ids)))
-    rest_on_left = nx <= ax
-    text = canonical_label if rest_on_left else leftward_label
-    width = _label_width(text)
+    reads_right = nx <= ax if rightwards is None else rightwards
+    text = canonical_label if reads_right else leftward_label
+    x1, _, x2, _ = label_box((ax, ay), text, reads_right)
     # Bounds describe the visible label. ChemDraw reads the stored formula from
-    # its attachment atom and arranges its tokens when it draws the node.
-    tx = ax - _char_width(text[0]) / 2 if rest_on_left else ax + _char_width(text[-1]) / 2 - width
+    # its attachment atom and arranges its tokens when it draws the node, unless
+    # the node fixes the side: then the text is drawn as it is written.
+    justification = "Auto" if rightwards is None else "Left" if rightwards else "Right"
+    if rightwards is not None:
+        head.set("LabelDisplay", justification)
     t = ET.SubElement(head, "t", {
-        "id": str(ids.next()), "p": f"{tx:.2f} {ay + 3.52:.2f}",
-        "BoundingBox": f"{tx:.2f} {ay - 7.52:.2f} {tx + width:.2f} {ay:.2f}",
-        "LabelJustification": "Auto", "LabelAlignment": "Auto",
+        "id": str(ids.next()), "p": f"{x1:.2f} {ay + 3.52:.2f}",
+        "BoundingBox": f"{x1:.2f} {ay - 7.52:.2f} {x2:.2f} {ay:.2f}",
+        "LabelJustification": justification, "LabelAlignment": justification,
     })
     s = ET.SubElement(t, "s", {"font": ACS_LABEL_FONT, "size": str(ACS_LABEL_SIZE), "color": color or "0",
                                "face": ACS_LABEL_FACE})
-    s.text = canonical_label
-
-
-# Arial 10 pt advance widths (pt) for the characters abbreviations use.
-_WIDE = {"M": 8.3, "W": 9.4, "O": 7.8, "C": 7.2, "N": 7.2, "B": 6.7, "S": 6.7, "T": 6.1, "P": 6.7, "H": 7.2,
-         "A": 6.7, "E": 6.7, "F": 6.1, "Z": 6.1, "m": 8.3, "w": 7.2}
-
-
-def _char_width(ch: str) -> float:
-    if ch.isdigit():
-        return 3.9  # subscript size
-    if ch in _WIDE:
-        return _WIDE[ch]
-    return 6.7 if ch.isupper() else 5.6
-
-
-def _label_width(text: str) -> float:
-    return sum(_char_width(ch) for ch in text)
+    s.text = canonical_label if rightwards is None else text
 
 
 def _inner_fragment(expansion: str, at: tuple[float, float], outside: tuple[float, float], ids) -> str:

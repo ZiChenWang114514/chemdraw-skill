@@ -165,6 +165,8 @@ ABBREVIATIONS: Mapping[str, tuple[str, str, str, str]] = {
     # The ether oxygen only: a methyl ester is CO2Me, never C(=O)-OMe.
     "OMe": ("[OX2;!$([OX2][CX3]=[OX1])][CH3]", "OC", "OMe", "MeO"),
     "OBn": ("[OX2][CH2]c1[cH][cH][cH][cH][cH]1", "OCc1ccccc1", "OBn", "BnO"),
+    "CO2tBu": ("[CX3](=[OX1])[OX2][CX4]([CH3])([CH3])[CH3]", "C(=O)OC(C)(C)C", "CO2tBu", "tBuO2C"),
+    "CO2Bn": ("[CX3](=[OX1])[OX2][CH2]c1[cH][cH][cH][cH][cH]1", "C(=O)OCc1ccccc1", "CO2Bn", "BnO2C"),
     "Cbz": ("[CX3](=[OX1])[OX2][CH2]c1[cH][cH][cH][cH][cH]1", "C(=O)OCc1ccccc1", "Cbz", "Cbz"),
     "PhthN": ("[NX3]1C(=O)c2[cH][cH][cH][cH]c2C1=O", "N1C(=O)c2ccccc2C1=O", "NPhth", "PhthN"),
     "TMS": ("[Si]([CH3])([CH3])[CH3]", "[Si](C)(C)C", "TMS", "TMS"),
@@ -199,8 +201,13 @@ ABBREVIATIONS: Mapping[str, tuple[str, str, str, str]] = {
               "<-P(C(C)(C)C)(C(C)(C)C)C(C)(C)C", "PtBu3", "tBu3P"),
 }
 
+# The same acyl group has two names: a protecting group on N, O or S, an ester on carbon.
+# Naming either one asks for the label that fits the atom it hangs on.
+_ON_HETEROATOM = {"Boc": "CO2tBu", "Cbz": "CO2Bn"}
+_ON_CARBON = {ester: group for group, ester in _ON_HETEROATOM.items()}
+
 # Other spellings accepted in cards.
-GROUP_ALIASES: Mapping[str, str] = {"t-Bu": "tBu", "NPhth": "PhthN", "CO2tBu": "Boc", "n-Bu": "nBu",
+GROUP_ALIASES: Mapping[str, str] = {"t-Bu": "tBu", "NPhth": "PhthN", "n-Bu": "nBu",
                                      "Bu": "nBu", "i-Pr": "iPr", "BPin": "Bpin", "OSiMe3": "OTMS"}
 
 
@@ -209,15 +216,23 @@ def group_name(name: str) -> str:
     return GROUP_ALIASES.get(name, name)
 
 
-def group_matches(mol: Any, groups: Iterable[str]) -> list[tuple[str, tuple[int, ...], int]]:
+def _fits_attachment(name: str, outside: Any) -> bool:
+    hetero = outside.GetSymbol() in ("N", "O", "S")
+    return hetero if name in _ON_HETEROATOM else not hetero if name in _ON_CARBON else True
+
+
+def group_matches(mol: Any, groups: Iterable[str], wanted: Any = None) -> list[tuple[str, tuple[int, ...], int]]:
     """Every group that can become a label: (name, atoms with the attachment atom first, atom it hangs on).
 
     Larger groups are taken first and no atom belongs to two. A group with atom-specific
-    annotations, or bonded to the rest at more than its attachment atom, is left as drawn.
+    annotations, or bonded to the rest at more than its attachment atom, is left as drawn;
+    so is one for which ``wanted(atoms)`` is false.
     """
     from rdkit import Chem
 
-    patterns = {g: Chem.MolFromSmarts(ABBREVIATIONS[g][0]) for g in dict.fromkeys(group_name(g) for g in groups)}
+    names = [group_name(g) for g in groups]
+    names += [other for g in names for other in (_ON_HETEROATOM.get(g), _ON_CARBON.get(g)) if other]
+    patterns = {g: Chem.MolFromSmarts(ABBREVIATIONS[g][0]) for g in dict.fromkeys(names)}
     used: set[int] = set()
     found = []
     for name in sorted(patterns, key=lambda g: -patterns[g].GetNumAtoms()):
@@ -233,6 +248,8 @@ def group_matches(mol: Any, groups: Iterable[str]) -> list[tuple[str, tuple[int,
             external = [(a.GetIdx(), nb.GetIdx()) for a in atoms for nb in a.GetNeighbors()
                         if nb.GetIdx() not in group]
             if len(external) != 1 or external[0][0] != match[0]:
+                continue
+            if not _fits_attachment(name, mol.GetAtomWithIdx(external[0][1])) or (wanted and not wanted(match)):
                 continue
             used |= group
             found.append((name, tuple(match), external[0][1]))
