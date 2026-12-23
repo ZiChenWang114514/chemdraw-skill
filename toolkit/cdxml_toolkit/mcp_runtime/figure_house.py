@@ -25,6 +25,7 @@ from ..publication.house_styles import (
     ABBREVIATIONS, APPLIED_FIGURE_CONVENTIONS, CONVENTION_KEYS, HouseStyle, group_matches, group_name,
 )
 from ..render import renderer
+from ..text_formatting import ambiguous_charge_warnings, drawn_text, normalize_condition_text
 from . import metal_templates
 
 _YIELD_VALUE = re.compile(r"\s*\(?\s*(\d+(?:\.\d+)?)\s*%?\s*(?:yield)?\s*\)?\s*", re.IGNORECASE)
@@ -525,8 +526,12 @@ def species_style_errors(entry: Mapping) -> list[str]:
     return errors
 
 
+# Run keys that fix how the characters are drawn, as the markup of text_formatting.
+RUN_MARKUP = {"superscript": "^", "subscript": "_", "plain": "!"}
+
+
 def condition_line_errors(line: Any, where: str) -> list[str]:
-    """A condition line is text, a run {text, color?, bold?, italic?} or a list of runs."""
+    """A condition line is text, a run {text, color?, bold?, italic?, superscript|subscript|plain?} or a list of runs."""
     if isinstance(line, str):
         return []
     runs = line if isinstance(line, list) else [line]
@@ -535,9 +540,15 @@ def condition_line_errors(line: Any, where: str) -> list[str]:
         if not isinstance(run, Mapping) or not isinstance(run.get("text"), str) or not run["text"]:
             errors.append(f"{where}: a styled condition run needs a non-empty text.")
             continue
-        unknown = sorted(set(run) - {"text", "color", "bold", "italic"})
+        unknown = sorted(set(run) - {"text", "color", "bold", "italic", *RUN_MARKUP})
         if unknown:
-            errors.append(f"{where}: unknown keys {unknown} in a condition run.")
+            errors.append(f"{where}: unknown keys {unknown} in a condition run; a run takes text, color, bold, "
+                          f"italic and one of {', '.join(RUN_MARKUP)}.")
+        scripts = [key for key in RUN_MARKUP if run.get(key)]
+        if len(scripts) > 1:
+            errors.append(f"{where}: a condition run can be only one of {', '.join(scripts)}.")
+        if scripts and re.search(r"[{}]", run["text"]):
+            errors.append(f"{where}: a {scripts[0]} run cannot contain braces.")
         color = run.get("color")
         if color is not None and not (isinstance(color, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", color)):
             errors.append(f"{where}: a condition run colour must be hex like #1F4E9E.")
@@ -545,11 +556,28 @@ def condition_line_errors(line: Any, where: str) -> list[str]:
 
 
 def condition_text(line: Any) -> str:
-    """The plain text of a condition line."""
+    """The text of a condition line; superscript, subscript and plain runs become markup."""
     if isinstance(line, str):
         return line
     runs = line if isinstance(line, list) else [line]
-    return "".join(str(run.get("text", "")) for run in runs if isinstance(run, Mapping))
+    return "".join(_run_text(run) for run in runs if isinstance(run, Mapping))
+
+
+def text_warnings(brief: Mapping) -> list[str]:
+    """Findings about the free text of a brief: charges that can be read in more than one way."""
+    texts = [brief.get("title"), brief.get("conditions"), *_as_list(brief.get("footnotes"))]
+    for step in brief.get("steps") or []:
+        texts += [*_as_list(step.get("above")), *_as_list(step.get("below"))]
+    for sp in brief.get("species") or []:
+        texts += [sp.get("caption"), sp.get("group"), *(sp.get("values") or {}).values()]
+    return ambiguous_charge_warnings(condition_text(t) if isinstance(t, (Mapping, list)) else str(t)
+                                     for t in texts if t not in (None, "", []))
+
+
+def _run_text(run: Mapping) -> str:
+    text = str(run.get("text", ""))
+    mark = next((mark for key, mark in RUN_MARKUP.items() if run.get(key)), None)
+    return f"{mark}{{{text}}}" if mark else text
 
 
 def _styled_runs(brief: Mapping) -> list[Mapping]:
@@ -570,7 +598,9 @@ def _style_text_span(t: ET.Element, run: Mapping, colors: "_Colors", done: set) 
     runs = list(t.findall("s"))
     text = "".join(s.text or "" for s in runs)
     # A long line may have been broken after a comma, so any whitespace matches any whitespace.
-    pattern = r"\s+".join(re.escape(part) for part in str(run["text"]).split())
+    wanted = _run_text(run)
+    spellings = dict.fromkeys(drawn_text(t) for t in (wanted, normalize_condition_text(wanted)))
+    pattern = "|".join(r"\s+".join(re.escape(part) for part in spelling.split()) for spelling in spellings)
     for found in re.finditer(pattern, text):
         key = (id(t), found.start())
         if key in done:

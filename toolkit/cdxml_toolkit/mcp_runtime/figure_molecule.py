@@ -526,7 +526,7 @@ def draw_molecule_figure(brief: dict, output_path: str | None, render: bool) -> 
     except ValueError as exc:
         return figure_draw._failure([str(exc)], warnings=house_record["warnings"])
 
-    warnings = list(house_record["warnings"])
+    warnings = [*house_record["warnings"], *figure_house.text_warnings(brief)]
     for issue in issues:
         warnings.append(f"Layout check: {issue['message']}")
 

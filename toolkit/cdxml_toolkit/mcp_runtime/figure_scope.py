@@ -16,12 +16,11 @@ from typing import Any
 
 from rdkit import Chem
 
-from ..chemistry_semantics import document_inventory, read_molecules, semantic_key
-from ..text_formatting import normalize_condition_text
+from ..chemistry_semantics import component_inventory, document_inventory, read_molecules
 from ..runtime_support import artifact_safety
 from . import figure_brief, figure_house
 from .figure_draw import (
-    _as_list, _failure, _ground, _render_png, brief_house, brief_style, finish_figure, style_report,
+    _as_list, _failure, _ground, brief_house, brief_style, finish_figure, style_report,
 )
 from ..chemdraw.style_presets import DEFAULT_STYLE_PRESET, style_preset_as_manifest_style
 
@@ -122,6 +121,11 @@ def _general_reaction(brief: dict, work: Path) -> tuple[dict, str]:
     if brief.get("style"):
         scheme["style"] = brief["style"]
     report = draw_figure(scheme, str(work / "reaction.cdxml"), render=False)
+    wide = [i["width"] for i in (report.get("lint") or {}).get("issues", []) if i["kind"] == "too_wide"]
+    if wide:
+        # As narrow as it gets: checked at that width, then scaled to the page by the layout.
+        scheme["max_width"] = max(wide) * brief_style(brief)[1] + 1
+        report = draw_figure(scheme, str(work / "reaction-scaled.cdxml"), render=False)
     return report, Path(report["output_path"]).read_text(encoding="utf-8") if report.get("ok") else ""
 
 
@@ -138,6 +142,8 @@ def _write_inputs(work: Path, brief: dict, grounded: list[dict], fields: list[di
             writer.writerow([item["id"], item["smiles"], _text(entry.get("label")), _text(entry.get("group")),
                              *(_text(values.get(f["key"])) for f in fields)])
     style = {k: brief[k] for k in ("width_mm", "height_mm") if brief.get(k) is not None}
+    species_style = {i: {k: e[k] for k in SPECIES_STYLE if k in e} for i, e in by_id.items()
+                     if any(k in e for k in SPECIES_STYLE)}
     slug = brief_style(brief)[0]
     if slug != DEFAULT_STYLE_PRESET:
         # The panel keeps its own text size; the preset sets the structures' geometry and font.
@@ -149,11 +155,13 @@ def _write_inputs(work: Path, brief: dict, grounded: list[dict], fields: list[di
         "fields": [{"column": columns[f["key"]], "label": f["label"], **({"unit": f["unit"]} if f["unit"] else {})}
                    for f in fields],
         "title": brief.get("title") or "Substrate scope",
-        "conditions": normalize_condition_text(brief.get("conditions") or ""),
+        "conditions": brief.get("conditions") or "",
         "footnotes": brief.get("footnotes") or [],
         "style": style,
         "native_render": render,
         **({"reaction_cdxml": reaction} if reaction else {}),
+        **({"house_style": brief["style"]} if brief_house(brief) is not None else {}),
+        **({"species_style": species_style} if species_style else {}),
     }
     path = work / "spec.json"
     path.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
@@ -161,9 +169,9 @@ def _write_inputs(work: Path, brief: dict, grounded: list[dict], fields: list[di
 
 
 def _readback(pages: list[Path], grounded: list[dict], reaction: str = "") -> dict:
-    wanted: Counter = Counter(semantic_key(m) for m in read_molecules(reaction)) if reaction else Counter()
-    for item in grounded:
-        wanted.update(semantic_key(m) for m in Chem.GetMolFrags(Chem.MolFromSmiles(item["smiles"]), asMols=True))
+    wanted = component_inventory(Chem.MolFromSmiles(item["smiles"]) for item in grounded)
+    if reaction:
+        wanted.update(component_inventory(read_molecules(reaction)))
     found: Counter = Counter()
     for page in pages:
         found.update(document_inventory(page))
@@ -194,8 +202,6 @@ def draw_scope(brief: dict, output_path: str | None, render: bool) -> dict:
         return _failure([f"Refusing to overwrite an existing folder: {target}"], kind="scope")
 
     house = brief_house(brief)
-    restyle = house is not None or any(isinstance(e, dict) and any(k in e for k in SPECIES_STYLE)
-                                       for e in brief["species"])
     scheme: dict = {}
     reaction = ""
     try:
@@ -204,8 +210,7 @@ def draw_scope(brief: dict, output_path: str | None, render: bool) -> dict:
                 scheme, reaction = _general_reaction(brief, Path(scratch))
                 if not scheme.get("ok"):
                     return _failure([f"reaction: {e}" for e in scheme.get("errors") or ["could not be drawn"]], kind="scope")
-            # A page that is edited afterwards is rendered after the edit, not by the builder.
-            spec = _write_inputs(Path(scratch), brief, grounded, fields, render and not restyle, reaction)
+            spec = _write_inputs(Path(scratch), brief, grounded, fields, render, reaction)
             result = publication.publication_figure("create", str(spec), str(target))
     except Exception as exc:
         return _failure([f"The scope panel could not be drawn: {exc}"], kind="scope")
@@ -218,27 +223,7 @@ def draw_scope(brief: dict, output_path: str | None, render: bool) -> dict:
     pages = [{"path": str(target / p["file"]), "file": p["file"], "compounds": per_page[i]}
              for i, p in enumerate(project["pages"])]
     checks = result["checks"]
-    applied: list[str] = []
-    skipped: list[str] = []
-    style_warnings: list[str] = []
-    if restyle:
-        slug = brief_style(brief)[0]
-        for page in pages:
-            path = Path(page["path"])
-            text, page_applied, skipped, warned = figure_house.apply_scope_conventions(
-                path.read_text(encoding="utf-8"), brief, grounded, house, slug)
-            path.write_text(str(text), encoding="utf-8")
-            applied += [a for a in page_applied if a not in applied]
-            style_warnings += [w for w in warned if w not in style_warnings]
-        if render:
-            png_dir = target / "png"
-            png_dir.mkdir(exist_ok=True)
-            try:
-                for page in pages:
-                    _render_png(page["path"], str(png_dir / (Path(page["file"]).stem + ".png")))
-                checks.setdefault("native_preview", {})["status"] = "rendered_pending_visual_review"
-            except Exception as exc:
-                checks.setdefault("native_preview", {})["error"] = str(exc)
+    styling = result["styling"]
     readback = _readback([Path(p["path"]) for p in pages], grounded, reaction)
 
     notes: list[str] = []
@@ -249,7 +234,7 @@ def draw_scope(brief: dict, output_path: str | None, render: bool) -> dict:
         if blank:
             notes.append(f"species {entry['id']} has no {', '.join(blank)}; shown as a dash, not as zero.")
     warnings += [f"General reaction: {w}" for w in scheme.get("warnings") or []]
-    warnings += style_warnings
+    warnings += styling["warnings"] + figure_house.text_warnings(brief)
     for item in checks["layout"]["issues"]:
         warnings.append(f"Layout check: {item}")
     for item in checks["data_binding"]["errors"]:
@@ -281,7 +266,7 @@ def draw_scope(brief: dict, output_path: str | None, render: bool) -> dict:
         "species": [{k: g[k] for k in ("id", "label", "name", "smiles", "source")} for g in grounded],
         "fields": fields,
         **({"reaction": {k: scheme.get(k) for k in ("species", "steps", "checks_passed")}} if scheme else {}),
-        "style": style_report(brief_style(brief)[0], house, applied, skipped),
+        "style": style_report(brief_style(brief)[0], house, styling["applied"], styling["skipped"]),
         "checks": {"data_binding": checks["data_binding"], "chemistry": checks["chemistry"]},
         "lint": {"issues": checks["layout"]["issues"], "relayout": None},
         "readback": readback,

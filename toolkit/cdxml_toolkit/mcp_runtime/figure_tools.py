@@ -12,7 +12,7 @@ from xml.etree import ElementTree as ET
 from rdkit import Chem
 from rdkit.Chem import AllChem, rdCIPLabeler, rdDepictor
 
-from ..chemistry_semantics import semantic_key, validate_fragment, document_inventory, read_molecules
+from ..chemistry_semantics import component_inventory, document_inventory, read_molecules, semantic_key, validate_fragment
 from ..vision import stereo_audit
 from ..runtime_support import artifact_safety
 from ..option_errors import unknown_keys_error
@@ -926,10 +926,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             if record.get('file'):
                 record['file'] = str(local_path(record['file']))
             mol = _mol(record)
-            if item.get('multi_attachments'):
-                expected_inventory.update([semantic_key(mol)])
-            else:
-                expected_inventory.update(semantic_key(m) for m in Chem.GetMolFrags(mol, asMols=True))
+            expected_inventory.update(component_inventory([mol]))
             source = Chem.MolToCXSmiles(mol)
             if item.get('coordinates') is not None:
                 coords = item['coordinates']
@@ -1438,13 +1435,15 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             if serialized.find('.//*[@NodeType="MultiAttachment"]') is not None:
                 cleaned_root = _strip_multi_attachments_for_inventory(serialized.getroot())
                 cleaned_xml = ET.tostring(cleaned_root, encoding='unicode')
-                after = Counter(semantic_key(m) for m in read_molecules(cleaned_xml))
+                after = component_inventory(read_molecules(cleaned_xml))
             else:
                 after = document_inventory(stage)
         else:
             after = Counter()
         if after != expected_inventory:
-            raise ValueError('chemical_semantics_changed: final document inventory differs from template plus inputs')
+            changed = ', '.join(sorted((after - expected_inventory) + (expected_inventory - after)))
+            raise ValueError('chemical_semantics_changed: final document inventory differs from template plus '
+                             f'inputs: {changed}')
         document_validation = {
             'status': 'preserved',
             'method': 'final_cdxml_roundtrip',

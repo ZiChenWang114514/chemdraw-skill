@@ -3,12 +3,18 @@ from collections import Counter
 from copy import deepcopy
 from pathlib import Path
 import math
+import re
 from xml.etree import ElementTree as ET
 from PIL import ImageFont
 from rdkit import Chem
 from rdkit.Chem import rdDepictor, rdFMCS
-from ..chemistry_semantics import read_molecules, semantic_key, document_inventory
+from ..cdxml_utils import crossing_issues, label_issues
+from ..chemdraw.style_presets import _POINT_ATTRIBUTES, _scaled
+from ..chemistry_semantics import component_inventory, read_molecules, semantic_key
+from ..mcp_runtime.figure_lint import _objects, _union
 from ..mcp_runtime.figure_tools import compose_chemical_figure, _move
+from ..render import declash, renderer
+from ..text_formatting import drawn_text, normalize_condition_text, styled_runs
 from .data import field_text, write_json
 
 
@@ -39,13 +45,21 @@ def text_width(value, style, size=None):
 
 
 def wrap(value, width, style):
+    """Break lines at spaces; only a single word wider than the line is broken inside."""
+    def too_wide(text): return text_width(drawn_text(text),style)>width
     lines=[]
     for paragraph in str(value).split('\n'):
         line=''
-        for char in paragraph:
-            if line and text_width(line+char,style)>width:
-                lines.append(line.rstrip()); line=''
-            line+=char
+        # Marked-up text such as ^{a, b} is one word.
+        for word in re.findall(r'(?:[\^_!]\{[^{}]*\}|\S)+',paragraph):
+            candidate=f'{line} {word}' if line else word
+            if not too_wide(candidate): line=candidate; continue
+            if line: lines.append(line); line=''
+            while too_wide(word) and '{' not in word:
+                cut=next((n for n in range(len(word)-1,1,-1) if not too_wide(word[:n])),1)
+                lines.append(word[:cut]); word=word[cut:]
+                if len(word)<2: break
+            line=word
         lines.append(line)
     return '\n'.join(lines)
 
@@ -62,9 +76,48 @@ def node_text(node):
 
 
 def _depict(mol):
-    """RDKit coordinates turned the little it takes for the bonds to run at multiples of 30 degrees."""
+    """RDKit coordinates turned the little it takes for the bonds to run at multiples of 30 degrees.
+
+    A structure whose labels or parts run into each other is turned or laid out afresh, as in schemes.
+    """
     rdDepictor.Compute2DCoords(mol)
     rdDepictor.StraightenDepiction(mol,minimizeRotation=True)
+    renderer._declash(mol,True)
+
+
+def _clashes(mol):
+    """Label clashes, bond crossings and unbonded atoms closer than half a bond; infinite when the
+    coordinates no longer read back as the molecule (a double bond turned over)."""
+    xy=declash._xy(mol); near=.5*1.5
+    bonded={frozenset((b.GetBeginAtomIdx(),b.GetEndAtomIdx())) for b in mol.GetBonds()}
+    close=sum(math.dist(xy[i],xy[j])<near and frozenset((i,j)) not in bonded
+              for i in range(len(xy)) for j in range(i+1,len(xy)))
+    token=renderer._fragment_receipts.set(None)  # trial drawings are not part of the figure
+    try:
+        xml=renderer._build_fragment(*renderer._mol_fragment_data(mol,0.0,0.0),renderer._IDGen(1000))[0]
+        return close+declash._measure(xml)[0]
+    except ValueError:
+        return math.inf
+    finally:
+        renderer._fragment_receipts.reset(token)
+
+
+def _laid_on_core(mol, reference, pairs):
+    """``mol``'s own depiction turned (by 30 degree steps) and flipped to lie on the reference's core."""
+    target=[declash._xy(reference)[i] for i,_ in pairs]
+    middle=[sum(v)/len(target) for v in zip(*target)]
+    best=None
+    for mirror in (False,True):
+        for angle in range(0,360,30):
+            trial=declash._turned(mol,angle,mirror)
+            core=[declash._xy(trial)[j] for _,j in pairs]
+            dx,dy=(m-sum(v)/len(core) for m,v in zip(middle,zip(*core)))
+            error=sum((x+dx-a)**2+(y+dy-b)**2 for (x,y),(a,b) in zip(core,target))
+            if best is None or error<best[0]-1e-3: best=(error,trial,dx,dy)
+    _,trial,dx,dy=best
+    conf=trial.GetConformer()
+    for i,(x,y) in enumerate(declash._xy(trial)): conf.SetAtomPosition(i,(x+dx,y+dy,0.0))
+    return trial
 
 
 def molecule_coordinates(mol, bond_length, reference=None):
@@ -79,6 +132,12 @@ def molecule_coordinates(mol, bond_length, reference=None):
             query=Chem.MolFromSmarts(mcs.smartsString)
             pairs=list(zip(reference.GetSubstructMatch(query),mol.GetSubstructMatch(query)))
             rdDepictor.GenerateDepictionMatching2DStructure(mol,reference,atomMap=pairs)
+            found=_clashes(mol)
+            if found:
+                # The core's position forces parts together: keep the structure's own depiction if it is cleaner.
+                free=Chem.Mol(mol); _depict(free)
+                laid=_laid_on_core(free,reference,pairs)
+                mol=min([(found,0,mol),(_clashes(laid),1,laid),(_clashes(free),2,free)],key=lambda c:c[:2])[2]
     else:
         _depict(mol)
     scale=float(bond_length)/1.5
@@ -87,23 +146,17 @@ def molecule_coordinates(mol, bond_length, reference=None):
     return mol,xy,warning
 
 
-def formula_runs(value, bold=False):
-    """Text as runs with formula digits subscripted (K2CO3, CH2Cl2), by the shared condition-text rule."""
-    from ..text_formatting import subscript_matches
-    runs=[]; at=0
-    def plain(text):
-        if text: runs.append({'text':text,**({'bold':True} if bold else {})})
-    for match in subscript_matches(value):
-        plain(value[at:match.start(2)])
-        runs.append({'text':match.group(2),'subscript':True,**({'bold':True} if bold else {})})
-        at=match.end(2)
-    plain(value[at:])
-    return runs or [{'text':value}]
+def formula_runs(value):
+    """Text as composer runs, styled by the shared rules of text_formatting."""
+    faces={'2':{'italic':True},'32':{'subscript':True},'64':{'superscript':True}}
+    return [{'text':chunk,**faces.get(face,{})} for chunk,face in styled_runs(value)] or [{'text':''}]
 
 
 def prepare(records,spec):
     style=style_settings(spec); size=style['font_size']
     usable=style['width_mm']*72/25.4-32
+    # A narrow column still takes three small structures side by side.
+    least=min(100,(usable-2*GAP)/3)
     refs={}; prepared=[]; warnings=[]
     by_id={r['compound_id']:r for r in records}
     for record in records:
@@ -118,7 +171,7 @@ def prepare(records,spec):
         if molecule_width>usable:
             raise ValueError(f"Structure {record['compound_id']} exceeds figure width at requested bond length")
         texts={'label':record['label'],**{f['column']:field_text(record,f) for f in spec.get('fields',[])}}
-        width=max(100,molecule_width,min(usable,max(text_width(v,style)+16 for v in texts.values())))
+        width=max(least,molecule_width,min(usable,max(text_width(drawn_text(v),style)+16 for v in texts.values())))
         width=min(width,usable)
         texts={k:wrap(v,width-12,style) for k,v in texts.items()}
         # Centred on x; y stays in the depiction's frame, so aligned cores line up along a row.
@@ -158,10 +211,52 @@ def grid_rows(groups, usable):
     return best[1],best[2]
 
 
-def place_header(root, page, header, width, top):
+def placed_rows(groups, usable):
+    """Per group, rows of (item, centre x): on the common grid, or by actual widths when a grid would
+    leave one column although neighbours fit side by side."""
+    pitch,layout=grid_rows(groups,usable)
+    if pitch<usable:
+        return [[[(item,column*pitch+(span*pitch-GAP)/2) for item,column,span in row] for row in rows]
+                for rows in layout]
+    placed=[]
+    for items in groups:
+        rows=[[]]
+        for item in items:
+            if rows[-1] and sum(i['width']+GAP/2 for i in rows[-1])+item['width']>usable: rows.append([])
+            rows[-1].append(item)
+        placed.append([])
+        for row in rows:
+            spare=(usable-sum(i['width'] for i in row))/len(row); left=0; placed[-1].append([])
+            for item in row:
+                placed[-1][-1].append((item,left+(spare+item['width'])/2)); left+=spare+item['width']
+    return placed
+
+
+HEADER_MIN_TEXT=5  # a general reaction is scaled to the page until its smallest text is this size, pt
+
+
+def header_scale(header, usable, margins):
+    """Factor that fits the general reaction to the page width; ValueError names the width it needs."""
+    page=ET.fromstring(header).find('page')
+    x1,_,x2,_=drawing_box(page)
+    if x2-x1<=usable+.5: return 1.0
+    least=min(1.0,HEADER_MIN_TEXT/min((float(s.get('size',10)) for s in page.iter('s')),default=10))
+    if (x2-x1)*least>usable:
+        needed=math.ceil(((x2-x1)*least+margins)*25.4/72)
+        raise ValueError(f'The general reaction does not fit this page even with its text at {HEADER_MIN_TEXT} pt; '
+                         f'set width_mm to {needed} or more, or shorten its condition lines')
+    return usable/(x2-x1)
+
+
+def place_header(root, page, header, width, top, scale=1.0):
     """Copy the drawing ``header`` (CDXML text) onto ``page``, centred, its top edge at ``top``."""
     from ..layout.scheme_merger import _merge_style_tables, _remap_element_ids
     source=ET.fromstring(header)
+    if scale!=1:
+        for node in source.find('page').iter():
+            for name in _POINT_ATTRIBUTES:
+                if node.get(name): node.set(name,_scaled(node.get(name),scale))
+            if node.tag=='s': node.set('size',f"{float(node.get('size',10))*scale:.2f}")
     ids=[int(n.get('id')) for n in root.iter() if (n.get('id') or '').isdigit()]
     holder=ET.Element('page')
     holder.extend(deepcopy(list(source.find('page'))))
@@ -174,59 +269,59 @@ def place_header(root, page, header, width, top):
 
 
 def drawing_box(page):
-    """Extent of what is drawn on a page, from the stored boxes of its objects."""
-    boxes=[list(map(float,n.get('BoundingBox').split())) for n in page if n.get('BoundingBox')]
-    boxes+=[[x-3,y-3,x+3,y+3] for n in page.iter('n') if n.get('p') for x,y in [list(map(float,n.get('p').split()))[:2]]]
+    """Extent of what is drawn on a page, as the scheme's own width check measures it."""
+    boxes=[item['box'] for item in _objects(page)]
     if not boxes: raise ValueError('The reaction drawing is empty')
-    return [min(min(b[0],b[2]) for b in boxes),min(min(b[1],b[3]) for b in boxes),
-            max(max(b[0],b[2]) for b in boxes),max(max(b[1],b[3]) for b in boxes)]
+    return _union(boxes)
 
 
-def create_pages(records,spec,stage,start_index=0):
+def create_pages(records,spec,stage,start_index=0,finish=None):
+    """Lay out ``records`` on new pages; ``finish(path)`` may restyle each saved page."""
     style=style_settings(spec); prepared,warnings=prepare(records,spec)
     width=style['width_mm']*72/25.4; height=style['height_mm']*72/25.4
     margin=16; gap=GAP; size=style['font_size']; pages=[]; compounds={}
     # Keep first-occurrence group order, and preserve row order within each group.
     groups=list(dict.fromkeys(p['input']['group'] for p in prepared))
-    pitch,layout=grid_rows([[p for p in prepared if p['input']['group']==group] for group in groups],width-2*margin)
+    layout=placed_rows([[p for p in prepared if p['input']['group']==group] for group in groups],width-2*margin)
     # The general reaction heads the first page of a new figure.
     header=spec.get('reaction_cdxml') if start_index==0 else None
     header_box=drawing_box(ET.fromstring(header).find('page')) if header else None
-    if header and header_box[2]-header_box[0]>width-2*margin:
-        raise ValueError('The general reaction is wider than the page')
+    scale=header_scale(header,width-2*margin,2*margin) if header else 1.0
+    if scale<1:
+        warnings.append({'compound_id':'General reaction','message':f'scaled to {scale:.0%} to fit the page width'})
     manifests=[]; current=None; y=0
-    footer='\n'.join(spec.get('footnotes',[]))
+    footer=normalize_condition_text('\n'.join(spec.get('footnotes',[])))
     footer=wrap(footer,width-2*margin,style) if footer else ''
     bottom=height-margin-((footer.count('\n')+1)*size*1.5+8 if footer else 0)
     def new_page():
         index=start_index+len(manifests)
         title=spec.get('title', 'Substrate scope' if spec.get('mode','scope')=='scope' else 'Structure–activity relationships')
         title=wrap(title,width-2*margin,style)
-        conditions=wrap(spec.get('conditions',''),width-2*margin,style)
-        objects=[{'type':'text','id':'title','text':title,'position':[margin,margin+size],'size':size}]
+        conditions=wrap(normalize_condition_text(spec.get('conditions') or ''),width-2*margin,style)
+        objects=[{'type':'text','id':'title','runs':formula_runs(title),'position':[margin,margin+size],'size':size}]
         top=margin+(title.count('\n')+1)*size*1.5+8
         if conditions:
             objects.append({'type':'text','id':'conditions','runs':formula_runs(conditions),'position':[margin,top+size],'size':size})
             top+=(conditions.count('\n')+1)*size*1.5+8
         foot=None
         if footer:
-            foot={'type':'text','id':'footnotes','text':footer,'position':[margin,bottom+size+8],'size':size}
+            foot={'type':'text','id':'footnotes','runs':formula_runs(footer),'position':[margin,bottom+size+8],'size':size}
             objects.append(foot)
         current={'index':index,'objects':objects,'entries':[],'footer':foot}
         if header and not manifests:
             current['header_top']=top
-            top+=header_box[3]-header_box[1]+2*gap
+            top+=(header_box[3]-header_box[1])*scale+2*gap
         manifests.append(current)
         return current,top
     def heading(text):
         lines=wrap(text,width-2*margin,style)
-        current['objects'].append({'type':'text','text':lines,'position':[margin,y+size],'size':size})
+        current['objects'].append({'type':'text','runs':formula_runs(lines),'position':[margin,y+size],'size':size})
         return (lines.count('\n')+1)*size*1.5+8
     for group,rows in zip(groups,layout):
         for number,row in enumerate(rows):
-            up=min(p['top'] for p,_,_ in row); down=max(p['bottom'] for p,_,_ in row)
+            up=min(p['top'] for p,_ in row); down=max(p['bottom'] for p,_ in row)
             text_top=down-up+size*4.6  # the first text baseline, clear of atom labels under the lowest atom
-            row_height=text_top+max(p['text_height'] for p,_,_ in row)-size*LINE+size*.4
+            row_height=text_top+max(p['text_height'] for p,_ in row)-size*LINE+size*.4
             title_room=size*1.5+8 if group and number==0 else 0
             if current is None or y+title_room+row_height>bottom:
                 current,y=new_page()
@@ -234,8 +329,8 @@ def create_pages(records,spec,stage,start_index=0):
             elif title_room: y+=heading(group)
             if y+row_height>bottom:
                 raise ValueError(f"Compound {row[0][0]['input']['compound_id']} exceeds page height")
-            for p,column,span in row:
-                centre=margin+column*pitch+(span*pitch-gap)/2
+            for p,offset in row:
+                centre=margin+offset
                 key=f'c{len(compounds)}'; cid=p['input']['compound_id']
                 current['objects'].append({'type':'molecule','id':key+'_mol','smiles':p['input']['smiles'],
                                            'coordinates':[[a+centre,b-up+size*2+y] for a,b in p['coords']]})
@@ -243,12 +338,12 @@ def create_pages(records,spec,stage,start_index=0):
                 for field,value in p['texts'].items():
                     # Compound numbers are bold, as the journal style sheets set them.
                     current['objects'].append({'type':'text','id':key+'_'+field,'position':[centre,ty],'size':size,'align':'Center',
-                                               **({'runs':[{'text':value,'bold':True}]} if field=='label' else {'text':value})})
+                                               **({'runs':[{'text':value,'bold':True}]} if field=='label' else {'runs':formula_runs(value)})})
                     ty+=(value.count('\n')+1)*size*LINE
                 entry={'key':key,'cid':cid,'bbox':[centre-p['width']/2,y,centre+p['width']/2,y+row_height]}
                 current['entries'].append(entry)
                 compounds[cid]={'input':p['input'],'page':current['index'],'bbox':entry['bbox'],
-                                'display':p['texts'],'locked':False}
+                                'display':{k:v if k=='label' else drawn_text(v) for k,v in p['texts'].items()},'locked':False}
             y+=row_height+gap
     stage=Path(stage)
     fixed_height='height_mm' in spec.get('style',{})
@@ -283,16 +378,18 @@ def create_pages(records,spec,stage,start_index=0):
                 native_page.remove(node);group.append(node)
             record['objects']=object_ids
             record['displayed_identity']=semantic_key(fragment_mol(group.find('fragment')))
-        if 'header_top' in page: place_header(root,native_page,header,width,page['header_top'])
+        if 'header_top' in page: place_header(root,native_page,header,width,page['header_top'],scale)
         tree.write(stage/name,encoding='utf-8',xml_declaration=True)
-        pages.append({'file':name,'width_pt':width,'height_pt':height})
+        if finish: finish(stage/name)
+        pages.append({'file':name,'width_pt':width,'height_pt':height,
+                      **({'header_scale':scale} if 'header_top' in page else {})})
     return pages,compounds,warnings
 
 
 def bounds(node, style):
     if node.tag=='t':
         coords=list(map(float,node.get('p','0 0').split()))
-        size=max([float(s.get('size',style['font_size'])) for s in node.findall('s')]+[style['font_size']])
+        size=max((float(s.get('size',style['font_size'])) for s in node.findall('s')),default=style['font_size'])
         text=node_text(node); width=text_width(text,style,size)
         left=coords[0]
         if node.get('Justification')=='Center': left-=width/2
@@ -314,8 +411,14 @@ def overlap(a,b):
 def check_pages(project, roots, spec):
     style=style_settings(spec); issues=[]; errors=[]
     expected=[Counter() for _ in roots]; boxes=[[] for _ in roots]
+    # The general reaction keeps the text size of its style, which the scheme check has accepted.
+    header_sizes={}
     if spec.get('reaction_cdxml') and expected:
-        expected[0].update(semantic_key(m) for m in read_molecules(spec['reaction_cdxml']))
+        expected[0].update(component_inventory(read_molecules(spec['reaction_cdxml'])))
+        scale=project['pages'][0].get('header_scale',1)
+        for t in ET.fromstring(spec['reaction_cdxml']).iter('t'):
+            sizes=[float(s.get('size',10))*scale for s in t.findall('s')]
+            if sizes: header_sizes[node_text(t)]=min(sizes)
     for cid,record in project['compounds'].items():
         index=record['page']; root=roots[index]; ids=record['objects']
         group=root.find(f".//group[@id='{ids['group']}']")
@@ -327,7 +430,10 @@ def check_pages(project, roots, spec):
         mol=fragment_mol(fragment)
         if semantic_key(mol)!=record['displayed_identity']:
             errors.append({'page':index+1,'compound_id':cid,'error':'structure_changed'})
-        expected[index].update(semantic_key(m) for m in Chem.GetMolFrags(Chem.MolFromSmiles(record['displayed_identity']),asMols=True))
+        expected[index].update(component_inventory([Chem.MolFromSmiles(record['displayed_identity'])]))
+        clashes=[i['kind'] for i in (*crossing_issues(fragment),*label_issues(fragment))]
+        for kind in dict.fromkeys(clashes):
+            issues.append({'page':index+1,'compound_id':cid,'object_id':ids['fragment'],'issue':kind})
         for field,oid in {'label':ids['label'],**ids['fields']}.items():
             node=group.find(f"t[@id='{oid}']")
             if node is None or node_text(node)!=record['display'][field]:
@@ -337,9 +443,12 @@ def check_pages(project, roots, spec):
             box=bounds(element,style)
             if box:
                 boxes[index].append((cid,element.get('id'),box))
-        for run in group.iter('s'):
-            if float(run.get('size',style['font_size']))<7:
-                issues.append({'page':index+1,'compound_id':cid,'issue':'text_below_7pt'})
+        # Atom labels may have the size the document's style sets for them.
+        label_size=float(root.get('LabelSize') or 7)
+        atom_runs=set(fragment.iter('s'))
+        if any(float(run.get('size',style['font_size']))<(min(7,label_size-.05) if run in atom_runs else 7)
+               for run in group.iter('s')):
+            issues.append({'page':index+1,'compound_id':cid,'issue':'text_below_7pt'})
     for index,root in enumerate(roots):
         managed={oid for cid,oid,box in boxes[index]}
         parents={child:parent for parent in root.iter() for child in parent}
@@ -353,9 +462,10 @@ def check_pages(project, roots, spec):
             if in_structure:continue
             box=bounds(node,style)
             if box:boxes[index].append(('annotation',node.get('id'),box))
-            if any(float(run.get('size',style['font_size']))<7 for run in node.findall('s')):
+            smallest=min(7,header_sizes.get(node_text(node),7)-.05) if index==0 else 7
+            if any(float(run.get('size',style['font_size']))<smallest for run in node.findall('s')):
                 issues.append({'page':index+1,'object_id':node.get('id'),'issue':'text_below_7pt'})
-        actual=Counter(semantic_key(m) for m in read_molecules(ET.tostring(root,encoding='unicode'))) if root.find('.//fragment') is not None else Counter()
+        actual=component_inventory(read_molecules(ET.tostring(root,encoding='unicode'))) if root.find('.//fragment') is not None else Counter()
         if actual!=expected[index]: errors.append({'page':index+1,'error':'document_inventory_changed'})
         page=project['pages'][index]
         for cid,oid,box in boxes[index]:

@@ -12,6 +12,30 @@ from ..runtime_support import artifact_safety
 from ..publication.data import load_records, local_path, sha256, write_json
 from ..publication.layout import create_pages, check_pages
 from ..publication.update import update_pages
+from . import figure_house
+
+
+def _page_styler(spec, records):
+    """(function that applies the house and species styles to a saved page, record of what it did).
+
+    ``house_style`` names a house style; ``species_style`` maps compound IDs to the colour and
+    abbreviation keys of a figure brief. The function is None when the specification has neither.
+    """
+    done={'applied':[],'skipped':[],'warnings':[]}
+    if not spec.get('house_style') and not spec.get('species_style'): return None,done
+    from . import figure_draw
+    style={'style':spec['house_style']} if spec.get('house_style') else {}
+    house,slug=figure_draw.brief_house(style),figure_draw.brief_style(style)[0]
+    keys=spec.get('species_style') or {}
+    grounded=[{'id':r['compound_id'],'smiles':r['smiles'],'label':r['label']} for r in records]
+    brief={**style,'species':[{**g,**keys.get(g['id'],{})} for g in grounded]}
+    errors=[e for entry in brief['species'] for e in figure_house.species_style_errors(entry)]
+    if errors: raise ValueError('; '.join(errors))
+    def finish(path):
+        text,*found=figure_house.apply_scope_conventions(path.read_text(encoding='utf-8'),brief,grounded,house,slug)
+        path.write_text(str(text),encoding='utf-8')
+        for key,items in zip(done,found): done[key]+=[i for i in items if i not in done[key]]
+    return finish,done
 
 
 def _native_previews(stage, pages):
@@ -63,7 +87,7 @@ def publication_figure(operation: str, spec_path: str, output_dir: str) -> dict:
         settings.update(requested)
         if 'style' in requested:settings['style']={**project['settings'].get('style',{}),**requested['style']}
         # Altering figure-wide policies during a locked update needs a new create.
-        for field in ('fields','mode','style','conditions','footnotes','title','reaction_cdxml'):
+        for field in ('fields','mode','style','conditions','footnotes','title','reaction_cdxml','house_style','species_style'):
             if operation=='update' and field in requested and settings.get(field)!=project['settings'].get(field):
                 raise ValueError(f'Changing {field} requires creating a new layout')
         spec=settings
@@ -79,16 +103,17 @@ def publication_figure(operation: str, spec_path: str, output_dir: str) -> dict:
     if operation!='check':
         records,inputs=load_records(spec,spec_file.parent);sources.update(inputs)
     target.parent.mkdir(parents=True,exist_ok=True)
+    finish,styling=_page_styler(spec,records)
     with tempfile.TemporaryDirectory(prefix='.publication-',dir=target.parent) as temporary:
         stage=Path(temporary)/'result';stage.mkdir()
         conflicts=[];changes=[]
         if operation=='create':
-            pages,compounds,warnings=create_pages(records,spec,stage)
+            pages,compounds,warnings=create_pages(records,spec,stage,finish=finish)
             project={'version':1,'mode':spec.get('mode','scope'),'pages':pages,'compounds':compounds,
                      'warnings':warnings,'revision':1}
             roots=[ET.parse(stage/p['file']).getroot() for p in pages]
         elif operation=='update':
-            project,roots,conflicts,changes,edited=update_pages(project,base_dir,records,spec,spec_file.parent,stage)
+            project,roots,conflicts,changes,edited=update_pages(project,base_dir,records,spec,spec_file.parent,stage,finish)
             sources.update(edited);project['revision']+=1
         else:
             roots=[]
@@ -141,7 +166,7 @@ def publication_figure(operation: str, spec_path: str, output_dir: str) -> dict:
     if checks['native_preview']['status'] in {'unavailable','not_run'}:status='pending_native_validation'
     return {'ok':True,'status':status,'output_dir':str(target),'project_path':str(target/'project.json'),
             'pages':len(project['pages']),'compounds':len(project['compounds']),
-            'checks':checks,'duration_seconds':round(time.monotonic()-started,3)}
+            'styling':styling,'checks':checks,'duration_seconds':round(time.monotonic()-started,3)}
 
 
 def main(argv=None):

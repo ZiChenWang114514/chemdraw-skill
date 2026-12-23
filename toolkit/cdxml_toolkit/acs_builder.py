@@ -28,6 +28,7 @@ from rdkit.Chem import rdDepictor, AllChem
 
 from .cdxml_utils import atom_label_runs, literal_label_display
 from .chemistry_semantics import _elemental_metal, validate_fragment
+from .text_formatting import SUBSCRIPT, SUPERSCRIPT, styled_runs
 
 BL = 14.4
 _ENHANCED_STEREO_NAMES = {
@@ -114,10 +115,16 @@ def runs(markup, font=3, size=10, base=0, color=None):
 
 
 def formula_markup(label):
-    """C10H21 -> C{sub:10}H{sub:21}; leaves already-marked text alone"""
+    """C10H21 -> C{sub:10}H{sub:21}, CO2- -> CO{sub:2}{sup:−}, R1 -> R{sup:1}, by the shared text rules.
+
+    Text that already has {...} markup is left alone.
+    """
     if '{' in label:
         return label
-    return re.sub(r'(?<=[A-Za-z\)])(\d+)', r'{sub:\1}', label)
+    marks = {SUBSCRIPT: 'sub', SUPERSCRIPT: 'sup'}
+    return ''.join(
+        '{%s:%s}' % (marks[face], chunk.replace('-', '−') if face == SUPERSCRIPT else chunk) if face in marks else chunk
+        for chunk, face in styled_runs(label))
 
 
 def _fmt_rgb_component(val_255: int) -> str:
@@ -399,8 +406,7 @@ class Fig:
                 # arbitrary nicknames, punctuation and parenthesized groups intact.
                 alkyl = re.fullmatch(r'(C[0-9]+)(H[0-9]*)', lab)
                 text = alkyl[2] + alkyl[1] if just == "Right" and alkyl else lab
-                if re.fullmatch(r'(?:[A-Z][a-z]?[0-9]*|\(|\)[0-9]*)+', text):
-                    text = formula_markup(text)
+                text = formula_markup(text)
             else:
                 chg = a.GetFormalCharge()
                 nh = a.GetTotalNumHs()

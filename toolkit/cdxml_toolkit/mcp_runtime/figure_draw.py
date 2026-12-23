@@ -426,16 +426,16 @@ def _scheme(brief: dict, grounded: list[dict], max_width: float | None, gap_scal
 
 
 def _broken_lines(lines: list[str], line_chars: int | None) -> list[str]:
-    """Break each condition line longer than ``line_chars`` after its commas; the text is unchanged."""
+    """Break each condition line longer than ``line_chars`` after a comma or before "("; the text is unchanged."""
     if not line_chars:
         return lines
     out: list[str] = []
     for line in lines:
         current = ""
-        for part in line.split(", "):
-            candidate = f"{current}, {part}" if current else part
+        for part in re.split(r"(?:(?<=,) | (?=\())(?![^{]*\})", line):
+            candidate = f"{current} {part}" if current else part
             if current and len(candidate) > line_chars:
-                out.append(current + ",")
+                out.append(current)
                 current = part
             else:
                 current = candidate
@@ -947,7 +947,7 @@ def _relayout(issues: list[dict], max_width: float, gap_scale: float,
         wanted = longest_line - math.ceil((over + 12.0) / renderer._CHAR_WIDTH)
         if longest_line > RELAYOUT_MIN_LINE_CHARS and wanted < longest_line:
             line_chars = max(RELAYOUT_MIN_LINE_CHARS, wanted)
-            changed.append(f"broke condition lines longer than {line_chars} characters after a comma")
+            changed.append(f"broke condition lines longer than {line_chars} characters after a comma or before a bracket")
     if "overlap" in kinds:
         gap_scale = round(gap_scale * RELAYOUT_GAP_SCALE, 2)
         changed.append(f"widened the gaps between structures and arrows by x{RELAYOUT_GAP_SCALE:g}")
@@ -1106,8 +1106,10 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     abbreviate lists groups to contract (e.g. ["OTf", "Bpin"]; it replaces the house style's
     list for that species, and [] keeps it unabbreviated); orientation flip_horizontal,
     flip_vertical or rotate_180 mirrors or turns the structure about its centre, wedges kept
-    correct. A condition line may be text, a run {text, color?, bold?, italic?} or a list of
-    runs that make one line, so a catalyst can be coloured or a reagent set in italics; the
+    correct. A condition line may be text, a run {text, color?, bold?, italic?, superscript?,
+    subscript?, plain?} or a list of
+    runs that make one line, so a catalyst can be coloured or a reagent set in italics; in
+    text, ^{...}, _{...} and !{...} set superscript, subscript and characters as typed; the
     title and a species' caption (a line under its compound number) take the same forms. A
     species' box (true, or {color, fill, style solid|dashed, rounded}) frames the structure
     and the text under it, with an optional fill drawn behind it.
@@ -1189,6 +1191,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     smiles = {g["id"]: g["smiles"] for g in grounded}
 
     balance, warnings, notes = _check_balance(brief, smiles)
+    warnings += figure_house.text_warnings(brief)
     for number, step in enumerate(brief["steps"], 1):
         if not _as_list(step.get("above")) and not _as_list(step.get("below")):
             notes.append(f"step {number} has no conditions; none are drawn.")

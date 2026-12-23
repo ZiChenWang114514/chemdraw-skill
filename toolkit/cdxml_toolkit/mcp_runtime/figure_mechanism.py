@@ -699,7 +699,7 @@ def draw_mechanism(brief: dict, output_path: str | None, render: bool) -> dict:
 
     balance, warnings, notes = figure_draw._check_balance(brief, smiles)
     moves, move_warnings = _move_report(brief, mols)
-    warnings += move_warnings
+    warnings += move_warnings + figure_house.text_warnings(brief)
     used = {i for step in brief["steps"] for side in ("substrates", "products") for i in _as_ids(step[side])}
     for item in grounded:
         if item["id"] not in used:
