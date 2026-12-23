@@ -22,7 +22,8 @@ from rdkit import Chem
 
 from .chemistry_diff import structural_diff
 from .cdxml_utils import ELECTRON_REACH, unmarked_radicals
-from .chemistry_semantics import _NONMETALS, radical_state, read_fragments, semantic_key
+from .chemistry_semantics import radical_state, read_fragments, semantic_key
+from .constants import NONMETALS
 
 Structure = Union[str, "Chem.Mol"]
 
@@ -137,29 +138,87 @@ def check_charge_conserved(before: Structure, after: Structure, *,
     return _passed("charge_conserved", "Net charge is as expected.", before=old, after=new)
 
 
-def _is_lone_metal(fragment: "Chem.Mol") -> bool:
-    if fragment.GetNumAtoms() != 1:
+_HALOGENS = {9, 17, 35, 53}
+
+
+def is_transition_metal(atom: "Chem.Atom") -> bool:
+    """A d-block metal, groups 3 to 12."""
+    return any(first <= atom.GetAtomicNum() < first + 10 for first in (21, 39, 71)) or atom.GetAtomicNum() in (57, 89)
+
+
+def is_carbon_monoxide(carbon: "Chem.Atom") -> bool:
+    """The carbon of CO, free or on a metal: its only other neighbour is a terminal oxygen."""
+    others = [n for n in carbon.GetNeighbors() if n.GetAtomicNum() in NONMETALS]
+    return (carbon.GetAtomicNum() == 6 and len(others) == 1 and others[0].GetAtomicNum() == 8
+            and others[0].GetDegree() == 1 and carbon.GetTotalNumHs() == 0)
+
+
+def _bare_metal(fragment: "Chem.Mol") -> bool:
+    """A metal that holds no real ligand.
+
+    That is one neutral metal atom, or a transition metal (ion) with nothing on it but
+    hydrogen, halide, oxygen or CO.
+    """
+    metals = [a for a in fragment.GetAtoms() if a.GetAtomicNum() not in NONMETALS]
+    if not metals:
         return False
-    atom = fragment.GetAtomWithIdx(0)
-    return atom.GetAtomicNum() not in _NONMETALS and atom.GetFormalCharge() == 0
+    if fragment.GetNumAtoms() == 1 and not metals[0].GetFormalCharge():
+        return True
+    return all(is_transition_metal(m) for m in metals) and all(
+        a.GetAtomicNum() in _HALOGENS | {1} or is_carbon_monoxide(a)
+        or (a.GetAtomicNum() == 8 and all(n.GetAtomicNum() not in NONMETALS or is_carbon_monoxide(n)
+                                          for n in a.GetNeighbors()))
+        for a in fragment.GetAtoms() if a.GetAtomicNum() in NONMETALS)
+
+
+_LIGANDS = tuple(map(Chem.MolFromSmarts, (
+    "[PX3,AsX3;+0]",                        # phosphine
+    "[$([nX2]),$([n-])]",                   # pyridine, azolate or porphyrin nitrogen
+    "[$([NX2]=[#6]),$([NX1]#[CX2][#6])]",   # imine, nitrile
+    "[c-,$([C-;!$([C-]#[NX1])])]",          # cyclopentadienide, aryl or alkyl anion, CO, isonitrile; not cyanide
+    "[#6X2;+0;$([#6](~[#7])~[#7,#16])]",    # N-heterocyclic carbene
+)))
+_NEUTRAL_LIGANDS = tuple(map(Chem.MolFromSmarts, (
+    "[NX3;+0;!$(N[#6,#16]=[#8,#16]);!$(Na);!$(N~[!#6;!#1])]",  # ammonia or an amine
+    "[CX3]=[CX3]", "[CX2]#[CX2]",           # alkene or diene, alkyne
+    "c1ccccc1",
+)))
+
+
+def free_ligand(fragment: "Chem.Mol") -> bool:
+    """A separate piece that is a ligand of a transition metal rather than a counter-ion or a solvent."""
+    piece = Chem.Mol(fragment)
+    Chem.SanitizeMol(piece, catchErrors=True)
+    if any(a.GetAtomicNum() not in NONMETALS for a in piece.GetAtoms()):
+        return False
+    patterns = _LIGANDS if Chem.GetFormalCharge(piece) else _LIGANDS + _NEUTRAL_LIGANDS
+    return any(piece.HasSubstructMatch(p) for p in patterns)
 
 
 def check_connected_metal(value: Structure, *, max_ligand_fragments: int = 1) -> PostconditionResult:
-    """Flag an organometallic drawn as a neutral lone metal atom beside several ligand pieces.
+    """Flag a complex drawn as a metal beside its ligands instead of bonded to them.
 
-    ``[Pd].P(c1ccccc1)(c1ccccc1)c1ccccc1.P(...)...`` is a complex whose metal-ligand bonds
-    were lost. Charged counter-ions (``[K+].[K+].[O-]C([O-])=O``) are not affected.
+    ``[Pd].P(c1ccccc1)(c1ccccc1)c1ccccc1.P(...)...`` and ``Cl[Pd]Cl.P(...)...`` are complexes
+    whose metal-ligand bonds were lost. Simple salts (``[K+].[K+].[O-]C([O-])=O``,
+    ``[Cu+2].CC(=O)[O-].CC(=O)[O-]``) are not affected.
     """
     fragments = Chem.GetMolFrags(_mol(value), asMols=True, sanitizeFrags=False)
-    metals = [Chem.MolToSmiles(f) for f in fragments if _is_lone_metal(f)]
-    ligands = [Chem.MolToSmiles(f) for f in fragments
-               if not _is_lone_metal(f) and any(a.GetAtomicNum() == 6 for a in f.GetAtoms())]
-    if metals and len(ligands) > max_ligand_fragments:
+    metals = [f for f in fragments if _bare_metal(f)]
+    others = [f for f in fragments if not _bare_metal(f)]
+    ligands = []
+    if any(is_transition_metal(a) for f in metals for a in f.GetAtoms()):
+        ligands = [f for f in others if free_ligand(f)]
+    if not ligands and any(f.GetNumAtoms() == 1 and not Chem.GetFormalCharge(f) for f in metals):
+        carbon = [f for f in others if any(a.GetAtomicNum() == 6 for a in f.GetAtoms())]
+        ligands = carbon if len(carbon) > max_ligand_fragments else []
+    if ligands:
+        names = [Chem.MolToSmiles(f) for f in metals]
         return _failed("disconnected_organometallic",
-                       f"A lone metal atom ({', '.join(metals)}) sits beside {len(ligands)} separate "
-                       "ligand fragments; the metal-ligand bonds are missing.",
-                       metals=metals, ligands=ligands)
-    return _passed("metal_connectivity_plausible", "No lone metal atom with separate ligands.")
+                       f"A metal ({', '.join(names)}) sits beside {len(ligands)} separate ligand "
+                       "fragment(s); the metal-ligand bonds are missing. Give a SMILES with donor bonds, "
+                       "written from the ligand atom to the metal: Cl[Pd](Cl)(<-P(C)(C)C)<-P(C)(C)C.",
+                       metals=names, ligands=[Chem.MolToSmiles(f) for f in ligands])
+    return _passed("metal_connectivity_plausible", "No bare metal with separate ligands.")
 
 
 # --- formula ----------------------------------------------------------------------------------

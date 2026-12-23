@@ -25,7 +25,7 @@ from ..runtime_support import artifact_safety
 
 MOLECULE_KEYS = {"kind", "species", "max_width", "columns", "title", "panel_label", "style", "numbering", "properties"}
 SPECIES_KEYS = {
-    "id", "smiles", "name", "label", "caption", "orientation",
+    "id", "smiles", "name", "label", "caption", "orientation", "geometry",
     "ring_fills", "atom_halos", "ts_bracket", "box", *figure_house.SPECIES_STYLE_KEYS,
 }
 NUMBERING_STYLES = (
@@ -338,6 +338,7 @@ def _layout_fragments(
                 orientation=sp.get("orientation"),
                 ligand_labels=species_ligand_labels(sp),
                 hapto=metal_templates.hapto_rings(item["smiles"]),
+                geometry=item.get("geometry"),
             )
         )
         resolved.append((frag, sp))
@@ -494,18 +495,19 @@ def draw_molecule_figure(brief: dict, output_path: str | None, render: bool) -> 
         highlight = _apply_panel_highlights(brief, grounded, house)
         variation = _apply_panel_variation_color(brief, grounded, house)
         pre_applied = [t for t in (numbering_tag, properties_tag, highlight, variation) if t]
+        card_groups = house.convention("abbreviate_groups") or () if house else ()
+        drawn_brief = figure_draw.with_usual_labels(brief, grounded, card_groups)
         cdxml, issues, house_record = _draw_once(
-            brief, grounded, max_width, gap_scale, max_width,
+            drawn_brief, grounded, max_width, gap_scale, max_width,
             face_override=face_override, pre_applied=pre_applied,
         )
         relayout = None
         if issues:
             first_issues = issues
             new_width, new_gap, changed, _ = figure_draw._relayout(issues, max_width, gap_scale)
-            labels = figure_draw.groups_as_labels(
-                brief, grounded, issues, cdxml, house.convention("abbreviate_groups") or () if house else ())
-            drawn_brief = figure_draw.with_labels(brief, labels) if labels else brief
+            labels = figure_draw.groups_as_labels(brief, grounded, issues, cdxml, card_groups)
             if labels:
+                drawn_brief = figure_draw.with_labels(drawn_brief, labels)
                 changed.append(figure_draw.labels_change(labels))
             if changed:
                 cdxml, issues, house_record = _draw_once(

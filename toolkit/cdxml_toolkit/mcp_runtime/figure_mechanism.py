@@ -338,7 +338,8 @@ def _arrange(brief: dict, grounded: list[dict], width: float, gap_scale: float):
     def new(species: str, partners: tuple = ()) -> _Inst:
         item = by_id[species]
         label = str(item["label"]) if item["label"] else None
-        ref = StructureRef(id=species, smiles=item["smiles"], label=label, written_hydrogens=True)
+        ref = StructureRef(id=species, smiles=item["smiles"], label=label, written_hydrogens=True,
+                           geometry=item.get("geometry"))
         inst = _Inst(len(insts), species, _facing(ref, partners))
         insts.append(inst)
         return inst
@@ -368,7 +369,8 @@ def _arrange(brief: dict, grounded: list[dict], width: float, gap_scale: float):
         product_widths = []
         for species in products:
             probe = R._resolve_structure(StructureRef(
-                id=species, smiles=by_id[species]["smiles"], written_hydrogens=True))
+                id=species, smiles=by_id[species]["smiles"], written_hydrogens=True,
+                geometry=by_id[species].get("geometry")))
             product_widths.append(R._bbox_width(probe.bbox))
         after_arrow = 0.3 * frag_gap + arrow_len + frag_gap + sum(product_widths) + inter_gap * (len(products) - 1)
 

@@ -91,7 +91,24 @@ def compute_coords(mol: Any, straighten: bool = False) -> None:
     conventional(mol)
 
 
-def _candidates(mol: Any, skeleton: Skeleton, orient: Callable[[Any], None]) -> Callable[[bool], list[Candidate]]:
+def _coordgen(mol: Any) -> None:
+    """CoordGen's coordinates, at RDKit's bond length instead of its own."""
+    rdCoordGen.AddCoords(mol)
+    xy = positions(mol)
+    lengths = sorted(math.dist(xy[b.GetBeginAtomIdx()], xy[b.GetEndAtomIdx()]) for b in mol.GetBonds())
+    if lengths:
+        place(mol, xy * BOND / lengths[len(lengths) // 2])
+
+
+Layouts = Sequence[tuple[str, Callable[[Any], Any]]]
+LAYOUTS: Layouts = (
+    ("templates", lambda m: rdDepictor.Compute2DCoords(m, useRingTemplates=True)),
+    ("no templates", rdDepictor.Compute2DCoords),
+    ("coordgen", _coordgen))
+
+
+def _candidates(mol: Any, skeleton: Skeleton, orient: Callable[[Any], None], extra: Layouts,
+                layouts: Optional[Layouts]) -> Callable[[bool], list[Candidate]]:
     """``more(uneven)`` lists other layouts of ``mol``; the costly ones only when its skeleton is uneven."""
 
     def rated(name: str, trial: Any, handicap: float) -> Candidate:
@@ -99,10 +116,7 @@ def _candidates(mol: Any, skeleton: Skeleton, orient: Callable[[Any], None]) -> 
 
     def more(uneven: bool) -> list[Candidate]:
         found, start = [], [mol]
-        for name, layout in (
-                ("templates", lambda m: rdDepictor.Compute2DCoords(m, useRingTemplates=True)),
-                ("no templates", rdDepictor.Compute2DCoords),
-                ("coordgen", rdCoordGen.AddCoords)):
+        for name, layout in (*extra, *LAYOUTS) if layouts is None else layouts:
             trial = Chem.Mol(mol)
             try:
                 layout(trial)
@@ -112,7 +126,7 @@ def _candidates(mol: Any, skeleton: Skeleton, orient: Callable[[Any], None]) -> 
             turned = Chem.Mol(trial)
             orient(turned)
             found.append(rated(name, turned, 0.2))
-        if not uneven:
+        if not uneven or layouts is not None:
             return found
 
         def evened(name: str, xy: np.ndarray) -> None:
@@ -158,18 +172,20 @@ def _views_of_model(mol: Any, skeleton: Skeleton) -> list[np.ndarray]:
 
 
 def improve(mol: Any, draw: Optional[Callable[[Any], str]] = None,
-            orient: Callable[[Any], None] = conventional, tolerance: float = UNEVEN) -> Optional[str]:
+            orient: Callable[[Any], None] = conventional, tolerance: float = UNEVEN,
+            extra: Layouts = (), layouts: Optional[Layouts] = None) -> Optional[str]:
     """Replace the coordinates of ``mol`` when its skeleton is uneven or its labels clash.
 
     ``draw`` turns the molecule into fragment XML and raises when it no longer reads back as the same
     molecule; without it only the skeleton is judged. ``orient`` turns a new layout the way it should
-    stand. Returns what was changed, or None. ValueError when no layout shows the molecule.
+    stand. ``extra`` names more layouts to try, ``layouts`` the only ones allowed: functions that give a
+    molecule coordinates. Returns what was changed, or None. ValueError when no layout shows the molecule.
     """
     if mol.GetNumAtoms() < 2 or not mol.GetNumConformers():
         return None
     skeleton = Skeleton.of(mol)
     return choose(mol, draw or (lambda m: None), lambda m: skeleton.measure(positions(m)).penalty,
-                  _candidates(mol, skeleton, orient), tolerance)
+                  _candidates(mol, skeleton, orient, extra, layouts), tolerance)
 
 
 def lay_out(mol: Any, draw: Optional[Callable[[Any], str]] = None, straighten: bool = False) -> Optional[str]:
@@ -254,4 +270,4 @@ def _meet(a, b, c, d) -> bool:
     return side(a, b, c) * side(a, b, d) < 0 and side(c, d, a) * side(c, d, b) < 0
 
 
-__all__ = ["compute_coords", "display_hydrogens", "improve", "lay_out", "orient_like"]
+__all__ = ["compute_coords", "conventional", "display_hydrogens", "improve", "lay_out", "orient_like"]

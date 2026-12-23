@@ -18,10 +18,10 @@ from __future__ import annotations
 import math
 from itertools import combinations
 import xml.etree.ElementTree as ET
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 from xml.sax.saxutils import escape
 
-from .constants import ACS_LABEL_FONT, ACS_LABEL_SIZE, LAYOUT_HANGING_LABEL_GAP
+from .constants import NONMETALS, ACS_LABEL_FONT, ACS_LABEL_SIZE, LAYOUT_HANGING_LABEL_GAP
 
 
 def incident_vectors(atoms, bonds):
@@ -415,6 +415,19 @@ LABEL_CLEARANCE = 2.0
 # A label clashes with a bond of its own structure (one not drawn to it) that
 # passes deeper than this inside its box (pt).
 LABEL_BOND_INSET = 1.0
+# A bond that ends this close outside a label it does not belong to, and points at it, reads as
+# bonded to that atom (pt). So does an unbonded atom closer than this part of a bond length.
+LABEL_TOUCH = 2.0
+LABEL_NEAR = 0.65
+METAL_TOUCH, METAL_NEAR = 4.0, 0.95  # a metal takes bonds from any side, so it needs more room
+# A bond between two labels needs this much of its line in sight (pt), a donor arrow enough for its head.
+MIN_VISIBLE_BOND = 1.0
+CHARGE_RISE = 3.0  # a charge reaches this much higher than its label (pt)
+MIN_VISIBLE_ARROW = 8.5
+# Unbonded atoms closer than this part of a bond length are drawn on the same spot.
+COINCIDENT_ATOMS = 0.2
+# Two bonds leaving one atom at less than this angle (degrees) are drawn as one line.
+SAME_LINE_ANGLE = 6.0
 
 
 def pad_box(box, by: float):
@@ -422,13 +435,18 @@ def pad_box(box, by: float):
 
 
 def segment_hits_box(a, b, box) -> bool:
-    """Whether the segment a-b passes through ``box`` (Liang-Barsky clipping)."""
+    """Whether the segment a-b passes through ``box``."""
+    return _part_in_box(a, b, box) is not None
+
+
+def _part_in_box(a, b, box) -> Optional[Tuple[float, float]]:
+    """The part of the segment a-b inside ``box`` as fractions of its length (Liang-Barsky), or None."""
     t0, t1 = 0.0, 1.0
     dx, dy = b[0] - a[0], b[1] - a[1]
     for p, q in ((-dx, a[0] - box[0]), (dx, box[2] - a[0]), (-dy, a[1] - box[1]), (dy, box[3] - a[1])):
         if p == 0:
             if q < 0:
-                return False
+                return None
             continue
         t = q / p
         if p < 0:
@@ -436,8 +454,29 @@ def segment_hits_box(a, b, box) -> bool:
         else:
             t1 = min(t1, t)
         if t0 > t1:
-            return False
-    return True
+            return None
+    return t0, t1
+
+
+def eta_attachment(node_id: Any, bond_id: Any, ligand_atoms: Any, metal_id: Any,
+                   order: Optional[str] = None, display: Optional[str] = None) -> Tuple[ET.Element, ET.Element]:
+    """The multi-attachment node and the bond of an eta-n ligand; ``ligand_atoms`` holds (atom id, x, y).
+
+    The bond runs from the ligand to the metal, so a donor arrow points at the metal. It is a donor
+    arrow unless a ``display`` such as "Dash" asks for a plain line: ChemDraw draws no style on an arrow.
+    """
+    atoms = list(ligand_atoms)
+    x, y = (sum(atom[k] for atom in atoms) / len(atoms) for k in (1, 2))
+    node = ET.Element("n", {"id": str(node_id), "p": f"{x:.2f} {y:.2f}", "NodeType": "MultiAttachment",
+                            "Attachments": " ".join(str(atom[0]) for atom in atoms)})
+    bond = ET.Element("b", {"id": str(bond_id), "B": str(node_id), "E": str(metal_id)})
+    display = None if display == "None" else display
+    order = order or (None if display else "dative")
+    if order and order != "None":
+        bond.set("Order", str(order))
+    if display:
+        bond.set("Display", str(display))
+    return node, bond
 
 
 def label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list:
@@ -458,31 +497,117 @@ def label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> lis
               if len(p := n.get("p", "").split()) >= 2}
     bonds = [(b.get("id"), b.get("B"), b.get("E")) for b in fragment.findall("b")
              if b.get("B") in points and b.get("E") in points]
+    if not bonds:
+        return issues
+    arrows = {b.get("id") for b in fragment.findall("b") if b.get("Order") == "dative"}
+    centres = {n.get("id") for n in fragment.findall("n") if n.get("NodeType") == "MultiAttachment"}
+    around: dict = {}
+    for _, begin, end in bonds:
+        around.setdefault(begin, set()).add(end)
+        around.setdefault(end, set()).add(begin)
+    lengths = sorted(math.dist(points[begin], points[end]) for _, begin, end in bonds)
+    bond_length = lengths[len(lengths) // 2]
+    metals = {n.get("id") for n in fragment.findall("n")
+              if n.get("id") in around and int(n.get("Element") or 6) not in NONMETALS}
+    from .depiction_geometry import ring_systems
+
+    systems = [{atom for k in edges for atom in bonds[k][1:]} for edges in ring_systems([b[1:] for b in bonds])]
+
+    def reads_as_bonded(ident: str, box, begin: str, end: str) -> bool:
+        """The bond's end is no neighbour of the label's atom, yet touches the label or stands on the atom."""
+        if end in centres or end in around.get(ident, ()) or any(ident in system and end in system for system in systems):
+            return False
+        a, b = points[begin], points[end]
+        length = math.dist(a, b) or 1.0
+        touch, near = (METAL_TOUCH, METAL_NEAR) if ident in metals else (LABEL_TOUCH, LABEL_NEAR)
+        beyond = tuple(q + (q - p) * touch / length for p, q in zip(a, b))
+        return math.dist(b, points[ident]) < near * bond_length or segment_hits_box(b, beyond, box)
+
+    boxes = {}
     for atom, box in labelled:
+        ident = atom.get("id")
+        boxes[ident] = box
         inner = pad_box(box, -LABEL_BOND_INSET)
-        if inner[0] >= inner[2] or inner[1] >= inner[3]:
+        if ident not in points or inner[0] >= inner[2] or inner[1] >= inner[3]:
             continue
         for bond_id, begin, end in bonds:
-            if atom.get("id") not in (begin, end) and segment_hits_box(points[begin], points[end], inner):
+            if ident in (begin, end):
+                continue
+            across = segment_hits_box(points[begin], points[end], inner)
+            if across or reads_as_bonded(ident, box, begin, end) or reads_as_bonded(ident, box, end, begin):
                 issues.append({
                     "kind": "label_bond_clash",
                     "ids": [fragment_id],
-                    "atoms": [atom.get("id")],
+                    "atoms": [ident],
                     "bond": bond_id,
-                    "message": f"An atom label of fragment {fragment_id} sits on one of its bonds.",
+                    "message": f"An atom label of fragment {fragment_id} sits on one of its bonds." if across else
+                               f"A bond of fragment {fragment_id} ends at the label of an atom it is not bonded to.",
                 })
+    charges = {n.get("id"): abs(int(n.get("Charge") or 0)) for n in fragment.findall("n")}
+
+    def covered(a, b, ident: str):
+        """The part of the line a-b under the atom's label; a metal's charge stands higher than the letters."""
+        x1, y1, x2, y2 = boxes[ident]
+        parts = [_part_in_box(a, b, boxes[ident])]
+        if ident in metals and charges[ident]:
+            width = LABEL_CHAR_WIDTH * (1 if charges[ident] == 1 else 2)
+            parts.append(_part_in_box(a, b, (x2 - width, y1 - CHARGE_RISE, x2 + 1.0, y2)))
+        parts = [part for part in parts if part]
+        return (min(p[0] for p in parts), max(p[1] for p in parts)) if parts else None
+
+    for bond_id, begin, end in bonds:
+        if begin not in boxes or end not in boxes:
+            continue
+        a, b = points[begin], points[end]
+        first, last = covered(a, b, begin), covered(a, b, end)
+        if first and last and (last[0] - first[1]) * math.dist(a, b) < (
+                MIN_VISIBLE_ARROW if bond_id in arrows else MIN_VISIBLE_BOND):
+            issues.append({
+                "kind": "hidden_bond",
+                "ids": [fragment_id],
+                "atoms": [begin, end],
+                "bond": bond_id,
+                "message": f"A bond of fragment {fragment_id} is covered by the labels at its two ends.",
+            })
     return issues
+
+
+def _shared_lines(fragment: ET.Element, points: dict, declared: dict, near: float, belts: list) -> int:
+    """Bonds drawn along another bond of the same atom, the line to an eta-n ligand included.
+
+    Two bonds of one of the ``belts`` (sets of bond ids) may line up in perspective.
+    """
+    centres = {n.get("id"): (tuple(map(float, n.get("p").split()[:2])), set((n.get("Attachments") or "").split()))
+               for n in fragment.findall("n") if n.get("NodeType") == "MultiAttachment" and n.get("p")}
+    places = {**points, **{ident: at for ident, (at, _) in centres.items()}}
+    bonds = [(b.get("id"), b.get("B"), b.get("E")) for b in fragment.findall("b")
+             if b.get("B") in places and b.get("E") in places]
+    leaving: dict = {}
+    for bond_id, a, b in bonds:
+        for start, end in ((a, b), (b, a)):
+            dx, dy = places[end][0] - places[start][0], places[end][1] - places[start][1]
+            if math.hypot(dx, dy) >= near:
+                leaving.setdefault(start, []).append((bond_id, math.degrees(math.atan2(dy, dx))))
+    count = 0
+    for rays in leaving.values():
+        for (first, one), (second, two) in combinations(rays, 2):
+            if (abs((one - two + 180.0) % 360.0 - 180.0) < SAME_LINE_ANGLE
+                    and second not in declared.get(first, ()) and first not in declared.get(second, ())
+                    and not any(first in belt and second in belt for belt in belts)):
+                count += 1
+    return count
 
 
 def crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list:
     """What makes the skeleton of one structure read as another (see :mod:`.depiction_geometry`).
 
-    ``bond_overlap``: parts drawn across each other or atoms on the same spot. Two bonds may cross
+    ``bond_overlap``: parts drawn across each other, atoms on the same spot, or two bonds that leave an
+    atom along one line, the line to a ring centroid (an eta-n ligand) included. Two bonds may cross
     when a bridge is drawn over its own ring system, or when the file declares which one is in front
     (``CrossingBonds``), as a belt or cage in perspective does. ``distorted_skeleton``: bonds or small
-    rings so out of shape that they are lost. Bonds to a ring centroid (an eta-n ligand) are not counted.
+    rings so out of shape that they are lost. Bonds to a ring centroid may cross the ring.
     """
-    from .depiction_geometry import Skeleton
+    from .depiction_geometry import Skeleton, ring_systems
 
     fragment_id = fragment_id if fragment_id is not None else fragment.get("id")
     points = {n.get("id"): (float(p[0]), float(p[1])) for n in fragment.findall("n")
@@ -494,20 +619,28 @@ def crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> 
         return []
     atom = {ident: k for k, ident in enumerate(points)}
     number = {b.get("id"): k for k, b in enumerate(bonds)}
-    skeleton = Skeleton(len(atom), [(atom[b.get("B")], atom[b.get("E")]) for b in bonds],
+    pairs = [(atom[b.get("B")], atom[b.get("E")]) for b in bonds]
+    skeleton = Skeleton(len(atom), pairs,
                         [(k, number[other]) for k, b in enumerate(bonds)
                          for other in (b.get("CrossingBonds") or "").split() if other in number])
-    found = skeleton.measure(list(points.values()))
+    places = list(points.values())
+    found = skeleton.measure(places)
+    lengths = sorted(math.dist(places[a], places[b]) for a, b in pairs)
+    declared = {b.get("id"): (b.get("CrossingBonds") or "").split() for b in bonds}
+    same_line = _shared_lines(fragment, points, declared, COINCIDENT_ATOMS * lengths[len(lengths) // 2],
+                              [{bonds[k].get("id") for k in edges} for edges in ring_systems(pairs)])
     issues = []
-    if found.crossings or found.stacked:
+    if found.crossings or found.stacked or same_line:
         issues.append({
             "kind": "bond_overlap",
             "ids": [fragment_id],
             "crossings": found.crossings,
             "stacked_atoms": found.stacked,
+            "same_line": same_line,
             "message": f"Parts of structure {fragment_id} are drawn on top of each other "
-                       f"({found.crossings} bond crossings, {found.stacked} atoms on the same spot). Contract "
-                       "bulky groups or arrange the structure in ChemDraw.",
+                       f"({found.crossings} bond crossings, {found.stacked} atoms on the same spot, "
+                       f"{same_line} bonds along another bond). Contract bulky groups or arrange the "
+                       "structure in ChemDraw.",
         })
     # A label on a bond that is not its own is reported by label_issues.
     bare = [n.find("t") is None for n in fragment.findall("n") if n.get("id") in atom]

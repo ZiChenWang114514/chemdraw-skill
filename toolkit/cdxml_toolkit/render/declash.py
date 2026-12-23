@@ -5,23 +5,27 @@ so the toolkit settles a depiction itself before any layout. Each candidate
 carries the penalty of its skeleton (:mod:`..depiction_geometry`). It is tried
 turned by multiples of 60 degrees (rings keep their look), with or without a
 mirror flip, and after flipping side chains over their single bonds (as a
-chemist turns a carbamate so its C=O points away), until no label runs into
-another label or a bond. Bonds are wedged afterwards from the final coordinates
-and the chiral tags, and every candidate must read back as the same molecule,
-so double bonds keep E/Z. The smallest penalty wins, a label clash counting
-``CLASH``; the depiction as it came wins every tie, and of equal candidates one
-that does not make the drawing bigger comes first.
+chemist turns a carbamate so its C=O points away) or swinging a ligand a little
+about its metal, until no label runs into another label or a bond. Bonds are
+wedged afterwards from the final coordinates and the chiral tags, and every
+candidate must read back as the same molecule, so double bonds keep E/Z. The
+smallest penalty wins, a label clash counting ``CLASH``; the depiction as it came
+wins every tie, and of equal candidates one that does not make the drawing bigger
+comes first.
 """
 from __future__ import annotations
 
 import math
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
-from typing import Callable, Optional
+from itertools import chain
+from typing import Callable, Optional, Sequence
 
 from ..cdxml_utils import label_boxes, label_issues
+from ..chemistry_semantics import is_metal
 
 ANGLES = (0, 60, 120, 180, 240, 300)
+SWINGS = (-12, 12, -24, 24)
 CLASH = 4.0  # penalty of one label drawn into another label or a bond
 
 
@@ -45,18 +49,19 @@ def _measure(xml: Optional[str]) -> tuple[int, float, float]:
             max(b[3] for b in boxes) - min(b[1] for b in boxes))
 
 
-def _turned(mol, angle: int, mirror: bool):
-    """A copy of ``mol`` with its conformer mirrored (if asked) and turned about its centre."""
+def _turned(mol, angle: int, mirror: bool, atoms: Optional[Sequence[int]] = None, centre=None):
+    """A copy of ``mol``, or of some of its atoms, mirrored (if asked) and turned about its centre."""
     from rdkit import Chem
     from rdkit.Geometry import Point3D
 
     trial = Chem.Mol(mol)
     conf = trial.GetConformer()
-    xy = [(conf.GetAtomPosition(i).x, conf.GetAtomPosition(i).y) for i in range(trial.GetNumAtoms())]
-    cx = (min(p[0] for p in xy) + max(p[0] for p in xy)) / 2.0
-    cy = (min(p[1] for p in xy) + max(p[1] for p in xy)) / 2.0
+    xy = _xy(mol)
+    cx, cy = centre or ((min(p[0] for p in xy) + max(p[0] for p in xy)) / 2.0,
+                        (min(p[1] for p in xy) + max(p[1] for p in xy)) / 2.0)
     cos, sin = math.cos(math.radians(angle)), math.sin(math.radians(angle))
-    for i, (x, y) in enumerate(xy):
+    for i in range(len(xy)) if atoms is None else atoms:
+        x, y = xy[i]
         dx, dy = (cx - x if mirror else x - cx), y - cy
         conf.SetAtomPosition(i, Point3D(cx + dx * cos - dy * sin, cy + dx * sin + dy * cos, 0.0))
     return trial
@@ -65,6 +70,17 @@ def _turned(mol, angle: int, mirror: bool):
 def _xy(mol) -> list[tuple[float, float]]:
     conf = mol.GetConformer()
     return [(conf.GetAtomPosition(i).x, conf.GetAtomPosition(i).y) for i in range(mol.GetNumAtoms())]
+
+
+def _branch(mol, a: int, b: int) -> list[int]:
+    """The atoms on b's side of the acyclic bond a-b."""
+    side, todo = {b}, [b]
+    while todo:
+        for nb in mol.GetAtomWithIdx(todo.pop()).GetNeighbors():
+            if nb.GetIdx() != a and nb.GetIdx() not in side:
+                side.add(nb.GetIdx())
+                todo.append(nb.GetIdx())
+    return sorted(side)
 
 
 def _side_chains(mol) -> list[tuple[int, int, list[int]]]:
@@ -78,17 +94,22 @@ def _side_chains(mol) -> list[tuple[int, int, list[int]]]:
         a, b = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
         if mol.GetAtomWithIdx(a).GetDegree() < 2 or mol.GetAtomWithIdx(b).GetDegree() < 2:
             continue  # flipping a lone end atom over its own bond moves nothing
-        side, todo = {b}, [b]
-        while todo:
-            for nb in mol.GetAtomWithIdx(todo.pop()).GetNeighbors():
-                if nb.GetIdx() != a and nb.GetIdx() not in side:
-                    side.add(nb.GetIdx())
-                    todo.append(nb.GetIdx())
+        side = _branch(mol, a, b)
         if 2 * len(side) > mol.GetNumAtoms():
             a, b = b, a
-            side = set(range(mol.GetNumAtoms())) - side
-        out.append((a, b, sorted(side)))
+            side = sorted(set(range(mol.GetNumAtoms())) - set(side))
+        out.append((a, b, side))
     return out
+
+
+def _swung(mol):
+    """Copies of ``mol`` with one ligand turned a little about its metal, whose bond angles are free."""
+    for bond in mol.GetBonds():
+        for metal, other in ((bond.GetBeginAtom(), bond.GetEndAtom()), (bond.GetEndAtom(), bond.GetBeginAtom())):
+            if is_metal(metal) and not bond.IsInRing() and metal.GetDegree() > 2:
+                atoms = _branch(mol, metal.GetIdx(), other.GetIdx())
+                for angle in SWINGS:
+                    yield _turned(mol, angle, False, atoms, _xy(mol)[metal.GetIdx()])
 
 
 def _flipped(mol, a: int, b: int, atoms: list[int]):
@@ -111,12 +132,11 @@ def _flipped(mol, a: int, b: int, atoms: list[int]):
 
 def _untangled(mol, clashes: int, count: Callable[[object], Optional[int]],
                penalty: Callable[[object], float], rounds: int = 3):
-    """``mol`` with side chains flipped, one at a time, while that removes clashes and spoils nothing."""
+    """``mol`` with side chains flipped or ligands swung, one at a time, while that removes clashes and spoils nothing."""
     current, flips, allowed = mol, 0, penalty(mol) + 0.5
     for _ in range(rounds):
         best = None
-        for a, b, atoms in _side_chains(current):
-            trial = _flipped(current, a, b, atoms)
+        for trial in chain((_flipped(current, *found) for found in _side_chains(current)), _swung(current)):
             found = count(trial) if penalty(trial) <= allowed else None
             if found is not None and found < clashes and (best is None or found < best[0]):
                 best = (found, trial)
@@ -138,7 +158,7 @@ def choose(mol, draw: Callable[[object], Optional[str]], penalty: Callable[[obje
     ``more(uneven)`` lists other layouts, asked for only when the one given has
     clashing labels, cannot be drawn, or has a skeleton penalty above
     ``tolerance`` (``uneven``). Returns the change made ("rotate 60",
-    "coordgen + flip 1 side chain(s)"), or None. Raises what ``draw`` raised
+    "coordgen + move 1 side chain(s)"), or None. Raises what ``draw`` raised
     first when no candidate can be drawn.
     """
     first_error: Optional[Exception] = None
@@ -189,7 +209,7 @@ def choose(mol, draw: Callable[[object], Optional[str]], penalty: Callable[[obje
                     if best_score is None or score < best_score:
                         best, best_score = trial, score
                         best_name = " + ".join(filter(None, (
-                            depiction.name, f"flip {flips} side chain(s)" if flips else "",
+                            depiction.name, f"move {flips} side chain(s)" if flips else "",
                             "mirror" if mirror else "", f"rotate {angle}" if angle else "")))
                     if not found and not score[1]:
                         return

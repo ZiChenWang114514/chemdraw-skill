@@ -193,8 +193,19 @@ def _cache_put(key: Tuple[Any, ...], atoms: List[Dict], bonds: List[Dict]) -> No
     _depiction_cache[key] = (deepcopy(atoms), deepcopy(bonds))
 
 
-def _mol_fragment_data(mol: Any, center_x: float, center_y: float) -> Tuple[List[Dict], List[Dict]]:
-    """Atom/bond dicts in CDXML points for a molecule that has 2D coordinates."""
+_BOND_UNIT = 1.5  # Angstrom, the bond length of RDKit's depictions
+
+
+def _depiction_unit(mol: Any) -> Optional[float]:
+    """The bond length a fresh depiction is scaled by: None (its average) unless metal bonds, which are longer, distort it."""
+    from ..chemistry_semantics import is_metal
+
+    return _BOND_UNIT if any(is_metal(a) and a.GetDegree() for a in mol.GetAtoms()) else None
+
+
+def _mol_fragment_data(mol: Any, center_x: float, center_y: float,
+                       unit: Optional[float] = None) -> Tuple[List[Dict], List[Dict]]:
+    """Atom/bond dicts in CDXML points for a molecule that has 2D coordinates (``unit`` as in normalize_for_cdxml)."""
     from rdkit import Chem
     from ..image.structure_from_image import normalize_for_cdxml
 
@@ -208,13 +219,13 @@ def _mol_fragment_data(mol: Any, center_x: float, center_y: float) -> Tuple[List
     except Exception:
         pass
     atoms, bonds = _extract_mol_atom_bond_dicts(mol, source_mol=source_mol)
-    atoms, bonds = normalize_for_cdxml(atoms, bonds, center_x, center_y)
+    atoms, bonds = normalize_for_cdxml(atoms, bonds, center_x, center_y, unit)
     _open_out(atoms, bonds)
     _separate_components(atoms, bonds)
     return atoms, bonds
 
 
-_CROWDED_CENTRE_BOND = 1.4  # length of the bonds that _open_out lengthens, in bond lengths
+_CROWDED_CENTRE_BOND = 1.4 * ACS_BOND_LENGTH  # shortest bond that _open_out leaves (pt)
 
 
 def _open_out(atoms: List[Dict], bonds: List[Dict]) -> None:
@@ -230,15 +241,17 @@ def _open_out(atoms: List[Dict], bonds: List[Dict]) -> None:
     for centre, around in near.items():
         for end in around:
             if len(around) >= 5 and len(near[end]) == 1:
+                length = math.dist(*((at[i]["x"], at[i]["y"]) for i in (centre, end)))
+                longer = max(1.0, _CROWDED_CENTRE_BOND / max(length, 1e-6))
                 for axis in ("x", "y"):
-                    at[end][axis] = at[centre][axis] + _CROWDED_CENTRE_BOND * (at[end][axis] - at[centre][axis])
+                    at[end][axis] = at[centre][axis] + longer * (at[end][axis] - at[centre][axis])
 
 
 def _trial_fragment(mol: Any) -> str:
     """Fragment XML of a candidate layout; raises when it does not read back as the molecule."""
     token = _fragment_receipts.set(None)  # trial drawings are not part of the drawing
     try:
-        return _build_fragment(*_mol_fragment_data(mol, 0.0, 0.0), _IDGen(1000))[0]
+        return _build_fragment(*_mol_fragment_data(mol, 0.0, 0.0, _depiction_unit(mol)), _IDGen(1000))[0]
     finally:
         _fragment_receipts.reset(token)
 
@@ -282,6 +295,7 @@ def _smiles_to_fragment_data(
     written_hydrogens: bool = False,
     ligand_labels: Tuple[str, ...] = (),
     hapto: Tuple[Tuple[int, Tuple[int, ...]], ...] = (),
+    geometry: Optional[str] = None,
 ) -> Optional[Tuple[List[Dict], List[Dict]]]:
     """
     Convert SMILES to atom/bond dicts in CDXML point coordinates.
@@ -289,7 +303,7 @@ def _smiles_to_fragment_data(
     Returns (atoms, bonds) or None on failure.
     """
     cache_key = ("smiles", smiles, round(center_x, 4), round(center_y, 4), straighten, written_hydrogens,
-                 tuple(ligand_labels), tuple(hapto))
+                 tuple(ligand_labels), tuple(hapto), geometry)
     cached = _cache_get(cache_key)
     if cached is not None:
         return cached
@@ -300,7 +314,6 @@ def _smiles_to_fragment_data(
         raise RuntimeError("RDKit is required for SMILES→structure conversion")
 
     from ..chemistry_semantics import mark_written_hydrogens, mol_with_written_hydrogens
-    from .depiction import compute_coords
 
     mol = mol_with_written_hydrogens(smiles) if written_hydrogens else Chem.MolFromSmiles(smiles)
     if mol is None:
@@ -310,22 +323,52 @@ def _smiles_to_fragment_data(
         from .sandwich_layout import sandwich_coordinates
 
         sandwich_coordinates(mol, hapto)
-        atoms, bonds = _mol_fragment_data(mol, center_x, center_y)
+        atoms, bonds = _mol_fragment_data(mol, center_x, center_y, _BOND_UNIT)
         _cache_put(cache_key, atoms, bonds)
         return atoms, bonds
 
-    from .ligand_labels import compute_contracted
+    from ..chemistry_semantics import is_metal
+    from ..publication.house_styles import group_matches
+    from .coordination_layout import coordination_coordinates, coordination_metal
+    from .depiction import compute_coords, conventional
+    from .ligand_labels import LIGAND_LABELS, compute_contracted, lengthen_metal_bonds
 
-    def lay_out(molecule: Any) -> None:
+    metal = coordination_metal(mol, geometry)
+
+    def lay_out(molecule: Any, adjust: Optional[Any] = None) -> Any:
+        """Coordinates for ``molecule``, every layout passed through ``adjust``; returns the molecule to draw."""
+        if metal is not None:
+            centre = coordination_metal(molecule, geometry)
+            coordination_coordinates(molecule, centre, geometry)
+            return _improve(molecule, layouts=[
+                (f"metal bonds x{k}", partial(coordination_coordinates, metal=centre, geometry=geometry, stretch=k))
+                for k in (1.25, 1.5, 1.9)], orient=lambda trial: None)
         compute_coords(molecule, straighten)
-        _improve(molecule)
+        if adjust is not None:
+            adjust(molecule)
 
-    if not (ligand_labels and compute_contracted(mol, ligand_labels, lay_out, _improve)):
+            def orient(trial: Any) -> None:
+                conventional(trial)
+                adjust(trial)
+
+            return _improve(molecule, orient=orient)
+        if not any(is_metal(a) and a.GetDegree() > 1 for a in molecule.GetAtoms()) or group_matches(
+                molecule, LIGAND_LABELS):  # a bulky phosphine is written as a label instead
+            return _improve(molecule)
+
+        def with_long_bonds(trial: Any, times: int) -> None:
+            compute_coords(trial, straighten)
+            for _ in range(times):
+                lengthen_metal_bonds(trial)
+
+        return _improve(molecule, extra=[("longer metal bonds", partial(with_long_bonds, times=1)),
+                                         ("longest metal bonds", partial(with_long_bonds, times=2))])
+
+    if not (ligand_labels and compute_contracted(mol, ligand_labels, lay_out)):
         if not written_hydrogens:
             mark_written_hydrogens(mol, smiles)
-        compute_coords(mol, straighten)
-        mol = _improve(mol)
-    atoms, bonds = _mol_fragment_data(mol, center_x, center_y)
+        mol = lay_out(mol)
+    atoms, bonds = _mol_fragment_data(mol, center_x, center_y, _depiction_unit(mol))
     _cache_put(cache_key, atoms, bonds)
     return atoms, bonds
 
@@ -343,7 +386,7 @@ def _extract_mol_atom_bond_dicts(mol: Any, source_mol: Optional[Any] = None) -> 
     return atoms, bonds
 
 
-_ION_GAP = 3.0  # white space between the labels of two ions of a salt (pt)
+_ION_GAP = 4.5  # white space between the labels of two ions of a salt (pt)
 
 
 def _separate_components(atoms: List[Dict], bonds: List[Dict]) -> None:
@@ -478,7 +521,7 @@ def _align_mol_to_reference(
     shared = positions(ref_mol)[list(ref_match)]
     target_mol = _improve(target_mol, tolerance=UNEVEN + Skeleton.of(ref_mol).measure(positions(ref_mol)).penalty,
                           orient=lambda trial: orient_like(trial, target_match, shared))
-    atoms, bonds = _mol_fragment_data(target_mol, center_x, center_y)
+    atoms, bonds = _mol_fragment_data(target_mol, center_x, center_y, _depiction_unit(target_mol))
 
     if cache_key is not None:
         _cache_put(cache_key, atoms, bonds)
@@ -1331,7 +1374,7 @@ def _resolve_structure_unoriented(
     # Tier 2: Declared SMILES
     if smiles:
         # Try MCS alignment to reference if available
-        if reference_mol is not None and not ref.ligand_labels and not ref.hapto:
+        if reference_mol is not None and not (ref.ligand_labels or ref.hapto or ref.geometry):
             try:
                 from rdkit import Chem
                 from ..chemistry_semantics import mark_written_hydrogens
@@ -1357,7 +1400,7 @@ def _resolve_structure_unoriented(
                 pass  # Fall through to standard coords
 
         result = _smiles_to_fragment_data(smiles, center_x, center_y, straighten, ref.written_hydrogens,
-                                          ref.ligand_labels, ref.hapto)
+                                          ref.ligand_labels, ref.hapto, ref.geometry)
         if result is None:
             raise ValueError(f"Failed to generate 2D coords for '{ref.id}' (SMILES: {smiles})")
         atoms, bonds = result

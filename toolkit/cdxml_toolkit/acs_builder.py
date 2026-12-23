@@ -24,10 +24,10 @@ from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
 
 from rdkit import Chem
-from rdkit.Chem import rdDepictor, AllChem
+from rdkit.Chem import rdDepictor
 
-from .cdxml_utils import atom_label, electron_marks, electron_symbols, literal_label_display
-from .chemistry_semantics import _elemental_metal, conventional_halogen_oxides, radical_state, validate_fragment
+from .cdxml_utils import atom_label, electron_marks, electron_symbols, eta_attachment, literal_label_display
+from .chemistry_semantics import conventional_halogen_oxides, radical_state, validate_fragment
 from .render.depiction import improve
 
 BL = 14.4
@@ -249,7 +249,8 @@ class Fig:
         label_text: dict atom_idx -> explicit label markup.
         ring_fills: optional list of {'ring_index': 0, 'color': 'pastel_blue', 'style': 'polygon'|'spline', 'inset': 1.0}.
         atom_halos: optional list of {'atoms': [0, 1], 'color': 'pastel_yellow', 'radius': 8.0}.
-        multi_attachments: optional list of {'metal_atom': 0, 'ligand_atoms': [1..5], 'bond_display': 'Dash', 'bond_order': 'dative'}."""
+        multi_attachments: optional list of {'metal_atom': 0, 'ligand_atoms': [1..5]}: a donor arrow from the ligand to
+            the metal, or a plain line with a 'bond_display' such as 'Dash'."""
         labels = labels or {}
         if isinstance(smiles, str):
             ps = Chem.SmilesParserParams(); ps.removeHs = False
@@ -438,22 +439,11 @@ class Fig:
                 ligand_indices = [int(k) for k in ma['ligand_atoms']]
                 if not ligand_indices:
                     continue
-                mcx = sum(pts[k][0] for k in ligand_indices) / len(ligand_indices)
-                mcy = sum(pts[k][1] for k in ligand_indices) / len(ligand_indices)
-                ma_id = self._id()
-                att_str = ' '.join(str(ids[k]) for k in ligand_indices)
-                xml.append(
-                    f'<n id="{ma_id}" Z="{self._id()}" p="{mcx:.2f} {mcy:.2f}" '
-                    f'NodeType="MultiAttachment" Attachments="{att_str}"/>'
-                )
-                b_disp = ma.get('bond_display', 'Dash')
-                b_order = ma.get('bond_order', 'dative')
-                b_attrs = f'id="{self._id()}" Z="{self._id()}" B="{ids[metal_idx]}" E="{ma_id}"'
-                if b_disp:
-                    b_attrs += f' Display={_attr(b_disp)}'
-                if b_order:
-                    b_attrs += f' Order={_attr(b_order)}'
-                ma_bonds_xml.append(f'<b {b_attrs}/>')
+                node, bond = eta_attachment(self._id(), self._id(), [(ids[k], *pts[k][:2]) for k in ligand_indices],
+                                            ids[metal_idx], ma.get('bond_order'), ma.get('bond_display'))
+                for element, out in ((node, xml), (bond, ma_bonds_xml)):
+                    element.set('Z', str(self._id()))
+                    out.append(ET.tostring(element, encoding='unicode'))
 
         for b in m.GetBonds():
             i, j = b.GetBeginAtomIdx(), b.GetEndAtomIdx()
@@ -728,7 +718,7 @@ def build_from_spec(spec_path, output_path=None):
        "rotate": 0, "flip": false, "displays": {"0": "WedgeBegin"}, "radicals": [], "lone_pairs": [[2, "right"]],
        "ring_fills": [{"ring_index": 0, "color": "pastel_blue", "style": "polygon", "inset": 1.0}],
        "atom_halos": [{"atoms": [0, 1], "color": "pastel_yellow", "radius": 8.0}],
-       "multi_attachments": [{"metal_atom": 0, "ligand_atoms": [1, 2, 3, 4, 5], "bond_display": "Dash", "bond_order": "dative"}]},
+       "multi_attachments": [{"metal_atom": 0, "ligand_atoms": [1, 2, 3, 4, 5]}]},
       {"type": "ts_bracket", "box": [60, 40, 140, 120], "superscript": "\u2021"},
       {"type": "orbital", "cx": 100, "cy": 80, "orbital_type": "pShaded", "angle_deg": -90, "color": "jacs_blue"},
       {"type": "interaction", "from": [120, 80], "to": [170, 80], "style": "dashed", "color": "jacs_blue", "label": "2.1 A"},

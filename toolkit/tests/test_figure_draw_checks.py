@@ -198,12 +198,13 @@ PPH3 = "P(c1ccccc1)(c1ccccc1)c1ccccc1"
 
 
 @pytest.mark.parametrize("template", metal_templates.TEMPLATES, ids=lambda t: t.id)
-def test_every_donor_bond_of_a_template_starts_at_a_heteroatom(template):
+def test_every_donor_bond_of_a_template_starts_at_a_donor_atom(template):
     from rdkit import Chem
 
-    donors = [b.GetBeginAtom().GetSymbol() for b in Chem.MolFromSmiles(template.smiles).GetBonds()
+    donors = [b.GetBeginAtom() for b in Chem.MolFromSmiles(template.smiles).GetBonds()
               if b.GetBondType() == Chem.BondType.DATIVE]
-    assert set(donors) <= {"P", "N", "O", "S"}
+    assert {a.GetSymbol() for a in donors if a.GetFormalCharge() == 0} <= {"P", "N", "O", "S"}
+    assert {a.GetSymbol() for a in donors if a.GetFormalCharge()} <= {"C"}  # carbon monoxide
 
 
 @pytest.mark.parametrize("typed, meant", [
@@ -256,4 +257,4 @@ def test_sandwich_complexes_are_joined_clear_and_labelled(tmp_path, species):
 
 def test_ions_that_are_not_a_sandwich_keep_their_drawing():
     assert metal_templates.find_template(smiles="[Na+].c1cc[cH-]c1") is None
-    assert metal_templates.find_template(smiles="[Fe+3].c1cc[cH-]c1.c1cc[cH-]c1") is None
+    assert metal_templates.find_template(smiles="[Fe+].c1cc[cH-]c1.c1cc[cH-]c1") is None

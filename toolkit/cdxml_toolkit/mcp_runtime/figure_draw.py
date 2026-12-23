@@ -24,9 +24,11 @@ import xml.etree.ElementTree as ET
 from rdkit import Chem
 
 from ..chemdraw import mac_automation
-from ..chemistry_semantics import read_fragments, semantic_key, smiles_error, stereo_remarks
+from ..chemistry_semantics import is_metal, read_fragments, semantic_key, smiles_error, stereo_remarks
+from ..postconditions import check_connected_metal
 from ..render import renderer
-from ..render.ligand_labels import LIGAND_LABELS, ligand_groups
+from ..render import coordination_layout
+from ..render.ligand_labels import ALWAYS_LABELS, LIGAND_LABELS, ligand_groups
 from ..render.route_graph import classify_route
 from ..render.schema import (
     ACS_LAYOUT_RULES, DEFAULT_WRAP, VALID_WRAPS, ArrowContent, LayoutRules, SchemeDescriptor,
@@ -53,7 +55,7 @@ BRIEF_KEYS = {"kind", "species", "steps", "max_width", "title", "panel_label", "
               "cleanup_reaction", "wrap", "steps_per_row"}
 # What one drawn structure may say; a key outside the set is a typo, and it is reported, not ignored.
 SPECIES_KEYS = {
-    "id", "smiles", "name", "label", "caption", "orientation", "template",
+    "id", "smiles", "name", "label", "caption", "orientation", "geometry", "template",
     "ring_fills", "atom_halos", "ts_bracket", "box", *figure_house.SPECIES_STYLE_KEYS,
 }
 
@@ -104,6 +106,8 @@ def drawn_species_errors(entry: dict, ident: str) -> list[str]:
     errors = []
     if entry.get("orientation") not in (None, *renderer.ORIENTATIONS):
         errors.append(f"Species {ident}: orientation must be one of {list(renderer.ORIENTATIONS)}.")
+    if entry.get("geometry") not in (None, *coordination_layout.GEOMETRIES):
+        errors.append(f"Species {ident}: geometry must be one of {list(coordination_layout.GEOMETRIES)}.")
     return errors + figure_house.species_style_errors(entry)
 
 
@@ -210,6 +214,18 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
         ident = str(entry["id"])
         record = {"id": ident, "label": entry.get("label"), "name": entry.get("name")}
         smiles = entry.get("smiles")
+        geometry = entry.get("geometry")
+        if smiles:
+            try:
+                smiles, tagged = coordination_layout.read_geometry_tag(str(smiles))
+            except ValueError as exc:
+                errors.append(f"Species {ident}: {exc}.")
+                continue
+            if geometry and tagged and geometry != tagged:
+                errors.append(f"Species {ident}: geometry is {geometry!r}, but the stereo tag in the SMILES says "
+                              f"{tagged!r}. Give one of them.")
+                continue
+            geometry = geometry or tagged
         name_template = metal_templates.find_template(name=entry.get("name"))
         if smiles:
             source = "user"
@@ -236,6 +252,7 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
                 continue
         elif name_template:
             smiles, source = name_template.smiles, "metal_template"
+            geometry = geometry or name_template.geometry
         else:
             found = resolve_compound(str(entry["name"]), use_network=network_allowed())
             if not found.get("ok") or not found.get("smiles"):
@@ -260,12 +277,55 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
             # Draw the complex with its metal-ligand bonds instead of a lone metal atom.
             record["template"] = template.id
             smiles = template.smiles
+        if geometry:
+            try:
+                coordination_layout.check_geometry(Chem.MolFromSmiles(smiles), geometry)
+            except ValueError as exc:
+                errors.append(f"Species {ident}: {exc}.")
+                continue
+            record["geometry"] = geometry
         grounded.append({**record, "smiles": smiles, "source": source, "stereo_remarks": stereo_remarks(smiles)})
     return grounded, errors
 
 
+def _check_isomers(report: dict, grounded: list[dict], artifacts: list[Path]) -> None:
+    """Compare the cis/trans or fac/mer isomer of each metal in the saved file with the one asked for."""
+    asked = {entry["id"]: entry.get("geometry") for entry in grounded}
+    saved = next((path for path in artifacts if Path(path).suffix.lower() == ".cdxml"), None)
+    if saved is None or not any(is_metal(a) for g in grounded for a in Chem.MolFromSmiles(g["smiles"]).GetAtoms()):
+        return
+    text = Path(saved).read_text(encoding="utf-8")
+    wrong = set(asked) - {ident for ident, geometry in asked.items() if not geometry}
+    assumed = {}
+    for ident, _, mol in figure_house._species_fragments(ET.parse(str(saved)).getroot(), text, grounded):
+        drawn = [name for _, name in coordination_layout.drawn_isomers(mol, bool(asked[ident]))]
+        if asked[ident]:
+            if drawn == [asked[ident]]:
+                wrong.discard(ident)
+        elif drawn:
+            assumed[ident] = ", ".join(drawn)
+    for ident in sorted(wrong):
+        report["checks_passed"] = False
+        report["warnings"].append(f"Metal complex: {ident} is not drawn as the {asked[ident]} isomer that was asked for.")
+    for ident, name in assumed.items():
+        report["warnings"].append(
+            f"Metal complex: {ident} is drawn as the {name} isomer, which its SMILES does not state. Check it "
+            f"against the source and give the species a geometry ({', '.join(coordination_layout.GEOMETRIES)}).")
+
+
 def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path]) -> dict:
-    """Keep name-resolution evidence with the species even when the stored drawing matches its input."""
+    """Findings every kind of figure shares: loose metal complexes, rewritten bonds, name resolution."""
+    problems = report["readback"].get("metal_connectivity")
+    if problems is None:  # a panel of loose parts is read back by its parts, so ask the species themselves
+        problems = [result.message for result in (check_connected_metal(g["smiles"]) for g in grounded) if not result.ok]
+    for problem in problems:
+        report["checks_passed"] = False
+        report["warnings"].append(f"Metal complex: {problem}")
+    _check_isomers(report, grounded, artifacts)
+    rewritten = [str(entry["id"]) for entry in grounded if entry.get("donor_bonds")]
+    if rewritten:
+        report["notes"].append(f"Plain metal-ligand bonds in {', '.join(rewritten)} were read as donor bonds "
+                               "(ligand atom -> metal); the species' smiles shows the result.")
     by_id = {entry["id"]: entry["resolution"] for entry in grounded if entry.get("resolution")}
     unchecked_stereo = False
     for species in report["species"]:
@@ -419,7 +479,7 @@ def _scheme(brief: dict, grounded: list[dict], max_width: float | None, gap_scal
     structures = {
         g["id"]: StructureRef(id=g["id"], smiles=g["smiles"], label=(str(g["label"]) if g["label"] else None),
                               orientation=orientation.get(g["id"]), ligand_labels=labels.get(g["id"], ()),
-                              hapto=metal_templates.hapto_rings(g["smiles"]))
+                              hapto=metal_templates.hapto_rings(g["smiles"]), geometry=g.get("geometry"))
         for g in grounded
     }
     steps = _step_descriptors(brief, line_chars, house)
@@ -962,29 +1022,47 @@ def _relayout(issues: list[dict], max_width: float, gap_scale: float,
     return max_width, gap_scale, changed, line_chars
 
 
+def _ligand_labels(brief: dict, grounded: list[dict], card_groups, wanted) -> dict[str, list[str]]:
+    """Species id -> labels to contract, for the ligands ``wanted(id, label)`` accepts.
+
+    A species whose brief has an ``abbreviate`` list, even an empty one, is left as asked.
+    """
+    asked = {str(sp.get("id")) for sp in brief["species"] if "abbreviate" in sp}
+    found = {g["id"]: [name for name in ligand_groups(g["smiles"]) if wanted(g["id"], name)]
+             for g in grounded if g["id"] not in asked}
+    return {ident: list(dict.fromkeys([*card_groups, *groups])) for ident, groups in found.items() if groups}
+
+
+def with_usual_labels(brief: dict, grounded: list[dict], card_groups=()) -> dict:
+    """The brief with the ligands contracted that are written as a label in every drawing."""
+    return with_labels(brief, _ligand_labels(brief, grounded, card_groups, lambda _, name: name in ALWAYS_LABELS))
+
+
+# Findings that a phosphine, or a CF3 group, written as a label can clear.
+LIGAND_TANGLES = ("bond_overlap", "hidden_bond", "label_bond_clash")
+CF3_TANGLES = ("bond_overlap", "label_clash", "label_bond_clash")
+
+
 def groups_as_labels(brief: dict, grounded: list[dict], issues: list[dict], cdxml: str,
                      card_groups=()) -> dict[str, list[str]]:
-    """Species id -> groups to write as labels, when their parts are drawn into each other.
+    """Labels for the phosphines and CF3 groups of ``cdxml`` that have no clear drawing when drawn out."""
+    text = str(cdxml)
+    root = ET.fromstring(text.split("?>", 1)[-1])
+    owner = {el.get("id"): ident for ident, el, _ in figure_house._species_fragments(root, text, grounded)}
 
-    These are the phosphines of a complex whose rings overlap, and the CF3 groups of a structure with
-    colliding labels or overlapping parts. A species whose brief has an ``abbreviate`` list, even an
-    empty one, is left as asked.
-    """
-    crowded = {ident for issue in issues if issue["kind"] in ("bond_overlap", "label_clash", "label_bond_clash")
-               for ident in issue["ids"]}
-    if not crowded:
-        return {}
+    def tangled(kinds) -> set[str]:
+        return {owner[i] for issue in issues if issue["kind"] in kinds for i in issue["ids"] if i in owner}
+
     asked = {str(sp.get("id")) for sp in brief["species"] if "abbreviate" in sp}
-    found = {}
-    if any(issue["kind"] == "bond_overlap" for issue in issues):
-        found = {g["id"]: ligand_groups(g["smiles"]) for g in grounded if g["id"] not in asked}
-    smiles = {g["id"]: g["smiles"] for g in grounded if g["id"] not in asked}
-    root = ET.fromstring(str(cdxml).split("?>", 1)[-1])
-    for ident, fragment, _ in figure_house._species_fragments(root, str(cdxml), grounded):
-        if (fragment.get("id") in crowded and ident in smiles
-                and group_matches(Chem.MolFromSmiles(smiles[ident]), ["CF3"])):
-            found[ident] = [*found.get(ident, ()), "CF3"]
-    return {ident: list(dict.fromkeys([*card_groups, *groups])) for ident, groups in found.items() if groups}
+    ligands, small = tangled(LIGAND_TANGLES), tangled(CF3_TANGLES) - asked
+    labels = _ligand_labels(brief, grounded, card_groups,
+                            lambda ident, name: ident in ligands or name in ALWAYS_LABELS)
+    for item in grounded:
+        if (item["id"] in small and "CF3" not in card_groups
+                and group_matches(Chem.MolFromSmiles(item["smiles"]), ["CF3"])):
+            labels[item["id"]] = [*labels.get(item["id"], card_groups), "CF3"]
+    new = {*LIGAND_LABELS, "CF3"} - {*ALWAYS_LABELS, *card_groups}
+    return {ident: groups for ident, groups in labels.items() if new & {*groups}}
 
 
 def with_labels(brief: dict, labels: dict[str, list[str]]) -> dict:
@@ -994,9 +1072,10 @@ def with_labels(brief: dict, labels: dict[str, list[str]]) -> dict:
 
 
 def labels_change(labels: dict[str, list[str]]) -> str:
-    names = sorted({g for groups in labels.values() for g in groups if g in (*LIGAND_LABELS, "CF3")})
-    return (f"wrote {', '.join(names)} as a label in {', '.join(labels)}, whose parts were drawn into each "
-            "other; abbreviate: [] on a species keeps its groups drawn out")
+    names = sorted({g for groups in labels.values() for g in groups
+                    if g in (*LIGAND_LABELS, "CF3") and g not in ALWAYS_LABELS})
+    return (f"wrote {', '.join(names)} as a label in {', '.join(labels)}, which had no clear drawing with these "
+            "groups drawn out; abbreviate: [] on a species keeps its groups drawn out")
 
 
 def species_ligand_labels(species: dict) -> tuple[str, ...]:
@@ -1015,8 +1094,6 @@ def _hapto_templates(grounded: list[dict]) -> dict:
 
 def _drawn_inventory(target: Path) -> tuple[dict[str, list[str]], list[str]]:
     """Structure keys in a saved file (eta-n attachments set aside) and metal-connectivity findings."""
-    from ..postconditions import check_connected_metal
-
     root = ET.parse(str(target)).getroot()
     problems: list[str] = []
     for page in root.iter("page"):
@@ -1223,16 +1300,17 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     try:
         house = brief_house(brief)
         highlight = figure_house.add_highlight_fills(brief, grounded, house)
-        cdxml, issues, house_record = _draw(brief, grounded, max_width, gap_scale, max_width)
+        card_groups = house.convention("abbreviate_groups") or () if house else ()
+        drawn_brief = with_usual_labels(brief, grounded, card_groups)
+        cdxml, issues, house_record = _draw(drawn_brief, grounded, max_width, gap_scale, max_width)
         relayout = None
         if issues:
             first_issues = issues
             new_width, new_gap, changed, line_chars = _relayout(issues, max_width, gap_scale,
                                                                 _longest_line(brief))
-            labels = groups_as_labels(brief, grounded, issues, cdxml,
-                                      house.convention("abbreviate_groups") or () if house else ())
-            drawn_brief = with_labels(brief, labels) if labels else brief
+            labels = groups_as_labels(brief, grounded, issues, cdxml, card_groups)
             if labels:
+                drawn_brief = with_labels(drawn_brief, labels)
                 changed.append(labels_change(labels))
             if changed:
                 cdxml, issues, house_record = _draw(drawn_brief, grounded, new_width, new_gap, max_width, line_chars)
@@ -1290,8 +1368,6 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     if repeated:
         warnings.append(f"Species {repeated} are drawn more than once in a linear route; list each "
                         "intermediate once, as the product of one step and a substrate of the next.")
-    for problem in readback["metal_connectivity"]:
-        warnings.append(f"Metal complex: {problem}")
     if readback["fragment_roundtrip"] != "preserved":
         warnings.append(f"Per-structure round-trip is {readback['fragment_roundtrip']}: "
                         "a structure may have changed while drawing.")
@@ -1332,8 +1408,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         "balanced": balance_verdict(balance),
         "checks_passed": (not issues and not annotation_errors and not preset_comparison["differences"]
                           and readback["status"] == "matched" and not repeated
-                          and readback["fragment_roundtrip"] == "preserved"
-                          and not readback["metal_connectivity"]),
+                          and readback["fragment_roundtrip"] == "preserved"),
         "notes": notes,
         "warnings": warnings,
     }

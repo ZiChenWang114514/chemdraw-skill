@@ -8,6 +8,8 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 from rdkit import Chem
 
+from .constants import NONMETALS
+
 
 # Leave atom maps and native SMILES bond syntax intact; omit CDXML 2D coordinates.
 STEREO_CX_FIELDS = Chem.CXSmilesFields.CX_ENHANCEDSTEREO | Chem.CXSmilesFields.CX_BOND_ATROPISOMER
@@ -189,15 +191,15 @@ def semantic_key(mol):
     return key
 
 
-# Elements that are not metals; any other element alone and uncharged is the element itself.
-_NONMETALS = {1, 2, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 33, 34, 35, 36, 52, 53, 54, 85, 86}
+def is_metal(atom):
+    return atom.GetAtomicNum() != 0 and atom.GetAtomicNum() not in NONMETALS
 
 
 def _elemental_metal(atom):
     """A lone, neutral metal atom ("[Mg]" for magnesium turnings): RDKit counts its
     free valences as radical electrons, but it is drawn and read back as the element."""
     return (atom.GetDegree() == 0 and atom.GetFormalCharge() == 0 and atom.GetTotalNumHs() == 0
-            and atom.GetAtomicNum() not in _NONMETALS)
+            and atom.GetAtomicNum() not in NONMETALS)
 
 
 def radical_state(atom):
@@ -213,7 +215,7 @@ def radical_state(atom):
         return None
     if number in (32, 50, 82):  # R3Ge, R3Sn and R3Pb radicals, not the pair of SnCl2
         return "Doublet" if count == 1 and atom.GetDegree() else None
-    if number not in _NONMETALS:
+    if number not in NONMETALS:
         return None
     if count == 1:
         return "Doublet"
@@ -314,7 +316,7 @@ def smiles_error(smiles):
     """Why ``smiles`` cannot be drawn, or None."""
     raw = Chem.MolFromSmiles(smiles, sanitize=False)
     for bond in raw.GetBonds() if raw is not None else ():
-        if bond.GetBondType() == Chem.BondType.DATIVE and bond.GetEndAtom().GetAtomicNum() in _NONMETALS:
+        if bond.GetBondType() == Chem.BondType.DATIVE and bond.GetEndAtom().GetAtomicNum() in NONMETALS:
             return (f'{smiles!r} has a donor bond (->) to {bond.GetEndAtom().GetSymbol()}. Donor bonds are drawn to '
                     'metals; write an adduct of a main-group acid with charges, e.g. [NH3+][BH3-] or C1CC[O+](C1)[B-](F)(F)F.')
     return None if raw is not None and Chem.MolFromSmiles(smiles) is not None else f'{smiles!r} is not a valid SMILES.'
@@ -332,7 +334,7 @@ def require_supported(
     allowed = {Chem.ChiralType.CHI_UNSPECIFIED, Chem.ChiralType.CHI_TETRAHEDRAL_CW,
                Chem.ChiralType.CHI_TETRAHEDRAL_CCW}
     if any(a.GetChiralTag() not in allowed for a in mol.GetAtoms()):
-        raise ValueError('unsupported_stereochemistry: non-tetrahedral center needs a native template')
+        raise ValueError('unsupported_stereochemistry: a square-planar or octahedral stereo tag is not drawn from SMILES; in draw_figure leave the tag out and give the species a geometry (cis, trans, fac or mer)')
     if not allow_radicals and any(a.GetNumRadicalElectrons() and not _elemental_metal(a) for a in mol.GetAtoms()):
         raise ValueError('unsupported_radical: use a verified native template; radical export is not yet validated')
     if not allow_dative and any(
