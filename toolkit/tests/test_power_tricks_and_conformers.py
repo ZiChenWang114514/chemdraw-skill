@@ -582,3 +582,110 @@ def test_documented_newman_spec_uses_back_and_dihedral_and_composes_with_other_s
     rear = [n for n in template.findall("n") if n.get("Element") == "1"][0]
     x, y = map(float, rear.get("p").split())
     assert math.degrees(math.atan2(y - 40, x - 35)) == pytest.approx(-75, abs=0.05)
+
+
+def _read_smiles(cdxml):
+    from rdkit import Chem
+    from cdxml_toolkit.chemistry_semantics import read_molecules
+
+    molecule, = read_molecules(cdxml)
+    return Chem.CanonSmiles(Chem.MolToSmiles(molecule))
+
+
+def _planar_ring_smiles(faces, clockwise, oxygen=None):
+    """SMILES from 3D coordinates of a six-membered ring seen from above; ``faces``: {position: {"up"/"down": label}}."""
+    from rdkit import Chem
+
+    numbers = {"H": 1, "CH3": 6, "OH": 8, "Br": 35}
+    mol, xyz = Chem.RWMol(), []
+    for k in range(6):
+        mol.AddAtom(Chem.Atom(8 if k + 1 == oxygen else 6))
+        angle = math.radians(-60.0 * k if clockwise else 60.0 * k)
+        xyz.append((1.4 * math.cos(angle), 1.4 * math.sin(angle), 0.0))
+    for k in range(6):
+        mol.AddBond(k, (k + 1) % 6, Chem.BondType.SINGLE)
+    for position, labels in faces.items():
+        for face, z in (("up", 1.0), ("down", -1.0)):
+            mol.AddBond(position - 1, mol.AddAtom(Chem.Atom(numbers[labels.get(face, "H")])), Chem.BondType.SINGLE)
+            x, y, _ = xyz[position - 1]
+            xyz.append((1.4 * x, 1.4 * y, z))
+    mol = mol.GetMol()
+    Chem.SanitizeMol(mol)
+    conformer = Chem.Conformer(mol.GetNumAtoms())
+    conformer.Set3D(True)
+    for i, point in enumerate(xyz):
+        conformer.SetAtomPosition(i, point)
+    mol.AddConformer(conformer)
+    Chem.AssignStereochemistryFrom3D(mol)
+    return Chem.CanonSmiles(Chem.MolToSmiles(Chem.RemoveHs(mol)))
+
+
+@pytest.mark.parametrize("flip", [False, True])
+def test_chair_stores_the_configuration_its_faces_show(flip):
+    for first in range(1, 7):
+        for second in range(first + 1, 7):
+            for a, b in (({"ax": "OH"}, {"eq": "Br"}), ({"eq": "OH"}, {"eq": "Br"}),
+                         ({"ax": "CH3", "eq": "OH"}, {"ax": "Br", "eq": "H"})):
+                chair = chair_cyclohexane(flip=flip, substituents={first: a, second: b})
+                ring = chair["ring_coords"]
+                turn = sum(ring[k - 1][0] * ring[k][1] - ring[k][0] * ring[k - 1][1] for k in range(6))
+                faces = {
+                    position: {"up" if (chair["axial_vectors"][position][1] < 0) == (key == "ax") else "down": label
+                               for key, label in labels.items()}
+                    for position, labels in ((first, a), (second, b))
+                }
+                assert _read_smiles(chair["cdxml"]) == _planar_ring_smiles(faces, clockwise=turn > 0), (first, second, a, b)
+
+
+def test_axial_chair_labels_of_the_flipped_ring_clear_the_bonds_they_pass():
+    chair = chair_cyclohexane(flip=True, substituents={k: {"ax": "OH"} for k in range(1, 7)})
+    assert _layout_issues(chair["cdxml"]) == []
+
+
+@pytest.mark.parametrize("other", ["H", "CH3"])
+def test_haworth_keeps_every_centre_with_two_substituents(other):
+    for first in range(1, 6):
+        for second in range(first + 1, 6):
+            for a, b in (("up", "down"), ("down", "down"), ("up", "up"), ("down", "up")):
+                faces = {p: {face: "OH", "down" if face == "up" else "up": other} for p, face in ((first, a), (second, b))}
+                assert _read_smiles(haworth_pyranose(substituents=faces)["cdxml"]) \
+                    == _planar_ring_smiles(faces, clockwise=True, oxygen=6), faces
+
+
+@pytest.mark.parametrize(("spec", "smiles"), [
+    ({"template": "haworth", "anomer": "beta"}, "OC[C@H]1O[C@@H](O)[C@H](O)[C@@H](O)[C@@H]1O"),
+    ({"template": "haworth", "anomer": "alpha"}, "OC[C@H]1O[C@H](O)[C@H](O)[C@@H](O)[C@@H]1O"),
+    ({"template": "haworth", "substituents": {
+        1: {"up": "OH", "down": "H"}, 2: {"up": "H", "down": "OH"}, 3: {"up": "OH", "down": "H"},
+        4: {"up": "H", "down": "OH"}, 5: {"up": "CH2OH", "down": "H"}}},
+     "OC[C@H]1O[C@@H](O)[C@H](O)[C@@H](O)[C@@H]1O"),
+    ({"template": "fischer"}, "O=C[C@H](O)CO"),
+    ({"template": "fischer", "centers": [{"right": "OH"}, {"left": "OH"}, {"right": "OH"}, {"right": "OH"}]},
+     "O=C[C@H](O)[C@@H](O)[C@H](O)[C@H](O)CO"),
+    ({"template": "fischer", "centers": [{"left": "OH"}]}, "O=C[C@@H](O)CO"),
+    ({"template": "fischer", "centers": [{"left": "NH2", "right": ""}], "top": "COOH", "bottom": "CH3"}, "C[C@H](N)C(=O)O"),
+    ({"template": "norbornane"}, "C1CC2CCC1C2"),
+    ({"template": "bicyclo_222"}, "C1CC2CCC1CC2"),
+    ({"template": "adamantane"}, "C1C2CC3CC1CC(C2)C3"),
+    ({"template": "adamantane", "substituents": {1: "OH"}}, "OC12CC3CC(CC(C3)C1)C2"),
+    ({"template": "adamantane", "substituents": {2: "OH"}}, "OC1C2CC3CC(C2)CC1C3"),
+    ({"template": "norbornane", "substituents": {2: "OH", 5: "Br"}}, "OC1CC2CC1CC2Br"),
+    ({"template": "bicyclo_222", "substituents": {2: "OH", 5: "Br"}}, "OC1CC2CCC1CC2Br"),
+])
+def test_template_reads_back_as_the_compound_it_names(spec, smiles):
+    from rdkit import Chem
+
+    assert _read_smiles(build_conformer_cdxml(spec)) == Chem.CanonSmiles(smiles)
+
+
+@pytest.mark.parametrize(("scaffold", "count"), [("norbornane", 7), ("bicyclo_222", 8), ("adamantane", 10)])
+def test_cage_substituents_are_clear_of_the_cage(scaffold, count):
+    for position in range(1, count + 1):
+        cage = bicyclic_cage(scaffold=scaffold, substituents={position: "Br"})
+        assert _layout_issues(cage["cdxml"]) == [], position
+
+
+@pytest.mark.parametrize("center", [{}, {"left": "", "right": None}, "OH"])
+def test_fischer_center_without_a_substituent_is_refused(center):
+    with pytest.raises(ValueError, match="Fischer center"):
+        fischer_projection(centers=[center])

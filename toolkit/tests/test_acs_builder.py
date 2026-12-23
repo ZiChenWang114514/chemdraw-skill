@@ -335,3 +335,24 @@ def test_a_wedge_on_an_open_centre_is_drawn_and_reported():
         {"type": "molecule", "smiles": "[*:1]C(O)[C@@H](F)Cl", "labels": {"1": "Ph"}, "displays": {"0": "WedgeEnd"}}]},
         warnings=notes)
     assert "WedgeEnd" in xml and len(notes) == 1 and "leaves open" in notes[0]
+
+
+@pytest.mark.parametrize("smiles", [
+    "CP(C)(C)->[Pd](Cl)Cl",
+    "Cl[Pd](Cl)<-P(C)(C)C",
+    "c1ccccc1P(c1ccccc1)(c1ccccc1)->[Pd]<-P(c1ccccc1)(c1ccccc1)c1ccccc1",
+    "CC[P@](C)(c1ccccc1)->[Pd]Cl",
+])
+def test_donor_bond_is_drawn_from_the_donor_to_the_metal(smiles):
+    figure = acs_builder.Fig()
+    figure.mol(smiles)
+    fragment = _root(figure.to_cdxml()).find(".//fragment")
+    element = {n.get("id"): n.get("Element") for n in fragment.findall("n")}
+    donors = [b for b in fragment.findall("b") if b.get("Order") == "dative"]
+    assert len(donors) == smiles.count("->") + smiles.count("<-")
+    assert all((element[b.get("B")], element[b.get("E")]) == ("15", "46") for b in donors)
+
+
+def test_donor_bond_to_a_main_group_acid_is_refused_with_advice():
+    with pytest.raises(ValueError, match="write an adduct of a main-group acid with charges"):
+        acs_builder.Fig().mol("[NH3]->B(F)(F)F")
