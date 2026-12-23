@@ -10,7 +10,7 @@ import math
 import re
 from collections import Counter
 from itertools import permutations
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
 
 from rdkit import Chem
 
@@ -43,8 +43,11 @@ def _ligands(mol: Any, metal: int) -> List[List[int]]:
     return out
 
 
-def _telling_donors(classes: Dict[int, int]) -> List[int]:
-    """The donors that cis/trans (two) or fac/mer (three) speak about; empty when these words do not apply."""
+def _telling_donors(classes: Dict[int, int], ligands: Sequence[Sequence[int]]) -> List[int]:
+    """The donors that cis/trans (two) or fac/mer (three) speak about; empty when these words do not apply.
+
+    Of three pairs, the words speak about the one that no chelate holds cis, when there is only one.
+    """
     counts = Counter(classes.values())
     pattern = sorted(counts.values())
     if pattern == [1, 1, 4]:
@@ -53,12 +56,17 @@ def _telling_donors(classes: Dict[int, int]) -> List[int]:
         wanted = 3 if pattern == [3, 3] else 2
         chosen = min(c for c in counts if counts[c] == wanted)
         return [d for d, c in classes.items() if c == chosen]
+    if pattern == [2, 2, 2]:
+        held = {classes[ligand[0]] for ligand in ligands if len(ligand) == 2 and classes[ligand[0]] == classes[ligand[1]]}
+        return [d for d, c in classes.items() if c not in held] if len(held) == 2 else []
     return []
 
 
-def isomer(classes: Dict[int, int], order: Sequence[int]) -> Optional[str]:
-    """cis, trans, fac or mer for donors listed going round the metal; None when these words do not apply."""
-    special = _telling_donors(classes)
+def isomer(special: Sequence[int], order: Sequence[int]) -> Optional[str]:
+    """cis, trans, fac or mer for donors listed going round the metal; None when these words do not apply.
+
+    ``special`` is :func:`_telling_donors`.
+    """
     half = len(order) // 2
     across = any({order[k], order[k + half]} <= set(special) for k in range(half))
     if len(special) == 2:
@@ -68,28 +76,67 @@ def isomer(classes: Dict[int, int], order: Sequence[int]) -> Optional[str]:
     return None
 
 
+def _orders(donors: Sequence[int], ligands: Sequence[Sequence[int]]) -> Iterator[Tuple[int, ...]]:
+    """Every way round the metal that gives the two donors of each chelate neighbouring places."""
+    size = len(donors)
+    pairs = [ligand for ligand in ligands if len(ligand) == 2]
+    for order in permutations(donors):
+        place = {d: k for k, d in enumerate(order)}
+        if all((place[a] - place[b]) % size in (1, size - 1) for a, b in pairs):
+            yield order
+
+
+def _opposites(classes: Dict[int, int], order: Sequence[int]) -> Tuple[Tuple[int, ...], ...]:
+    """The kinds of donor across from each other; isomers differ in them."""
+    half = len(order) // 2
+    return tuple(sorted(tuple(sorted((classes[order[k]], classes[order[k + half]]))) for k in range(half)))
+
+
 def open_question(mol: Any, metal: int) -> bool:
-    """Whether the complex has cis/trans or fac/mer isomers that its connectivity does not decide."""
+    """Whether the complex has geometric isomers that its connectivity does not decide."""
     atom = mol.GetAtomWithIdx(metal)
-    if atom.GetDegree() == 4 and atom.GetAtomicNum() not in SQUARE_PLANAR:
+    if atom.GetDegree() not in PLACES or atom.GetDegree() == 4 and atom.GetAtomicNum() not in SQUARE_PLANAR:
         return False
-    if atom.GetDegree() not in PLACES or not _telling_donors(_donor_classes(mol, metal)):
+    classes, ligands = _donor_classes(mol, metal), _ligands(mol, metal)
+    if max(map(len, ligands)) > 2:
         return False
-    names = set()
-    try:
-        for geometry in GEOMETRIES:
-            try:
-                _arrangement(mol, metal, geometry)
-                names.add(geometry)
-            except _NoIsomer:
-                pass
-    except ValueError:
-        return False
-    return len(names) > 1
+    first = None
+    for order in _orders(list(classes), ligands):
+        found = _opposites(classes, order)
+        first = first or found
+        if found != first:
+            return True
+    return False
+
+
+def _donor_names(mol: Any, metal: int, classes: Dict[int, int]) -> Dict[int, str]:
+    """Donor class -> its element, with the ligand's formula where two kinds of donor share the element."""
+    symbol = {c: mol.GetAtomWithIdx(d).GetSymbol() for d, c in classes.items()}
+    shared = Counter(symbol.values())
+    out = {}
+    for donor, c in classes.items():
+        out[c] = symbol[c]
+        if shared[symbol[c]] > 1:
+            atoms = [mol.GetAtomWithIdx(i) for i in branch_atoms(mol, donor, metal)]
+            count = Counter(a.GetSymbol() for a in atoms)
+            count["H"] += sum(a.GetTotalNumHs() for a in atoms)
+            formula = "".join(f"{s}{count[s] if count[s] > 1 else ''}"
+                              for s in sorted(count, key=lambda s: ((s != "C") + (s not in "CH"), s)) if count[s])
+            out[c] += f" ({formula})"
+    return out
+
+
+def _described(mol: Any, metal: int, classes: Dict[int, int], order: Sequence[int]) -> str:
+    """Which donors are trans to each other, for the isomers that have no name of one word."""
+    names = _donor_names(mol, metal, classes)
+    return ", ".join(f"{names[a]} trans to {names[b]}" for a, b in _opposites(classes, order))
 
 
 def drawn_isomers(mol: Any, stated: bool = False) -> List[Tuple[int, Optional[str]]]:
-    """(metal, isomer) as drawn, for the metals whose isomer is an open question, or for all with ``stated``."""
+    """(metal, isomer) as drawn, for the metals whose isomer is an open question, or for all with ``stated``.
+
+    An open isomer that cis, trans, fac and mer do not name is described by its trans donors.
+    """
     out = []
     conf = mol.GetConformer()
     for atom in mol.GetAtoms():
@@ -98,12 +145,9 @@ def drawn_isomers(mol: Any, stated: bool = False) -> List[Tuple[int, Optional[st
             classes = _donor_classes(mol, atom.GetIdx())
             order = sorted(classes, key=lambda i: math.atan2(conf.GetAtomPosition(i).y - centre.y,
                                                              conf.GetAtomPosition(i).x - centre.x))
-            out.append((atom.GetIdx(), isomer(classes, order)))
+            name = isomer(_telling_donors(classes, _ligands(mol, atom.GetIdx())), order)
+            out.append((atom.GetIdx(), name if name or stated else _described(mol, atom.GetIdx(), classes, order)))
     return out
-
-
-class _NoIsomer(ValueError):
-    """The ligands have no such isomer."""
 
 
 def _arrangement(mol: Any, metal: int, geometry: Optional[str]) -> List[int]:
@@ -112,29 +156,33 @@ def _arrangement(mol: Any, metal: int, geometry: Optional[str]) -> List[int]:
     if max(map(len, ligands)) > 2:
         raise ValueError("a ligand with more than two donor atoms has no place in this layout")
     classes = _donor_classes(mol, metal)
+    special = _telling_donors(classes, ligands)
     donors = list(classes)
     size, half = len(donors), len(donors) // 2
     bulk = {d: len(branch_atoms(mol, d, metal)) for d in donors}
     pairs = [ligand for ligand in ligands if len(ligand) == 2]
+    three_pairs = len(donors) == 6 and set(Counter(classes.values()).values()) == {2}
     best = None
-    for order in permutations(donors):
-        place = {d: k for k, d in enumerate(order)}
-        if any((place[a] - place[b]) % size not in (1, size - 1) for a, b in pairs):
-            continue
-        name = isomer(classes, order)
+    for order in _orders(donors, ligands):
+        name = isomer(special, order)
         if geometry is not None and name != geometry:
             continue
-        # Unasked, the usual isomer of a complex with several chelates; then bulky ligands apart.
-        cost = (name in ("trans", "mer"), sum(min(bulk[order[k]], bulk[order[k - 1]]) for k in range(size)
+        # Unasked, the usual isomer of a complex with several chelates (trans for the third of
+        # three pairs, as the bulk decides); then bulky ligands apart.
+        cost = (name in ("trans", "mer") and not three_pairs, sum(min(bulk[order[k]], bulk[order[k - 1]]) for k in range(size)
                                    if [order[k], order[k - 1]] not in pairs and [order[k - 1], order[k]] not in pairs),
                 sum(-bulk[order[k]] for k in (0, half)))
         if best is None or cost < best[0]:
             best = (cost, order)
     if best is None:
         symbol = mol.GetAtomWithIdx(metal).GetSymbol()
-        raise _NoIsomer(f"geometry {geometry!r} does not fit the ligands of {symbol}: cis and trans need two "
-                        "donors that are alike (or the only two that differ), fac and mer three and three, "
-                        "and a chelate takes neighbouring places")
+        if not special and open_question(mol, metal):
+            raise ValueError(f"geometry {geometry!r} does not say which isomer of {symbol} is meant: more than one "
+                             "set of its ligands can be cis or trans. Leave geometry out; the report then says "
+                             "which donors are drawn trans to each other")
+        raise ValueError(f"geometry {geometry!r} does not fit the ligands of {symbol}: cis and trans need two "
+                         "donors that are alike (or the only two that differ), fac and mer three and three, "
+                         "and a chelate takes neighbouring places")
     return list(best[1])
 
 
@@ -237,7 +285,7 @@ def read_geometry_tag(smiles: str) -> Tuple[str, Optional[str]]:
         raise ValueError(f"the stereo tag @SP{tags[0][1]} needs a metal with four ligand atoms and a number from 1 to 3")
     classes = _donor_classes(mol, metal.GetIdx())
     a, b, c, d = (donors[k] for k in across)
-    geometry = isomer(classes, [a, c, b, d])
+    geometry = isomer(_telling_donors(classes, _ligands(mol, metal.GetIdx())), [a, c, b, d])
     if geometry is None and len(set(classes.values())) == 4:
         raise ValueError("the stereo tag @SP names an isomer of four different ligands, which has no cis or trans "
                          "name; such an isomer cannot be asked for, so leave the tag out and check the drawing")
