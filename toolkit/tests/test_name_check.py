@@ -291,3 +291,35 @@ def test_the_command_line_passes_the_resolver_warning_on(monkeypatch, capsys):
     ns = cdx.argparse.Namespace(targets=None, name=["X"], smiles=None, offline=True, out=None, output=None)
     cdx.cmd_report(ns)
     assert "shared abbreviation" in json.loads(capsys.readouterr().out)["warnings"][0]
+
+
+# --- formulas and abbreviations ----------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("name, smiles", [
+    ("tBuOH", "CC(C)(C)O"), ("iPr2NEt", "CCN(C(C)C)C(C)C"), ("i-Pr2NH", "CC(C)NC(C)C"), ("tBuOOH", "CC(C)(C)OO"),
+    ("sBuLi", "[Li]C(C)CC"), ("tBuONO", "CC(C)(C)ON=O"), ("PtBu3", "CC(C)(C)P(C(C)(C)C)C(C)(C)C"), ("MeSSMe", "CSSC"),
+    ("BPO", "O=C(OOC(=O)c1ccccc1)c1ccccc1"), ("NHS", "O=C1CCC(=O)N1O"), ("OCS", "O=C=S"),
+])
+def test_a_formula_or_reviewed_abbreviation_is_certain(pubchem, name, smiles):
+    result = mol_builder._resolve_query(name)
+    assert _same(result["smiles"], smiles)
+    assert result["confidence"] == "normal"
+
+
+def test_a_formula_reading_does_not_outrank_a_table_entry_it_contradicts(pubchem, monkeypatch):
+    table = mol_builder._resolve_table
+    monkeypatch.setattr(mol_builder, "_resolve_table", lambda db, name, tier: (
+        mol_builder._tier_result("CCS(C)=O", "reagent_db", tier) if (name, tier) == ("EtSOMe", "secondary")
+        else mol_builder._tier_result("CCOSC", "reagent_db", tier) if (name, tier) == ("PrSOH", "secondary")
+        else table(db, name, tier)))
+    assert mol_builder._resolve_query("EtSOMe")["confidence"] == "normal"
+    disputed = mol_builder._resolve_query("PrSOH")
+    assert disputed["confidence"] == "low"
+    assert [item["smiles"] for item in disputed["alternatives"]] == ["CCOSC"]
+
+
+@pytest.mark.parametrize("name", ["PhSSPh", "CH2(CN)2", "HNO2", "Au(PPh3)Cl", "Me3SOI", "KHF2", "PhSOMe", "tBuOH"])
+def test_a_formula_is_drawn_without_a_warning(pubchem, tmp_path, name):
+    report = figure_draw.draw_figure({"kind": "molecule", "species": [{"id": "a", "name": name}]},
+                                     str(tmp_path / "a.cdxml"), render=False)
+    assert report["checks_passed"] is True, report["warnings"]

@@ -1831,6 +1831,27 @@
    "cid": 71540322,
    "formula": "C46H62NO3PPdS",
    "charge": 0
+  },
+  "bpo": {
+   "status": "verified",
+   "query": "benzoyl peroxide",
+   "cid": 7187,
+   "formula": "C14H10O4",
+   "charge": 0
+  },
+  "nhs": {
+   "status": "verified",
+   "query": "N-hydroxysuccinimide",
+   "cid": 80170,
+   "formula": "C4H5NO3",
+   "charge": 0
+  },
+  "cos": {
+   "status": "verified",
+   "query": "carbonyl sulfide",
+   "cid": 10039,
+   "formula": "COS",
+   "charge": 0
   }
  }
 }

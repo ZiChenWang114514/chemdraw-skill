@@ -264,7 +264,8 @@ def _resolve_by_tier(clean: str, use_network: bool = True,
     :func:`name_check.judge` compares every answer of tiers 5 to 8 with what the
     name states. A contradicted answer is dropped; a doubtful one is used only
     when no tier gives a better one, as ``confidence: "low"`` with the other
-    candidates in ``alternatives``, unless a second source agrees with it.
+    candidates in ``alternatives``, unless a second source agrees with it.  A
+    formula reading and a different ``secondary`` entry make each other doubtful.
     """
     from cdxml_toolkit.resolve import name_check
     from cdxml_toolkit.resolve.network_policy import network_allowed
@@ -318,8 +319,12 @@ def _resolve_by_tier(clean: str, use_network: bool = True,
 
     doubtful: List[Tuple[Dict, str]] = []
     refused: List[str] = []  # why answers were dropped
+    disputed = False
     for smi, source, tier in _candidates(db, clean, online, notes, doubtful):
         verdict = name_check.judge(clean, smi, tier)
+        disputed = disputed or (tier == "condensed" and verdict.status == "ok" and _table_disagrees(db, clean, smi))
+        if disputed and verdict.status == "ok" and tier in ("condensed", "secondary"):
+            verdict = name_check.Verdict("doubt", "the formula and a reagent table give different structures")
         if verdict.status == "reject":
             refused.append(verdict.reason)
             continue
@@ -346,6 +351,22 @@ def _resolve_by_tier(clean: str, use_network: bool = True,
     if is_smiles:
         notes.append("The text is a SMILES, not a name; use it as the structure directly.")
     return None
+
+
+def _table_disagrees(db, name: str, smiles: str) -> bool:
+    """True when the unreviewed table has another compound that the name may mean as well.
+
+    A metal compound is left out: tables write as ions what a formula reads as bonds.
+    """
+    from cdxml_toolkit.resolve import name_check
+    from cdxml_toolkit.resolve.stereo_check import compare
+    from rdkit import Chem
+
+    listed = _resolve_table(db, name, "secondary")
+    return bool(listed
+                and not any(name_check.element_symbol(a.GetSymbol()) for a in Chem.MolFromSmiles(smiles).GetAtoms())
+                and name_check.judge(name, listed["smiles"], "secondary").status != "reject"
+                and compare(listed["smiles"], smiles) == "structure")
 
 
 def _candidates(db, name: str, online: bool, notes: List[str], doubtful: List):

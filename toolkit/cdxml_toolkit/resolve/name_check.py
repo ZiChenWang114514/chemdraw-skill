@@ -149,7 +149,7 @@ def _readings(text: str) -> list[Counter]:
 @lru_cache(maxsize=1024)
 def _formula_readings(name: str) -> tuple:
     text = plain_alkyl(name)
-    if not re.fullmatch(r"[A-Z(\[][A-Za-z0-9()\[\]*.\u00b7\u2022\u22c5 ]*", text) or re.search(r"[A-Za-z] [A-Za-z]", text):
+    if not re.fullmatch(r"(?:[tins]Bu|[inc]Pr|[A-Z(\[])[A-Za-z0-9()\[\]*.\u00b7\u2022\u22c5 ]*", text) or re.search(r"[A-Za-z] [A-Za-z]", text):
         return ()
     parts = split_adduct(text) or [(1, text)]
     options = [[(count, reading) for reading in _readings(part)] for count, part in parts]

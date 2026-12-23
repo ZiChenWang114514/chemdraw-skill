@@ -64,7 +64,7 @@ Comparison first resolves each representation or supported structure file throug
 
 ## <a id="failure-modes"></a>🆘 Failure modes
 
-Names may be ambiguous, network resolvers may disagree, and abbreviations may be context dependent. Return alternatives and provenance rather than selecting silently. Reject direct string edits that bypass molecular graph validation. Treat `stereochemistry_not_preserved` and `structure_fidelity_mismatch` as hard failures; do not publish or render the rejected CDXML.
+Names may be ambiguous, network resolvers may disagree, and abbreviations may be context dependent. A condensed formula is read with normal valences only (`PhSOMe` is the sulfoxide, `Me3SOI` a salt, `Au(PPh3)Cl` a P→Au complex); one that needs an unusual valence is not resolved. Return alternatives and provenance rather than selecting silently. Reject direct string edits that bypass molecular graph validation. Treat `stereochemistry_not_preserved` and `structure_fidelity_mismatch` as hard failures; do not publish or render the rejected CDXML.
 
 ## <a id="do-not-use-directly"></a>⛔ Do not use directly
 

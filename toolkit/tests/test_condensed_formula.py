@@ -339,3 +339,85 @@ class TestMultipliersAndGroups:
     @pytest.mark.parametrize("notation", ["C(", "(CH3", "CH3)", "Ph(", "(CH3)3", "Na2Cl", "CH5", "Q3X"])
     def test_garbage_returns_none(self, notation):
         assert resolve_condensed_formula(notation) is None
+
+
+# ===================================================================
+# Valence and grouping rules
+# ===================================================================
+
+PPH3 = "P(c2ccccc2)(c2ccccc2)c2ccccc2"
+
+
+class TestValenceRules:
+    """Atoms take their lowest valence, and a group goes where it completes the molecule."""
+
+    @pytest.mark.parametrize("notation, expected", [
+        ("PhSSPh", "c1ccc(SSc2ccccc2)cc1"), ("MeSSMe", "CSSC"), ("HSSH", "SS"), ("tBuSStBu", "CC(C)(C)SSC(C)(C)C"),
+        ("PSCl3", "S=P(Cl)(Cl)Cl"), ("SPPh3", f"S={PPH3}"), ("OPCl3", "O=P(Cl)(Cl)Cl"), ("Ph3PO", f"O={PPH3}"),
+        ("Ph2P(O)Cl", "O=P(Cl)(c1ccccc1)c1ccccc1"), ("Ph2POMe", "COP(c1ccccc1)c1ccccc1"),
+        ("PCl5", "ClP(Cl)(Cl)(Cl)Cl"), ("Et2NSF3", "CCN(CC)S(F)(F)F"), ("PhNSO", "O=S=Nc1ccccc1"),
+        ("Ph3PCHCO2Et", f"CCOC(=O)C={PPH3}"),
+    ])
+    def test_phosphorus_and_sulfur(self, notation, expected):
+        _assert_same_molecule(resolve_condensed_formula(notation), expected, notation)
+
+    @pytest.mark.parametrize("notation, expected", [
+        ("CH2(CN)2", "N#CCC#N"), ("CH2(CHO)2", "O=CCC=O"), ("CH2(SH)2", "SCS"),
+        ("CH2(PPh2)2", "c1ccc(P(CP(c2ccccc2)c2ccccc2)c2ccccc2)cc1"),
+        ("CH2(OPPh2)2", "c1ccc(P(OCOP(c2ccccc2)c2ccccc2)c2ccccc2)cc1"),
+        ("CH(CN)3", "N#CC(C#N)C#N"), ("CH2(CN)CO2Et", "CCOC(=O)CC#N"), ("(NC)2CH2", "N#CCC#N"),
+        ("NC(CH2)4CN", "N#CCCCCC#N"), ("HO(CH2CH2O)3H", "OCCOCCOCCO"), ("(HOCH2CH2)2NH", "OCCNCCO"),
+        ("(CF3CO)2O", "O=C(OC(=O)C(F)(F)F)C(F)(F)F"), ("CHBrCl2", "ClC(Cl)Br"), ("CH3CHOHCH3", "CC(C)O"),
+        ("(EtO)2P(O)CH2CO2Et", "CCOC(=O)CP(=O)(OCC)OCC"), ("PhC(NH)NH2", "N=C(N)c1ccccc1"),
+        ("MeS(O)(NH)Me", "CS(C)(=N)=O"), ("PhC(CH2)Me", "C=C(C)c1ccccc1"), ("CH3(CO)CH3", "CC(C)=O"),
+    ])
+    def test_bracketed_groups_go_on_the_atom_with_room(self, notation, expected):
+        _assert_same_molecule(resolve_condensed_formula(notation), expected, notation)
+
+    @pytest.mark.parametrize("notation, expected", [
+        ("PhSOMe", "CS(=O)c1ccccc1"), ("PhSOPh", "O=S(c1ccccc1)c1ccccc1"), ("PhSOCH3", "CS(=O)c1ccccc1"),
+        ("PhS(O)Me", "CS(=O)c1ccccc1"), ("SOCl2", "O=S(Cl)Cl"), ("PhSO2H", "O=S(O)c1ccccc1"),
+        ("PhSO2Na", "O=S(O[Na])c1ccccc1"), ("PhSOH", "OSc1ccccc1"), ("PhSOTMS", "C[Si](C)(C)OSc1ccccc1"),
+        ("PhSO3Me", "COS(=O)(=O)c1ccccc1"),
+    ])
+    def test_oxygen_after_sulfur(self, notation, expected):
+        _assert_same_molecule(resolve_condensed_formula(notation), expected, notation)
+
+    @pytest.mark.parametrize("notation, expected", [
+        ("HNO2", "O=NO"), ("HNO3", "O=[N+]([O-])O"), ("H2SO4", "O=S(=O)(O)O"), ("H3PO4", "O=P(O)(O)O"),
+        ("HN3", "N=[N+]=[N-]"), ("KHF2", "[K+].F[H-]F"),
+    ])
+    def test_acids(self, notation, expected):
+        _assert_same_molecule(resolve_condensed_formula(notation), expected, notation)
+
+    @pytest.mark.parametrize("notation, expected", [
+        ("Me3SOI", "C[S+](C)(C)=O.[I-]"), ("Me3SI", "C[S+](C)C.[I-]"), ("Bu4NBr", "CCCC[N+](CCCC)(CCCC)CCCC.[Br-]"),
+        ("Et3NHCl", "CC[NH+](CC)CC.[Cl-]"), ("Me3OBF4", "C[O+](C)C.F[B-](F)(F)F"),
+        ("MePPh3Br", "C[P+](c1ccccc1)(c1ccccc1)c1ccccc1.[Br-]"),
+        ("Ph3SOTf", "c1ccc([S+](c2ccccc2)c2ccccc2)cc1.O=S(=O)([O-])C(F)(F)F"),
+    ])
+    def test_onium_salts(self, notation, expected):
+        _assert_same_molecule(resolve_condensed_formula(notation), expected, notation)
+
+    @pytest.mark.parametrize("notation, expected", [
+        ("Au(PPh3)Cl", f"Cl[Au]<-{PPH3}"), ("AuCl(PPh3)", f"Cl[Au]<-{PPH3}"), ("Ph3PAuCl", f"Cl[Au]<-{PPH3}"),
+        ("Rh(PPh3)3Cl", f"Cl[Rh](<-{PPH3})(<-{PPH3})<-{PPH3}"), ("Cu(PPh3)3Br", f"Br[Cu](<-{PPH3})(<-{PPH3})<-{PPH3}"),
+        ("(Ph3P)2NiCl2", f"Cl[Ni](Cl)(<-{PPH3})<-{PPH3}"), ("Au(SMe2)Cl", "Cl[Au]<-S(C)C"),
+        ("PdCl2(MeCN)2", "Cl[Pd](Cl)(<-N#CC)<-N#CC"),
+    ])
+    def test_whole_molecules_are_ligands_of_a_metal(self, notation, expected):
+        _assert_same_molecule(resolve_condensed_formula(notation), expected, notation)
+
+    @pytest.mark.parametrize("notation, expected", [
+        ("PtBu3", "CC(C)(C)P(C(C)(C)C)C(C)(C)C"), ("HNiPr2", "CC(C)NC(C)C"), ("PhSiPr", "CC(C)Sc1ccccc1"),
+        ("PhSiPr3", "CCC[Si](CCC)(CCC)c1ccccc1"), ("HSnBu3", "[SnH](CCCC)(CCCC)CCCC"), ("PtMe2", "C[Pt]C"),
+    ])
+    def test_a_nonmetal_before_an_alkyl_prefix_is_not_a_metal(self, notation, expected):
+        _assert_same_molecule(resolve_condensed_formula(notation), expected, notation)
+
+    @pytest.mark.parametrize("notation", [
+        "BPO", "NHS", "NIS", "HPO", "NPO", "PFOS", "PtBu", "NiPr2", "LiBr2", "KHSO5", "Me3PBr", "HSO3Cl", "PhPO",
+        "RuCl2(DMSO)4", "Cl(PPh3)", "CH3CH2", "NiBr2(dppe)",
+    ])
+    def test_unusual_valences_stay_unread(self, notation):
+        assert resolve_condensed_formula(notation) is None

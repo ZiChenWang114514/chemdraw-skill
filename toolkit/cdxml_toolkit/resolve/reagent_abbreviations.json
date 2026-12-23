@@ -1965,5 +1965,35 @@
             "xphos-pd-g3",
             "xphos pd g3 precatalyst"
         ]
+    },
+    "bpo": {
+        "display": "BPO",
+        "role": "oxidant",
+        "smiles": "O=C(OOC(=O)c1ccccc1)c1ccccc1",
+        "canonical_smiles": "O=C(OOC(=O)c1ccccc1)c1ccccc1",
+        "aliases": [
+            "benzoyl peroxide",
+            "dibenzoyl peroxide"
+        ]
+    },
+    "nhs": {
+        "display": "NHS",
+        "role": "additive",
+        "smiles": "O=C1CCC(=O)N1O",
+        "canonical_smiles": "O=C1CCC(=O)N1O",
+        "aliases": [
+            "n-hydroxysuccinimide",
+            "hosu"
+        ]
+    },
+    "cos": {
+        "display": "COS",
+        "role": "reagent",
+        "smiles": "O=C=S",
+        "canonical_smiles": "O=C=S",
+        "aliases": [
+            "ocs",
+            "carbonyl sulfide"
+        ]
     }
 }
