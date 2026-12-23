@@ -77,6 +77,7 @@ def test_build_ole_compound_file_large_multi_fat_payload_passes_strict_olefile()
 
 def test_ole_embedder_batch_convert_uses_dispatchex_not_dispatch(tmp_path, monkeypatch):
     from cdxml_toolkit.chemdraw import mac_automation
+    from cdxml_toolkit.runtime_support import chemdraw_instances
 
     monkeypatch.setattr(mac_automation, "is_macos", lambda: False)
     cdxml_path = tmp_path / "sample.cdxml"
@@ -88,8 +89,14 @@ def test_ole_embedder_batch_convert_uses_dispatchex_not_dispatch(tmp_path, monke
         Path(path).write_bytes(b"FAKE_OUT")
 
     fake_doc.SaveAs.side_effect = _save_as
-    fake_app = mock.MagicMock()
+    fake_app = mock.MagicMock(Visible=False)
     fake_app.Documents.Open.return_value = fake_doc
+    fake_app.Documents.Count = 0
+    started = chemdraw_instances.Process(77, "2026-12-24 10:00:00")
+    monkeypatch.setattr(chemdraw_instances, "running", mock.Mock(side_effect=[{}, {77: started}]))
+    monkeypatch.setattr(chemdraw_instances, "register", lambda _process: None)
+    monkeypatch.setattr(chemdraw_instances, "started_by_com", lambda _process: True)
+    monkeypatch.delenv("CHEMDRAW_EXE", raising=False)
 
     fake_win32_client = types.SimpleNamespace(
         Dispatch=mock.MagicMock(side_effect=AssertionError("Dispatch must not be called")),

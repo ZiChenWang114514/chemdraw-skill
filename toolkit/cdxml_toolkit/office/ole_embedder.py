@@ -103,65 +103,64 @@ def batch_convert(cdxml_paths):
     document as CDXML: the tight extent of the drawing. Use content_size_emu().
     """
     from cdxml_toolkit.chemdraw import mac_automation
-    from cdxml_toolkit.chemdraw import progid as chemdraw_progid
+    from cdxml_toolkit.runtime_support import native_renderer
+    from cdxml_toolkit.runtime_support.resource_lock import native_resource_lock
 
     if mac_automation.is_macos():
         return _batch_convert_macos(cdxml_paths)
 
     results = []
-    app = None
-    try:
-        app = chemdraw_progid.dispatch_ex()
-        app.Visible = False
-
-        for cdxml_path in cdxml_paths:
-            cdxml_abs = os.path.abspath(cdxml_path)
-            name = os.path.splitext(os.path.basename(cdxml_path))[0]
-
-            with tempfile.TemporaryDirectory(prefix="cdx-ole-") as tmp_dir:
-                tmp_cdx = os.path.join(tmp_dir, "object.cdx")
-                tmp_emf = os.path.join(tmp_dir, "preview.emf")
-                tmp_cdxml = os.path.join(tmp_dir, "object.cdxml")
-
-                doc = None
-                try:
-                    doc = app.Documents.Open(cdxml_abs)
-
-                    doc.SaveAs(os.path.abspath(tmp_cdx))
-                    with open(tmp_cdx, "rb") as f:
-                        cdx_data = f.read()
-
-                    doc.SaveAs(os.path.abspath(tmp_emf))
-                    with open(tmp_emf, "rb") as f:
-                        emf_data = f.read()
-
-                    content_bbox = None
-                    try:
-                        doc.SaveAs(os.path.abspath(tmp_cdxml))
-                        content_bbox = _parse_box(ET.parse(tmp_cdxml).getroot().get('BoundingBox'))
-                    except Exception:
-                        content_bbox = None  # sizing falls back to measuring the input file
-
-                    results.append({
-                        'path': cdxml_path,
-                        'name': name,
-                        'cdx_data': cdx_data,
-                        'emf_data': emf_data,
-                        'content_bbox': content_bbox,
-                    })
-                finally:
-                    try:
-                        if doc:
-                            doc.Close(False)
-                    except Exception:
-                        pass
-
-    finally:
+    with native_resource_lock("chemdraw_com", native_renderer.LOCK_SECONDS):
+        app, owned = None, False
         try:
-            if app:
-                app.Quit()
-        except Exception:
-            pass
+            app, owned = native_renderer.acquire_application()
+
+            for cdxml_path in cdxml_paths:
+                cdxml_abs = os.path.abspath(cdxml_path)
+                name = os.path.splitext(os.path.basename(cdxml_path))[0]
+
+                with tempfile.TemporaryDirectory(prefix="cdx-ole-") as tmp_dir:
+                    tmp_cdx = os.path.join(tmp_dir, "object.cdx")
+                    tmp_emf = os.path.join(tmp_dir, "preview.emf")
+                    tmp_cdxml = os.path.join(tmp_dir, "object.cdxml")
+
+                    doc = None
+                    try:
+                        doc = app.Documents.Open(cdxml_abs)
+
+                        doc.SaveAs(os.path.abspath(tmp_cdx))
+                        with open(tmp_cdx, "rb") as f:
+                            cdx_data = f.read()
+
+                        doc.SaveAs(os.path.abspath(tmp_emf))
+                        with open(tmp_emf, "rb") as f:
+                            emf_data = f.read()
+
+                        content_bbox = None
+                        try:
+                            doc.SaveAs(os.path.abspath(tmp_cdxml))
+                            content_bbox = _parse_box(ET.parse(tmp_cdxml).getroot().get('BoundingBox'))
+                        except Exception:
+                            content_bbox = None  # sizing falls back to measuring the input file
+
+                        results.append({
+                            'path': cdxml_path,
+                            'name': name,
+                            'cdx_data': cdx_data,
+                            'emf_data': emf_data,
+                            'content_bbox': content_bbox,
+                        })
+                    finally:
+                        try:
+                            if doc:
+                                doc.Close(False)
+                        except Exception:
+                            pass
+
+        finally:
+            doc = None
+            if app is not None:
+                native_renderer.release_application(app, owned)
 
     return results
 

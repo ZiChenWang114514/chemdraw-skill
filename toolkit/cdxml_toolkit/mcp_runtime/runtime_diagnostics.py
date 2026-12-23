@@ -22,6 +22,7 @@ from .process_control import (
     _close_job,
     _terminate_process_tree,
     cleanup_automation_processes,
+    close_abandoned_chemdraw,
     snapshot_automation_processes,
 )
 
@@ -793,7 +794,8 @@ def diagnose_runtime(
 
     required = ["python", "cdxml_toolkit", "mcp_sdk", "tool_registry", *requested]
     ok = all(capabilities[name]["status"] == "available" for name in required)
-    warnings = []
+    warnings = [f"Left running: {process}. No toolkit process owns it; end it in Task Manager if you do not need it"
+                for process in close_abandoned_chemdraw()]
     optional = {"java", "opsin", "rxnmapper", "localmapper"}
     for name, capability in capabilities.items():
         # Optional components (atom mappers, prediction engines) are listed in the matrix, not warned about:

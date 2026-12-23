@@ -17,6 +17,7 @@ from unittest import mock
 import pytest
 
 from cdxml_toolkit.chemdraw import stoichiometry_grid as sg
+from cdxml_toolkit.runtime_support import native_renderer
 
 FIXTURE = Path(__file__).parent / "data" / "stoichiometry-grid.cdxml"
 LIVE = sys.platform in ("win32", "darwin") and os.environ.get("CDXML_LIVE_CHEMDRAW") == "1"
@@ -137,7 +138,7 @@ class _App:
                                            _Item(self, sg.COMMAND_ID, sg.MENU_CAPTION, enabled)], "items")
         menus = _Collection([structure], "menus")
         self.MenuBars = _Collection([mock.Mock(Menus=menus)], "bars")
-        self.Documents = mock.Mock()
+        self.Documents = mock.Mock(Count=0)
         self.Documents.Open.side_effect = self._open
 
     def _open(self, path):
@@ -158,15 +159,22 @@ class AnalyzeTests(unittest.TestCase):
         self.source.write_text(text[:start] + text[end + len("</stoichiometrygrid>"):], encoding="utf-8")
         self.original = self.source.read_bytes()
 
-    def _run(self, app, **kwargs):
+    def _run(self, app, owned=True, **kwargs):
         with mock.patch.object(sg.sys, "platform", "win32"), \
-                mock.patch.object(sg, "_dispatch", return_value=app), \
+                mock.patch.object(native_renderer, "acquire_application", return_value=(app, owned)), \
                 mock.patch.object(sg, "_apartment", return_value=_nullcontext()), \
                 mock.patch.object(sg, "_settle"), \
                 mock.patch.object(sg, "native_resource_lock", return_value=_nullcontext()), \
                 mock.patch.object(sg, "open_in_chemdraw") as opener:
             result = sg.analyze(str(self.source), **kwargs)
         return result, opener
+
+    def test_an_instance_that_may_be_the_users_is_refused_untouched(self):
+        app = _App()
+        with self.assertRaises(sg.StoichiometryGridError) as raised:
+            self._run(app, owned=False)
+        self.assertEqual(raised.exception.error_code, "chemdraw_in_use")
+        self.assertEqual(app.events, [])
 
     def test_runs_the_menu_command_in_a_visible_window_on_a_copy(self):
         app = _App()

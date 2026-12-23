@@ -83,20 +83,17 @@ def extract_live(*, verified_on: Optional[str] = None) -> dict[str, Any]:
     """Start a private ChemDraw (Windows), read its menus and quit it."""
     import pythoncom
 
-    from ..chemdraw import progid as chemdraw_progid
+    from ..runtime_support import native_renderer
     from ..runtime_support.resource_lock import native_resource_lock
 
     with native_resource_lock("chemdraw_com", NATIVE_LOCK_SECONDS):
         pythoncom.CoInitialize()
         try:
-            application = chemdraw_progid.dispatch_ex()
+            application, owned = native_renderer.acquire_application()
             try:
                 raw = _walk(application)
             finally:
-                try:
-                    application.Quit()
-                except Exception:
-                    pass
+                native_renderer.release_application(application, owned)
                 # Drop every proxy of the exited server before the apartment is torn down.
                 application = None
                 gc.collect()

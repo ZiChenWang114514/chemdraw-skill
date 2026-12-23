@@ -77,6 +77,14 @@ if sys.platform == "win32" and os.environ.get("CDXML_LIVE_CHEMDRAW") != "1":
     _progid.unguarded_client = _progid._client
     _progid._client = _faked_client_only
 
+    # Tests neither record a ChemDraw for the installed toolkit nor close what it recorded.
+    import tempfile as _tempfile
+    from pathlib import Path as _Path
+
+    from cdxml_toolkit.runtime_support import chemdraw_instances as _instances
+
+    _instances.LAUNCH_REGISTRY = _Path(_tempfile.gettempdir()) / f"chemdraw-skill-tests-{os.getpid()}" / "launched"
+
 
 @pytest.fixture(autouse=True)
 def _no_installed_mappers(monkeypatch, tmp_path_factory):

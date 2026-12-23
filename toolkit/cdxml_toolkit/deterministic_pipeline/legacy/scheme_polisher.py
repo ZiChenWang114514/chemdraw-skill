@@ -1125,7 +1125,7 @@ def _chemdraw_cleanup_reaction(cdxml_path: str, output_path: str,
     # Import COM helpers from eln_cdx_cleanup
     from .eln_cdx_cleanup import (
         _get_chemdraw, _chemdraw_open,
-        _restore_chemdraw_window,
+        _release_chemdraw,
     )
 
     cdApp, launched = _get_chemdraw()
@@ -1144,10 +1144,9 @@ def _chemdraw_cleanup_reaction(cdxml_path: str, output_path: str,
     doc.SaveAs(os.path.abspath(output_path))
     time.sleep(0.5)
     doc.Close(False)
+    doc = None
 
-    if launched:
-        _restore_chemdraw_window()
-        cdApp.Quit()
+    _release_chemdraw(cdApp, launched)
 
     log(f"ChemDraw cleanup saved to {output_path}")
 
