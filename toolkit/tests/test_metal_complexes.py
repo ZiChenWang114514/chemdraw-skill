@@ -12,6 +12,7 @@ from cdxml_toolkit.mcp_runtime.figure_draw import draw_figure
 from cdxml_toolkit.render.coordination_layout import read_geometry_tag
 
 PPH3 = "P(c1ccccc1)(c1ccccc1)c1ccccc1"
+PH2 = "P(c5ccccc5)(c5ccccc5)"  # a donor with two phenyl groups
 CP = "[cH-]1cccc1"
 CISPLATIN = "[NH3]->[Pt](Cl)(Cl)<-[NH3]"
 IR_PPY = "c1ccc2-c3ccccn3->[Ir]34(-c2c1)(-c1ccccc1-c1ccccn->31)-c1ccccc1-c1ccccn->41"
@@ -92,6 +93,40 @@ def test_a_ligand_in_a_formula_is_not_read_as_a_carbon_group():
 def test_crowded_complexes_have_a_clear_drawing(tmp_path, smiles):
     report = draw(tmp_path, smiles)
     assert report["checks_passed"] is True, report["warnings"]
+
+
+BINAP = f"Cl[Pd]1(Cl)<-{PH2}c2ccc3ccccc3c2-c2c(ccc3ccccc23){PH2.replace('P', 'P->1', 1)}"
+
+
+@pytest.mark.parametrize("smiles", [
+    BINAP,
+    f"CC1(C)O[C@@H]2C{PH2}->[Rh+](<-[C-]#[O+])(<-[C-]#[O+])<-{PH2}C[C@H]2O1",
+    f"CC1(C)c2cccc3{PH2}->[Pd](Cl)(Cl)<-{PH2}c4cccc1c4Oc23",
+    f"Cl[Pd]1(Cl)<-{PH2}c2ccccc2Oc2ccccc2{PH2.replace('P', 'P->1', 1)}",
+], ids=["BINAP", "DIOP", "Xantphos", "DPEphos"])
+def test_a_wide_chelate_keeps_its_phenyl_rings_off_its_backbone(tmp_path, smiles):
+    report = draw(tmp_path, smiles)
+    assert report["checks_passed"] is True, report["warnings"]
+    assert report["lint"]["relayout"] is None  # no group had to become a label
+
+
+PD_MECN = "CC#N->[Pd](Cl)(Cl)<-N#CC"
+
+
+@pytest.mark.parametrize("partner, complex_", [
+    ("CC#N", PD_MECN), ("CC", PD_MECN), ("CSC", "CS(C)->[Pt](Cl)(Cl)<-S(C)C"),
+    ("c1ccncc1", "c1ccn(cc1)->[Pd](Cl)(Cl)<-n1ccccc1"), ("Ic1ccccc1", "CP(C)(C)->[Pd](I)(c1ccccc1)<-P(C)(C)C"),
+    ("CC#N", "CC#N->[Cu+](<-N#CC)(<-N#CC)<-N#CC"),
+    (f"{PH2}CC{PH2}", f"Cl[Pd]1(Cl)<-{PH2}CC{PH2.replace('P', 'P->1', 1)}"),
+    (PD_MECN, f"Cl[Pd]1(Cl)<-{PH2}CC{PH2.replace('P', 'P->1', 1)}"),
+])
+def test_a_complex_is_as_clear_in_a_scheme_as_alone(tmp_path, partner, complex_):
+    for name, ends in (("forward", (partner, complex_)), ("back", (complex_, partner))):
+        report = draw_figure({"cleanup_reaction": False,
+                              "species": [{"id": i, "smiles": s} for i, s in zip("ab", ends)],
+                              "steps": [{"substrates": ["a"], "products": ["b"]}]},
+                             str(tmp_path / f"{name}.cdxml"), render=False)
+        assert report["checks_passed"] is True, report["warnings"]
 
 
 def test_only_the_complex_without_a_clear_drawing_gets_ligand_labels(tmp_path):
