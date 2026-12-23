@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET
 from copy import deepcopy
 from functools import partial
 from dataclasses import dataclass, field, replace as dataclass_replace
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 from xml.sax.saxutils import escape as xml_escape
 
 from ..constants import (
@@ -293,6 +293,48 @@ def _improve(mol: Any, **options: Any) -> Any:
     return full
 
 
+def _lay_out(mol: Any, adjust: Optional[Callable[[Any], None]] = None, *, straighten: bool = False,
+             geometry: Optional[str] = None) -> Any:
+    """Give ``mol`` its 2D coordinates, every layout passed through ``adjust``; returns the molecule to draw."""
+    from .coordination_layout import coordination_coordinates, coordination_metal, other_layouts
+    from .depiction import compute_coords, conventional
+
+    metal = coordination_metal(mol, geometry)
+    if metal is not None:
+        coordination_coordinates(mol, metal, geometry)
+        return _improve(mol, layouts=other_layouts(mol, metal, geometry), orient=lambda trial: None)
+    compute_coords(mol, straighten)
+    if adjust is None:
+        return _improve(mol, extra=_long_metal_bonds(mol, straighten))
+    adjust(mol)
+
+    def orient(trial: Any) -> None:
+        conventional(trial)
+        adjust(trial)
+
+    return _improve(mol, orient=orient)
+
+
+def _long_metal_bonds(mol: Any, straighten: bool) -> List[Tuple[str, Callable[[Any], None]]]:
+    """More layouts for :func:`_improve`: the metal bonds longer, where the labels at their ends hide them."""
+    from ..chemistry_semantics import is_metal
+    from ..publication.house_styles import group_matches
+    from .depiction import compute_coords
+    from .ligand_labels import LIGAND_LABELS, lengthen_metal_bonds
+
+    if not any(is_metal(a) and a.GetDegree() > 1 for a in mol.GetAtoms()) or group_matches(
+            mol, LIGAND_LABELS):  # a bulky phosphine is written as a label instead
+        return []
+
+    def with_long_bonds(trial: Any, times: int) -> None:
+        compute_coords(trial, straighten)
+        for _ in range(times):
+            lengthen_metal_bonds(trial)
+
+    return [("longer metal bonds", partial(with_long_bonds, times=1)),
+            ("longest metal bonds", partial(with_long_bonds, times=2))]
+
+
 def _smiles_to_fragment_data(
     smiles: str,
     center_x: float = 200.0,
@@ -340,43 +382,9 @@ def _smiles_to_fragment_data(
         _cache_put(cache_key, atoms, bonds)
         return atoms, bonds
 
-    from ..chemistry_semantics import is_metal
-    from ..publication.house_styles import group_matches
-    from .coordination_layout import coordination_coordinates, coordination_metal
-    from .depiction import compute_coords, conventional
-    from .ligand_labels import LIGAND_LABELS, compute_contracted, lengthen_metal_bonds
+    from .ligand_labels import compute_contracted
 
-    metal = coordination_metal(mol, geometry)
-
-    def lay_out(molecule: Any, adjust: Optional[Any] = None) -> Any:
-        """Coordinates for ``molecule``, every layout passed through ``adjust``; returns the molecule to draw."""
-        if metal is not None:
-            centre = coordination_metal(molecule, geometry)
-            coordination_coordinates(molecule, centre, geometry)
-            return _improve(molecule, layouts=[
-                (f"metal bonds x{k}", partial(coordination_coordinates, metal=centre, geometry=geometry, stretch=k))
-                for k in (1.25, 1.5, 1.9)], orient=lambda trial: None)
-        compute_coords(molecule, straighten)
-        if adjust is not None:
-            adjust(molecule)
-
-            def orient(trial: Any) -> None:
-                conventional(trial)
-                adjust(trial)
-
-            return _improve(molecule, orient=orient)
-        if not any(is_metal(a) and a.GetDegree() > 1 for a in molecule.GetAtoms()) or group_matches(
-                molecule, LIGAND_LABELS):  # a bulky phosphine is written as a label instead
-            return _improve(molecule)
-
-        def with_long_bonds(trial: Any, times: int) -> None:
-            compute_coords(trial, straighten)
-            for _ in range(times):
-                lengthen_metal_bonds(trial)
-
-        return _improve(molecule, extra=[("longer metal bonds", partial(with_long_bonds, times=1)),
-                                         ("longest metal bonds", partial(with_long_bonds, times=2))])
-
+    lay_out = partial(_lay_out, straighten=straighten, geometry=geometry)
     if not (ligand_labels and compute_contracted(mol, ligand_labels, lay_out)):
         if not written_hydrogens:
             mark_written_hydrogens(mol, smiles)
@@ -463,11 +471,14 @@ def _align_mol_to_reference(
         from rdkit import Chem
         from rdkit.Chem import rdFMCS
         from ..chemistry_diff import depict_on
+        from .coordination_layout import coordination_metal
     except ImportError:
         return None
 
     if target_mol is None or ref_mol is None:
         return None
+    if coordination_metal(target_mol) is not None:
+        return None  # its donors have fixed places round the metal
 
     cache_key: Optional[Tuple[Any, ...]] = None
     try:
@@ -533,7 +544,8 @@ def _align_mol_to_reference(
     # reference was the best layout of its own skeleton, so a small gain is no reason to leave it.
     shared = positions(ref_mol)[list(ref_match)]
     target_mol = _improve(target_mol, tolerance=UNEVEN + Skeleton.of(ref_mol).measure(positions(ref_mol)).penalty,
-                          orient=lambda trial: orient_like(trial, target_match, shared))
+                          orient=lambda trial: orient_like(trial, target_match, shared),
+                          extra=_long_metal_bonds(target_mol, straighten))
     atoms, bonds = _mol_fragment_data(target_mol, center_x, center_y, _depiction_unit(target_mol))
 
     if cache_key is not None:
@@ -2741,10 +2753,7 @@ def _product_mol_for_steps(
         return None
     mol = max(mols, key=lambda m: m.GetNumHeavyAtoms())  # not a by-product
 
-    from .depiction import compute_coords
-
-    compute_coords(mol, straighten)
-    _improve(mol)
+    _lay_out(mol, straighten=straighten)
     return mol
 
 

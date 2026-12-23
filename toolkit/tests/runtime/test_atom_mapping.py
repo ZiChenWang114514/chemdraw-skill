@@ -123,3 +123,22 @@ def test_refusals():
 
 def test_tool_is_registered():
     assert 'map_reaction_atoms' in build_registry('full')
+
+
+def test_the_many_equivalent_phenyl_rings_of_spectator_ligands_are_paired_in_bulk(monkeypatch):
+    # Comparing the matches of two Pd(PPh3)2 units one pair at a time takes most of a minute.
+    from rdkit.Chem import Mol
+
+    from cdxml_toolkit import atom_mapping
+
+    looked_up = []
+    plain = Mol.GetBondBetweenAtoms
+    monkeypatch.setattr(Mol, 'GetBondBetweenAtoms', lambda *a: looked_up.append(1) or plain(*a))
+    ligand = '<-P(c2ccccc2)(c2ccccc2)c2ccccc2'
+    left = [('Pd', f'[Pd]({ligand}){ligand}'), ('ArBr', 'Brc1ccccc1')]
+    right = [('OA', f'Br[Pd](c1ccccc1)({ligand}){ligand}')]
+    result = atom_mapping.map_atoms(*([(k, Chem.MolFromSmiles(s)) for k, s in side] for side in (left, right)),
+                                    method='mcs')
+    assert result['status'] == 'complete'
+    assert kinds(result) == [('broken', 'Br-C'), ('formed', 'Br-Pd'), ('formed', 'C-Pd')]
+    assert len(looked_up) < 10_000

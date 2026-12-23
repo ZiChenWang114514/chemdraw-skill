@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from collections import Counter
 
+import numpy as np
 from rdkit import Chem
 from rdkit.Chem import rdFMCS
 
@@ -43,6 +44,8 @@ class _Table:
         self.mols = [Chem.RemoveHs(mol) for _, mol in items]
         self.offset, self.owner, self.local, self.element, self.klass, self.bonds = [], [], [], [], [], []
         self.hydrogens = []
+        # Per molecule: bond orders between its atoms, and their charges, hydrogens and symmetry classes.
+        self.orders, self.charges, self.held, self.kinds = [], [], [], []
         total = 0
         for index, mol in enumerate(self.mols):
             self.offset.append(total)
@@ -54,8 +57,15 @@ class _Table:
                 self.element.append(atom.GetSymbol())
                 self.hydrogens.append(atom.GetTotalNumHs())
                 self.klass.append((key, ranks[atom.GetIdx()]))
+            orders = np.zeros((mol.GetNumAtoms(),) * 2)
             for bond in mol.GetBonds():
-                self.bonds.append((total + bond.GetBeginAtomIdx(), total + bond.GetEndAtomIdx(), bond.GetBondTypeAsDouble()))
+                ends, order = (bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()), bond.GetBondTypeAsDouble()
+                self.bonds.append((total + ends[0], total + ends[1], order))
+                orders[ends] = orders[ends[::-1]] = order
+            self.orders.append(orders)
+            self.charges.append(np.array([atom.GetFormalCharge() for atom in mol.GetAtoms()], dtype=np.int64))
+            self.held.append(np.array(self.hydrogens[total:], dtype=np.int64))
+            self.kinds.append(np.array(ranks, dtype=np.int64))
             total += mol.GetNumAtoms()
         self.size = total
 
@@ -149,7 +159,6 @@ class _Mapper:
         return found
 
     def _match(self, i, j, a, b, strict):
-        right, left = self.right, self.left
         params = rdFMCS.MCSParameters()
         params.AtomTyper = rdFMCS.AtomCompare.CompareElements
         params.BondTyper = rdFMCS.BondCompare.CompareAny
@@ -165,32 +174,44 @@ class _Mapper:
         if result.numAtoms == 0:
             return 0, []
         query = Chem.MolFromSmarts(result.smartsString)
-        pms = a.GetSubstructMatches(query, uniquify=False, maxMatches=300)
-        lms = b.GetSubstructMatches(query, uniquify=False, maxMatches=300)
+        matches = [np.array([_origin(sub, m) for m in sub.GetSubstructMatches(query, uniquify=False, maxMatches=300)])
+                   for sub in (a, b)]
+        if not all(map(len, matches)):
+            return result.numAtoms, []
         qbonds = [(x.GetBeginAtomIdx(), x.GetEndAtomIdx()) for x in query.GetBonds()]
-        rmol, lmol = right.mols[i], left.mols[j]
-        best = {}
-        for pm in pms:
-            po = _origin(a, pm)
-            for lm in lms:
-                lo = _origin(b, lm)
-                cost = [0, 0, 0]
-                for k1, k2 in qbonds:
-                    if (rmol.GetBondBetweenAtoms(po[k1], po[k2]).GetBondTypeAsDouble()
-                            != lmol.GetBondBetweenAtoms(lo[k1], lo[k2]).GetBondTypeAsDouble()):
-                        cost[0] += 1
-                for p, l in zip(po, lo):
-                    ra, la = rmol.GetAtomWithIdx(p), lmol.GetAtomWithIdx(l)
-                    cost[1] += ra.GetFormalCharge() != la.GetFormalCharge()
-                    cost[2] += abs(ra.GetTotalNumHs() - la.GetTotalNumHs())
-                pairs = tuple((right.offset[i] + p, left.offset[j] + l) for p, l in zip(po, lo))
-                signature = (frozenset((right.klass[p], left.klass[l]) for p, l in pairs),
-                             frozenset(p for p, _ in pairs), frozenset(l for _, l in pairs))
-                entry = (tuple(cost), pairs)
-                if signature not in best or entry < best[signature]:
-                    best[signature] = entry
-        ranked = sorted(best.values())
-        return result.numAtoms, [pairs for cost, pairs in ranked if cost == ranked[0][0]][:BRANCH]
+        return result.numAtoms, self._cheapest(i, j, *matches, qbonds)
+
+    def _cheapest(self, i, j, pms, lms, qbonds):
+        """The ``BRANCH`` pairings of a match in product ``i`` with one in reactant ``j`` that change least.
+
+        Every row of ``pms`` and ``lms`` holds the atoms that the query's atoms fall on. The changes counted
+        are bond orders, then charges, then hydrogens; of pairings that symmetry makes alike the first is kept.
+        """
+        right, left = self.right, self.left
+        cost = np.zeros((len(pms), len(lms)), dtype=np.int64)
+
+        def add(values_right, values_left, weight, amount=np.not_equal):
+            for x, y in zip(values_right.T, values_left.T):
+                cost[:] += weight * amount(x[:, None], y[None, :])
+
+        if qbonds:
+            begin, end = np.array(qbonds).T
+            add(right.orders[i][pms[:, begin], pms[:, end]], left.orders[j][lms[:, begin], lms[:, end]], 10 ** 8)
+        add(right.charges[i][pms], left.charges[j][lms], 10 ** 4)
+        add(right.held[i][pms], left.held[j][lms], 1, lambda x, y: np.abs(x - y))
+        row, column = (cost == cost.min()).nonzero()
+
+        # Pairings are alike when they join the same kinds of atoms and use the same atoms on each side.
+        pairs = np.stack([pms[row], lms[column]], axis=2)  # pairing, query atom, side
+        kinds = right.kinds[i][pairs[..., 0]] * (left.kinds[j].max() + 1) + left.kinds[j][pairs[..., 1]]
+        used = [np.unique(np.sort(m, axis=1), axis=0, return_inverse=True)[1].reshape(-1) for m in (pms, lms)]
+        _, group = np.unique(np.column_stack([used[0][row], used[1][column], np.sort(kinds, axis=1)]),
+                             axis=0, return_inverse=True)
+        group = group.reshape(-1)
+        order = np.lexsort((*pairs.reshape(len(pairs), -1).T[::-1], group))
+        first = order[np.concatenate(([True], group[order][1:] != group[order][:-1]))]
+        chosen = sorted(tuple(map(tuple, pairing)) for pairing in pairs[first].tolist())[:BRANCH]
+        return [tuple((right.offset[i] + p, left.offset[j] + l) for p, l in pairing) for pairing in chosen]
 
     def _options(self, p2l):
         for strict in (True, False):  # rings stay rings unless nothing else is left to pair

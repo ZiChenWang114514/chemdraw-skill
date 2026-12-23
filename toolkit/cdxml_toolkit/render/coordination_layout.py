@@ -9,17 +9,20 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
+from functools import partial
 from itertools import permutations
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from rdkit import Chem
 
 from ..chemistry_semantics import is_metal
-from .sandwich_layout import LIGAND_BOND, Point, branch_atoms, depict, hang, set_coordinates
+from .sandwich_layout import BOND, LIGAND_BOND, Point, branch_atoms, depict, hang, set_coordinates
 
 GEOMETRIES = ("cis", "trans", "fac", "mer")
 CHARGED_BOND = 3.3  # metal to donor where the metal label carries a charge
 CROWDED = 1.2  # how much longer the metal bonds of a chelate are whose donors carry two groups each
+STRETCHES = (1.0, 1.25, 1.5, 1.9)  # lengths of the metal bonds to choose from
+REACHES = (1.0, 1.2, 1.35, 1.7)  # and of the bonds from a chelate's donors to the groups outside its ring
 SQUEEZE = 23  # degrees two ligands move towards each other, away from a crowded chelate
 PLACES = {4: (45, 135, 225, 315), 6: (90, 30, 330, 270, 210, 150)}
 # Metals whose four-coordinate complexes are usually square planar.
@@ -139,11 +142,19 @@ def _arrangement(mol: Any, metal: int, geometry: Optional[str]) -> List[int]:
 
 
 def _place_chelate(mol: Any, metal: int, ends: Tuple[int, int], angles: Tuple[float, float],
-                   xy: Dict[int, Point], length: float) -> None:
-    """Put a bidentate ligand with its donors towards two neighbouring places, the rest of it outside them."""
+                   xy: Dict[int, Point], length: float, reach_out: float, rigid: bool) -> None:
+    """Put a bidentate ligand with its donors towards two neighbouring places, the rest of it outside them.
+
+    The options are those of :func:`coordination_coordinates`.
+    """
+    rigid = rigid and _fused_backbone(mol, metal, ends)
     atoms = branch_atoms(mol, ends[0], metal)
-    at = depict(mol, [metal, *atoms])
-    (ax, ay), (bx, by), (mx, my) = at[ends[0]], at[ends[1]], at[metal]
+    at = depict(mol, atoms if rigid else [metal, *atoms])
+    (ax, ay), (bx, by) = at[ends[0]], at[ends[1]]
+    if rigid:  # the metal goes on the side of the donors that the ligand leaves free
+        mx, my = (at[ends[0]][k] + at[ends[1]][k] - sum(at[i][k] for i in atoms) / len(atoms) for k in (0, 1))
+    else:
+        mx, my = at[metal]
     bite = math.hypot(bx - ax, by - ay)
     half = math.radians(((angles[1] - angles[0] + 180) % 360 - 180) / 2)
     reach = max(length * (CROWDED if _outside_chelate(mol, metal, ends) else 1), bite / 2 / abs(math.sin(half)))
@@ -158,7 +169,7 @@ def _place_chelate(mol: Any, metal: int, ends: Tuple[int, int], angles: Tuple[fl
         along, away = (dx * across + dy * out) * turn, (-dx * out + dy * across) * outward + distance
         xy[i] = (away * math.cos(middle) - along * math.sin(middle), away * math.sin(middle) + along * math.cos(middle))
     for donor, outside in _outside_chelate(mol, metal, ends):
-        _fan_out(mol, metal, donor, outside, xy)
+        _fan_out(mol, metal, donor, outside, xy, reach_out)
 
 
 def _outside_chelate(mol: Any, metal: int, ends: Sequence[int]) -> List[Tuple[int, List[int]]]:
@@ -171,8 +182,22 @@ def _outside_chelate(mol: Any, metal: int, ends: Sequence[int]) -> List[Tuple[in
     return out
 
 
-def _fan_out(mol: Any, metal: int, donor: int, outside: List[int], xy: Dict[int, Point]) -> None:
-    """Share the room outside the chelate ring evenly between the donor's two other substituents."""
+def _fused_backbone(mol: Any, metal: int, ends: Sequence[int]) -> bool:
+    """Whether fused rings alone join the two donors, so that the ligand cannot bend round the metal."""
+    free = Chem.RWMol(mol)
+    for donor in ends:
+        free.RemoveBond(metal, donor)
+    Chem.FastFindRings(free)
+    path = Chem.GetShortestPath(free, *ends)[1:-1]
+    return len(path) > 1 and all(free.GetBondBetweenAtoms(a, b).IsInRing() for a, b in zip(path, path[1:]))
+
+
+def _fan_out(mol: Any, metal: int, donor: int, outside: List[int], xy: Dict[int, Point],
+             reach_out: float) -> None:
+    """Share the room outside the chelate ring evenly between the donor's two other substituents.
+
+    Their bonds are ``reach_out`` times the usual length.
+    """
     x, y = xy[donor]
     ring = next(n.GetIdx() for n in mol.GetAtomWithIdx(donor).GetNeighbors() if n.GetIdx() not in (metal, *outside))
     start, end = (math.atan2(xy[i][1] - y, xy[i][0] - x) for i in (metal, ring))
@@ -183,7 +208,7 @@ def _fan_out(mol: Any, metal: int, donor: int, outside: List[int], xy: Dict[int,
         for atom in branch_atoms(mol, i, donor):
             del xy[atom]
     for k, i in enumerate(outside, 1):
-        hang(mol, donor, i, start + k * step, xy)
+        hang(mol, donor, i, start + k * step, xy, BOND * reach_out)
 
 
 def _needs_places(mol: Any, metal: int) -> bool:
@@ -205,6 +230,18 @@ def coordination_metal(mol: Any, geometry: Optional[str] = None) -> Optional[int
         raise ValueError(f"geometry {geometry!r} needs exactly one metal with four or six ligand atoms bonded to it; "
                          f"this structure has {len(metals)}")
     return metals[0] if len(metals) == 1 else None
+
+
+def other_layouts(mol: Any, metal: int, geometry: Optional[str] = None) -> List[Tuple[str, Callable[[Any], None]]]:
+    """More layouts to choose from when the first one is not clear, each a function that gives coordinates."""
+    chelates = [ligand for ligand in _ligands(mol, metal) if len(ligand) == 2]
+    grouped = any(_outside_chelate(mol, metal, ligand) for ligand in chelates)
+    fused = any(_fused_backbone(mol, metal, ligand) for ligand in chelates)
+    return [(f"metal bonds x{stretch}, groups on the donors x{reach_out}{', rigid ligand' * rigid}",
+             partial(coordination_coordinates, metal=metal, geometry=geometry, stretch=stretch, reach_out=reach_out,
+                     rigid=rigid))
+            for rigid in ((False, True) if fused else (False,)) for reach_out in (REACHES if grouped else (1.0,))
+            for stretch in STRETCHES if (rigid, reach_out, stretch) != (False, 1.0, 1.0)]
 
 
 def check_geometry(mol: Any, geometry: str) -> None:
@@ -244,8 +281,13 @@ def read_geometry_tag(smiles: str) -> Tuple[str, Optional[str]]:
     return _TAG.sub("", smiles), geometry
 
 
-def coordination_coordinates(mol: Any, metal: int, geometry: Optional[str] = None, stretch: float = 1.0) -> None:
-    """Give ``mol`` 2D coordinates with ``metal`` in the middle, its bonds ``stretch`` times their usual length."""
+def coordination_coordinates(mol: Any, metal: int, geometry: Optional[str] = None, stretch: float = 1.0,
+                             reach_out: float = 1.0, rigid: bool = False) -> None:
+    """Give ``mol`` 2D coordinates with ``metal`` in the middle, its bonds ``stretch`` times their usual length.
+
+    The groups on the donors of a chelate stand off by ``reach_out`` times a usual bond, clear of its backbone.
+    ``rigid`` draws a chelate whose donors are joined by fused rings in the shape of the free ligand.
+    """
     order = _arrangement(mol, metal, geometry)
     places, length = PLACES[len(order)], LIGAND_BOND
     if mol.GetAtomWithIdx(metal).GetFormalCharge():  # the charge fills the metal's upper right corner
@@ -265,9 +307,10 @@ def coordination_coordinates(mol: Any, metal: int, geometry: Optional[str] = Non
             hang(mol, metal, donor, math.radians(angle), xy, length)
         else:
             other = next(d for d in ligand if d != donor)
-            _place_chelate(mol, metal, (donor, other), (angle, places[order.index(other)]), xy, length)
+            _place_chelate(mol, metal, (donor, other), (angle, places[order.index(other)]), xy, length,
+                           reach_out, rigid)
     set_coordinates(mol, xy)
 
 
 __all__ = ["GEOMETRIES", "check_geometry", "coordination_coordinates", "coordination_metal", "drawn_isomers",
-           "read_geometry_tag"]
+           "other_layouts", "read_geometry_tag"]
