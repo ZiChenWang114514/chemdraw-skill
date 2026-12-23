@@ -1264,10 +1264,10 @@ def name_to_structure(name: str,
 
     if fmt == "mol":
         from rdkit import Chem
-        from rdkit.Chem import AllChem
+        from ..render.depiction import lay_out
         mol = Chem.MolFromSmiles(smi)
         if mol:
-            AllChem.Compute2DCoords(mol)
+            lay_out(mol)
             return {"ok": True, "mol": Chem.MolToMolBlock(mol)}
         return {"ok": False, "error": "RDKit could not generate MOL block."}
 
@@ -2358,7 +2358,6 @@ def draw_molecule(
         from cdxml_toolkit.render.renderer import (
             _IDGen,
             _mol_fragment_data,
-            _separate_components,
             _smiles_to_fragment_data,
             _build_fragment,
             _build_text_element,
@@ -2390,7 +2389,6 @@ def draw_molecule(
 
     if layout_mol is not None:
         result = _mol_fragment_data(layout_mol, CENTER_X, CENTER_Y)
-        _separate_components(*result)
     else:
         result = _smiles_to_fragment_data(smiles, CENTER_X, CENTER_Y)
     if result is None:

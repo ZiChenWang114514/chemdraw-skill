@@ -1,4 +1,4 @@
-"""Bonds of one structure that run across each other are reported, except inside a bridged ring system."""
+"""Structures whose parts run across each other or whose skeleton is out of shape are reported."""
 
 import xml.etree.ElementTree as ET
 
@@ -51,11 +51,42 @@ def test_atoms_of_unconnected_parts_on_the_same_spot_are_reported():
     assert [i["kind"] for i in crossing_issues(ET.fromstring(fragment(points, bonds)), "9")] == ["bond_overlap"]
 
 
-def test_a_belt_drawn_in_perspective_over_itself_is_accepted():
+BELT = {1: (0, 0), 2: (20, 0), 3: (40, 0), 4: (41, 1), 5: (21, 20), 6: (0, 20)}
+BELT_BONDS = [(1, 2, ""), (2, 3, ""), (3, 5, ""), (5, 4, ""), (4, 6, ""), (6, 1, "")]
+
+
+def test_atoms_of_one_ring_system_on_the_same_spot_are_reported():
+    issues = crossing_issues(ET.fromstring(fragment(BELT, BELT_BONDS)), "9")
+    assert [(i["kind"], i["stacked_atoms"]) for i in issues] == [("bond_overlap", 1)]
+
+
+def test_a_belt_declared_as_a_perspective_drawing_is_accepted():
     # front and back atoms of one ring system share a spot in a drawing of a nanobelt
-    points = {1: (0, 0), 2: (20, 0), 3: (40, 0), 4: (41, 1), 5: (21, 20), 6: (0, 20)}
-    bonds = [(1, 2, ""), (2, 3, ""), (3, 5, ""), (5, 4, ""), (4, 6, ""), (6, 1, "")]
-    assert crossing_issues(ET.fromstring(fragment(points, bonds)), "9") == []
+    bonds = [list(b) for b in BELT_BONDS]
+    bonds[2][2] = 'CrossingBonds="104"'
+    assert crossing_issues(ET.fromstring(fragment(BELT, bonds)), "9") == []
+
+
+HEXAGON = {1: (0, -10), 2: (8.66, -5), 3: (8.66, 5), 4: (0, 10), 5: (-8.66, 5), 6: (-8.66, -5)}
+RING = [(1, 2, ""), (2, 3, ""), (3, 4, ""), (4, 5, ""), (5, 6, ""), (6, 1, "")]
+
+
+@pytest.mark.parametrize("extra, bonds, found", [
+    ({7: (0, -40)}, [(1, 7, "")], "stretched_bonds"),
+    ({7: (0, -12)}, [(1, 7, "")], "collapsed_bonds"),
+    ({7: (18.66, 5), 8: (8.76, 0)}, [(3, 7, ""), (7, 8, "")], "atoms_on_other_bonds"),
+])
+def test_a_skeleton_out_of_shape_is_reported(extra, bonds, found):
+    assert crossing_issues(ET.fromstring(fragment(HEXAGON, RING)), "9") == []
+    issues = crossing_issues(ET.fromstring(fragment({**HEXAGON, **extra}, RING + bonds)), "9")
+    assert [i["kind"] for i in issues] == ["distorted_skeleton"]
+    assert issues[0][found] == 1
+
+
+def test_a_flattened_ring_is_reported():
+    points = {1: (0, 0), 2: (10, 0.5), 3: (20, 0.5), 4: (30, 0), 5: (20, -0.5), 6: (10, -0.5)}
+    issues = crossing_issues(ET.fromstring(fragment(points, RING)), "9")
+    assert "distorted_skeleton" in [i["kind"] for i in issues]
 
 
 @pytest.mark.parametrize("smiles", [

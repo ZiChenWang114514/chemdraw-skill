@@ -502,8 +502,8 @@ def draw_molecule_figure(brief: dict, output_path: str | None, render: bool) -> 
         if issues:
             first_issues = issues
             new_width, new_gap, changed, _ = figure_draw._relayout(issues, max_width, gap_scale)
-            labels = figure_draw.ligands_as_labels(
-                brief, grounded, issues, house.convention("abbreviate_groups") or () if house else ())
+            labels = figure_draw.groups_as_labels(
+                brief, grounded, issues, cdxml, house.convention("abbreviate_groups") or () if house else ())
             drawn_brief = figure_draw.with_labels(brief, labels) if labels else brief
             if labels:
                 changed.append(figure_draw.labels_change(labels))

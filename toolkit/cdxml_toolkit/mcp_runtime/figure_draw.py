@@ -41,7 +41,7 @@ from ..chemdraw.style_presets import (
     DEFAULT_STYLE_PRESET, STYLE_PRESETS, apply_style_preset, style_preset, style_preset_bond_length,
     style_preset_slug,
 )
-from ..publication.house_styles import HouseStyle, resolve_style
+from ..publication.house_styles import HouseStyle, group_matches, resolve_style
 from . import figure_brief, figure_house, scheme_readback
 
 DEFAULT_MAX_WIDTH = 504.0  # a double-column ACS page, 7 in
@@ -954,15 +954,28 @@ def _relayout(issues: list[dict], max_width: float, gap_scale: float,
     return max_width, gap_scale, changed, line_chars
 
 
-def ligands_as_labels(brief: dict, grounded: list[dict], issues: list[dict], card_groups=()) -> dict[str, list[str]]:
-    """Species id -> labels to contract, when rings of a phosphine complex are drawn across each other.
+def groups_as_labels(brief: dict, grounded: list[dict], issues: list[dict], cdxml: str,
+                     card_groups=()) -> dict[str, list[str]]:
+    """Species id -> groups to write as labels, when their parts are drawn into each other.
 
-    A species whose brief has an ``abbreviate`` list, even an empty one, is left as asked.
+    These are the phosphines of a complex whose rings overlap, and the CF3 groups of a structure with
+    colliding labels or overlapping parts. A species whose brief has an ``abbreviate`` list, even an
+    empty one, is left as asked.
     """
-    if not any(issue["kind"] == "bond_overlap" for issue in issues):
+    crowded = {ident for issue in issues if issue["kind"] in ("bond_overlap", "label_clash", "label_bond_clash")
+               for ident in issue["ids"]}
+    if not crowded:
         return {}
     asked = {str(sp.get("id")) for sp in brief["species"] if "abbreviate" in sp}
-    found = {g["id"]: ligand_groups(g["smiles"]) for g in grounded if g["id"] not in asked}
+    found = {}
+    if any(issue["kind"] == "bond_overlap" for issue in issues):
+        found = {g["id"]: ligand_groups(g["smiles"]) for g in grounded if g["id"] not in asked}
+    smiles = {g["id"]: g["smiles"] for g in grounded if g["id"] not in asked}
+    root = ET.fromstring(str(cdxml).split("?>", 1)[-1])
+    for ident, fragment, _ in figure_house._species_fragments(root, str(cdxml), grounded):
+        if (fragment.get("id") in crowded and ident in smiles
+                and group_matches(Chem.MolFromSmiles(smiles[ident]), ["CF3"])):
+            found[ident] = [*found.get(ident, ()), "CF3"]
     return {ident: list(dict.fromkeys([*card_groups, *groups])) for ident, groups in found.items() if groups}
 
 
@@ -973,9 +986,9 @@ def with_labels(brief: dict, labels: dict[str, list[str]]) -> dict:
 
 
 def labels_change(labels: dict[str, list[str]]) -> str:
-    names = sorted({g for groups in labels.values() for g in groups if g in LIGAND_LABELS})
-    return (f"wrote {', '.join(names)} as a label in {', '.join(labels)}, whose rings were drawn across each "
-            "other; abbreviate: [] on a species keeps its ligands drawn out")
+    names = sorted({g for groups in labels.values() for g in groups if g in (*LIGAND_LABELS, "CF3")})
+    return (f"wrote {', '.join(names)} as a label in {', '.join(labels)}, whose parts were drawn into each "
+            "other; abbreviate: [] on a species keeps its groups drawn out")
 
 
 def species_ligand_labels(species: dict) -> tuple[str, ...]:
@@ -1208,8 +1221,8 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
             first_issues = issues
             new_width, new_gap, changed, line_chars = _relayout(issues, max_width, gap_scale,
                                                                 _longest_line(brief))
-            labels = ligands_as_labels(brief, grounded, issues, house.convention("abbreviate_groups") or ()
-                                       if house else ())
+            labels = groups_as_labels(brief, grounded, issues, cdxml,
+                                      house.convention("abbreviate_groups") or () if house else ())
             drawn_brief = with_labels(brief, labels) if labels else brief
             if labels:
                 changed.append(labels_change(labels))

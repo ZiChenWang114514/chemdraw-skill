@@ -41,6 +41,41 @@ def mol_with_written_hydrogens(smiles):
     return Chem.MolFromSmiles(smiles, params)
 
 
+def mark_written_hydrogens(mol, smiles):
+    """Mark the stereocentres of ``mol`` (parsed from ``smiles``) whose hydrogen was written as [H].
+
+    The parser folds such a hydrogen into its atom; the mark is the property ``_written_hydrogen``.
+    """
+    full = mol_with_written_hydrogens(smiles)
+    kept = [a for a in full.GetAtoms() if a.GetAtomicNum() != 1]
+    heavy = [a for a in mol.GetAtoms() if a.GetAtomicNum() != 1]
+    for atom, source in zip(heavy, kept):
+        if (atom.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED and atom.GetTotalNumHs() == 1
+                and any(n.GetAtomicNum() == 1 for n in source.GetNeighbors())):
+            atom.SetBoolProp('_written_hydrogen', True)
+
+
+def conventional_halogen_oxides(mol):
+    """``mol`` with Cl(3+) and four O(-) of a perchlorate written with double bonds, as chemists draw it.
+
+    RDKit separates the charges of every halogen oxide when it reads one, so the drawn form still
+    reads back as the same molecule. The result is for drawing only. Other molecules are returned as given.
+    """
+    out = None
+    for atom in mol.GetAtoms():
+        if atom.GetAtomicNum() not in (17, 35, 53) or atom.GetFormalCharge() < 1:
+            continue
+        oxides = [n.GetIdx() for n in atom.GetNeighbors()
+                  if n.GetAtomicNum() == 8 and n.GetFormalCharge() == -1 and n.GetDegree() == 1]
+        out = out if out is not None else Chem.RWMol(mol)
+        centre = out.GetAtomWithIdx(atom.GetIdx())
+        for index in oxides[:atom.GetFormalCharge()]:
+            out.GetBondBetweenAtoms(atom.GetIdx(), index).SetBondType(Chem.BondType.DOUBLE)
+            out.GetAtomWithIdx(index).SetFormalCharge(0)
+            centre.SetFormalCharge(centre.GetFormalCharge() - 1)
+    return mol if out is None else out.GetMol()
+
+
 def semantic_key(mol):
     copy = Chem.Mol(mol)
     for atom in copy.GetAtoms():

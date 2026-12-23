@@ -564,8 +564,8 @@ def mol_to_atom_bond_dicts(
     and axial chirality / tetrahedral stereochemistry.
     """
     from rdkit import Chem
-    from rdkit.Chem import AllChem
-    from .chemistry_semantics import _elemental_metal, require_supported, semantic_key
+    from .chemistry_semantics import _elemental_metal, conventional_halogen_oxides, require_supported, semantic_key
+    from .render.depiction import lay_out
 
     if isinstance(mol_or_smiles, str):
         mol = Chem.MolFromSmiles(mol_or_smiles)
@@ -578,7 +578,8 @@ def mol_to_atom_bond_dicts(
     source_cx = semantic_key(mol)
 
     if mol.GetNumConformers() == 0:
-        AllChem.Compute2DCoords(mol)
+        lay_out(mol)
+    mol = conventional_halogen_oxides(mol)
 
     mol_kek = Chem.RWMol(mol)
     try:

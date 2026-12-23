@@ -223,15 +223,15 @@ def test_other_bonds_are_left_as_written(smiles):
 
 
 def test_phosphines_drawn_across_each_other_become_labels(tmp_path):
-    iv = f"Cc1ccc(cc1)[Pd](c1ccccc1)(<-{PPH3})<-{PPH3}"
-    brief = {"kind": "molecule", "species": [{"id": "iv", "smiles": iv, "label": "IV"}]}
-    out = tmp_path / "iv.cdxml"
+    ru = f"Cl[Ru](Cl)(<-{PPH3})(<-{PPH3})<-{PPH3}"
+    brief = {"kind": "molecule", "species": [{"id": "ru", "smiles": ru, "label": "1"}]}
+    out = tmp_path / "ru.cdxml"
     report = figure_draw.draw_figure(brief, str(out))
     assert report["checks_passed"], report["warnings"]
     assert "PPh3 as a label" in report["lint"]["relayout"]["changed"][0]
     page = ET.parse(str(out)).getroot().find("page")
     labels = ["".join(n.find("t").itertext()) for n in page.iter("n") if n.get("NodeType") == "Fragment"]
-    assert labels == ["PPh3", "PPh3"]
+    assert labels == ["PPh3", "PPh3", "PPh3"]
 
     brief["species"][0]["abbreviate"] = []
     kept = figure_draw.draw_figure(brief, str(tmp_path / "kept.cdxml"))
