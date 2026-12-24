@@ -12,7 +12,7 @@ from typing import Any, Callable, Iterable
 
 from rdkit import Chem
 
-from ..chemistry_semantics import is_metal
+from ..chemistry_semantics import METAL_SHAPES, is_metal
 from ..publication.house_styles import ABBREVIATIONS, group_matches
 
 LIGAND_LABELS = tuple(name for name, entry in ABBREVIATIONS.items() if entry[1].startswith("<-"))
@@ -70,6 +70,11 @@ def compute_contracted(mol: Any, groups: Iterable[str], compute: Callable[[Any, 
     Chem.SanitizeMol(reduced)
     compute(reduced, lengthen_metal_bonds)
     kept = [i for i in range(mol.GetNumAtoms()) if i not in set(gone)]
+    for new, old in enumerate(kept):
+        atom = reduced.GetAtomWithIdx(new)
+        if atom.GetChiralTag() in METAL_SHAPES:  # the isomer that was laid out
+            mol.GetAtomWithIdx(old).SetChiralTag(atom.GetChiralTag())
+            mol.GetAtomWithIdx(old).SetIntProp("_chiralPermutation", atom.GetIntProp("_chiralPermutation"))
     source, target = reduced.GetConformer(), Chem.Conformer(mol.GetNumAtoms())
     target.Set3D(False)
     for new, old in enumerate(kept):

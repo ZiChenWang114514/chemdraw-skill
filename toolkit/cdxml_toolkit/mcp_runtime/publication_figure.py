@@ -11,6 +11,7 @@ from xml.etree import ElementTree as ET
 from rdkit import Chem
 
 from ..chemistry_semantics import semantic_key
+from ..render.coordination_layout import settled_smiles
 from ..runtime_support import artifact_safety
 from ..publication.data import load_records, local_path, sha256, write_json
 from ..publication.layout import create_pages, check_pages
@@ -41,6 +42,8 @@ def _page_styler(spec, records):
         found={'geometry':(spec.get('geometry') or {}).get(cid),'hapto':metal_templates.hapto_rings(record['smiles']),
                'ligand_labels':figure_draw.species_ligand_labels(entries[cid])}
         if any(found.values()): record['complex']={k:v for k,v in found.items() if v}
+        # The page is composed from the SMILES and the places of its atoms, so the SMILES names the isomer drawn.
+        if not found['hapto']: record['smiles']=settled_smiles(record['smiles'],found['geometry'])
     if house is None and not any('abbreviate' in e or keys.get(e['id']) for e in brief['species']): return None,done
     by_id={g['id']:g for g in grounded}
     def finish(path, compound_ids):
@@ -118,7 +121,7 @@ def publication_figure(operation: str, spec_path: str, output_dir: str) -> dict:
     if operation!='check':
         records,inputs=load_records(spec,spec_file.parent);sources.update(inputs)
         for record in records:
-            template=metal_templates.find_template(smiles=record['smiles'])
+            template=metal_templates.template_to_draw(record['smiles'])
             if template: record.update(smiles=template.smiles,identity=semantic_key(Chem.MolFromSmiles(template.smiles)))
     target.parent.mkdir(parents=True,exist_ok=True)
     finish,styling=_page_styler(spec,records)

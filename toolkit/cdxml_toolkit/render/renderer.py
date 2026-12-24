@@ -315,10 +315,10 @@ def _improve(mol: Any, **options: Any) -> Any:
 def _lay_out(mol: Any, adjust: Optional[Callable[[Any], None]] = None, *, straighten: bool = False,
              geometry: Optional[str] = None) -> Any:
     """Give ``mol`` its 2D coordinates, every layout passed through ``adjust``; returns the molecule to draw."""
-    from .coordination_layout import coordination_coordinates, coordination_metal, other_layouts
+    from .coordination_layout import coordination_coordinates, other_layouts, settle_isomer
     from .depiction import compute_coords, conventional
 
-    metal = coordination_metal(mol, geometry)
+    metal = settle_isomer(mol, geometry)  # without a view of its own, any layout that can show the isomer will do
     if metal is not None:
         coordination_coordinates(mol, metal, geometry)
         return _improve(mol, layouts=other_layouts(mol, metal, geometry), orient=lambda trial: None)
@@ -382,10 +382,12 @@ def _smiles_to_fragment_data(
         raise RuntimeError("RDKit is required for SMILES→structure conversion")
 
     from ..chemistry_semantics import mark_written_hydrogens, mol_with_written_hydrogens
+    from .metal_stereo import with_hydrides
 
     mol = mol_with_written_hydrogens(smiles) if written_hydrogens else Chem.MolFromSmiles(smiles)
     if mol is None:
         return None
+    mol = with_hydrides(mol)
 
     if hapto or chain:
         if hapto:

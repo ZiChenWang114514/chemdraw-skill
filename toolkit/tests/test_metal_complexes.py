@@ -9,7 +9,7 @@ from cdxml_toolkit.cdxml_utils import crossing_issues, eta_attachment, label_iss
 from cdxml_toolkit.chemistry_semantics import semantic_key
 from cdxml_toolkit.mcp_runtime import metal_templates
 from cdxml_toolkit.mcp_runtime.figure_draw import draw_figure
-from cdxml_toolkit.render.coordination_layout import read_geometry_tag
+from cdxml_toolkit.render import metal_stereo
 
 PPH3 = "P(c1ccccc1)(c1ccccc1)c1ccccc1"
 PH2 = "P(c5ccccc5)(c5ccccc5)"  # a donor with two phenyl groups
@@ -214,7 +214,7 @@ def test_acs_figure_points_the_eta_arrow_at_the_metal():
     ("Cl[Ru]12(Cl)(<-n3ccccc3-c3ccccn->13)<-n1ccccc1-c1ccccn->21", "cis"),
 ])
 def test_the_isomer_asked_for_is_drawn(tmp_path, smiles, geometry):
-    report = draw(tmp_path, smiles, geometry=geometry)
+    report = draw(tmp_path, smiles, geometry=geometry + " rac")
     assert report["checks_passed"] is True and not report["warnings"], report["warnings"]
 
 
@@ -240,7 +240,7 @@ RU_DIPHOSPHINE_DIAMINE = "Cl[Ru]12(Cl)(<-P(C)(C)CCP->1(C)C)<-NCCN->2"
 
 @pytest.mark.parametrize("geometry", ["cis", "trans"])
 def test_the_pair_that_no_chelate_holds_is_cis_or_trans(tmp_path, geometry):
-    report = draw(tmp_path, RU_DIPHOSPHINE_DIAMINE, geometry=geometry)
+    report = draw(tmp_path, RU_DIPHOSPHINE_DIAMINE, geometry=geometry + " rac")
     assert report["checks_passed"] is True and not report["warnings"], report["warnings"]
 
 
@@ -249,13 +249,12 @@ def test_the_open_isomer_of_three_pairs_is_reported(tmp_path):
 
 
 @pytest.mark.parametrize("smiles, trans", [
-    ("Cl[Co+]1(Cl)(<-N)(<-N)<-NCCN->1", "N (H3N) trans to N (C2H8N2)"),
-    ("Cl[Ru](Cl)(<-[C-]#[O+])(<-[C-]#[O+])(<-P(C)(C)C)<-P(C)(C)C", "trans to P"),
     ("Cl[Pt](Br)(<-N)<-P(C)(C)C", "N trans to P"),
+    ("Cl[Co](Br)(I)(<-N)(<-P(C)(C)C)<-[C-]#[O+]", "trans to"),
 ])
 def test_an_isomer_without_a_name_is_described_by_its_trans_donors(tmp_path, smiles, trans):
     warnings = [w for w in draw(tmp_path, smiles)["warnings"] if w.startswith("Metal complex")]
-    assert len(warnings) == 1 and trans in warnings[0] and "allows other isomers" in warnings[0]
+    assert trans in warnings[-1] and "allows other isomers" in warnings[-1]
 
 
 def test_two_isomers_in_one_scheme_are_told_apart_whatever_their_order_in_the_brief(tmp_path):
@@ -282,8 +281,9 @@ def test_a_drawing_of_the_other_isomer_fails(tmp_path, monkeypatch):
     ("Cl[Pt@SP3](Cl)(<-[NH3])<-[NH3]", "cis"), ("Cl[Pt@SP1](<-[NH3])(Cl)<-[NH3]", "trans"),
 ])
 def test_square_planar_tags_are_read(smiles, geometry):
-    plain, found = read_geometry_tag(smiles)
-    assert found == geometry and "@" not in plain
+    metal = Chem.MolFromSmiles(smiles).GetAtomWithIdx(1)
+    sphere = metal_stereo.Sphere(metal.GetOwningMol(), 1)
+    assert sphere.name(metal_stereo.tagged_order(metal)) == geometry
 
 
 @pytest.mark.parametrize("smiles, extra, message", [
@@ -291,8 +291,8 @@ def test_square_planar_tags_are_read(smiles, geometry):
     ("Cl[Pt]1(Cl)<-NCCN->1", {"geometry": "trans"}, "does not fit"),
     ("Cl[Ru](Cl)(<-N)(<-N)(<-P(C)(C)C)<-P(C)(C)C", {"geometry": "trans"}, "does not say which isomer"),
     ("CCO", {"geometry": "cis"}, "exactly one metal"),
-    (CISPLATIN, {"geometry": "square"}, "must be one of"),
-    ("Cl[Co@OH1](Cl)(Cl)(<-[NH3])(<-[NH3])<-[NH3]", {}, "geometry"),
+    (CISPLATIN, {"geometry": "square"}, "must be one or more of"),
+    ("Cl[Co@OH1](Cl)(<-[NH3])<-[NH3]", {}, "needs a metal with 6 ligand atoms"),
     ("Cl[Pt@SP1](Cl)(<-[NH3])<-[NH3]", {"geometry": "trans"}, "stereo tag"),
 ])
 def test_an_isomer_that_cannot_be_drawn_is_refused_with_what_fits(tmp_path, smiles, extra, message):

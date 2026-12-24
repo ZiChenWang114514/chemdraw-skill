@@ -182,19 +182,39 @@ def conventional_halogen_oxides(mol):
     return out.GetMol()
 
 
+def clear_ring_geometry(mol):
+    """Drop, in place, E/Z of a C=N or C=C that a metal closes into a small ring: it has one possible geometry."""
+    if not any(b.GetBondType() == Chem.BondType.DATIVE for b in mol.GetBonds()):
+        return
+    rings = _small_rings(mol, 7)
+    for bond in mol.GetBonds():
+        if bond.GetStereo() != Chem.BondStereo.STEREONONE and _in_ring(bond, rings):
+            bond.SetStereo(Chem.BondStereo.STEREONONE)
+        if bond.GetBondDir() in (Chem.BondDir.ENDUPRIGHT, Chem.BondDir.ENDDOWNRIGHT):
+            bond.SetBondDir(Chem.BondDir.NONE)  # the slashes of the geometry just removed; kept ones are rewritten
+
+
+# The stereo tags that name the isomer of a metal complex, and the shape each is for.
+METAL_SHAPES = {Chem.ChiralType.CHI_SQUAREPLANAR: 'SP', Chem.ChiralType.CHI_TRIGONALBIPYRAMIDAL: 'TB',
+                Chem.ChiralType.CHI_OCTAHEDRAL: 'OH'}
+
+
+def has_metal_stereo(mol):
+    return any(a.GetChiralTag() in METAL_SHAPES for a in mol.GetAtoms())
+
+
 def semantic_key(mol):
+    """A canonical SMILES that is equal for equal molecules.
+
+    The isomer of a metal complex is not part of it: ``render.metal_stereo`` compares those.
+    """
     copy = Chem.Mol(mol)
     for atom in copy.GetAtoms():
         atom.SetAtomMapNum(0)
+        if atom.GetChiralTag() in METAL_SHAPES:
+            atom.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
     copy = Chem.RemoveHs(copy)
-    if any(b.GetBondType() == Chem.BondType.DATIVE for b in copy.GetBonds()):
-        # A C=N or C=C closed into a small ring by a metal has one possible geometry.
-        rings = _small_rings(copy, 7)
-        for bond in copy.GetBonds():
-            if bond.GetStereo() != Chem.BondStereo.STEREONONE and _in_ring(bond, rings):
-                bond.SetStereo(Chem.BondStereo.STEREONONE)
-            if bond.GetBondDir() in (Chem.BondDir.ENDUPRIGHT, Chem.BondDir.ENDDOWNRIGHT):
-                bond.SetBondDir(Chem.BondDir.NONE)  # the slashes of the geometry just removed; kept ones are rewritten
+    clear_ring_geometry(copy)
     # Canonicalize groups, including the equivalent explicit/implicit ABS case.
     copy = Chem.CanonicalizeStereoGroups(copy)
     flags = (
@@ -352,9 +372,9 @@ def require_supported(
     if mol is None:
         raise ValueError("Invalid chemical structure.")
     allowed = {Chem.ChiralType.CHI_UNSPECIFIED, Chem.ChiralType.CHI_TETRAHEDRAL_CW,
-               Chem.ChiralType.CHI_TETRAHEDRAL_CCW}
+               Chem.ChiralType.CHI_TETRAHEDRAL_CCW, *METAL_SHAPES}
     if any(a.GetChiralTag() not in allowed for a in mol.GetAtoms()):
-        raise ValueError('unsupported_stereochemistry: a square-planar or octahedral stereo tag is not drawn from SMILES; in draw_figure leave the tag out and give the species a geometry (cis, trans, fac or mer)')
+        raise ValueError('unsupported_stereochemistry: @AL stereo tags are not drawn')
     if not allow_radicals and any(a.GetNumRadicalElectrons() and not _elemental_metal(a) for a in mol.GetAtoms()):
         raise ValueError('unsupported_radical: use a verified native template; radical export is not yet validated')
     if not allow_dative and any(
@@ -386,13 +406,75 @@ def unresolved_node_label(node):
     return node.get('GenericNickname') or text or ('*' if kind == 'GenericNickname' else None)
 
 
-def _donor_labels_spelled_out(fragment):
-    """``fragment`` with each label that starts a donor bond (Ph3P->Pd) replaced by the atoms it stands for.
+def _metal_nodes(fragment):
+    return {n.get('id') for n in fragment.findall('n')
+            if n.get('Element', '').isdigit() and int(n.get('Element')) and int(n.get('Element')) not in NONMETALS}
 
-    RDKit turns such a bond round when it expands the label itself.
+
+def _has_hydrides(fragment):
+    metals = _metal_nodes(fragment)
+    hydrogens = {n.get('id') for n in fragment.findall('n') if n.get('Element') == '1'}
+    return any({b.get('B'), b.get('E')} & metals and {b.get('B'), b.get('E')} & hydrogens
+               for b in fragment.findall('b')) if metals and hydrogens else False
+
+
+_ROOM = {6: 4, 7: 3, 15: 3, 33: 3, 8: 2, 16: 2, 34: 2, 9: 1, 17: 1, 35: 1, 53: 1}  # valence of the neutral atom
+
+
+def overfull_donor(number, charge, valence):
+    """Whether an atom with a plain bond to a metal has one bond too many, so that the bond is a donor bond.
+
+    ``valence`` counts that bond. A sulfoxide or sulfone may also give a pair from its sulfur.
+    """
+    if number not in _ROOM or charge not in (0, -1) or number == 6 and not charge:
+        return False
+    room = _ROOM[number] + charge + 1
+    return valence == room or number in (16, 34) and not charge and valence == room + 2
+
+
+def _donor_bonds_marked(fragment):
+    """``fragment`` with the plain bonds from a metal to an overfull donor (R3P-Pd, wedged or not) as donor bonds.
+
+    ChemDraw draws a donor bond as an arrow without a wedge, so figures of octahedra use plain bonds.
+    """
+    metals = _metal_nodes(fragment)
+    around = {}
+    for bond in fragment.findall('b') if metals else ():
+        for end in (bond.get('B'), bond.get('E')):
+            around.setdefault(end, []).append(bond)
+    found = {}
+    for node in fragment.findall('n'):
+        ident = node.get('id')
+        to_metal = [b for b in around.get(ident, ()) if {b.get('B'), b.get('E')} & metals]
+        if ident in metals or len(to_metal) != 1 or to_metal[0].get('Order', '1') != '1':
+            continue
+        try:
+            valence = sum(float(b.get('Order', '1')) for b in around[ident]) + int(node.get('NumHydrogens') or 0)
+        except ValueError:  # another kind of bond
+            continue
+        if overfull_donor(int(node.get('Element') or 6), int(node.get('Charge') or 0), valence):
+            found[to_metal[0].get('id')] = ident
+    if not found:
+        return fragment
+    fragment = deepcopy(fragment)
+    for bond in fragment.findall('b'):
+        donor = found.get(bond.get('id'))
+        if donor is not None:
+            metal = bond.get('E') if bond.get('B') == donor else bond.get('B')
+            bond.attrib.pop('Display', None)  # RDKit reads a wedged donor bond as a plain one
+            bond.attrib.update(B=donor, E=metal, Order='dative')
+    return fragment
+
+
+def metal_labels_spelled_out(fragment):
+    """``fragment`` with each label at a metal (Ph3P->Pd) replaced by the atoms it stands for.
+
+    RDKit turns a donor bond round when it expands the label itself.
     """
     labels = {n.get('id'): n for n in fragment.findall('n') if n.find('fragment') is not None}
-    starts = {b.get('B') for b in fragment.findall('b') if b.get('Order') == 'dative'} & set(labels)
+    metals = _metal_nodes(fragment) if labels else set()
+    starts = {end for b in fragment.findall('b') for end, other in ((b.get('B'), b.get('E')), (b.get('E'), b.get('B')))
+              if other in metals or b.get('Order') == 'dative' and end == b.get('B')} & set(labels)
     if not starts:
         return fragment
     fragment = deepcopy(fragment)
@@ -404,6 +486,7 @@ def _donor_labels_spelled_out(fragment):
             continue
         head = joins[0].get('E') if joins[0].get('B') in ports else joins[0].get('B')
         fragment.remove(label)
+        next(n for n in inner.findall('n') if n.get('id') == head).set('p', label.get('p', '0 0'))
         fragment.extend(n for n in inner.findall('n') if n.get('id') not in ports)
         fragment.extend(b for b in inner.findall('b') if b is not joins[0])
         for bond in fragment.findall('b'):
@@ -447,7 +530,7 @@ def centre_bond_warning(fragment):
 def read_fragment_element(fragment, *, sanitize=True, remove_hs=True):
     """Molecules RDKit reads from one ``<fragment>`` element (a list; may be empty)."""
     labels = {}
-    fragment = _donor_labels_spelled_out(without_centre_bonds(fragment))
+    fragment = _donor_bonds_marked(metal_labels_spelled_out(without_centre_bonds(fragment)))
     if any(b.get('BS') == 'U' for b in fragment.iter('b')):
         fragment = deepcopy(fragment)
         for bond in fragment.iter('b'):
@@ -477,7 +560,14 @@ def read_fragment_element(fragment, *, sanitize=True, remove_hs=True):
                     node.remove(caption)
             node.set('Element', '0')
     block = '<CDXML><page id="90000000">' + ET.tostring(fragment, encoding='unicode') + '</page></CDXML>'
-    molecules = list(Chem.MolsFromCDXML(block, sanitize=sanitize, removeHs=remove_hs))
+    hydrides = remove_hs and sanitize and _has_hydrides(fragment)
+    molecules = list(Chem.MolsFromCDXML(block, sanitize=sanitize, removeHs=remove_hs and not hydrides))
+    if hydrides:
+        for mol in molecules:
+            for atom in mol.GetAtoms():
+                if is_metal(atom):
+                    atom.SetNoImplicit(True)  # so that the hydrogens folded into it are counted
+        molecules = [Chem.RemoveHs(mol) for mol in molecules]
     mapped = any(n.get('AtomMap') for n in fragment.iter('n'))
     for mol in molecules:
         for atom in mol.GetAtoms():
@@ -577,6 +667,12 @@ def validate_fragment(smiles, xml, *, allow_radicals: bool = True):
     if expected != observed:
         raise ValueError(f'chemical_semantics_changed: source={expected}; roundtrip={observed} '
                          '(the coordinates or wedges drawn do not show the structure that was given)')
+    if has_metal_stereo(source):
+        from .render.metal_stereo import read_drawing, shows_tags
+        fragments = ET.fromstring('<page>' + xml + '</page>').findall('fragment')
+        if not shows_tags(source, [found for fragment in fragments for found in read_drawing(fragment)]):
+            raise ValueError('chemical_semantics_changed: the drawing does not show the isomer of the metal that '
+                             'the stereo tag names')
     return {'status': 'preserved', 'source_cxsmiles': expected,
             'roundtrip_cxsmiles': observed, 'method': 'final_cdxml_roundtrip',
             'stereo_groups': len(source.GetStereoGroups())}

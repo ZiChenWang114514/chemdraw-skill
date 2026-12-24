@@ -1,38 +1,41 @@
-"""Flat coordinates for four- and six-coordinate metals: donors on square-planar or octahedral places.
+"""Coordinates for metals with four to six ligands: donors on the places of the usual drawing of their polyhedron.
 
-The places go round the metal at equal angles. Places across from each other are trans.
+A place is a site of :mod:`.metal_stereo`; the order that is drawn goes on the metal as its stereo tag, from which
+the wedged and hashed bonds of an octahedron or a trigonal bipyramid follow.
 Bidentate ligands take neighbouring places; each ligand keeps RDKit's own depiction and points outwards.
 Distances are in RDKit's depiction unit (a bond is 1.5).
 """
 from __future__ import annotations
 
 import math
-import re
-from collections import Counter
 from functools import partial
-from itertools import permutations
-from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
+from itertools import product
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from rdkit import Chem
 
-from ..chemistry_semantics import is_metal
+from ..chemistry_semantics import has_metal_stereo, is_metal
+from .metal_stereo import SQUARE_PLANAR, Order, Sphere, choose_order, set_tag, shape_of, tagged_order, with_hydrides
 from .sandwich_layout import BOND, LIGAND_BOND, Point, branch_atoms, depict, hang, set_coordinates
 
-GEOMETRIES = ("cis", "trans", "fac", "mer")
 CHARGED_BOND = 3.3  # metal to donor where the metal label carries a charge
 CROWDED = 1.2  # how much longer the metal bonds of a chelate are whose donors carry two groups each
 STRETCHES = (1.0, 1.25, 1.5, 1.9)  # lengths of the metal bonds to choose from
 REACHES = (1.0, 1.2, 1.35, 1.7)  # and of the bonds from a chelate's donors to the groups outside its ring
 SQUEEZE = 23  # degrees two ligands move towards each other, away from a crowded chelate
-PLACES = {4: (45, 135, 225, 315), 6: (90, 30, 330, 270, 210, 150)}
-# Metals whose four-coordinate complexes are usually square planar.
-SQUARE_PLANAR = {28, 45, 46, 77, 78, 79}
 
 
-def _donor_classes(mol: Any, metal: int) -> Dict[int, int]:
-    """Donor atom -> a number shared by the donors that are alike."""
-    ranks = list(Chem.CanonicalRankAtoms(mol, breakTies=False, includeChirality=False))
-    return {n.GetIdx(): ranks[n.GetIdx()] for n in mol.GetAtomWithIdx(metal).GetNeighbors()}
+class View(NamedTuple):
+    """A way to draw a polyhedron: the angle of each site, and the sites whose bonds lie in the plane."""
+    angles: Tuple[int, ...]
+    plain: Tuple[int, ...]
+
+
+# The first view that has a place for every ligand is taken: a chelate needs places side by side, a double
+# bond one in the plane.
+VIEWS = {4: (View((45, 135, 225, 315), (0, 1, 2, 3)),),
+         5: (View((90, 270, 0, 210, 150), (0, 1, 2)),),
+         6: (View((90, 30, 330, 270, 210, 150), (0, 3)), View((90, 0, 315, 270, 180, 135), (0, 1, 3, 4)))}
 
 
 def _ligands(mol: Any, metal: int) -> List[List[int]]:
@@ -46,147 +49,128 @@ def _ligands(mol: Any, metal: int) -> List[List[int]]:
     return out
 
 
-def _telling_donors(classes: Dict[int, int], ligands: Sequence[Sequence[int]]) -> List[int]:
-    """The donors that cis/trans (two) or fac/mer (three) speak about; empty when these words do not apply.
+# A mer tridentate ligand lies in the plane, its middle donor on top; the other three places are below it.
+PINCER_VIEW = View((90, 30, 225, 270, 150, 315), (0, 1, 3, 4))
 
-    Of three pairs, the words speak about the one that no chelate holds cis, when there is only one.
+
+def _pincer_view(mol: Any, metal: int, order: Order) -> Optional[View]:
+    """The view for ``order`` when it has the donors of one tridentate ligand on the upper half of the plane."""
+    ligands = sorted(_ligands(mol, metal), key=len)
+    if len(order) != 6 or len(ligands[-1]) != 3 or len(ligands[-2]) > 2 or {order[k] for k in (0, 1, 4)} != set(ligands[-1]):
+        return None
+    middle = Chem.GetShortestPath(_free(mol, metal, ligands[-1]), order[1], order[4])
+    others = [[order.index(d) for d in ligand] for ligand in ligands[:-1] if len(ligand) == 2]
+    double = any(mol.GetBondBetweenAtoms(metal, order[k]).GetBondTypeAsDouble() > 1.5 for k in (2, 5))
+    return PINCER_VIEW if order[0] in middle and not double and all(3 in pair for pair in others) else None
+
+
+def _free(mol: Any, metal: int, donors: Sequence[int]) -> Any:
+    """``mol`` with the bonds from the metal to ``donors`` taken away."""
+    free = Chem.RWMol(mol)
+    for donor in donors:
+        free.RemoveBond(metal, donor)
+    Chem.FastFindRings(free)
+    return free
+
+
+def _place_pincer(mol: Any, metal: int, order: Order, xy: Dict[int, Point], reach_out: float) -> None:
+    """Put the tridentate ligand of :data:`PINCER_VIEW` round the metal, its middle donor on top.
+
+    The ligand keeps the shape it has alone, folded over its single bonds until its donors come closest;
+    the metal stands at the same distance from all three.
     """
-    counts = Counter(classes.values())
-    pattern = sorted(counts.values())
-    if pattern == [1, 1, 4]:
-        return [d for d, c in classes.items() if counts[c] == 1]
-    if pattern in ([2, 2], [1, 1, 2], [2, 4], [3, 3]):
-        wanted = 3 if pattern == [3, 3] else 2
-        chosen = min(c for c in counts if counts[c] == wanted)
-        return [d for d, c in classes.items() if c == chosen]
-    if pattern == [2, 2, 2]:
-        held = {classes[ligand[0]] for ligand in ligands if len(ligand) == 2 and classes[ligand[0]] == classes[ligand[1]]}
-        return [d for d, c in classes.items() if c not in held] if len(held) == 2 else []
-    return []
+    middle, *ends = (order[k] for k in (0, 1, 4))
+    at = _folded(_free(mol, metal, (middle, *ends)), branch_atoms(mol, middle, metal), middle, ends)
+    (x, y), (ax, ay), (bx, by) = at[middle], at[ends[0]], at[ends[1]]
+    ax, ay, bx, by = ax - x, ay - y, bx - x, by - y
+    area = 2 * (ax * by - ay * bx)
+    if abs(area) < 1e-3:
+        raise ValueError("the donors of a tridentate ligand lie on one line")
+    a, b = ax * ax + ay * ay, bx * bx + by * by
+    mx, my = (by * a - ay * b) / area, (ax * b - bx * a) / area
+    turn = math.pi / 2 - math.atan2(-my, -mx)
+    cos, sin = math.cos(turn), math.sin(turn)
+    flip = 1 if ((ax - bx) * cos - (ay - by) * sin) > 0 else -1  # the first end goes to the right
+    for i, (px, py) in at.items():
+        dx, dy = px - x - mx, py - y - my
+        xy[i] = (flip * (dx * cos - dy * sin), dx * sin + dy * cos)
+    for donor, outside in _outside_chelate(mol, metal, (middle, *ends)):
+        _fan_out(mol, metal, donor, outside, xy, reach_out)
 
 
-def isomer(special: Sequence[int], order: Sequence[int]) -> Optional[str]:
-    """cis, trans, fac or mer for donors listed going round the metal; None when these words do not apply.
+def _folded(free: Any, atoms: Sequence[int], middle: int, ends: Sequence[int]) -> Dict[int, Point]:
+    """RDKit's depiction of a free ligand, mirrored over single bonds so that both ends come close to the middle."""
+    at = depict(free, atoms)
+    for end in ends:
+        path = Chem.GetShortestPath(free, middle, end)
+        turns = [(a, b, branch_atoms(free, b, a)) for a, b in zip(path, path[1:-1])
+                 if not free.GetBondBetweenAtoms(a, b).IsInRing()]
+        best = None
+        for chosen in product((False, True), repeat=min(len(turns), 6)):
+            trial = dict(at)
+            for wanted, (a, b, branch) in zip(chosen, turns):
+                if wanted:
+                    _mirror(trial, trial[a], trial[b], branch)
+            far = round(sum(math.dist(trial[end], trial[other]) for other in (middle, *ends)), 3)
+            if best is None or far < best[0]:
+                best = (far, trial)
+        at = best[1]
+    return at
 
-    ``special`` is :func:`_telling_donors`.
+
+def _mirror(at: Dict[int, Point], a: Point, b: Point, atoms: Sequence[int]) -> None:
+    """Mirror ``atoms`` over the line through ``a`` and ``b``."""
+    ux, uy = b[0] - a[0], b[1] - a[1]
+    for i in atoms:
+        px, py = at[i][0] - a[0], at[i][1] - a[1]
+        k = 2 * (px * ux + py * uy) / (ux * ux + uy * uy)
+        at[i] = (a[0] + k * ux - px, a[1] + k * uy - py)
+
+
+def _side_by_side(view: View, a: int, b: int) -> bool:
+    round_ = sorted(range(len(view.angles)), key=lambda site: view.angles[site])
+    return abs(round_.index(a) - round_.index(b)) in (1, len(round_) - 1)
+
+
+def _arrangement(mol: Any, metal: int, geometry: Optional[str]) -> Tuple[Optional[View], Order]:
+    """The view that shows the complex best, and the donors in the order of its sites.
+
+    There is no view for a ligand with four or more donors, nor for one with three in a fac arrangement.
     """
-    half = len(order) // 2
-    across = any({order[k], order[k + half]} <= set(special) for k in range(half))
-    if len(special) == 2:
-        return "trans" if across else "cis"
-    if len(special) == 3:
-        return "mer" if across else "fac"
-    return None
+    sphere = Sphere(mol, metal)
+    size, half = len(sphere.donors), len(sphere.donors) // 2
+    if max(map(len, sphere.ligands)) > 2:
+        order = choose_order(sphere, geometry, lambda order: _pincer_view(mol, metal, order) is None)
+        return _pincer_view(mol, metal, order), order
+    bulk = {d: len(branch_atoms(mol, d, metal)) for d in sphere.donors}
+    carbon = {d for d in sphere.donors if mol.GetAtomWithIdx(d).GetAtomicNum() == 6}
+    double = {d for d in sphere.donors if mol.GetBondBetweenAtoms(metal, d).GetBondTypeAsDouble() > 1.5}
+    pairs = [frozenset(ligand) for ligand in sphere.ligands if len(ligand) == 2]
+    three_pairs = size == 6 and all(list(sphere.classes.values()).count(c) == 2 for c in sphere.classes.values())
 
-
-def _orders(donors: Sequence[int], ligands: Sequence[Sequence[int]]) -> Iterator[Tuple[int, ...]]:
-    """Every way round the metal that gives the two donors of each chelate neighbouring places."""
-    size = len(donors)
-    pairs = [ligand for ligand in ligands if len(ligand) == 2]
-    for order in permutations(donors):
-        place = {d: k for k, d in enumerate(order)}
-        if all((place[a] - place[b]) % size in (1, size - 1) for a, b in pairs):
-            yield order
-
-
-def _opposites(classes: Dict[int, int], order: Sequence[int]) -> Tuple[Tuple[int, ...], ...]:
-    """The kinds of donor across from each other; isomers differ in them."""
-    half = len(order) // 2
-    return tuple(sorted(tuple(sorted((classes[order[k]], classes[order[k + half]]))) for k in range(half)))
-
-
-def open_question(mol: Any, metal: int) -> bool:
-    """Whether the complex has geometric isomers that its connectivity does not decide."""
-    atom = mol.GetAtomWithIdx(metal)
-    if atom.GetDegree() not in PLACES or atom.GetDegree() == 4 and atom.GetAtomicNum() not in SQUARE_PLANAR:
-        return False
-    classes, ligands = _donor_classes(mol, metal), _ligands(mol, metal)
-    if max(map(len, ligands)) > 2:
-        return False
-    first = None
-    for order in _orders(list(classes), ligands):
-        found = _opposites(classes, order)
-        first = first or found
-        if found != first:
-            return True
-    return False
-
-
-def _donor_names(mol: Any, metal: int, classes: Dict[int, int]) -> Dict[int, str]:
-    """Donor class -> its element, with the ligand's formula where two kinds of donor share the element."""
-    symbol = {c: mol.GetAtomWithIdx(d).GetSymbol() for d, c in classes.items()}
-    shared = Counter(symbol.values())
-    out = {}
-    for donor, c in classes.items():
-        out[c] = symbol[c]
-        if shared[symbol[c]] > 1:
-            atoms = [mol.GetAtomWithIdx(i) for i in branch_atoms(mol, donor, metal)]
-            count = Counter(a.GetSymbol() for a in atoms)
-            count["H"] += sum(a.GetTotalNumHs() for a in atoms)
-            formula = "".join(f"{s}{count[s] if count[s] > 1 else ''}"
-                              for s in sorted(count, key=lambda s: ((s != "C") + (s not in "CH"), s)) if count[s])
-            out[c] += f" ({formula})"
-    return out
-
-
-def _described(mol: Any, metal: int, classes: Dict[int, int], order: Sequence[int]) -> str:
-    """Which donors are trans to each other, for the isomers that have no name of one word."""
-    names = _donor_names(mol, metal, classes)
-    return ", ".join(f"{names[a]} trans to {names[b]}" for a, b in _opposites(classes, order))
-
-
-def drawn_isomers(mol: Any, stated: bool = False) -> List[Tuple[int, Optional[str]]]:
-    """(metal, isomer) as drawn, for the metals whose isomer is an open question, or for all with ``stated``.
-
-    An open isomer that cis, trans, fac and mer do not name is described by its trans donors.
-    """
-    out = []
-    conf = mol.GetConformer()
-    for atom in mol.GetAtoms():
-        if is_metal(atom) and atom.GetDegree() in PLACES and (stated or open_question(mol, atom.GetIdx())):
-            centre = conf.GetAtomPosition(atom.GetIdx())
-            classes = _donor_classes(mol, atom.GetIdx())
-            order = sorted(classes, key=lambda i: math.atan2(conf.GetAtomPosition(i).y - centre.y,
-                                                             conf.GetAtomPosition(i).x - centre.x))
-            name = isomer(_telling_donors(classes, _ligands(mol, atom.GetIdx())), order)
-            out.append((atom.GetIdx(), name if name or stated else _described(mol, atom.GetIdx(), classes, order)))
-    return out
-
-
-def _arrangement(mol: Any, metal: int, geometry: Optional[str]) -> List[int]:
-    """The donors in the order of ``PLACES``."""
-    ligands = _ligands(mol, metal)
-    if max(map(len, ligands)) > 2:
-        raise ValueError("a ligand with more than two donor atoms has no place in this layout")
-    classes = _donor_classes(mol, metal)
-    special = _telling_donors(classes, ligands)
-    donors = list(classes)
-    size, half = len(donors), len(donors) // 2
-    bulk = {d: len(branch_atoms(mol, d, metal)) for d in donors}
-    pairs = [ligand for ligand in ligands if len(ligand) == 2]
-    three_pairs = len(donors) == 6 and set(Counter(classes.values()).values()) == {2}
-    best = None
-    for order in _orders(donors, ligands):
-        name = isomer(special, order)
-        if geometry is not None and name != geometry:
-            continue
-        # Unasked, the usual isomer of a complex with several chelates (trans for the third of
-        # three pairs, as the bulk decides); then bulky ligands apart.
-        cost = (name in ("trans", "mer") and not three_pairs, sum(min(bulk[order[k]], bulk[order[k - 1]]) for k in range(size)
-                                   if [order[k], order[k - 1]] not in pairs and [order[k - 1], order[k]] not in pairs),
+    def cost(order: Order) -> tuple:
+        """Unasked, the usual isomer: strong carbon donors not trans to each other, several chelates cis or fac,
+        and of three pairs like donors trans; then chelates at the sides, if there is room, and bulky ligands apart."""
+        site = {d: k for k, d in enumerate(order)}
+        across = [(order[k], order[k + half]) for k in range(half)] if size != 5 else [order[:2]]
+        return (size == 6 and sum({a, b} <= carbon for a, b in across),
+                -sum(sphere.classes[a] == sphere.classes[b] for a, b in across) if three_pairs
+                else bool({"trans", "mer"} & set(sphere.words(order))),
+                size == 6 and any({site[d] for d in pair} & {0, half} for pair in pairs),
+                sum(min(bulk[order[k]], bulk[order[k - 1]]) for k in range(size)
+                    if {order[k], order[k - 1]} not in pairs),
                 sum(-bulk[order[k]] for k in (0, half)))
-        if best is None or cost < best[0]:
-            best = (cost, order)
-    if best is None:
-        symbol = mol.GetAtomWithIdx(metal).GetSymbol()
-        if not special and open_question(mol, metal):
-            raise ValueError(f"geometry {geometry!r} does not say which isomer of {symbol} is meant: more than one "
-                             "set of its ligands can be cis or trans. Leave geometry out; the report then says "
-                             "which donors are drawn trans to each other")
-        raise ValueError(f"geometry {geometry!r} does not fit the ligands of {symbol}: cis and trans need two "
-                         "donors that are alike (or the only two that differ), fac and mer three and three, "
-                         "and a chelate takes neighbouring places")
-    return list(best[1])
+
+    problem: Optional[ValueError] = None
+    for view in VIEWS[size]:
+        def allowed(order: Order) -> bool:
+            return (all(order.index(d) in view.plain for d in double)
+                    and all(_side_by_side(view, *map(order.index, pair)) for pair in pairs))
+        try:
+            return view, choose_order(sphere, geometry, cost, allowed)
+        except ValueError as exc:
+            problem = problem or exc
+    raise problem
 
 
 def _place_chelate(mol: Any, metal: int, ends: Tuple[int, int], angles: Tuple[float, float],
@@ -223,19 +207,16 @@ def _place_chelate(mol: Any, metal: int, ends: Tuple[int, int], angles: Tuple[fl
 def _outside_chelate(mol: Any, metal: int, ends: Sequence[int]) -> List[Tuple[int, List[int]]]:
     """(donor, its two substituents outside the chelate ring) for the donors that have two."""
     out = []
-    for donor, other in (ends, ends[::-1]):
+    for donor in ends:
         substituents = [n.GetIdx() for n in mol.GetAtomWithIdx(donor).GetNeighbors() if n.GetIdx() != metal]
-        outside = [i for i in substituents if not {donor, other} & set(branch_atoms(mol, i, donor)[1:] + [i])]
+        outside = [i for i in substituents if not set(ends) & set(branch_atoms(mol, i, donor)[1:] + [i])]
         out += [(donor, outside)] if len(outside) == 2 and len(substituents) == 3 else []
     return out
 
 
 def _fused_backbone(mol: Any, metal: int, ends: Sequence[int]) -> bool:
     """Whether fused rings alone join the two donors, so that the ligand cannot bend round the metal."""
-    free = Chem.RWMol(mol)
-    for donor in ends:
-        free.RemoveBond(metal, donor)
-    Chem.FastFindRings(free)
+    free = _free(mol, metal, ends)
     path = Chem.GetShortestPath(free, *ends)[1:-1]
     return len(path) > 1 and all(free.GetBondBetweenAtoms(a, b).IsInRing() for a, b in zip(path, path[1:]))
 
@@ -260,18 +241,17 @@ def _fan_out(mol: Any, metal: int, donor: int, outside: List[int], xy: Dict[int,
 
 
 def _needs_places(mol: Any, metal: int) -> bool:
-    """RDKit tangles several chelates round one metal, and a chelate whose donors carry two groups each."""
-    ligands = _ligands(mol, metal)
-    chelates = [ligand for ligand in ligands if len(ligand) == 2]
-    if len(chelates) < 1 or max(map(len, ligands)) > 2:
-        return False
-    return (mol.GetAtomWithIdx(metal).GetDegree() == 6 and len(chelates) > 1
-            or any(_outside_chelate(mol, metal, ligand) for ligand in chelates))
+    """An octahedron or a stated isomer needs its places, and so does a chelate whose donors carry two groups each."""
+    atom = mol.GetAtomWithIdx(metal)
+    if max(map(len, _ligands(mol, metal))) > 2:
+        return shape_of(atom) is not None
+    return (atom.GetDegree() == 6 or shape_of(atom) is not None
+            or any(_outside_chelate(mol, metal, ligand) for ligand in _ligands(mol, metal) if len(ligand) == 2))
 
 
 def coordination_metal(mol: Any, geometry: Optional[str] = None) -> Optional[int]:
     """The metal this layout is for: the one ``geometry`` is about, or one with chelates RDKit tangles."""
-    metals = [a.GetIdx() for a in mol.GetAtoms() if is_metal(a) and a.GetDegree() in PLACES]
+    metals = [a.GetIdx() for a in mol.GetAtoms() if is_metal(a) and (a.GetDegree() in (4, 6) or shape_of(a))]
     if geometry is None:
         metals = [m for m in metals if _needs_places(mol, m)]
     elif len(metals) != 1:
@@ -280,53 +260,47 @@ def coordination_metal(mol: Any, geometry: Optional[str] = None) -> Optional[int
     return metals[0] if len(metals) == 1 else None
 
 
+def settle_isomer(mol: Any, geometry: Optional[str] = None) -> Optional[int]:
+    """Give the metal that ``geometry`` is about its stereo tag; returns the metal when this layout has a view for it.
+
+    ValueError, saying what fits, when ``geometry`` cannot be.
+    """
+    for atom in mol.GetAtoms():
+        tagged_order(atom)  # a tag that does not fit its metal is refused
+    metal = coordination_metal(mol, geometry)
+    if metal is None:
+        return None
+    view, order = _arrangement(mol, metal, geometry)
+    set_tag(mol.GetAtomWithIdx(metal), order)
+    return metal if view else None
+
+
+def settled_smiles(smiles: str, geometry: Optional[str] = None) -> str:
+    """``smiles`` with the stereo tag of the isomer that is drawn; unchanged when no layout here is for it."""
+    mol = with_hydrides(Chem.MolFromSmiles(smiles))
+    settle_isomer(mol, geometry)
+    return Chem.MolToSmiles(mol, canonical=False) if has_metal_stereo(mol) else smiles
+
+
+def stated_isomer(smiles: str, geometry: Optional[str] = None) -> Optional[tuple]:
+    """What tells the isomer of a complex from its others, when its stereo tag or ``geometry`` states one."""
+    mol = with_hydrides(Chem.MolFromSmiles(smiles))
+    if geometry is None and not has_metal_stereo(mol):
+        return None
+    settle_isomer(mol, geometry)
+    return tuple(sorted(Sphere(mol, a.GetIdx()).key(tagged_order(a)) for a in mol.GetAtoms() if shape_of(a)))
+
+
 def other_layouts(mol: Any, metal: int, geometry: Optional[str] = None) -> List[Tuple[str, Callable[[Any], None]]]:
     """More layouts to choose from when the first one is not clear, each a function that gives coordinates."""
-    chelates = [ligand for ligand in _ligands(mol, metal) if len(ligand) == 2]
+    chelates = [ligand for ligand in _ligands(mol, metal) if len(ligand) in (2, 3)]
     grouped = any(_outside_chelate(mol, metal, ligand) for ligand in chelates)
-    fused = any(_fused_backbone(mol, metal, ligand) for ligand in chelates)
+    fused = any(_fused_backbone(mol, metal, ligand) for ligand in chelates if len(ligand) == 2)
     return [(f"metal bonds x{stretch}, groups on the donors x{reach_out}{', rigid ligand' * rigid}",
              partial(coordination_coordinates, metal=metal, geometry=geometry, stretch=stretch, reach_out=reach_out,
                      rigid=rigid))
             for rigid in ((False, True) if fused else (False,)) for reach_out in (REACHES if grouped else (1.0,))
             for stretch in STRETCHES if (rigid, reach_out, stretch) != (False, 1.0, 1.0)]
-
-
-def check_geometry(mol: Any, geometry: str) -> None:
-    """Raise ValueError, saying what fits, when ``geometry`` cannot be drawn for the complex."""
-    _arrangement(mol, coordination_metal(mol, geometry), geometry)
-
-
-_TAG = re.compile(r"@(SP|TB|OH)(\d+)")
-# Neighbour positions across from each other for @SP1, @SP2 and @SP3.
-_ACROSS = {1: (0, 2, 1, 3), 2: (0, 1, 2, 3), 3: (0, 3, 1, 2)}
-
-
-def read_geometry_tag(smiles: str) -> Tuple[str, Optional[str]]:
-    """``smiles`` without its square-planar tag, and the isomer the tag states."""
-    tags = _TAG.findall(smiles)
-    if not tags:
-        return smiles, None
-    mol = Chem.MolFromSmiles(smiles, sanitize=False)
-    if mol is None:
-        return smiles, None
-    if len(tags) > 1 or tags[0][0] != "SP":
-        raise ValueError(f"the stereo tag @{''.join(tags[0])} is not read. Leave it out and give the species a "
-                         f"geometry, one of {', '.join(GEOMETRIES)}; @SP1 to @SP3 on one metal are read")
-    Chem.FastFindRings(mol)
-    mol.UpdatePropertyCache(strict=False)
-    metal = next(a for a in mol.GetAtoms() if a.GetChiralTag() == Chem.ChiralType.CHI_SQUAREPLANAR)
-    donors = [b.GetOtherAtomIdx(metal.GetIdx()) for b in metal.GetBonds()]
-    across = _ACROSS.get(int(tags[0][1]))
-    if len(donors) != 4 or across is None:
-        raise ValueError(f"the stereo tag @SP{tags[0][1]} needs a metal with four ligand atoms and a number from 1 to 3")
-    classes = _donor_classes(mol, metal.GetIdx())
-    a, b, c, d = (donors[k] for k in across)
-    geometry = isomer(_telling_donors(classes, _ligands(mol, metal.GetIdx())), [a, c, b, d])
-    if geometry is None and len(set(classes.values())) == 4:
-        raise ValueError("the stereo tag @SP names an isomer of four different ligands, which has no cis or trans "
-                         "name; such an isomer cannot be asked for, so leave the tag out and check the drawing")
-    return _TAG.sub("", smiles), geometry
 
 
 def coordination_coordinates(mol: Any, metal: int, geometry: Optional[str] = None, stretch: float = 1.0,
@@ -336,10 +310,11 @@ def coordination_coordinates(mol: Any, metal: int, geometry: Optional[str] = Non
     The groups on the donors of a chelate stand off by ``reach_out`` times a usual bond, clear of its backbone.
     ``rigid`` draws a chelate whose donors are joined by fused rings in the shape of the free ligand.
     """
-    order = _arrangement(mol, metal, geometry)
-    places, length = PLACES[len(order)], LIGAND_BOND
+    view, order = _arrangement(mol, metal, geometry)
+    set_tag(mol.GetAtomWithIdx(metal), order)
+    places, length = view.angles, LIGAND_BOND
     if mol.GetAtomWithIdx(metal).GetFormalCharge():  # the charge fills the metal's upper right corner
-        places, length = tuple(angle + 180 // len(order) for angle in places), CHARGED_BOND
+        places, length = tuple(angle + 45 * (len(order) == 4) for angle in places), CHARGED_BOND
     xy: Dict[int, Point] = {metal: (0.0, 0.0)}
     ligands = _ligands(mol, metal)
     length *= stretch
@@ -347,6 +322,8 @@ def coordination_coordinates(mol: Any, metal: int, geometry: Optional[str] = Non
     if len(order) == 4 and crowded and len(ligands) == 3:  # the other two ligands make room for the chelate's groups
         first = next(k for k in range(4) if {order[k], order[k - 3]} == set(crowded))
         places = tuple(places[k] + {2: SQUEEZE, 3: -SQUEEZE}.get((k - first) % 4, 0) for k in range(4))
+    if view is PINCER_VIEW:
+        _place_pincer(mol, metal, order, xy, reach_out)
     for donor, angle in zip(order, places):
         if donor in xy:
             continue
@@ -360,5 +337,5 @@ def coordination_coordinates(mol: Any, metal: int, geometry: Optional[str] = Non
     set_coordinates(mol, xy)
 
 
-__all__ = ["GEOMETRIES", "check_geometry", "coordination_coordinates", "coordination_metal", "drawn_isomers",
-           "other_layouts", "read_geometry_tag"]
+__all__ = ["coordination_coordinates", "coordination_metal", "other_layouts", "settle_isomer",
+           "settled_smiles", "stated_isomer"]

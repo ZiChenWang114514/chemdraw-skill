@@ -29,11 +29,13 @@ from rdkit.Chem import rdDepictor
 from . import drawing_objects
 from .cdxml_utils import atom_label, electron_marks, electron_symbols, literal_label_display
 from .chemistry_semantics import (
-    conventional_halogen_oxides, radical_state, read_molecules, semantic_key, smiles_error,
+    conventional_halogen_oxides, is_metal, radical_state, read_molecules, semantic_key, smiles_error,
     validate_fragment,
 )
 from .option_errors import unknown_keys_error
+from .render.coordination_layout import coordination_coordinates, settle_isomer
 from .render.depiction import improve
+from .render.metal_stereo import drawn_bonds
 from .text_formatting import SUBSCRIPT, SUPERSCRIPT, styled_runs
 
 BL = 14.4
@@ -317,6 +319,9 @@ class Fig:
             if unit:
                 from .render.chain_layout import chain_coordinates
                 chain_coordinates(m, *unit['ends'])
+            elif any(is_metal(a) and (a.GetDegree() == 6 or a.GetChiralTag()) for a in m.GetAtoms()) and (
+                    centre := settle_isomer(m)) is not None:
+                coordination_coordinates(m, centre)
             else:
                 rdDepictor.SetPreferCoordGen(True)
                 try:
@@ -341,6 +346,7 @@ class Fig:
             if len(pts) != m.GetNumAtoms():
                 raise ValueError('coords must contain one position per atom')
         ends = [(b.GetBeginAtomIdx(), b.GetEndAtomIdx()) for b in m.GetBonds()]
+        metal_bonds = {}
         if wedge:
             # Wedge the final coordinates, including supplied or reflected layouts.
             conf = Chem.Conformer(m.GetNumAtoms())
@@ -351,6 +357,9 @@ class Fig:
             m.AddConformer(conf, assignId=True)
             Chem.WedgeMolBonds(m, m.GetConformer())
             self._make_way_for_displays(m, displays, ends)
+            metal_bonds = {k: b for k, b in drawn_bonds(m).items() if k not in displays}
+            for k, shown in metal_bonds.items():
+                ends[k] = (shown.metal, shown.donor)
         if center and pts:
             cx = (min(p[0] for p in pts) + max(p[0] for p in pts)) / 2
             cy = (min(p[1] for p in pts) + max(p[1] for p in pts)) / 2
@@ -478,7 +487,7 @@ class Fig:
                 xml.append(f'<n {attrs}/>')
 
         for b in m.GetBonds():
-            i, j = ends[b.GetIdx()] if b.GetIdx() in displays else (b.GetBeginAtomIdx(), b.GetEndAtomIdx())
+            i, j = ends[b.GetIdx()] if b.GetIdx() in displays or b.GetIdx() in metal_bonds else (b.GetBeginAtomIdx(), b.GetEndAtomIdx())
             attrs = f'id="{self._id()}" Z="{self._id()}" B="{ids[i]}" E="{ids[j]}"'
             bt = b.GetBondType()
             if bt == Chem.BondType.DOUBLE:
@@ -505,11 +514,13 @@ class Fig:
                     attrs += f' DoublePosition={_attr(pos)}'
             elif bt == Chem.BondType.TRIPLE:
                 attrs += ' Order="3"'
-            elif bt == Chem.BondType.DATIVE:
+            elif bt == Chem.BondType.DATIVE and (b.GetIdx() not in metal_bonds or metal_bonds[b.GetIdx()].arrow):
                 attrs += ' Order="dative"'
             disp = None
             if b.GetIdx() in displays:
                 disp = None if displays[b.GetIdx()] == 'None' else displays[b.GetIdx()]
+            elif b.GetIdx() in metal_bonds:
+                disp = metal_bonds[b.GetIdx()].display
             elif b.GetIdx() in unknown_double_bonds:
                 # Coordinates alone would give this double bond an E/Z assignment.
                 disp = 'Wavy'

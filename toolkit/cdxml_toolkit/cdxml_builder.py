@@ -637,6 +637,7 @@ def mol_to_atom_bond_dicts(
         _elemental_metal, conventional_halogen_oxides, open_double_bonds, radical_state, require_supported,
         semantic_key)
     from .render.depiction import lay_out
+    from .render.metal_stereo import drawn_bonds, with_hydrides
 
     if isinstance(mol_or_smiles, str):
         mol = Chem.MolFromSmiles(mol_or_smiles)
@@ -649,7 +650,9 @@ def mol_to_atom_bond_dicts(
     source_cx = semantic_key(mol)
 
     if mol.GetNumConformers() == 0:
+        mol = with_hydrides(mol)
         lay_out(mol)
+    metal_bonds = drawn_bonds(mol)
     open_geometry = open_double_bonds(mol)
     mol = conventional_halogen_oxides(mol)
 
@@ -736,6 +739,13 @@ def mol_to_atom_bond_dicts(
 
         cfg = 0
         bd = bond.GetBondDir()
+        if bi in metal_bonds:
+            shown = metal_bonds[bi]
+            if order == "dative" and not shown.arrow:
+                order = 1
+            if shown.display:
+                bd = Chem.BondDir.BEGINWEDGE if shown.display == "WedgeBegin" else Chem.BondDir.BEGINDASH
+                a1, a2 = rdkit_to_local[shown.metal], rdkit_to_local[shown.donor]
         if bd == Chem.BondDir.BEGINWEDGE:
             cfg = 1
         elif bd == Chem.BondDir.BEGINDASH:
