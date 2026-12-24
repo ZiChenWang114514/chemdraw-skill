@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 import pytest
 
 from cdxml_toolkit.mcp_runtime import figure_draw, figure_lint
+from cdxml_toolkit.perception.scheme_reader import read_scheme
 from cdxml_toolkit.render import renderer
 from cdxml_toolkit.render.compact_parser import ParseError, parse_compact
 from cdxml_toolkit.render.route_graph import catalytic_cycle, classify_route, cycle_order
@@ -142,6 +143,7 @@ def test_a_shared_reaction_joins_two_cycles_back_to_back(tmp_path):
     centres = [[float(v) for v in a.get("Center3D").split()[:2]] for a in arcs]
     radii = [math.dist(c, [float(v) for v in a.get("Tail3D").split()[:2]]) for c, a in zip(centres, arcs)]
     assert math.dist(*centres) == pytest.approx(sum(radii), abs=0.1)
+    assert len(read_scheme(report["output_path"]).steps) == 4  # two arcs, one reaction
 
 
 def test_a_radical_handed_over_does_not_make_one_ring_of_two_catalysts():

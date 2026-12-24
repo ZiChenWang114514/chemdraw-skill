@@ -54,6 +54,7 @@ HANDOVER_GAP = 24.0      # between two circles that one species passes between
 HANDOVER_TURN = 0.45     # how far its arcs are from the narrowest place, per half step: it stands in the notch
 HANDOVER_REACH = 130.0   # how far that species may stand from either arc
 BOWS = (0.0, 0.12, 0.25, 0.38, 0.5)  # height of a bowed arrow over the line between its ends, per length
+TEXT_SLACK = 6.0         # how much wider lettering may turn out than the layout reckons
 PAGE_HEIGHT = 720.0      # printed height of a page
 OVERWIDE, OVERTALL = 4.0, 1.0  # what a point beyond the page counts for against a point of strain
 
@@ -866,7 +867,7 @@ def layout_catalytic_cycle(scheme: Any, ids: Any, source_data: Optional[Dict[str
                 frags[species] = _measured(R._resolve_structure(
                     scheme.structures[species], source_data=source_data, reference_mol=reference_mol,
                     straighten=scheme.rules.straighten))
-    plan = _Layout(scheme.steps, catalytic_cycle(scheme.steps), frags, scheme.max_row_width or math.inf,
+    plan = _Layout(scheme.steps, catalytic_cycle(scheme.steps), frags, (scheme.max_row_width or math.inf) - TEXT_SLACK,
                    max(float(getattr(scheme, "gap_scale", 1.0) or 1.0), 0.5)).best()
 
     left, top = min(b[0] for b in plan.boxes), min(b[1] for b in plan.boxes)

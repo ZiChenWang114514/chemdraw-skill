@@ -276,6 +276,7 @@ class _RawStep:
     product_elem_ids: List[str] = field(default_factory=list)
     above_arrow_ids: List[str] = field(default_factory=list)
     below_arrow_ids: List[str] = field(default_factory=list)
+    twin_arrow_ids: List[str] = field(default_factory=list)  # more arrows of the same reaction
     arrow_elem_id: Optional[str] = None
 
 
@@ -405,7 +406,8 @@ def _parse_from_step_attributes(page: ET.Element,
             reactant_ids, product_ids = members(reactant_ids), members(product_ids)
             above_ids, below_ids = members(above_ids), members(below_ids)
 
-            # Resolve arrow ID (take first if multiple)
+            # The first arrow stands for the step; a reaction shared by two
+            # catalytic cycles has an arc in each.
             arrow_elem_id = arrow_ids[0] if arrow_ids else None
 
             raw_steps.append(_RawStep(
@@ -415,6 +417,7 @@ def _parse_from_step_attributes(page: ET.Element,
                 above_arrow_ids=above_ids,
                 below_arrow_ids=below_ids,
                 arrow_elem_id=arrow_elem_id,
+                twin_arrow_ids=arrow_ids[1:],
             ))
 
     return raw_steps
@@ -467,6 +470,7 @@ def _recover_orphan_transition_steps(
     for rs in raw_steps:
         if rs.arrow_elem_id:
             claimed_arrow_ids.add(rs.arrow_elem_id)
+        claimed_arrow_ids.update(rs.twin_arrow_ids)
 
     # Collect element IDs already claimed (reactants/products/above/below)
     claimed_elem_ids: Set[str] = set()
