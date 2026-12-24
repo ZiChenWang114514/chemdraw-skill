@@ -269,3 +269,19 @@ def test_exhausted_labels_finish_with_actionable_report(run):
         task = workflow.next_task(run)
     assert task.get('done') and task['needs_review'] == ['labels']
     assert json.loads((run / 'final' / 'report.json').read_text())['error']
+
+
+def test_second_reading_corrections_survive_successive_reuse(run, tmp_path):
+    labels = _texts(run)
+    tid = next(t for t, text in labels.items() if text == 'R')
+    workflow.next_task(run)
+    workflow.submit(run, 'labels', labels)
+    workflow.next_task(run)
+    workflow.submit(run, 'labels_check', {'wrong': {tid: 'Z'}, 'unboxed': []})
+    previous = run
+    for i in range(2):
+        work = tmp_path / f'reuse{i}'
+        workflow.init(work, _fake_renderer.image, reuse=previous)
+        assert workflow.next_task(work, renderer=_fake_renderer)['task'] == 'review:1'
+        assert json.loads((work / 'state.json').read_text())['texts'][tid] == 'Z'
+        previous = work

@@ -140,7 +140,8 @@ def status(workdir) -> dict:
 def _task_input(state, work, task):
     """What a task depends on; a cached answer is reused only for the same input."""
     if task in ('labels', 'labels_check'):
-        return {'graph': state['graph_sha'], 'image': state['image_sha'], 'texts': state['texts'] if task != 'labels' else None}
+        return {'graph': state['graph_sha'], 'image': state['image_sha'],
+                'texts': dict(state['texts']) if task == 'labels_check' else None}
     if task.startswith('definitions:'):
         name = task.split(':', 1)[1]
         return {'chunk': _sha(state['definition_chunks'][name]), 'need': state.get('attachments', {}).get(name),
