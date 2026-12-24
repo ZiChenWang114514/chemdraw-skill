@@ -210,6 +210,55 @@ def test_a_layout_that_differs_from_run_to_run_is_not_used(monkeypatch):
         depiction._steady_coordgen(Chem.MolFromSmiles("C1CC2CCC1C2"))
 
 
+def test_a_poor_start_is_left_out_of_the_second_search(monkeypatch):
+    """A calixarene of which CoordGen gives another layout every time was drawn with crossed chains from most."""
+    mol = Chem.MolFromSmiles("C1CC2CCC1C2")
+    depiction.compute_coords(mol)
+    given = depiction.positions(mol) / depiction.BOND
+    searched = []
+
+    def arranged(mol, skeleton, starts, uneven, look_again, seed):
+        searched.append([np.abs(xy - given).max() < 1e-6 for xy in starts])
+        return []
+
+    def other(mol):
+        depiction.place(mol, given[::-1].copy() * depiction.BOND)
+
+    monkeypatch.setattr(depiction, "LAYOUTS", (("other", other),))
+    monkeypatch.setattr(depiction.cage_layout, "arranged", arranged)
+    skeleton = depiction.Skeleton.of(mol)
+    list(depiction._candidates(mol, skeleton, lambda trial: 0.0, lambda trial: None, (), None)(False))
+    assert searched == [[True, False], [True], [False]]
+
+
+def test_a_methyl_hidden_under_its_oxygen_is_a_fault():
+    """The bond of a methoxy in a cage was drawn a third of its length, so that the methyl was not seen."""
+    mol = Chem.MolFromSmiles("COC1CCCCC1")
+    depiction.compute_coords(mol)
+    xy, skeleton = depiction.positions(mol) / depiction.BOND, Skeleton.of(mol)
+    assert skeleton.measure(xy).squeezed == 0
+    short = xy.copy()
+    short[0] = xy[1] + 0.37 * (xy[0] - xy[1])
+    assert skeleton.measure(short).squeezed == 1
+    foreshortened = xy.copy()
+    foreshortened[4] = xy[3] + 0.4 * (xy[4] - xy[3])  # a ring bond of a cage may be this short
+    assert skeleton.measure(foreshortened).squeezed == 0
+
+
+def test_a_group_that_ends_at_a_bond_of_its_cage_is_rated_worse(monkeypatch):
+    mol = Chem.MolFromSmiles("C1CC2CCC1C2")
+    depiction.compute_coords(mol)
+    xy, skeleton = depiction.positions(mol) / depiction.BOND, Skeleton.of(mol)
+    monkeypatch.setattr(depiction.cage_layout, "arranged", lambda *args: [(0.0, xy)])
+
+    def penalty(touching):
+        monkeypatch.setattr(Skeleton, "touching", lambda self, points: touching)
+        found = list(depiction._candidates(mol, skeleton, lambda trial: 0.0, lambda trial: None, (), None)(False))
+        return next(c.penalty for batch in found for c in batch if c.name == "rearranged")
+
+    assert penalty(2) - penalty(0) == pytest.approx(2 * depiction.TOUCHED)
+
+
 def test_the_model_of_a_ring_system_leaves_the_rest_of_a_large_molecule_out():
     mol = Chem.MolFromSmiles("C1C2CC3CC1CC(C2)(C3)" + "CC(=O)N" * 30 + "C")
     inside = mol.GetRingInfo().AtomRings()

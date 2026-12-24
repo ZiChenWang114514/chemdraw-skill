@@ -24,7 +24,8 @@ from .declash import Candidate, choose
 
 UNEVEN = 1.0          # a skeleton with a larger penalty is worth trying to improve
 MANY_RINGS = 200      # more rings than this are the same macrocycle taken in different ways
-REPEATS = 4           # times a layout of CoordGen has to come out the same
+TOUCHED = 6.0         # penalty of a group of a cage that ends at a bond of the cage, as if it were a bridge
+REPEATS = 9           # times a layout of CoordGen has to come out the same
 RIGHT_ANGLE = 5.0     # degrees four ligands may be off a cross that is turned upright
 HYDROGEN_BOND = 1.0  # length of a bond to a hydrogen that is only shown, in bond lengths
 
@@ -141,11 +142,16 @@ def _coordgen(mol: Any) -> None:
 
 
 def _steady_coordgen(mol: Any) -> None:
-    """CoordGen's coordinates; ValueError when they differ from run to run, as they do for some strained rings."""
+    """CoordGen's coordinates; ValueError when they differ from run to run, as they do for some strained rings.
+
+    They follow the order of its atoms in memory. The copies are kept, so that no call gets the memory of the
+    one before and with it the same layout.
+    """
     _coordgen(mol)
-    first = positions(mol)
+    first, kept = positions(mol), []
     for _ in range(REPEATS):
         again = Chem.Mol(mol)
+        kept.append((again, Chem.Mol(again)))
         _coordgen(again)
         if np.abs(positions(again) - first).max() > 0.01:
             raise ValueError("CoordGen gives this molecule another layout every time")
@@ -181,8 +187,8 @@ def _candidates(mol: Any, skeleton: Skeleton, rate: Callable[[Any], float], orie
             orient(turned)
             found.append(rated(name, turned, 0.2))
         if uneven and layouts is None:
-            start += [skeleton.relaxed(xy) for xy in start]
-            for xy in start[len(start) // 2:]:
+            even = [skeleton.relaxed(xy) for xy in start]
+            for xy in even:
                 trial = Chem.Mol(mol)
                 place(trial, xy * BOND)
                 turn_chains(trial)
@@ -191,15 +197,19 @@ def _candidates(mol: Any, skeleton: Skeleton, rate: Callable[[Any], float], orie
                 found.append(rated("evened out", trial, 0.5))
         yield found
         if layouts is None:
-            # Another 3D model of a cage is asked for only while its drawings all leave two labels together.
-            for seed in cage_layout.MODELS:
-                found = []
-                for penalty, xy in cage_layout.arranged(mol, skeleton, start, UNEVEN, uneven, seed):
+            # Another 3D model of a cage is asked for only while its drawings all leave two labels together or bonds
+            # crossed. One poor start can lead the whole search astray, so the next model gets the given drawing
+            # alone and the last one the others.
+            pairs = list(zip(start, even)) if uneven else [(xy,) for xy in start]
+            for seed, part in zip(cage_layout.MODELS, (pairs, pairs[:1], pairs[1:] or pairs)):
+                found, starts = [], [xy for pair in part for xy in pair]
+                for penalty, xy in cage_layout.arranged(mol, skeleton, starts, UNEVEN, uneven, seed):
                     trial = Chem.Mol(mol)
                     place(trial, xy * BOND)
                     orient(trial)
                     # The crowding of the groups, which is not counted in the other layouts, only half.
-                    found.append(Candidate("rearranged", trial, (penalty + rate(trial)) / 2 + 0.3))
+                    found.append(Candidate("rearranged", trial, (penalty + rate(trial)) / 2 + 0.3
+                                           + TOUCHED * skeleton.touching(xy)))
                 yield found
 
     return more

@@ -17,6 +17,7 @@ CROWDED = 0.5          # unbonded atoms closer than this are hard to tell apart
 ON_BOND = 0.06         # an atom this close to a bond that is not its own seems to be part of it
 TOUCHING = 0.4         # an atom this close to a bond of another part seems to touch it
 SQUEEZED = 0.36        # a bond shorter than this disappears under a label or a line join
+SQUEEZED_GROUP = 0.45  # the same outside the rings, where no view of a cage foreshortens a bond
 STRETCHED = 2.6        # a bond longer than this does not read as one bond
 STRETCHED_ELASTIC = 3.0  # the same for a bond of a metal, which has to get out from between bulky ligands
 FLAT_RING = 0.12       # area of a small ring, as part of the regular polygon with the same outline
@@ -212,7 +213,8 @@ class Measure:
         pairs, solid = skeleton.pairs, ~skeleton.perspective
         xy = xy / _unit(xy, pairs)
         self.lengths = np.linalg.norm(xy[pairs[:, 0]] - xy[pairs[:, 1]], axis=1)
-        self.squeezed = int((self.lengths < SQUEEZED).sum())
+        free = (skeleton.system < 0) & ~skeleton.elastic
+        self.squeezed = int((self.lengths < np.where(free, SQUEEZED_GROUP, SQUEEZED)).sum())
         self.stretched = int((self.lengths > np.where(skeleton.elastic, STRETCHED_ELASTIC, STRETCHED)).sum())
 
         first, second = skeleton.apart
