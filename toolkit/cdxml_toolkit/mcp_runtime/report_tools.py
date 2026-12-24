@@ -19,7 +19,10 @@ from rdkit import Chem, rdBase
 from rdkit.Chem import Descriptors, Lipinski, QED, rdMolDescriptors
 from rdkit.Chem import Crippen
 
-from ..chemistry_semantics import has_generic_atoms, has_relative_stereo, inchi_gap, read_fragments
+from ..chemistry_semantics import (
+    full_cxsmiles, has_generic_atoms, has_relative_stereo, inchi_gap, mol_from_molblock, mol_from_smiles,
+    mols_from_sdf, read_fragments, without_hydrogens,
+)
 from ..reaction_calculator.engine import compute as compute_stoichiometry
 from ..runtime_support import artifact_safety
 from ..option_errors import unknown_keys_error
@@ -122,13 +125,13 @@ def _members(path):
             raise ValueError(f'Not a readable CDXML file: {path}') from exc
     if suffix in ('.sd', '.sdf'):
         out = []
-        for index, mol in enumerate(Chem.SDMolSupplier(str(path), removeHs=False)):
+        for index, mol in enumerate(mols_from_sdf(path)):
             if mol is None or not mol.GetNumAtoms():
                 raise ValueError(f'Unreadable or empty SDF record {index + 1} in {path.name}')
             out.append((str(index + 1), mol, mol.GetProp('_Name') if mol.HasProp('_Name') and mol.GetProp('_Name') else None))
         return out
     if suffix == '.mol':
-        mol = Chem.MolFromMolFile(str(path), removeHs=False)
+        mol = mol_from_molblock(path.read_text(encoding='utf-8', errors='replace'))
         if mol is None:
             raise ValueError(f'Unreadable MOL file: {path}')
         return [('1', mol, mol.GetProp('_Name') if mol.HasProp('_Name') and mol.GetProp('_Name') else None)]
@@ -138,7 +141,7 @@ def _members(path):
             line = line.strip()
             if not line or line.startswith('#'):
                 continue
-            mol = Chem.MolFromSmiles(line)
+            mol = mol_from_smiles(line)
             if mol is None:
                 raise ValueError(f'Invalid SMILES on line {number} of {path.name}')
             out.append((str(number), mol, mol.GetProp('_Name') if mol.HasProp('_Name') else None))
@@ -192,9 +195,9 @@ def _inchi(mol):
 
 def _smiles(mol):
     """CXSMILES without the drawing coordinates a CDXML read-back attaches."""
-    clean = Chem.RemoveHs(mol)
+    clean = without_hydrogens(mol)
     clean.RemoveAllConformers()
-    return Chem.MolToCXSmiles(clean)
+    return full_cxsmiles(clean)
 
 
 # --- molecule_report --------------------------------------------------------
@@ -242,7 +245,7 @@ def _hill(counts):
 
 
 def _properties(mol):
-    mol = Chem.RemoveHs(mol)
+    mol = without_hydrogens(mol)
     exact = Descriptors.ExactMolWt(mol)
     mw = Descriptors.MolWt(mol)
     logp = Crippen.MolLogP(mol)
@@ -690,7 +693,7 @@ def export_structures(source: str | list, options: dict | None = None,
         records = source
     mols, rows, warnings = [], [], []
     for index, item in enumerate(_expand(records, limit=MAX_EXPORT), 1):
-        mol = Chem.RemoveHs(item['mol'])
+        mol = without_hydrogens(item['mol'])
         inchi, inchikey = _inchi(mol)
         label = item['record'].get('label') or item['record'].get('name')
         row = {'index': index, 'label': label, 'fragment_id': item['source'].get('fragment_id'),
@@ -728,7 +731,7 @@ def export_structures(source: str | list, options: dict | None = None,
 # --- structure_to_name -------------------------------------------------------
 
 def _component_keys(mol):
-    keys = [_inchi(fragment)[1] for fragment in Chem.GetMolFrags(Chem.RemoveHs(mol), asMols=True)]
+    keys = [_inchi(fragment)[1] for fragment in Chem.GetMolFrags(without_hydrogens(mol), asMols=True)]
     return None if any(key is None for key in keys) else sorted(keys)
 
 
@@ -793,7 +796,7 @@ def structure_to_name(molecules: list[dict], options: dict | None = None,
     bridge = _bridge_factory()
     try:
         for item in items:
-            mol = Chem.RemoveHs(item['mol'])
+            mol = without_hydrogens(item['mol'])
             row = {'label': item['label'], 'source': item['source'], 'smiles': _smiles(mol),
                    'formula': rdMolDescriptors.CalcMolFormula(mol), 'name': None}
             if has_relative_stereo(mol):
@@ -916,7 +919,7 @@ def chemdraw_chemical_properties(molecules: list[dict], output_path: str | None 
         _check_grounded(item['mol'], item['label'])
     prepared = []
     for item in items:
-        mol = Chem.RemoveHs(item['mol'])
+        mol = without_hydrogens(item['mol'])
         plain = Chem.Mol(mol)
         plain.RemoveAllConformers()
         prepared.append({'label': item['label'], 'source': item['source'], 'smiles': _smiles(mol),
@@ -1070,7 +1073,7 @@ def hrms_line(molecules: list[dict], options: dict | None = None, output_path: s
         record, mol, label = item['record'], item['mol'], item['label']
         _check_grounded(mol, label)
         adducts = (record.get('adducts') or ([record['adduct']] if record.get('adduct') else None)
-                   or options.get('adducts') or [default_adduct(Chem.RemoveHs(mol), mode, ionization)])
+                   or options.get('adducts') or [default_adduct(without_hydrogens(mol), mode, ionization)])
         found = record.get('found_mz')
         entries = []
         for index, adduct in enumerate(adducts):
@@ -1667,7 +1670,7 @@ def characterization_text(compounds: list[dict], options: dict | None = None, ou
         warnings += described['warnings']
         if record.get('hrms', True) is not False:
             adduct = record.get('adduct') or (record.get('adducts') or options.get('adducts') or [None])[0] \
-                or default_adduct(Chem.RemoveHs(mol), mode, ionization)
+                or default_adduct(without_hydrogens(mol), mode, ionization)
             found = record.get('found_mz')
             value = found.get(adduct) if isinstance(found, dict) else found
             entry = hrms_entry(mol, adduct, ionization=ionization, decimals=decimals, found=value,

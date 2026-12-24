@@ -381,9 +381,9 @@ def _smiles_to_fragment_data(
     except ImportError:
         raise RuntimeError("RDKit is required for SMILES→structure conversion")
 
-    from ..chemistry_semantics import mark_written_hydrogens, mol_with_written_hydrogens
+    from ..chemistry_semantics import mark_written_hydrogens, mol_from_smiles
 
-    mol = mol_with_written_hydrogens(smiles) if written_hydrogens else Chem.MolFromSmiles(smiles)
+    mol = mol_from_smiles(smiles, hydrogens=written_hydrogens)
     if mol is None:
         return None
 
@@ -490,6 +490,7 @@ def _align_mol_to_reference(
         from rdkit import Chem
         from rdkit.Chem import rdFMCS
         from ..chemistry_diff import depict_on
+        from ..chemistry_semantics import full_cxsmiles
         from .coordination_layout import coordination_metal
     except ImportError:
         return None
@@ -503,8 +504,8 @@ def _align_mol_to_reference(
     try:
         cache_key = (
             "align",
-            Chem.MolToCXSmiles(target_mol),
-            Chem.MolToCXSmiles(ref_mol),
+            full_cxsmiles(target_mol),
+            full_cxsmiles(ref_mol),
             tuple(a.GetIdx() for a in target_mol.GetAtoms() if a.HasProp("_written_hydrogen")),
             round(center_x, 4),
             round(center_y, 4),
@@ -1560,9 +1561,8 @@ def _resolve_structure_unoriented(
         # Try MCS alignment to reference if available
         if reference_mol is not None and not (ref.ligand_labels or ref.hapto or ref.geometry or ref.chain):
             try:
-                from rdkit import Chem
-                from ..chemistry_semantics import mark_written_hydrogens
-                target_mol = Chem.MolFromSmiles(smiles)
+                from ..chemistry_semantics import mark_written_hydrogens, mol_from_smiles
+                target_mol = mol_from_smiles(smiles)
                 if target_mol is not None:
                     mark_written_hydrogens(target_mol, smiles)
                     aligned = _align_mol_to_reference(
@@ -2754,7 +2754,7 @@ def _product_mol_for_steps(
     Returns an RDKit Mol with 2D conformer, or None.
     """
     try:
-        from rdkit import Chem
+        from ..chemistry_semantics import mol_from_smiles
     except ImportError:
         return None
 
@@ -2765,7 +2765,7 @@ def _product_mol_for_steps(
         smiles = structures[pid].smiles if pid in structures else None
         if not smiles and source_data:
             smiles = (source_data.get(pid) or source_data.get(pid.lower()) or {}).get("smiles")
-        mol = Chem.MolFromSmiles(smiles) if smiles else None
+        mol = mol_from_smiles(smiles) if smiles else None
         if mol is not None:
             mols.append(mol)
     if not mols:

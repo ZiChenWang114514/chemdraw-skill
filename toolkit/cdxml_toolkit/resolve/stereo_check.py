@@ -12,8 +12,13 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from itertools import product
 from typing import Callable, Optional
 
+from rdkit import Chem
+
+from .. import ligand_stereo
+from ..chemistry_semantics import ATROPISOMERS, mol_from_smiles, stereo_smiles
 from .name_check import plain, structure_composition
 from .reagent_quality import fixed_bridgeheads, is_neutral_nitrogen
 
@@ -30,6 +35,10 @@ _SIGN = re.compile(r"\([+-]\)")
 _DL_PREFIX = re.compile(r"(?:^|-)([DL])-(?=[A-Za-z])")
 _CIS_TRANS = re.compile(r"(?<![A-Za-z])(cis|trans)-", re.I)
 _DESCRIPTORS = re.compile(r"\(((?:\d+[a-z]*'*)?[RSEZ](?:\s*,\s*(?:\d+[a-z]*'*)?[RSEZ])*)\)", re.I)
+# (Ra), (R_a), (aS), (S,Rp): an axis marked as such; (M) and (P) in front of a name are helicities.
+_AXIAL = re.compile(r"(?<=[(,])\s*(?:a([RS])|([RS])_?a)\s*(?=[,)])")
+_HELICITY = re.compile(r"^\(([MP])\)(?=-)")
+_LEADING = re.compile(r"^(?:\([^()]*\)-)*\((?:[RSEZ](?:,\s*[RSEZ])*)\)-(?:\([+-]\)-)?(?=\S)")
 _RACEMATE = re.compile(r"^rac-|(?<![A-Za-z])racem(?:ic|ate)\b|(?<![A-Za-z])(?:DL|dl)-(?=[A-Za-z])|"
                        r"\((?:\u00b1|\+/-|\+-|rac)\)|\((?:\d+[a-z]*)?RS(?:\s*,\s*(?:\d+[a-z]*)?(?:RS|SR))*\)")
 _BOTH = re.compile(r"\((?:R,\s*S|S,\s*R)\)")
@@ -37,9 +46,16 @@ _BOTH = re.compile(r"\((?:R,\s*S|S,\s*R)\)")
 _LOCANT = re.compile(r"(?<![A-Za-z\d])\d+[a-z]?'*(?:,\d+[a-z]?'*)*-")
 
 
+def _letters(name: str) -> list[str]:
+    """The descriptors R, S, E and Z in the name one by one; an axis that is M is R, one that is P is S."""
+    name = _AXIAL.sub(lambda m: m.group(1) or m.group(2), name)
+    name = _HELICITY.sub(lambda m: "(R)" if m.group(1) == "M" else "(S)", name)
+    return [part.strip()[-1].upper() for m in _DESCRIPTORS.finditer(name) for part in m.group(1).split(",")]
+
+
 def _stated(name: str) -> tuple[int, int]:
     """(R/S, E/Z) descriptors in the name, counted one by one."""
-    letters = [part.strip()[-1].upper() for m in _DESCRIPTORS.finditer(name) for part in m.group(1).split(",")]
+    letters = _letters(name)
     return sum(c in "RS" for c in letters), sum(c in "EZ" for c in letters)
 
 
@@ -56,7 +72,7 @@ def names_one_stereoisomer(name: str) -> bool:
 
 @dataclass(frozen=True)
 class _Elements:
-    """Stereo elements of a structure, inverting amines and cage bridgeheads apart."""
+    """Stereo elements of a structure, inverting amines and cage bridgeheads apart; an axis counts as a centre."""
 
     centres: int        # assigned
     fixed: int          # assigned although an amine or a cage bridgehead
@@ -74,8 +90,6 @@ class _Elements:
 
 
 def _elements(mol) -> _Elements:
-    from rdkit import Chem
-
     fixed = fixed_bridgeheads(mol)
     counts = dict(centres=0, fixed=0, bonds=0, open_centres=0, open_bonds=0)
     for item in Chem.FindPotentialStereo(mol):
@@ -86,18 +100,34 @@ def _elements(mol) -> _Elements:
             else:
                 counts["centres" if known else "open_centres"] += 1
         elif item.type == Chem.StereoType.Bond_Double:
+            if ligand_stereo.chain_holders(mol.GetBondWithIdx(item.centeredOn)):
+                continue  # the geometry belongs to the whole cumulated chain
             counts["bonds" if known else "open_bonds"] += 1
         else:  # a stereogenic axis or a metal centre
             counts["centres" if known else "open_centres"] += 1
+    for element, _ in ligand_stereo.marked(mol):
+        counts["bonds" if element.kind == ligand_stereo.PLANE else "centres"] += 1
     return _Elements(**counts)
+
+
+def _labels(mol) -> list[str]:
+    """R, S, E and Z of every assigned element that a name states, in alphabetical order."""
+    from rdkit.Chem import rdCIPLabeler
+
+    mol = Chem.Mol(mol)
+    rdCIPLabeler.AssignCIPLabels(mol)
+    found = [a.GetProp("_CIPCode") for a in mol.GetAtoms() if a.HasProp("_CIPCode") and not is_neutral_nitrogen(a)]
+    found += [{"M": "R", "P": "S"}.get(b.GetProp("_CIPCode"), b.GetProp("_CIPCode"))
+              for b in mol.GetBonds() if b.HasProp("_CIPCode")]
+    return sorted([*map(str.upper, found), *(label or "?" for _, label in ligand_stereo.descriptors(mol))])
 
 
 def _comparable(smiles: str):
     """The molecule with neutral charges and without inverting amine centres, or None."""
-    from rdkit import Chem, rdBase
+    from rdkit import rdBase
     from rdkit.Chem.MolStandardize import rdMolStandardize
 
-    mol = Chem.MolFromSmiles(smiles)
+    mol = mol_from_smiles(smiles)
     if mol is None:
         return None
     with rdBase.BlockLogs():
@@ -105,7 +135,7 @@ def _comparable(smiles: str):
     for atom in mol.GetAtoms():
         if is_neutral_nitrogen(atom):
             atom.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
-    return Chem.MolFromSmiles(Chem.MolToSmiles(mol))
+    return mol_from_smiles(stereo_smiles(mol))
 
 
 def compare(ours: str, theirs: str) -> str:
@@ -115,7 +145,7 @@ def compare(ours: str, theirs: str) -> str:
 
 
 def _tautomer_key(mol) -> str:
-    from rdkit import Chem, rdBase
+    from rdkit import rdBase
     from rdkit.Chem.MolStandardize import rdMolStandardize
 
     with rdBase.BlockLogs():
@@ -124,8 +154,6 @@ def _tautomer_key(mol) -> str:
 
 def _opens_a_ring(ours, theirs) -> bool:
     """True for the chain and the ring form of one hydroxy aldehyde or ketone (a sugar)."""
-    from rdkit import Chem
-
     chain, ring = sorted((ours, theirs), key=lambda m: m.GetRingInfo().NumRings())
     carbonyl = Chem.MolFromSmarts("[CX3;$([CX3][#6]);!$(C(=O)[!#6;!#1])]=O")
     hemiacetal = Chem.MolFromSmarts("[OX2H][CX4;R][OX2;R]")
@@ -134,9 +162,7 @@ def _opens_a_ring(ours, theirs) -> bool:
 
 
 def _compare(ours, theirs) -> str:
-    from rdkit import Chem
-
-    if Chem.MolToSmiles(ours) == Chem.MolToSmiles(theirs):
+    if stereo_smiles(ours) == stereo_smiles(theirs):
         return "same"
     if Chem.MolToSmiles(ours, isomericSmiles=False) != Chem.MolToSmiles(theirs, isomericSmiles=False):
         if structure_composition(ours) == structure_composition(theirs):
@@ -145,11 +171,133 @@ def _compare(ours, theirs) -> str:
             if max(ours.GetNumHeavyAtoms(), theirs.GetNumHeavyAtoms()) <= 60 and _tautomer_key(ours) == _tautomer_key(theirs):
                 return "tautomer"
         return "structure"
-    if theirs.HasSubstructMatch(ours, useChirality=True):
+    if _completes(theirs, ours):
         return "theirs_complete"
-    if ours.HasSubstructMatch(theirs, useChirality=True):
+    if _completes(ours, theirs):
         return "ours_complete"
     return "stereo"
+
+
+def _completes(full, partial) -> bool:
+    """Whether ``full`` is ``partial`` with more of its stereo elements assigned."""
+    axes = _axes(full)
+    if len(axes) > MAX_AXES or len(axes) < len(_axes(partial)):
+        return False
+    if not axes:
+        return full.HasSubstructMatch(partial, useChirality=True)
+    for kept in product((True, False), repeat=len(axes)):
+        trial = Chem.Mol(full)
+        for axis, keep in zip(axes, kept):
+            if not keep:
+                _set_axis(trial, axis, 0)
+        # The axes must be the same ones; what is left of the centres is compared by substructure.
+        if _axis_key(trial) == _axis_key(partial) and trial.HasSubstructMatch(partial, useChirality=True):
+            return True
+    return False
+
+
+# --- axes: biaryls, allenes, cumulenes and spiro atoms ----------------------------------------------------
+
+MAX_AXES = 4  # every combination is tried
+
+
+def _axes(mol) -> list:
+    """The assigned axes of ``mol``: index of an atropisomeric bond, or a ``ligand_stereo.Element``."""
+    return [*(b.GetIdx() for b in mol.GetBonds() if b.GetStereo() in ATROPISOMERS),
+            *(element for element, _ in ligand_stereo.marked(mol))]
+
+
+def _set_axis(mol, axis, sign: int) -> None:
+    """Give an axis of :func:`_axes` or :func:`open_axes` one of its two configurations, or none for 0."""
+    if isinstance(axis, ligand_stereo.Element):
+        ligand_stereo.mark(mol, axis, sign) if sign else ligand_stereo.clear(mol, axis)
+    else:
+        mol.GetBondWithIdx(axis).SetStereo(ATROPISOMERS[sign > 0] if sign else Chem.BondStereo.STEREONONE)
+
+
+def _axis_key(mol) -> str:
+    """The structure with its axes and without its other stereo elements."""
+    mol = Chem.Mol(mol)
+    for atom in mol.GetAtoms():
+        atom.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
+    for bond in mol.GetBonds():
+        if bond.GetStereo() not in ATROPISOMERS:
+            bond.SetStereo(Chem.BondStereo.STEREONONE)
+    return stereo_smiles(mol)
+
+
+def open_axes(mol) -> list:
+    """The axes of ``mol`` that have two configurations and state none.
+
+    A biaryl axis counts when at least three of the four ortho positions carry a substituent or a fused ring,
+    so that it does not turn at room temperature.
+    """
+    found = []
+    for bond in mol.GetBonds():
+        ends = bond.GetBeginAtom(), bond.GetEndAtom()
+        if (bond.GetBondType() != Chem.BondType.SINGLE or bond.IsInRing() or bond.GetStereo() in ATROPISOMERS
+                or not all(end.GetIsAromatic() and end.GetDegree() == 3 for end in ends)):
+            continue
+        ortho = [near for end, far in (ends, ends[::-1]) for near in end.GetNeighbors() if near.GetIdx() != far.GetIdx()]
+        if sum(atom.GetDegree() == 3 for atom in ortho) >= 3 and _two_forms(mol, bond.GetIdx()):
+            found.append(bond.GetIdx())
+    assigned = {i for element, _ in ligand_stereo.marked(mol) for i in element.holders}
+    for atom in mol.GetAtoms():
+        spiro = atom.GetDegree() == 4 and all(bond.IsInRing() for bond in atom.GetBonds())
+        element = ligand_stereo.element_at(mol, atom.GetIdx()) if spiro or atom.GetDegree() == 2 else None
+        if (element is None or element.holders[0] != atom.GetIdx() or assigned & set(element.holders)
+                or spiro != (element.kind == ligand_stereo.CENTRE)):
+            continue
+        if ligand_stereo.is_stereogenic(mol, element) and not _ordinary_centre(mol, atom):
+            found.append(element)
+    return found
+
+
+def _ordinary_centre(mol, atom) -> bool:
+    """A centre RDKit knows by itself, which is counted with the other centres."""
+    return any(item.centeredOn == atom.GetIdx() and item.type == Chem.StereoType.Atom_Tetrahedral
+               for item in Chem.FindPotentialStereo(mol))
+
+
+def _two_forms(mol, bond: int) -> bool:
+    """Whether the two configurations of a biaryl axis are different molecules."""
+    forms = []
+    for sign in (1, -1):
+        trial = Chem.Mol(mol)
+        _set_axis(trial, bond, sign)
+        forms.append(stereo_smiles(trial))
+    return forms[0] != forms[1]
+
+
+def without_leading_descriptor(name: str) -> Optional[str]:
+    """``BINAP`` of ``(R)-(+)-BINAP``; None for a name that does not begin with its descriptors."""
+    name = _HELICITY.sub("(R)", _AXIAL.sub(lambda m: m.group(1) or m.group(2), plain(name)))
+    match = _LEADING.match(name)
+    return name[match.end():] if match else None
+
+
+def with_named_axes(name: str, smiles: str) -> Optional[str]:
+    """The structure with its open axes set as the descriptors of the name say.
+
+    Name converters and PubChem leave the axis of (R)-BINAP, (S)-SPINOL or an (R)-allene open. Both
+    configurations are built and the CIP rules decide which one the name means. None when nothing is
+    open, or when the descriptors do not single out one structure.
+    """
+    letters = _letters(plain(name))
+    mol = mol_from_smiles(smiles) if letters else None
+    if mol is None or names_a_racemate(name, smiles) or _elements(mol).open:
+        return None
+    axes = open_axes(mol)
+    if not 0 < len(axes) <= MAX_AXES:
+        return None
+    fits = set()
+    for signs in product((1, -1), repeat=len(axes)):
+        trial = Chem.Mol(mol)
+        for axis, sign in zip(axes, signs):
+            _set_axis(trial, axis, sign)
+        if _labels(trial) == sorted(letters):
+            fits.add(stereo_smiles(trial))
+    return fits.pop() if len(fits) == 1 else None
 
 
 def _finding(status: str, message: str, **more) -> dict:
@@ -160,27 +308,25 @@ def _finding(status: str, message: str, **more) -> dict:
 
 def names_a_racemate(name: str, smiles: str) -> bool:
     """True for rac-, racemic, DL-, (+/-), (RS), and (R,S) on a compound with one stereocentre."""
-    from rdkit import Chem
-
     name = plain(name)
     if _RACEMATE.search(name):
         return True
-    mol = Chem.MolFromSmiles(smiles) if _BOTH.search(name) else None
+    mol = mol_from_smiles(smiles) if _BOTH.search(name) else None
     if mol is None:
         return False
     found = _elements(mol)
-    return found.centres + found.open_centres == 1
+    return found.centres + found.open_centres + len(open_axes(mol)) == 1
 
 
 def racemate(name: str, smiles: str) -> tuple[str, dict]:
     """The structure with its stereocentres open, as a racemate is drawn, and what that leaves unsaid."""
-    from rdkit import Chem
-
-    mol = Chem.MolFromSmiles(smiles)
+    mol = mol_from_smiles(smiles)
     found = _elements(mol)
     for atom in mol.GetAtoms():
         atom.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
-    flat = Chem.MolToSmiles(mol)
+    for axis in _axes(mol):
+        _set_axis(mol, axis, 0)
+    flat = stereo_smiles(mol)
     if found.centres + found.open_centres <= 1:
         return flat, _finding(CONFIRMED, "The name is a racemate; its stereocentre is drawn open.")
     return flat, _finding(UNVERIFIED, f"{name!r} is a racemate, so its stereocentres are drawn open; this does not show "
@@ -192,34 +338,27 @@ def racemate(name: str, smiles: str) -> tuple[str, dict]:
 def follows_name(name: str, smiles: str) -> Optional[bool]:
     """Whether the structure has the configuration the name states, where one rule decides it; else None.
 
-    Read are a single R/S or E/Z descriptor on a structure with one such element, cis/trans on a
-    double bond with one hydrogen at each end, and D/L on an amino acid.
+    Read are a single R/S or E/Z descriptor on a structure with one such element (an axis and a spiro
+    atom are elements like a centre), cis/trans on a double bond with one hydrogen at each end, and D/L on an amino acid.
     """
-    from rdkit import Chem
-    from rdkit.Chem import rdCIPLabeler
-
     name = plain(name)
-    mol = Chem.MolFromSmiles(smiles)
+    mol = mol_from_smiles(smiles)
     if mol is None or names_a_racemate(name, smiles):
         return None
     found = _elements(mol)
     centres, bonds = _stated(name)
-    letters = [part.strip()[-1].upper() for m in _DESCRIPTORS.finditer(name) for part in m.group(1).split(",")]
+    stated, labels = _letters(name), _labels(mol)
     answers = []
-    rdCIPLabeler.AssignCIPLabels(mol)
-    if centres == 1 and found.centres == 1 and not found.open_centres:
-        labels = {a.GetProp("_CIPCode") for a in mol.GetAtoms() if a.HasProp("_CIPCode") and not is_neutral_nitrogen(a)}
-        if labels in ({"R"}, {"S"}):
-            answers.append(labels == {next(c for c in letters if c in "RS")})
-    double = [b for b in mol.GetBonds() if b.GetBondType() == Chem.BondType.DOUBLE and b.HasProp("_CIPCode")]
-    if found.bonds == 1 and not found.open_bonds and len(double) == 1:
-        label = double[0].GetProp("_CIPCode")
+    here = [label for label in labels if label in "RS"]
+    if centres == 1 and found.centres == 1 and not found.open_centres and len(here) == 1:
+        answers.append(here == [c for c in stated if c in "RS"])
+    here = [label for label in labels if label in "EZ"]
+    if found.bonds == 1 and not found.open_bonds and len(here) == 1:
         cis_trans = _CIS_TRANS.findall(name)
         if bonds == 1:
-            answers.append(label == next(c for c in letters if c in "EZ"))
-        elif len(cis_trans) == 1 and not any(centres for centres in (found.centres, found.open_centres)) and all(
-                end.GetTotalNumHs() == 1 for end in (double[0].GetBeginAtom(), double[0].GetEndAtom())):
-            answers.append(label == ("Z" if cis_trans[0].lower() == "cis" else "E"))
+            answers.append(here == [c for c in stated if c in "EZ"])
+        elif len(cis_trans) == 1 and not (found.centres or found.open_centres) and _one_hydrogen_at_each_end(mol):
+            answers.append(here == ["Z" if cis_trans[0].lower() == "cis" else "E"])
     series = _DL_PREFIX.findall(name)
     if len(series) == 1:
         backbone = "[NX3,NX4+][C{}H]([#6])C(=O)[O,N]"
@@ -230,17 +369,21 @@ def follows_name(name: str, smiles: str) -> Optional[bool]:
     return all(answers) if answers else None
 
 
+def _one_hydrogen_at_each_end(mol) -> bool:
+    """Whether the only double bond or cumulated chain with a geometry has one hydrogen at each end."""
+    ends = [end for element, _ in ligand_stereo.marked(mol) if element.kind == ligand_stereo.PLANE
+            for end in set(element.anchors)]
+    ends = ends or [end.GetIdx() for bond in mol.GetBonds() if bond.GetStereo() > Chem.BondStereo.STEREOANY
+                    and bond.GetStereo() not in ATROPISOMERS for end in (bond.GetBeginAtom(), bond.GetEndAtom())]
+    return all(mol.GetAtomWithIdx(end).GetTotalNumHs() == 1 for end in ends)
+
+
 # --- findings --------------------------------------------------------------------------------------------
-
-_AXIS = "[c;R]!@-[c;R]"
-
 
 def missing_stereo(name: str, smiles: str) -> Optional[dict]:
     """A finding when the name asks for one stereoisomer and the structure shows less than the name states."""
-    from rdkit import Chem
-
     name = plain(name)
-    mol = Chem.MolFromSmiles(smiles)
+    mol = mol_from_smiles(smiles)
     if mol is None or not names_one_stereoisomer(name) or names_a_racemate(name, smiles):
         return None
     found = _elements(mol)
@@ -256,26 +399,23 @@ def missing_stereo(name: str, smiles: str) -> Optional[dict]:
         short = not found.assigned or found.open_centres > anomeric
     if not short:
         return None
-    if not found.centres and not found.open_centres and mol.HasSubstructMatch(Chem.MolFromSmarts(_AXIS)):
-        return _finding(MISSING, f"{name!r} is one form of an axially chiral compound, and an ordinary SMILES cannot "
-                                 "state the axis. Give the configuration of the source as CXSMILES, e.g. (R)-BINOL is "
-                                 "Oc1ccc2ccccc2c1-c1c(O)ccc2ccccc12 |wD:10.10| (wU is S).")
     return _finding(MISSING, f"{name!r} names one stereoisomer, but the structure found for it does not define "
                              "its stereochemistry. Give the confirmed SMILES." + _axis_hint(mol))
 
 
 def _axis_hint(mol) -> str:
-    """How to write the configuration when the open element is a stereo axis or an allene."""
-    from rdkit import Chem
-
-    if mol.HasSubstructMatch(Chem.MolFromSmarts("[C]=[C;D2]=[C]")):
-        return " The configuration of an allene cannot be drawn from SMILES; add the wedges in ChemDraw."
-    biaryl = mol.GetSubstructMatch(Chem.MolFromSmarts("a:a(!:[!#1]):a(-!@a(:a(!:[!#1])):a):a"))
-    if not biaryl:
-        return ""
-    return (" An ordinary SMILES cannot state the configuration of a biaryl axis: write it as CXSMILES, e.g. (R)-BINOL "
-            "is Oc1ccc2ccccc2c1-c1c(O)ccc2ccccc12 |wD:10.10| (wU is S), and check the axis with "
-            "rdkit_workbench inspect (stereo_axes).")
+    """How to write the configuration when the open element is an axis or a spiro atom."""
+    axes = open_axes(mol)
+    if any(not isinstance(axis, ligand_stereo.Element) for axis in axes):
+        return (" An ordinary SMILES cannot state the configuration of a biaryl axis: write it as CXSMILES, e.g. "
+                "(R)-BINOL is Oc1ccc2ccccc2c1-c1c(O)ccc2ccccc12 |wD:10.10| (wU is S), and check the axis with "
+                "rdkit_workbench inspect (stereo_axes).")
+    if any(axis.kind != ligand_stereo.PLANE for axis in axes):
+        return (" The configuration of an allene or a spiro atom is written with @ on its central atom, e.g. "
+                "CC=[C@]=CC and O=C1CC[C@]2(C1)CCC(=O)C2; check it with rdkit_workbench inspect (ligand_stereo).")
+    if axes:
+        return " The geometry of a cumulene is written with / and \\ at its ends, e.g. C/C=C=C=C/C."
+    return ""
 
 
 def _still_open(found: _Elements) -> str:
@@ -285,7 +425,7 @@ def _still_open(found: _Elements) -> str:
 
 def _parent(mol) -> str:
     """The largest organic component, neutral and without stereochemistry."""
-    from rdkit import Chem, rdBase
+    from rdkit import rdBase
     from rdkit.Chem.MolStandardize import rdMolStandardize
 
     with rdBase.BlockLogs():

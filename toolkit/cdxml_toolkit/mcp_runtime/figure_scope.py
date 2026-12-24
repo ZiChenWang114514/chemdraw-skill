@@ -15,9 +15,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from rdkit import Chem
 
-from ..chemistry_semantics import component_inventory, read_fragments, read_molecules
+from ..chemistry_semantics import component_inventory, mol_from_smiles, read_fragments, read_molecules
 from ..drawing_objects import undrawn_groups_warning
 from ..postconditions import check_connected_metal
 from ..runtime_support import artifact_safety
@@ -195,7 +194,7 @@ def _drawn_compounds(target: Path, project: dict) -> tuple[list[tuple], list[str
 
 
 def _readback(pages: list[Path], grounded: list[dict], reaction: str = "") -> dict:
-    wanted = component_inventory(Chem.MolFromSmiles(item["smiles"]) for item in grounded)
+    wanted = component_inventory(mol_from_smiles(item["smiles"]) for item in grounded)
     if reaction:
         wanted.update(_inventory(ET.fromstring(reaction)))
     found: Counter = Counter()
@@ -274,14 +273,14 @@ def draw_scope(brief: dict, output_path: str | None, render: bool) -> dict:
         if blank:
             notes.append(f"species {entry['id']} has no {', '.join(blank)}; shown as a dash, not as zero.")
     warnings += [f"Species {g['id']}: {note}" for g in grounded
-                 if (note := undrawn_groups_warning(Chem.MolFromSmiles(g["smiles"])))]
+                 if (note := undrawn_groups_warning(mol_from_smiles(g["smiles"])))]
     warnings += [f"General reaction: {w}" for w in scheme.get("warnings") or []]
     warnings += styling["warnings"] + figure_house.text_warnings(brief)
     for item in checks["layout"]["issues"]:
         warnings.append(f"Layout check: {item}")
     for item in checks["data_binding"]["errors"]:
         warnings.append(f"Data binding: {item}")
-    reported = {text for g in grounded for texts in g["stereo_remarks"] for text in texts}  # by finish_figure
+    reported = {text for g in grounded for text in g["open_geometry"]}  # by finish_figure
     for item in project.get("warnings", []):
         if item.get("message") in reported:
             continue

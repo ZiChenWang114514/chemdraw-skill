@@ -26,11 +26,11 @@ from xml.sax.saxutils import escape, quoteattr
 from rdkit import Chem
 from rdkit.Chem import rdDepictor
 
-from . import drawing_objects
+from . import drawing_objects, ligand_stereo
 from .cdxml_utils import atom_label, electron_marks, electron_symbols, literal_label_display
 from .chemistry_semantics import (
-    conventional_halogen_oxides, radical_state, read_molecules, semantic_key, smiles_error,
-    validate_fragment,
+    conventional_halogen_oxides, mol_from_smiles, open_double_bonds, radical_state, read_molecules,
+    semantic_key, smiles_error, validate_fragment,
 )
 from .option_errors import unknown_keys_error
 from .render.depiction import improve
@@ -276,8 +276,7 @@ class Fig:
         labels = labels or {}
         displays = displays or {}
         if isinstance(smiles, str):
-            ps = Chem.SmilesParserParams(); ps.removeHs = False
-            m = Chem.MolFromSmiles(smiles, ps)
+            m = mol_from_smiles(smiles, hydrogens=True)
             if problem := smiles_error(smiles):
                 raise ValueError(problem)
         else:
@@ -299,7 +298,7 @@ class Fig:
         unknown_double_bonds = {
             stereo.centeredOn for stereo in Chem.FindPotentialStereo(source)
             if stereo.type == Chem.StereoType.Bond_Double and stereo.specified != Chem.StereoSpecified.Specified
-        }
+        } & open_double_bonds(source)
         enhanced = {}
         for number, group in enumerate(source.GetStereoGroups(), 1):
             group_type = _ENHANCED_STEREO_NAMES[group.GetGroupType()]
@@ -323,6 +322,7 @@ class Fig:
                     rdDepictor.Compute2DCoords(m)
                 finally:
                     rdDepictor.SetPreferCoordGen(False)
+                ligand_stereo.turn_chains(m)
                 improve(m)
             conf = m.GetConformer()
             pts = [(conf.GetAtomPosition(i).x, -conf.GetAtomPosition(i).y) for i in range(m.GetNumAtoms())]
@@ -341,6 +341,7 @@ class Fig:
             if len(pts) != m.GetNumAtoms():
                 raise ValueError('coords must contain one position per atom')
         ends = [(b.GetBeginAtomIdx(), b.GetEndAtomIdx()) for b in m.GetBonds()]
+        extra = {}  # the wedges of allenes and spiro axes, which RDKit does not set
         if wedge:
             # Wedge the final coordinates, including supplied or reflected layouts.
             conf = Chem.Conformer(m.GetNumAtoms())
@@ -350,7 +351,7 @@ class Fig:
             m.RemoveAllConformers()
             m.AddConformer(conf, assignId=True)
             Chem.WedgeMolBonds(m, m.GetConformer())
-            self._make_way_for_displays(m, displays, ends)
+            extra = ligand_stereo.wedges_for(m, self._make_way_for_displays(m, displays, ends))
         if center and pts:
             cx = (min(p[0] for p in pts) + max(p[0] for p in pts)) / 2
             cy = (min(p[1] for p in pts) + max(p[1] for p in pts)) / 2
@@ -513,6 +514,9 @@ class Fig:
             elif b.GetIdx() in unknown_double_bonds:
                 # Coordinates alone would give this double bond an E/Z assignment.
                 disp = 'Wavy'
+            elif b.GetIdx() in extra:
+                narrow, height = extra[b.GetIdx()]
+                disp = ('Wedge' if height > 0 else 'WedgedHash') + ('Begin' if narrow == b.GetBeginAtomIdx() else 'End')
             elif wedge:
                 d = b.GetBondDir()
                 if d == Chem.BondDir.BEGINWEDGE:
@@ -528,7 +532,9 @@ class Fig:
         # A wedge on a centre the SMILES leaves open adds a configuration; it contradicts nothing.
         added = {k: ends[k][0 if str(d).endswith('Begin') else 1] for k, d in displays.items()
                  if str(d).startswith('Wedge')}
-        added = {k: i for k, i in added.items() if source.GetAtomWithIdx(i).GetChiralTag() == Chem.ChiralType.CHI_UNSPECIFIED}
+        known = {i for element, _ in ligand_stereo.marked(source) for i in element.anchors}
+        added = {k: i for k, i in added.items() if i not in known
+                 and source.GetAtomWithIdx(i).GetChiralTag() == Chem.ChiralType.CHI_UNSPECIFIED}
         checked = ET.fromstring(fragment)
         for k in added:
             del checked.findall('b')[k].attrib['Display']
@@ -567,7 +573,7 @@ class Fig:
         """Keep the wedges RDKit chose readable beside the bond displays the caller asked for.
 
         A centre marked by the caller loses its own wedge; a centre whose wedge bond is redrawn
-        as something else is marked on another of its bonds.
+        as something else is marked on another of its bonds. Returns the bonds that are spoken for.
         """
         directions = (Chem.BondDir.BEGINWEDGE, Chem.BondDir.BEGINDASH)
         wedged = {b.GetIdx(): b.GetBeginAtomIdx() for b in m.GetBonds() if b.GetBondDir() in directions}
@@ -584,6 +590,8 @@ class Fig:
                     other = min(free, key=lambda b: (b.IsInRing(),
                                                      m.GetAtomWithIdx(b.GetOtherAtomIdx(centre)).GetDegree()))
                     Chem.WedgeBond(other, centre, m.GetConformer())
+        return {b.GetIdx() for b in m.GetBonds() if b.GetBondDir() in directions or b.GetIdx() in displays
+                or {b.GetBeginAtomIdx(), b.GetEndAtomIdx()} & marked}
 
     @staticmethod
     def _validate(source, root, ids):

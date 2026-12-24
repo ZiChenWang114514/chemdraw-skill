@@ -92,6 +92,69 @@
    "formula": "C44H32P2",
    "charge": 0
   },
+  "binol": {
+   "status": "verified",
+   "query": "BINOL",
+   "cid": 11762,
+   "formula": "C20H14O2",
+   "charge": 0
+  },
+  "h8-binol": {
+   "status": "verified",
+   "query": "5,5',6,6',7,7',8,8'-Octahydro-1,1'-bi-2-naphthol",
+   "cid": 3694111,
+   "formula": "C20H22O2",
+   "charge": 0
+  },
+  "binam": {
+   "status": "verified",
+   "query": "1,1'-Binaphthyl-2,2'-diamine",
+   "cid": 20571,
+   "formula": "C20H16N2",
+   "charge": 0
+  },
+  "h8-binap": {
+   "status": "verified",
+   "query": "H8-BINAP",
+   "cid": 4366894,
+   "formula": "C44H40P2",
+   "charge": 0
+  },
+  "segphos": {
+   "status": "verified",
+   "query": "SEGPHOS",
+   "cid": 11017510,
+   "formula": "C38H28O4P2",
+   "charge": 0
+  },
+  "dtbm-segphos": {
+   "status": "verified",
+   "query": "DTBM-SEGPHOS",
+   "cid": 11194192,
+   "formula": "C74H100O8P2",
+   "charge": 0
+  },
+  "meo-biphep": {
+   "status": "verified",
+   "query": "MeO-BIPHEP",
+   "cid": 4246603,
+   "formula": "C38H32O2P2",
+   "charge": 0
+  },
+  "spinol": {
+   "status": "verified",
+   "query": "SPINOL",
+   "cid": 11379759,
+   "formula": "C17H16O2",
+   "charge": 0
+  },
+  "sdp": {
+   "status": "verified",
+   "query": "SDP",
+   "cid": 12086160,
+   "formula": "C41H34P2",
+   "charge": 0
+  },
   "xantphos": {
    "status": "verified",
    "query": "XantPhos",

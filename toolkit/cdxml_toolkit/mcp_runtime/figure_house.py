@@ -17,7 +17,7 @@ from typing import Any
 from rdkit import Chem, rdBase
 
 from ..cdxml_utils import drawn_fragment_bbox, plain_line_width
-from ..chemistry_semantics import read_fragments, semantic_key
+from ..chemistry_semantics import mol_from_smiles, read_fragments, semantic_key
 from ..constants import ACS_LABEL_FACE, ACS_LABEL_FONT, ACS_LABEL_SIZE
 from ..drawing_objects import frame_style
 from ..chemdraw.style_presets import style_preset
@@ -150,7 +150,7 @@ def species_groups(entry: Mapping, house: HouseStyle | None) -> list[str]:
 
 def largest_ring(smiles: str, groups: list[str]) -> int | None:
     """Index of the largest ring that stays drawn when ``groups`` become labels."""
-    mol = Chem.MolFromSmiles(smiles)
+    mol = mol_from_smiles(smiles)
     if mol is None:
         return None
     hidden = {i for _, match, _ in group_matches(mol, groups) for i in match}
@@ -175,7 +175,7 @@ def contraction_plan(brief: Mapping, grounded: list[dict], house: HouseStyle | N
         groups = species_groups(entry, house)
         if not groups:
             continue
-        mol = Chem.MolFromSmiles(item["smiles"])
+        mol = mol_from_smiles(item["smiles"])
         pairs = [set(p) for mark in _as_list(entry.get("bond_colors")) for p in mark["bonds"]]
         pairs += [set(p) for p in (formed or {}).get(item["id"], ())]
         shades = {i: mark["color"] for mark in _as_list(entry.get("atom_colors")) for i in mark["atoms"]}
@@ -275,7 +275,7 @@ def _species_fragments(root: ET.Element, cdxml: str, grounded: list[dict]):
     page = root.find("page")
     frag_els = {f.get("id", ""): f for f in page.iter("fragment")}
     species_keys = {g["id"]: semantic_key(mol) for g in grounded
-                    if (mol := Chem.MolFromSmiles(g["smiles"])) is not None}
+                    if (mol := mol_from_smiles(g["smiles"])) is not None}
     key_to_ids: dict[str, list[str]] = {}
     for ident, key in species_keys.items():
         key_to_ids.setdefault(key, []).append(ident)
@@ -757,7 +757,7 @@ def smiles_in_text(text: str) -> list[str]:
             found.append(token)
         elif len(token) > 3 and re.search(r"[=#]", token):
             with rdBase.BlockLogs():
-                if Chem.MolFromSmiles(token) is not None:
+                if mol_from_smiles(token) is not None:
                     found.append(token)
     return found
 
@@ -854,7 +854,7 @@ def apply_species_styling(cdxml: Any, brief: Mapping, grounded: list[dict], hous
             for el in list(frag_el.findall("n")) + list(frag_el.findall("b")):
                 _paint(el, index)
         if sp.get("atom_colors") or sp.get("bond_colors"):
-            src = Chem.MolFromSmiles(smiles[sp_id])
+            src = mol_from_smiles(smiles[sp_id])
             nodes = _atom_nodes(frag_el, frag_mol, src)
             if nodes is None:
                 warnings.append(f"Species {sp_id}: the drawn structure could not be matched, so atom_colors "
@@ -909,7 +909,7 @@ def apply_species_styling(cdxml: Any, brief: Mapping, grounded: list[dict], hous
             from_card = from_card or ("abbreviate" not in (species.get(sp_id) or {}) and bool(card_groups))
             if sp_id not in plan:
                 continue
-            src = Chem.MolFromSmiles(smiles[sp_id])
+            src = mol_from_smiles(smiles[sp_id])
             nodes = _atom_nodes(frag_el, frag_mol, src)
             if nodes is None:
                 warnings.append(f"Species {sp_id}: the drawn structure could not be matched, so no group was abbreviated.")
@@ -1213,7 +1213,7 @@ def _color_new_bonds(formed: Mapping[str, list], smiles: Mapping[str, str], firs
         if pid not in first:
             continue
         frag_el, frag_mol = first[pid]
-        nodes = _atom_nodes(frag_el, frag_mol, Chem.MolFromSmiles(smiles[pid]))
+        nodes = _atom_nodes(frag_el, frag_mol, mol_from_smiles(smiles[pid]))
         if nodes is None:
             continue
         groups = [set(match) for _, match, _ in plan.get(pid, ((), ()))[0]]
@@ -1292,7 +1292,7 @@ def _contract(frag_el: ET.Element, nodes: list[ET.Element], match: tuple, outsid
 
 def _inner_fragment(expansion: str, at: tuple[float, float], outside: tuple[float, float], ids) -> str:
     """The abbreviation's expansion, its attachment atom at ``at`` and the connection point at ``outside``."""
-    mol = Chem.MolFromSmiles("*" + expansion)
+    mol = mol_from_smiles("*" + expansion)
     Chem.Kekulize(mol, clearAromaticFlags=True)
     compute_coords(mol)
     conf = mol.GetConformer()

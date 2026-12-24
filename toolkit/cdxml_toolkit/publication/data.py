@@ -4,8 +4,9 @@ import csv
 import hashlib
 import json
 import re
-from rdkit import Chem
-from ..chemistry_semantics import drawing_smiles, require_supported, semantic_key
+from ..chemistry_semantics import (
+    drawing_smiles, mol_from_molblock, mol_from_smiles, mols_from_sdf, require_supported, semantic_key,
+)
 
 
 def sha256(path):
@@ -111,7 +112,7 @@ def load_records(spec, base):
     if fmt == 'sdf':
         path = local_path(base, structure['file']); sources[str(path)] = sha256(path)
         prop = structure.get('id_property', id_column)
-        for index, mol in enumerate(Chem.SDMolSupplier(str(path), removeHs=False), 1):
+        for index, mol in enumerate(mols_from_sdf(path), 1):
             if mol is None or not mol.HasProp(prop):
                 raise ValueError(f'SDF record {index}: invalid structure or missing {prop}')
             sdf.setdefault(mol.GetProp(prop).strip(), []).append(mol)
@@ -124,11 +125,11 @@ def load_records(spec, base):
         seen.add(cid)
         try:
             if fmt == 'smiles':
-                mol = Chem.MolFromSmiles(row[structure.get('column','smiles')])
+                mol = mol_from_smiles(row[structure.get('column','smiles')])
             elif fmt == 'mol':
                 path = local_path(table.parent, row[structure.get('column','structure_file')])
                 sources[str(path)] = sha256(path)
-                mol = Chem.MolFromMolFile(str(path), removeHs=False)
+                mol = mol_from_molblock(path.read_text(encoding='utf-8', errors='replace'))
             else:
                 candidates = sdf.get(cid, [])
                 if len(candidates) != 1:

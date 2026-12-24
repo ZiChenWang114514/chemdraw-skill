@@ -22,7 +22,7 @@ from rdkit import Chem
 
 from .chemistry_diff import structural_diff
 from .cdxml_utils import ELECTRON_REACH, unmarked_radicals
-from .chemistry_semantics import radical_state, read_fragments, semantic_key
+from .chemistry_semantics import mol_from_smiles, radical_state, read_fragments, semantic_key, stereo_smiles
 from .constants import NONMETALS
 
 Structure = Union[str, "Chem.Mol"]
@@ -53,14 +53,14 @@ def _mol(value: Structure) -> "Chem.Mol":
     if isinstance(value, Chem.Mol):
         return value
     if isinstance(value, str):
-        mol = Chem.MolFromSmiles(value)
+        mol = mol_from_smiles(value)
         if mol is not None:
             return mol
     raise ValueError(f"not a readable structure: {value!r}")
 
 
 def _smiles(value: Structure) -> str:
-    return Chem.MolToSmiles(_mol(value))
+    return stereo_smiles(_mol(value))
 
 
 # --- structure-level checks -----------------------------------------------------------------

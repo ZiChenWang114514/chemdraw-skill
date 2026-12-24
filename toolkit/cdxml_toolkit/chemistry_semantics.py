@@ -8,6 +8,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 from rdkit import Chem
 
+from . import ligand_stereo
 from .constants import NONMETALS
 
 
@@ -18,19 +19,75 @@ STEREO_CX_FIELDS = Chem.CXSmilesFields.CX_ENHANCEDSTEREO | Chem.CXSmilesFields.C
 ATROPISOMERS = (Chem.BondStereo.STEREOATROPCW, Chem.BondStereo.STEREOATROPCCW)
 
 
+def mol_from_smiles(smiles, *, hydrogens=False):
+    """``Chem.MolFromSmiles`` that keeps every configuration the SMILES states.
+
+    RDKit alone drops the @ of an allene or of a spiro centre with equal rings, the / of a cumulene and
+    the configuration of a 4-alkylidenecyclohexane. ``hydrogens`` keeps those written as [H] as atoms.
+    """
+    params = Chem.SmilesParserParams()
+    params.removeHs = not hydrogens
+    mol = Chem.MolFromSmiles(smiles, params)
+    if mol is None or not _drops_stereo(mol, smiles):
+        return mol
+    with ligand_stereo.dependent_stereo():
+        fuller = Chem.MolFromSmiles(smiles, params)
+    if ligand_stereo.count_stereo(fuller) > ligand_stereo.count_stereo(mol):
+        mol = fuller
+    params.removeHs = False
+    full = Chem.MolFromSmiles(smiles, params)
+    if full.GetNumAtoms() != mol.GetNumAtoms():
+        for atom in full.GetAtoms():
+            atom.SetIntProp('_written', atom.GetIdx())
+        number = {a.GetIntProp('_written'): a.GetIdx() for a in Chem.RemoveHs(full).GetAtoms()}
+    else:
+        number = {i: i for i in range(mol.GetNumAtoms())}
+    ligand_stereo.read_marks(mol, smiles, number)
+    return mol
+
+
+def _drops_stereo(mol, smiles):
+    """Whether ``mol`` lacks a configuration that ``smiles`` may state."""
+    raw = Chem.MolFromSmiles(smiles, sanitize=False) if any(sign in smiles for sign in '@/\\') else None
+    if raw is None:
+        return False
+    centres = [sum(a.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED for a in m.GetAtoms()) for m in (raw, mol)]
+    slashes = any(b.GetBondDir() != Chem.BondDir.NONE for b in raw.GetBonds())
+    return centres[0] > centres[1] or slashes and _has_plain_double_bond(mol)
+
+
+def _has_plain_double_bond(mol):
+    """Whether a double bond that could have a geometry states none."""
+    return any(b.GetBondType() == Chem.BondType.DOUBLE and b.GetStereo() == Chem.BondStereo.STEREONONE
+               and min(b.GetBeginAtom().GetDegree(), b.GetEndAtom().GetDegree()) > 1 and not b.GetIsAromatic()
+               for b in mol.GetBonds())
+
+
+def _write_smiles(mol, flags):
+    """Canonical CXSMILES with every configuration of ``mol``; plain SMILES when ``flags`` is None."""
+    with ligand_stereo.perception_for(mol):
+        return ligand_stereo.write(mol, flags)
+
+
 def stereo_smiles(mol):
     flags = STEREO_CX_FIELDS
     donors = any(b.GetBondType() == Chem.BondType.DATIVE for b in mol.GetBonds())
     if any(a.GetAtomicNum() == 0 and a.HasProp('atomLabel') and a.GetProp('atomLabel') != '*'
            for a in mol.GetAtoms()):
         flags |= Chem.CXSmilesFields.CX_ATOM_LABELS
-    text = Chem.MolToCXSmiles(mol, Chem.SmilesWriteParams(), flags)
+    text = _write_smiles(mol, flags)
     if not donors:
         return text
     # CXSMILES writes a donor bond as a plain one and lists it in the extension; plain SMILES has the arrow.
     if ' |' not in text:
-        return Chem.MolToSmiles(mol)
-    return Chem.MolToCXSmiles(mol, Chem.SmilesWriteParams(), flags | Chem.CXSmilesFields.CX_COORDINATE_BONDS)
+        return _write_smiles(mol, None)
+    return _write_smiles(mol, flags | Chem.CXSmilesFields.CX_COORDINATE_BONDS)
+
+
+def smiles_atom_order(mol):
+    """The atom indices of ``mol`` in the order :func:`stereo_smiles` writes them."""
+    flags = STEREO_CX_FIELDS | Chem.CXSmilesFields.CX_ATOM_PROPS
+    return ligand_stereo.written_order(mol, lambda copy: _write_smiles(copy, flags))
 
 
 def settle_stereo(mol):
@@ -51,6 +108,17 @@ def has_relative_stereo(mol):
                for group in mol.GetStereoGroups())
 
 
+def wedge_marks(mol):
+    """``{bond: (atom at the narrow end, 1 wedge or -1 hash)}`` that show the configuration of ``mol``.
+
+    The bonds are chosen for its 2D coordinates; RDKit's marks are set on the bonds as well.
+    """
+    Chem.WedgeMolBonds(mol, mol.GetConformer())
+    marks = {b.GetIdx(): (b.GetBeginAtomIdx(), 1 if b.GetBondDir() == Chem.BondDir.BEGINWEDGE else -1)
+             for b in mol.GetBonds() if b.GetBondDir() in (Chem.BondDir.BEGINWEDGE, Chem.BondDir.BEGINDASH)}
+    return {**marks, **ligand_stereo.wedges_for(mol, marks)}
+
+
 def has_stereo_axis(mol):
     return any(bond.GetStereo() in ATROPISOMERS for bond in mol.GetBonds())
 
@@ -59,7 +127,7 @@ def inchi_gap(mol):
     """What the standard InChI of ``mol`` would leave out, so that it is not reported; None when nothing."""
     if has_relative_stereo(mol):
         return 'enhanced AND/OR stereo'
-    return 'the configuration of its stereo axis' if has_stereo_axis(mol) else None
+    return 'the configuration of its stereo axis' if has_stereo_axis(mol) or ligand_stereo.marked(mol) else None
 
 
 def lost_stereo(before, after):
@@ -68,8 +136,11 @@ def lost_stereo(before, after):
         return sum(len(g.GetAtoms()) for g in mol.GetStereoGroups()
                    if g.GetGroupType() != Chem.StereoGroupType.STEREO_ABSOLUTE)
 
+    def axes(mol):
+        return sum(b.GetStereo() in ATROPISOMERS for b in mol.GetBonds()) + len(ligand_stereo.canonical_signs(mol))
+
     lost = [text for text, fewer in (('AND/OR stereo group membership', grouped(after) < grouped(before)),
-                                     ('the configuration of a stereo axis', has_stereo_axis(before) and not has_stereo_axis(after)))
+                                     ('the configuration of a stereo axis', axes(after) < axes(before)))
             if fewer]
     return f"The edit did not keep {' or '.join(lost)} of the input." if lost else None
 
@@ -120,6 +191,7 @@ def carry_stereo(source, product):
             groups.append(Chem.CreateStereoGroup(group.GetGroupType(), out, atoms))
     if groups:
         out.SetStereoGroups(groups)
+    ligand_stereo.carry(source, out, new)
     return out.GetMol()
 
 
@@ -133,15 +205,13 @@ def mol_with_written_hydrogens(smiles):
     ``Chem.MolFromSmiles`` folds ``[H]C`` into the carbon, so the hydrogen a base removes could
     be neither drawn nor pointed at. A SMILES without such atoms gives the same molecule either way.
     """
-    params = Chem.SmilesParserParams()
-    params.removeHs = False
-    return Chem.MolFromSmiles(smiles, params)
+    return mol_from_smiles(smiles, hydrogens=True)
 
 
 def drawing_smiles(mol):
     """CXSMILES that keeps what a new layout must still draw: enhanced and axial stereo and wavy bonds."""
-    return Chem.MolToCXSmiles(mol, Chem.SmilesWriteParams(), STEREO_CX_FIELDS
-                              | Chem.CXSmilesFields.CX_COORDINATE_BONDS | Chem.CXSmilesFields.CX_BOND_CFG)
+    return _write_smiles(mol, STEREO_CX_FIELDS | Chem.CXSmilesFields.CX_COORDINATE_BONDS
+                         | Chem.CXSmilesFields.CX_BOND_CFG)
 
 
 def mark_written_hydrogens(mol, smiles):
@@ -186,7 +256,8 @@ def semantic_key(mol):
     copy = Chem.Mol(mol)
     for atom in copy.GetAtoms():
         atom.SetAtomMapNum(0)
-    copy = Chem.RemoveHs(copy)
+    with ligand_stereo.perception_for(copy):
+        copy = Chem.RemoveHs(copy)
     if any(b.GetBondType() == Chem.BondType.DATIVE for b in copy.GetBonds()):
         # A C=N or C=C closed into a small ring by a metal has one possible geometry.
         rings = _small_rings(copy, 7)
@@ -202,12 +273,12 @@ def semantic_key(mol):
         | Chem.CXSmilesFields.CX_COORDINATE_BONDS
         | Chem.CXSmilesFields.CX_BOND_ATROPISOMER
     )
-    key = Chem.MolToCXSmiles(copy, Chem.SmilesWriteParams(), flags)
+    key = _write_smiles(copy, flags)
     if has_stereo_axis(copy):
         # The mark of an axis can stand on any of its four ring bonds; which one is settled by the SMILES order.
-        again = Chem.MolFromSmiles(key)
+        again = mol_from_smiles(key)
         if again is not None:
-            key = Chem.MolToCXSmiles(again, Chem.SmilesWriteParams(), flags)
+            key = _write_smiles(again, flags)
     return key
 
 
@@ -264,10 +335,12 @@ def open_double_bonds(mol):
     """
     rings = None
     found = set()
+    fixed = {i for element, _ in ligand_stereo.marked(mol) for i in element.holders}
     for bond in mol.GetBonds():
         if (bond.GetBondType() != Chem.BondType.DOUBLE or bond.GetIsAromatic()
                 or bond.GetStereo() != Chem.BondStereo.STEREONONE
-                or min(bond.GetBeginAtom().GetDegree(), bond.GetEndAtom().GetDegree()) < 2):
+                or min(bond.GetBeginAtom().GetDegree(), bond.GetEndAtom().GetDegree()) < 2
+                or fixed and fixed & ligand_stereo.chain_holders(bond)):
             continue
         rings = _small_rings(mol, 7) if rings is None else rings
         if not _in_ring(bond, rings):
@@ -275,46 +348,11 @@ def open_double_bonds(mol):
     return found
 
 
-def _lost_marks(smiles):
-    """Allene and spiro centres whose written @ RDKit removes although the centre is chiral."""
-    raw = Chem.MolFromSmiles(smiles, sanitize=False) if isinstance(smiles, str) else None
-    mol = mol_with_written_hydrogens(smiles) if raw is not None else None
-    if mol is None or mol.GetNumAtoms() != raw.GetNumAtoms():
-        return []
-    ranks = list(Chem.CanonicalRankAtoms(mol, breakTies=False))
-    rings = [set(ring) for ring in mol.GetRingInfo().AtomRings()]
-
-    def differ(pair):
-        return len(pair) == 1 or len(pair) == 2 and ranks[pair[0]] != ranks[pair[1]]
-
-    lost = []
-    for before, atom in zip(raw.GetAtoms(), mol.GetAtoms()):
-        if not before.GetChiralTag() or atom.GetChiralTag():
-            continue
-        i = atom.GetIdx()
-        near = [n.GetIdx() for n in atom.GetNeighbors()]
-        if len(near) == 2 and all(b.GetBondType() == Chem.BondType.DOUBLE for b in atom.GetBonds()):
-            pairs = [[n.GetIdx() for n in mol.GetAtomWithIdx(end).GetNeighbors() if n.GetIdx() != i] for end in near]
-            kind = "allene"
-        else:
-            own = [ring for ring in rings if i in ring]
-            if len(near) != 4 or len(own) != 2 or len(own[0] & own[1]) != 1:
-                continue
-            pairs = [[n for n in near if n in ring] for ring in own]
-            kind = "spiro centre"
-        if all(map(differ, pairs)):
-            lost.append((i, atom.GetSymbol(), kind))
-    return lost
-
-
-def stereo_remarks(smiles):
-    """``(notes, warnings)`` on what a drawing of ``smiles`` cannot show of its stereochemistry.
-
-    A double bond without E/Z is a note; a written configuration that the drawing leaves out is a warning.
-    """
+def open_geometry_notes(smiles):
+    """A note on the double bonds of ``smiles`` that have two geometries and state none, as a list."""
     mol = mol_with_written_hydrogens(smiles)
     if mol is None:
-        return [], []
+        return []
     rings = _small_rings(mol, 8 if any(b.GetBondType() == Chem.BondType.DATIVE for b in mol.GetBonds()) else 7)
     open_ = [mol.GetBondWithIdx(item.centeredOn) for item in Chem.FindPotentialStereo(mol)
              if item.type == Chem.StereoType.Bond_Double and item.specified != Chem.StereoSpecified.Specified]
@@ -323,13 +361,10 @@ def stereo_remarks(smiles):
              for b in open_ if not _in_ring(b, rings)
              and not any(a.GetAtomicNum() == 8 or sum(n.GetBondType() == Chem.BondType.DOUBLE for n in a.GetBonds()) > 1
                          for a in (b.GetBeginAtom(), b.GetEndAtom()))]
-    notes = [f"The geometry of the double bond{'s' * (len(names) > 1)} {', '.join(names)} (atoms counted from 0) is not specified: "
-             "the side its groups are drawn on means nothing. Write / and \\ in the SMILES (C/C=C/C is E, "
-             "C/C=C\\C is Z) to fix it."] if names else []
-    warnings = [f"The configuration written at atom {i} ({symbol}, {kind}) is not shown: the drawing stands for "
-                "both mirror images. Add the wedges in ChemDraw or name the enantiomer beside the structure."
-                for i, symbol, kind in _lost_marks(smiles)]
-    return notes, warnings
+    names += [f"C{chain.anchors[0]}=C=C=C{chain.anchors[2]}" for chain in ligand_stereo.open_chains(mol)]
+    return [f"The geometry of the double bond{'s' * (len(names) > 1)} {', '.join(names)} (atoms counted from 0) is not specified: "
+            "the side its groups are drawn on means nothing. Write / and \\ in the SMILES (C/C=C/C is E, "
+            "C/C=C\\C is Z) to fix it."] if names else []
 
 
 def smiles_error(smiles):
@@ -477,7 +512,7 @@ def read_fragment_element(fragment, *, sanitize=True, remove_hs=True):
                     node.remove(caption)
             node.set('Element', '0')
     block = '<CDXML><page id="90000000">' + ET.tostring(fragment, encoding='unicode') + '</page></CDXML>'
-    molecules = list(Chem.MolsFromCDXML(block, sanitize=sanitize, removeHs=remove_hs))
+    molecules = _molecules_of(block, sanitize, remove_hs)
     mapped = any(n.get('AtomMap') for n in fragment.iter('n'))
     for mol in molecules:
         for atom in mol.GetAtoms():
@@ -491,6 +526,85 @@ def read_fragment_element(fragment, *, sanitize=True, remove_hs=True):
                 if not mapped:
                     atom.SetAtomMapNum(0)  # RDKit numbers R1 when it expands a label beside it
     return molecules
+
+
+def _molecules_of(block, sanitize, remove_hs):
+    """``Chem.MolsFromCDXML`` with the configurations that RDKit reads only on request or not at all."""
+    def read(hydrogens):
+        return list(Chem.MolsFromCDXML(block, sanitize=sanitize, removeHs=not hydrogens))
+
+    molecules = read(not remove_hs)
+    if any(_unread_stereo(mol) for mol in molecules):
+        with ligand_stereo.dependent_stereo():
+            fuller = read(not remove_hs)
+        if sum(map(ligand_stereo.count_stereo, fuller)) > sum(map(ligand_stereo.count_stereo, molecules)):
+            molecules = fuller
+        for mol, full in zip(molecules, read(True)):
+            _read_ligand_stereo(mol, full)
+    return molecules
+
+
+def _drawn_wedges(mol):
+    """``{(atom at the narrow end, other atom): 1 or -1}`` of a molecule read from a drawing."""
+    return {(b.GetBeginAtomIdx(), b.GetEndAtomIdx()): 1 if b.GetIntProp('_MolFileBondCfg') == 1 else -1
+            for b in mol.GetBonds() if b.HasProp('_MolFileBondCfg') and b.GetIntProp('_MolFileBondCfg') in (1, 3)}
+
+
+def _unread_stereo(mol):
+    """Whether the drawing of ``mol`` shows something that RDKit may not have taken as a configuration."""
+    centres = {begin for begin, _ in _drawn_wedges(mol)}
+    if any(mol.GetAtomWithIdx(i).GetChiralTag() == Chem.ChiralType.CHI_UNSPECIFIED for i in centres):
+        return True
+    return _has_plain_double_bond(mol)
+
+
+def _with_drawn_stereo(mol, read):
+    """``mol``, or ``read()`` again when RDKit's other perception finds more in the same coordinates, marked from them."""
+    if mol is None or not mol.GetNumConformers():
+        return mol
+    if mol.GetConformer().Is3D():
+        ligand_stereo.read_model(mol)
+    elif _unread_stereo(mol):
+        with ligand_stereo.dependent_stereo():
+            fuller = read()
+        if ligand_stereo.count_stereo(fuller) > ligand_stereo.count_stereo(mol):
+            mol = fuller
+        _read_ligand_stereo(mol, mol)
+    return mol
+
+
+def mol_from_molblock(block):
+    """``Chem.MolFromMolBlock`` with its hydrogens and every configuration its coordinates and wedges show."""
+    def read():
+        return Chem.MolFromMolBlock(block, removeHs=False)
+
+    return _with_drawn_stereo(read(), read)
+
+
+def mols_from_sdf(path):
+    """The records of an SD file as :func:`mol_from_molblock` reads them, None for an unreadable one."""
+    supplier = Chem.SDMolSupplier(str(path), removeHs=False)
+    for i in range(len(supplier)):
+        yield _with_drawn_stereo(supplier[i], lambda i=i: supplier[i])
+
+
+def full_cxsmiles(mol):
+    """CXSMILES with every field RDKit has, coordinates included, and every configuration."""
+    return _write_smiles(mol, Chem.CXSmilesFields.CX_ALL)
+
+
+def _read_ligand_stereo(mol, full):
+    """Mark ``mol`` from the wedges and coordinates of ``full``, the same drawing with its hydrogens as atoms."""
+    undefined = {b.GetIdx() for b in full.GetBonds() if b.GetBondType() == Chem.BondType.DOUBLE
+                 and (b.GetStereo() == Chem.BondStereo.STEREOANY or b.GetBondDir() == Chem.BondDir.EITHERDOUBLE
+                      or b.HasProp('_MolFileBondCfg') and b.GetIntProp('_MolFileBondCfg') == 2)}
+    ligand_stereo.read_drawn(full, _drawn_wedges(full), undefined)
+    if ligand_stereo.marked(full):
+        heavy = [a.GetIdx() for a in full.GetAtoms() if a.GetAtomicNum() != 1]
+        kept = [a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum() != 1]
+        numbers = dict(enumerate(range(mol.GetNumAtoms()))) if full.GetNumAtoms() == mol.GetNumAtoms() else dict(
+            zip(heavy, kept))
+        ligand_stereo.carry(full, mol, numbers)
 
 
 def read_fragments(value):
@@ -552,12 +666,14 @@ def identity_sensitive_drawing(source):
         text = Path(source).read_text(encoding='utf-8-sig')
     else:
         return None
-    if not any(marker in text for marker in ('EnhancedStereoType', 'GenericNickname', 'Unspecified')):
-        return None
-    root = ET.fromstring(text)
+    root = ET.fromstring(text.lstrip())
     if not any(unresolved_node_label(n) is not None or
                n.get('EnhancedStereoType', '').lower() in ('or', 'and') for n in root.iter('n')):
-        return None
+        try:
+            if not any(map(ligand_stereo.marked, read_molecules(text))):
+                return None
+        except ValueError:  # nothing chemical in it, which the caller reports
+            return None
     if root.find('.//step') is not None or root.find('.//arrow') is not None:
         raise ValueError('Drawing has reaction geometry and enhanced stereo or generic atoms. '
                          'Use parse_reaction for species and roles, or export_structures for individual fragments.')
@@ -565,7 +681,7 @@ def identity_sensitive_drawing(source):
 
 
 def validate_fragment(smiles, xml, *, allow_radicals: bool = True):
-    source = Chem.MolFromSmiles(smiles) if isinstance(smiles, str) else Chem.Mol(smiles)
+    source = mol_from_smiles(smiles) if isinstance(smiles, str) else Chem.Mol(smiles)
     if source is None:
         raise ValueError('invalid_source_smiles')
     require_supported(source, allow_radicals=allow_radicals)
@@ -584,7 +700,19 @@ def validate_fragment(smiles, xml, *, allow_radicals: bool = True):
 
 def component_inventory(mols):
     """Count of each connected component, so a salt is the same whether it is one fragment or two."""
-    return Counter(semantic_key(part) for mol in mols for part in Chem.GetMolFrags(mol, asMols=True))
+    return Counter(semantic_key(part) for mol in mols for part in components(mol))
+
+
+def without_hydrogens(mol):
+    """``Chem.RemoveHs`` that keeps the whole configuration."""
+    with ligand_stereo.perception_for(mol):
+        return Chem.RemoveHs(mol)
+
+
+def components(mol):
+    """The connected components of ``mol`` as molecules, each with its whole configuration."""
+    with ligand_stereo.perception_for(mol):
+        return Chem.GetMolFrags(mol, asMols=True)
 
 
 def document_inventory(path):

@@ -15,6 +15,7 @@ from rdkit.Chem import AllChem, rdCoordGen, rdDepictor
 from rdkit.Geometry import Point3D
 
 from ..depiction_geometry import Skeleton
+from ..ligand_stereo import turn_chains
 from .declash import Candidate, choose
 
 BOND = 1.5            # Angstrom, RDKit's depiction bond length
@@ -88,6 +89,7 @@ def compute_coords(mol: Any, straighten: bool = False) -> None:
     rdDepictor.Compute2DCoords(mol, useRingTemplates=True)
     if straighten:
         rdDepictor.StraightenDepiction(mol)
+    turn_chains(mol)
     conventional(mol)
 
 
@@ -122,6 +124,7 @@ def _candidates(mol: Any, skeleton: Skeleton, orient: Callable[[Any], None], ext
                 layout(trial)
             except Exception:
                 continue
+            turn_chains(trial)
             start.append(trial)
             turned = Chem.Mol(trial)
             orient(turned)
@@ -132,6 +135,7 @@ def _candidates(mol: Any, skeleton: Skeleton, orient: Callable[[Any], None], ext
         def evened(name: str, xy: np.ndarray) -> None:
             trial = Chem.Mol(mol)
             place(trial, skeleton.relaxed(xy) * BOND)
+            turn_chains(trial)
             rdDepictor.StraightenDepiction(trial)
             orient(trial)
             found.append(rated(name, trial, 0.5))
@@ -142,6 +146,7 @@ def _candidates(mol: Any, skeleton: Skeleton, orient: Callable[[Any], None], ext
             for view in _views_of_model(mol, skeleton):
                 trial = Chem.Mol(mol)
                 place(trial, view * BOND)
+                turn_chains(trial)
                 orient(trial)
                 found.append(rated("3D view", trial, 0.5))
                 evened("3D view evened out", view)

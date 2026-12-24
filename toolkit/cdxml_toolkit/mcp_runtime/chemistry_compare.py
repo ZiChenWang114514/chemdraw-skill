@@ -66,7 +66,7 @@ def _normalize_dummy_labels(molecule):
 
 
 def _molecule_from_info(info: dict[str, Any], label: str):
-    from rdkit import Chem
+    from cdxml_toolkit.chemistry_semantics import mol_from_smiles
 
     if not isinstance(info, dict) or info.get("type") != "structure":
         raise ValueError(f"ChemScript did not resolve {label} as one molecular structure")
@@ -79,10 +79,10 @@ def _molecule_from_info(info: dict[str, Any], label: str):
         and ("*:" in raw_smiles or "*]" in raw_smiles)
         and "*:" not in smiles
     ):
-        raw_mol = Chem.MolFromSmiles(raw_smiles)
+        raw_mol = mol_from_smiles(raw_smiles)
         if raw_mol is not None:
             return _normalize_dummy_labels(raw_mol)
-    molecule = Chem.MolFromSmiles(smiles)
+    molecule = mol_from_smiles(smiles)
     if molecule is None:
         raise ValueError(f"RDKit could not parse ChemScript output for {label}")
     if _has_dummy_atoms(molecule):
@@ -120,17 +120,19 @@ def _normalized(info: dict[str, Any], molecule) -> dict[str, Any]:
 
 
 def _comparison_molecule(text, info, label):
-    from rdkit import Chem
-    from cdxml_toolkit.chemistry_semantics import has_generic_atoms, identity_sensitive_drawing
+    from rdkit import rdBase
+    from cdxml_toolkit.chemistry_semantics import (
+        has_generic_atoms, identity_sensitive_drawing, inchi_gap, mol_from_smiles)
 
     drawing = identity_sensitive_drawing(text) if text else None
     if info.get('unresolved_generic') or (drawing is not None and has_generic_atoms(drawing)):
         raise ValueError(f"{label} contains an unresolved generic group; exact molecular identity is undefined")
     if drawing is not None:
         return drawing
-    if text and "|" in text:
-        mol = Chem.MolFromSmiles(text)
-        if mol is not None and mol.GetStereoGroups():
+    if text and any(sign in text for sign in "|@/\\"):
+        with rdBase.BlockLogs():  # a name or a path is no SMILES
+            mol = mol_from_smiles(text)
+        if mol is not None and (mol.GetStereoGroups() or inchi_gap(mol)):
             return mol
     return _molecule_from_info(info, label)
 

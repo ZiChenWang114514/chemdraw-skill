@@ -12,7 +12,7 @@ import time
 import xml.etree.ElementTree as ET
 
 from rdkit import Chem, rdBase
-from ..chemistry_semantics import semantic_key, read_molecules
+from ..chemistry_semantics import mol_from_smiles, read_molecules, semantic_key
 from ..runtime_support import artifact_safety as safety
 from .figure_validation import inspect_document, validate_figure, _worker
 from ..runtime_support import native_renderer
@@ -274,7 +274,7 @@ def _target(molecules, provenance, reviewed):
     for item in molecules:
         if not item.get('label') or item['label'] in labels:
             raise ValueError('Target labels must be unique')
-        labels.add(item['label']); mol=Chem.MolFromSmiles(item['smiles'])
+        labels.add(item['label']); mol=mol_from_smiles(item['smiles'])
         if mol is None: raise ValueError('Invalid target molecule')
         rows.append(dict(label=item['label'],smiles=item['smiles'],semantic_key=semantic_key(mol)))
     return dict(version=1,molecules=rows,provenance=provenance,reviewed=True,
@@ -289,7 +289,7 @@ def _against_target(report, target):
     for reader in ('rdkit','chemscript'):
         actual=[]
         for row in report['cross_reader'].get('fragments',[]):
-            mol=Chem.MolFromSmiles(row.get(reader+'_smiles',''))
+            mol=mol_from_smiles(row.get(reader+'_smiles',''))
             if mol is not None and mol.GetNumAtoms(): actual.append(semantic_key(mol))
         result[reader+'_matches_target']=Counter(actual)==expected
     return result

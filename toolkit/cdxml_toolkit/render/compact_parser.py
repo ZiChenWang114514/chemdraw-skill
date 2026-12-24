@@ -249,13 +249,11 @@ def _parse_species_token(
 
 def _same_structure(first: str, second: str) -> bool:
     """Whether two SMILES describe one structure; unreadable ones must be the same text."""
-    from rdkit import Chem
-
-    from ..chemistry_semantics import semantic_key
+    from ..chemistry_semantics import mol_from_smiles, semantic_key
 
     if first.strip() == second.strip():
         return True
-    mols = [Chem.MolFromSmiles(smiles) for smiles in (first, second)]
+    mols = [mol_from_smiles(smiles) for smiles in (first, second)]
     return None not in mols and semantic_key(mols[0]) == semantic_key(mols[1])
 
 

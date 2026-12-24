@@ -242,8 +242,11 @@ def test_the_opposite_stereoisomer_does_not_pass(pubchem, monkeypatch, tmp_path)
 def test_a_flat_smiles_of_an_axially_chiral_name_does_not_pass(pubchem, tmp_path, key):
     binol = "Oc1ccc2ccccc2c1-c1c(O)ccc2ccccc12"
     report = _draw(tmp_path, {"id": "b", key: "(R)-BINOL", "smiles": binol})
-    assert report["checks_passed"] is False
-    assert any("CXSMILES" in w for w in report["warnings"])
+    if key == "name":  # the name settles the axis, so the flat SMILES contradicts it
+        assert report["ok"] is False and "|wU:10.11|" in str(report)
+    else:
+        assert report["checks_passed"] is False
+        assert any("CXSMILES" in w for w in report["warnings"])
 
 
 def test_an_unchanged_structure_is_pointed_out(pubchem, tmp_path):

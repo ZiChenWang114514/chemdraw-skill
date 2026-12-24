@@ -12,7 +12,7 @@ from typing import Any, Callable, Iterable
 
 from rdkit import Chem
 
-from ..chemistry_semantics import is_metal
+from ..chemistry_semantics import is_metal, mol_from_smiles
 from ..publication.house_styles import ABBREVIATIONS, group_matches
 
 LIGAND_LABELS = tuple(name for name, entry in ABBREVIATIONS.items() if entry[1].startswith("<-"))
@@ -23,7 +23,7 @@ EXTRA = 0.6 * BOND  # what metal-ligand bonds are longer than a normal bond
 
 def ligand_groups(smiles: str) -> list[str]:
     """The ligand labels that apply to a structure, in table order."""
-    mol = Chem.MolFromSmiles(smiles)
+    mol = mol_from_smiles(smiles)
     return [name for name in LIGAND_LABELS if mol is not None and group_matches(mol, [name])]
 
 

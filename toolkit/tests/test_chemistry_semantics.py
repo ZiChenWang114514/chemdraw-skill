@@ -97,15 +97,14 @@ def test_unpaired_electrons_are_drawn_beside_the_atom(smiles, kinds, state, writ
     validate_fragment(smiles, xml)
 
 
-def test_remarks_name_open_bonds_and_lost_marks():
-    from cdxml_toolkit.chemistry_semantics import stereo_remarks
+def test_notes_name_the_double_bonds_left_open():
+    from cdxml_toolkit.chemistry_semantics import open_geometry_notes
 
-    notes, warnings = stereo_remarks("OC(=O)C=Cc1ccccc1")
-    assert "C3=C4" in notes[0] and not warnings
-    for quiet in ("C/C=C/C", "CC(C)=NN", "CC(=[O+][H])O", "CC=C=CC", "C1CCCCC1", "N[C@@H](C)C(=O)O"):
-        assert stereo_remarks(quiet) == ([], []), quiet
-    for lost, atom in (("OC(=O)C=[C@@]=CCl", 4), ("O=C1CC[C@]2(C1)CCC(=O)C2", 4), ("Oc1cccc2CC[C@]3(CCc4cccc(O)c34)c12", 8)):
-        assert f"at atom {atom} " in stereo_remarks(lost)[1][0]
+    assert "C3=C4" in open_geometry_notes("OC(=O)C=Cc1ccccc1")[0]
+    assert "C1=C=C=C4" in open_geometry_notes("CC=C=C=CC")[0]
+    for quiet in ("C/C=C/C", "CC(C)=NN", "CC(=[O+][H])O", "CC=C=CC", "C/C=C=C=C/C", "CC=C=C=C(C)C", "C1CCCCC1",
+                  "N[C@@H](C)C(=O)O", "OC(=O)C=[C@@]=CCl"):
+        assert open_geometry_notes(quiet) == [], quiet
 
 
 def test_a_donor_bond_to_boron_is_refused_with_the_accepted_form():

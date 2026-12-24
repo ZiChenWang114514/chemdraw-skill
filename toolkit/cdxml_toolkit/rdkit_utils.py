@@ -223,6 +223,7 @@ def rewrite_wedges(frag_elem: ET.Element, mol, atoms_data: List[dict]) -> None:
     """
     from rdkit import Chem
     from rdkit.Geometry import Point3D
+    from .chemistry_semantics import wedge_marks
 
     work = Chem.Mol(mol)
     conf = Chem.Conformer(work.GetNumAtoms())
@@ -233,7 +234,6 @@ def rewrite_wedges(frag_elem: ET.Element, mol, atoms_data: List[dict]) -> None:
     work.AddConformer(conf, assignId=True)
     for bond in work.GetBonds():
         bond.SetBondDir(Chem.BondDir.NONE)
-    Chem.WedgeMolBonds(work, work.GetConformer())
 
     node_id = {a["idx"]: a["xml"].get("id") for a in atoms_data}
     by_pair = {}
@@ -241,15 +241,12 @@ def rewrite_wedges(frag_elem: ET.Element, mol, atoms_data: List[dict]) -> None:
         if b.get("Display") in _WEDGE_DISPLAYS:
             del b.attrib["Display"]
         by_pair[frozenset((b.get("B"), b.get("E")))] = b
-    for bond in work.GetBonds():
-        direction = bond.GetBondDir()
-        if direction not in (Chem.BondDir.BEGINWEDGE, Chem.BondDir.BEGINDASH):
-            continue
-        begin = node_id[bond.GetBeginAtomIdx()]
-        xml = by_pair.get(frozenset((begin, node_id[bond.GetEndAtomIdx()])))
+    for index, (narrow, height) in wedge_marks(work).items():
+        begin = node_id[narrow]
+        xml = by_pair.get(frozenset((begin, node_id[work.GetBondWithIdx(index).GetOtherAtomIdx(narrow)])))
         if xml is None:
             continue
-        kind = "Wedge" if direction == Chem.BondDir.BEGINWEDGE else "WedgedHash"
+        kind = "Wedge" if height > 0 else "WedgedHash"
         xml.set("Display", kind + ("Begin" if xml.get("B") == begin else "End"))
 
 

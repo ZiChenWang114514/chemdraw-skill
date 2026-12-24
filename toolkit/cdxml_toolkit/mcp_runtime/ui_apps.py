@@ -174,11 +174,11 @@ def _resolve_smiles_input(query: str) -> tuple[str | None, str, str]:
     if key in _BUILTIN_SMILES:
         title, smi = _BUILTIN_SMILES[key]
         return smi, title, "builtin"
-    from rdkit import Chem
+    from ..chemistry_semantics import mol_from_smiles, stereo_smiles
 
-    candidate = Chem.MolFromSmiles(clean)
+    candidate = mol_from_smiles(clean)
     if candidate is not None:
-        return Chem.MolToSmiles(candidate), clean, "smiles"
+        return stereo_smiles(candidate), clean, "smiles"
     try:
         from ..naming.mol_builder import name_to_smiles
     except Exception:
@@ -199,12 +199,20 @@ def _mol_3d_from_rdkit(mol: Any, *, title: str) -> dict[str, Any]:
     from rdkit import Chem
     from rdkit.Chem import AllChem, Descriptors, rdMolDescriptors
 
+    from .. import ligand_stereo
+    from ..chemistry_semantics import stereo_smiles
+
     mol_h = Chem.AddHs(mol)
     params = AllChem.ETKDGv3()
-    params.randomSeed = 42
-    embed_status = AllChem.EmbedMolecule(mol_h, params)
-    if embed_status != 0:
-        embed_status = AllChem.EmbedMolecule(mol_h, randomSeed=42, useRandomCoords=True)
+    # Embedding does not know allenes and spiro axes: the first model that shows them is taken.
+    for params.randomSeed in range(42, 142):
+        embed_status = AllChem.EmbedMolecule(mol_h, params)
+        if embed_status != 0:
+            embed_status = AllChem.EmbedMolecule(mol_h, randomSeed=params.randomSeed, useRandomCoords=True)
+        if embed_status != 0 or ligand_stereo.shown_by_model(mol_h):
+            break
+    else:
+        raise ValueError("No 3D model with the given configuration was found; pass a structure file with coordinates.")
     if embed_status == 0:
         try:
             if AllChem.MMFFHasAllMoleculeParams(mol_h):
@@ -246,7 +254,7 @@ def _mol_3d_from_rdkit(mol: Any, *, title: str) -> dict[str, Any]:
         })
     formula = rdMolDescriptors.CalcMolFormula(mol)
     mw = round(float(Descriptors.MolWt(mol)), 3)
-    canon = Chem.MolToSmiles(mol)
+    canon = stereo_smiles(mol)
     return {
         "title": title,
         "format": "sdf",
@@ -491,21 +499,24 @@ def _smiles_to_studio_graph(
     try:
         from rdkit import Chem
         from rdkit.Chem import AllChem
+
+        from ..chemistry_semantics import mol_from_smiles, wedge_marks
+        from ..ligand_stereo import chain_holders, marked, turn_chains
     except ImportError:
         return {"atoms": [], "bonds": []}
 
-    mol = Chem.MolFromSmiles(smiles)
+    mol = mol_from_smiles(smiles)
     if mol is None:
         raise ValueError(f"Could not parse SMILES: {smiles!r}")
     unknown_double = {info.centeredOn for info in Chem.FindPotentialStereo(mol)
                       if info.type == Chem.StereoType.Bond_Double and info.specified != Chem.StereoSpecified.Specified}
+    fixed = {i for element, _ in marked(mol) for i in element.holders}
+    unknown_double -= {i for i in unknown_double if fixed & chain_holders(mol.GetBondWithIdx(i))}
     Chem.Kekulize(mol, clearAromaticFlags=True)
     AllChem.Compute2DCoords(mol)
+    turn_chains(mol)
     conf = mol.GetConformer()
-    try:
-        Chem.WedgeMolBonds(mol, conf)
-    except Exception:
-        pass
+    marks = wedge_marks(mol)
 
     raw_coords = [(float(conf.GetAtomPosition(i).x), float(conf.GetAtomPosition(i).y)) for i in range(mol.GetNumAtoms())]
     lengths = []
@@ -549,12 +560,12 @@ def _smiles_to_studio_graph(
     for bond in mol.GetBonds():
         bt = bond.GetBondType()
         order = 2 if bt == Chem.BondType.DOUBLE else (3 if bt == Chem.BondType.TRIPLE else 1)
-        bdir = bond.GetBondDir()
-        if bdir == Chem.BondDir.BEGINWEDGE:
-            order = 4
-        elif bdir == Chem.BondDir.BEGINDASH:
-            order = 5
-        edge = {"a": int(bond.GetBeginAtomIdx()), "b": int(bond.GetEndAtomIdx()), "o": order}
+        begin, end = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+        if bond.GetIdx() in marks:
+            narrow, height = marks[bond.GetIdx()]
+            order = 4 if height > 0 else 5
+            begin, end = narrow, end if narrow == begin else begin
+        edge = {"a": int(begin), "b": int(end), "o": order}
         if bond.GetIdx() in unknown_double:
             edge["ez"] = True
         bonds.append(edge)
@@ -918,8 +929,10 @@ def view_molecule_3d(
         elif ext in {".sdf", ".mol"}:
             from rdkit import Chem
 
+            from ..chemistry_semantics import mol_from_molblock, stereo_smiles, without_hydrogens
+
             text = candidate_file.read_text(encoding="utf-8", errors="replace")
-            mol = Chem.MolFromMolBlock(text, removeHs=False)
+            mol = mol_from_molblock(text)
             if mol is not None:
                 from rdkit.Chem import Descriptors, rdMolDescriptors
 
@@ -945,7 +958,7 @@ def view_molecule_3d(
                 payload.update({
                     "format": "sdf",
                     "mol_data": text,
-                    "smiles": Chem.MolToSmiles(Chem.RemoveHs(mol)),
+                    "smiles": stereo_smiles(without_hydrogens(mol)),
                     "formula": rdMolDescriptors.CalcMolFormula(mol),
                     "molecular_weight": round(float(Descriptors.MolWt(mol)), 3),
                     "scene": {"atoms": atoms, "bonds": bonds},
@@ -990,7 +1003,7 @@ def view_molecule_3d(
             "source_kind": "rcsb-pdb",
         })
     else:
-        from rdkit import Chem
+        from ..chemistry_semantics import mol_from_smiles
 
         target_smiles = smiles
         title = query or "Molecule"
@@ -999,7 +1012,7 @@ def view_molecule_3d(
             target_smiles, title, source_kind = _resolve_smiles_input(query)
         if not target_smiles:
             raise ValueError(f"Could not interpret 3D structure target {query!r}; pass SMILES, file path, or PDB ID.")
-        mol = Chem.MolFromSmiles(target_smiles)
+        mol = mol_from_smiles(target_smiles)
         if mol is None:
             raise ValueError(f"Invalid SMILES for 3D viewer: {target_smiles!r}")
         if source_kind == "builtin" and title == "Ferrocene":

@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 from rdkit import Chem
 from rdkit.Chem import Descriptors, rdFMCS, rdMolDescriptors
 
+from ..chemistry_semantics import mol_from_smiles
 from ..constants import ACS_BOND_LENGTH
 from ..publication.house_styles import APPLIED_FIGURE_CONVENTIONS, HouseStyle
 from ..render import renderer
@@ -178,7 +179,7 @@ def _populate_properties(brief: dict, grounded: list[dict]) -> str | None:
         sp = by_id.get(str(g["id"]))
         if sp is None or sp.get("caption") not in (None, "", []):
             continue
-        mol = Chem.MolFromSmiles(g["smiles"])
+        mol = mol_from_smiles(g["smiles"])
         if mol is None:
             continue
         parts: list[str] = []
@@ -217,7 +218,7 @@ def _apply_panel_variation_color(brief: dict, grounded: list[dict], house: House
     color = house.figure_convention("structure_panel", "variation_color") if house else None
     if not color or len(grounded) < 2:
         return None
-    mols = [Chem.MolFromSmiles(g["smiles"]) for g in grounded]
+    mols = [mol_from_smiles(g["smiles"]) for g in grounded]
     if any(m is None for m in mols):
         return None
     mcs = rdFMCS.FindMCS(mols, ringMatchesRingOnly=True, completeRingsOnly=False, timeout=2)

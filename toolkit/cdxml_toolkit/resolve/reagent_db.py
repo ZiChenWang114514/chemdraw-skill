@@ -30,6 +30,7 @@ import json
 import os
 import re
 import sys
+from functools import reduce
 from typing import Dict, List, Optional, Tuple, Union
 
 from .name_check import formula_conflict, formula_key, plain
@@ -331,13 +332,12 @@ class ReagentDB:
         entry = by_smiles.get(smiles)
         if entry:
             return entry
-        chem = self._get_rdkit_chem()
-        if chem is not None:
+        if self._get_rdkit_chem() is not None:
+            from ..chemistry_semantics import mol_from_smiles, stereo_smiles
             try:
-                mol = chem.MolFromSmiles(smiles)
+                mol = mol_from_smiles(smiles)
                 if mol:
-                    canon = chem.MolToSmiles(mol)
-                    entry = by_smiles.get(canon)
+                    entry = by_smiles.get(stereo_smiles(mol))
                     if entry:
                         return entry
             except Exception:
@@ -358,9 +358,11 @@ class ReagentDB:
     def role_for_smiles(self, smiles: str) -> Optional[str]:
         """Return role string for a SMILES, or None.
 
-        Tier-1 only — ChemScanner entries have no roles.
+        Tier-1 only — ChemScanner entries have no roles.  A ligand known without its axis,
+        such as BINAP, has the same role in either configuration.
         """
-        entry = self._lookup_smiles_entry(smiles, self._by_smiles)
+        entry = self._lookup_smiles_entry(smiles, self._by_smiles) or (
+            self._lookup_smiles_entry(smiles.split(" |")[0], self._by_smiles) if " |" in smiles else None)
         return entry.get("role") if entry else None
 
     def entry_for_smiles(self, smiles: str) -> Optional[dict]:
@@ -444,18 +446,21 @@ def reagent_labels(smiles: str) -> List[Tuple[str, Optional[str]]]:
     such label, so that the caller draws the structure instead of printing its SMILES.
     """
     from rdkit import Chem, rdBase
+    from ..chemistry_semantics import mol_from_smiles
 
     with rdBase.BlockLogs():
-        mol = Chem.MolFromSmiles(smiles)
+        mol = mol_from_smiles(smiles)
         if mol is None:
             raise ValueError(f"{smiles!r} is not a SMILES")
         return _reagent_labels(Chem, mol)
 
 
 def _reagent_labels(Chem, mol) -> List[Tuple[str, Optional[str]]]:
+    from ..chemistry_semantics import components, stereo_smiles
+
     groups: List[list] = []
     ions: list = []
-    for part in Chem.GetMolFrags(mol, asMols=True):
+    for part in components(mol):
         if not ions and Chem.GetFormalCharge(part) == 0:
             groups.append([part])
             continue
@@ -471,7 +476,7 @@ def _reagent_labels(Chem, mol) -> List[Tuple[str, Optional[str]]]:
     db = get_reagent_db()
     out = []
     for group in groups:
-        key = Chem.CanonSmiles(".".join(Chem.MolToSmiles(part) for part in group))
+        key = stereo_smiles(reduce(Chem.CombineMols, group))
         only = group[0].GetAtomWithIdx(0)
         entry = db.entry_for_smiles(key)
         if len(group) == 1 and group[0].GetNumAtoms() == 1 and only.GetTotalNumHs() == 0 and not only.GetFormalCharge():

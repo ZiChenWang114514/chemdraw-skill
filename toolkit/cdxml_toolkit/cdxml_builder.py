@@ -634,12 +634,12 @@ def mol_to_atom_bond_dicts(
     """
     from rdkit import Chem
     from .chemistry_semantics import (
-        _elemental_metal, conventional_halogen_oxides, open_double_bonds, radical_state, require_supported,
-        semantic_key)
+        _elemental_metal, conventional_halogen_oxides, mol_from_smiles, open_double_bonds, radical_state,
+        require_supported, semantic_key, wedge_marks)
     from .render.depiction import lay_out
 
     if isinstance(mol_or_smiles, str):
-        mol = Chem.MolFromSmiles(mol_or_smiles)
+        mol = mol_from_smiles(mol_or_smiles)
     else:
         mol = Chem.Mol(mol_or_smiles) if mol_or_smiles is not None else None
     if mol is None:
@@ -660,7 +660,7 @@ def mol_to_atom_bond_dicts(
     except Exception:
         pass
 
-    Chem.WedgeMolBonds(mol, mol.GetConformer())
+    marks = wedge_marks(mol)
 
     enhanced = {}
     group_names = {
@@ -736,10 +736,11 @@ def mol_to_atom_bond_dicts(
 
         cfg = 0
         bd = bond.GetBondDir()
-        if bd == Chem.BondDir.BEGINWEDGE:
-            cfg = 1
-        elif bd == Chem.BondDir.BEGINDASH:
-            cfg = 6
+        if bi in marks:
+            narrow, height = marks[bi]
+            cfg = 1 if height > 0 else 6
+            if rdkit_to_local[narrow] != a1:
+                a1, a2 = a2, a1
         elif bd in (Chem.BondDir.UNKNOWN, Chem.BondDir.EITHERDOUBLE):
             cfg = 4
         elif bond.GetStereo() == Chem.BondStereo.STEREOANY and not any(

@@ -6,16 +6,19 @@ import math
 import statistics
 import hashlib
 from collections import Counter
+from itertools import islice
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from rdkit import Chem
 from rdkit.Chem import AllChem, rdCIPLabeler, rdDepictor
 
+from .. import ligand_stereo
 from ..chemistry_diff import depict_on
 from ..chemistry_semantics import (
-    ATROPISOMERS, carry_stereo, component_inventory, document_inventory, lost_stereo, read_molecules, semantic_key,
-    stereo_remarks, stereo_smiles, validate_fragment,
+    ATROPISOMERS, carry_stereo, component_inventory, document_inventory, drawing_smiles, full_cxsmiles,
+    lost_stereo, mol_from_molblock, mol_from_smiles, mols_from_sdf, open_geometry_notes, read_molecules,
+    semantic_key, stereo_smiles, validate_fragment,
 )
 from ..vision import stereo_audit
 from ..render.depiction import lay_out
@@ -81,7 +84,7 @@ def _publish(data, output_path):
 
 def _mol(record):
     if record.get('molblock'):
-        mol = Chem.MolFromMolBlock(record['molblock'], removeHs=False)
+        mol = mol_from_molblock(record['molblock'])
     elif record.get('file'):
         path = Path(record['file']).expanduser().resolve()
         if path.suffix.lower() == '.cdxml':
@@ -90,14 +93,13 @@ def _mol(record):
             mol = mols[index]
         elif path.suffix.lower() in ('.mol', '.sd', '.sdf'):
             if path.suffix.lower() in ('.sd', '.sdf'):
-                supplier = Chem.SDMolSupplier(str(path), removeHs=False)
-                mol = supplier[int(record.get('fragment_index', 0))]
+                mol = next(islice(mols_from_sdf(path), int(record.get('fragment_index', 0)), None), None)
             else:
-                mol = Chem.MolFromMolFile(str(path), removeHs=False)
+                mol = mol_from_molblock(path.read_text(encoding='utf-8', errors='replace'))
         else:
             raise ValueError('Supported structure files: CDXML, MOL, SDF')
     else:
-        mol = Chem.MolFromSmiles(record.get('smiles', ''))
+        mol = mol_from_smiles(record.get('smiles', ''))
     if mol is None or not mol.GetNumAtoms():
         raise ValueError('A grounded, nonempty molecule is required')
     if mol.GetNumAtoms() > 1000:
@@ -109,9 +111,9 @@ def _descriptor(mol):
     from rdkit.Chem import Descriptors, rdMolDescriptors
     mol = Chem.Mol(mol)
     rdCIPLabeler.AssignCIPLabels(mol)
-    canon_smi = Chem.MolToSmiles(mol)
+    canon_smi = stereo_smiles(mol)
     return {
-        'smiles': Chem.MolToCXSmiles(mol),
+        'smiles': full_cxsmiles(mol),
         'canonical_smiles': canon_smi,
         'semantic_key': semantic_key(mol),
         'formula': rdMolDescriptors.CalcMolFormula(mol),
@@ -135,6 +137,12 @@ def _descriptor(mol):
                 'specified': str(s.specified),
             }
             for s in Chem.FindPotentialStereo(mol)
+            if s.type != Chem.StereoType.Bond_Double
+            or not ligand_stereo.chain_holders(mol.GetBondWithIdx(s.centeredOn))
+        ],
+        'ligand_stereo': [
+            {'atoms': sorted({*element.holders, *element.anchors}), 'cip': label}
+            for element, label in ligand_stereo.descriptors(mol)
         ],
         'stereo_axes': [
             {'atoms': [b.GetBeginAtomIdx(), b.GetEndAtomIdx()],
@@ -272,7 +280,7 @@ def rdkit_workbench(
     for rec in molecules:
         if not rec.get('molblock') and not rec.get('file') and 'smiles' in rec:
             raw_smiles = str(rec.get('smiles') or '')
-            parsed = Chem.MolFromSmiles(raw_smiles) if raw_smiles else None
+            parsed = mol_from_smiles(raw_smiles) if raw_smiles else None
             if parsed is None or parsed.GetNumAtoms() == 0:
                 diag = stereo_audit.diagnose_smiles_error(raw_smiles)
                 err_data = {
@@ -429,7 +437,7 @@ def rdkit_workbench(
             raw_smi = str(edited_smi)
         if not isinstance(raw_smi, str):
             raw_smi = stereo_smiles(raw_smi)
-        edited_mol = Chem.MolFromSmiles(raw_smi)
+        edited_mol = mol_from_smiles(raw_smi)
         desc = _descriptor(edited_mol)
         desc['smiles'] = str(raw_smi)
         desc['canonical_smiles'] = str(raw_smi)
@@ -456,7 +464,7 @@ def rdkit_workbench(
         Chem.SanitizeMol(edited_mol)
         edited_mol = carry_stereo(mols[0], edited_mol)
         canon = stereo_smiles(edited_mol)
-        desc = _descriptor(Chem.MolFromSmiles(canon))
+        desc = _descriptor(mol_from_smiles(canon))
         desc['smiles'] = canon
         index_convention = OUTPUT_ORDER
         warnings += filter(None, [lost_stereo(mols[0], edited_mol)])
@@ -495,7 +503,7 @@ def rdkit_workbench(
         ref_img = options.get('reference_image') or options.get('reference_image_path')
         if not ref_img:
             raise ValueError('depict_like requires reference_image')
-        raw_smi = molecules[0].get('smiles') or Chem.MolToSmiles(mols[0])
+        raw_smi = molecules[0].get('smiles') or stereo_smiles(mols[0])
         img_out = options.get('image_output_path')
         if img_out is None and output_path and str(output_path).lower().endswith(('.png', '.jpg', '.jpeg')):
             img_out = output_path
@@ -511,7 +519,7 @@ def rdkit_workbench(
         serializable_dep['checkpoints'] = stereo_audit.visual_checkpoints(raw_smi)
         results = [serializable_dep]
     elif operation == 'enumerate_markush':
-        core_smi = options.get('core_smiles') or molecules[0].get('smiles') or Chem.MolToSmiles(mols[0])
+        core_smi = options.get('core_smiles') or molecules[0].get('smiles') or stereo_smiles(mols[0])
         r_groups = options.get('r_groups_by_label') or options.get('r_groups')
         if r_groups is None:
             raise ValueError('enumerate_markush requires r_groups or r_groups_by_label')
@@ -904,7 +912,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             if note := drawing_objects.undrawn_groups_warning(mol):
                 undrawn.append(note)
             expected_inventory.update(component_inventory([mol]))
-            source = Chem.MolToCXSmiles(mol)
+            source = drawing_smiles(mol)
             if item.get('coordinates') is not None:
                 coords = item['coordinates']
                 if len(coords) != mol.GetNumAtoms():
@@ -1349,8 +1357,8 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             raise ValueError('chemical_semantics_changed: the final document does not hold the template plus the inputs; '
                              f'missing {sorted((expected_inventory - after).elements())}, '
                              f'unexpected {sorted((after - expected_inventory).elements())}')
-        remarks = [stereo_remarks(item['smiles']) for item in objects if item.get('type') == 'molecule' and item.get('smiles')]
-        notes, lost = (sum((r[i] for r in remarks), []) for i in (0, 1))
+        notes = [note for item in objects if item.get('type') == 'molecule' and item.get('smiles')
+                 for note in open_geometry_notes(item['smiles'])]
         document_validation = {
             'status': 'preserved',
             'method': 'final_cdxml_roundtrip',
@@ -1372,7 +1380,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
         },
         'notes': notes,
         'warnings': (coordinate_warnings + ['Inspect overlap candidates and native rendering before acceptance.'] * bool(collisions)
-                     + undrawn + lost),
+                     + undrawn),
     }, [target])
 
 

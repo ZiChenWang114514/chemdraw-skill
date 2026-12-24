@@ -26,7 +26,9 @@ from rdkit import Chem
 from .. import drawing_objects
 from ..cdxml_utils import drawn_fragment_bbox
 from ..chemdraw import mac_automation
-from ..chemistry_semantics import is_metal, read_fragments, semantic_key, smiles_error, stereo_remarks
+from ..chemistry_semantics import (
+    is_metal, mol_from_smiles, open_geometry_notes, read_fragments, semantic_key, smiles_error,
+)
 from ..postconditions import check_connected_metal
 from ..render import renderer
 from ..render import coordination_layout
@@ -209,7 +211,7 @@ def offline_structure(name: str) -> str | None:
 
 
 def _same_structure(a: str, b: str) -> bool | None:
-    mol_a, mol_b = Chem.MolFromSmiles(a), Chem.MolFromSmiles(b)
+    mol_a, mol_b = mol_from_smiles(a), mol_from_smiles(b)
     if mol_a is None or mol_b is None:
         return None
     return semantic_key(mol_a) == semantic_key(mol_b)
@@ -351,12 +353,12 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
             smiles = template.smiles
         if geometry:
             try:
-                coordination_layout.check_geometry(Chem.MolFromSmiles(smiles), geometry)
+                coordination_layout.check_geometry(mol_from_smiles(smiles), geometry)
             except ValueError as exc:
                 errors.append(f"Species {ident}: {exc}.")
                 continue
             record["geometry"] = geometry
-        grounded.append({**record, "smiles": smiles, "source": source, "stereo_remarks": stereo_remarks(smiles)})
+        grounded.append({**record, "smiles": smiles, "source": source, "open_geometry": open_geometry_notes(smiles)})
     return grounded, errors
 
 
@@ -365,7 +367,7 @@ def _check_isomers(report: dict, grounded: list[dict], artifacts: list[Path], dr
     # A species that no step uses is not drawn, so it has no isomer to compare.
     asked = {entry["id"]: entry.get("geometry") if entry.get("uses", True) else None for entry in grounded}
     saved = next((path for path in artifacts if Path(path).suffix.lower() == ".cdxml"), None)
-    if saved is None or not any(is_metal(a) for g in grounded for a in Chem.MolFromSmiles(g["smiles"]).GetAtoms()):
+    if saved is None or not any(is_metal(a) for g in grounded for a in mol_from_smiles(g["smiles"]).GetAtoms()):
         return
     if drawn_species is None:
         text = Path(saved).read_text(encoding="utf-8")
@@ -435,12 +437,7 @@ def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path], dra
             if finding["status"] in stereo_check.UNRESOLVED:
                 report["checks_passed"] = False
     for entry in grounded:
-        notes, warnings = entry.get("stereo_remarks") or ([], [])
-        report["notes"] += [f"Species {entry['id']}: {note}" for note in notes]
-        report["warnings"] += [f"Species {entry['id']}: {warning}" for warning in warnings]
-        if warnings:
-            report["checks_passed"] = False
-            unchecked_stereo = True
+        report["notes"] += [f"Species {entry['id']}: {note}" for note in entry.get("open_geometry") or ()]
     review = []
     if not report.get("checks_passed"):
         review.append("drawing_checks")
@@ -476,7 +473,7 @@ def _arrow_reagents(brief: dict, step: dict, smiles: dict[str, str]) -> list[tup
             if not token:
                 continue
             structure = smiles.get(token) or offline_structure(token)
-            if structure and Chem.MolFromSmiles(structure) is not None:
+            if structure and mol_from_smiles(structure) is not None:
                 found.append((token, structure))
     return found[:MAX_ARROW_REAGENTS]
 
@@ -782,7 +779,7 @@ def decoration_errors(brief: Mapping, grounded: list[dict]) -> list[str]:
     for sp in brief.get("species") or []:
         if not isinstance(sp, Mapping) or str(sp.get("id")) not in smiles:
             continue
-        mol = Chem.MolFromSmiles(smiles[str(sp["id"])])
+        mol = mol_from_smiles(smiles[str(sp["id"])])
         rings, last = mol.GetRingInfo().NumRings(), mol.GetNumAtoms() - 1
         if isinstance(sp.get("ts_bracket"), Mapping):
             errors += figure_brief.unknown_keys_error(f"Species {sp['id']} ts_bracket", sp["ts_bracket"], TS_BRACKET_KEYS)
@@ -816,7 +813,7 @@ def decoration_errors(brief: Mapping, grounded: list[dict]) -> list[str]:
 def _repeat_unit(species: Mapping) -> dict | None:
     """The polymer repeat unit a species asks for, by ``repeat_unit`` or a CXSMILES Sg:n group."""
     written = species.get("smiles")
-    mol = Chem.MolFromSmiles(str(written)) if written else None
+    mol = mol_from_smiles(str(written)) if written else None
     if mol is None:
         if species.get("repeat_unit"):
             raise ValueError(f"species {species.get('id')!r}: repeat_unit needs the smiles its atoms are counted in")
@@ -897,7 +894,7 @@ def _apply_decorations(cdxml: str, brief: dict, grounded: list[dict]) -> str:
 
     for sp_id, frag_el, frag_mol in drawn:
         sp_cfg = raw_species.get(sp_id, {})
-        src_mol = Chem.MolFromSmiles(smiles_by_id.get(sp_id, ""))
+        src_mol = mol_from_smiles(smiles_by_id.get(sp_id, ""))
 
         node_ids: list[str] = []
         top_pts: list[tuple[float, float]] = []
@@ -1275,7 +1272,7 @@ def labels_for_tangles(brief: dict, grounded: list[dict], found: Mapping[str, se
     labels = _ligand_labels(brief, grounded, card_groups, lambda _, name: name in names)
     for item in grounded:
         if (item["id"] in small and "CF3" not in card_groups
-                and group_matches(Chem.MolFromSmiles(item["smiles"]), ["CF3"])):
+                and group_matches(mol_from_smiles(item["smiles"]), ["CF3"])):
             labels[item["id"]] = [*labels.get(item["id"], card_groups), "CF3"]
     new = {*LIGAND_LABELS, "CF3"} - {*ALWAYS_LABELS, *card_groups}
     return {ident: groups for ident, groups in labels.items() if new & {*groups}}
@@ -1304,7 +1301,7 @@ def _hapto_templates(grounded: list[dict]) -> dict:
     for item in grounded:
         template = metal_templates.find_template(smiles=item["smiles"]) if item.get("template") else None
         if template is not None and template.hapto:
-            out[semantic_key(Chem.MolFromSmiles(item["smiles"]))] = template
+            out[semantic_key(mol_from_smiles(item["smiles"]))] = template
     return out
 
 
@@ -1327,7 +1324,7 @@ def _readback(target: Path, grounded: list[dict], used: set[str], fragments: dic
     wanted: dict[str, list[str]] = {}
     for item in grounded:
         if item["id"] in used:
-            key = semantic_key(Chem.MolFromSmiles(item["smiles"]))
+            key = semantic_key(mol_from_smiles(item["smiles"]))
             wanted.setdefault(key, []).append(item["id"])
     fragment_keys, metal_problems = _drawn_inventory(target)
     found = Counter(key for keys in fragment_keys.values() for key in keys)

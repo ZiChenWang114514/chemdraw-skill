@@ -101,10 +101,9 @@ def test_names_that_need_no_second_source_are_not_looked_up(sources, name, smile
     assert asked == []
 
 
-def test_axial_chirality_the_structure_cannot_hold_is_reported(sources):
-    binap = "c1ccc(P(c2ccccc2)c2ccc3ccccc3c2-c2c(P(c3ccccc3)c3ccccc3)ccc3ccccc23)cc1"
-    sources(None, binap)
-    assert mol_builder._resolve_query("(R)-BINAP")["stereo_check"]["status"] == "missing"
+def test_a_sign_does_not_settle_an_axis(sources):
+    sources(None, "Oc1ccc2ccccc2c1-c1c(O)ccc2ccccc12")
+    assert mol_builder._resolve_query("(+)-BINOL")["stereo_check"]["status"] == "missing"
 
 
 def _draw(tmp_path, species):

@@ -1463,10 +1463,10 @@ def reaction_from_image_to_json(
         # Canonicalize SMILES
         canon_smiles = smiles
         try:
-            from rdkit import Chem
-            mol = Chem.MolFromSmiles(smiles)
+            from ..chemistry_semantics import mol_from_smiles, stereo_smiles
+            mol = mol_from_smiles(smiles)
             if mol:
-                canon_smiles = Chem.MolToSmiles(mol)
+                canon_smiles = stereo_smiles(mol)
         except ImportError:
             pass
 
@@ -1640,10 +1640,10 @@ def _structures_json_to_descriptor(
 
         canon_smiles = smiles
         try:
-            from rdkit import Chem
-            mol = Chem.MolFromSmiles(smiles)
+            from ..chemistry_semantics import mol_from_smiles, stereo_smiles
+            mol = mol_from_smiles(smiles)
             if mol:
-                canon_smiles = Chem.MolToSmiles(mol)
+                canon_smiles = stereo_smiles(mol)
         except ImportError:
             pass
 

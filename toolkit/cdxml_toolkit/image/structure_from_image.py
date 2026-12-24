@@ -97,6 +97,7 @@ except ImportError:
 
 try:
     from rdkit import Chem
+    from ..chemistry_semantics import mol_from_smiles
     HAS_RDKIT = True
 except ImportError:
     HAS_RDKIT = False
@@ -526,7 +527,7 @@ def smiles_to_coords(smiles: str, offset_index: int = 0) -> Optional[Dict]:
     if not smiles or smiles.strip() in ("", "FAILED", "N/A"):
         return None
 
-    mol = Chem.MolFromSmiles(smiles)
+    mol = mol_from_smiles(smiles)
     if mol is None:
         return None
 
@@ -646,7 +647,7 @@ def enrich_with_mass_data(results: List[Dict]) -> None:
         smiles = entry.get("smiles", "").strip()
         if not smiles:
             continue
-        mol = Chem.MolFromSmiles(smiles)
+        mol = mol_from_smiles(smiles)
         if mol is None:
             continue
 

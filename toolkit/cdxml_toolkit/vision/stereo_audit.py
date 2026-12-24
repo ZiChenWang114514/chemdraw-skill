@@ -14,7 +14,11 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from rdkit import Chem, RDLogger, rdBase
 from rdkit.Chem import Draw, rdCIPLabeler, rdDepictor, rdFMCS, rdMolDescriptors
 
-from ..chemistry_semantics import has_relative_stereo, settle_stereo, stereo_smiles
+from .. import ligand_stereo
+from ..chemistry_semantics import (
+    has_relative_stereo, mol_from_molblock, mol_from_smiles, settle_stereo, smiles_atom_order, stereo_smiles,
+    without_hydrogens,
+)
 
 RDLogger.DisableLog("rdApp.*")
 
@@ -204,12 +208,12 @@ class TransferStereoResult(dict):
 
     def __eq__(self, other) -> bool:
         if isinstance(other, str):
-            other_mol = Chem.MolFromSmiles(other)
+            other_mol = mol_from_smiles(other)
             if other_mol is not None:
-                return Chem.MolToSmiles(self._mol) == Chem.MolToSmiles(other_mol)
+                return stereo_smiles(self._mol) == stereo_smiles(other_mol)
             return self["smiles"] == other
         if isinstance(other, Chem.Mol):
-            return Chem.MolToSmiles(self._mol) == Chem.MolToSmiles(other)
+            return stereo_smiles(self._mol) == stereo_smiles(other)
         return super().__eq__(other)
 
     def __getattr__(self, name: str):
@@ -242,10 +246,10 @@ class ReadWedgesResult(dict):
 
     def __eq__(self, other) -> bool:
         if isinstance(other, str):
-            other_mol = Chem.MolFromSmiles(other)
-            my_mol = Chem.MolFromSmiles(self["smiles"])
+            other_mol = mol_from_smiles(other)
+            my_mol = mol_from_smiles(self["smiles"])
             if other_mol is not None and my_mol is not None:
-                return Chem.MolToSmiles(my_mol) == Chem.MolToSmiles(other_mol)
+                return stereo_smiles(my_mol) == stereo_smiles(other_mol)
             return self["smiles"] == other
         return super().__eq__(other)
 
@@ -334,7 +338,7 @@ class MarkushEnumerationResult(dict):
 def _mol(smiles: str | Chem.Mol | None) -> Chem.Mol | None:
     if isinstance(smiles, Chem.Mol):
         return Chem.Mol(smiles) if smiles.GetNumAtoms() else None
-    mol = Chem.MolFromSmiles(str(smiles or ""))
+    mol = mol_from_smiles(str(smiles or ""))
     return mol if mol is not None and mol.GetNumAtoms() else None
 
 
@@ -464,7 +468,7 @@ def transfer_stereo(
         src, tgt = m1, m2
     s2t, n = mcs_map(tgt, src, timeout)
     mol, centers = copy_stereo(tgt, src, s2t)
-    smiles = Chem.MolToSmiles(mol)
+    smiles = stereo_smiles(mol)
     report = {
         "mcs_atoms": n,
         "target_atoms": tgt.GetNumHeavyAtoms(),
@@ -502,7 +506,7 @@ def _stereo_from_wedges_mapped(
     for a in out.GetAtoms():
         a.SetAtomMapNum(0)
     Chem.AssignStereochemistry(out, cleanIt=True, force=True)
-    return Chem.MolToSmiles(Chem.RemoveHs(out))
+    return stereo_smiles(without_hydrogens(out))
 
 
 def _apply_wedges(mol: Chem.Mol, centers: dict[int, dict[int, tuple]], *, flip_y: bool = True, name=int) -> Chem.Mol:
@@ -664,6 +668,9 @@ def _build_mol_from_atoms_bonds(
     Chem.AssignChiralTypesFromBondDirs(mol)
     Chem.AssignStereochemistry(mol, cleanIt=True, force=True)
     rdCIPLabeler.AssignCIPLabels(mol)
+    heights = {Chem.BondDir.BEGINWEDGE: 1, Chem.BondDir.BEGINDASH: -1}
+    ligand_stereo.read_drawn(mol, {(b.GetBeginAtomIdx(), b.GetEndAtomIdx()): heights[b.GetBondDir()]
+                                   for b in mol.GetBonds() if b.GetBondDir() in heights})
     return mol, wedge_conf_by_atom
 
 
@@ -702,7 +709,7 @@ def stereo_from_wedges(
     except Exception:
         mol_no_h.UpdatePropertyCache(strict=False)
     Chem.AssignStereochemistry(mol_no_h, cleanIt=True, force=True)
-    smiles = Chem.MolToSmiles(mol_no_h)
+    smiles = stereo_smiles(mol_no_h)
     return StereoFromWedgesResult(
         {
             "smiles": smiles,
@@ -865,7 +872,7 @@ def ms_mol(reading: dict) -> tuple[Chem.Mol | None, np.ndarray | None]:
         return None, None
     full = None
     if reading.get("molfile"):
-        full = Chem.MolFromMolBlock(reading["molfile"], removeHs=False)
+        full = mol_from_molblock(reading["molfile"])
         if full is None:
             full = Chem.MolFromMolBlock(reading["molfile"], sanitize=False, removeHs=False)
             if full is not None:
@@ -880,7 +887,7 @@ def ms_mol(reading: dict) -> tuple[Chem.Mol | None, np.ndarray | None]:
         except Exception:
             full = None
     if full is None and reading.get("smiles"):
-        full = Chem.MolFromSmiles(str(reading["smiles"]))
+        full = mol_from_smiles(str(reading["smiles"]))
         if full is not None:
             for a in full.GetAtoms():
                 a.SetIntProp("ms_i", a.GetIdx())
@@ -1074,6 +1081,26 @@ def _extend(cand: Chem.Mol, mol: Chem.Mol, s2t: dict[int, int]) -> dict[int, int
     return ext
 
 
+def _ligand_stereo_entries(cand: Chem.Mol, reading: Chem.Mol, s2t: dict[int, int]) -> list[dict]:
+    """The allenes, cumulenes and spiro atoms of the candidate or the reading, as entries of the audit."""
+    shown = Chem.Mol(cand)
+    for element, _ in ligand_stereo.marked(cand):
+        ligand_stereo.clear(shown, element)
+    ligand_stereo.carry(reading, shown, s2t)
+    yours, read = ({element.holders[0]: (sign, label) for (element, sign), (_, label) in
+                    zip(ligand_stereo.marked(mol), ligand_stereo.descriptors(mol))} for mol in (cand, shown))
+    entries = []
+    for atom in sorted({*yours, *read}):
+        sign, label = yours.get(atom, (0, "none"))
+        read_sign, read_label = read.get(atom, (0, "none"))
+        status = ("unreadable_in_image" if not read_sign else "missing_in_candidate" if not sign
+                  else "agreed" if sign == read_sign else "conflict")
+        entries.append({"atom": atom, "yours": label, "candidate": label, "reading": read_label,
+                        "same": sign == read_sign if sign and read_sign else None, "status": status,
+                        "note": "configuration of an allene, cumulene or spiro atom"})
+    return entries
+
+
 def audit_stereo_wedges(
     candidate_smiles: str,
     molscribe_reading: dict,
@@ -1178,6 +1205,11 @@ def audit_stereo_wedges(
             else:
                 entry["status"] = "unassigned"
         centers.append(entry)
+
+    for entry in _ligand_stereo_entries(cand, mol, s2t):
+        centers.append(entry)
+        {"agreed": agreed, "conflict": conflicts, "missing_in_candidate": missing_in_candidate,
+         "unreadable_in_image": unreadable_in_image}[entry["status"]].append(entry)
 
     if conflicts:
         status = "conflict"
@@ -1526,8 +1558,8 @@ def read_wedges(
     warnings += _open_stereo(new, pos_list[0])
     drawn = Chem.Mol(new)
     _set_drawing(drawn, pos_list[0])
-    smiles = Chem.MolToSmiles(new)
-    order = new.GetPropsAsDict(True, True)["_smilesAtomOutputOrder"]
+    smiles = stereo_smiles(new)
+    order = smiles_atom_order(new)
     return ReadWedgesResult(
         {
             "smiles": smiles,
@@ -1625,7 +1657,7 @@ def listed(items, limit: int = 12) -> str:
 
 def stereo_notes(smiles: str) -> list[str]:
     """'atom 3 C: R' for each stereocenter, in the atom order of smiles."""
-    mol = Chem.MolFromSmiles(smiles or "")
+    mol = mol_from_smiles(smiles or "")
     if mol is None:
         return []
     rdCIPLabeler.AssignCIPLabels(mol)
@@ -1681,7 +1713,7 @@ def depict_like(
     coords: bool = False,
 ):
     """Search all 16 rotations/reflections (8 x 45 deg x flip) against reference_image_path ink mask."""
-    mol = Chem.MolFromSmiles(smiles or "")
+    mol = mol_from_smiles(smiles or "")
     if mol is None:
         return (None, None) if coords else None
     do_annotate = annotate_indices if annotate is None else bool(annotate)
@@ -1750,7 +1782,7 @@ def depict_like(
     return ImageResultDict(
         {
             "ok": True,
-            "smiles": Chem.MolToSmiles(Chem.MolFromSmiles(smiles)),
+            "smiles": stereo_smiles(mol_from_smiles(smiles)),
             "output_path": out_str,
             "reference_image_path": str(reference_image_path) if isinstance(reference_image_path, (str, Path)) else None,
             "best_score": best_score,
@@ -1829,7 +1861,7 @@ def diagnose_smiles_error(smiles: str) -> SmilesErrorDiagnosis:
     rdBase.LogToPythonLogger()
     mol = None
     try:
-        mol = Chem.MolFromSmiles(smiles)
+        mol = mol_from_smiles(smiles)
     finally:
         log.handlers, log.propagate = kept, propagate
         rdBase.LogToCppStreams()
@@ -1915,7 +1947,7 @@ def smiles_warnings(mol: Chem.Mol, centers=None) -> list[str]:
 def check_smiles(smiles: str) -> dict:
     """Validity, canonical form, formula, stereocenters, and warnings of a SMILES."""
     quiet = rdBase.BlockLogs()
-    mol = Chem.MolFromSmiles(smiles or "")
+    mol = mol_from_smiles(smiles or "")
     del quiet
     if mol is None or mol.GetNumAtoms() == 0:
         diag = diagnose_smiles_error(smiles or "")
@@ -1923,7 +1955,7 @@ def check_smiles(smiles: str) -> dict:
     centers = Chem.FindMolChiralCenters(mol, includeUnassigned=True, useLegacyImplementation=False)
     return {
         "valid": True,
-        "canonical": Chem.MolToSmiles(mol),
+        "canonical": stereo_smiles(mol),
         "formula": rdMolDescriptors.CalcMolFormula(mol),
         "heavy_atoms": mol.GetNumHeavyAtoms(),
         "stereocenters": [f"atom {i} {mol.GetAtomWithIdx(i).GetSymbol()}: {c}" for i, c in centers],
@@ -2053,6 +2085,8 @@ def stereo_labels(mol: Chem.Mol) -> dict:
         obj.ClearProp("_CIPCode")
     rdCIPLabeler.AssignCIPLabels(mol)
     labels = {a.GetIdx(): a.GetProp("_CIPCode") for a in mol.GetAtoms() if a.HasProp("_CIPCode")}
+    labels.update({frozenset(element.holders) if element.kind == ligand_stereo.PLANE else element.holders[0]: label
+                   for element, label in ligand_stereo.descriptors(mol) if label})
     labels.update({
         frozenset((b.GetBeginAtomIdx(), b.GetEndAtomIdx())): b.GetProp("_CIPCode")
         for b in mol.GetBonds() if b.GetBondType() == Chem.BondType.DOUBLE and b.HasProp("_CIPCode")
@@ -2083,16 +2117,36 @@ def _ring_label(mol: Chem.Mol, site: frozenset) -> str:
 
 def _choose_label(rw: Chem.RWMol, site, want: str) -> None:
     """Give the atom or double bond ``site`` the configuration labelled ``want``, if it has one now."""
-    if isinstance(site, frozenset):
+    element = _ligand_element(rw, site)
+    if element is not None:
+        choose, options = lambda sign: ligand_stereo.mark(rw, element, sign), (1, -1)
+    elif isinstance(site, frozenset):
         obj = rw.GetBondBetweenAtoms(*site)
         choose, options = obj.SetStereo, (Chem.BondStereo.STEREOCIS, Chem.BondStereo.STEREOTRANS)
     else:
         obj = rw.GetAtomWithIdx(site)
+        if obj.GetDegree() < 3:  # the caller reports that no label was reached
+            return
         choose, options = obj.SetChiralTag, _TETRAHEDRAL
     for option in options:
         choose(option)
         if stereo_labels(rw).get(site, "").upper() == want:
             return
+
+
+def _ligand_element(rw: Chem.RWMol, site):
+    """The allene, cumulene or spiro atom with two configurations at ``site``, else None.
+
+    An atom that is a stereocentre by RDKit's own rules is left to RDKit.
+    """
+    if isinstance(site, frozenset):
+        element = ligand_stereo.element_at(rw, min(site))
+        return element if element is not None and set(element.holders) == site else None
+    if any(item.centeredOn == site and item.type == Chem.StereoType.Atom_Tetrahedral
+           for item in Chem.FindPotentialStereo(rw)):
+        return None
+    element = ligand_stereo.element_at(rw, site)
+    return element if element is not None and ligand_stereo.is_stereogenic(rw, element) else None
 
 
 def _check_labels(labels: dict, wanted: dict, names: dict[int, int]) -> None:
@@ -2123,7 +2177,13 @@ def apply_stereo_ops(rw: Chem.RWMol, ops: list[dict], index=int) -> dict:
         names[site] = int(number)
         return site
 
+    def given(site):
+        """The allene, cumulene or spiro atom at ``site`` whose configuration is given, else None."""
+        return next((element for element, _ in ligand_stereo.marked(rw) if site in element.holders), None)
+
     def clear(a):
+        if element := given(a.GetIdx()):
+            ligand_stereo.clear(rw, element)
         a.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
         wanted[a.GetIdx()] = ""
 
@@ -2145,6 +2205,8 @@ def apply_stereo_ops(rw: Chem.RWMol, ops: list[dict], index=int) -> dict:
                 in_ring[site] = want
                 continue
             if want in (*_CLEARED, ""):
+                if element := given(i):
+                    ligand_stereo.clear(rw, element)
                 b.SetStereo(Chem.BondStereo.STEREONONE)
                 wanted[site] = ""
                 continue
@@ -2172,6 +2234,11 @@ def apply_stereo_ops(rw: Chem.RWMol, ops: list[dict], index=int) -> dict:
                 in_ring.clear()
         elif kind == "invert" or label == "INVERT":
             a = rw.GetAtomWithIdx(at(op["atom"]))
+            element = given(a.GetIdx())
+            if element is not None:
+                ligand_stereo.mark(rw, element, -dict(ligand_stereo.marked(rw))[element])
+                wanted.pop(a.GetIdx(), None)
+                continue
             if a.GetChiralTag() not in _TETRAHEDRAL:
                 raise ValueError(f"atom {names[a.GetIdx()]} has no configuration to invert; use set_rs")
             a.InvertChirality()
@@ -2308,7 +2375,7 @@ def edit_structure(
         elif kind == "add_group":
             a = atom(op["atom"])
             grp_str = str(op.get("group", op.get("smiles", "")))
-            frag = Chem.MolFromSmiles(grp_str)
+            frag = mol_from_smiles(grp_str)
             stars = [x.GetIdx() for x in frag.GetAtoms() if x.GetAtomicNum() == 0] if frag is not None else []
             if frag is None or len(stars) != 1 or frag.GetAtomWithIdx(stars[0]).GetDegree() != 1:
                 raise ValueError("group must be a SMILES with exactly one [*], e.g. [*]C(C)(C)C")
@@ -2344,7 +2411,7 @@ def edit_structure(
         raise ValueError(f"the edit gave an invalid structure ({str(exc).splitlines()[0]})") from None
     apply_stereo_ops(rw, [op for op in all_ops if op["op"] in STEREO_OPS], lambda i: kept[present(i)])
     out = stereo_smiles(rw)
-    out_mol = Chem.MolFromSmiles(out)
+    out_mol = mol_from_smiles(out)
     if out_mol is None:
         raise ValueError("the edit gave an invalid structure")
     if skeleton and Chem.MolToSmiles(out_mol).count(".") > Chem.MolToSmiles(mol).count("."):
@@ -2403,7 +2470,7 @@ def visual_checkpoints(smiles: str | Chem.Mol, limit: int = 12) -> list[str]:
 
     Atom numbers are those of the molecule or SMILES that is passed in.
     """
-    mol = Chem.Mol(smiles) if isinstance(smiles, Chem.Mol) else Chem.MolFromSmiles(smiles or "")
+    mol = Chem.Mol(smiles) if isinstance(smiles, Chem.Mol) else mol_from_smiles(smiles or "")
     if mol is None:
         return []
     out = []
@@ -2606,7 +2673,7 @@ def _zip_single_markush(core: str, frags: str | list[str]) -> str | None:
             mol = Chem.molzip(mol, frag_mol)
         mol = Chem.RemoveHs(mol)
         Chem.AssignStereochemistry(mol, cleanIt=True, force=True)
-        return Chem.MolToSmiles(mol)
+        return stereo_smiles(mol)
     except Exception:
         return None
 
@@ -2621,7 +2688,7 @@ def enumerate_markush_r_groups(
     if not isinstance(r_groups_by_label, dict):
         raise ValueError("r_groups_by_label must be a dict, list, or str")
 
-    core_mol = Chem.MolFromSmiles(core_smiles or "")
+    core_mol = mol_from_smiles(core_smiles or "")
     if core_mol is None:
         raise ValueError("core_smiles is not a valid SMILES")
 
@@ -2662,7 +2729,7 @@ def enumerate_markush_r_groups(
             errors[str(label)] = err_msg
             records.append({"label": str(label), "valid": False, "smiles": None, "error": err_msg})
         else:
-            prod_mol = Chem.MolFromSmiles(smi)
+            prod_mol = mol_from_smiles(smi)
             formula = rdMolDescriptors.CalcMolFormula(prod_mol) if prod_mol is not None else ""
             item = EditedSmiles(
                 smi,

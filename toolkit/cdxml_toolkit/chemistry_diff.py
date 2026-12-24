@@ -4,7 +4,8 @@ import json
 from rdkit import Chem
 from rdkit.Chem import rdDepictor, rdFMCS
 
-from .chemistry_semantics import ATROPISOMERS, carried_axis
+from . import ligand_stereo
+from .chemistry_semantics import ATROPISOMERS, carried_axis, mol_from_smiles, stereo_smiles
 
 # At most this many core mappings (pairs of matches in the two molecules) are
 # compared; more than that and the comparison is reported as incomplete.
@@ -100,6 +101,18 @@ def _changes(a, b, mapping):
         if before!=other.GetStereo():
             stereo.append({'kind':'bond_stereo_changed','before_atoms':[i,j],
                 'after_atoms':[mapping[i],mapping[j]],'before':str(before),'after':str(other.GetStereo())})
+    shown = Chem.Mol(b)
+    for element, _ in ligand_stereo.marked(b):
+        ligand_stereo.clear(shown, element)
+    ligand_stereo.carry(a, shown, mapping)
+    old, new = (dict(ligand_stereo.marked(mol)) for mol in (shown, b))
+    old_names, new_names = (dict(ligand_stereo.descriptors(mol)) for mol in (shown, b))
+    for element in sorted({*old, *new}):
+        if old.get(element) != new.get(element):
+            stereo.append({'kind': 'ligand_stereo_changed',
+                           'before_atoms': [reverse[i] for i in element.holders if i in reverse],
+                           'after_atoms': list(element.holders),
+                           'before': old_names.get(element), 'after': new_names.get(element)})
     return atoms, changes, stereo
 
 
@@ -127,11 +140,11 @@ def structural_diff(before: str, after: str, timeout: int = 5) -> dict:
     result = dict(status='not_completed', method='rdkit_mcs', reason=None,
                   atom_mapping=None, atom_changes=None, bond_changes=None, stereo_changes=None,
                   mcs_smarts=None)
-    a, b = Chem.MolFromSmiles(before), Chem.MolFromSmiles(after)
+    a, b = mol_from_smiles(before), mol_from_smiles(after)
     if a is None or b is None:
         result['reason'] = 'invalid_structure'
         return result
-    if Chem.MolToCXSmiles(a) == Chem.MolToCXSmiles(b):
+    if stereo_smiles(a) == stereo_smiles(b):
         result.update(status='completed', method='canonical_identity',
                       atom_changes=[], bond_changes=[], stereo_changes=[])
         return result
@@ -162,7 +175,7 @@ def structural_diff(before: str, after: str, timeout: int = 5) -> dict:
         atoms, changes, stereo = outcomes[0]
         result['atom_mapping'] = [[i, j] for i, j in mapping.items()]
         result.update(status='completed', atom_changes=atoms, bond_changes=changes, stereo_changes=stereo,
-                      stereo_scope='mapped tetrahedral CIP, AND/OR groups, bond and axis stereo; not proof of spatial inversion')
+                      stereo_scope='mapped tetrahedral CIP, AND/OR groups, bond, axis, allene, cumulene and spiro stereo; not proof of spatial inversion')
         if not atoms and not changes and not stereo:
             result.update(status='partial', reason='unclassified_semantic_difference')
     except Exception as exc:
@@ -207,6 +220,7 @@ def depict_on(mol, reference, pairs, params=None):
             rdDepictor.GenerateDepictionMatching2DStructure(mol, reference, atomMap=pairs, params=params)
         wrong = _contradicted_double_bonds(mol)
         if not wrong:
+            ligand_stereo.turn_chains(mol)
             return pairs
         bond = wrong[0]
         if bond.IsInRing():
@@ -241,7 +255,7 @@ def matched_depiction(old_fragment, new_smiles, atom_map=None):
     old = molecules[0]
     for other in molecules[1:]:
         old = Chem.CombineMols(old, other)
-    new = Chem.MolFromSmiles(new_smiles)
+    new = mol_from_smiles(new_smiles)
     if new is None:
         raise ValueError('invalid_source_smiles')
     mcs = rdFMCS.FindMCS([old, new], timeout=5, ringMatchesRingOnly=True, completeRingsOnly=True)

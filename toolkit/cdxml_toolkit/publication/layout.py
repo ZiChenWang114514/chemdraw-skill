@@ -11,7 +11,9 @@ from rdkit.Chem import rdDepictor, rdFMCS
 from ..cdxml_utils import crossing_issues, label_issues
 from ..chemdraw.style_presets import _POINT_ATTRIBUTES, _scaled
 from ..chemistry_diff import depict_on
-from ..chemistry_semantics import component_inventory, read_molecules, semantic_key, stereo_remarks
+from ..chemistry_semantics import (
+    component_inventory, mol_from_smiles, open_geometry_notes, read_molecules, semantic_key,
+)
 from ..constants import ACS_BOND_LENGTH
 from ..depiction_geometry import Skeleton
 from ..mcp_runtime.figure_tools import compose_chemical_figure, _move
@@ -172,15 +174,15 @@ def prepare(records,spec):
         group=record['group']; ref_id=spec.get('core_by_group',{}).get(group)
         if group not in refs and ref_id:
             if ref_id not in by_id: raise ValueError(f'Unknown reference compound: {ref_id}')
-            ref=Chem.MolFromSmiles(by_id[ref_id]['smiles'])
+            ref=mol_from_smiles(by_id[ref_id]['smiles'])
             if _is_complex(ref,by_id[ref_id]): refs[group]=None
             else: _depict(ref); refs[group]=ref
-        mol=Chem.MolFromSmiles(record['smiles']); warning=None
+        mol=mol_from_smiles(record['smiles']); warning=None
         if _is_complex(mol,record): xy=complex_coordinates(mol,record,style['bond_length'])
         else:
             mol,xy,warning=molecule_coordinates(mol,style['bond_length'],refs.get(group))
             refs.setdefault(group,mol)
-        for message in (*filter(None,[warning]),*sum(stereo_remarks(record['smiles']),[])):
+        for message in (*filter(None,[warning]),*open_geometry_notes(record['smiles'])):
             warnings.append({'compound_id':record['compound_id'],'message':message})
         xs,ys=zip(*xy); molecule_width=max(xs)-min(xs)+size*4
         if molecule_width>usable:
@@ -458,7 +460,7 @@ def check_pages(project, roots, spec):
         mol=fragment_mol(fragment)
         if semantic_key(mol)!=record['displayed_identity']:
             errors.append({'page':index+1,'compound_id':cid,'error':'structure_changed'})
-        expected[index].update(component_inventory([Chem.MolFromSmiles(record['displayed_identity'])]))
+        expected[index].update(component_inventory([mol_from_smiles(record['displayed_identity'])]))
         drawn=_at_acs_size(fragment,style['bond_length'])
         clashes=[i['kind'] for i in (*crossing_issues(drawn),*label_issues(drawn))]
         for kind in dict.fromkeys(clashes):

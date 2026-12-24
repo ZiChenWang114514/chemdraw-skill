@@ -54,7 +54,12 @@ import json
 import logging
 import os
 import re
+from functools import reduce
 from typing import Any, Dict, List, Optional, Tuple
+
+from rdkit import Chem
+
+from ..chemistry_semantics import components as molecules_of, mol_from_smiles, stereo_smiles
 
 logger = logging.getLogger(__name__)
 
@@ -85,9 +90,8 @@ def _get_cs():
 
 def _rdkit_canonical(smiles: str) -> Optional[str]:
     """Canonical SMILES via RDKit, or None."""
-    from rdkit import Chem
-    mol = Chem.MolFromSmiles(smiles)
-    return Chem.MolToSmiles(mol) if mol else None
+    mol = mol_from_smiles(smiles)
+    return stereo_smiles(mol) if mol else None
 
 
 # ---------------------------------------------------------------------------
@@ -220,11 +224,21 @@ def _resolve_query(query: str, use_network: bool = True,
         return None
     found = _resolve_by_tier(clean, use_network, notes)
     if found is None:
-        return None
+        # "(R)-SEGPHOS" is known as SEGPHOS; its descriptor must then settle the configuration.
+        base = stereo_check.without_leading_descriptor(clean)
+        found = _resolve_by_tier(base, use_network, []) if base else None
+        if found is None or not stereo_check.with_named_axes(clean, found["smiles"]):
+            return None
     if found["source_tier"] != "cas" and stereo_check.names_a_racemate(clean, found["smiles"]):
         smiles, found["stereo_check"] = stereo_check.racemate(clean, found["smiles"])
         found.update({key: value for key, value in _tier_result(smiles, "", "").items()
                       if key in ("smiles", "unspecified_stereocentres")})
+    elif found["source_tier"] != "cas" and (smiles := stereo_check.with_named_axes(clean, found["smiles"])):
+        found.update({key: value for key, value in _tier_result(smiles, "", "").items()
+                      if key in ("smiles", "components")})
+        if (found.get("stereo_check") or {}).get("status") != stereo_check.CONFLICT:
+            found["stereo_check"] = {"status": stereo_check.CONFIRMED,
+                                     "message": "The axis has the configuration the name states."}
     else:
         found["stereo_check"] = stereo_check.missing_stereo(clean, found["smiles"]) or found.get("stereo_check")
     return found
@@ -360,11 +374,10 @@ def _table_disagrees(db, name: str, smiles: str) -> bool:
     """
     from cdxml_toolkit.resolve import name_check
     from cdxml_toolkit.resolve.stereo_check import compare
-    from rdkit import Chem
 
     listed = _resolve_table(db, name, "secondary")
     return bool(listed
-                and not any(name_check.element_symbol(a.GetSymbol()) for a in Chem.MolFromSmiles(smiles).GetAtoms())
+                and not any(name_check.element_symbol(a.GetSymbol()) for a in mol_from_smiles(smiles).GetAtoms())
                 and name_check.judge(name, listed["smiles"], "secondary").status != "reject"
                 and compare(listed["smiles"], smiles) == "structure")
 
@@ -426,8 +439,9 @@ def _resolve_components(parts: List[Tuple[int, str]], use_network: bool, notes: 
     from cdxml_toolkit.resolve.stereo_check import UNRESOLVED
     findings = [h["stereo_check"] for h in hits if h.get("stereo_check")]
     finding = next((f for f in findings if f["status"] in UNRESOLVED), findings[0] if findings else None)
+    whole = reduce(Chem.CombineMols, [mol_from_smiles(hit["smiles"]) for count, _, hit in found for _ in range(count)])
     return _tier_result(
-        ".".join(".".join([hit["smiles"]] * count) for count, _, hit in found), hits[0]["source"], hits[0]["source_tier"],
+        stereo_smiles(whole), hits[0]["source"], hits[0]["source_tier"],
         components=[{"name": part, "display": part, "smiles": hit["smiles"], "count": count} for count, part, hit in found],
         confidence=weakest["confidence"], stereo_check=finding,
         warnings=[w for h in hits for w in h["warnings"]], alternatives=[a for h in hits for a in h["alternatives"]])
@@ -453,16 +467,16 @@ def _tier_result(smiles: str, source: str, tier: str,
                  components: Optional[List[Dict]] = None,
                  **extra) -> Optional[Dict]:
     """Canonicalize a resolver hit and attach its provenance fields."""
-    from rdkit import Chem
     from cdxml_toolkit.resolve.reagent_quality import unspecified_stereocentres
 
-    mol = Chem.MolFromSmiles(smiles) if smiles else None
+    mol = mol_from_smiles(smiles) if smiles else None
     if mol is None:
         return None
-    canon = Chem.MolToSmiles(mol)
+    canon = stereo_smiles(mol)
     if components is None:
         counts: Dict[str, int] = {}
-        for frag in canon.split("."):
+        # The extension of a CXSMILES belongs to the whole, so its components are written one by one.
+        for frag in map(stereo_smiles, molecules_of(mol)) if " |" in canon else canon.split("."):
             counts[frag] = counts.get(frag, 0) + 1
         components = [{"smiles": frag, "count": n} for frag, n in counts.items()]
     result = {
@@ -499,13 +513,12 @@ def _resolve_table(db, name: str, tier: str) -> Optional[Dict]:
 
 
 def _resolve_chemscript(name: str, notes: Optional[List[str]] = None) -> Optional[str]:
-    from rdkit import Chem
     cs = _get_cs()
     if cs is None:
         return None
     try:
         smi = cs.write_data(name, "smiles", source_format="name")
-        if smi and Chem.MolFromSmiles(smi):
+        if smi and mol_from_smiles(smi):
             return smi
     except Exception as exc:
         from cdxml_toolkit.chemdraw.mac_automation import NAME_CONVERSION_IN_USE
@@ -516,14 +529,13 @@ def _resolve_chemscript(name: str, notes: Optional[List[str]] = None) -> Optiona
 
 
 def _resolve_opsin(name: str) -> Optional[str]:
-    from rdkit import Chem
     try:
         from cdxml_toolkit.resolve.jre_manager import ensure_java_on_path
         if ensure_java_on_path():
             from py2opsin import py2opsin as _py2opsin
             from cdxml_toolkit.resolve.opsin_call import py2opsin_private
             smi = py2opsin_private(_py2opsin, name)
-            if smi and Chem.MolFromSmiles(smi):
+            if smi and mol_from_smiles(smi):
                 return smi
     except Exception:
         pass
@@ -540,14 +552,13 @@ def _resolve_pubchem(name: str) -> Optional[str]:
 
 def _pubchem_records(name: str) -> List[Dict]:
     """Every record of the PubChem answer already received for ``name``; makes no request."""
-    from rdkit import Chem
     from cdxml_toolkit.resolve.cas_resolver import received_records
 
     records = []
     for record in received_records(name):
-        mol = Chem.MolFromSmiles(record["smiles"])
+        mol = mol_from_smiles(record["smiles"])
         if mol is not None:
-            records.append({**record, "smiles": Chem.MolToSmiles(mol)})
+            records.append({**record, "smiles": stereo_smiles(mol)})
     return records
 
 
@@ -616,12 +627,13 @@ def _try_validate(name: str, use_network: bool = True) -> Optional[str]:
 
     Returns canonical SMILES or None.
     """
-    from rdkit import Chem
 
     # ChemScript (most reliable for IUPAC names)
+    from cdxml_toolkit.resolve.stereo_check import with_named_axes
+
     smi = _name_to_smiles_cs(name)
     if smi:
-        return smi
+        return with_named_axes(name, smi) or smi
 
     # OPSIN fallback (offline IUPAC name resolution, bundled JRE)
     try:
@@ -630,8 +642,8 @@ def _try_validate(name: str, use_network: bool = True) -> Optional[str]:
             from py2opsin import py2opsin as _py2opsin
             from cdxml_toolkit.resolve.opsin_call import py2opsin_private
             smi = py2opsin_private(_py2opsin, name)
-            if smi and Chem.MolFromSmiles(smi):
-                return _rdkit_canonical(smi)
+            if smi and mol_from_smiles(smi):
+                return with_named_axes(name, smi) or _rdkit_canonical(smi)
     except (ImportError, FileNotFoundError):
         pass
     except Exception:
@@ -652,9 +664,8 @@ def _rdkit_properties(smiles: str) -> Dict[str, Any]:
     """
     props: Dict[str, Any] = {"formula": None, "mw": None, "exact_mass": None}
     try:
-        from rdkit import Chem
         from rdkit.Chem import Descriptors, rdMolDescriptors
-        mol = Chem.MolFromSmiles(smiles)
+        mol = mol_from_smiles(smiles)
         if mol is None:
             return props
         props["formula"] = rdMolDescriptors.CalcMolFormula(mol)
@@ -774,12 +785,16 @@ def resolve_compound(query: str, use_network: bool = True) -> Dict[str, Any]:
     display_text: Optional[str] = None
     try:
         from cdxml_toolkit.resolve.reagent_db import get_reagent_db
+        from cdxml_toolkit.resolve.stereo_check import without_leading_descriptor
         db = get_reagent_db()
         # A table hit labels itself; other tiers only take a curated label
         # for the same structure.
         entry = None
         if resolved.get("source_tier") in ("primary", "secondary"):
             entry = db.entry_for_name(query)
+            if entry is None and (base := without_leading_descriptor(query)):
+                role = db.role_for_name(base)  # "(R)-BINAP" is a ligand as BINAP is
+                display_text = query.strip()
         if entry is None:
             entry = db.entry_for_smiles(smiles)
         if entry is not None:
@@ -913,8 +928,7 @@ def get_prefix_form(group: str, use_network: bool = True,
     if smiles is None:
         smiles = (_resolve_query(clean, use_network=use_network) or {}).get("smiles")
     if smiles:
-        from rdkit import Chem
-        mol = Chem.MolFromSmiles(smiles)
+        mol = mol_from_smiles(smiles)
         if mol:
             # Build [*]-fragment SMILES by attaching dummy at the most
             # likely bonding position (first atom in canonical SMILES).
@@ -924,7 +938,7 @@ def get_prefix_form(group: str, use_network: bool = True,
             edit.AddBond(0, dummy_idx, Chem.BondType.SINGLE)
             try:
                 Chem.SanitizeMol(edit)
-                frag_smi = Chem.MolToSmiles(edit.GetMol())
+                frag_smi = stereo_smiles(edit.GetMol())
                 from .name_decomposer import name_fragment_as_substituent
                 prefix = name_fragment_as_substituent(frag_smi, verbose=False)
                 if prefix:
@@ -1434,9 +1448,8 @@ def name_to_structure(name: str,
                 "smiles": smi}
 
     if fmt == "mol":
-        from rdkit import Chem
         from ..render.depiction import lay_out
-        mol = Chem.MolFromSmiles(smi)
+        mol = mol_from_smiles(smi)
         if mol:
             lay_out(mol)
             return {"ok": True, "mol": Chem.MolToMolBlock(mol)}
@@ -1489,10 +1502,9 @@ def enumerate_names(identifier: str,
         ...
     """
     # Resolve to SMILES — try direct SMILES parse first, then name resolution
-    from rdkit import Chem as _Chem
-    _test_mol = _Chem.MolFromSmiles(identifier)
+    _test_mol = mol_from_smiles(identifier)
     if _test_mol is not None:
-        smiles = _Chem.MolToSmiles(_test_mol)
+        smiles = stereo_smiles(_test_mol)
     else:
         resolved = _resolve_query(identifier, use_network=use_network)
         if not resolved:
@@ -2141,9 +2153,8 @@ def apply_reaction(reaction_name: str,
          'products': [{'smiles': 'Nc1ccccc1', 'name': 'aniline'}],
          'conditions': ['SnCl2·2H2O', 'EtOH', '80 °C']}
     """
-    from rdkit import Chem
     from rdkit.Chem import AllChem
-    from ..chemistry_semantics import carry_stereo, stereo_smiles
+    from ..chemistry_semantics import carry_stereo
 
     # Look up template
     templates = _get_reaction_templates()
@@ -2190,12 +2201,12 @@ def apply_reaction(reaction_name: str,
         return {"ok": False, "error": f"Invalid reaction SMARTS: {exc}"}
 
     # Parse substrate
-    sub_mol = Chem.MolFromSmiles(substrate)
+    sub_mol = mol_from_smiles(substrate)
     if sub_mol is None:
         # Maybe it's a name — try resolving
         resolved = _resolve_query(substrate)
         if resolved:
-            sub_mol = Chem.MolFromSmiles(resolved["smiles"])
+            sub_mol = mol_from_smiles(resolved["smiles"])
         if sub_mol is None:
             return {"ok": False, "error": f"Could not parse substrate '{substrate}'."}
 
@@ -2207,12 +2218,12 @@ def apply_reaction(reaction_name: str,
                 "error": f"Reaction '{reaction_name}' requires a reagent. "
                          f"Expected: {tmpl.get('reagent_hint', 'coupling partner')}.",
             }
-        rea_mol = Chem.MolFromSmiles(reagent)
+        rea_mol = mol_from_smiles(reagent)
         if rea_mol is None:
             # Try resolving as name
             resolved = _resolve_query(reagent)
             if resolved:
-                rea_mol = Chem.MolFromSmiles(resolved["smiles"])
+                rea_mol = mol_from_smiles(resolved["smiles"])
             if rea_mol is None:
                 return {"ok": False,
                         "error": f"Could not parse reagent '{reagent}'."}
@@ -2358,17 +2369,16 @@ def deprotect(smiles: str) -> Dict[str, Any]:
         ``apply_reaction("BOC_deprotection", smiles)``.  Use that form
         when you know the specific protecting group in advance.
     """
-    from rdkit import Chem
 
-    mol = Chem.MolFromSmiles(smiles)
+    mol = mol_from_smiles(smiles)
     if mol is None:
         resolved = _resolve_query(smiles)
         if resolved:
-            mol = Chem.MolFromSmiles(resolved["smiles"])
+            mol = mol_from_smiles(resolved["smiles"])
         if mol is None:
             return {"ok": False, "error": f"Could not parse '{smiles}'."}
 
-    original_smi = Chem.MolToSmiles(mol)
+    original_smi = stereo_smiles(mol)
 
     # --- Fast path: exactly one named template fires → delegate to apply_reaction ---
     fired = _detect_deprotection_templates(mol)
@@ -2419,7 +2429,7 @@ def deprotect(smiles: str) -> Dict[str, Any]:
     except Exception as exc:
         return {"ok": False, "error": f"Deprotection failed: {exc}"}
 
-    product_smi = Chem.MolToSmiles(result)
+    product_smi = stereo_smiles(result)
 
     if product_smi == original_smi:
         return {
@@ -2445,7 +2455,7 @@ def deprotect(smiles: str) -> Dict[str, Any]:
                         for p in ptuple:
                             try:
                                 Chem.SanitizeMol(p)
-                                if Chem.MolToSmiles(p) != original_smi:
+                                if stereo_smiles(p) != original_smi:
                                     removed.append(d.abbreviation)
                                     break
                             except Exception:
@@ -2693,7 +2703,6 @@ def _build_mol_diff(input_smiles: str, output_smiles: str) -> Dict[str, Any]:
     }
 
     try:
-        from rdkit import Chem
         from rdkit.Chem import rdFMCS
         from cdxml_toolkit.naming.aligned_namer import molecular_diff
 
@@ -2701,8 +2710,8 @@ def _build_mol_diff(input_smiles: str, output_smiles: str) -> Dict[str, Any]:
 
         if not md.fallback_used:
             try:
-                sm_mol = Chem.MolFromSmiles(input_smiles)
-                prod_mol = Chem.MolFromSmiles(output_smiles)
+                sm_mol = mol_from_smiles(input_smiles)
+                prod_mol = mol_from_smiles(output_smiles)
                 if sm_mol and prod_mol:
                     mcs = rdFMCS.FindMCS(
                         [sm_mol, prod_mol],
@@ -2777,7 +2786,6 @@ def _name_edit_keeps_the_rest(before, after, added: bool, removed: bool):
     must leave the new structure inside the old one. Editing through the name can renumber
     or drop what was already there, and only the graphs show it.
     """
-    from rdkit import Chem
     from ..postconditions import PostconditionResult
 
     if added and not removed:
@@ -2792,7 +2800,7 @@ def _name_edit_keeps_the_rest(before, after, added: bool, removed: bool):
         False, "structure_not_preserved",
         "The edited name describes a structure in which substituents that were already present "
         "moved or disappeared.",
-        {"before": Chem.MolToSmiles(before), "after": Chem.MolToSmiles(after)},
+        {"before": stereo_smiles(before), "after": stereo_smiles(after)},
     )
 
 
@@ -2911,8 +2919,7 @@ def modify_molecule(mol_json: Dict[str, Any],
             description="added fluoro at C3",
         )
     """
-    from rdkit import Chem
-    from ..chemistry_semantics import carry_stereo, stereo_smiles
+    from ..chemistry_semantics import carry_stereo
     from ..postconditions import check_changed, failure_payload, first_failure
 
     # ---- Validate input ----
@@ -2920,7 +2927,7 @@ def modify_molecule(mol_json: Dict[str, Any],
     if not input_smiles_raw:
         return {"ok": False, "error": "mol_json must contain 'smiles'."}
 
-    in_mol = Chem.MolFromSmiles(input_smiles_raw)
+    in_mol = mol_from_smiles(input_smiles_raw)
     if in_mol is None:
         return {"ok": False,
                 "error": f"Could not parse input SMILES: '{input_smiles_raw}'."}
@@ -2935,7 +2942,7 @@ def modify_molecule(mol_json: Dict[str, Any],
         new_smiles = kwargs.get("new_smiles", "")
         if not new_smiles:
             return {"ok": False, "error": "'new_smiles' is required for set_smiles."}
-        out_mol = Chem.MolFromSmiles(new_smiles)
+        out_mol = mol_from_smiles(new_smiles)
         if out_mol is None:
             return {"ok": False,
                     "error": f"'new_smiles' is not a valid SMILES: '{new_smiles}'."}
@@ -3094,7 +3101,7 @@ def modify_molecule(mol_json: Dict[str, Any],
                 "input_smiles": input_smiles,
                 "output_name_attempted": current_name,
             }
-        out_mol = Chem.MolFromSmiles(output_smiles)
+        out_mol = mol_from_smiles(output_smiles)
         if out_mol:
             output_smiles = stereo_smiles(out_mol)
             kept = _name_edit_keeps_the_rest(in_mol, out_mol, bool(add_list), bool(remove_list))
@@ -3295,14 +3302,14 @@ def modify_molecule(mol_json: Dict[str, Any],
                 "error": f"Could not resolve name '{new_name}' to a valid structure.",
                 "input_smiles": input_smiles,
             }
-        out_mol = Chem.MolFromSmiles(output_smiles)
+        out_mol = mol_from_smiles(output_smiles)
         if out_mol is None:
             return {
                 "ok": False,
                 "error": f"Name '{new_name}' resolved but SMILES is invalid.",
                 "input_smiles": input_smiles,
             }
-        output_smiles = Chem.MolToSmiles(out_mol)
+        output_smiles = stereo_smiles(out_mol)
 
     else:
         return {

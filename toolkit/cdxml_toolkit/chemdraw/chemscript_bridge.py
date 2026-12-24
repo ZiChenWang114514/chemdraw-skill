@@ -317,6 +317,25 @@ def _call_timeout():
 CALL_TIMEOUT_SECONDS = _call_timeout()
 
 
+def _drawing_of_axes(smiles: str) -> Optional[str]:
+    """CDXML of a structure with an allene, cumulene, spiro atom or stereo axis, else None.
+
+    ChemScript misreads the @ of an allene with an implicit hydrogen and refuses the / of a cumulene
+    and CXSMILES; it reads the wedges of a drawing.
+    """
+    from rdkit import rdBase
+
+    from ..cdxml_builder import mol_to_cdxml
+    from ..chemistry_semantics import has_stereo_axis, mol_from_smiles
+    from ..ligand_stereo import marked
+
+    if not any(sign in smiles for sign in "@/\\|"):
+        return None
+    with rdBase.BlockLogs():
+        mol = mol_from_smiles(smiles)
+    return mol_to_cdxml(mol) if mol is not None and (marked(mol) or has_stereo_axis(mol)) else None
+
+
 class ChemScriptBridge:
     """
     High-level Python interface to ChemScript via a 32-bit subprocess server.
@@ -584,6 +603,8 @@ class ChemScriptBridge:
         args = {"source": source}
         if os.path.isfile(source):
             args["source"] = os.path.abspath(source)
+        elif drawing := _drawing_of_axes(source):
+            return self.write_data(drawing, "name", source_format="cdxml")
         result = self._call("get_name", **args)
         if not result.get("ok"):
             raise RuntimeError(result.get("error", "Name lookup failed"))

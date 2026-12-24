@@ -34,7 +34,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from xml.etree import ElementTree as ET
 
 from ..chemistry_semantics import (
-    STEREO_CX_FIELDS, centre_bond_warning, has_generic_atoms, stereo_smiles, unresolved_node_label)
+    STEREO_CX_FIELDS, centre_bond_warning, has_generic_atoms, mol_from_smiles, stereo_smiles, unresolved_node_label)
 from ..constants import MW_MATCH_TOLERANCE, MASS_TOLERANCE
 
 # ---------------------------------------------------------------------------
@@ -492,7 +492,7 @@ def _resolve_text_label(text: str,
             # Try to canonicalize
             try:
                 from rdkit import Chem
-                mol = Chem.MolFromSmiles(smi)
+                mol = mol_from_smiles(smi)
                 if mol:
                     return stereo_smiles(mol)
             except ImportError:
@@ -1044,7 +1044,7 @@ def _match_csv_data(species: List[SpeciesDescriptor],
                 if isinstance(smi, list):
                     smi = smi[0]
 
-                mol = Chem.MolFromSmiles(smi)
+                mol = mol_from_smiles(smi)
                 if mol is None:
                     continue
                 text_mw = Descriptors.MolWt(mol)
@@ -1224,7 +1224,7 @@ def _try_rxn_insight(species: List[SpeciesDescriptor],
     try:
         from rdkit import Chem
         def _canon(smi):
-            mol = Chem.MolFromSmiles(smi)
+            mol = mol_from_smiles(smi)
             return stereo_smiles(mol) if mol else smi
     except ImportError:
         def _canon(smi):
@@ -1534,7 +1534,7 @@ def _compute_all_masses(species: List[SpeciesDescriptor]) -> None:
         if not sp.smiles or not has_rdkit:
             continue
 
-        mol = Chem.MolFromSmiles(sp.smiles)
+        mol = mol_from_smiles(sp.smiles)
         if mol is None:
             continue
 
@@ -1596,7 +1596,7 @@ def _deduplicate_species(species: List[SpeciesDescriptor]) -> List[SpeciesDescri
         from rdkit import Chem
 
         def _canon(smi: str) -> str:
-            mol = Chem.MolFromSmiles(smi)
+            mol = mol_from_smiles(smi)
             return stereo_smiles(mol) if mol else smi
     except ImportError:
         def _canon(smi: str) -> str:
@@ -1642,7 +1642,7 @@ def _deduplicate_species(species: List[SpeciesDescriptor]) -> List[SpeciesDescri
         for i, sp in enumerate(result):
             if not sp.smiles:
                 continue
-            mol = _Chem.MolFromSmiles(sp.smiles)
+            mol = mol_from_smiles(sp.smiles)
             if mol is not None:
                 smiles_mws.append((i, _Desc.MolWt(mol)))
 
@@ -1757,7 +1757,7 @@ def _build_reaction_smiles(species: List[SpeciesDescriptor]) -> Optional[str]:
         for parts, add in ((lhs_parts, reaction.AddReactantTemplate),
                            (rhs_parts, reaction.AddProductTemplate)):
             for part in parts:
-                molecule = Chem.MolFromSmiles(part)
+                molecule = mol_from_smiles(part)
                 if molecule is None:
                     return None
                 add(molecule)

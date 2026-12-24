@@ -8,7 +8,10 @@ import xml.etree.ElementTree as ET
 
 from rdkit import Chem
 from rdkit.Chem import rdCIPLabeler, rdMolDescriptors
-from ..chemistry_semantics import has_generic_atoms, has_relative_stereo, read_molecules, semantic_key, stereo_smiles
+from ..chemistry_semantics import (
+    full_cxsmiles, has_generic_atoms, has_relative_stereo, mol_from_smiles, read_molecules, semantic_key,
+    stereo_smiles,
+)
 from ..chemistry_diff import structural_diff
 from ..runtime_support import artifact_safety, native_io
 from ..runtime_support.native_renderer import NativeRenderSession
@@ -72,10 +75,10 @@ def inspect_document(path):
     molecules = []
     for m in read_molecules(path):
         smiles = stereo_smiles(m)
-        recovered = Chem.MolFromSmiles(smiles)
+        recovered = mol_from_smiles(smiles)
         identity = semantic_key(m)
         centers = _tetrahedral_centers(m)
-        molecules.append(dict(smiles=smiles, cxsmiles=Chem.MolToCXSmiles(m),
+        molecules.append(dict(smiles=smiles, cxsmiles=full_cxsmiles(m),
             smiles_roundtrip='preserved' if recovered is not None and semantic_key(recovered) == identity else 'changed',
             tetrahedral_centers=centers,
             connectivity=Chem.MolToSmiles(m,isomericSmiles=False),
@@ -233,7 +236,7 @@ def _cross_reader(saved,stage):
             results.append({'fragment_id':fragment.get('id'),'status':'unresolved'});continue
         source = original['molecules'][0]
         before = source['smiles']
-        observed = Chem.MolFromSmiles(smiles)
+        observed = mol_from_smiles(smiles)
         if observed is None:
             results.append({'fragment_id': fragment.get('id'), 'status': 'unresolved', 'reason': 'invalid_reader_smiles'})
             continue
