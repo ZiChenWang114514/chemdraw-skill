@@ -1,6 +1,7 @@
 """Measured page layout and native editable compound groups."""
 from collections import Counter
 from copy import deepcopy
+from functools import lru_cache
 from pathlib import Path
 import math
 import re
@@ -33,11 +34,15 @@ def style_settings(spec):
 
 
 def font_for(style, size=None):
-    size = size or style['font_size']
-    name = style.get('font','Arial')
+    return _font(style.get('font','Arial'), round(float(size or style['font_size'])*8))
+
+
+@lru_cache(maxsize=64)
+def _font(name, pixels):
+    """The installed font, or a stand-in; looking it up walks the font folders."""
     for candidate in (name+'.ttf', name.lower()+'.ttf', 'DejaVuSans.ttf'):
         try:
-            return ImageFont.truetype(candidate, round(float(size)*8))
+            return ImageFont.truetype(candidate, pixels)
         except OSError:
             pass
     return ImageFont.load_default()

@@ -19,7 +19,6 @@ import math
 import os
 import re
 import xml.etree.ElementTree as ET
-from copy import deepcopy
 from functools import partial
 from dataclasses import dataclass, field, replace as dataclass_replace
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -178,21 +177,16 @@ class ResolvedStep:
 # SMILES → atom/bond dicts (using structure_from_image + normalize)
 # ---------------------------------------------------------------------------
 
+# Laid-out molecules by structure and layout options. A drawing asks for the same one again when it is
+# widened or its conditions are broken into lines, each time at another place on the page.
 _DEPICTION_CACHE_MAX = 512
-_depiction_cache: Dict[Tuple[Any, ...], Tuple[List[Dict], List[Dict]]] = {}
+_depiction_cache: Dict[Tuple[Any, ...], Any] = {}
 
 
-def _cache_get(key: Tuple[Any, ...]) -> Optional[Tuple[List[Dict], List[Dict]]]:
-    cached = _depiction_cache.get(key)
-    if cached is None:
-        return None
-    return deepcopy(cached[0]), deepcopy(cached[1])
-
-
-def _cache_put(key: Tuple[Any, ...], atoms: List[Dict], bonds: List[Dict]) -> None:
+def _cache_put(key: Tuple[Any, ...], mol: Any) -> None:
     if len(_depiction_cache) >= _DEPICTION_CACHE_MAX:
         _depiction_cache.clear()
-    _depiction_cache[key] = (deepcopy(atoms), deepcopy(bonds))
+    _depiction_cache[key] = mol
 
 
 _BOND_UNIT = 1.5  # Angstrom, the bond length of RDKit's depictions
@@ -370,11 +364,16 @@ def _smiles_to_fragment_data(
 
     Returns (atoms, bonds) or None on failure.
     """
-    cache_key = ("smiles", smiles, round(center_x, 4), round(center_y, 4), straighten, written_hydrogens,
-                 tuple(ligand_labels), tuple(hapto), geometry, tuple(chain))
-    cached = _cache_get(cache_key)
-    if cached is not None:
-        return cached
+    cache_key = ("smiles", smiles, straighten, written_hydrogens, tuple(ligand_labels), tuple(hapto), geometry,
+                 tuple(chain))
+
+    def placed(mol: Any) -> Tuple[List[Dict], List[Dict]]:
+        # The metal of a sandwich has no bond to its rings here, but it stands where it belongs.
+        unit = _BOND_UNIT if hapto or chain else _depiction_unit(mol)
+        return _mol_fragment_data(mol, center_x, center_y, unit, part_ions=not hapto)
+
+    if cache_key in _depiction_cache:
+        return placed(_depiction_cache[cache_key])
 
     try:
         from rdkit import Chem
@@ -396,10 +395,8 @@ def _smiles_to_fragment_data(
             from .chain_layout import chain_coordinates
 
             chain_coordinates(mol, *chain)
-        # The metal of a sandwich has no bond to its rings here, but it stands where it belongs.
-        atoms, bonds = _mol_fragment_data(mol, center_x, center_y, _BOND_UNIT, part_ions=not hapto)
-        _cache_put(cache_key, atoms, bonds)
-        return atoms, bonds
+        _cache_put(cache_key, mol)
+        return placed(mol)
 
     from .ligand_labels import compute_contracted
 
@@ -408,9 +405,8 @@ def _smiles_to_fragment_data(
         if not written_hydrogens:
             mark_written_hydrogens(mol, smiles)
         mol = lay_out(mol)
-    atoms, bonds = _mol_fragment_data(mol, center_x, center_y, _depiction_unit(mol))
-    _cache_put(cache_key, atoms, bonds)
-    return atoms, bonds
+    _cache_put(cache_key, mol)
+    return placed(mol)
 
 
 def _extract_mol_atom_bond_dicts(mol: Any, source_mol: Optional[Any] = None) -> Tuple[List[Dict], List[Dict]]:
@@ -499,20 +495,21 @@ def _align_mol_to_reference(
     if coordination_metal(target_mol) is not None:
         return None  # its donors have fixed places round the metal
 
+    def placed(mol: Any) -> Tuple[List[Dict], List[Dict]]:
+        return _mol_fragment_data(mol, center_x, center_y, _depiction_unit(mol))
+
     cache_key: Optional[Tuple[Any, ...]] = None
     try:
         cache_key = (
             "align",
             Chem.MolToCXSmiles(target_mol),
-            Chem.MolToCXSmiles(ref_mol),
+            ref_mol.GetProp("_drawn_from"),
+            ref_mol.GetBoolProp("_straighten"),
             tuple(a.GetIdx() for a in target_mol.GetAtoms() if a.HasProp("_written_hydrogen")),
-            round(center_x, 4),
-            round(center_y, 4),
             straighten,
         )
-        cached = _cache_get(cache_key)
-        if cached is not None:
-            return cached
+        if cache_key in _depiction_cache:
+            return placed(_depiction_cache[cache_key])
     except Exception:
         cache_key = None
 
@@ -547,9 +544,8 @@ def _align_mol_to_reference(
 
     from .depiction import UNEVEN, compute_coords, orient_like, positions
 
-    # Ensure reference has 2D coordinates
-    if ref_mol.GetNumConformers() == 0:
-        compute_coords(ref_mol, straighten)
+    if ref_mol.GetNumConformers() == 0:  # laid out for the first structure that follows it
+        _lay_out(ref_mol, straighten=ref_mol.GetBoolProp("_straighten"))
 
     # Generate aligned 2D coordinates for target
     try:
@@ -565,12 +561,9 @@ def _align_mol_to_reference(
     target_mol = _improve(target_mol, tolerance=UNEVEN + Skeleton.of(ref_mol).measure(positions(ref_mol)).penalty,
                           orient=lambda trial: orient_like(trial, target_match, shared),
                           extra=_long_metal_bonds(target_mol, straighten))
-    atoms, bonds = _mol_fragment_data(target_mol, center_x, center_y, _depiction_unit(target_mol))
-
     if cache_key is not None:
-        _cache_put(cache_key, atoms, bonds)
-
-    return atoms, bonds
+        _cache_put(cache_key, target_mol)
+    return placed(target_mol)
 
 
 # ---------------------------------------------------------------------------
@@ -2740,7 +2733,9 @@ def _product_mol_for_steps(
     straighten: bool = False,
 ) -> Optional[Any]:
     """
-    Build an RDKit Mol with 2D coords for the product of given steps.
+    Build an RDKit Mol for the product of given steps, the reference other structures are aligned to.
+
+    :func:`_align_mol_to_reference` gives it coordinates when a structure shares its core.
 
     Parameters
     ----------
@@ -2749,9 +2744,8 @@ def _product_mol_for_steps(
     source_data : optional reaction_parser JSON species lookup
     pick : "last" (default) = last step's largest product;
            "first" = first step's largest product (for divergent).
-    straighten : as in ``LayoutRules``.
 
-    Returns an RDKit Mol with 2D conformer, or None.
+    Returns an RDKit Mol, or None.
     """
     try:
         from rdkit import Chem
@@ -2767,13 +2761,10 @@ def _product_mol_for_steps(
             smiles = (source_data.get(pid) or source_data.get(pid.lower()) or {}).get("smiles")
         mol = Chem.MolFromSmiles(smiles) if smiles else None
         if mol is not None:
+            mol.SetProp("_drawn_from", smiles)
+            mol.SetBoolProp("_straighten", straighten)
             mols.append(mol)
-    if not mols:
-        return None
-    mol = max(mols, key=lambda m: m.GetNumHeavyAtoms())  # not a by-product
-
-    _lay_out(mol, straighten=straighten)
-    return mol
+    return max(mols, key=lambda m: m.GetNumHeavyAtoms(), default=None)  # not a by-product
 
 
 def _identify_product_mol(
@@ -2781,7 +2772,7 @@ def _identify_product_mol(
     source_data: Optional[Dict[str, Dict]] = None,
 ) -> Optional[Any]:
     """
-    Identify the main product and create an RDKit Mol with 2D coords.
+    Identify the main product and create an RDKit Mol for it.
 
     This mol serves as the reference for MCS alignment of all other
     structures in the scheme — shared scaffolds are oriented to match
@@ -2792,7 +2783,7 @@ def _identify_product_mol(
       - divergent: product of the FIRST (horizontal) step
       - stacked-rows: product of the first section's last step
 
-    Returns an RDKit Mol with 2D conformer, or None if RDKit is
+    Returns an RDKit Mol, or None if RDKit is
     unavailable or no product SMILES can be resolved.
     """
     straighten = scheme.rules.straighten

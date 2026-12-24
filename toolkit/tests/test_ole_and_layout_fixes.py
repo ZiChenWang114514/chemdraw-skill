@@ -318,6 +318,33 @@ def test_renderer_smiles_to_fragment_data_memoization():
     assert atoms3[0]["x"] == pytest.approx(atoms1[0]["x"])
 
 
+def test_a_structure_is_laid_out_once_wherever_it_is_placed(monkeypatch):
+    monkeypatch.setattr(renderer, "_depiction_cache", {})
+    laid_out, lay_out = [], renderer._lay_out
+    monkeypatch.setattr(renderer, "_lay_out", lambda mol, *a, **k: laid_out.append(mol) or lay_out(mol, *a, **k))
+    here, _ = renderer._smiles_to_fragment_data("c1ccccc1O", 100.0, 100.0)
+    there, _ = renderer._smiles_to_fragment_data("c1ccccc1O", 130.0, 90.0)
+    assert len(laid_out) == 1
+    assert [(a["x"] + 30, a["y"] - 10) for a in here] == [pytest.approx((a["x"], a["y"])) for a in there]
+
+
+def test_the_main_product_is_laid_out_only_for_a_structure_that_follows_it(monkeypatch):
+    from rdkit import Chem
+
+    from cdxml_toolkit.render.schema import StepDescriptor, StructureRef
+
+    laid_out, lay_out = [], renderer._lay_out
+    monkeypatch.setattr(renderer, "_lay_out", lambda mol, *a, **k: laid_out.append(mol) or lay_out(mol, *a, **k))
+    monkeypatch.setattr(renderer, "_depiction_cache", {})
+    product = renderer._product_mol_for_steps([StepDescriptor(substrates=["a"], products=["b"])],
+                                              {"b": StructureRef(id="b", smiles="OC(=O)c1ccccc1")})
+    assert renderer._align_mol_to_reference(Chem.MolFromSmiles("Cl[Pd]Cl"), product) is None
+    assert renderer._align_mol_to_reference(Chem.MolFromSmiles("CCO"), product) is None
+    assert laid_out == []
+    assert renderer._align_mol_to_reference(Chem.MolFromSmiles("O=Cc1ccccc1"), product) is not None
+    assert laid_out == [product]
+
+
 def test_cdxml_builder_binary_hydrides_use_the_element_as_the_formula_anchor():
     # ChemDraw displays these automatically as H2O, HCl, H2S, HF, HBr and HI.
     for symbol, nh, stored in [

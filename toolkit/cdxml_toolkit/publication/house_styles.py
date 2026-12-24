@@ -17,6 +17,7 @@ import difflib
 import json
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
@@ -429,6 +430,16 @@ def _convention_errors(conventions: Mapping) -> list[str]:
     return errors
 
 
+@lru_cache(maxsize=256)
+def _read_card(path: Path, modified: int, size: int) -> HouseStyle:
+    """One validated card, read again only when the file changes: a drawing asks for its style many times."""
+    try:
+        card = json.loads(path.read_text(encoding="utf-8-sig"))
+    except ValueError as exc:
+        raise ValueError(f"{path.name}: not valid JSON ({exc})") from exc
+    return validate_card(card, source=path.name)
+
+
 def load_house_styles(directory: str | Path | None = None) -> dict[str, HouseStyle]:
     """Every card in the data folder (or ``directory``), validated, by slug."""
     folder = Path(directory) if directory is not None else DATA_DIR
@@ -436,11 +447,8 @@ def load_house_styles(directory: str | Path | None = None) -> dict[str, HouseSty
     if not folder.is_dir():
         return styles
     for path in sorted(folder.glob("*.json")):
-        try:
-            card = json.loads(path.read_text(encoding="utf-8-sig"))
-        except ValueError as exc:
-            raise ValueError(f"{path.name}: not valid JSON ({exc})") from exc
-        style = validate_card(card, source=path.name)
+        state = path.stat()
+        style = _read_card(path, state.st_mtime_ns, state.st_size)
         if style.slug != path.stem:
             raise ValueError(f"{path.name}: slug {style.slug!r} does not match the file name")
         if style.slug in STYLE_PRESETS:
