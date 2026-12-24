@@ -100,7 +100,7 @@ def run(name: str, reactions: list, timeout: int = RUN_TIMEOUT) -> list:
         env['CUDA_VISIBLE_DEVICES'] = ''
     try:
         done = subprocess.run([str(python), '-W', 'ignore', str(WORKER)], input=json.dumps(
-            {'method': name, 'reactions': list(reactions)}), capture_output=True, encoding='utf-8', encoding='utf-8',
+            {'method': name, 'reactions': list(reactions)}), capture_output=True, encoding='utf-8',
             timeout=timeout, env=env)
     except subprocess.TimeoutExpired as exc:
         raise BackendError(f'{BACKENDS[name]["title"]} did not finish within {timeout} s') from exc

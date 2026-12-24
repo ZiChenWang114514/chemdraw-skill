@@ -295,7 +295,7 @@ class RuntimeDiagnosticsTests(unittest.TestCase):
             any("ChemDraw unavailable" in warning for warning in result["warnings"])
         )
 
-    @unittest.skipIf(sys.platform.startswith("linux"), "ChemScript and Office COM are reported missing on Linux before any DLL check")
+    @unittest.skipUnless(sys.platform == "win32", "the ChemScript DLLs and Office COM exist on Windows only")
     def test_passive_chemscript_and_office_capabilities_are_reported_without_probing(self):
         with mock.patch.object(
             runtime_diagnostics, "_has_windows_chemscript_dlls", return_value=True
