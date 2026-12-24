@@ -567,18 +567,7 @@ class TestAllShowcase:
 # Segmenter
 # ---------------------------------------------------------------------------
 
-EXTRACTED_DOCX_DIR = os.path.join(
-    os.environ.get("CHEM_TEST_DATA", os.path.join(
-        os.path.dirname(__file__), "..", "..", "chem-test-data")),
-    "extracted_docx",
-)
-
-
-def _oleobj(name: str) -> str:
-    path = os.path.join(EXTRACTED_DOCX_DIR, name)
-    if not os.path.isfile(path):
-        pytest.skip(f"oleObject not found: {path}")
-    return path
+THREE_PANELS = "20_stacked_rows_different_routes.cdxml"
 
 
 class TestSegmenter:
@@ -589,16 +578,16 @@ class TestSegmenter:
             segment_scheme, classify_scheme_complexity, SchemeSegment,
         )
 
-    def test_oleobject12_segments_into_5(self):
+    def test_three_panels_segment_into_three(self):
         from cdxml_toolkit.perception.scheme_segmenter import segment_scheme
-        r = segment_scheme(_oleobj("oleObject12.cdxml"))
-        assert r.num_segments == 5
+        r = segment_scheme(_showcase(THREE_PANELS))
+        assert r.num_segments == 3
         assert r.is_multi_panel
         assert not r.wrap_repeat_detected
 
-    def test_oleobject12_segments_are_disjoint(self):
+    def test_three_panels_segments_are_disjoint(self):
         from cdxml_toolkit.perception.scheme_segmenter import segment_scheme
-        r = segment_scheme(_oleobj("oleObject12.cdxml"))
+        r = segment_scheme(_showcase(THREE_PANELS))
         all_species = []
         for seg in r.segments:
             all_species.extend(seg.species_ids)
@@ -626,7 +615,7 @@ class TestSegmenter:
 
     def test_classify_complex(self):
         from cdxml_toolkit.perception.scheme_segmenter import classify_scheme_complexity
-        tier = classify_scheme_complexity(_oleobj("oleObject12.cdxml"))
+        tier = classify_scheme_complexity(_showcase(THREE_PANELS))
         assert tier == "complex"
 
 
@@ -637,15 +626,15 @@ class TestSegmenter:
 class TestSegmentedReadScheme:
     """Tests for read_scheme(segment=True)."""
 
-    def test_oleobject12_composite(self):
-        desc = read_scheme(_oleobj("oleObject12.cdxml"),
+    def test_three_panels_composite(self):
+        desc = read_scheme(_showcase(THREE_PANELS),
                            use_network=False, segment=True)
         assert desc.content_type == "composite"
         assert desc.topology == "parallel"
-        assert len(desc.sub_schemes) == 5
+        assert len(desc.sub_schemes) == 3
 
-    def test_oleobject12_sub_schemes_have_steps(self):
-        desc = read_scheme(_oleobj("oleObject12.cdxml"),
+    def test_three_panels_sub_schemes_have_steps(self):
+        desc = read_scheme(_showcase(THREE_PANELS),
                            use_network=False, segment=True)
         total = sum(s.num_steps for s in desc.sub_schemes)
         assert total == desc.num_steps
@@ -661,26 +650,26 @@ class TestSegmentedReadScheme:
         assert desc.topology == "linear"
 
     def test_segment_false_backward_compatible(self):
-        desc = read_scheme(_oleobj("oleObject12.cdxml"),
+        desc = read_scheme(_showcase(THREE_PANELS),
                            use_network=False, segment=False)
         assert len(desc.sub_schemes) == 0
-        assert desc.num_steps == 8  # merged flat list
+        assert desc.num_steps == 4  # merged flat list
 
     def test_sub_schemes_serialization(self):
-        desc = read_scheme(_oleobj("oleObject12.cdxml"),
+        desc = read_scheme(_showcase(THREE_PANELS),
                            use_network=False, segment=True)
         d = desc.to_dict()
         assert "sub_schemes" in d
-        assert len(d["sub_schemes"]) == 5
+        assert len(d["sub_schemes"]) == 3
         # Round-trip
         desc2 = SchemeDescription.from_dict(d)
-        assert len(desc2.sub_schemes) == 5
+        assert len(desc2.sub_schemes) == 3
         assert desc2.sub_schemes[0].num_steps == desc.sub_schemes[0].num_steps
 
     def test_composite_narrative(self):
-        desc = read_scheme(_oleobj("oleObject12.cdxml"),
+        desc = read_scheme(_showcase(THREE_PANELS),
                            use_network=False, segment=True)
-        assert "5 independent" in desc.narrative
+        assert "3 independent" in desc.narrative
         assert "Sub-scheme 1" in desc.narrative
 
 

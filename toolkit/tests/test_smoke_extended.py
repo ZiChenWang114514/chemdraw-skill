@@ -11,34 +11,21 @@ Pipeline-specific tools (discover_experiment_files, prepare_reaction_scheme,
 procedure_writer, query_status) are tested in the private chem-pipeline repo.
 """
 
-import glob
 import json
 import os
-import subprocess
-import sys
+import shutil
 import xml.etree.ElementTree as ET
 
 import pytest
 
+from cli_runner import run_module
+
 # Paths -------------------------------------------------------------------
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PYTHON = sys.executable  # same interpreter running pytest
-TEST_DATA = os.environ.get(
-    "CHEM_TEST_DATA",
-    os.path.join(os.path.dirname(PROJECT_ROOT), "chem-test-data"),
-)
-
-
-def _run(args, **kwargs):
-    """Run a subprocess, return CompletedProcess."""
-    return subprocess.run(
-        args,
-        capture_output=True,
-        text=True,
-        cwd=PROJECT_ROOT,
-        timeout=120,
-        **kwargs,
-    )
+SAMPLES = os.path.join(PROJECT_ROOT, "samples")
+BUCHWALD_CDXML = os.path.join(SAMPLES, "KL-CC-001", "KL-CC-001.cdxml")
+BUCHWALD_CSV = os.path.join(SAMPLES, "KL-CC-001", "KL-CC-001.csv")
+BUCHWALD_RXN = os.path.join(SAMPLES, "KL-CC-001", "KL-CC-001.rxn")
 
 
 def _assert_valid_cdxml(path):
@@ -65,7 +52,7 @@ class TestCasResolver:
     @pytest.mark.network
     def test_resolves_aspirin_cas(self):
         """Resolve aspirin (CAS 50-78-2)."""
-        r = _run([PYTHON, "-m", "cdxml_toolkit.resolve.cas_resolver", "50-78-2", "--pretty"])
+        r = run_module("cdxml_toolkit.resolve.cas_resolver", "50-78-2", "--pretty")
         assert r.returncode == 0, f"stderr: {r.stderr}"
         data = json.loads(r.stdout)
         assert data["cas"] == "50-78-2"
@@ -76,11 +63,7 @@ class TestCasResolver:
     @pytest.mark.network
     def test_batch_resolution(self):
         """Resolve two CAS numbers: aspirin (50-78-2) and caffeine (58-08-2)."""
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.resolve.cas_resolver",
-            "50-78-2", "58-08-2",
-            "--pretty",
-        ])
+        r = run_module("cdxml_toolkit.resolve.cas_resolver", "50-78-2", "58-08-2", "--pretty")
         assert r.returncode == 0, f"stderr: {r.stderr}"
         data = json.loads(r.stdout)
         assert isinstance(data, list)
@@ -93,12 +76,12 @@ class TestCasResolver:
     def test_invalid_cas_returns_error(self):
         """Invalid CAS check digit should exit with code 1."""
         # 999-99-9 has wrong check digit (should be 5, not 9)
-        r = _run([PYTHON, "-m", "cdxml_toolkit.resolve.cas_resolver", "999-99-9"])
+        r = run_module("cdxml_toolkit.resolve.cas_resolver", "999-99-9")
         assert r.returncode == 1
 
     def test_no_args_exits_with_error(self):
         """Running with no CAS numbers should show usage error (no network needed)."""
-        r = _run([PYTHON, "-m", "cdxml_toolkit.resolve.cas_resolver"])
+        r = run_module("cdxml_toolkit.resolve.cas_resolver")
         assert r.returncode != 0
 
 
@@ -118,21 +101,14 @@ class TestSchemeAligner:
     """Smoke tests for scheme_aligner.py (requires RDKit)."""
 
     @pytest.fixture(autouse=True)
-    def setup(self):
+    def setup(self, tmp_path):
         if not _rdkit_available:
             pytest.skip("RDKit not available")
-        # Buchwald-output scheme.cdxml has a reaction scheme with <step>
-        self.cdxml = os.path.join(TEST_DATA, "Buchwald-output scheme.cdxml")
-        if not os.path.isfile(self.cdxml):
-            pytest.skip("Buchwald-output scheme.cdxml not found")
+        self.cdxml = str(shutil.copy2(BUCHWALD_CDXML, tmp_path))
 
     def test_aligns_and_produces_valid_cdxml(self, tmp_path):
         out = os.path.join(str(tmp_path), "aligned.cdxml")
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.deterministic_pipeline.legacy.scheme_aligner",
-            self.cdxml,
-            "-o", out,
-        ])
+        r = run_module("cdxml_toolkit.deterministic_pipeline.legacy.scheme_aligner", self.cdxml, "-o", out)
         assert r.returncode == 0, f"stderr: {r.stderr}"
         _assert_valid_cdxml(out)
 
@@ -142,7 +118,7 @@ class TestSchemeAligner:
         assert len(frags) >= 2, "aligned output should contain multiple fragments"
 
     def test_stdout_reports_alignment_progress(self):
-        r = _run([PYTHON, "-m", "cdxml_toolkit.deterministic_pipeline.legacy.scheme_aligner", self.cdxml])
+        r = run_module("cdxml_toolkit.deterministic_pipeline.legacy.scheme_aligner", self.cdxml)
         assert r.returncode == 0, f"stderr: {r.stderr}"
         text = r.stdout
         # Should report fragments and step info
@@ -165,46 +141,27 @@ except ImportError:
 
 
 class TestOleExtractor:
-    """Smoke tests for ole_extractor.py (requires olefile package)."""
+    """The command line of ole_extractor.py; test_ole_and_layout_fixes.py extracts real objects."""
 
     @pytest.fixture(autouse=True)
-    def setup(self):
+    def setup(self, tmp_path):
         if not _olefile_available:
             pytest.skip("olefile package not available")
-        self.pptx = os.path.join(TEST_DATA, "Sample-weeklyreport-slide.pptx")
-        if not os.path.isfile(self.pptx):
-            pytest.skip("Sample-weeklyreport-slide.pptx not found")
+        presentation = pytest.importorskip("pptx").Presentation()
+        presentation.slides.add_slide(presentation.slide_layouts[6])
+        self.pptx = str(tmp_path / "slides.pptx")
+        presentation.save(self.pptx)
 
-    def test_extracts_from_pptx(self, tmp_path):
+    def test_a_deck_without_drawings_is_reported_as_such(self, tmp_path):
         out_dir = os.path.join(str(tmp_path), "extracted")
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.office.ole_extractor",
-            self.pptx,
-            "-o", out_dir,
-            "--format", "cdx",  # CDX only — avoids COM dependency for conversion
-        ])
+        r = run_module("cdxml_toolkit.office.ole_extractor", self.pptx, "-o", out_dir, "--format", "cdx")
         assert r.returncode == 0, f"stderr: {r.stderr}"
         text = r.stdout
-        assert "OLE Extractor" in text
-
-    def test_output_summary_mentions_chemdraw(self):
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.office.ole_extractor",
-            self.pptx,
-            "--format", "cdx",
-        ])
-        assert r.returncode == 0, f"stderr: {r.stderr}"
-        text = r.stdout
-        # Should report either found objects or no objects
-        assert "ChemDraw" in text, (
-            "output should mention ChemDraw (either found or not found)"
-        )
+        assert "No ChemDraw objects found" in text
+        assert not os.path.isdir(out_dir) or os.listdir(out_dir) == []
 
     def test_missing_file_returns_error(self):
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.office.ole_extractor",
-            "nonexistent_file.pptx",
-        ])
+        r = run_module("cdxml_toolkit.office.ole_extractor", "nonexistent_file.pptx")
         assert r.returncode != 0
 
 
@@ -254,14 +211,8 @@ class TestElnEnrichment:
         Full MW matching requires ChemScript + RDKit; name matching via
         reagent_db should still work without them.
         """
-        csv_path = os.path.join(TEST_DATA, "KL-CC-001", "KL-CC-001.csv")
-        cdxml_path = os.path.join(
-            TEST_DATA, "KL-CC-001", "KL-CC-001-refactor-test.cdxml"
-        )
-        if not os.path.isfile(csv_path):
-            pytest.skip("KL-CC-001.csv not found")
-        if not os.path.isfile(cdxml_path):
-            pytest.skip("KL-CC-001-refactor-test.cdxml not found")
+        csv_path = BUCHWALD_CSV
+        cdxml_path = BUCHWALD_CDXML
 
         from cdxml_toolkit.deterministic_pipeline.legacy.eln_enrichment import match_csv_to_scheme
 
@@ -289,18 +240,18 @@ class TestReactantHeuristic:
     """
 
     def test_help_exits_zero(self):
-        r = _run([PYTHON, "-m", "cdxml_toolkit.perception.reactant_heuristic", "--help"])
+        r = run_module("cdxml_toolkit.perception.reactant_heuristic", "--help")
         assert r.returncode == 0, f"stderr: {r.stderr}"
         assert "cdxml" in r.stdout, "help should mention cdxml subcommand"
         assert "smiles" in r.stdout, "help should mention smiles subcommand"
 
     def test_cdxml_help_exits_zero(self):
-        r = _run([PYTHON, "-m", "cdxml_toolkit.perception.reactant_heuristic", "cdxml", "--help"])
+        r = run_module("cdxml_toolkit.perception.reactant_heuristic", "cdxml", "--help")
         assert r.returncode == 0, f"stderr: {r.stderr}"
         assert "--input" in r.stdout or "-i" in r.stdout
 
     def test_smiles_help_exits_zero(self):
-        r = _run([PYTHON, "-m", "cdxml_toolkit.perception.reactant_heuristic", "smiles", "--help"])
+        r = run_module("cdxml_toolkit.perception.reactant_heuristic", "smiles", "--help")
         assert r.returncode == 0, f"stderr: {r.stderr}"
         assert "--reagents" in r.stdout
         assert "--product" in r.stdout
@@ -308,13 +259,8 @@ class TestReactantHeuristic:
     @pytest.mark.skipif(not _rdkit_available, reason="RDKit not available")
     def test_smiles_mode_classifies_reagents(self):
         """Classify cyclohexanol + benzoic acid → ester."""
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.perception.reactant_heuristic", "smiles",
-            "--reagents", "OC1CCCCC1", "OC(=O)c1ccccc1",
-            "--product", "O=C(c1ccccc1)OC1CCCCC1",
-            "--names", "cyclohexanol", "benzoic acid",
-            "--pretty",
-        ])
+        r = run_module("cdxml_toolkit.perception.reactant_heuristic", "smiles", "--reagents", "OC1CCCCC1",
+                       "OC(=O)c1ccccc1", "--product", "O=C(c1ccccc1)OC1CCCCC1", "--names", "cyclohexanol", "benzoic acid", "--pretty")
         assert r.returncode == 0, f"stderr: {r.stderr}"
         data = json.loads(r.stdout)
         # Output is a dict with "reagents" list
@@ -328,15 +274,7 @@ class TestReactantHeuristic:
 
     def test_cdxml_mode_with_real_file(self):
         """Run cdxml mode on Buchwald scheme (may degrade without ChemScript)."""
-        cdxml = os.path.join(TEST_DATA, "Buchwald-output scheme.cdxml")
-        if not os.path.isfile(cdxml):
-            pytest.skip("Buchwald-output scheme.cdxml not found")
-
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.perception.reactant_heuristic", "cdxml",
-            "-i", cdxml,
-            "--pretty",
-        ])
+        r = run_module("cdxml_toolkit.perception.reactant_heuristic", "cdxml", "-i", BUCHWALD_CDXML, "--pretty")
         # Should succeed even without ChemScript (graceful degradation)
         assert r.returncode == 0, f"stderr: {r.stderr}"
         data = json.loads(r.stdout)
@@ -354,35 +292,26 @@ class TestReactantHeuristic:
 class TestSchemeMerger:
     """Smoke tests for scheme_merger.py — auto-detect, parallel, and validation."""
 
-    REF_FILE = os.path.join(
-        TEST_DATA, "KL-7001-004-with-009-scheme.cdxml")
+    REF_FILE = os.path.join(SAMPLES, "KL-CC-001", "scheme.cdxml")
 
     def test_help(self):
-        r = _run([PYTHON, "-m", "cdxml_toolkit.layout.scheme_merger", "--help"])
+        r = run_module("cdxml_toolkit.layout.scheme_merger", "--help")
         assert r.returncode == 0
         assert "--mode" in r.stdout
 
     def test_parse_scheme_library(self):
         """Import and parse the reference file via library API."""
-        if not os.path.isfile(self.REF_FILE):
-            pytest.skip("reference CDXML not found")
         from cdxml_toolkit.layout.scheme_merger import parse_scheme
         ps = parse_scheme(self.REF_FILE)
         assert len(ps.fragments) == 3
-        assert len(ps.run_arrows) == 2
-        assert ps.run_arrow_data[0].sm_mass_text == "50.0 mg"
-        assert ps.run_arrow_data[1].sm_mass_text == "2.00 g"
+        assert len(ps.run_arrows) == 1
+        assert ps.run_arrow_data[0].sm_mass_text == "2.15 g"
 
     def test_parallel_merge_self(self, tmp_path):
         """Parallel merge of the same file with itself produces valid output."""
-        if not os.path.isfile(self.REF_FILE):
-            pytest.skip("reference CDXML not found")
         out = str(tmp_path / "merged.cdxml")
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.layout.scheme_merger", "--mode", "parallel",
-            self.REF_FILE, self.REF_FILE,
-            "-o", out, "-v",
-        ])
+        r = run_module("cdxml_toolkit.layout.scheme_merger", "--mode", "parallel", self.REF_FILE, self.REF_FILE,
+                       "-o", out, "-v")
         assert r.returncode == 0, f"stderr: {r.stderr}"
         assert os.path.isfile(out)
         # Parse output and verify structure
@@ -392,18 +321,13 @@ class TestSchemeMerger:
         arrows = [el for el in page if el.tag == "arrow"]
         frags = [el for el in page if el.tag == "fragment"]
         assert len(frags) == 3, "should keep 3 fragments"
-        assert len(arrows) == 5, "1 main + 4 run arrows (2 from each input)"
+        assert len(arrows) == 3, "1 main + 2 run arrows (1 from each input)"
 
     def test_parallel_merge_no_equiv(self, tmp_path):
         """--no-equiv removes equiv labels."""
-        if not os.path.isfile(self.REF_FILE):
-            pytest.skip("reference CDXML not found")
         out = str(tmp_path / "merged-noeq.cdxml")
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.layout.scheme_merger", "--mode", "parallel",
-            self.REF_FILE, self.REF_FILE,
-            "-o", out, "--no-equiv",
-        ])
+        r = run_module("cdxml_toolkit.layout.scheme_merger", "--mode", "parallel", self.REF_FILE, self.REF_FILE,
+                       "-o", out, "--no-equiv")
         assert r.returncode == 0, f"stderr: {r.stderr}"
         # Verify standalone equiv labels are gone
         tree = ET.parse(out)
@@ -418,60 +342,39 @@ class TestSchemeMerger:
 
     def test_parallel_merge_equiv_range(self, tmp_path):
         """--equiv-range runs without error."""
-        if not os.path.isfile(self.REF_FILE):
-            pytest.skip("reference CDXML not found")
         out = str(tmp_path / "merged-range.cdxml")
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.layout.scheme_merger", "--mode", "parallel",
-            self.REF_FILE, self.REF_FILE,
-            "-o", out, "--equiv-range",
-        ])
+        r = run_module("cdxml_toolkit.layout.scheme_merger", "--mode", "parallel", self.REF_FILE, self.REF_FILE,
+                       "-o", out, "--equiv-range")
         assert r.returncode == 0, f"stderr: {r.stderr}"
 
     def test_deprecated_parallel_flag(self, tmp_path):
         """Legacy --parallel flag still works with deprecation warning."""
-        if not os.path.isfile(self.REF_FILE):
-            pytest.skip("reference CDXML not found")
         out = str(tmp_path / "merged-legacy.cdxml")
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.layout.scheme_merger", "--parallel",
-            self.REF_FILE, self.REF_FILE,
-            "-o", out,
-        ])
+        r = run_module("cdxml_toolkit.layout.scheme_merger", "--parallel", self.REF_FILE, self.REF_FILE, "-o", out)
         assert r.returncode == 0, f"stderr: {r.stderr}"
         assert "deprecated" in r.stderr.lower()
         assert os.path.isfile(out)
 
     def test_auto_detect_parallel(self, tmp_path):
         """Auto-detect mode correctly identifies parallel merge (same file)."""
-        if not os.path.isfile(self.REF_FILE):
-            pytest.skip("reference CDXML not found")
         out = str(tmp_path / "auto-merged.cdxml")
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.layout.scheme_merger",
-            self.REF_FILE, self.REF_FILE,
-            "-o", out, "-v",
-        ])
+        r = run_module("cdxml_toolkit.layout.scheme_merger", self.REF_FILE, self.REF_FILE, "-o", out, "-v")
         assert r.returncode == 0, f"stderr: {r.stderr}"
         assert os.path.isfile(out)
         # Should produce same result as explicit parallel
         tree = ET.parse(out)
         page = tree.getroot().find(".//page")
         arrows = [el for el in page if el.tag == "arrow"]
-        assert len(arrows) == 5, "auto-detect should produce parallel merge"
+        assert len(arrows) == 3, "auto-detect should produce parallel merge"
 
     def test_classify_pair_library(self):
         """classify_pair correctly identifies parallel schemes."""
-        if not os.path.isfile(self.REF_FILE):
-            pytest.skip("reference CDXML not found")
         from cdxml_toolkit.layout.scheme_merger import parse_scheme, classify_pair
         ps = parse_scheme(self.REF_FILE)
         assert classify_pair(ps, ps) == "parallel"
 
     def test_auto_detect_library(self):
         """auto_detect produces valid MergePlan for identical inputs."""
-        if not os.path.isfile(self.REF_FILE):
-            pytest.skip("reference CDXML not found")
         from cdxml_toolkit.layout.scheme_merger import parse_scheme, auto_detect
         ps = parse_scheme(self.REF_FILE)
         plan = auto_detect([ps, ps])
@@ -481,8 +384,6 @@ class TestSchemeMerger:
 
     def test_parallel_strict_rejects_mismatch(self):
         """parallel_merge with strict=True rejects different reactions."""
-        if not os.path.isfile(self.REF_FILE):
-            pytest.skip("reference CDXML not found")
         from cdxml_toolkit.layout.scheme_merger import parse_scheme, parallel_merge, ParsedScheme
         import copy
         ps1 = parse_scheme(self.REF_FILE)
@@ -507,17 +408,12 @@ class TestReactionParser:
     Tests CLI interface with real test data (KL-CC-001 Buchwald coupling).
     """
 
-    CDXML_FILE = os.path.join(TEST_DATA, "KL-CC-001", "KL-CC-001.cdxml")
-    CSV_FILE = os.path.join(TEST_DATA, "KL-CC-001", "KL-CC-001.csv")
-    RXN_FILE = os.path.join(TEST_DATA, "KL-CC-001", "KL-CC-001.rxn")
-
-    @pytest.fixture(autouse=True)
-    def setup(self):
-        if not os.path.isfile(self.CDXML_FILE):
-            pytest.skip("KL-CC-001.cdxml not found")
+    CDXML_FILE = BUCHWALD_CDXML
+    CSV_FILE = BUCHWALD_CSV
+    RXN_FILE = BUCHWALD_RXN
 
     def test_help_exits_zero(self):
-        r = _run([PYTHON, "-m", "cdxml_toolkit.perception.reaction_parser", "--help"])
+        r = run_module("cdxml_toolkit.perception.reaction_parser", "--help")
         assert r.returncode == 0, f"stderr: {r.stderr}"
         assert "--csv" in r.stdout
         assert "--rxn" in r.stdout
@@ -526,13 +422,8 @@ class TestReactionParser:
     def test_cdxml_only(self, tmp_path):
         """Parse CDXML only — verify JSON output structure."""
         out = os.path.join(str(tmp_path), "reaction.json")
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.perception.reaction_parser",
-            self.CDXML_FILE,
-            "-o", out,
-            "--pretty",
-            "--no-rxnmapper", "--no-rxn-insight", "--no-network",
-        ])
+        r = run_module("cdxml_toolkit.perception.reaction_parser", self.CDXML_FILE, "-o", out, "--pretty",
+                       "--no-rxnmapper", "--no-rxn-insight")
         assert r.returncode == 0, f"stderr: {r.stderr}"
         assert os.path.isfile(out)
         assert os.path.getsize(out) > 0
@@ -550,17 +441,9 @@ class TestReactionParser:
 
     def test_cdxml_with_csv(self, tmp_path):
         """Parse CDXML + CSV — verify CSV fields populated."""
-        if not os.path.isfile(self.CSV_FILE):
-            pytest.skip("KL-CC-001.csv not found")
         out = os.path.join(str(tmp_path), "reaction.json")
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.perception.reaction_parser",
-            self.CDXML_FILE,
-            "--csv", self.CSV_FILE,
-            "-o", out,
-            "--pretty",
-            "--no-rxnmapper", "--no-rxn-insight", "--no-network",
-        ])
+        r = run_module("cdxml_toolkit.perception.reaction_parser", self.CDXML_FILE, "--csv", self.CSV_FILE, "-o",
+                       out, "--pretty", "--no-rxnmapper", "--no-rxn-insight")
         assert r.returncode == 0, f"stderr: {r.stderr}"
 
         with open(out) as f:
@@ -574,20 +457,9 @@ class TestReactionParser:
 
     def test_cdxml_with_csv_and_rxn(self, tmp_path):
         """Parse all three inputs — verify SM and DP identification."""
-        if not os.path.isfile(self.CSV_FILE):
-            pytest.skip("KL-CC-001.csv not found")
-        if not os.path.isfile(self.RXN_FILE):
-            pytest.skip("KL-CC-001.rxn not found")
         out = os.path.join(str(tmp_path), "reaction.json")
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.perception.reaction_parser",
-            self.CDXML_FILE,
-            "--csv", self.CSV_FILE,
-            "--rxn", self.RXN_FILE,
-            "-o", out,
-            "--pretty",
-            "--no-rxnmapper", "--no-rxn-insight", "--no-network",
-        ])
+        r = run_module("cdxml_toolkit.perception.reaction_parser", self.CDXML_FILE, "--csv", self.CSV_FILE, "--rxn",
+                       self.RXN_FILE, "-o", out, "--pretty", "--no-rxnmapper", "--no-rxn-insight")
         assert r.returncode == 0, f"stderr: {r.stderr}"
 
         with open(out) as f:
@@ -603,12 +475,8 @@ class TestReactionParser:
     def test_json_output_file(self, tmp_path):
         """Verify JSON file is well-formed and contains metadata."""
         out = os.path.join(str(tmp_path), "reaction.json")
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.perception.reaction_parser",
-            self.CDXML_FILE,
-            "-o", out,
-            "--no-rxnmapper", "--no-rxn-insight", "--no-network",
-        ])
+        r = run_module("cdxml_toolkit.perception.reaction_parser", self.CDXML_FILE, "-o", out, "--no-rxnmapper",
+                       "--no-rxn-insight")
         assert r.returncode == 0, f"stderr: {r.stderr}"
 
         with open(out) as f:
@@ -622,34 +490,23 @@ class TestReactionParser:
 
     def test_stdout_output_when_no_output_flag(self):
         """Without -o, JSON should go to stdout."""
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.perception.reaction_parser",
-            self.CDXML_FILE,
-            "--no-rxnmapper", "--no-rxn-insight", "--no-network",
-        ])
+        r = run_module("cdxml_toolkit.perception.reaction_parser", self.CDXML_FILE, "--no-rxnmapper",
+                       "--no-rxn-insight")
         assert r.returncode == 0, f"stderr: {r.stderr}"
         data = json.loads(r.stdout)
         assert data["version"] == "1.3"
 
     def test_missing_file_returns_error(self):
         """Nonexistent input file should fail gracefully."""
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.perception.reaction_parser",
-            "nonexistent_file.cdxml",
-        ])
+        r = run_module("cdxml_toolkit.perception.reaction_parser", "nonexistent_file.cdxml")
         assert r.returncode != 0
 
     @pytest.mark.skipif(not _rdkit_available, reason="RDKit not available")
     def test_species_have_masses(self, tmp_path):
         """Species with SMILES should have computed masses and adducts."""
         out = os.path.join(str(tmp_path), "reaction.json")
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.perception.reaction_parser",
-            self.CDXML_FILE,
-            "-o", out,
-            "--pretty",
-            "--no-rxnmapper", "--no-rxn-insight", "--no-network",
-        ])
+        r = run_module("cdxml_toolkit.perception.reaction_parser", self.CDXML_FILE, "-o", out, "--pretty",
+                       "--no-rxnmapper", "--no-rxn-insight")
         assert r.returncode == 0, f"stderr: {r.stderr}"
 
         with open(out) as f:
@@ -680,13 +537,11 @@ class TestSchemeMaker:
     Uses reaction_parser to create input JSON, then tests scheme_maker.
     """
 
-    CDXML_FILE = os.path.join(TEST_DATA, "KL-CC-001", "KL-CC-001.cdxml")
-    CSV_FILE = os.path.join(TEST_DATA, "KL-CC-001", "KL-CC-001.csv")
+    CDXML_FILE = BUCHWALD_CDXML
+    CSV_FILE = BUCHWALD_CSV
 
     @pytest.fixture(autouse=True)
     def setup(self):
-        if not os.path.isfile(self.CDXML_FILE):
-            pytest.skip("KL-CC-001.cdxml not found")
         if not _rdkit_available:
             pytest.skip("RDKit required for scheme_maker")
 
@@ -694,19 +549,19 @@ class TestSchemeMaker:
         """Helper: run reaction_parser to create input JSON."""
         out = os.path.join(str(tmp_path), "reaction.json")
         args = [
-            PYTHON, "-m", "cdxml_toolkit.perception.reaction_parser",
+            "cdxml_toolkit.perception.reaction_parser",
             self.CDXML_FILE,
             "-o", out, "--pretty",
-            "--no-rxnmapper", "--no-rxn-insight", "--no-network",
+            "--no-rxnmapper", "--no-rxn-insight",
         ]
-        if use_csv and os.path.isfile(self.CSV_FILE):
+        if use_csv:
             args.extend(["--csv", self.CSV_FILE])
-        r = _run(args)
+        r = run_module(*args)
         assert r.returncode == 0, f"reaction_parser failed: {r.stderr}"
         return out
 
     def test_help_exits_zero(self):
-        r = _run([PYTHON, "-m", "cdxml_toolkit.render.scheme_maker", "--help"])
+        r = run_module("cdxml_toolkit.render.scheme_maker", "--help")
         assert r.returncode == 0, f"stderr: {r.stderr}"
         assert "--approach" in r.stdout
         assert "--align-mode" in r.stdout
@@ -716,11 +571,7 @@ class TestSchemeMaker:
         """Build scheme from JSON — verify CDXML output is valid."""
         json_path = self._make_json(tmp_path)
         out = os.path.join(str(tmp_path), "scheme.cdxml")
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.render.scheme_maker",
-            json_path, "-o", out,
-            "--align-mode", "none",
-        ])
+        r = run_module("cdxml_toolkit.render.scheme_maker", json_path, "-o", out, "--align-mode", "none")
         assert r.returncode == 0, f"stderr: {r.stderr}"
         _assert_valid_cdxml(out)
 
@@ -728,11 +579,7 @@ class TestSchemeMaker:
         """Output CDXML should contain fragment elements."""
         json_path = self._make_json(tmp_path)
         out = os.path.join(str(tmp_path), "scheme.cdxml")
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.render.scheme_maker",
-            json_path, "-o", out,
-            "--align-mode", "none",
-        ])
+        r = run_module("cdxml_toolkit.render.scheme_maker", json_path, "-o", out, "--align-mode", "none")
         assert r.returncode == 0, f"stderr: {r.stderr}"
 
         tree = ET.parse(out)
@@ -743,11 +590,7 @@ class TestSchemeMaker:
         """Output should have a reaction arrow."""
         json_path = self._make_json(tmp_path)
         out = os.path.join(str(tmp_path), "scheme.cdxml")
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.render.scheme_maker",
-            json_path, "-o", out,
-            "--align-mode", "none",
-        ])
+        r = run_module("cdxml_toolkit.render.scheme_maker", json_path, "-o", out, "--align-mode", "none")
         assert r.returncode == 0, f"stderr: {r.stderr}"
 
         tree = ET.parse(out)
@@ -758,11 +601,7 @@ class TestSchemeMaker:
         """Output should have condition text elements."""
         json_path = self._make_json(tmp_path, use_csv=True)
         out = os.path.join(str(tmp_path), "scheme.cdxml")
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.render.scheme_maker",
-            json_path, "-o", out,
-            "--align-mode", "none",
-        ])
+        r = run_module("cdxml_toolkit.render.scheme_maker", json_path, "-o", out, "--align-mode", "none")
         assert r.returncode == 0, f"stderr: {r.stderr}"
 
         tree = ET.parse(out)
@@ -776,27 +615,20 @@ class TestSchemeMaker:
         """--no-run-arrow should skip run arrow."""
         json_path = self._make_json(tmp_path)
         out = os.path.join(str(tmp_path), "scheme.cdxml")
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.render.scheme_maker",
-            json_path, "-o", out,
-            "--align-mode", "none", "--no-run-arrow",
-        ])
+        r = run_module("cdxml_toolkit.render.scheme_maker", json_path, "-o", out, "--align-mode", "none",
+                       "--no-run-arrow")
         assert r.returncode == 0, f"stderr: {r.stderr}"
         _assert_valid_cdxml(out)
 
     def test_missing_file_returns_error(self):
         """Nonexistent input file should fail gracefully."""
-        r = _run([PYTHON, "-m", "cdxml_toolkit.render.scheme_maker", "nonexistent.json"])
+        r = run_module("cdxml_toolkit.render.scheme_maker", "nonexistent.json")
         assert r.returncode != 0
 
     def test_default_output_path(self, tmp_path):
         """Without -o, output should be {stem}-scheme.cdxml."""
         json_path = self._make_json(tmp_path)
-        r = _run([
-            PYTHON, "-m", "cdxml_toolkit.render.scheme_maker",
-            json_path,
-            "--align-mode", "none",
-        ])
+        r = run_module("cdxml_toolkit.render.scheme_maker", json_path, "--align-mode", "none")
         assert r.returncode == 0, f"stderr: {r.stderr}"
         expected = os.path.join(str(tmp_path), "reaction-scheme.cdxml")
         assert os.path.isfile(expected), (

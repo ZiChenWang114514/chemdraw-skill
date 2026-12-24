@@ -11,6 +11,8 @@ letter conditions.
 No ChemDraw COM needed — uses RDKit for 2D coordinate generation.
 """
 
+from .._lazy_exports import lazy_exports
+
 # Imported on first use: the schema alone needs neither RDKit nor numpy, and the server reads it at start.
 _EXPORTS = {
     "SchemeDescriptor": ".schema",
@@ -24,14 +26,4 @@ _EXPORTS = {
 }
 
 __all__ = list(_EXPORTS)
-
-
-def __getattr__(name):
-    module = _EXPORTS.get(name)
-    if module is None:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    from importlib import import_module
-
-    value = getattr(import_module(module, __name__), name)
-    globals()[name] = value
-    return value
+__getattr__, __dir__ = lazy_exports(__name__, _EXPORTS)
