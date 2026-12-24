@@ -1585,7 +1585,8 @@ def test_other_skill_copies_are_found_in_every_agent_folder_without_calling_them
         (copy / 'runtime.json').write_text(json.dumps({'commit': '0' * 40, 'toolkit_fingerprint': '0' * 64}))
     warnings = cdx._other_revision_warnings()
     assert len(warnings) == len(expected)
-    assert not any(word in text.lower() for text in warnings for word in ('stale', 'older', 'remove'))
+    # Whole words: the temp folder of macOS is under /var/folders.
+    assert not any(re.search(r'\b(stale|older|remove)\b', text, re.IGNORECASE) for text in warnings)
 
 
 def test_bracketed_smiles_is_a_string_not_broken_json():
