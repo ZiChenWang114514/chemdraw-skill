@@ -5,6 +5,8 @@ import json
 import pytest
 from rdkit import Chem
 
+from cdxml_toolkit.mcp_runtime.figure_tools import rdkit_workbench
+from cdxml_toolkit.vision.stereo_audit import edit_structure
 from cdxml_toolkit.naming import mol_builder
 from cdxml_toolkit.naming.mol_builder import modify_molecule
 
@@ -131,3 +133,124 @@ def test_malformed_name_edit_names_the_missing_key():
 def test_analysis_distinguishes_related_groups(smiles, present, absent):
     groups = modify_molecule({"smiles": smiles}, "analyze")["functional_groups"]
     assert present in groups and absent not in groups
+
+
+@pytest.mark.parametrize("options,key", [
+    ({"set_atom": [{"atom": 1, "elem": "N"}]}, "element"),
+    ({"set_bond": [{"atom": [0, 1]}]}, "atoms"),
+    ({"set_bond": [{"atoms": [0, 1], "order": 1.5}]}, "order"),
+    ({"set_bond": [{"atoms": [0, 1], "oder": 2}]}, "order"),
+    ({"add_group": [{"atom": 1, "smi": "*C"}]}, "smiles"),
+    ({"remove_atoms": [{"index": 1}]}, "atom"),
+    ({"set_ez": [{"atoms": [1, 2], "geom": "Z"}]}, "geometry"),
+    ({"set_stereo": [{"stereo": "invert"}]}, "atom"),
+    ({"set_stereo": [{"atom": 1, "stero": "clear"}]}, "stereo"),
+    ({"ops": [{"op": "set_rs", "atom": 1}]}, "label"),
+    ({"ops": [{"op": "invert"}]}, "atom"),
+    ({"ops": [{"op": "clear_stereo", "atmo": 1}]}, "atom"),
+    ({"ops": [{"op": "remove_atoms"}]}, "atoms"),
+    ({"ops": [{"op": "set_bond", "atoms": [0]}]}, "atoms"),
+    ({"ops": [{"op": "set_atom", "element": "N", "atom": -0.5}]}, "atom"),
+    ({"set_atom": [{"atom": 1, "element": "C", "h": -1}]}, "h"),
+])
+def test_invalid_edit_identifies_the_argument(options, key):
+    with pytest.raises(ValueError, match=key):
+        edit_structure("C/C=C/C", **options)
+
+
+def test_removing_the_last_atom_is_refused():
+    with pytest.raises(ValueError, match="no atoms"):
+        edit_structure("CCO", remove_atoms=[0, 1, 2])
+
+
+@pytest.mark.parametrize("options", [
+    {"set_stereo": [{"atom": "all", "stereo": "invert"}]},
+    {"set_stereo": {"all": "invert"}},
+    {"ops": [{"op": "invert", "atom": "all"}]},
+])
+def test_invert_all_preserves_double_bonds_and_open_centres(options):
+    smi = "C/C=C/[C@H](F)[C@@H](O)C(Br)Cl"
+    assert edit_structure(smi, **options) == canonical("C/C=C/[C@@H](F)[C@H](O)C(Br)Cl")
+    with pytest.raises(ValueError, match="set_rs"):
+        edit_structure("CCO", **options)
+
+
+@pytest.mark.parametrize("source,options,expected", [
+    ("CCO", {"set_atom": [{"atom": 1, "element": "C", "isotope": 13}]}, "C[13CH2]O"),
+    ("[13CH3]C", {"set_atom": [{"atom": 0, "element": "N"}]}, "CN"),
+    ("C[NH3+].[Cl-]", {"set_atom": [{"atom": 1, "element": "N", "charge": 0, "h": 2}],
+                       "remove_atoms": [2]}, "CN"),
+    ("CC", {"set_atom": [{"atom": 1, "element": "N", "h": 1}],
+            "add_group": [{"atom": 1, "smiles": "*C"}]}, "CNC"),
+    ("CCCC", {"set_bond": [{"atoms": [0, 3]}]}, "C1CCC1"),
+    ("C1CCC1", {"set_bond": [{"atoms": [0, 3], "order": 0}]}, "CCCC"),
+    ("c1ccccc1", {"set_atom": [{"atom": 1, "element": "N"}]}, "c1ccncc1"),
+])
+def test_atom_properties_and_ring_edits(source, options, expected):
+    assert edit_structure(source, **options) == canonical(expected)
+
+
+@pytest.mark.parametrize("source,product,kind", [
+    ("C[C@H](N)C(=O)O", "CC(N)C(=O)O", "tetrahedral"),
+    ("C/C=C/C", "CC=CC", "E/Z"),
+    ("C[C@H](F)C(O)Cl", "CC(F)[C@H](O)Cl", "tetrahedral"),
+])
+def test_replacing_smiles_warns_about_lost_assignments(source, product, kind):
+    result = modify_molecule({"smiles": source}, "set_smiles", new_smiles=product)
+    assert result["ok"] and any(kind in w for w in result["warnings"])
+
+
+@pytest.mark.parametrize("options,warning", [
+    ({"set_stereo": {"1": "clear"}}, False),
+    ({"ops": [{"op": "clear_stereo"}]}, False),
+    ({"ops": [{"op": "set_atom", "atom": 3, "element": "O"}]}, True),
+    ({"remove_atoms": [3]}, True),
+    ({"set_stereo": {"1": "invert"}}, False),
+    ({"set_atom": [{"atom": 3, "element": "Cl"}]}, False),
+])
+def test_only_unrequested_stereo_loss_warns(options, warning):
+    result = rdkit_workbench(["C[C@H](O)F"], "edit_structure", options)
+    assert any("tetrahedral" in w for w in result["warnings"]) == warning
+
+
+def test_clearing_one_configuration_does_not_mask_the_loss_of_another():
+    result = rdkit_workbench(["C[C@H](O)C=CC"], "edit_structure",
+                             {"set_stereo": {"1": "clear"}, "set_ez": [{"atoms": [3, 4], "geometry": "E"}]})
+    assert not result["warnings"]
+    result = rdkit_workbench(["C[C@H](O)/C=C/C"], "edit_structure",
+                             {"set_stereo": {"1": "clear"}, "set_bond": [{"atoms": [3, 4], "order": 1}]})
+    assert "E/Z" in str(result["warnings"]) and "tetrahedral" not in str(result["warnings"])
+
+
+def test_workbench_inverts_all_with_a_cip_diff():
+    result = rdkit_workbench(["C[C@H](O)F"], "set_stereo", {"configurations": {"all": "invert"}})
+    item = result["results"][0]
+    assert item["connectivity_preserved"] and item["smiles"] == canonical("C[C@@H](O)F")
+    assert item["diff"] == [{"atom_index": 1, "before": "R", "after": "S"}]
+
+
+@pytest.mark.parametrize("operation", ["set_stereo", "edit_structure"])
+def test_no_edit_arguments_are_refused(operation):
+    with pytest.raises(ValueError, match="requires"):
+        rdkit_workbench(["CCO"], operation)
+
+
+@pytest.mark.parametrize("wedges,message", [
+    ([{"atom": 1, "neighbor": 12, "kind": "hash"}], "neighbor"),
+    ([{"atom": 1, "neighbor": 2, "kind": k} for k in ("wedge", "hash")], "conflict"),
+    ([None], "atom"),
+])
+def test_bad_wedges_are_refused(wedges, message):
+    with pytest.raises(ValueError, match=message):
+        rdkit_workbench(["CC(N)C(=O)O"], "read_wedges", {
+            "wedges": wedges, "positions": {0: (-1, 0), 1: (0, 0), 2: (0, -1), 3: (1, 0.5)}})
+
+
+@pytest.mark.parametrize("operation", ["depict_like", "read_wedges"])
+def test_drawing_tools_keep_relative_groups(operation):
+    from PIL import Image
+    options = ({"reference_image": Image.new("RGB", (200, 200), "white")} if operation == "depict_like" else
+               {"wedges": [{"atom": 1, "neighbor": 2, "kind": "wedge"}],
+                "positions": {0: (-1, 0), 1: (0, 0), 2: (0, -1), 3: (1, 0.5)}})
+    result = rdkit_workbench(["C[C@H](O)F |o1:1|"], operation, options)
+    assert "|o1:" in result["results"][0]["smiles"]

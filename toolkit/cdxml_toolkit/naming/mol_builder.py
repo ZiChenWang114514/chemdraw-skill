@@ -2939,7 +2939,7 @@ def modify_molecule(mol_json: Dict[str, Any],
         )
     """
     from rdkit import Chem
-    from ..chemistry_semantics import carry_stereo, stereo_smiles
+    from ..chemistry_semantics import carry_stereo, lost_stereo, stereo_smiles
     from ..postconditions import check_changed, failure_payload
 
     # ---- Validate input ----
@@ -3358,4 +3358,8 @@ def modify_molecule(mol_json: Dict[str, Any],
                 f"The pattern matches at several sites and gives {smarts_product_count} different products; "
                 "output_smiles is the first, the others are in alternative_products."
             ]
+    warning = lost_stereo(Chem.MolFromSmiles(input_smiles), Chem.MolFromSmiles(output_smiles),
+                          mapping=dict(diff["atom_mapping"]) if diff.get("atom_mapping") else None)
+    if warning:
+        result.setdefault("warnings", []).append(warning)
     return result

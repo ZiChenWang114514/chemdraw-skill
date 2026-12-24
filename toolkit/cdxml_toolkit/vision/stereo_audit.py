@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from rdkit import Chem, RDLogger, rdBase
 from rdkit.Chem import Draw, rdCIPLabeler, rdDepictor, rdFMCS, rdMolDescriptors
 
-from ..chemistry_semantics import has_relative_stereo, settle_stereo, stereo_smiles
+from ..chemistry_semantics import has_relative_stereo, lost_stereo, settle_stereo, stereo_smiles
 
 RDLogger.DisableLog("rdApp.*")
 
@@ -1425,6 +1425,8 @@ def read_wedges(
     by_center: dict[int, dict] = {}
     hdir: dict[int, tuple[float, float]] = {}
     for b in wedges:
+        if not isinstance(b, dict):
+            raise ValueError("each wedge needs atom, neighbor and kind")
         try:
             c = int(b["atom"])
         except (KeyError, TypeError, ValueError):
@@ -1442,6 +1444,10 @@ def read_wedges(
             nb = "H" if str(nb).upper() == "H" else int(nb)
         except (TypeError, ValueError):
             raise ValueError(f"atom {c}: neighbor must be an atom index or \"H\", got {nb!r}") from None
+        if nb != "H" and not 0 <= nb < mol.GetNumAtoms():
+            raise ValueError(f"atom {c}: neighbor must be H or an index in 0..{mol.GetNumAtoms() - 1}")
+        if nb in by_center.get(c, {}) and by_center[c][nb] != kind:
+            raise ValueError(f"conflicting wedge kinds for atom {c} and neighbor {nb}")
         if nb != "H" and mol.GetBondBetweenAtoms(c, nb) is None:
             near = ", ".join(f"{n.GetIdx()} {n.GetSymbol()}" for n in mol.GetAtomWithIdx(c).GetNeighbors())
             raise ValueError(f"atoms {c} and {nb} are not bonded in this SMILES; atom {c} is bonded to {near}")
@@ -1526,8 +1532,12 @@ def read_wedges(
     warnings += _open_stereo(new, pos_list[0])
     drawn = Chem.Mol(new)
     _set_drawing(drawn, pos_list[0])
-    smiles = Chem.MolToSmiles(new)
+    smiles = stereo_smiles(new)
+    # Only the plain writer exposes its traversal on the original molecule.
+    plain = Chem.MolToSmiles(new)
     order = new.GetPropsAsDict(True, True)["_smilesAtomOutputOrder"]
+    if plain != smiles.split(" |")[0]:
+        order = new.GetSubstructMatch(Chem.MolFromSmiles(smiles))
     return ReadWedgesResult(
         {
             "smiles": smiles,
@@ -1750,7 +1760,7 @@ def depict_like(
     return ImageResultDict(
         {
             "ok": True,
-            "smiles": Chem.MolToSmiles(Chem.MolFromSmiles(smiles)),
+            "smiles": stereo_smiles(Chem.MolFromSmiles(smiles)),
             "output_path": out_str,
             "reference_image_path": str(reference_image_path) if isinstance(reference_image_path, (str, Path)) else None,
             "best_score": best_score,
@@ -1944,55 +1954,105 @@ def _normalize_edit_ops(
     set_ez: list[dict] | None = None,
     set_stereo: list[dict] | dict | None = None,
 ) -> list[dict]:
-    normalized: list[dict] = [dict(op) for op in (ops or [])]
-    for item in set_atom or []:
-        entry = {"op": "set_atom", "atom": item["atom"], "element": item["element"]}
-        if item.get("charge") is not None:
-            entry["charge"] = item["charge"]
-        h_val = item.get("h", item.get("hs", None))
-        if h_val is not None:
-            entry["hs"] = h_val
-        normalized.append(entry)
-    for item in set_bond or []:
-        normalized.append({"op": "set_bond", "atoms": item["atoms"], "order": item.get("order", 1)})
-    for item in add_group or []:
-        grp = item.get("smiles", item.get("group", ""))
-        normalized.append({"op": "add_group", "atom": item["atom"], "group": grp})
-    if remove_atoms:
-        flat_rem: list[int] = []
-        for x in remove_atoms:
-            if isinstance(x, dict):
-                if "atoms" in x:
-                    flat_rem.extend(int(a) for a in x["atoms"])
-                elif "atom" in x:
-                    flat_rem.append(int(x["atom"]))
-            else:
-                flat_rem.append(int(x))
-        if flat_rem:
-            normalized.append({"op": "remove_atoms", "atoms": flat_rem})
-    for item in set_ez or []:
-        geom = item.get("geometry", item.get("label", ""))
-        normalized.append({"op": "set_ez", "atoms": item["atoms"], "label": geom})
+    normalized = []
+
+    def integer(key, value):
+        if isinstance(value, str) and value.strip().lstrip("+-").isdigit():
+            try:
+                value = int(value)
+            except ValueError:
+                pass
+        if type(value) is not int:
+            raise ValueError(f"{key} must be an integer, got {value!r}")
+        return value
+
+    def collect(kind, records):
+        if records is None:
+            return
+        if not isinstance(records, (list, tuple)):
+            raise ValueError(f"{kind or 'ops'} needs a list of edit records")
+        for record in records:
+            if kind == "remove_atoms" and not isinstance(record, dict):
+                record = {"atoms": [record]}
+            if not isinstance(record, dict):
+                raise ValueError(f"{kind or 'ops'} needs an object for each edit")
+            op = dict(record)
+            action = kind or op.get("op")
+            if not isinstance(action, str) or action not in _EDIT_FIELDS:
+                raise ValueError(f"unknown op {action!r}; use {', '.join(_EDIT_FIELDS)}")
+            op["op"] = action
+            fields = _EDIT_FIELDS[action]
+            if set(op) - {"op", *fields}:
+                raise ValueError(f"{action} accepts these keys: {', '.join(fields)}")
+            if action == "remove_atoms" and "atom" in op:
+                op["atoms"] = [op.pop("atom")]
+            if "atoms" in fields:
+                values = op.get("atoms")
+                if (not isinstance(values, (list, tuple)) or not values
+                        or (action != "remove_atoms" and len(values) != 2)):
+                    raise ValueError(f"{action} needs atoms as a list of indices"
+                                     + ("" if action == "remove_atoms" else " (two atoms)"))
+                op["atoms"] = [integer("atoms", x) for x in values]
+            elif "atom" in fields:
+                if action == "clear_stereo":
+                    op.setdefault("atom", "all")
+                if "atom" not in op:
+                    raise ValueError(f"{action} requires atom")
+                if op["atom"] != "all" or action in SKELETON_OPS:
+                    op["atom"] = integer("atom", op["atom"])
+            if action == "set_atom" and not op.get("element"):
+                raise ValueError("set_atom requires element")
+            if action == "add_group" and not (op.get("group") or op.get("smiles")):
+                raise ValueError("add_group requires smiles or group")
+            for key in ("h", "hs", "isotope", "order", "charge"):
+                if key in op and op[key] is None and key != "order":
+                    del op[key]
+                if key in op:
+                    op[key] = integer(key, op[key])
+                    if key in ("h", "hs", "isotope") and not 0 <= op[key] <= 65535:
+                        raise ValueError(f"{key} must be in 0..65535")
+                    if key == "charge" and not -128 <= op[key] <= 127:
+                        raise ValueError("charge must be in -128..127")
+            if action in ("set_ez", "set_rs", "set_stereo"):
+                alias = "geometry" if action == "set_ez" else "stereo"
+                value = op.get("label", op.get(alias))
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError(f"{action} requires label or {alias}")
+                label = op["label"] = value.strip().upper()
+                if action == "set_ez":
+                    if label not in ("E", "Z", *_CLEARED):
+                        raise ValueError("set_ez geometry must be E, Z or clear")
+                elif label in _CLEARED:
+                    op["op"] = "clear_stereo"
+                elif label == "INVERT":
+                    op["op"] = "invert"
+                elif op["atom"] == "all":
+                    raise ValueError("use an atom index for R or S; all accepts invert or clear")
+            normalized.append(op)
+
+    collect(None, ops)
+    collect("set_atom", set_atom)
+    collect("set_bond", set_bond)
+    collect("add_group", add_group)
+    collect("remove_atoms", remove_atoms)
+    collect("set_ez", set_ez)
     if isinstance(set_stereo, dict):
-        for atom_idx, st in set_stereo.items():
-            st_str = str(st).strip()
-            if st_str.lower() == "invert":
-                normalized.append({"op": "invert", "atom": int(atom_idx)})
-            elif st_str.lower() in ("none", "unspecified", "clear"):
-                normalized.append({"op": "clear_stereo", "atom": int(atom_idx)})
-            else:
-                normalized.append({"op": "set_rs", "atom": int(atom_idx), "label": st_str.upper()})
-    else:
-        for item in set_stereo or []:
-            st_str = str(item.get("stereo", item.get("label", ""))).strip()
-            atom_target = item.get("atom", "all")
-            if st_str.lower() == "invert":
-                normalized.append({"op": "invert", "atom": atom_target})
-            elif st_str.lower() in ("none", "unspecified", "clear"):
-                normalized.append({"op": "clear_stereo", "atom": atom_target})
-            else:
-                normalized.append({"op": "set_rs", "atom": atom_target, "label": st_str.upper()})
+        set_stereo = [{"atom": i, "stereo": st} for i, st in set_stereo.items()]
+    collect("set_stereo", set_stereo)
     return normalized
+
+
+_EDIT_FIELDS = {
+    "set_atom": ("atom", "element", "charge", "h", "hs", "isotope"),
+    "set_bond": ("atoms", "order"),
+    "add_group": ("atom", "group", "smiles"),
+    "remove_atoms": ("atom", "atoms"),
+    "set_ez": ("atoms", "geometry", "label"),
+    "set_rs": ("atom", "label", "stereo"),
+    "set_stereo": ("atom", "label", "stereo"),
+    "invert": ("atom",),
+    "clear_stereo": ("atom",),
+}
 
 
 _TETRAHEDRAL = (Chem.ChiralType.CHI_TETRAHEDRAL_CW, Chem.ChiralType.CHI_TETRAHEDRAL_CCW)
@@ -2171,6 +2231,14 @@ def apply_stereo_ops(rw: Chem.RWMol, ops: list[dict], index=int) -> dict:
                 wanted = {site: want for site, want in wanted.items() if isinstance(site, int)}
                 in_ring.clear()
         elif kind == "invert" or label == "INVERT":
+            if op["atom"] == "all":
+                centres = [a for a in rw.GetAtoms() if a.GetChiralTag() in _TETRAHEDRAL]
+                if not centres:
+                    raise ValueError("no tetrahedral configuration to invert; use set_rs with an atom index")
+                for a in centres:
+                    a.InvertChirality()
+                    wanted.pop(a.GetIdx(), None)
+                continue
             a = rw.GetAtomWithIdx(at(op["atom"]))
             if a.GetChiralTag() not in _TETRAHEDRAL:
                 raise ValueError(f"atom {names[a.GetIdx()]} has no configuration to invert; use set_rs")
@@ -2235,13 +2303,6 @@ def edit_structure(
         set_stereo=set_stereo,
     )
     rw = Chem.RWMol(mol)
-    kinds = [op.get("op") if isinstance(op, dict) else None for op in all_ops]
-    for kind in kinds:
-        if kind not in SKELETON_OPS and kind not in STEREO_OPS:
-            raise ValueError(
-                f"unknown op {kind!r}; use invert, set_rs, clear_stereo, set_ez, set_atom, set_bond, "
-                "add_group or remove_atoms"
-            )
     skeleton = [op for op in all_ops if op["op"] in SKELETON_OPS]
     if skeleton:
         Chem.Kekulize(rw, clearAromaticFlags=True)
@@ -2263,6 +2324,7 @@ def edit_structure(
         return rw.GetAtomWithIdx(present(i))
 
     gained: dict[int, int] = {}
+    explicit_h = set()
 
     def bonds_changed(a, delta):
         gained[a.GetIdx()] = gained.get(a.GetIdx(), 0) + delta
@@ -2277,12 +2339,15 @@ def edit_structure(
                 num = 0
             if num <= 0:
                 raise ValueError(f"unknown element {op.get('element')!r}")
+            if num != a.GetAtomicNum() or "isotope" in op:
+                a.SetIsotope(op.get("isotope", 0))
             a.SetAtomicNum(num)
             a.SetIsAromatic(False)
             if op.get("charge") is not None:
                 a.SetFormalCharge(int(op["charge"]))
             h_val = op.get("hs", op.get("h", None))
             if h_val is not None:
+                explicit_h.add(a.GetIdx())
                 a.SetNumExplicitHs(int(h_val))
                 a.SetNoImplicit(True)
             else:
@@ -2329,12 +2394,14 @@ def edit_structure(
             bonds_changed(other, -int(b.GetValenceContrib(other)))
     for i, d in gained.items():
         a = rw.GetAtomWithIdx(i)
-        if i not in removed and (a.GetNoImplicit() or a.GetNumExplicitHs()):
+        if i not in removed and i not in explicit_h and (a.GetNoImplicit() or a.GetNumExplicitHs()):
             a.SetNumExplicitHs(max(0, a.GetNumExplicitHs() - d))
     for i in sorted(removed, reverse=True):
         for n in [n.GetIdx() for n in rw.GetAtomWithIdx(i).GetNeighbors()]:
             _cut_bond(rw, n, i)
         rw.RemoveAtom(i)
+    if not rw.GetNumAtoms():
+        raise ValueError("the edit leaves no atoms; keep at least one atom")
     kept = {old: new for new, old in enumerate(i for i in range(total) if i not in removed)}
     try:
         if skeleton:
@@ -2342,7 +2409,11 @@ def edit_structure(
             settle_stereo(rw)
     except Exception as exc:
         raise ValueError(f"the edit gave an invalid structure ({str(exc).splitlines()[0]})") from None
-    apply_stereo_ops(rw, [op for op in all_ops if op["op"] in STEREO_OPS], lambda i: kept[present(i)])
+    stereo_ops = [op for op in all_ops if op["op"] in STEREO_OPS]
+    requested = apply_stereo_ops(rw, stereo_ops, lambda i: kept[present(i)])
+    cleared = {site for site, label in requested.items() if not label}
+    clear_all = any(op["op"] == "clear_stereo" and op["atom"] == "all" for op in stereo_ops)
+    warning = None if clear_all else lost_stereo(mol, rw, mapping=kept, cleared=cleared)
     out = stereo_smiles(rw)
     out_mol = Chem.MolFromSmiles(out)
     if out_mol is None:
@@ -2360,6 +2431,7 @@ def edit_structure(
             "canonical_smiles": out,
             "formula": rdMolDescriptors.CalcMolFormula(out_mol),
             "before_formula": rdMolDescriptors.CalcMolFormula(mol),
+            "warnings": [warning] if warning else [],
             "checkpoints": visual_checkpoints(out),
         },
     )
