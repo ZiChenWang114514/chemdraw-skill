@@ -6,7 +6,8 @@ module places the structures, turns each move into a curved arrow from the
 drawn 2D coordinates, checks that no arrow runs through a bond, a label or
 another arrow (one automatic re-layout if one does), and reads the saved file
 back. When the moves of a step close a ring through a bond that is being made,
-the reacting atoms are drawn as that ring (:mod:`.figure_pericyclic`). It never
+the reacting atoms are drawn as that ring (:mod:`.figure_pericyclic`); a step that asks
+for a transition state gets it as a chair or boat (:mod:`.figure_transition_state`). It never
 decides which electrons move: a brief without moves is refused, and a move
 that looks wrong is drawn as given and reported.
 """
@@ -14,6 +15,7 @@ from __future__ import annotations
 
 import copy
 import math
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -28,18 +30,20 @@ from ..constants import (
     LAYOUT_INTER_GAP_BONDS,
     LAYOUT_PLUS_GAP,
 )
-from ..cdxml_utils import label_boxes, pad_box, segment_hits_box
+from ..cdxml_utils import label_boxes, label_issues, pad_box, segment_hits_box
 from ..chemistry_semantics import mol_with_written_hydrogens, unpaired_electrons
-from ..drawing_objects import undrawn_groups_warning
+from ..drawing_objects import BRACKET_PAD, straight_line, ts_bracket, undrawn_groups_warning
 from ..render import renderer as R
 from ..render.schema import StructureRef
+from ..templates.transition_states import ShapeError
 from ..text_formatting import normalize_condition_text
 from . import figure_brief, figure_draw, figure_electrons, figure_house, figure_lint, figure_pericyclic
+from . import figure_transition_state
 from ..runtime_support import artifact_safety
 
 MECH_KEYS = {"kind", "species", "steps", "max_width", "title", "style", "show_atom_numbers"}
 SPECIES_KEYS = {"id", "smiles", "name", "label"}
-STEP_KEYS = {"substrates", "products", "above", "below", "yield", "arrow", "moves"}
+STEP_KEYS = {"substrates", "products", "above", "below", "yield", "arrow", "moves", "transition_state"}
 MOVE_KEYS = {"from", "to", "electrons"}
 END_KEYS = {"species", "atom", "bond"}
 MECH_ARROWS = ("solid", "reversible", "resonance")
@@ -53,6 +57,7 @@ RELAYOUT_BULGE = 1.35
 SAMPLES = 24
 CARBON_STANDOFF = 3.0      # white space between an arrow and a carbon it starts from or reaches
 LABEL_STANDOFF = 1.5       # the same for the edge of an atom label
+HEAD_REACH = 2.5           # how far ChemDraw draws the head of a curve past its last point
 BOND_STANDOFF = 2.0        # and for the line of a bond
 BOND_CLEARANCE = 1.5       # how close an arrow may pass any bond
 LABEL_CLEARANCE = 1.0      # or label
@@ -65,6 +70,7 @@ BOND_TILTS = (0, 30, -30, 60, -60)   # directions tried at a bond, from its perp
 HEIGHTS = ((1.0, 0.0), (0.75, 1.0), (1.4, 1.5), (1.9, 4.0), (2.5, 8.0))   # (relative arc height, cost)
 MAX_TRIALS = 800           # curves tested for one arrow when none is clear
 HIT_COST = 40.0
+LOOP_ROOM = 12.0           # room for the arrows round a transition state, inside its bracket
 
 
 # ---------------------------------------------------------------------------
@@ -137,7 +143,11 @@ def _validate(brief: dict) -> list[str]:
             produced.setdefault(product, number)
         if step.get("arrow", "solid") not in MECH_ARROWS:
             errors.append(f"Step {number}: arrow must be one of {list(MECH_ARROWS)}.")
-        moves = step.get("moves")
+        state, moves = step.get("transition_state"), step.get("moves")
+        if state is not None:
+            errors += figure_transition_state.spec_errors(f"Step {number}", state)
+            if moves is None and isinstance(state, dict) and state.get("ring"):
+                continue  # the ring says which bonds are made and broken
         if not isinstance(moves, list) or not moves:
             errors.append(f"Step {number} needs moves: list each electron move as from and to "
                           "(an atom number or a bond). A mechanism is never inferred.")
@@ -266,8 +276,8 @@ def _exit(box, point, direction) -> float:
 
 
 def _ink(frag) -> _Ink:
-    element = R._fragment_element(frag)
-    number = {node.get("id"): i for i, node in enumerate(element.findall("n"))}
+    element, nodes = figure_transition_state.fragment_element(frag, R._IDGen(1000))
+    number = {node: i for i, node in enumerate(nodes)}
     atoms = [(a["x"], a["y"]) for a in frag.atoms]
     labels = {number[node.get("id")]: box for node, box in label_boxes(element, glyph=True)}
     hidden = {i: pad_box(box, LABEL_MARGIN) for i, box in labels.items()}
@@ -283,7 +293,13 @@ def _ink(frag) -> _Ink:
 
 
 def _lengthen_hidden_bonds(frag) -> Any:
-    """Pull apart atoms whose labels cover most of the bond between them, as in O-Mg-Br."""
+    """Pull apart atoms whose labels cover most of the bond between them, as in O-Mg-Br.
+
+    A bond that would push its atoms into another part of the structure keeps its length.
+    """
+    def clashes() -> int:
+        return len(label_issues(figure_transition_state.fragment_element(frag, R._IDGen(1000))[0]))
+
     neighbours: dict[int, set] = {i: set() for i in range(len(frag.atoms))}
     bonds = _ink(frag).bonds
     for i, j in bonds:
@@ -303,14 +319,19 @@ def _lengthen_hidden_bonds(frag) -> Any:
         a, b = frag.atoms[i], frag.atoms[j]
         ux, uy = _unit(b["x"] - a["x"], b["y"] - a["y"])
         missing = MIN_VISIBLE_BOND - visible
-        R._shift_atoms([frag.atoms[k] for k in side], ux * missing, uy * missing)
+        moved, before = [frag.atoms[k] for k in side], clashes()
+        R._shift_atoms(moved, ux * missing, uy * missing)
+        if clashes() > before:
+            R._shift_atoms(moved, -ux * missing, -uy * missing)
     return _boxed(frag)
 
 
 def _boxed(frag) -> Any:
     left, top, right, bottom = R._fragment_bbox(frag.atoms)
-    # Hydrogens stacked under an atom count too, so that the compound number clears them.
-    lowest = max((box[3] for box in _ink(frag).labels.values()), default=bottom)
+    # Labels such as R1 reach over the sides, and hydrogens stacked under an atom count for the compound number.
+    labels = list(_ink(frag).labels.values())
+    left, right = min([left, *(box[0] for box in labels)]), max([right, *(box[2] for box in labels)])
+    lowest = max((box[3] for box in labels), default=bottom)
     frag.bbox = (left, top, right, max(bottom, lowest - LABEL_DEPTH))
     frag.cx, frag.cy = R._bbox_center(frag.bbox)
     return frag
@@ -380,10 +401,12 @@ def _text_lines(step: dict) -> tuple[list[str], list[str]]:
     return above, below
 
 
-def _arrange(brief: dict, grounded: list[dict], width: float, gap_scale: float, folds: list[dict]):
+def _arrange(brief: dict, grounded: list[dict], width: float, gap_scale: float, folds: list[dict],
+             states: list):
     """Place every structure and step arrow in rows; returns (rows, per-step instances, notes).
 
-    ``folds`` holds, for each step, the substrates drawn as the ring its moves close.
+    ``folds`` holds, for each step, the substrates drawn as the ring its moves close, and ``states`` its
+    transition state or None.
     """
     bond = ACS_BOND_LENGTH
     frag_gap = bond * LAYOUT_FRAG_GAP_BONDS * gap_scale
@@ -425,6 +448,18 @@ def _arrange(brief: dict, grounded: list[dict], width: float, gap_scale: float, 
             placed.append(inst)
         return placed, cursor
 
+    def place_state(row_items: list, state: Any, cursor: float, row: int) -> tuple[list[_Inst], float]:
+        """The transition state with room for its arrows, its bracket and the dagger."""
+        placed = []
+        for species, shaped in state.fragments.items():
+            insts.append(_Inst(len(insts), species, _boxed(copy.deepcopy(shaped))))
+            placed.append(insts[-1])
+        room = BRACKET_PAD + (LOOP_ROOM if _state_arrows(state) else 0.0)
+        right = _place_together(placed, cursor + room, row)
+        row_items += [{"t": "frag", "inst": inst} for inst in placed]
+        row_items.append({"t": "state", "state": state, "insts": placed})
+        return placed, right + room + (9.0 if state.spec.get("bracket", True) else 0.0)
+
     rows: list[list[dict]] = []
     step_insts: list[dict] = []
     drawn: set[str] = set()
@@ -437,18 +472,25 @@ def _arrange(brief: dict, grounded: list[dict], width: float, gap_scale: float, 
         fold = folds[number - 1]
         # A product that the next step starts from alone is drawn once, so it takes that step's shape.
         follows = number < len(folds) and _as_ids(brief["steps"][number]["substrates"]) == products
-        arrow_len = max(max(R._estimate_text_width(above), R._estimate_text_width(below)) + 10.0, 5.0 * bond)
+        state = states[number - 1]
+        shortest = (3.0 if state else 5.0) * bond  # three stages of a step share a row when the arrows are short
+        arrow_len = max(max(R._estimate_text_width(above), R._estimate_text_width(below)) + 10.0, shortest)
         product_widths = []
         for species in products:
             probe = _lengthen_hidden_bonds(R._resolve_structure(StructureRef(
                 id=species, smiles=by_id[species]["smiles"], written_hydrogens=True,
                 geometry=by_id[species].get("geometry"))))
             product_widths.append(R._bbox_width(probe.bbox))
-        after_arrow = 0.3 * frag_gap + arrow_len + frag_gap + sum(product_widths) + inter_gap * (len(products) - 1)
+        beyond_head = frag_gap + sum(product_widths) + inter_gap * (len(products) - 1)
+        after_arrow = 0.3 * frag_gap + arrow_len + beyond_head
 
         chained = number > 1 and substrates == previous_products and len(previous_products) == 1 and last_product
         sub_insts: list[_Inst]
-        if chained:
+        if state and not state.spec.get("show_substrates", True):
+            rows.append([])
+            row_items = rows[-1]
+            sub_insts, cursor = [], X0
+        elif chained:
             row_items = rows[-1]
             cursor = last_product.frag.bbox[2] + inter_gap
             if cursor + after_arrow > limit and any(i["t"] == "arrow" for i in row_items):
@@ -471,17 +513,46 @@ def _arrange(brief: dict, grounded: list[dict], width: float, gap_scale: float, 
                                                 fold)
         drawn.update(substrates)
 
-        tail = cursor + 0.3 * frag_gap
+        reacting = sub_insts
+        tail = cursor + (0.3 * frag_gap if sub_insts else 0.0)
         head = tail + arrow_len
+        if state:
+            if sub_insts:
+                shaped = [inst.bbox for inst in state.fragments.values()]
+                shaped_width = max(b[2] for b in shaped) - min(b[0] for b in shaped) + 2.0 * (BRACKET_PAD + LOOP_ROOM)
+                if head + frag_gap + shaped_width + after_arrow - arrow_len + shortest > limit:
+                    rows.append([])
+                    row_items = rows[-1]
+                    tail, head = X0, X0 + arrow_len
+                    notes.append(f"the transition state of step {number} starts row {len(rows)} because the step "
+                                 "does not fit on one row.")
+                row_items.append({"t": "arrow", "tail": tail, "head": head, "above": above, "below": below,
+                                  "style": step.get("arrow", "solid")})
+                above, below, cursor = [], [], head + frag_gap
+                arrow_len = shortest
+            reacting, cursor = place_state(row_items, state, cursor, len(rows) - 1)
+            tail = cursor + frag_gap
+            if tail + arrow_len + beyond_head > limit:
+                rows.append([])
+                row_items = rows[-1]
+                tail = X0
+                notes.append(f"the products of step {number} start row {len(rows)} because the step does not fit on "
+                             "one row.")
+            head = tail + arrow_len
         row_items.append({"t": "arrow", "tail": tail, "head": head, "above": above, "below": below,
                           "style": step.get("arrow", "solid")})
         prod_insts, cursor = place_group(row_items, products, head + frag_gap, len(rows) - 1,
                                          fold=folds[number] if follows and len(products) == 1 else None)
         drawn.update(products)
-        step_insts.append({"subs": dict(zip(substrates, sub_insts)), "prods": dict(zip(products, prod_insts))})
+        step_insts.append({"subs": dict(zip(state.fragments if state else substrates, reacting)),
+                           "prods": dict(zip(products, prod_insts))})
         previous_products = products
         last_product = prod_insts[0] if len(prod_insts) == 1 else None
     return rows, step_insts, notes
+
+
+def _state_arrows(state: Any) -> bool:
+    return bool(state.spec.get("arrows", True))
 
 
 def _row_extent(row: list[dict]) -> tuple[float, float]:
@@ -496,6 +567,10 @@ def _row_extent(row: list[dict]) -> tuple[float, float]:
                 top = min(top, -LAYOUT_BELOW_GAP - R._estimate_text_height(item["above"]))
             if item["below"]:
                 bottom = max(bottom, LAYOUT_BELOW_GAP + R._estimate_text_height(item["below"]))
+        elif item["t"] == "state" and item["state"].spec.get("bracket", True):
+            top, bottom = min(top, item["box"][1]), max(bottom, item["box"][3])
+            if item["state"].spec.get("label"):
+                bottom += 16.0
     return top, bottom
 
 
@@ -513,8 +588,11 @@ def _turned(direction, degrees: float) -> tuple[float, float]:
     return direction[0] * c - direction[1] * s, direction[0] * s + direction[1] * c
 
 
-def _ends(ink: _Ink, end: dict) -> tuple[tuple[float, float], list]:
-    """The atom or bond an arrow end belongs to, and the places it may stand: (point, direction out, cost)."""
+def _ends(ink: _Ink, end: dict, head: bool = False) -> tuple[tuple[float, float], list]:
+    """The atom or bond an arrow end belongs to, and the places it may stand: (point, direction out, cost).
+
+    The ``head`` of an arrow keeps clear of the letters of a label by the length ChemDraw adds to it.
+    """
     if end.get("atom") is not None:
         centre, box = ink.atoms[end["atom"]], ink.labels.get(end["atom"])
         bonds = [_unit(ink.atoms[j if i == end["atom"] else i][0] - centre[0],
@@ -524,10 +602,11 @@ def _ends(ink: _Ink, end: dict) -> tuple[tuple[float, float], list]:
         for angle in range(0, 360, ANGLE_STEP):
             out = _turned((1.0, 0.0), angle)
             reach = _exit(box, centre, out) + LABEL_STANDOFF if box else CARBON_STANDOFF
+            beyond = HEAD_REACH if head and box else 0.0
             # Leaving across the H or charge of a wide label reads as starting there.
             cost = (max(reach - 7.0, 0.0) / 2.0) ** 2
             cost += sum(6.0 for bond in bonds if out[0] * bond[0] + out[1] * bond[1] > 0.8)
-            places.append(((centre[0] + out[0] * reach, centre[1] + out[1] * reach), out, cost))
+            places.append(((centre[0] + out[0] * (reach + beyond), centre[1] + out[1] * (reach + beyond)), out, cost))
         return centre, places
     a, b, _ = ink.bonds[tuple(sorted(end["bond"]))]
     centre = ((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0)
@@ -626,6 +705,8 @@ def _row_obstacles(row: list[dict], inks: dict[int, _Ink]) -> list[dict]:
     for item in row:
         if item["t"] == "plus":
             found.append(_obstacle("the plus sign", LABEL_CLEARANCE, box=(item["x"] - 3, -3, item["x"] + 3, 3)))
+        if item["t"] == "state":
+            found += [_obstacle("a bond being made", BOND_CLEARANCE, line=list(line)) for line in item["lines"]]
         if item["t"] != "frag":
             continue
         inst = item["inst"]
@@ -643,18 +724,25 @@ def _row_obstacles(row: list[dict], inks: dict[int, _Ink]) -> list[dict]:
 
 
 def _row_curves(brief: dict, step_insts: list[dict], rows: list[list[dict]], bulge: float,
-                folds: list[dict]) -> dict[int, list[dict]]:
+                folds: list[Any]) -> dict[int, list[dict]]:
     """Curved arrows in row-local coordinates, keyed by row."""
     inks = {item["inst"].uid: _ink(item["inst"].frag) for row in rows for item in row if item["t"] == "frag"}
+    for item in (item for row in rows for item in row if item["t"] == "state"):
+        item["lines"] = figure_transition_state.ring_lines(
+            item["state"], {inst.species: inks[inst.uid] for inst in item["insts"]},
+            lambda box, point, way: _exit(box and pad_box(box, LABEL_MARGIN - 1.0), point, way))
     obstacles = [_row_obstacles(row, inks) for row in rows]
     curves: dict[int, list[dict]] = {i: [] for i in range(len(rows))}
     for number, step in enumerate(brief["steps"], 1):
         subs = step_insts[number - 1]["subs"]
+        fold = folds[number - 1]
+        if isinstance(fold, figure_transition_state.TransitionState) and not _state_arrows(fold):
+            continue
         for index, move in enumerate(step["moves"], 1):
             src, dst = subs[move["from"]["species"]], subs[move["to"]["species"]]
             middle = None
-            if folds[number - 1]:  # the arrows of a pericyclic step run round the outside of its ring
-                pts = [inks[subs[s].uid].atoms[i] for s, i in folds[number - 1]["ring"]]
+            if fold:  # the arrows of a pericyclic step run round the outside of its ring
+                pts = [inks[subs[s].uid].atoms[i] for s, i in fold.ring]
             else:
                 pts = inks[src.uid].atoms if src is dst else []
             if pts:
@@ -662,7 +750,7 @@ def _row_curves(brief: dict, step_insts: list[dict], rows: list[list[dict]], bul
             curves[src.row].append({
                 "step": number, "move": index, "electrons": move.get("electrons", 2), "within": src is dst,
                 "uids": {src.uid, dst.uid}, "pts": None, "hits": [],
-                "ends": (_ends(inks[src.uid], move["from"]), _ends(inks[dst.uid], move["to"]), middle)})
+                "ends": (_ends(inks[src.uid], move["from"]), _ends(inks[dst.uid], move["to"], head=True), middle)})
 
     for row, group in curves.items():
         for turn in range(2):  # the second turn lets an early arrow make room for a later one
@@ -681,6 +769,24 @@ def _row_curves(brief: dict, step_insts: list[dict], rows: list[list[dict]], bul
                         best = (total, points, hits)
                 curve["pts"], curve["hits"] = best[1], best[2]
     return curves
+
+
+def _with_room_for_arrows(step: dict, state: Any) -> None:
+    """Turn a transition state so that its curved arrows run clear, if one of its good views allows that."""
+    if not step["moves"] or not _state_arrows(state):
+        return
+    best = None
+    for view, fragments in state.choices:
+        if best and view.cost >= best[0]:
+            break
+        state.view, state.fragments = view, fragments
+        insts = [_Inst(k, species, frag) for k, (species, frag) in enumerate(fragments.items())]
+        row = [{"t": "frag", "inst": inst} for inst in insts] + [{"t": "state", "state": state, "insts": insts}]
+        curves = _row_curves({"steps": [step]}, [{"subs": {inst.species: inst for inst in insts}}], [row], 1.0, [state])
+        cost = view.cost + HIT_COST * sum(len(curve["hits"]) for curve in curves[0])
+        if best is None or cost < best[0]:
+            best = (cost, view, fragments)
+    _, state.view, state.fragments = best
 
 
 def _crossings(curves: list[dict]) -> list[dict]:
@@ -707,11 +813,13 @@ def _curve_xml(curve: dict, ids) -> str:
 # ---------------------------------------------------------------------------
 
 def _draw(brief: dict, grounded: list[dict], width: float, gap_scale: float, bulge: float,
-          numbers: bool) -> _Drawing:
-    smiles = {g["id"]: g["smiles"] for g in grounded}
-    folds = [figure_pericyclic.folded_substrates(step, smiles) for step in brief["steps"]]
-    rows, step_insts, notes = _arrange(brief, grounded, width, gap_scale, [f["structures"] if f else {} for f in folds])
-    local_curves = _row_curves(brief, step_insts, rows, bulge, folds)
+          numbers: bool, folds: list, states: list) -> _Drawing:
+    rows, step_insts, notes = _arrange(brief, grounded, width, gap_scale, [f.structures if f else {} for f in folds],
+                                       states)
+    local_curves = _row_curves(brief, step_insts, rows, bulge, [s or f for s, f in zip(states, folds)])
+    for row_index, row in enumerate(rows):
+        for item in (item for item in row if item["t"] == "state"):
+            item["box"] = _state_box(item, local_curves[row_index])
 
     # Row-local layout -> page coordinates: stack the rows, leaving room for the loops.
     title = brief.get("title")
@@ -729,10 +837,16 @@ def _draw(brief: dict, grounded: list[dict], width: float, gap_scale: float, bul
             if item["t"] == "frag":
                 R._shift_atoms(item["inst"].frag.atoms, 0.0, offset)
                 _boxed(item["inst"].frag)
+            elif item["t"] == "state":
+                item["lines"] = [tuple((x, y + offset) for x, y in line) for line in item["lines"]]
+                left, upper, right, lower = item["box"]
+                item["box"] = (left, upper + offset, right, lower + offset)
         for curve in local_curves[row_index]:
             curve["pts"] = [(x, y + offset) for x, y in curve["pts"]]
 
     curves = [c for row_index in range(len(rows)) for c in local_curves[row_index]]
+    nodes: dict[int, list[str]] = {}  # node ids of each placed structure, in atom order
+
     def build(with_numbers: bool):
         def make(ids) -> str:
             parts: list[str] = []
@@ -744,12 +858,14 @@ def _draw(brief: dict, grounded: list[dict], width: float, gap_scale: float, bul
                 y = offsets[row_index]
                 for item in row:
                     if item["t"] == "frag":
-                        frag = item["inst"].frag
-                        xml, _, _ = R._build_fragment(frag.atoms, frag.bonds, ids)
-                        parts.append(xml)
+                        inst, frag = item["inst"], item["inst"].frag
+                        element, nodes[inst.uid] = figure_transition_state.fragment_element(frag, ids)
+                        parts.append(ET.tostring(element, encoding="unicode"))
                         if frag.ref.label:
                             label, _ = R._build_label_element(frag.ref.label, frag.cx, frag.bbox[3] + 14.0, ids)
                             parts.append(label)
+                    elif item["t"] == "state":
+                        parts += _state_xml(item, nodes, ids)
                     elif item["t"] == "plus":
                         xml, _ = R._build_text_element(["+"], item["x"], y + 3.5, ids)
                         parts.append(xml)
@@ -759,7 +875,11 @@ def _draw(brief: dict, grounded: list[dict], width: float, gap_scale: float, bul
                 for row in rows:
                     for item in row:
                         if item["t"] == "frag":
-                            for number, a in enumerate(item["inst"].frag.atoms):
+                            frag = item["inst"].frag
+                            shape = getattr(frag, "shape", None)
+                            for number, a in enumerate(frag.atoms[:shape.written] if shape else frag.atoms):
+                                if a.get("in_label"):
+                                    continue
                                 xml, _ = R._build_text_element([str(number)], a["x"] + 4.0, a["y"] - 4.0, ids,
                                                                justification="Left", use_formatting=False,
                                                                font_size=7)
@@ -771,6 +891,37 @@ def _draw(brief: dict, grounded: list[dict], width: float, gap_scale: float, bul
     cdxml = R.render_with(build(numbers))
     clean = R.render_with(build(False)) if numbers else cdxml
     return _Drawing(cdxml=cdxml, lint_cdxml=clean, rows=rows, curves=curves, notes=notes)
+
+
+def _state_box(item: dict, curves: list[dict]) -> tuple[float, float, float, float]:
+    """The box of the bracket: round the structures, the lines between them and their arrows."""
+    uids = {inst.uid for inst in item["insts"]}
+    boxes = [inst.frag.bbox for inst in item["insts"]]
+    boxes += [box for inst in item["insts"] for box in _ink(inst.frag).labels.values()]
+    points = [p for line in item["lines"] for p in line]
+    points += [p for curve in curves if curve["uids"] <= uids for p in _sample(curve["pts"])]
+    points += [corner for box in boxes for corner in (box[:2], box[2:])]
+    return _bounds(points, BRACKET_PAD)
+
+
+def _state_xml(item: dict, nodes: dict, ids) -> list[str]:
+    """The bonds being made and the bracket of a transition state."""
+    state = item["state"]
+    state.nodes = {atom: node for inst in item["insts"] for atom, node in zip(inst.frag.shape.model, nodes[inst.uid])}
+    drawn = [straight_line(*line, "dashed", ids.next, line_width=ACS_LINE_WIDTH) for line in item["lines"]]
+    captions = []
+    if state.spec.get("bracket", True):
+        graphics, captions = ts_bracket(item["box"], {"label": state.spec.get("label")}, ids.next)
+        drawn += graphics
+    elif state.spec.get("label"):
+        left, _, right, bottom = item["box"]
+        captions = [{"x": (left + right) / 2.0, "y": bottom + 9.0, "text": state.spec["label"], "align": "Center"}]
+    parts = [ET.tostring(element, encoding="unicode") for element in drawn]
+    for caption in captions:
+        xml, _ = R._build_text_element([caption["text"]], caption["x"], caption["y"], ids,
+                                       justification=caption["align"])
+        parts.append(xml)
+    return parts
 
 
 def _arrow_xml(item: dict, y: float, ids) -> list[str]:
@@ -805,7 +956,7 @@ def _move_report(brief: dict, mols: dict[str, Any]) -> tuple[list[dict], list[st
                 "checks": checks,
             })
             warnings += [f"Step {number} move {index}: {text}" for text in checks]
-        if figure_electrons.leads_elsewhere(step["moves"], mols, _as_ids(step["substrates"]),
+        if step["moves"] and figure_electrons.leads_elsewhere(step["moves"], mols, _as_ids(step["substrates"]),
                                             _as_ids(step["products"])):
             warnings.append(f"Step {number}: these arrows do not lead to the products drawn; the atoms would be "
                             "joined differently. Check the atom numbers of the moves against species[].atoms.")
@@ -821,10 +972,23 @@ def draw_mechanism(brief: dict, output_path: str | None, render: bool) -> dict:
     if errors:
         return figure_draw._failure(errors, kind="mechanism")
     mols = {g["id"]: mol_with_written_hydrogens(g["smiles"]) for g in grounded}
+    for step in brief["steps"]:
+        step.setdefault("moves", [])
     errors = _index_errors(brief, mols)
     if errors:
         return figure_draw._failure(errors, kind="mechanism")
     smiles = {g["id"]: g["smiles"] for g in grounded}
+    states: list[Any] = []
+    for number, step in enumerate(brief["steps"], 1):
+        try:
+            states.append(figure_transition_state.build(step, smiles) if step.get("transition_state") else None)
+        except ShapeError as exc:
+            errors.append(f"Step {number} transition_state: {exc}.")
+    if errors:
+        return figure_draw._failure(errors, kind="mechanism")
+    for step, state in zip(brief["steps"], states):
+        if state:
+            _with_room_for_arrows(step, state)
 
     balance, warnings, notes = figure_draw._check_balance(brief, smiles)
     moves, move_warnings = _move_report(brief, mols)
@@ -840,13 +1004,22 @@ def draw_mechanism(brief: dict, output_path: str | None, render: bool) -> dict:
         warnings.append("The atom numbers are drawn so the moves can be checked; "
                         "remove show_atom_numbers for the final figure.")
 
+    folds: list[Any] = []
+    for number, (step, state) in enumerate(zip(brief["steps"], states), 1):
+        found = None if state else figure_pericyclic.reacting_ring(step, smiles)
+        folds.append(figure_pericyclic.folded_substrates(found, smiles) if found else None)
+        if found and not folds[-1]:
+            warnings.append(f"Step {number}: its arrows close a ring of {len(found.ring)} atoms, but no flat drawing "
+                            "folds the substrates round it without distorting them, so they are drawn unfolded."
+                            + (" A transition_state draws the step in perspective." if len(found.ring) == 6 else ""))
+
     requested_width = float(brief.get("max_width") or figure_draw.DEFAULT_MAX_WIDTH)
     # Laid out at ACS geometry; the style preset rescales the saved file afterwards.
     slug, scale = figure_draw.brief_style(brief)
     budget = requested_width / scale
     width, gap_scale, bulge = budget, 1.0, 1.0
     try:
-        drawing = _draw(brief, grounded, width, gap_scale, bulge, numbers)
+        drawing = _draw(brief, grounded, width, gap_scale, bulge, numbers, folds, states)
         issues = figure_lint.lint_cdxml(drawing.lint_cdxml, max_width=budget)
         crossings = _crossings(drawing.curves)
         relayout = None
@@ -860,7 +1033,7 @@ def draw_mechanism(brief: dict, output_path: str | None, render: bool) -> dict:
                 bulge = RELAYOUT_BULGE
                 changed.append(f"raised the arrow loops by x{RELAYOUT_BULGE:g}")
             if changed:
-                drawing = _draw(brief, grounded, new_width, new_gap, bulge, numbers)
+                drawing = _draw(brief, grounded, new_width, new_gap, bulge, numbers, folds, states)
                 issues = figure_lint.lint_cdxml(drawing.lint_cdxml, max_width=budget)
                 crossings = _crossings(drawing.curves)
                 relayout = {"changed": changed, "first_issues": first["issues"],
@@ -902,6 +1075,15 @@ def draw_mechanism(brief: dict, output_path: str | None, render: bool) -> dict:
     if readback["fragment_roundtrip"] != "preserved":
         warnings.append(f"Per-structure round-trip is {readback['fragment_roundtrip']}: "
                         "a structure may have changed while drawing.")
+    shapes, shapes_agree = [], True
+    if any(states):
+        root = ET.parse(str(target)).getroot()
+        for number, state in enumerate(states, 1):
+            if state:
+                entry, found, agrees = figure_transition_state.report(state, number, root)
+                shapes.append(entry)
+                warnings += found
+                shapes_agree &= agrees
     notes.append("The curved arrows are drawn exactly as listed in moves; the tool checks lone pairs, full "
                  "shells and atom balance but does not decide whether the mechanism is chemically right.")
 
@@ -934,13 +1116,14 @@ def draw_mechanism(brief: dict, output_path: str | None, render: bool) -> dict:
         "steps": balance,
         "balanced": figure_draw.balance_verdict(balance),
         "moves": moves,
+        **({"transition_states": shapes} if shapes else {}),
         "arrows": {"count": len(drawing.curves), "crossings": crossings, "relayout": relayout},
         "style": figure_draw.style_report(slug, house, house_applied, house_skipped),
         "lint": {"issues": issues, "relayout": relayout, "max_width": requested_width},
         "readback": readback,
         "native": native,
         "checks_passed": (not issues and not crossings and readback["status"] == "matched"
-                          and readback["fragment_roundtrip"] == "preserved"),
+                          and readback["fragment_roundtrip"] == "preserved" and shapes_agree),
         "notes": notes,
         "warnings": warnings,
     }
