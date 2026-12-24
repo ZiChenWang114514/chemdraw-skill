@@ -1310,7 +1310,7 @@
     },
     "nh4cl": {
         "display": "NH4Cl",
-        "role": "reagent",
+        "role": "additive",
         "smiles": "[NH4+].[Cl-]",
         "aliases": [
             "ammonium chloride"
@@ -1347,9 +1347,15 @@
         "smiles": "CC1=CC=C(C=C1)S(=O)(=O)[O-].C1=CC=[NH+]C=C1",
         "canonical_smiles": "Cc1ccc(S(=O)(=O)[O-])cc1.c1cc[nH+]cc1"
     },
+    "oxalyl chloride": {
+        "display": "(COCl)2",
+        "role": "reagent",
+        "smiles": "O=C(Cl)C(=O)Cl",
+        "canonical_smiles": "O=C(Cl)C(=O)Cl"
+    },
     "dppa": {
         "display": "DPPA",
-        "role": "reagent",
+        "role": "coupling_reagent",
         "aliases": [
             "diphenylphosphoryl azide"
         ],

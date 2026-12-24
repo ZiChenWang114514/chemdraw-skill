@@ -2,6 +2,7 @@
 
 import itertools
 import json
+from pathlib import Path
 
 import pytest
 from rdkit import Chem
@@ -230,6 +231,20 @@ def test_a_helper_is_no_reactant_wherever_it_is_drawn(reactants, helpers, produc
                 + [ReagentInfo(smiles=s, position=position) for s in helpers])
     classify_reagents(reagents, product)
     assert [r.smiles for r in reagents if r.classification == "atom_contributing"] == reactants
+
+
+@pytest.mark.parametrize("position", ["reactant", "above_arrow"])
+def test_the_reactants_of_everyday_reactions_are_found(position):
+    wrong = []
+    for line in (Path(__file__).parent / "fixtures" / "reaction_roles.txt").read_text(encoding="utf-8").splitlines()[1:]:
+        reactants, others, product = (part.split() for part in line.split("|"))
+        reagents = ([ReagentInfo(smiles=s, position="reactant") for s in reactants]
+                    + [ReagentInfo(smiles=s, position=position) for s in others])
+        classify_reagents(reagents, product[0])
+        found = [r.smiles for r in reagents if r.classification == "atom_contributing"]
+        if found != reactants or any(r.classification == "unclassified" for r in reagents):
+            wrong.append((line, found))
+    assert wrong == []
 
 
 @pytest.mark.parametrize("acid,partner,product", [
