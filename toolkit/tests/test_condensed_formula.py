@@ -476,7 +476,7 @@ class TestGoldTable:
         """resolve_compound gives the same compound; its tables write some metal salts as loose ions."""
         wrong = []
         for notation, expected in GOLD.items():
-            found = resolve_compound(notation, use_network=False)
+            found = resolve_compound(notation, use_network=False, names=False)
             if expected == "-":
                 ok = found.get("source") != "formula"
             elif not found.get("smiles") or found["confidence"] != "normal":

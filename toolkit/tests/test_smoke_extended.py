@@ -206,11 +206,7 @@ class TestElnEnrichment:
         assert ed.substrate is None
 
     def test_match_csv_to_scheme_with_real_data(self):
-        """match_csv_to_scheme runs on KL-CC-001 data without crashing.
-
-        Full MW matching requires ChemScript + RDKit; name matching via
-        reagent_db should still work without them.
-        """
+        """Every row of the lab-book export is found in the drawing of KL-CC-001, by name or by mass."""
         csv_path = BUCHWALD_CSV
         cdxml_path = BUCHWALD_CDXML
 
@@ -220,11 +216,11 @@ class TestElnEnrichment:
         root = tree.getroot()
         result = match_csv_to_scheme(root, csv_path, verbose=False)
 
-        # Should return an EnrichmentData (may have matches or not,
-        # depending on whether ChemScript/RDKit are available)
-        assert result is not None
-        assert hasattr(result, "matches")
-        assert isinstance(result.matches, list)
+        assert {m.csv_name: m.scheme_position for m in result.matches} == {
+            "BINAP": "above_arrow", "Pd2dba3": "above_arrow", "morpholine": "above_arrow",
+            "Cesium carbonate": "above_arrow", "4-bromothieno[2,3-d]pyrimidine": "reactant"}
+        assert (result.substrate.csv_name, result.product_yield) == ("4-bromothieno[2,3-d]pyrimidine", "72 %")
+        assert result.solvent_names == ["dioxane"]
 
 
 # =========================================================================

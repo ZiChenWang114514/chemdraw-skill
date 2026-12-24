@@ -319,9 +319,7 @@ class TestResolveToSmiles:
 
     def test_reagent_db(self):
         result = resolve_to_smiles("HATU", use_network=False)
-        # HATU should be in the reagent DB
-        if result["ok"]:
-            assert result["source"] in ("reagent_db", "formula")
+        assert result["ok"] and result["source"] == "reagent_db"
 
     def test_nonexistent(self):
         result = resolve_to_smiles("xyzzyplugh", use_network=False)
@@ -714,9 +712,7 @@ class TestApplyReaction:
     def test_substrate_name_resolution(self):
         # Accepts names, not just SMILES
         result = apply_reaction("nitro_reduction", "nitrobenzene")
-        # nitrobenzene should resolve via reagent DB or formula
-        if result["ok"]:
-            assert len(result["products"]) >= 1
+        assert result["ok"] and [p["smiles"] for p in result["products"]] == ["Nc1ccccc1"]
 
     # --- Ring-forming heterocyclic reactions ---
 

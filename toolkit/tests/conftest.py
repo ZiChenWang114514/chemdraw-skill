@@ -2,6 +2,7 @@
 
 import os
 import site
+import socket
 import sys
 import tempfile
 
@@ -19,6 +20,10 @@ if os.name == "posix" and os.environ.get("CDXML_LIVE_CHEMDRAW") != "1":
     # On a Mac the logs, the lock and the list of processes are under ~/Library.
     os.environ["PYTHONUSERBASE"] = site.getuserbase()  # packages of a --user installation stay importable
     os.environ["HOME"] = _private_data.name
+
+# Tests that fake a download or a PubChem answer need the network policy a fresh installation has.
+# The real network stays closed to every test without the ``network`` mark (see below).
+USER_IS_OFFLINE = os.environ.pop("CHEMDRAW_OFFLINE", "").strip().lower() in ("1", "true", "yes", "on")
 
 
 # ---------------------------------------------------------------------------
@@ -76,6 +81,24 @@ if sys.platform == "win32" and os.environ.get("CDXML_LIVE_CHEMDRAW") != "1":
 
     _progid.unguarded_client = _progid._client
     _progid._client = _faked_client_only
+
+
+@pytest.fixture(autouse=True)
+def _no_network(request, monkeypatch):
+    """A test may talk to this computer only; one marked ``network`` runs unless the user works offline."""
+    if request.node.get_closest_marker("network"):
+        if USER_IS_OFFLINE:
+            pytest.skip("CHEMDRAW_OFFLINE is set")
+        return
+    look_up = socket.getaddrinfo
+
+    def local_only(host, *args, **kwargs):
+        name = host.decode() if isinstance(host, bytes) else host
+        if name in (None, "", "localhost", "::1") or name.startswith("127."):
+            return look_up(host, *args, **kwargs)
+        raise socket.gaierror(f"{name}: tests have no network; mark the test with pytest.mark.network")
+
+    monkeypatch.setattr(socket, "getaddrinfo", local_only)
 
 
 @pytest.fixture(autouse=True)

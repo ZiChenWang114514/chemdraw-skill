@@ -342,8 +342,16 @@ _AMOUNT = (r"(?:\d+(?:\.\d+)?\s*[-\u2013]\s*)?\d+(?:\.\d+)?\s*(?:eq(?:uiv(?:alen
            r"atm|bar|psi|[mk]Pa|m?M|m?mol|mg|g|mL)")
 # A comma inside a pair of brackets does not separate reagents: "NaH (1.2 equiv, 60%)".
 _SEPARATOR = re.compile(r"[;,]\s*(?![^()]*\))")
+# Nor does one between the locants of a name: "1,4-dioxane", "N,N-DMF", "2,2'-bipyridine".
+_LOCANTS = re.compile(r"(?<![^\s,;/(\[])(?:\d+[a-z]?|[NOSP])'*(?:,(?:\d+[a-z]?|[NOSP])'*)+(?=-)")
 _QUALIFIER = r"cat\.?|catalytic|aq\.?|sat\.?|conc\.?|dil\.?|anhyd\.?|anhydrous|xs\.?|excess"
 _LOADING = re.compile(rf"\s*\(\s*(?:{_AMOUNT}|{_QUALIFIER})(?:\s*,\s*(?:{_AMOUNT}|{_QUALIFIER}))*\s*\)\s*$", re.IGNORECASE)
+
+
+def _separated(line: str) -> List[str]:
+    """The entries of a line that lists reagents and conditions."""
+    kept = _LOCANTS.sub(lambda found: found[0].replace(",", "\0"), line)
+    return [part.replace("\0", ",") for part in _SEPARATOR.split(kept)]
 
 
 def strip_loading(text: str) -> str:
@@ -387,7 +395,7 @@ def split_condition_text(text: str) -> List[str]:
         # Split on comma/semicolon, but protect names like "1,4-dioxane"
         # Strategy: try splitting, and if any resulting segment is a known
         # chemical, use the split; otherwise keep the line intact.
-        parts = [strip_loading(part) for part in _SEPARATOR.split(line)]
+        parts = [strip_loading(part) for part in _separated(line)]
         if len(parts) == 1:
             # No delimiter found
             token = parts[0]
@@ -417,7 +425,7 @@ def extract_conditions_from_text(text: str) -> List[str]:
         line = line.strip()
         if not line:
             continue
-        for part in _SEPARATOR.split(strip_loading(line)):
+        for part in _separated(strip_loading(line)):
             part = part.strip()
             if part and _is_condition_token(part):
                 conditions.append(part)

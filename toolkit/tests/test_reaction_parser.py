@@ -956,3 +956,19 @@ class TestReactionSummary:
             assert "procedure_plain" in s["eln_data"]
         finally:
             os.unlink(path)
+
+
+@pytest.mark.parametrize("text, reagents, conditions", [
+    ("Et3N,1,4-dioxane,16 h", ["Et3N", "1,4-dioxane"], ["16 h"]),
+    ("1,10-phen, CuI, room temperature", ["1,10-phen", "CuI"], ["room temperature"]),
+    ("rt, 2,2'-bipyridine", ["2,2'-bipyridine"], ["rt"]),
+    ("N,N-DMF,K2CO3", ["N,N-DMF", "K2CO3"], []),
+    ("1,1,1-trichloroethane, 50 psi", ["1,1,1-trichloroethane"], ["50 psi"]),
+    ("0 \u00b0C,2-MeTHF,2 h", ["2-MeTHF"], ["0 \u00b0C", "2 h"]),
+    ("NaH,THF,\u221278 \u00b0C", ["NaH", "THF"], ["\u221278 \u00b0C"]),
+])
+def test_the_locants_of_a_name_are_not_separate_reagents(text, reagents, conditions):
+    from cdxml_toolkit.perception.reaction_parser import extract_conditions_from_text, split_condition_text
+
+    assert split_condition_text(text) == reagents
+    assert extract_conditions_from_text(text) == conditions
