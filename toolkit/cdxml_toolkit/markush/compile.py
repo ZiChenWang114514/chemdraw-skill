@@ -11,14 +11,9 @@ from dataclasses import dataclass, field
 
 from rdkit import Chem
 
-from .spec import ELEMENTS, _bond_parts, label_runs, load_spec, plain_label, validate_spec
+from .spec import (ELEMENTS, SpecError, _bond_parts, definition_errors, label_runs, load_spec,
+                   plain_label, validate_spec)
 from .templates import template_mol
-
-
-class SpecError(ValueError):
-    def __init__(self, errors):
-        super().__init__('Markush spec is invalid:\n- ' + '\n- '.join(errors))
-        self.errors = list(errors)
 
 
 @dataclass
@@ -38,7 +33,7 @@ def cx_label(info: dict) -> str:
 
 def _definition(defs: dict, info: dict):
     """Definitions are keyed by atom id/ref or by the plain label (``G1`` for ``ar:3``)."""
-    return defs.get(info['ref']) or defs.get(cx_label(info))
+    return defs.get(info['ref'], defs.get(cx_label(info)))
 
 
 def _new_atom(mol, element=0):
@@ -141,7 +136,31 @@ def build_graph(spec) -> Graph:
         problems.append(f'Chemistry check failed: {exc}. Check bond orders and H counts near that atom.')
     if problems:
         raise SpecError(problems)
-    return Graph(mol=mol, atoms=atoms, bonds=bonds, groups=groups, rings=rings, links=links, index=index)
+    graph = Graph(mol=mol, atoms=atoms, bonds=bonds, groups=groups, rings=rings, links=links, index=index)
+    defs = spec.get('definitions', {})
+    failed = []
+    for info, degree, element, location in attachment_sites(graph):
+        item = _definition(defs, info)
+        if item is None:
+            continue
+        name = cx_label(info)
+        errors = definition_errors(f'{name} at {location}', item, degree, allow_element=element)
+        if errors:
+            problems.extend(errors)
+            failed.append(name)
+    if problems:
+        raise SpecError(problems, failed)
+    return graph
+
+
+def attachment_sites(graph):
+    """Each label's attachment contract, shared with the claims workflow."""
+    sites = {g['group']: ', '.join(g['on']) for g in graph.groups}
+    for i, info in enumerate(graph.atoms):
+        if info.get('label'):
+            atom = graph.mol.GetAtomWithIdx(i)
+            element = info['kind'] == 'generic' and atom.IsInRing()
+            yield info, atom.GetDegree(), element, sites.get(info['ref'], info['ref'])
 
 
 def to_cxsmiles(graph: Graph) -> str:
@@ -279,7 +298,13 @@ def enumerate_members(spec, n: int = 5, seed: int = 0) -> dict:
     ``not_enumerated``.
     """
     spec = load_spec(spec)
-    graph = build_graph(spec)
+    try:
+        graph = build_graph(spec)
+    except SpecError as exc:
+        if not exc.groups:
+            raise
+        return {'members': [], 'undefined': [], 'failures': exc.errors, 'failed_groups': exc.groups,
+                'not_enumerated': exc.groups, 'failed_attempts': 0}
     defs = spec.get('definitions') or {}
     rng = random.Random(seed)
     missing = sorted({cx_label(a) for a in graph.atoms

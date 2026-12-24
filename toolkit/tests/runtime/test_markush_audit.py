@@ -67,3 +67,53 @@ def test_valence_failure_after_expansion_keeps_atom_and_label():
     result = enumerate_members(spec, 1)
     assert not result['members'] and result['failed_groups'] == ['X']
     assert 'site' in result['failures'][0] and 'X' in result['failures'][0]
+
+
+@pytest.mark.parametrize('change,needle', [
+    ({'atoms': []}, 'atom'),
+    ({'atoms': [{'id': 'x', 'label': ''}]}, 'label'),
+    ({'atoms': [{'id': 'x', 'label': 'R^{1'}]}, 'label'),
+    ({'atoms': [{'id': 'x', 'element': 'N', 'h': -1}]}, 'h'),
+    ({'atoms': [{'id': 'x', 'element': 'C', 'kind': 'variable_ring'}]}, 'label'),
+    ({'atoms': [{'id': 'x', 'element': 'C', 'label': 'X'}]}, 'exactly one'),
+    ({'atoms': None}, 'atoms'),
+    ({'variable_position': [{'group': 'c', 'on': ['c']}]}, 'unique'),
+    ({'variable_position': [{'group': 'R', 'on': ['c', 'c']}]}, 'distinct'),
+    ({'variable_position': [{'group': 'R', 'on': ['ph:8']}],
+      'fragments': [{'id': 'ph', 'template': 'benzene'}]}, 'locants'),
+    ({'bonds': [['ph:1', 'ph:2']], 'fragments': [{'id': 'ph', 'template': 'benzene'}]}, 'twice'),
+    ({'atoms': [{'id': 'c', 'element': 'C'}, {'id': 'a', 'label': 'A', 'kind': 'variable_ring',
+                                               'members': ['c', 'c']}]}, 'distinct'),
+    ({'definitions': {'Z': {'count_range': [2, 1]}}}, 'count_range'),
+    ({'definitions': {'Z': {'values': 'C'}}}, 'values'),
+])
+def test_invalid_specs_get_the_same_repair_from_validate_and_compile(change, needle, tmp_path):
+    import json
+    from cdxml_toolkit.mcp_runtime.markush_tools import markush_compile, markush_validate
+
+    path = tmp_path / 'input.json'
+    path.write_text(json.dumps({'version': 1, 'atoms': [{'id': 'c', 'element': 'C'}], **change}))
+    checked = markush_validate(str(path))
+    assert not checked['ok'] and needle in ' '.join(checked['errors'])
+    assert markush_compile(str(path), str(tmp_path / 'out'), render=False)['errors'] == checked['errors']
+    assert not (tmp_path / 'out').exists()
+
+
+@pytest.mark.parametrize('value', ['F', '[*:2]F', '[*:1]C[*:2]', '[*:1]', 'C[*:1]C', '[*:1]C.O', 'bad'])
+def test_group_values_require_one_numbered_terminal_attachment(value):
+    from cdxml_toolkit.markush.compile import SpecError
+
+    spec = _ring([1, 1], ['ph:2'])
+    spec['definitions']['RB']['values'] = [value]
+    with pytest.raises(SpecError, match=r'RB.*ph:2.*\[\*:1\]'):
+        compile_spec(spec)
+
+
+def test_linker_needs_two_different_maps():
+    from cdxml_toolkit.markush.compile import SpecError
+
+    spec = {'version': 1, 'atoms': [{'id': 'x', 'label': 'L^1'}, {'id': 'a', 'element': 'C'},
+                                   {'id': 'b', 'element': 'O'}], 'bonds': [['a', 'x'], ['x', 'b']],
+            'definitions': {'L1': _values('[*:1]CC[*:1]')}}
+    with pytest.raises(SpecError, match=r'L1.*x.*\[\*:2\]'):
+        compile_spec(spec)
