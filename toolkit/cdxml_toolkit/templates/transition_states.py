@@ -865,7 +865,7 @@ def _legibility(built: Model, at: dict, bonds: list, sides: list, groups: list, 
         for a, b in lines:
             if i not in (a, b):
                 close = min(_to_segment(p, at[a], at[b]) for p in spots[i])
-                cost += 10.0 * max(0.0, need - close)
+                cost += (20.0 if i in lettered else 10.0) * max(0.0, need - close)
     for first, second in combinations(lines, 2):
         if set(first) & set(second):
             shared = (set(first) & set(second)).pop()
