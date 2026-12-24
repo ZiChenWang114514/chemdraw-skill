@@ -367,6 +367,8 @@ def _place(mol: Any, metal: int, order: Order, view: Union[View, ChainView], str
     places, length = view.angles, LIGAND_BOND
     if mol.GetAtomWithIdx(metal).GetFormalCharge():  # the charge fills the metal's upper right corner
         places, length = tuple(angle + 45 * (len(order) == 4) for angle in places), CHARGED_BOND
+    elif isinstance(view, ChainView):  # the labels of its amine donors would hide the wedges
+        length = CHARGED_BOND
     xy: Dict[int, Point] = {metal: (0.0, 0.0)}
     ligands = _ligands(mol, metal)
     length *= stretch

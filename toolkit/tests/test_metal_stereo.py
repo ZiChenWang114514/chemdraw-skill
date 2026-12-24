@@ -351,3 +351,17 @@ def test_a_dimer_has_one_key_however_it_is_written():
         shuffle.shuffle(order)
         keys.add(semantic_key(Chem.RenumberAtoms(dimer, order)))
     assert len(keys) == 1
+
+
+def test_bulky_ligands_make_way_without_bending_their_rings(tmp_path):
+    phosphine = "P(c%11ccccc%11)(c%12ccccc%12)"
+    smiles = f"N#N->[Mo]12(<-N#N)(<-{phosphine}CCP->1(c3ccccc3)c3ccccc3)<-{phosphine}CCP->2(c1ccccc1)c1ccccc1"
+    report, warnings = draw(tmp_path, smiles, "trans")
+    assert report["checks_passed"] is True and not warnings, report["warnings"]
+    [mol] = read_molecules((tmp_path / "a.cdxml").read_text(encoding="utf-8"))
+    places = mol.GetConformer().GetPositions()
+    rings = [list(ring) for ring in mol.GetRingInfo().AtomRings() if len(ring) == 6]
+    assert len(rings) == 8
+    for ring in rings:
+        radii = np.linalg.norm(places[ring] - places[ring].mean(axis=0), axis=1)
+        assert radii.max() / radii.min() < 1.05

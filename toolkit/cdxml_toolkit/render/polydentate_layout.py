@@ -18,8 +18,8 @@ from .sandwich_layout import BOND, Point, branch_atoms, depict
 
 STEPS = 400
 NEAREST = 2.4       # atoms with no bond in common stay this far apart
-HELD = 0.6          # how firmly a donor is held at its place, a bond being 1
-INSIDE = 0.8        # the length of a metal bond that ends inside a macrocycle
+HELD = 1.5          # how firmly a donor is held at its place, a bond being 1
+INSIDE = 0.9        # the length of a metal bond that ends inside a macrocycle
 
 
 class ChainView(NamedTuple):
@@ -57,10 +57,17 @@ def chain_view(sphere: Sphere, order: Order) -> Optional[ChainView]:
 
 
 def crossing_view(sphere: Sphere, order: Order) -> Tuple[int, ChainView]:
-    """The view with the fewest chelate rings drawn across another one, for a ligand no view keeps apart (edta)."""
-    views = [view for view in CHAIN_VIEWS if not view.inside]
-    best = min(range(len(views)), key=lambda k: (_strays(sphere, order, views[k]), k))
-    return _strays(sphere, order, views[best]), views[best]
+    """The view with the narrowest chelate rings, for a ligand no view keeps free of crossings (edta), and its cost."""
+    site = {donor: k for k, donor in enumerate(order)}
+
+    def cost(view: ChainView) -> int:
+        total = 0
+        for a, b in sphere.chelated:
+            gap = abs(view.angles[site[a]] - view.angles[site[b]])
+            total += max(0, min(gap, 360 - gap) - 75) ** 2
+        return total
+
+    return min(((cost(view), view) for view in CHAIN_VIEWS if not view.inside), key=lambda found: found[0])
 
 
 def view_rank(sphere: Sphere, order: Order) -> int:
@@ -69,8 +76,8 @@ def view_rank(sphere: Sphere, order: Order) -> int:
     return len(CHAIN_VIEWS) if view is None else CHAIN_VIEWS.index(view)
 
 
-def _rigid_pairs(free: Any, atoms: Sequence[int]) -> Dict[Tuple[int, int], float]:
-    """The distances within every system of small fused rings, as the free ligand is drawn."""
+def _ring_shapes(free: Any, atoms: Sequence[int]) -> List[Dict[int, Point]]:
+    """Every system of small fused rings, as the free ligand is drawn."""
     systems: List[Set[int]] = []
     for ring in free.GetRingInfo().AtomRings():
         if len(ring) <= 7 and set(ring) <= set(atoms):
@@ -79,11 +86,14 @@ def _rigid_pairs(free: Any, atoms: Sequence[int]) -> Dict[Tuple[int, int], float
                 systems.remove(system)
                 joined |= system
             systems.append(joined)
-    out = {}
-    for system in systems:
-        at = depict(free, sorted(system))
-        out.update({(a, b): math.dist(at[a], at[b]) for a in sorted(system) for b in sorted(system) if a < b})
-    return out
+    return [depict(free, sorted(system)) for system in systems]
+
+
+def _in_shape(now: np.ndarray, shape: np.ndarray) -> np.ndarray:
+    """``shape`` (centred on the origin), turned and if need be mirrored, laid over the points ``now``."""
+    middle = now.mean(axis=0)
+    left, _, right = np.linalg.svd((now - middle).T @ shape)
+    return middle + shape @ (left @ right).T
 
 
 def _start(mol: Any, metal: int, sphere: Sphere, atoms: Set[int], xy: Dict[int, Point]) -> Dict[int, Point]:
@@ -132,8 +142,11 @@ def _settle(mol: Any, metal: int, sphere: Sphere, atoms: Set[int], xy: Dict[int,
     free = Chem.RWMol(mol)
     for donor in sphere.donors:
         free.RemoveBond(metal, donor)
-    Chem.FastFindRings(free)
-    springs = {pair: (length, 0.5) for pair, length in _rigid_pairs(free, sorted(atoms)).items()}
+    Chem.GetSSSR(free)
+    shapes = [([number[i] for i in sorted(ring)], np.array([ring[i] for i in sorted(ring)]))
+              for ring in _ring_shapes(free, sorted(atoms))]
+    shapes = [(places, shape - shape.mean(axis=0)) for places, shape in shapes]
+    springs = {}
     for i in sorted(atoms):
         near = [n.GetIdx() for n in mol.GetAtomWithIdx(i).GetNeighbors()]
         for a in near:
@@ -147,6 +160,8 @@ def _settle(mol: Any, metal: int, sphere: Sphere, atoms: Set[int], xy: Dict[int,
     length, stiff = np.array([springs[pair] for pair in pairs]).T
     apart = np.triu(np.ones((len(ids), len(ids)), dtype=bool), 1)
     apart[np.minimum(first, second), np.maximum(first, second)] = False
+    for ring, _ in shapes:
+        apart[np.ix_(ring, ring)] = False
     left, right = apart.nonzero()
     donors = [number[d] for d in sphere.donors if d in atoms]
     places = at[donors].copy()
@@ -171,6 +186,8 @@ def _settle(mol: Any, metal: int, sphere: Sphere, atoms: Set[int], xy: Dict[int,
         force[donors] += HELD * (places - at[donors])
         speed = 0.8 * speed + 0.12 * force * moving
         at = at + speed
+        for ring, shape in shapes:  # the rings keep their shape and move as one
+            at[ring] = _in_shape(at[ring], shape)
     for i in atoms:
         x, y = at[number[i]]
         xy[i] = (round(float(x), 3), round(float(y), 3))

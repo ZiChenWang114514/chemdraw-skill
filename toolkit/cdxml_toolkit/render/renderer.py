@@ -318,14 +318,22 @@ def _lay_out(mol: Any, adjust: Optional[Callable[[Any], None]] = None, *, straig
     from .coordination_layout import (
         coordination_coordinates, crossing_layouts, other_layouts, settle_isomer)
     from .depiction import compute_coords, conventional
+    from ..chemistry_semantics import has_metal_stereo
 
     metal = settle_isomer(mol, geometry)  # without a view of its own, any layout that can show the isomer will do
     if metal is not None:
         coordination_coordinates(mol, metal, geometry)
         return _improve(mol, layouts=other_layouts(mol, metal, geometry), orient=lambda trial: None)
+    crossing = [] if adjust else crossing_layouts(mol, geometry)
+    if crossing and has_metal_stereo(mol):  # the other layouts leave its wedges no room
+        try:
+            crossing[0][1](mol)
+            return _improve(mol, layouts=crossing[1:], orient=lambda trial: None)
+        except ValueError:
+            pass
     compute_coords(mol, straighten)
     if adjust is None:
-        return _improve(mol, extra=[*crossing_layouts(mol, geometry), *_long_metal_bonds(mol, straighten)])
+        return _improve(mol, extra=[*crossing, *_long_metal_bonds(mol, straighten)])
     adjust(mol)
 
     def orient(trial: Any) -> None:
