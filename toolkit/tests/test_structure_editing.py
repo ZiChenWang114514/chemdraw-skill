@@ -323,3 +323,40 @@ def test_smarts_rejects_an_unchanged_product_in_the_workbench():
 def test_smarts_rejects_an_invalid_coproduct_instead_of_silently_discarding_it():
     result = modify_molecule({"smiles": "CO"}, "smarts", smarts="[C:1][O:2]>>[C:1].[OH5:2]")
     assert not result["ok"] and "valence" in result["error"]
+
+
+@pytest.mark.parametrize("source,product,added,removed,delta,bonds", [
+    ("CC", "CCO", ["hydroxy"], [], "+O", ["added"]),
+    ("CCO", "CC", [], ["hydroxy"], "-O", ["removed"]),
+    ("CCO", "CC=O", [], [], "-H2", ["order"]),
+    ("C1CCCCC1", "CCCCCC", [], [], "+H2", ["removed"]),
+    ("CCCC", "C1CCC1", [], [], "-H2", ["added"]),
+    ("CC(=O)[O-].[Na+]", "CCC(=O)[O-].[Na+]", ["methyl"], [], "+CH2", ["added"]),
+    ("CCO", "CCO.[Na+]", ["[Na+]"], [], "+Na", []),
+    ("CCO", "[13CH3]CO", [], [], "+[13C], -C", []),
+    ("CCO", "[2H]OCC", ["[2H]"], [], "+D, -H", ["added"]),
+])
+def test_mapped_edits_and_formula_agree(source, product, added, removed, delta, bonds):
+    result = modify_molecule({"smiles": source}, "set_smiles", new_smiles=product)
+    diff = result["diff"]
+    assert diff["status"] == "completed", diff
+    assert diff["atoms_added"] == added and diff["atoms_removed"] == removed
+    assert diff["delta_formula"] == delta
+    assert [change["kind"] for change in diff["bond_changes"]] == bonds
+    query = Chem.MolFromSmarts(diff["mcs_smarts"])
+    for side in ("input_smiles", "output_smiles"):
+        assert Chem.MolFromSmiles(result[side]).HasSubstructMatch(query)
+    if "[Na+]" in source:
+        assert len(diff["atom_changes"]) == 1
+
+
+def test_ambiguous_diff_warns_instead_of_guessing_a_fragment():
+    result = modify_molecule({"smiles": "CO"}, "set_smiles", new_smiles="COCCO")
+    assert result["diff"]["status"] == "partial"
+    assert "ambiguous_atom_mapping" in str(result["warnings"])
+
+
+def test_adding_a_group_and_reducing_a_bond_does_not_replace_oxygen():
+    diff = modify_molecule({"smiles": "CC=O"}, "set_smiles", new_smiles="CC(O)C")["diff"]
+    assert diff["atoms_added"] == ["methyl"] and diff["atoms_removed"] == []
+    assert {c["kind"] for c in diff["bond_changes"]} == {"order", "added"}

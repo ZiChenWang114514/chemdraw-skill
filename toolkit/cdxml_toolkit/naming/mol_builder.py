@@ -2638,7 +2638,7 @@ def _parse_formula_counts(formula: str) -> Dict[str, int]:
     element symbol to count.
     """
     counts: Dict[str, int] = {}
-    for sym, n in re.findall(r"([A-Z][a-z]?)(\d*)", formula):
+    for sym, n in re.findall(r"(\[\d+[A-Z][a-z]?\]|[A-Z][a-z]?)(\d*)", formula):
         if sym:
             counts[sym] = counts.get(sym, 0) + (int(n) if n else 1)
     return counts
@@ -2676,64 +2676,43 @@ def _delta_formula(formula_in: str, formula_out: str) -> str:
 
 def _build_mol_diff(input_smiles: str, output_smiles: str) -> Dict[str, Any]:
     """Build the ``diff`` sub-dict using MCS + formula comparison."""
-    diff: Dict[str, Any] = {
-        "atoms_added": [],
-        "atoms_removed": [],
-        "atoms_changed": [],
-        "mcs_smarts": None,
-        "delta_formula": None,
-        "delta_mw": None,
-        "delta_exact_mass": None,
-    }
+    from rdkit import Chem
+    from rdkit.Chem import rdMolDescriptors
+    from ..chemistry_diff import structural_diff
+    from .aligned_namer import _extract_fragment_smiles, _get_connected_components, _name_fragment
 
-    try:
-        from rdkit import Chem
-        from rdkit.Chem import rdFMCS
-        from cdxml_toolkit.naming.aligned_namer import molecular_diff
+    diff = structural_diff(input_smiles, output_smiles)
+    a, b = Chem.MolFromSmiles(input_smiles), Chem.MolFromSmiles(output_smiles)
+    mapping = dict(diff["atom_mapping"] or [])
 
-        md = molecular_diff(input_smiles, output_smiles)
+    def fragments(mol, core):
+        labels = []
+        for group in _get_connected_components(mol, set(range(mol.GetNumAtoms())) - core.keys()):
+            links = [(i, n.GetIdx()) for i in group for n in mol.GetAtomWithIdx(i).GetNeighbors()
+                     if n.GetIdx() in core]
+            special = any(mol.GetAtomWithIdx(i).GetIsotope() or mol.GetAtomWithIdx(i).GetFormalCharge()
+                          for i in group)
+            fragment = _extract_fragment_smiles(mol, group, links) if links and not special else None
+            label = _name_fragment(fragment) if fragment else Chem.MolFragmentToSmiles(mol, sorted(group))
+            labels.append((tuple(sorted(core[i] for _, i in links)), label))
+        return labels
 
-        if not md.fallback_used:
-            try:
-                sm_mol = Chem.MolFromSmiles(input_smiles)
-                prod_mol = Chem.MolFromSmiles(output_smiles)
-                if sm_mol and prod_mol:
-                    mcs = rdFMCS.FindMCS(
-                        [sm_mol, prod_mol],
-                        threshold=1.0,
-                        ringMatchesRingOnly=True,
-                        completeRingsOnly=True,
-                        atomCompare=rdFMCS.AtomCompare.CompareElements,
-                        bondCompare=rdFMCS.BondCompare.CompareOrder,
-                        timeout=5,
-                    )
-                    if not mcs.canceled and mcs.numAtoms >= 3:
-                        diff["mcs_smarts"] = mcs.smartsString
-            except Exception:
-                pass
+    removed = fragments(a, mapping) if mapping else []
+    added = fragments(b, {j: j for j in mapping.values()}) if mapping else []
+    diff["atoms_removed"] = [label for _, label in removed]
+    diff["atoms_added"] = [label for _, label in added]
+    diff["atoms_changed"] = []
+    for site in {key for key, _ in removed if key}:
+        old = [name for key, name in removed if key == site]
+        new = [name for key, name in added if key == site]
+        if len(old) == len(new) == 1:
+            diff["atoms_changed"].append({"from": old[0], "to": new[0]})
 
-        for ch in md.changes:
-            if ch.change_type == "addition":
-                diff["atoms_added"].append(ch.prod_name)
-            elif ch.change_type == "removal":
-                diff["atoms_removed"].append(ch.sm_name)
-            elif ch.change_type == "replace":
-                diff["atoms_changed"].append(
-                    {"from": ch.sm_name, "to": ch.prod_name}
-                )
-    except Exception:
-        pass
-
-    # Formula and MW delta (always computed — does not need MCS)
     before, after = _rdkit_properties(input_smiles), _rdkit_properties(output_smiles)
-    if before["formula"] and after["formula"]:
-        diff["delta_formula"] = _delta_formula(before["formula"], after["formula"])
-        diff["delta_mw"] = round(after["mw"] - before["mw"], 4)
-        diff["delta_exact_mass"] = round(after["exact_mass"] - before["exact_mass"], 4)
-
-    from cdxml_toolkit.chemistry_diff import structural_diff
-    comparison = structural_diff(input_smiles, output_smiles)
-    diff.update(comparison)
+    diff["delta_formula"] = _delta_formula(*(rdMolDescriptors.CalcMolFormula(m, separateIsotopes=True)
+                                             for m in (a, b)))
+    diff["delta_mw"] = round(after["mw"] - before["mw"], 4)
+    diff["delta_exact_mass"] = round(after["exact_mass"] - before["exact_mass"], 4)
     return diff
 
 
@@ -3283,6 +3262,9 @@ def modify_molecule(mol_json: Dict[str, Any],
     }
     if products:
         result.update(product_report(products))
+    if diff["status"] != "completed":
+        result.setdefault("warnings", []).append(
+            f"The structural comparison is incomplete ({diff['reason']}). Check both structures directly.")
     warning = lost_stereo(Chem.MolFromSmiles(input_smiles), Chem.MolFromSmiles(output_smiles),
                           mapping=dict(diff["atom_mapping"]) if diff.get("atom_mapping") else None)
     if warning:
