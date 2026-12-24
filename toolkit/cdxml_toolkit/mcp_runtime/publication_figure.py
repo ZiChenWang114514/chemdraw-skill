@@ -39,7 +39,7 @@ def _page_styler(spec, records):
     entries={e['id']:e for e in brief['species']}
     for record in records:
         cid=record['compound_id']
-        found={'geometry':(spec.get('geometry') or {}).get(cid),'hapto':metal_templates.hapto_rings(record['smiles']),
+        found={'geometry':(spec.get('geometry') or {}).get(cid),'hapto':record.pop('hapto',()),
                'ligand_labels':figure_draw.species_ligand_labels(entries[cid])}
         if any(found.values()): record['complex']={k:v for k,v in found.items() if v}
         # The page is composed from the SMILES and the places of its atoms, so the SMILES names the isomer drawn.
@@ -122,7 +122,7 @@ def publication_figure(operation: str, spec_path: str, output_dir: str) -> dict:
         records,inputs=load_records(spec,spec_file.parent);sources.update(inputs)
         for record in records:
             template=metal_templates.template_to_draw(record['smiles'])
-            if template: record.update(smiles=template.smiles,identity=semantic_key(Chem.MolFromSmiles(template.smiles)))
+            if template: record.update(hapto=template.hapto,smiles=template.smiles,identity=semantic_key(Chem.MolFromSmiles(template.smiles)))
     target.parent.mkdir(parents=True,exist_ok=True)
     finish,styling=_page_styler(spec,records)
     with tempfile.TemporaryDirectory(prefix='.publication-',dir=target.parent) as temporary:

@@ -10,8 +10,12 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+import numpy as np
 from rdkit import Chem
 from rdkit.Chem import rdDepictor
+
+from ..depiction_geometry import Skeleton
+from .depiction import positions
 
 Point = Tuple[float, float]
 BOND = 1.5
@@ -82,7 +86,7 @@ def branch_atoms(mol: Any, start: int, stop: int) -> List[int]:
 
 
 def depict(mol: Any, atoms: Sequence[int]) -> Dict[int, Point]:
-    """RDKit's own depiction of a part of the molecule."""
+    """RDKit's own depiction of a part of the molecule, forked ends turned away from what they come close to."""
     keep = set(atoms)
     part = Chem.RWMol(mol)
     for i in range(mol.GetNumAtoms() - 1, -1, -1):
@@ -92,7 +96,27 @@ def depict(mol: Any, atoms: Sequence[int]) -> Dict[int, Point]:
     piece.UpdatePropertyCache(strict=False)
     Chem.FastFindRings(piece)
     rdDepictor.Compute2DCoords(piece)
-    return {old: tuple(piece.GetConformer().GetAtomPosition(new))[:2] for new, old in enumerate(sorted(keep))}
+    xy = _forks_turned(piece, positions(piece))
+    return {old: tuple(point) for old, point in zip(sorted(keep), xy.tolist())}
+
+
+def _forks_turned(piece: Any, xy: np.ndarray) -> np.ndarray:
+    """``xy`` with each isopropyl-like end that comes close to a bond turned by 30 degrees, where that helps."""
+    skeleton = Skeleton.of(piece)
+    found = skeleton.touching(xy)
+    for atom in piece.GetAtoms() if found else ():
+        ends = [n.GetIdx() for n in atom.GetNeighbors() if n.GetDegree() == 1]
+        if len(ends) != 2 or atom.GetDegree() != 3:
+            continue
+        for turn in (math.radians(30), math.radians(-30)):
+            trial, at = xy.copy(), xy[atom.GetIdx()]
+            cos, sin = math.cos(turn), math.sin(turn)
+            trial[ends] = (xy[ends] - at) @ np.array([[cos, sin], [-sin, cos]]) + at
+            count = skeleton.touching(trial)
+            if count < found:
+                xy, found = trial, count
+                break
+    return xy
 
 
 def hang(mol: Any, anchor: int, first: int, direction: float, xy: Dict[int, Point], length: float = BOND) -> None:

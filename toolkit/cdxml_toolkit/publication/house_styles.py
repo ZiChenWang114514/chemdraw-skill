@@ -191,6 +191,7 @@ ABBREVIATIONS: Mapping[str, tuple[str, str, str, str]] = {
     "Piv": ("[CX3](=[OX1])[CX4]([CH3])([CH3])[CH3]", "C(=O)C(C)(C)C", "Piv", "Piv"),
     "nBu": ("[CH2][CH2][CH2][CH3]", "CCCC", "nBu", "nBu"),
     "iPr": ("[CH1]([CH3])[CH3]", "C(C)C", "iPr", "iPr"),
+    "Cy": ("[CX4;H1]1[CH2][CH2][CH2][CH2][CH2]1", "C1CCCCC1", "Cy", "Cy"),
     "NMe2": ("[NX3;H0;!$(N[CX3]=[OX1])]([CH3])[CH3]", "N(C)C", "NMe2", "Me2N"),
     # Phosphines and carbon monoxide on a metal. "<-" marks an expansion joined through its lone pair.
     "PPh3": ("[PX4+0;$(P->[*])](c1[cH][cH][cH][cH][cH]1)(c1[cH][cH][cH][cH][cH]1)c1[cH][cH][cH][cH][cH]1",

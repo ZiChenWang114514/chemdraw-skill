@@ -33,7 +33,9 @@ from ..chemistry_semantics import (
 from ..postconditions import check_connected_metal
 from ..render import renderer
 from ..render import coordination_layout, metal_stereo
-from ..render.ligand_labels import ALWAYS_LABELS, LIGAND_LABELS, ligand_groups
+from ..render.ligand_labels import (
+    ALKYL_LABELS, ALWAYS_LABELS, LIGAND_LABELS, crowding_groups, has_bulky_donor, ligand_groups,
+)
 from ..render.route_graph import classify_route, convergent_sections, linked_steps
 from ..render.schema import (
     ACS_LAYOUT_RULES, DEFAULT_WRAP, VALID_WRAPS, ArrowContent, LayoutRules, SchemeDescriptor,
@@ -343,6 +345,7 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
         if template is not None:
             # Draw the complex with its metal-ligand bonds instead of a lone metal atom.
             record["template"] = template.id
+            record["hapto"] = template.hapto
             smiles = template.smiles
         try:
             geometry = _stated_geometry(entry, smiles, geometry)
@@ -410,7 +413,7 @@ def _check_isomers(report: dict, grounded: list[dict], artifacts: list[Path], dr
     wrong = {g["id"] for g in grounded if g.get("uses", True)
              and (g.get("geometry") or has_metal_stereo(molecules[g["id"]]))}
     # The chelate of a sandwich leaves no choice.
-    sandwiches = {g["id"] for g in grounded if metal_templates.hapto_rings(g["smiles"])}
+    sandwiches = {g["id"] for g in grounded if g.get("hapto")}
     remarks: list[str] = []
     for ident, element in drawn_species:
         right, open_ = metal_stereo.findings(molecules[ident], asked[ident], metal_stereo.read_drawing(element))
@@ -432,8 +435,9 @@ def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path], dra
     ``drawn_species`` are (species id, fragment element) pairs of a figure whose first file does not hold them all.
     """
     problems = report.get("readback", {}).get("metal_connectivity")
-    if problems is None:  # a panel of loose parts is read back by its parts, so ask the species themselves
-        problems = [result.message for result in (check_connected_metal(g["smiles"]) for g in grounded) if not result.ok]
+    if not problems:  # loose parts can be separate fragments of the file, so ask the species themselves
+        problems = [result.message for result in (check_connected_metal(g["smiles"]) for g in grounded
+                                                  if not g.get("hapto")) if not result.ok]
     for problem in problems:
         report["checks_passed"] = False
         report["warnings"].append(f"Metal complex: {problem}")
@@ -611,7 +615,7 @@ def _scheme(brief: dict, grounded: list[dict], max_width: float | None, gap_scal
     structures = {
         g["id"]: StructureRef(id=g["id"], smiles=g["smiles"], label=(str(g["label"]) if g["label"] else None),
                               orientation=orientation.get(g["id"]), ligand_labels=labels.get(g["id"], ()),
-                              hapto=metal_templates.hapto_rings(g["smiles"]), geometry=g.get("geometry"),
+                              hapto=g.get("hapto", ()), geometry=g.get("geometry"),
                               chain=chains.get(g["id"], ()),
                               contract=(plan or {}).get(g["id"], ((),))[0])
         for g in grounded
@@ -1149,7 +1153,6 @@ def _draw(brief: dict, grounded: list[dict], layout_width: float, gap_scale: flo
     scheme = _scheme(brief, grounded, layout_width / scale, gap_scale, line_chars, house, arrow_bonds, plan)
     # Styling may replace mapped nodes. Check the native pairs against the brief after styling.
     cdxml = renderer.render(scheme, _defer_atom_maps=True)
-    cdxml = metal_templates.apply_hapto_templates(cdxml, _hapto_templates(grounded))
     cdxml = _apply_decorations(cdxml, brief, grounded)
     if house is not None:
         cdxml, record["applied"], record["skipped"], warnings = figure_house.apply_house_conventions(
@@ -1257,10 +1260,12 @@ def _relayout(issues: list[dict], max_width: float, gap_scale: float, longest_li
 def _ligand_labels(brief: dict, grounded: list[dict], card_groups, wanted) -> dict[str, list[str]]:
     """Species id -> labels to contract, for the ligands ``wanted(id, label)`` accepts.
 
+    Two tert-butyl groups on one donor atom (PtBu2) always become labels.
     A species whose brief has an ``abbreviate`` list, even an empty one, is left as asked.
     """
     asked = {str(sp.get("id")) for sp in brief["species"] if "abbreviate" in sp}
-    found = {g["id"]: [name for name in ligand_groups(g["smiles"]) if wanted(g["id"], name)]
+    found = {g["id"]: [*(name for name in ligand_groups(g["smiles"]) if wanted(g["id"], name)),
+                       *(["tBu"] if has_bulky_donor(g["smiles"]) else [])]
              for g in grounded if g["id"] not in asked}
     return {ident: list(dict.fromkeys([*card_groups, *groups])) for ident, groups in found.items() if groups}
 
@@ -1309,6 +1314,11 @@ def labels_for_tangles(brief: dict, grounded: list[dict], found: Mapping[str, se
                 and group_matches(mol_from_smiles(item["smiles"]), ["CF3"])):
             labels[item["id"]] = [*labels.get(item["id"], card_groups), "CF3"]
     new = {*LIGAND_LABELS, "CF3"} - {*ALWAYS_LABELS, *card_groups}
+    for item in grounded:  # a complex without such a ligand: the alkyl groups of a bulky one
+        ident = item["id"]
+        if ident in ligands - asked and not new & {*labels.get(ident, ())}:
+            labels[ident] = list(dict.fromkeys([*labels.get(ident, card_groups), *crowding_groups(item["smiles"])]))
+    new |= {"iPr", "Cy"}
     return {ident: groups for ident, groups in labels.items() if new & {*groups}}
 
 
@@ -1320,13 +1330,13 @@ def with_labels(brief: dict, labels: dict[str, list[str]]) -> dict:
 
 def labels_change(labels: dict[str, list[str]]) -> str:
     names = sorted({g for groups in labels.values() for g in groups
-                    if g in (*LIGAND_LABELS, "CF3") and g not in ALWAYS_LABELS})
+                    if g in (*LIGAND_LABELS, "Cy", "iPr", "CF3") and g not in ALWAYS_LABELS})
     return (f"wrote {', '.join(names)} as a label in {', '.join(labels)}, which had no clear drawing with these "
             "groups drawn out; abbreviate: [] on a species keeps its groups drawn out")
 
 
 def species_ligand_labels(species: dict) -> tuple[str, ...]:
-    return tuple(g for g in species.get("abbreviate") or () if g in LIGAND_LABELS)
+    return tuple(g for g in species.get("abbreviate") or () if g in (*LIGAND_LABELS, *ALKYL_LABELS))
 
 
 def _hapto_templates(grounded: list[dict]) -> dict:

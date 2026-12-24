@@ -79,8 +79,9 @@ def _reader_fragment(frag_elem: ET.Element, atoms: List[dict]) -> ET.Element:
     Abbreviation groups become ``GenericNickname`` placeholder nodes, which
     the CDXML reader returns as dummy atoms, so one node stays one atom.
     """
-    from .chemistry_semantics import unresolved_node_label
+    from .chemistry_semantics import eta_charges, unresolved_node_label
 
+    charges = eta_charges(frag_elem)
     reader = ET.Element("fragment", {"id": frag_elem.get("id", "1")})
     kept = set()
     for a in atoms:
@@ -93,6 +94,8 @@ def _reader_fragment(frag_elem: ET.Element, atoms: List[dict]) -> ET.Element:
             elif attrs.get("NodeType") != "GenericNickname":
                 attrs = {"id": attrs["id"], "p": attrs.get("p", "0 0"), "NodeType": "GenericNickname"}
             attrs["GenericNickname"] = unresolved_node_label(a["xml"]) or "*"
+        if a["xml"].get("id") in charges:
+            attrs["Charge"] = str(charges[a["xml"].get("id")])
         ET.SubElement(reader, "n", attrs)
         kept.add(a["xml"].get("id"))
     for b in frag_elem.findall("b"):

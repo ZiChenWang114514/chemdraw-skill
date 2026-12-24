@@ -8,16 +8,17 @@ atoms and adds what the drawing needs:
 * donor bonds (``P->[Pd]``) written in the template SMILES, so the complex is one
   connected structure, and
 * eta-n attachments (``hapto``): a ChemDraw multi-attachment node at the centre of
-  the ring, bonded to the metal, for sandwich ligands such as cyclopentadienyl.
+  the ring or double bond, bonded to the metal, for ligands such as cyclopentadienyl, an alkene or allyl.
 
 A species is matched to a template by name or by structure (with or without its donor
-bonds). Any other complex of one d-block metal and one or two cyclopentadienyl or arene
-rings gets the same eta-n drawing without a template of its own, and a donor written with a plain
+bonds). Any other complex of a d-block metal with cyclopentadienyl, arene, alkene or allyl
+ligands gets the same eta-n drawing without a template of its own, and a donor written with a plain
 bond (``[Pd]P(...)...``) is read as the donor bond it is. The template structures were assembled from the toolkit's
 reagent table entries by adding those bonds; no atom was invented.
 """
 from __future__ import annotations
 
+import json
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
@@ -28,7 +29,7 @@ from rdkit import Chem
 from ..cdxml_utils import eta_attachment
 from ..chemistry_semantics import has_metal_stereo, overfull_donor, read_fragment_element, semantic_key
 from ..postconditions import free_ligand, is_carbon_monoxide, is_transition_metal
-from ..render.sandwich_layout import sandwich_coordinates
+from ..render import renderer
 
 _PPH3 = "P(c1ccccc1)(c1ccccc1)c1ccccc1"
 _PCY3 = "P(C4CCCCC4)(C4CCCCC4)C4CCCCC4"  # ring digit 4: it is spliced inside open rings 1-3
@@ -40,8 +41,8 @@ _PPH2_LAST = "P->1(c1ccccc1)c1ccccc1"
 class MetalTemplate:
     id: str
     names: tuple[str, ...]
-    smiles: str  # donor bonds written as dative bonds; eta-n rings left unbonded
-    hapto: tuple[tuple[int, tuple[int, ...]], ...] = field(default=())  # (metal atom, ring atoms)
+    smiles: str  # donor bonds written as dative bonds; eta-n ligands left unbonded
+    hapto: tuple[tuple[int, tuple[int, ...]], ...] = field(default=())  # (metal atom, ligand atoms)
     geometry: str | None = None  # the isomer the name stands for
 
 
@@ -215,6 +216,19 @@ def _carbonyl_oxygen(carbon: Chem.Atom, to_metal: Chem.Bond) -> int | None:
     return None
 
 
+@dataclass(frozen=True)
+class _PiLigand:
+    """A loose ligand that can bind a metal through its pi electrons."""
+    piece: tuple[int, ...]               # every atom of the ligand
+    groups: tuple[tuple[int, ...], ...]  # the atoms that bind the metal, one tuple for each place they take
+    electrons: int                       # that each group gives, an anion's pair included
+    anionic: bool = False
+    full_shell: bool = False             # it may be a substrate or solvent: bound only where the metal reaches 18
+
+
+_ARENE_ATOMS = (1, 5, 6, 7, 8, 9, 14, 17, 35, 53)
+
+
 def _cp_rings(mol: Chem.Mol) -> list[tuple[int, ...]]:
     """Cyclopentadienyl rings: five carbons sharing one negative charge, not bonded to a metal."""
     rings = []
@@ -227,34 +241,51 @@ def _cp_rings(mol: Chem.Mol) -> list[tuple[int, ...]]:
     return rings
 
 
-def _arene_rings(mol: Chem.Mol) -> list[tuple[int, ...]]:
-    """The benzene ring of every separate arene hydrocarbon that has exactly one."""
-    rings = []
+def _arenes(mol: Chem.Mol) -> list[_PiLigand]:
+    """The separate benzenes that are free to bind a metal: one ring, and no donor that would bind instead."""
+    found = []
     for piece in Chem.GetMolFrags(mol):
         own = [ring for ring in mol.GetRingInfo().AtomRings() if ring[0] in piece]
-        if (len(own) == 1 and len(own[0]) == 6
-                and all(a.GetAtomicNum() == 6 and not a.GetFormalCharge() for a in map(mol.GetAtomWithIdx, piece))
-                and all(mol.GetAtomWithIdx(i).GetIsAromatic() for i in own[0])):
-            rings.append(tuple(own[0]))
-    return rings
+        atoms = [mol.GetAtomWithIdx(i) for i in piece]
+        if (len(own) == 1 and len(own[0]) == 6 and all(a.GetAtomicNum() in _ARENE_ATOMS and not a.GetFormalCharge()
+                                                       and not a.GetNumRadicalElectrons() for a in atoms)
+                and all(mol.GetAtomWithIdx(i).GetIsAromatic() and mol.GetAtomWithIdx(i).GetAtomicNum() == 6
+                        for i in own[0])):
+            found.append(_PiLigand(tuple(piece), (tuple(own[0]),), 6,
+                                   full_shell=any(a.GetAtomicNum() != 6 for a in atoms)))
+    return found
 
 
-def _valence_electrons(metal: Chem.Atom, rings: int) -> float:
-    """The metal's electron count with ``rings`` eta-5 or eta-6 rings (6 electrons each) on it."""
-    first = next(first for first in (71, 57, 39, 21) if metal.GetAtomicNum() >= first)
-    group = metal.GetAtomicNum() - first + 3
+def _group(metal: Chem.Atom) -> int:
+    return metal.GetAtomicNum() - next(first for first in (71, 57, 39, 21) if metal.GetAtomicNum() >= first) + 3
+
+
+def _binds_alkenes(metal: Chem.Atom) -> bool:
+    """Whether the metal has d electrons to give back to an alkene: not Ti4+, nor Zn2+ and its closed shell."""
+    used = sum(b.GetBondTypeAsDouble() for b in metal.GetBonds() if b.GetBondType() != Chem.BondType.DATIVE)
+    return _group(metal) < 12 and _group(metal) - metal.GetFormalCharge() - used - metal.GetTotalNumHs() >= 2
+
+
+def _valence_electrons(metal: Chem.Atom, given: int) -> float:
+    """The metal's electron count when its eta-n ligands give it ``given`` electrons."""
     shared = sum(2 if b.GetBondType() == Chem.BondType.DATIVE else b.GetBondTypeAsDouble() for b in metal.GetBonds())
-    return group - metal.GetFormalCharge() + shared + metal.GetTotalNumHs() + 6 * rings
+    return _group(metal) - metal.GetFormalCharge() + shared + metal.GetTotalNumHs() + given
 
 
-def _bound_ligands(mol: Chem.Mol, metal: Chem.Atom, anionic_rings: int, rings: int) -> Chem.Mol | None:
+def _bound_ligands(mol: Chem.Mol, metal: Chem.Atom, loose: list[_PiLigand]) -> Chem.Mol | None:
     """``mol`` with the loose halides, hydrides, alkyls and CO of the complex bonded to its metal, or None.
 
     A loose anion is a ligand when the metal has the charge and the room for it in its
     18-electron shell (Ti4+ of Cp2TiCl2), and a counter-ion otherwise (Co3+ of cobaltocenium chloride).
+    ``loose`` are the eta-n ligands of the metal; their charges and electrons count first.
     """
+    anionic = sum(ligand.anionic for ligand in loose)
+    given = sum(ligand.electrons * len(ligand.groups) for ligand in loose)
+    held = {i for ligand in loose for i in ligand.piece}
     anions, carbonyls = [], []
     for piece in Chem.GetMolFrags(mol):
+        if held & set(piece):
+            continue
         atoms = [mol.GetAtomWithIdx(i) for i in piece]
         charged = [a for a in atoms if a.GetFormalCharge()]
         if len(piece) == 2 and any(is_carbon_monoxide(a) for a in atoms):
@@ -262,8 +293,8 @@ def _bound_ligands(mol: Chem.Mol, metal: Chem.Atom, anionic_rings: int, rings: i
         elif (len(charged) == 1 and charged[0].GetFormalCharge() == -1 and not charged[0].GetIsAromatic()
               and (len(piece) == 1 or charged[0].GetAtomicNum() == 6)):
             anions.append(charged[0].GetIdx())
-    room = 18 - _valence_electrons(metal, rings)
-    if len(anions) > metal.GetFormalCharge() - anionic_rings or 2 * (len(anions) + len(carbonyls)) > room:
+    room = 18 - _valence_electrons(metal, given)
+    if len(anions) > metal.GetFormalCharge() - anionic or 2 * (len(anions) + len(carbonyls)) > room:
         anions = []
     if not anions and (not carbonyls or 2 * len(carbonyls) > room):
         return None
@@ -291,31 +322,203 @@ def _bound_ligands(mol: Chem.Mol, metal: Chem.Atom, anionic_rings: int, rings: i
     return out.GetMol()
 
 
+# Eta-n ligands ---------------------------------------------------------------------------------------
+
+def _typed_eta(mol: Chem.Mol) -> tuple[Chem.Mol, list[tuple[int, tuple[int, ...]]]]:
+    """``mol`` without the bonds that spell out eta-n ligands atom by atom, and those ligands as (metal, atoms).
+
+    Read are donor bonds from the carbons of a double bond or an arene (``C=C->[Pt]``, one is enough), an allyl
+    with one plain and one donor bond (``C1C=C->[Pd]1``), and a five- or six-membered ring with a plain bond
+    from every atom. An allyl or cyclopentadienyl ligand becomes the anion, its metal the cation.
+    """
+    out = Chem.RWMol(mol)
+    kinds = Chem.BondType
+    hapto: list[tuple[int, tuple[int, ...]]] = []
+    for metal in [a for a in mol.GetAtoms() if is_transition_metal(a)]:
+        m = metal.GetIdx()
+        bonds = {b.GetOtherAtomIdx(m): b.GetBondType() for b in metal.GetBonds()
+                 if b.GetOtherAtom(metal).GetAtomicNum() == 6}
+
+        def doubled(i: int) -> list[int]:
+            return [b.GetOtherAtomIdx(i) for b in mol.GetAtomWithIdx(i).GetBonds()
+                    if b.GetBondType() in (kinds.DOUBLE, kinds.AROMATIC)
+                    and b.GetOtherAtom(mol.GetAtomWithIdx(i)).GetAtomicNum() == 6]
+
+        held = {i for i, kind in bonds.items() if kind == kinds.DATIVE and doubled(i)
+                and not mol.GetAtomWithIdx(i).GetFormalCharge()}
+        held |= {j for i in held for j in doubled(i) if not mol.GetAtomWithIdx(i).GetIsAromatic()}
+        anions: dict[int, None] = {}
+        for i, kind in bonds.items():
+            if kind == kinds.SINGLE and i not in held and not mol.GetAtomWithIdx(i).IsInRingSize(3) and any(
+                    n.GetIdx() in held for n in mol.GetAtomWithIdx(i).GetNeighbors()):
+                anions[i] = None
+        for ring in Chem.GetSymmSSSR(mol):
+            if len(ring) in (5, 6) and all(bonds.get(i) == kinds.SINGLE for i in ring):
+                held |= {*ring}
+                if len(ring) == 5:
+                    anions[min(ring)] = None
+                for a, b in zip(ring, [*ring[1:], ring[0]]):
+                    out.GetBondBetweenAtoms(a, b).SetBondType(kinds.AROMATIC)
+                    for k in (a, b):
+                        out.GetAtomWithIdx(k).SetIsAromatic(True)
+        held |= {*anions}
+        for i in held & {*bonds}:
+            out.RemoveBond(i, m)
+        for i in anions:
+            out.GetAtomWithIdx(i).SetFormalCharge(-1)
+            out.GetAtomWithIdx(m).SetFormalCharge(out.GetAtomWithIdx(m).GetFormalCharge() + 1)
+        hapto += [(m, group) for group in _joined(mol, held)]
+    if hapto:
+        for metal, _ in hapto:
+            out.GetAtomWithIdx(metal).SetNoImplicit(True)
+        Chem.SanitizeMol(out)
+    return out.GetMol(), hapto
+
+
+def _joined(mol: Chem.Mol, atoms: set[int]) -> list[tuple[int, ...]]:
+    """``atoms`` split into the sets that are bonded together."""
+    groups, left = [], sorted(atoms)
+    while left:
+        group, todo = {left[0]}, [left[0]]
+        while todo:
+            for n in mol.GetAtomWithIdx(todo.pop()).GetNeighbors():
+                if n.GetIdx() in atoms and n.GetIdx() not in group:
+                    group.add(n.GetIdx())
+                    todo.append(n.GetIdx())
+        groups.append(tuple(sorted(group)))
+        left = [i for i in left if i not in group]
+    return groups
+
+
+def _alkenes(mol: Chem.Mol) -> list[_PiLigand]:
+    """The separate alkenes, dienes and allyl anions that are free to bind a metal through their double bonds."""
+    found = []
+    for piece in Chem.GetMolFrags(mol):
+        atoms = [mol.GetAtomWithIdx(i) for i in piece]
+        charged = [a for a in atoms if a.GetFormalCharge()]
+        if len(charged) > 1 or any(a.GetAtomicNum() not in (1, 6, 8, 9, 14) or a.GetNumRadicalElectrons()
+                                   for a in atoms):
+            continue
+        held = {i for b in mol.GetBonds() if b.GetBeginAtomIdx() in piece and b.GetBondType() == Chem.BondType.DOUBLE
+                and b.GetBeginAtom().GetAtomicNum() == b.GetEndAtom().GetAtomicNum() == 6
+                for i in (b.GetBeginAtomIdx(), b.GetEndAtomIdx())}
+        anionic = bool(charged)
+        if anionic:
+            if charged[0].GetFormalCharge() != -1 or charged[0].GetAtomicNum() != 6 or charged[0].GetIsAromatic():
+                continue
+            held.add(charged[0].GetIdx())
+        groups = _joined(mol, held)
+        sizes = {len(g) for g in groups}
+        if len(sizes) != 1 or sizes - ({3} if anionic else {2, 4}) or not _one_metal_reaches(mol, groups):
+            continue
+        found.append(_PiLigand(tuple(piece), tuple(groups), 4 if anionic else max(sizes), anionic))
+    return found
+
+
+def _one_metal_reaches(mol: Chem.Mol, groups: list[tuple[int, ...]]) -> bool:
+    """Whether the double bonds stand as far apart as one metal needs, in a ring or on a chain of three atoms."""
+    for k, first in enumerate(groups):
+        for second in groups[k + 1:]:
+            between = min(len(Chem.GetShortestPath(mol, a, b)) - 2 for a in first for b in second)
+            ring = any({*first, *second} <= {*r} for r in mol.GetRingInfo().AtomRings())
+            if between < (1 if ring else 3):
+                return False
+    return True
+
+
+def _shared_out(ligands: list[_PiLigand], metals: list[int]) -> list[tuple[int, tuple[int, ...]]] | None:
+    """Every place of the ligands given to a metal, equally many to each; a ligand is split only when it must be."""
+    total = sum(len(ligand.groups) for ligand in ligands)
+    if not total or total % len(metals):
+        return None
+    room = {m: total // len(metals) for m in metals}
+    hapto = []
+    for ligand in sorted(ligands, key=lambda one: -len(one.groups)):
+        whole = [m for m in metals if room[m] >= len(ligand.groups)]
+        for group in ligand.groups:
+            metal = max(whole or metals, key=lambda m: (room[m], -m))
+            if whole:
+                whole = [metal]
+            room[metal] -= 1
+            hapto.append((metal, group))
+    return hapto
+
+
 @lru_cache(maxsize=256)
-def _sandwich(smiles: str) -> MetalTemplate | None:
-    """An eta-n drawing of one d-block metal with one or two Cp or arene rings, else None."""
+def _eta_complex(smiles: str) -> MetalTemplate | None:
+    """An eta-n drawing of a complex with cyclopentadienyl, arene, alkene or allyl ligands, else None.
+
+    Ligands written beside the metal count as bound when that gives each metal 16 or 18 electrons; a
+    cyclopentadienyl anion beside a cation that has the charge for it always does.
+    """
     mol = Chem.MolFromSmiles(smiles)
-    cp = _cp_rings(mol)
-    rings = cp + _arene_rings(mol)
-    metals = [a for a in mol.GetAtoms() if is_transition_metal(a)]
-    ions = [a for a in metals if a.GetFormalCharge() >= len(cp)]
-    if len(rings) not in (1, 2) or len(ions) != 1 or (len(rings) > len(cp) and len(metals) > 1):
+    if not any(is_transition_metal(a) for a in mol.GetAtoms()):
         return None
     try:
-        bound = _bound_ligands(mol, ions[0], len(cp), len(rings))
-        if bound is not None:
-            return _sandwich(Chem.MolToSmiles(bound, canonical=False))
-        if len(rings) > len(cp) and _valence_electrons(ions[0], len(rings)) not in (16, 18):
-            return None  # an arene beside a metal it would not bind to
-        held = {i for ring in rings for i in ring}
-        if any(not held & set(piece) and free_ligand(part) for piece, part in
-               zip(Chem.GetMolFrags(mol), Chem.GetMolFrags(mol, asMols=True, sanitizeFrags=False))):
-            return None  # other ligands of the metal are still loose
-        template = MetalTemplate("sandwich", (), smiles, hapto=tuple((ions[0].GetIdx(), ring) for ring in rings))
-        template_molecule(template)
-    except (ValueError, Chem.AtomValenceException):
+        mol, hapto = _typed_eta(mol)
+        typed = {i for _, atoms in hapto for i in atoms}
+        cp, arenes, alkenes = ([one for one in found if not typed & {i for g in one.groups for i in g}]
+                               for found in ([_PiLigand(ring, (ring,), 6, True) for ring in _cp_rings(mol)],
+                                             _arenes(mol), _alkenes(mol)))
+        if cp or arenes or alkenes:
+            bound = None
+            for first, second in ((arenes, alkenes), (alkenes, arenes)):  # styrene binds by its ring or its C=C
+                taken = {one.piece for one in first}
+                bound = bound or _with_loose_ligands(
+                    mol, hapto, [*cp, *first, *(one for one in second if one.piece not in taken)], len(cp))
+            if bound is None and not hapto:
+                return None
+            if isinstance(bound, Chem.Mol):  # halides and carbonyls first
+                return _eta_complex(Chem.MolToSmiles(bound, canonical=False))
+            hapto += bound or []
+        if not hapto:
+            return None
+        text = Chem.MolToSmiles(mol, canonical=False)
+        order = {old: new for new, old in enumerate(json.loads(mol.GetProp("_smilesAtomOutputOrder")))}
+        template = MetalTemplate("eta", (), text,
+                                 tuple((order[m], tuple(order[i] for i in atoms)) for m, atoms in hapto))
+        if renderer._smiles_to_fragment_data(text, hapto=template.hapto) is None:
+            return None
+    except (ValueError, Chem.AtomValenceException, Chem.KekulizeException):
         return None  # bridged some other way: drawn from its SMILES as before
     return template
+
+
+def _with_loose_ligands(mol: Chem.Mol, hapto: list, loose: list[_PiLigand], cp: int):
+    """The (metal, atoms) pairs that bind the ``loose`` ligands; ``mol`` with more bonds when its halides,
+    hydrides and carbonyls have to be bound first; None when the ligands do not belong to the metal."""
+    metals = [a for a in mol.GetAtoms() if is_transition_metal(a)]
+    if cp:
+        ions = [a for a in metals if a.GetFormalCharge() >= cp]
+        if len(ions) != 1 or len(loose) > cp and len(metals) > 1:
+            return None
+        metals = ions
+    if len(metals) == 1 and not hapto:
+        bound = _bound_ligands(mol, metals[0], loose)
+        if bound is not None:
+            return bound
+    shared = _shared_out(loose, [a.GetIdx() for a in metals])
+    if shared is None:
+        return None
+    electrons = {atoms: ligand.electrons for ligand in loose for atoms in ligand.groups}
+    anionic = {atoms for ligand in loose if ligand.anionic for atoms in ligand.groups}
+    allowed = (18,) if any(ligand.full_shell for ligand in loose) else (16, 18)
+    for metal in metals:
+        own = [atoms for m, atoms in shared if m == metal.GetIdx()]
+        given = sum(electrons[atoms] for atoms in own)
+        typed = sum(6 if len(atoms) > 4 else 2 * (len(atoms) // 2 + len(atoms) % 2)
+                    for m, atoms in hapto if m == metal.GetIdx())
+        if metal.GetFormalCharge() < sum(atoms in anionic for atoms in own) and anionic:
+            return None
+        if len(loose) > cp and _valence_electrons(metal, given + typed) not in allowed:
+            return None  # an arene or alkene beside a metal it would not bind to
+        if any(atoms not in anionic for atoms in own) and not _binds_alkenes(metal):
+            return None
+    held = {i for ligand in loose for i in ligand.piece} | {i for _, atoms in hapto for i in atoms}
+    if any(not held & set(piece) and free_ligand(part) for piece, part in
+           zip(Chem.GetMolFrags(mol), Chem.GetMolFrags(mol, asMols=True, sanitizeFrags=False))):
+        return None  # other ligands of the metal are still loose
+    return shared
 
 
 def _norm(name: str) -> str:
@@ -343,7 +546,7 @@ def find_template(name: str | None = None, smiles: str | None = None) -> MetalTe
     if smiles:
         mol = Chem.MolFromSmiles(smiles)
         if mol is not None:
-            return _keys().get(semantic_key(mol)) or _sandwich(smiles)
+            return _keys().get(semantic_key(mol)) or _eta_complex(smiles)
     return None
 
 
@@ -388,78 +591,3 @@ def fragment_graph(fragment: ET.Element) -> Chem.Mol:
                                if len(ends[0]) == len(ends[1]) == 1 else Chem.BondType.SINGLE)
     rw.UpdatePropertyCache(strict=False)
     return rw.GetMol()
-
-
-def hapto_rings(smiles: str) -> tuple:
-    """The eta-n rings of a structure that is drawn from a template, as (metal, ring atoms) pairs."""
-    template = find_template(smiles=smiles)
-    return template.hapto if template is not None and template.smiles == smiles else ()
-
-
-def template_molecule(template: MetalTemplate) -> Chem.Mol:
-    """An eta-n template's molecule with the 2D coordinates it is drawn at."""
-    mol = Chem.MolFromSmiles(template.smiles)
-    sandwich_coordinates(mol, template.hapto)
-    return mol
-
-
-def hapto_fragment(template: MetalTemplate, center_x: float, center_y: float, first_id: int) -> ET.Element:
-    """A CDXML fragment of an eta-n template centred on the given point, ids from ``first_id``."""
-    from ..render import renderer
-
-    atoms, bonds = renderer._mol_fragment_data(template_molecule(template), center_x, center_y, renderer._BOND_UNIT,
-                                              part_ions=False)
-    ids = renderer._IDGen(first_id)
-    xml, atom_map, _ = renderer._build_fragment(atoms, bonds, ids)
-    fragment = ET.fromstring(xml)
-    by_index = {a["index"]: a for a in atoms}
-    for metal, ring in template.hapto:
-        fragment.extend(eta_attachment(
-            ids.next(), ids.next(), [(atom_map[k + 1], by_index[k + 1]["x"], by_index[k + 1]["y"]) for k in ring],
-            atom_map[metal + 1]))
-    return fragment
-
-
-def apply_hapto_templates(cdxml: str, templates: dict[str, MetalTemplate]) -> str:
-    """Replace each drawn fragment whose structure is an eta-n template by the template drawing.
-
-    ``templates`` maps a structure key (of the SMILES the renderer drew) to its template.
-    """
-    if not templates:
-        return cdxml
-    text = str(cdxml)
-    head, sep, body = text.partition("?>") if text.lstrip().startswith("<?xml") else ("", "", text)
-    root = ET.fromstring(body)
-    used = [int(v) for el in root.iter() for v in [el.get("id")] if v and v.isdigit()]
-    next_id = max(used, default=0) + 1
-    changed = False
-    for page in root.iter("page"):
-        for k, fragment in enumerate(list(page)):
-            if fragment.tag != "fragment":
-                continue
-            try:
-                mols = read_fragment_element(fragment)
-            except Exception:
-                continue
-            if len(mols) != 1:
-                continue
-            template = templates.get(semantic_key(mols[0]))
-            if template is None or not template.hapto:
-                continue
-            pts = [tuple(map(float, n.get("p", "0 0").split()[:2])) for n in fragment.findall("n")]
-            cx = (min(p[0] for p in pts) + max(p[0] for p in pts)) / 2
-            cy = (min(p[1] for p in pts) + max(p[1] for p in pts)) / 2
-            new = hapto_fragment(template, cx, cy, next_id)
-            next_id = max(int(v) for el in new.iter() for v in [el.get("id")] if v and v.isdigit()) + 1
-            new.set("id", fragment.get("id", new.get("id")))
-            page.remove(fragment)
-            page.insert(k, new)
-            changed = True
-    if not changed:
-        return cdxml
-    out = (head + sep if sep else "") + ("\n" if sep else "") + ET.tostring(root, encoding="unicode")
-    from ..render import renderer
-
-    wrapped = renderer._ValidatedCDXML(out)
-    wrapped.chemistry_validation = getattr(cdxml, "chemistry_validation", None)
-    return wrapped
