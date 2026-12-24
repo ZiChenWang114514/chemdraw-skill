@@ -183,15 +183,16 @@
 ## `engines.accel`
 
 - **function**, line 49: `accel_mode(mode: str | None = None) -> str` - ``'auto'``, ``'on'`` or ``'off'`` from ``mode`` or ``CHEMDRAW_ACCEL``.
-- **function**, line 228: `active_daemons(engine_home: Path) -> list[dict[str, Any]]` - Resident daemons that are running, idle or busy (stale state files are pruned).
-- **function**, line 261: `call_via_daemon(*, engine: str, python: Path, worker_script: Path, request: dict[str, Any], env_vars: dict[str, str], engine_home: Path, device_key: str, timeout: int) -> tuple[dict[str, Any], str] | None` - Execute ``request`` on a warm resident worker, spawning one if needed.
+- **function**, line 250: `active_daemons(engine_home: Path) -> list[dict[str, Any]]` - Resident daemons that are running, idle or busy (stale state files are pruned).
+- **function**, line 283: `call_via_daemon(*, engine: str, python: Path, worker_script: Path, request: dict[str, Any], env_vars: dict[str, str], engine_home: Path, device_key: str, timeout: int) -> tuple[dict[str, Any], str] | None` - Execute ``request`` on a warm resident worker, spawning one if needed.
 - **function**, line 79: `daemon_state_path(engine_home: Path, engine: str, device: str) -> Path` - The state file of the resident worker for ``engine`` on ``device`` (``'cpu'`` or any other device).
-- **class**, line 95: `DaemonTimeout` - A resident worker accepted a request and did not answer within the caller's timeout.
-- **function**, line 85: `idle_timeout_seconds() -> int` - No public docstring in the audited version.
-- **function**, line 160: `probe_daemon(state_file: Path) -> tuple[str, dict[str, Any] | None]` - ``('live', info)``, ``('busy', info)`` (the worker is serving a request) or ``('gone', None)``.
-- **function**, line 215: `stop_all_daemons(engine_home: Path) -> list[str]` - Shut down all warm resident engine daemons under ``engine_home`` and return their names.
-- **function**, line 195: `stop_daemon_file(state_file: Path) -> bool` - No public docstring in the audited version.
+- **class**, line 117: `DaemonTimeout` - A resident worker accepted a request and did not answer within the caller's timeout.
+- **function**, line 107: `idle_timeout_seconds() -> int` - No public docstring in the audited version.
+- **function**, line 182: `probe_daemon(state_file: Path) -> tuple[str, dict[str, Any] | None]` - ``('live', info)``, ``('busy', info)`` (the worker is serving a request) or ``('gone', None)``.
+- **function**, line 237: `stop_all_daemons(engine_home: Path) -> list[str]` - Shut down all warm resident engine daemons under ``engine_home`` and return their names.
+- **function**, line 217: `stop_daemon_file(state_file: Path) -> bool` - No public docstring in the audited version.
 - **function**, line 63: `wants_daemon(engine: str, action: str = 'predict', params: dict[str, Any] | None = None, *, mode: str | None = None) -> bool` - True when this engine call should run on a resident worker.
+- **function**, line 85: `worker_stamp(worker_script: Path) -> str` - What the resident worker was started from. The worker imports nothing from this package, so its own file says which code it answers with.
 
 ## `engines.consensus`
 
@@ -269,7 +270,7 @@
 
 - **function**, line 78: `fetch(engine, params, data_dir, spec)` - Download weights or data into ``data_dir`` and return a receipt (hashes, revisions).
 - **function**, line 351: `remote_range(url, first, last)` - No public docstring in the audited version.
-- **function**, line 1319: `spec_elements(params)` - No public docstring in the audited version.
+- **function**, line 1348: `spec_elements(params)` - No public docstring in the audited version.
 
 ## `ligand_stereo`
 
