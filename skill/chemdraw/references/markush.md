@@ -5,7 +5,7 @@ Use a [Markush specification](#spec-format) to preserve variable labels (R^1, X,
 - `markush.cxsmiles`: CXSMILES with `$...$` atom labels, `m:` variable attachment and `LN:` repeat counts. Code writes this text itself, because RDKit drops `m:` when it writes CXSMILES.
 - `markush.mol`: a V3000 molfile with `ENDPTS` bonds.
 - `markush.cdxml`: an editable ChemDraw drawing with GenericNickname labels, `MultiAttachment` bonds and ring circles. It is for display only.
-- `markush.png`: the native render.
+- `markush.png` contains the native render when ChemDraw is available. Check `native_render` before sharing the drawing. A failed or disabled render leaves an unrendered draft.
 
 Take the chemistry from the spec or the CXSMILES, never from reading the CDXML back. Readers turn generic labels into carbon and ignore `MultiAttachment`.
 
@@ -14,7 +14,7 @@ Take the chemistry from the spec or the CXSMILES, never from reading the CDXML b
 | Tool | Use |
 | --- | --- |
 | `markush_validate(spec_path)` | Every error names the fix, for example `unknown atom 'ind:C9'; indole has N1, C2, C3, C3a, ...`. `warnings` names any atom with fewer open positions than the groups required on it. |
-| `markush_compile(spec_path, output_dir, layout_path=None, render=True)` | Writes all four files into a new folder. `layout_path` makes the drawing follow the source figure. |
+| `markush_compile(spec_path, output_dir, layout_path=None, render=True)` | Writes the drawing and chemical files into a new folder. Set `render=False` to skip the PNG. `layout_path` makes the drawing follow the source figure. |
 | `markush_enumerate(spec_path, count=5, seed=0)` | Samples concrete members from the definition values, as a sanity check. `ok` is false when no member could be built; `failures` names the spec atom and `failed_groups` the groups placed on it. |
 | `markush_detect(image_path, output_dir)` | Writes the image geometry (`graph.json`), the numbered marks (`marks.png`) and one row per text box (`labels.png`). |
 
@@ -33,9 +33,12 @@ The worked example ships with the Skill: `<skill>/assets/markush/indole-macrocyc
  "definitions": {"Z": {"text": "C1-3 alkyl", "values": ["[*:1]C", "[*:1]CC"]}}}
 ```
 
-- Fragment atoms are addressed by locant (`ind:C3`), never by index. Plain atoms have `element`, or else a `label`, never both.
+- Fragment atoms are addressed by locant (`ind:C3`), never by index. Give an atom exactly one of `element` and `label`. An element can have an explicit hydrogen count `h` and integer formal `charge`. For example, a nitrogen with one single bond and three hydrogens has `"element": "N", "h": 3, "charge": 1`.
 - Labels use `^{...}` for superscripts and `_{...}` for subscripts.
-- A definition value has one `[*:n]` for each bond of its label. The `[*:1]`, `[*:2]` order follows the order of that label's bonds in `bonds`. Check the order for linkers such as L^1 and L^2, because a drafted spec cannot know which end the claim means.
+- Give a variable ring a `label` and `"kind": "variable_ring"`. For a fused ring, list the shared atoms in order in `members`. The compiler adds the closure through the variable part. Leave those two closure bonds out of `bonds`.
+- A concrete definition value is one connected SMILES fragment. It has one terminal `[*:n]` for each bond of its label. A variable atom within a ring can also use element symbols such as `["C", "N"]`. The `[*:1]`, `[*:2]` order follows the order of that label's bonds in `bonds`. Check the order for linkers such as L^1 and L^2, because a drafted spec cannot know which end the claim means.
+- In `variable_position`, list distinct candidate atom ids in `on`. The group's definition can set `"count_range": [0, 2]`. Each occurrence uses a different site and replaces a hydrogen. A group on a variable circle has no specified sites. Enumeration lists it in `not_enumerated` and cannot build a member if that group is mandatory.
+- Use `"link_nodes": [{"atom": "ch", "min": 2, "max": 4}]` for a repeated chain atom with two single bonds. Each entry describes a separate atom. Expand nested repeats explicitly before export. Enumeration limits expanded chains to 10,000 atoms per molecule.
 
 ## <a id="image--claims-workflow-built-for-small-models"></a>🧭 Image + claims workflow (built for small models)
 
@@ -58,9 +61,9 @@ Run `next`, answer, `submit` in a loop until `next` reports `done`. Each task pr
 | `review:N` | Compares the source with marks against the native redraw (and `diff.png`), and reports `missing_bonds`, `extra_bonds`, `bond_orders` and `text` by mark id. Empty lists accept. At most 3 rounds. |
 | `definitions:NAME` | Turns one claim clause (already cut out by code) into `values` and `count_range`. |
 
-Between tasks the tool drafts the spec from the image graph and the typed labels. It compiles the spec, renders it natively in the source layout and scores the ink overlap with the source (`fidelity.match`). A rejected answer comes back with `fix_these`. After 3 failed attempts the task becomes `needs_review` and the run continues. Never switch to a larger model automatically. Rerun with `init NEW --reuse OLD` to keep the answers whose input has not changed.
+Between tasks the tool drafts the spec from the image graph and the typed labels. With ChemDraw available it renders the compiled spec in the source layout. The `fidelity.match` score measures the fraction of ink pixels in both images that have ink nearby in the other image after alignment. Check the overlay for local errors even when the score is high. A rejected answer comes back with `fix_these`. After 3 failed attempts the task becomes `needs_review` and the run continues. Never switch to a larger model automatically. Rerun with `init NEW --reuse OLD` to keep the answers whose input has not changed.
 
-`WORK/final/` holds `markush.json`, `layout.json`, the CXSMILES, the molfile, the CDXML, the PNG and `report.json`. Report `needs_review`, `undefined` and the fidelity score with the result.
+`WORK/final/` holds `markush.json`, `layout.json`, the CXSMILES, the molfile, the CDXML, the PNG and `report.json`. If native rendering fails, review and the PNG are unavailable. Check the report for draft notes or compilation errors. Report `needs_review`, `undefined` and the fidelity score when available.
 
 ### Rules for the answering model
 
