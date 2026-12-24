@@ -175,3 +175,81 @@ def test_charges_survive_chemistry_and_label_export():
     assert 'Charge="1"' in write_cdxml(out['graph'])
     assert classify('NH_{3}^{+}') == ('element', 'N', 3, 1)
     assert classify('O^-') == ('element', 'O', 0, -1)
+
+
+def _drawing(spec, layout=None):
+    from xml.etree import ElementTree as ET
+    from cdxml_toolkit.markush.cdxml_writer import write_cdxml
+    return ET.fromstring(write_cdxml(compile_spec(spec)['graph'], layout))
+
+
+def _point(node):
+    return tuple(map(float, node.get('p').split()))
+
+
+@pytest.mark.parametrize('members', [['ph:1', 'ph:2'], ['ph:2', 'ph:1']])
+def test_fused_circle_takes_the_outer_arc_in_either_member_order(members):
+    spec = {'version': 1, 'fragments': [{'id': 'ph', 'template': 'cyclohexane'}],
+            'atoms': [{'id': 'a', 'kind': 'variable_ring', 'label': 'A', 'members': members}]}
+    layout = {'coords': {'ph:1': [42, 44], 'ph:2': [42, 56]},
+              'circles': {'a': {'center': [50, 50], 'radius': 10}}}
+    points = list(map(float, _drawing(spec, layout).find('.//curve').get('CurvePoints').split()))
+    assert max(points[2::6]) > 59
+
+
+def test_bonds_between_two_circles_meet_both_perimeters():
+    spec = {'version': 1, 'atoms': [{'id': a, 'label': a, 'kind': 'variable_ring'} for a in 'AB'],
+            'bonds': [['A', 'B']]}
+    layout = {'circles': {'A': {'center': [40, 60], 'radius': 14}, 'B': {'center': [96, 60], 'radius': 18}}}
+    assert {_point(n) for n in _drawing(spec, layout).findall('.//n')} == {(54, 60), (78, 60)}
+
+
+@pytest.mark.parametrize('kind', ['plain', 'fragment', 'circle'])
+def test_auto_group_labels_clear_the_core_and_one_another(kind):
+    import math
+    if kind == 'fragment':
+        spec = _ring([0, 3], [f'ph:{i}' for i in range(1, 7)])
+    else:
+        atom = {'id': 'a', 'element': 'C'} if kind == 'plain' else {'id': 'a', 'label': 'A', 'kind': 'variable_ring'}
+        spec = {'version': 1, 'atoms': [atom], 'variable_position': [{'group': 'RB', 'on': ['a']}]}
+    spec['variable_position'].append({'group': 'RC', 'on': spec['variable_position'][0]['on']})
+    doc = _drawing(spec)
+    text = [_point(n) for n in doc.findall('.//n[@GenericNickname]')]
+    assert math.dist(*text) > 15
+    for n in doc.findall('.//n'):
+        if not n.get('GenericNickname'):
+            assert min(math.dist(_point(n), t) for t in text) > 10
+
+
+def test_long_left_label_does_not_swallow_its_bond_to_a_charged_atom():
+    import math
+    spec = {'version': 1, 'atoms': [{'id': 'r', 'label': 'R^{12}_{q}'},
+                                   {'id': 'n', 'element': 'N', 'charge': 1, 'h': 3}],
+            'bonds': [['r', 'n']]}
+    doc = _drawing(spec)
+    assert math.dist(*map(_point, doc.findall('.//n'))) > 14
+
+
+def test_source_anchor_inside_variable_circle_is_preserved():
+    spec = {'version': 1, 'atoms': [{'id': 'a', 'label': 'A', 'kind': 'variable_ring'}],
+            'variable_position': [{'group': 'R', 'on': ['a']}]}
+    layout = {'circles': {'a': {'center': [50, 50], 'radius': 15}},
+              'groups': {'R': {'anchor': [60, 50], 'label': [90, 50]}}}
+    assert _point(_drawing(spec, layout).find('.//n')) == (60, 50)
+
+
+def test_auto_multibond_label_centres_the_whole_run_but_keeps_source_anchors():
+    spec = _chain()
+    del spec['link_nodes']
+    spec['atoms'][1] = {'id': 'a', 'label': 'R^{12}_{q}'}
+    offsets = []
+    for layout in (None, {'coords': {'a': [60, 40]}}):
+        node = _drawing(spec, layout).find('.//n[@GenericNickname]')
+        offsets.append(_point(node)[0] - _point(node.find('t'))[0])
+    assert offsets[0] > 9 and offsets[1] == pytest.approx(3.74)
+
+
+def test_arc_outside_circle_cannot_erase_a_bond():
+    spec = {'version': 1, 'atoms': [{'id': a, 'element': 'C'} for a in 'ab'],
+            'bonds': [{'a': 'a', 'b': 'b', 'display': 'arc'}]}
+    assert _drawing(spec).find('.//b') is not None
