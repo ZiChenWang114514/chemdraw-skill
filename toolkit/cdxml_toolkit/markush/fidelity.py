@@ -1,9 +1,9 @@
 """How closely a rendered drawing follows the source image.
 
 Both images are cropped to their ink, the candidate is scaled uniformly onto
-the reference box and shifted a few pixels to the best match.  Ink IoU is
-measured after dilating both by a small tolerance, so stroke width and
-anti-aliasing do not dominate the score.
+the reference box and shifted a few pixels to the best match.  The score is
+the fraction of ink pixels in the two images with ink in the other image
+within the specified tolerance.
 """
 from __future__ import annotations
 
@@ -41,22 +41,26 @@ def compare(reference, candidate, overlay_path=None, tolerance: int = 3, search:
     R[pad:pad + h, pad:pad + w] = ref
     kernel = np.ones((2 * tolerance + 1, 2 * tolerance + 1), np.uint8)
     Rd = cv2.dilate(R.astype(np.uint8), kernel) > 0
-    best = (-1.0, 0, 0)
-    for dy in range(-search, search + 1, 2):
-        for dx in range(-search, search + 1, 2):
-            C = np.zeros_like(R)
-            y0, x0 = pad + dy, pad + dx
-            C[y0:y0 + cand.shape[0], x0:x0 + cand.shape[1]] = cand
-            Cd = cv2.dilate(C.astype(np.uint8), kernel) > 0
-            # an ink pixel matches when the other image has ink within the tolerance
-            hit = (R & Cd).sum() + (C & Rd).sum()
-            score = hit / max(1, R.sum() + C.sum())
-            if score > best[0]:
-                best = (score, dx, dy)
-    score, dx, dy = best
     C = np.zeros_like(R)
-    C[pad + dy:pad + dy + cand.shape[0], pad + dx:pad + dx + cand.shape[1]] = cand
+    ch, cw = cand.shape
+    C[pad:pad + ch, pad:pad + cw] = cand
     Cd = cv2.dilate(C.astype(np.uint8), kernel) > 0
+    # Translate the windows, not the masks. Count both directions once per
+    # integer shift and break ties by the smallest displacement.
+    best = None
+    for dy in range(-search, search + 1):
+        for dx in range(-search, search + 1):
+            y, x = pad - dy, pad - dx
+            hit = np.count_nonzero(ref & Cd[y:y + h, x:x + w])
+            y, x = pad + dy, pad + dx
+            hit += np.count_nonzero(cand & Rd[y:y + ch, x:x + cw])
+            rank = (hit, -(dx * dx + dy * dy), dx, dy)
+            if best is None or rank > best:
+                best = rank
+    hit, _, dx, dy = best
+    score = hit / (R.sum() + C.sum())
+    C = np.roll(C, (dy, dx), axis=(0, 1))
+    Cd = np.roll(Cd, (dy, dx), axis=(0, 1))
     result = {'match': round(float(score), 4),
               'reference_unmatched': round(float((R & ~Cd).sum() / max(1, R.sum())), 4),
               'candidate_unmatched': round(float((C & ~Rd).sum() / max(1, C.sum())), 4),
