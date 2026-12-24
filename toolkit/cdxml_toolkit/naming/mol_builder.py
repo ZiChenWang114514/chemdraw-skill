@@ -1110,6 +1110,9 @@ def modify_name(name: str,
                 "Use 'swap', 'add', or 'remove'."}
 
 
+_PROTECTED_PREFIX = re.compile(r"(?:^|-)(?:[LD]|[NOS](?:,[NOS])*|tert|sec)-")
+
+
 def _parse_name_components(name: str) -> Optional[Dict]:
     """Best-effort parse of a substituted IUPAC name into components.
 
@@ -1121,6 +1124,21 @@ def _parse_name_components(name: str) -> Optional[Dict]:
 
     Uses the aligned namer's ring system list for parent detection.
     """
+    # A stereodescriptor applies to the whole name. Letter locants and
+    # structural descriptors stay attached to the group that follows them.
+    leading = re.match(r"^(?:\((?:\d*[RSEZrs],?)+\)|cis|trans)-", name)
+    if leading:
+        parsed = _parse_name_components(name[leading.end():])
+        parsed["leading"] = leading.group() + parsed.get("leading", "")
+        return parsed
+    protected = _PROTECTED_PREFIX.search(name)
+    if protected:
+        parent = name[protected.start():].lstrip("-")
+        prefix_part = name[:protected.start()]
+    else:
+        parent = None
+        prefix_part = ""
+
     try:
         from .aligned_namer import _KNOWN_RINGS
         rings = _KNOWN_RINGS
@@ -1140,9 +1158,7 @@ def _parse_name_components(name: str) -> Optional[Dict]:
     )
 
     # Find the parent: longest known name that matches the tail
-    parent = None
-    prefix_part = ""
-    for p in all_parents:
+    for p in all_parents if parent is None else ():
         if name.endswith(p):
             prefix_part = name[:-len(p)]
             parent = p
@@ -1253,6 +1269,20 @@ def _parse_single_prefix(segment: str) -> Optional[List[Dict[str, str]]]:
     return None
 
 
+def _assemble_edit(parsed, subs, validate, use_network):
+    parent = parsed["parent"]
+    if subs and _PROTECTED_PREFIX.match(parent):
+        parent = "-" + parent
+    leading = parsed.get("leading", "")
+    result = assemble_name(parent, subs, validate=validate and not leading, use_network=use_network)
+    if leading and result.get("ok"):
+        result["name"] = leading + result["name"]
+        if validate:
+            smiles = _try_validate(result["name"], use_network=use_network)
+            result.update(valid=bool(smiles), smiles=smiles)
+    return result
+
+
 def _modify_swap(name, target, replacement, validate, use_network):
     """Swap one prefix for another and re-assemble."""
     if not target or not replacement:
@@ -1275,8 +1305,7 @@ def _modify_swap(name, target, replacement, validate, use_network):
             "found_prefixes": [s["prefix"] for s in subs],
         }
 
-    return assemble_name(parsed["parent"], subs, validate=validate,
-                         use_network=use_network)
+    return _assemble_edit(parsed, subs, validate, use_network)
 
 
 def _modify_add(name, prefix, locant, validate, use_network):
@@ -1298,8 +1327,7 @@ def _modify_add(name, prefix, locant, validate, use_network):
         return {"ok": True, "name": joined, "valid": bool(smiles), "smiles": smiles}
 
     parsed["substituents"].append({"locant": locant, "prefix": prefix})
-    return assemble_name(parsed["parent"], parsed["substituents"],
-                         validate=validate, use_network=use_network)
+    return _assemble_edit(parsed, parsed["substituents"], validate, use_network)
 
 
 def _modify_remove(name, target, validate, use_network):
@@ -1326,8 +1354,7 @@ def _modify_remove(name, target, validate, use_network):
             "found_prefixes": [s["prefix"] for s in parsed["substituents"]],
         }
 
-    return assemble_name(parsed["parent"], parsed["substituents"],
-                         validate=validate, use_network=use_network)
+    return _assemble_edit(parsed, parsed["substituents"], validate, use_network)
 
 
 # ---------------------------------------------------------------------------
@@ -2913,7 +2940,7 @@ def modify_molecule(mol_json: Dict[str, Any],
     """
     from rdkit import Chem
     from ..chemistry_semantics import carry_stereo, stereo_smiles
-    from ..postconditions import check_changed, failure_payload, first_failure
+    from ..postconditions import check_changed, failure_payload
 
     # ---- Validate input ----
     input_smiles_raw = mol_json.get("smiles", "")
@@ -3029,6 +3056,15 @@ def modify_molecule(mol_json: Dict[str, Any],
         add_list: List[Dict[str, str]] = kwargs.get("add", [])
         remove_list: List[str] = kwargs.get("remove", [])
 
+        if not add_list and not remove_list:
+            return {"ok": False, "error": "name_surgery requires add or remove."}
+        if not isinstance(add_list, list) or any(not isinstance(item, dict) or
+                not all(isinstance(item.get(k), str) and item[k].strip() for k in ("prefix", "locant"))
+                for item in add_list):
+            return {"ok": False, "error": "Each add entry needs a prefix and locant."}
+        if not isinstance(remove_list, list) or any(not isinstance(x, str) or not x.strip() for x in remove_list):
+            return {"ok": False, "error": "remove needs a list of prefix strings."}
+
         current_name = iupac_name
 
         for prefix_to_remove in remove_list:
@@ -3059,8 +3095,6 @@ def modify_molecule(mol_json: Dict[str, Any],
         for sub in add_list:
             prefix = sub.get("prefix", "")
             locant = sub.get("locant", "")
-            if not prefix:
-                continue
             # Auto-resolve abbreviations/formulae to IUPAC prefix form
             # so the agent can say "CF3" instead of "trifluoromethyl".
             pfx_result = get_prefix_form(prefix, use_network=False)
@@ -3174,7 +3208,7 @@ def modify_molecule(mol_json: Dict[str, Any],
             # Oxygen
             ("carboxylic acid",      "[CX3](=[OX1])[OX2H1]"),
             ("ester",                "[CX3](=[OX1])[OX2][CX4]"),
-            ("ketone",               "[CX3](=[OX1])[CX4]"),
+            ("ketone",               "[#6][CX3](=[OX1])[#6]"),
             ("aldehyde",             "[CX3H1](=[OX1])"),
             ("alcohol",              "[OX2H][CX4]"),
             ("phenol",               "[OX2H][c]"),
@@ -3192,10 +3226,10 @@ def modify_molecule(mol_json: Dict[str, Any],
             ("phosphonic acid",      "[PX4](=[OX1])([OX2H])([OX2H])"),
             # Boron
             ("boronic acid",         "[BX3]([OX2H])[OX2H]"),
-            ("boronate ester",       "[BX3]([OX2])[OX2]"),
+            ("boronate ester",       "[BX3]([OX2][#6])[OX2][#6]"),
             # Heterocycles (aromatic)
             ("pyridine",             "c1ccncc1"),
-            ("pyrimidine",           "c1cnccn1"),
+            ("pyrimidine",           "n1cnccc1"),
             ("pyrazine",             "c1cnccn1"),
             ("imidazole",            "c1cnc[nH]1"),
             ("pyrazole",             "c1cc[nH]n1"),
@@ -3275,34 +3309,10 @@ def modify_molecule(mol_json: Dict[str, Any],
         }
 
     elif operation == "set_name":
-        # ---- Set name: resolve a new IUPAC name to SMILES, validate, diff ----
-        new_name = kwargs.get("new_name", "")
-        if not new_name:
+        new_name = kwargs.get("new_name")
+        if not isinstance(new_name, str) or not new_name.strip():
             return {"ok": False, "error": "'new_name' is required for set_name."}
-
-        # Try to resolve the name to SMILES
-        allow_network = bool(kwargs.get("use_network", True))
-        output_smiles = _try_validate(new_name, use_network=allow_network)
-        if not output_smiles:
-            # Also try resolve_to_smiles in case it's a common name
-            r = resolve_to_smiles(new_name, use_network=allow_network)
-            if r.get("ok"):
-                output_smiles = r["smiles"]
-
-        if not output_smiles:
-            return {
-                "ok": False,
-                "error": f"Could not resolve name '{new_name}' to a valid structure.",
-                "input_smiles": input_smiles,
-            }
-        out_mol = Chem.MolFromSmiles(output_smiles)
-        if out_mol is None:
-            return {
-                "ok": False,
-                "error": f"Name '{new_name}' resolved but SMILES is invalid.",
-                "input_smiles": input_smiles,
-            }
-        output_smiles = Chem.MolToSmiles(out_mol)
+        output_smiles = input_smiles
 
     else:
         return {
@@ -3312,8 +3322,8 @@ def modify_molecule(mol_json: Dict[str, Any],
                       "'set_smiles', 'set_name', or 'reaction'."),
         }
 
-    unchanged = first_failure(check_changed(input_smiles, output_smiles))
-    if unchanged is not None:
+    unchanged = None if operation == "set_name" else check_changed(input_smiles, output_smiles)
+    if unchanged is not None and not unchanged.ok:
         return failure_payload(
             unchanged, {"output_smiles": output_smiles},
             hint="The result is the input structure. Check the operation and its arguments.",
@@ -3324,7 +3334,7 @@ def modify_molecule(mol_json: Dict[str, Any],
                   or mol_json.get("name")
                   or _smiles_to_name_cs(input_smiles)
                   or "")
-    output_name = _smiles_to_name_cs(output_smiles) or ""
+    output_name = new_name if operation == "set_name" else _smiles_to_name_cs(output_smiles) or ""
 
     aligned_names = _build_aligned_names(input_smiles, output_smiles)
     diff = _build_mol_diff(input_smiles, output_smiles)
