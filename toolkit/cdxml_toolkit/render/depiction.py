@@ -1,31 +1,30 @@
 """Coordinates for a structure that has none: the one place every figure kind gets its layout from.
 
 RDKit's templated layout comes first and is kept when it is clean. Otherwise it competes with RDKit's
-layout without templates, CoordGen, each of these evened out, and a view of a 3D model; the drawing
-with the smallest ``penalty`` (see :mod:`..depiction_geometry`) that still reads back as the molecule wins.
+layout without templates, CoordGen, and the layouts of :mod:`.cage_layout`; the drawing with the smallest
+``penalty`` (see :mod:`..depiction_geometry`) that still reads back as the molecule wins.
 """
 from __future__ import annotations
 
 import math
-from typing import Any, Callable, Optional, Sequence
+from functools import partial
+from typing import Any, Callable, Iterator, Optional, Sequence
 
 import numpy as np
 from rdkit import Chem
-from rdkit.Chem import AllChem, rdCoordGen, rdDepictor
+from rdkit.Chem import rdCoordGen, rdDepictor
 from rdkit.Geometry import Point3D
 
 from ..depiction_geometry import Skeleton
-from ..chemistry_semantics import ATROPISOMERS
 from ..ligand_stereo import turn_chains
+from . import cage_layout
+from .cage_layout import BOND
 from .declash import Candidate, choose
 
-BOND = 1.5            # Angstrom, RDKit's depiction bond length
 UNEVEN = 1.0          # a skeleton with a larger penalty is worth trying to improve
-UNREADABLE = 2.5      # above this, views of a 3D model are tried as well
-VIEWS = 300           # directions from which the 3D model is looked at
-BEST_VIEWS = 4        # of these, how many are evened out
+MANY_RINGS = 200      # more rings than this are the same macrocycle taken in different ways
+REPEATS = 4           # times a layout of CoordGen has to come out the same
 HYDROGEN_BOND = 1.0  # length of a bond to a hydrogen that is only shown, in bond lengths
-LARGEST_MODEL = 80    # heavy atoms; embedding a larger molecule takes too long
 
 # Skeletons that readers expect one way round: SMARTS and where its atoms go, in bond lengths.
 _H = math.sqrt(3) / 2
@@ -85,9 +84,25 @@ def conventional(mol: Any) -> None:
             return
 
 
+def _rdkit(mol: Any, templates: bool) -> None:
+    """RDKit's layout, or CoordGen's where RDKit would take minutes.
+
+    A macrocycle through n para-phenylenes counts as 2^n equal rings, on either side of each. Only a smallest
+    set of rings is kept of these.
+    """
+    if mol.GetRingInfo().NumRings() > MANY_RINGS:
+        Chem.GetSSSR(mol)
+        mol.SetBoolProp("_many_rings", True)
+    if mol.HasProp("_many_rings"):
+        _coordgen(mol)
+        place(mol, cage_layout.arranged(mol, Skeleton.of(mol), [positions(mol) / BOND], -1.0, False)[0][1] * BOND)
+    else:
+        rdDepictor.Compute2DCoords(mol, useRingTemplates=templates)
+
+
 def compute_coords(mol: Any, straighten: bool = False) -> None:
     """RDKit's layout with ring templates; ``straighten`` as in ``LayoutRules``."""
-    rdDepictor.Compute2DCoords(mol, useRingTemplates=True)
+    _rdkit(mol, True)
     if straighten:
         rdDepictor.StraightenDepiction(mol)
     turn_chains(mol)
@@ -103,22 +118,33 @@ def _coordgen(mol: Any) -> None:
         place(mol, xy * BOND / lengths[len(lengths) // 2])
 
 
+def _steady_coordgen(mol: Any) -> None:
+    """CoordGen's coordinates; ValueError when they differ from run to run, as they do for some strained rings."""
+    _coordgen(mol)
+    first = positions(mol)
+    for _ in range(REPEATS):
+        again = Chem.Mol(mol)
+        _coordgen(again)
+        if np.abs(positions(again) - first).max() > 0.01:
+            raise ValueError("CoordGen gives this molecule another layout every time")
+
+
 Layouts = Sequence[tuple[str, Callable[[Any], Any]]]
 LAYOUTS: Layouts = (
-    ("templates", lambda m: rdDepictor.Compute2DCoords(m, useRingTemplates=True)),
-    ("no templates", rdDepictor.Compute2DCoords),
-    ("coordgen", _coordgen))
+    ("templates", partial(_rdkit, templates=True)),
+    ("no templates", partial(_rdkit, templates=False)),
+    ("coordgen", _steady_coordgen))
 
 
-def _candidates(mol: Any, skeleton: Skeleton, orient: Callable[[Any], None], extra: Layouts,
-                layouts: Optional[Layouts]) -> Callable[[bool], list[Candidate]]:
-    """``more(uneven)`` lists other layouts of ``mol``; the costly ones only when its skeleton is uneven."""
+def _candidates(mol: Any, skeleton: Skeleton, rate: Callable[[Any], float], orient: Callable[[Any], None], extra: Layouts,
+                layouts: Optional[Layouts]) -> Callable[[bool], Iterator[list[Candidate]]]:
+    """``more(uneven)`` yields other layouts of ``mol``: those of the programs, then those of :mod:`.cage_layout`."""
 
     def rated(name: str, trial: Any, handicap: float) -> Candidate:
-        return Candidate(name, trial, skeleton.measure(positions(trial)).penalty + handicap)
+        return Candidate(name, trial, rate(trial) + handicap, cage_layout.ring_penalty(positions(trial) / BOND, skeleton))
 
-    def more(uneven: bool) -> list[Candidate]:
-        found, start = [], [mol]
+    def more(uneven: bool) -> Iterator[list[Candidate]]:
+        found, start = [], [positions(mol) / BOND]
         for name, layout in (*extra, *LAYOUTS) if layouts is None else layouts:
             trial = Chem.Mol(mol)
             try:
@@ -126,63 +152,32 @@ def _candidates(mol: Any, skeleton: Skeleton, orient: Callable[[Any], None], ext
             except Exception:
                 continue
             turn_chains(trial)
-            start.append(trial)
+            if all(np.abs(positions(trial) / BOND - xy).max() > 0.05 for xy in start):
+                start.append(positions(trial) / BOND)
             turned = Chem.Mol(trial)
             orient(turned)
             found.append(rated(name, turned, 0.2))
-        if not uneven or layouts is not None:
-            return found
-
-        def evened(name: str, xy: np.ndarray) -> None:
-            trial = Chem.Mol(mol)
-            place(trial, skeleton.relaxed(xy) * BOND)
-            turn_chains(trial)
-            rdDepictor.StraightenDepiction(trial)
-            orient(trial)
-            found.append(rated(name, trial, 0.5))
-
-        for trial in start:
-            evened("evened out", positions(trial))
-        if min(c.penalty for c in found) > UNREADABLE:
-            for view in _views_of_model(mol, skeleton):
+        if uneven and layouts is None:
+            start += [skeleton.relaxed(xy) for xy in start]
+            for xy in start[len(start) // 2:]:
                 trial = Chem.Mol(mol)
-                place(trial, view * BOND)
+                place(trial, xy * BOND)
                 turn_chains(trial)
+                rdDepictor.StraightenDepiction(trial)
                 orient(trial)
-                found.append(rated("3D view", trial, 0.5))
-                evened("3D view evened out", view)
-        return found
+                found.append(rated("evened out", trial, 0.5))
+        yield found
+        if layouts is None:
+            found = []
+            for penalty, xy in cage_layout.arranged(mol, skeleton, start, UNEVEN, uneven):
+                trial = Chem.Mol(mol)
+                place(trial, xy * BOND)
+                orient(trial)
+                # The crowding of the groups, which is not counted in the other layouts, only half.
+                found.append(Candidate("rearranged", trial, (penalty + rate(trial)) / 2 + 0.3))
+            yield found
 
     return more
-
-
-def _views_of_model(mol: Any, skeleton: Skeleton) -> list[np.ndarray]:
-    """The clearest flat views of a 3D model, in bond lengths; none when no model can be made."""
-    if mol.GetNumAtoms() > LARGEST_MODEL:
-        return []
-    try:
-        model = Chem.AddHs(mol)
-        # Either way round an axis gives the same views, and the wedge is chosen for the view. The embedding of
-        # a given axis often fails.
-        for bond in model.GetBonds():
-            if bond.GetStereo() in ATROPISOMERS:
-                bond.SetStereo(Chem.BondStereo.STEREONONE)
-                for end in (bond.GetBeginAtom(), bond.GetEndAtom()):
-                    for near in end.GetBonds():
-                        near.SetBondDir(Chem.BondDir.NONE)
-        settings = AllChem.ETKDGv3()
-        settings.randomSeed, settings.maxIterations = 7, 20
-        if AllChem.EmbedMolecule(model, settings) != 0:
-            return []
-        if AllChem.MMFFHasAllMoleculeParams(model):
-            AllChem.MMFFOptimizeMolecule(model)
-    except Exception:  # an element or valence the 3D methods do not know
-        return []
-    points = np.array(model.GetConformer().GetPositions())[:mol.GetNumAtoms()]
-    points = (points - points.mean(axis=0)) / BOND
-    random = np.random.default_rng(1)  # fixed, so a structure is always drawn the same
-    views = [(points @ np.linalg.qr(random.normal(size=(3, 3)))[0].T)[:, :2] for _ in range(VIEWS)]
-    return sorted(views, key=lambda view: skeleton.measure(view).penalty)[:BEST_VIEWS]
 
 
 def improve(mol: Any, draw: Optional[Callable[[Any], str]] = None,
@@ -198,14 +193,32 @@ def improve(mol: Any, draw: Optional[Callable[[Any], str]] = None,
     if mol.GetNumAtoms() < 2 or not mol.GetNumConformers():
         return None
     skeleton = Skeleton.of(mol)
-    return choose(mol, draw or (lambda m: None), lambda m: skeleton.measure(positions(m)).penalty,
-                  _candidates(mol, skeleton, orient, extra, layouts), tolerance)
+
+    def rate(trial: Any) -> float:
+        return cage_layout.penalty(trial, positions(trial) / BOND, skeleton)
+
+    return choose(mol, draw or (lambda m: None), rate, _candidates(mol, skeleton, rate, orient, extra, layouts), tolerance)
+
+
+def declare_crossings(mol: Any) -> None:
+    """Name every crossing of a finished drawing on its two bonds, as ``_over`` and ``_under``.
+
+    A name holds on when the atoms and bonds are numbered anew.
+    """
+    marks: dict[tuple[int, str], list[str]] = {}
+    for front, back in cage_layout.bonds_in_front(mol, positions(mol) / BOND, Skeleton.of(mol)):
+        marks.setdefault((front, "_over"), []).append(f"{front}/{back}")
+        marks.setdefault((back, "_under"), []).append(f"{front}/{back}")
+    for (bond, side), names in marks.items():
+        mol.GetBondWithIdx(bond).SetProp(side, " ".join(names))
 
 
 def lay_out(mol: Any, draw: Optional[Callable[[Any], str]] = None, straighten: bool = False) -> Optional[str]:
     """Give ``mol`` its final 2D coordinates; see :func:`improve`."""
     compute_coords(mol, straighten)
-    return improve(mol, draw)
+    change = improve(mol, draw)
+    declare_crossings(mol)
+    return change
 
 
 def display_hydrogens(mol: Any, written: Sequence[int] = (), fusion: bool = True) -> Any:
@@ -220,36 +233,44 @@ def display_hydrogens(mol: Any, written: Sequence[int] = (), fusion: bool = True
         return Chem.Mol(mol)
     xy = positions(mol)
     unit = float(np.median(np.linalg.norm(xy[skeleton.pairs[:, 0]] - xy[skeleton.pairs[:, 1]], axis=1)))
-    spots: dict[int, np.ndarray] = {}
+    wanted: list[int] = []
     in_ring = {frozenset(edge) for ring in skeleton.rings for edge in zip(ring, ring[1:] + ring[:1])}
     for atom in mol.GetAtoms():
         index = atom.GetIdx()
         inner = (fusion and atom.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED and atom.GetDegree() == 3
                  and all(frozenset((index, n.GetIdx())) in in_ring for n in atom.GetNeighbors()))
-        if atom.GetTotalNumHs() != 1 or not (inner or index in written):
+        if atom.GetTotalNumHs() == 1 and (inner or index in written):
+            wanted.append(index)
+    placed: dict[int, np.ndarray] = {}
+    spots = {index: _free_spots(skeleton, xy, index, unit) for index in wanted}
+    while spots:
+        # The atom with the fewest clear spots chooses first, so that none takes the only one another has.
+        index = min(spots, key=lambda i: (sum(clear for clear, _ in spots[i]), i))
+        clear, spot = spots.pop(index)[0]
+        if not clear and index not in written:
             continue
-        spot, clear = _free_spot(skeleton, xy, index, unit)
-        if clear or index in written:
-            spots[index] = spot
-            xy = np.vstack([xy, spot])
-            skeleton = Skeleton(len(xy), [*map(tuple, skeleton.pairs.tolist()), (index, len(xy) - 1)])
-    if not spots:
+        placed[index] = spot
+        xy = np.vstack([xy, spot])
+        skeleton = Skeleton(len(xy), [*map(tuple, skeleton.pairs.tolist()), (index, len(xy) - 1)])
+        for other in spots:
+            if np.linalg.norm(xy[other] - spot) < 3 * unit:
+                spots[other] = _free_spots(skeleton, xy, other, unit)
+    if not placed:
         return Chem.Mol(mol)
-    shown = Chem.AddHs(mol, onlyOnAtoms=list(spots))
-    place(shown, xy)
-    # AddHs appends in atom order, as the spots were found.
+    shown = Chem.AddHs(mol, onlyOnAtoms=sorted(placed))
+    place(shown, np.vstack([positions(mol), *(placed[index] for index in sorted(placed))]))  # AddHs appends in atom order
     return shown
 
 
-def _free_spot(skeleton: Skeleton, xy: np.ndarray, index: int, unit: float) -> tuple[np.ndarray, bool]:
-    """Where a hydrogen of atom ``index`` stands best, and whether that spot is clear."""
+def _free_spots(skeleton: Skeleton, xy: np.ndarray, index: int, unit: float) -> list[tuple[bool, np.ndarray]]:
+    """Where a hydrogen of atom ``index`` can stand, the best place first, and whether that place is clear."""
     near = [b if a == index else a for a, b in skeleton.pairs.tolist() if index in (a, b)]
-    angles = sorted(math.atan2(*(xy[n] - xy[index])[::-1]) for n in near) or [0.0]
+    angles = [math.atan2(*(xy[n] - xy[index])[::-1]) for n in near] or [0.0]
     others = np.array([i for i in range(len(xy)) if i != index])
     bonds = [p for p in skeleton.pairs.tolist() if index not in p]
-    best = None
-    for k, start in enumerate(angles):
-        gap = (angles[(k + 1) % len(angles)] - start) % (2 * math.pi) or 2 * math.pi
+    found = []
+    for start in angles:
+        gap = min(((other - start) % (2 * math.pi) for other in angles if other != start), default=2 * math.pi)
         way = start + gap / 2
         spot = xy[index] + HYDROGEN_BOND * unit * np.array([math.cos(way), math.sin(way)])
         room = min(float(np.linalg.norm(xy[others] - spot, axis=1).min()) / unit if len(others) else 9.0,
@@ -257,10 +278,9 @@ def _free_spot(skeleton: Skeleton, xy: np.ndarray, index: int, unit: float) -> t
         inside = [len(ring) for ring in skeleton.rings if _encloses(xy[list(ring)], (spot + xy[index]) / 2)]
         crosses = any(_meet(xy[index], spot, xy[a], xy[b]) for a, b in bonds)
         clear = room >= 0.6 and gap >= math.radians(75) and min(inside, default=6) >= 6 and not crosses
-        score = (clear, -crosses, -len(inside), min(room, 1.0), gap)
-        if best is None or score > best[0]:
-            best = (score, spot)
-    return best[1], best[0][0]
+        # Rounded: among equal places the first bond of the atom decides, not the last digits.
+        found.append(((not clear, crosses, len(inside), -round(min(room, 1.0), 2), -round(gap, 2)), clear, spot))
+    return [(clear, spot) for _, clear, spot in sorted(found, key=lambda f: f[0])]
 
 
 def _distance(p: np.ndarray, a: np.ndarray, b: np.ndarray) -> float:
@@ -284,4 +304,4 @@ def _meet(a, b, c, d) -> bool:
     return side(a, b, c) * side(a, b, d) < 0 and side(c, d, a) * side(c, d, b) < 0
 
 
-__all__ = ["compute_coords", "conventional", "display_hydrogens", "improve", "lay_out", "orient_like"]
+__all__ = ["compute_coords", "conventional", "declare_crossings", "display_hydrogens", "improve", "lay_out", "orient_like"]

@@ -130,13 +130,18 @@ def has_relative_stereo(mol):
                for group in mol.GetStereoGroups())
 
 
-def wedge_marks(mol):
+def wedge_marks(mol, narrow_ends=None):
     """``{bond: (atom at the narrow end, 1 wedge or -1 hash)}`` that show the configuration of ``mol``.
 
-    The bonds are chosen for its 2D coordinates; RDKit's marks are set on the bonds as well.
+    The bonds are chosen for its 2D coordinates; RDKit's marks are set on the bonds as well. Pass
+    ``narrow_ends``, ``{bond: atom}``, for bonds whose mark has already been moved to a clearer bond:
+    the marks are then read as they stand, and that atom is the narrow end.
     """
-    Chem.WedgeMolBonds(mol, mol.GetConformer())
-    marks = {b.GetIdx(): (b.GetBeginAtomIdx(), 1 if b.GetBondDir() == Chem.BondDir.BEGINWEDGE else -1)
+    if narrow_ends is None:
+        Chem.WedgeMolBonds(mol, mol.GetConformer())
+        narrow_ends = {}
+    marks = {b.GetIdx(): (narrow_ends.get(b.GetIdx(), b.GetBeginAtomIdx()),
+                          1 if b.GetBondDir() == Chem.BondDir.BEGINWEDGE else -1)
              for b in mol.GetBonds() if b.GetBondDir() in (Chem.BondDir.BEGINWEDGE, Chem.BondDir.BEGINDASH)}
     return {**marks, **ligand_stereo.wedges_for(mol, marks)}
 
@@ -316,8 +321,11 @@ def semantic_key(mol):
         | Chem.CXSmilesFields.CX_BOND_ATROPISOMER
     )
     key = _write_smiles(copy, flags)
-    if has_stereo_axis(copy):
+    aromatic = {b.GetIdx() for b in copy.GetBonds() if b.GetIsAromatic()}
+    porphyrin = any(len(ring) > 8 and aromatic.issuperset(ring) for ring in copy.GetRingInfo().BondRings())
+    if porphyrin or has_stereo_axis(copy):
         # The mark of an axis can stand on any of its four ring bonds; which one is settled by the SMILES order.
+        # The SMILES of a porphyrin likewise starts at one ring or another, depending on where its double bonds were.
         again = mol_from_smiles(key)
         if again is not None:
             key = _write_smiles(again, flags)

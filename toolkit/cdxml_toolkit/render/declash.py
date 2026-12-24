@@ -19,7 +19,7 @@ import math
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from itertools import chain
-from typing import Callable, Optional, Sequence
+from typing import Callable, Iterable, Optional, Sequence
 
 from ..cdxml_utils import label_boxes, label_issues
 from ..chemistry_semantics import is_metal
@@ -29,14 +29,18 @@ SWINGS = (-12, 12, -24, 24)
 TURNS = (-30, 30, -60, 60)
 CLASH = 4.0  # penalty of one label drawn into another label or a bond
 CROSSED = 2.5  # a drawing with a larger penalty has bonds or labels across each other
+GAIN = 0.5   # a move has to take this much off the penalty
+GOOD = 3.0   # a drawing without clashes and with a smaller penalty is not worth a costlier search
+MOVES = 3    # side chains moved in one drawing
 
 
 @dataclass
 class Candidate:
-    """Another layout of the molecule and the penalty of its skeleton."""
+    """Another layout of the molecule, the penalty of its skeleton, and what of it no turned group can take off."""
     name: str
     mol: object
     penalty: float
+    rings: float = 0.0
 
 
 def _measure(xml: Optional[str]) -> tuple[int, float, float]:
@@ -140,7 +144,7 @@ def _bent(mol):
 
 
 def _untangled(mol, clashes: int, count: Callable[[object], Optional[int]],
-               penalty: Callable[[object], float], bend: bool = False):
+               penalty: Callable[[object], float], rounds: int = MOVES, bend: bool = False):
     """``mol`` with side chains flipped or ligands swung, one at a time, while that makes the drawing clearer.
 
     With ``bend`` side chains are also turned away from their usual angle.
@@ -149,15 +153,15 @@ def _untangled(mol, clashes: int, count: Callable[[object], Optional[int]],
     """
     current, moves, first = mol, 0, penalty(mol)
     skeleton, score = first, first + CLASH * clashes
-    for _ in range(6 if bend else 3):
+    for _ in range(rounds * 2 if bend else rounds):
         best = None
         for trial in chain((_flipped(current, *found) for found in _side_chains(current)), _swung(current),
                            _bent(current) if bend else ()):
             rated = penalty(trial)
-            if rated >= (score if best is None else best[0]) - 0.5:  # not better even without a clash
+            if rated >= (score if best is None else best[0]) - GAIN:  # not better even without a clash
                 continue
             found = count(trial)
-            if found is not None and rated + CLASH * found < (score if best is None else best[0]) - 0.5:
+            if found is not None and rated + CLASH * found < (score if best is None else best[0]) - GAIN:
                 best = (rated + CLASH * found, rated, trial)
         if best is None:
             break
@@ -167,14 +171,16 @@ def _untangled(mol, clashes: int, count: Callable[[object], Optional[int]],
 
 
 def choose(mol, draw: Callable[[object], Optional[str]], penalty: Callable[[object], float],
-           more: Callable[[bool], list[Candidate]], tolerance: float) -> Optional[str]:
+           more: Callable[[bool], Iterable[list[Candidate]]], tolerance: float) -> Optional[str]:
     """Replace ``mol``'s 2D conformer in place by the best candidate.
 
     ``draw`` turns a molecule with coordinates into fragment XML and raises when
     the drawing is no longer the molecule; ``penalty`` rates its skeleton;
-    ``more(uneven)`` lists other layouts, asked for only when the one given has
-    clashing labels, cannot be drawn, or has a skeleton penalty above
-    ``tolerance`` (``uneven``). Returns the change made ("rotate 60",
+    ``more(uneven)`` yields lists of other layouts, the simple ones first, asked
+    for only when the one given has clashing labels, cannot be drawn, or has a
+    skeleton penalty above ``tolerance`` (``uneven``). A further list is asked
+    for only while no drawing without clashes and with a penalty up to ``GOOD``
+    is known. Returns the change made ("rotate 60",
     "coordgen + move 1 side chain(s)"), or None. Raises what ``draw`` raised
     first when no candidate can be drawn.
     """
@@ -193,19 +199,16 @@ def choose(mol, draw: Callable[[object], Optional[str]], penalty: Callable[[obje
     if own_clashes == 0 and not uneven:
         return None
     width = height = None
-    best, best_score, best_name, order = None, None, None, 0
+    best, best_score, best_name, order, clear = None, None, None, 0, False
     if own_clashes is not None:
         _, width, height = _measure(draw(mol))
-        best, best_score = mol, (own + CLASH * own_clashes, 0, 0)
+        best, best_score, clear = mol, (own + CLASH * own_clashes, 0, 0), not own_clashes
 
-    def consider(depiction: Candidate, bend: bool = False) -> None:
-        nonlocal best, best_score, best_name, order, width, height
-        start = count(depiction.mol)
-        if start is None:
-            return
+    def consider(depiction: Candidate, start: int, bend: bool = False) -> None:
+        nonlocal best, best_score, best_name, order, clear, width, height
         variants = [(depiction.mol, 0, depiction.penalty)]
         if start or depiction.penalty > tolerance:
-            untangled, flips, gain = _untangled(depiction.mol, start, count, penalty, bend)
+            untangled, flips, gain = _untangled(depiction.mol, start, count, penalty, bend=bend)
             if flips:
                 variants.append((untangled, flips, depiction.penalty - gain))
         for base, flips, skeleton in sorted(variants, key=lambda v: v[2]):
@@ -224,7 +227,7 @@ def choose(mol, draw: Callable[[object], Optional[str]], penalty: Callable[[obje
                     # A turn that makes the structure bigger can push it into its neighbours.
                     score = (skeleton + CLASH * found, int(w > width + 1.0 or h > height + 1.0), order)
                     if best_score is None or score < best_score:
-                        best, best_score = trial, score
+                        best, best_score, clear = trial, score, not found
                         best_name = " + ".join(filter(None, (
                             depiction.name, f"move {flips} side chain(s)" if flips else "",
                             "mirror" if mirror else "", f"rotate {angle}" if angle else "")))
@@ -233,18 +236,41 @@ def choose(mol, draw: Callable[[object], Optional[str]], penalty: Callable[[obje
             if best_score is not None and best_score[0] <= skeleton:
                 return
 
-    if own_clashes is not None:
-        consider(Candidate("", mol, own))
-    if best_score is None or (best_score[0] > tolerance if uneven else best_score[0] >= own + CLASH):
-        others = sorted(more(uneven), key=lambda c: c.penalty)
-        for depiction in others:
-            if best_score is not None and depiction.penalty >= best_score[0]:
+    known = [(Candidate("", mol, own), own_clashes)] if own_clashes is not None else []
+    every = list(known)
+    if not uneven:
+        consider(*known.pop())
+    if uneven or best_score[0] >= own + CLASH:
+        def search(hopeful: bool) -> None:
+            """Rate the ``known`` layouts, or of these only the ones that can still become good."""
+            nonlocal known
+            later = []
+            # A turn often parts the labels of a simple layout. Among the others those without clashes come first;
+            # one whose labels have to be moved is then seldom worth the search.
+            weight = 0.0 if hopeful else CLASH
+            for depiction, clashes in sorted(known, key=lambda c: round(c[0].penalty + weight * c[1], 3)):
+                if hopeful and (depiction.rings > GOOD or clashes > MOVES):
+                    later.append((depiction, clashes))
+                elif best_score is None or depiction.penalty < best_score[0] - (GAIN if clashes else 0.0):
+                    consider(depiction, clashes)
+            known = later
+
+        for layouts in more(uneven):
+            limit = math.inf if best_score is None else best_score[0]
+            counted = [(c, count(c.mol)) for c in layouts if c.penalty < limit]
+            fresh = [c for c in counted if c[1] is not None]
+            known += fresh
+            every += fresh
+            search(hopeful=True)
+            if clear and best_score[0] <= GOOD:
+                known = []
                 break
-            consider(depiction)
-        for depiction in others:
+        search(hopeful=False)
+        # A side chain turned away from its usual angle is a last resort: it costs a search of its own.
+        for depiction, clashes in sorted(every, key=lambda c: c[0].penalty):
             if best_score is not None and best_score[0] <= CROSSED:
                 break
-            consider(depiction, bend=True)
+            consider(depiction, clashes, bend=True)
     if best is None:
         raise first_error
     if best is mol:
