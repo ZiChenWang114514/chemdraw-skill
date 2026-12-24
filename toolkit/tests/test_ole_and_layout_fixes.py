@@ -77,6 +77,7 @@ def test_build_ole_compound_file_large_multi_fat_payload_passes_strict_olefile()
 
 def test_ole_embedder_batch_convert_uses_dispatchex_not_dispatch(tmp_path, monkeypatch):
     from cdxml_toolkit.chemdraw import mac_automation
+    from cdxml_toolkit.runtime_support import chemdraw_instances
 
     monkeypatch.setattr(mac_automation, "is_macos", lambda: False)
     cdxml_path = tmp_path / "sample.cdxml"
@@ -88,8 +89,14 @@ def test_ole_embedder_batch_convert_uses_dispatchex_not_dispatch(tmp_path, monke
         Path(path).write_bytes(b"FAKE_OUT")
 
     fake_doc.SaveAs.side_effect = _save_as
-    fake_app = mock.MagicMock()
+    fake_app = mock.MagicMock(Visible=False)
     fake_app.Documents.Open.return_value = fake_doc
+    fake_app.Documents.Count = 0
+    started = chemdraw_instances.Process(77, "2026-12-24 10:00:00")
+    monkeypatch.setattr(chemdraw_instances, "running", mock.Mock(side_effect=[{}, {77: started}]))
+    monkeypatch.setattr(chemdraw_instances, "register", lambda _process: None)
+    monkeypatch.setattr(chemdraw_instances, "started_by_com", lambda _process: True)
+    monkeypatch.delenv("CHEMDRAW_EXE", raising=False)
 
     fake_win32_client = types.SimpleNamespace(
         Dispatch=mock.MagicMock(side_effect=AssertionError("Dispatch must not be called")),
@@ -274,7 +281,7 @@ def test_layout_divergent_stacked_branches_have_distinct_y_coordinates():
         ],
     )
     ids = renderer._IDGen(1000)
-    xml_body, lowest_y = renderer._layout_divergent_stacked(scheme, ids)
+    xml_body, lowest_y = renderer.LAYOUT_RENDERERS["divergent"](scheme, ids)
     root = ET.fromstring(f"<page>{xml_body}</page>")
 
     # Extract y-centers of arrows across the 3 stacked branches
@@ -309,6 +316,33 @@ def test_renderer_smiles_to_fragment_data_memoization():
     atoms2[0]["x"] += 999.0
     atoms3, _ = renderer._smiles_to_fragment_data("c1ccccc1O")
     assert atoms3[0]["x"] == pytest.approx(atoms1[0]["x"])
+
+
+def test_a_structure_is_laid_out_once_wherever_it_is_placed(monkeypatch):
+    monkeypatch.setattr(renderer, "_depiction_cache", {})
+    laid_out, lay_out = [], renderer._lay_out
+    monkeypatch.setattr(renderer, "_lay_out", lambda mol, *a, **k: laid_out.append(mol) or lay_out(mol, *a, **k))
+    here, _ = renderer._smiles_to_fragment_data("c1ccccc1O", 100.0, 100.0)
+    there, _ = renderer._smiles_to_fragment_data("c1ccccc1O", 130.0, 90.0)
+    assert len(laid_out) == 1
+    assert [(a["x"] + 30, a["y"] - 10) for a in here] == [pytest.approx((a["x"], a["y"])) for a in there]
+
+
+def test_the_main_product_is_laid_out_only_for_a_structure_that_follows_it(monkeypatch):
+    from rdkit import Chem
+
+    from cdxml_toolkit.render.schema import StepDescriptor, StructureRef
+
+    laid_out, lay_out = [], renderer._lay_out
+    monkeypatch.setattr(renderer, "_lay_out", lambda mol, *a, **k: laid_out.append(mol) or lay_out(mol, *a, **k))
+    monkeypatch.setattr(renderer, "_depiction_cache", {})
+    product = renderer._product_mol_for_steps([StepDescriptor(substrates=["a"], products=["b"])],
+                                              {"b": StructureRef(id="b", smiles="OC(=O)c1ccccc1")})
+    assert renderer._align_mol_to_reference(Chem.MolFromSmiles("Cl[Pd]Cl"), product) is None
+    assert renderer._align_mol_to_reference(Chem.MolFromSmiles("CCO"), product) is None
+    assert laid_out == []
+    assert renderer._align_mol_to_reference(Chem.MolFromSmiles("O=Cc1ccccc1"), product) is not None
+    assert laid_out == [product]
 
 
 def test_cdxml_builder_binary_hydrides_use_the_element_as_the_formula_anchor():
@@ -435,3 +469,55 @@ def test_reaction_from_image_supports_transition_metals_and_main_group_elements(
     node_el = frag_el.find("n")
     assert node_el is not None
     assert node_el.attrib.get("Element") == str(expected_z)
+
+
+def test_a_cdx_never_replaces_the_cdxml_beside_it(tmp_path, monkeypatch):
+    import os
+
+    from cdxml_toolkit.chemdraw import cdx_converter
+
+    monkeypatch.setattr(cdx_converter, "convert_file",
+                        lambda source, target: Path(target).write_text("converted", encoding="utf-8") and target)
+    cdx, beside = tmp_path / "a.cdx", tmp_path / "a.cdxml"
+    cdx.write_bytes(b"VjCD0100")
+    assert cdx_converter.cdxml_of(str(cdx)) == str(beside) and beside.read_text(encoding="utf-8") == "converted"
+    beside.write_text("edited by hand", encoding="utf-8")
+    os.utime(cdx, (1_000, 1_000))
+    assert cdx_converter.cdxml_of(str(cdx)) == str(beside)
+    os.utime(beside, (500, 500))  # the CDX was saved later, so the CDXML shows an older drawing
+    fresh = Path(cdx_converter.cdxml_of(str(cdx)))
+    assert fresh != beside and fresh.read_text(encoding="utf-8") == "converted"
+    assert beside.read_text(encoding="utf-8") == "edited by hand"
+
+
+def test_atom_maps_of_an_installed_rxnmapper_align_the_reactant(monkeypatch):
+    from cdxml_toolkit import mapping_backends
+    from cdxml_toolkit.layout.alignment import rxnmapper_align_to_product
+
+    def scheme():
+        # Propanol lies flat, propanal stands upright: the alcohol has to follow the product.
+        return ET.fromstring("""<CDXML><page id="1">
+<fragment id="10"><n id="11" p="0 0"/><n id="12" p="12 7"/><n id="13" p="24 0"/><n id="14" p="36 7" Element="8" NumHydrogens="1"/>
+<b id="15" B="11" E="12"/><b id="16" B="12" E="13"/><b id="17" B="13" E="14"/></fragment>
+<fragment id="20"><n id="21" p="100 0"/><n id="22" p="107 12"/><n id="23" p="100 24"/><n id="24" p="107 36" Element="8" NumHydrogens="0"/>
+<b id="25" B="21" E="22"/><b id="26" B="22" E="23"/><b id="27" B="23" E="24" Order="2"/></fragment>
+<scheme id="30"><step id="31" ReactionStepReactants="10" ReactionStepProducts="20"/></scheme></page></CDXML>""")
+
+    asked = []
+
+    def run(name, reactions, timeout):
+        asked.append((name, reactions))
+        return [{"mapped_rxn": "[CH3:1][CH2:2][CH2:3][OH:4]>>[CH3:1][CH2:2][CH:3]=[O:4]", "confidence": 0.99}]
+
+    monkeypatch.setattr(mapping_backends, "run", run)
+    root = scheme()
+    assert rxnmapper_align_to_product(root) == 1
+    assert asked == [("rxnmapper", ["CCCO>>CCC=O"])]
+    x, y = zip(*(map(float, n.get("p").split()) for n in root.findall(".//fragment[@id='10']/n")))
+    assert max(y) - min(y) > 2 * (max(x) - min(x))
+
+    def missing(*_args, **_kwargs):
+        raise mapping_backends.BackendError("RXNMapper is not installed")
+
+    monkeypatch.setattr(mapping_backends, "run", missing)
+    assert rxnmapper_align_to_product(scheme()) == 1  # the common substructure instead

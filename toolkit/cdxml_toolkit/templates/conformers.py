@@ -19,6 +19,7 @@ from xml.sax.saxutils import escape as xml_escape, quoteattr
 
 from ..cdxml_utils import incident_vectors, literal_label_display
 from ..cdxml_builder import _IDGen, _build_abbrev_inner_fragment
+from ..option_errors import unknown_keys_error
 
 
 _SIMPLE_ELEMENTS: dict[str, int] = {
@@ -73,6 +74,36 @@ _ATTACHMENT_FIRST = {
     "OHC": "CHO", "HOOC": "COOH", "MeO2C": "CO2Me", "MeO": "OMe",
     "AcO": "OAc", "AcHN": "NHAc", "NC": "CN", "BnO": "OBn",
 }
+_ATTACHMENT_LAST = {last: first for first, last in _ATTACHMENT_FIRST.items()}
+
+# A substituent bond of a chair or Haworth formula carries the stereochemistry of the file but is
+# drawn as a plain line, as chemists draw it: a wedge this narrow, or a hash this dense, prints as one.
+_PLAIN_STEREO = {"bold_width": 0.4, "hash_spacing": 0.5}
+
+
+def _label_width(label: str) -> float:
+    """Printed width of a 10 pt label, to the point or so."""
+    return sum(5.0 if ch.isdigit() else 7.5 if ch.isupper() else 5.5 for ch in label)
+
+
+def _checked_substituents(substituents: Any, positions: Sequence[int], keys: Mapping[str, str]) -> dict[int, dict[str, str]]:
+    """``{position: {key: label}}``; ``keys`` maps every accepted spelling to its main one."""
+    if not isinstance(substituents, Mapping):
+        raise ValueError(f"substituents must map ring positions to labels, got {substituents!r}")
+    checked: dict[int, dict[str, str]] = {}
+    for raw_pos, entry in substituents.items():
+        if str(raw_pos) not in {str(p) for p in positions}:
+            raise ValueError(f"No substituent position {raw_pos!r}; accepted: {list(positions)}")
+        if not isinstance(entry, Mapping):
+            raise ValueError(f"Position {raw_pos} needs {{key: label}} with a key of {sorted(keys)}, got {entry!r}")
+        if set(entry) - set(keys):
+            raise unknown_keys_error(entry, keys, f"keys at position {raw_pos}")
+        labels = checked.setdefault(int(raw_pos), {})
+        for key, label in entry.items():
+            label = str(label or "").strip()
+            if label and labels.setdefault(keys[key], label) != label:
+                raise ValueError(f"Ring position {raw_pos} has conflicting {key} substituents")
+    return checked
 
 
 def _segments_intersect(
@@ -160,6 +191,14 @@ def _build_fragment_and_cdxml(
             attrs.append(f'GenericNickname={quoteattr(sym)}')
             just = literal_label_display(vectors[idx])
             attrs.append(f'LabelDisplay="{just}"')
+        shown = sym
+        if 'NodeType="GenericNickname"' not in attrs and all(abs(dx) < 0.2 * abs(dy) for dx, dy in vectors[idx]) \
+                and vectors[idx]:
+            # Beside a vertical bond ChemDraw stacks or centres a label unless it is told which way it reads.
+            just = "Right" if a.get("reads_left") else "Left"
+            attrs.append(f'LabelDisplay="{just}"')
+            if a.get("reads_left"):
+                shown = _ATTACHMENT_LAST.get(sym, sym)
 
         tid = next_id()
         lx = ax - 3.25
@@ -170,7 +209,7 @@ def _build_fragment_and_cdxml(
             f'<t id="{tid}" p="{lx:.2f} {ly:.2f}" '
             f'BoundingBox="{lx:.2f} {ay - 7.5:.2f} {lx + w:.2f} {ay:.2f}" '
             f'LabelJustification="{just}" LabelAlignment="{just}">'
-            f'{_runs_xml(sym)}</t></n>'
+            f'{_runs_xml(shown)}</t></n>'
         )
 
     for b in bonds:
@@ -193,6 +232,8 @@ def _build_fragment_and_cdxml(
             attrs.append(f'Display="{display}"')
         if b.get("bold_width") is not None:
             attrs.append(f'BoldWidth="{b["bold_width"]:g}"')
+        if b.get("hash_spacing") is not None:
+            attrs.append(f'HashSpacing="{b["hash_spacing"]:g}"')
 
         crossing = b.get("crossing_bonds") or []
         if crossing:
@@ -234,22 +275,26 @@ def _build_fragment_and_cdxml(
     return fragment_xml, cdxml, atom_id_map, bond_id_map
 
 
-def _wedge_chair_substituents(atoms, bonds, ring, flip):
-    """Encode the ring face while retaining the non-convex chair projection."""
+def _mark_ring_faces(atoms, bonds, ring):
+    """Store the face of every substituent bond (its ``up`` flag) of a perspective ring seen from above.
+
+    One bond per centre carries the mark; it is a wedge or a hash as the projected angles need it, so the
+    drawing stays as it is.
+    """
     from rdkit import Chem
 
+    n = len(ring)
+    counterclockwise = sum(ring[k][0] * ring[(k + 1) % n][1] - ring[(k + 1) % n][0] * ring[k][1] for k in range(n)) < 0
     groups = {}
     for bond in bonds:
-        if "attachment" in bond:
+        if "up" in bond:
             groups.setdefault(bond["atom1"], []).append(bond)
     for position, substituents in groups.items():
         k = position - 1
-        # In the order (previous ring atom, next ring atom, substituent, fourth
-        # ligand/H) the face above the chair is clockwise. A flip swaps the
-        # axial/equatorial roles without changing the face of a substituent.
-        axial_up = (position % 2 == 0) != flip
-        first_up = (substituents[0]["attachment"] == "ax") == axial_up
-        neighbours = [ring[(k - 1) % 6], ring[(k + 1) % 6]]
+        # In the order (previous ring atom, next ring atom, substituent, fourth ligand/H) the upper
+        # face of a ring numbered counter-clockwise is clockwise.
+        clockwise = substituents[0]["up"] == counterclockwise
+        neighbours = [ring[(k - 1) % n], ring[(k + 1) % n]]
         for bond in substituents:
             atom = atoms[bond["atom2"] - 1]
             neighbours.append((atom["x"], atom["y"]))
@@ -258,7 +303,7 @@ def _wedge_chair_substituents(atoms, bonds, ring, flip):
         # The placeholder neighbours are only used for this parity calculation.
         local = Chem.RWMol()
         center = Chem.Atom(6)
-        center.SetChiralTag(Chem.ChiralType.CHI_TETRAHEDRAL_CW if first_up
+        center.SetChiralTag(Chem.ChiralType.CHI_TETRAHEDRAL_CW if clockwise
                            else Chem.ChiralType.CHI_TETRAHEDRAL_CCW)
         local.AddAtom(center)
         conf = Chem.Conformer(len(neighbours) + 1)
@@ -273,7 +318,10 @@ def _wedge_chair_substituents(atoms, bonds, ring, flip):
         local.AddConformer(conf)
         Chem.WedgeBond(stereo_bond, 0, local.GetConformer())
         wedge = stereo_bond.GetBondDir() == Chem.BondDir.BEGINWEDGE
-        substituents[0]["display"] = "WedgeBegin" if wedge else "WedgedHashBegin"
+        substituents[0].update(_PLAIN_STEREO, display="WedgeBegin" if wedge else "WedgedHashBegin")
+
+
+_CHAIR_KEYS = {"ax": "ax", "axial": "ax", "eq": "eq", "equatorial": "eq"}
 
 
 def chair_cyclohexane(
@@ -291,23 +339,27 @@ def chair_cyclohexane(
     flip : bool
         When False (`chair1`), C1/C3/C5 are down-puckered (`+y` axial) and C2/C4/C6
         are up-puckered (`-y` axial). When True (`chair2`), puckers and axial vectors
-        invert while opposite ring bonds remain strictly parallel.
+        invert while opposite ring bonds remain strictly parallel. Both rings are numbered
+        counter-clockwise, so exchanging ax and eq at every position keeps the compound.
     substituents : mapping of 1..6 -> {"ax": label, "eq": label}, optional
-        Substituents placed along exact vertical axial or parallel equatorial vectors.
+        Substituents placed along exact vertical axial or parallel equatorial vectors. An axial bond
+        that passes a ring bond is lengthened until its label is clear of that bond.
     cx, cy : float
         Ring centroid in CDXML points.
     bond_length : float
-        Target C-C and substituent bond length in points (default 14.4).
+        Substituent bond length in points (default 14.4); the ring bonds are 1.3 times as long, which
+        keeps two neighbouring equatorial labels apart.
     """
     L = float(bond_length)
+    ring = 1.3 * L
     sign_y = -1.0 if flip else 1.0
 
-    # Three generator bond vectors (u = C1->C2, v = C2->C3, w = C3->C4) of exact length L.
+    # Three generator bond vectors (u = C1->C2, v = C2->C3, w = C3->C4) of one length.
     # Central symmetry guarantees opposite bonds (C4->C5 = -u, C5->C6 = -v, C6->C1 = -w)
     # are strictly parallel and equal in length.
-    u = (L * math.cos(math.radians(-55.0)), sign_y * L * math.sin(math.radians(-55.0)))
-    v = (L * math.cos(math.radians(160.0)), sign_y * L * math.sin(math.radians(160.0)))
-    w = (L * math.cos(math.radians(-160.0)), sign_y * L * math.sin(math.radians(-160.0)))
+    u = (ring * math.cos(math.radians(-70.0)), sign_y * ring * math.sin(math.radians(-70.0)))
+    v = (ring * math.cos(math.radians(166.0)), sign_y * ring * math.sin(math.radians(166.0)))
+    w = (ring * math.cos(math.radians(-166.0)), sign_y * ring * math.sin(math.radians(-166.0)))
 
     p1 = (cx - 0.5 * (u[0] + v[0] + w[0]), cy - 0.5 * (u[1] + v[1] + w[1]))
     p2 = (p1[0] + u[0], p1[1] + u[1])
@@ -315,7 +367,8 @@ def chair_cyclohexane(
     p4 = (2.0 * cx - p1[0], 2.0 * cy - p1[1])
     p5 = (2.0 * cx - p2[0], 2.0 * cy - p2[1])
     p6 = (2.0 * cx - p3[0], 2.0 * cy - p3[1])
-    ring_coords: list[tuple[float, float]] = [p1, p2, p3, p4, p5, p6]
+    # The other chair is the mirror image on the page, numbered the same way round.
+    ring_coords: list[tuple[float, float]] = [p1, p6, p5, p4, p3, p2] if flip else [p1, p2, p3, p4, p5, p6]
 
     # Exact vertical axial vectors:
     # flip=False: C1, C3, C5 down (+L), C2, C4, C6 up (-L)
@@ -357,19 +410,21 @@ def chair_cyclohexane(
         })
 
     if substituents:
-        for raw_pos, sub_map in substituents.items():
-            pos = int(raw_pos)
-            if not (1 <= pos <= 6) or not isinstance(sub_map, Mapping):
-                continue
+        for pos, labels in _checked_substituents(substituents, range(1, 7), _CHAIR_KEYS).items():
             rx, ry = ring_coords[pos - 1]
-            for key, alias, vec in (("ax", "axial", axial_vectors[pos]), ("eq", "equatorial", equatorial_vectors[pos])):
-                labels = {str(sub_map[k]).strip() for k in (key, alias) if sub_map.get(k)}
-                labels.discard("")
-                if not labels:
+            for key, vec in (("ax", axial_vectors[pos]), ("eq", equatorial_vectors[pos])):
+                label = labels.get(key)
+                if not label:
                     continue
-                if len(labels) != 1:
-                    raise ValueError(f"Ring position {pos} has conflicting {alias} substituents")
-                label, = labels
+                crossed = []
+                for k in range(6) if key == "ax" else ():
+                    (ax, ay), (bx, by) = ring_coords[k], ring_coords[(k + 1) % 6]
+                    if (rx - ax) * (rx - bx) >= -1e-6:
+                        continue
+                    passed = ay + (rx - ax) * (by - ay) / (bx - ax) - ry
+                    if passed * vec[1] > 0.0:
+                        vec = (0.0, math.copysign(max(L, abs(passed) + 7.0), vec[1]))
+                        crossed.append(k + 1)
                 new_idx = len(atoms) + 1
                 sx, sy = rx + vec[0], ry + vec[1]
                 atoms.append({
@@ -380,6 +435,7 @@ def chair_cyclohexane(
                     "show_label": True,
                     "attachment": key,
                     "ring_position": pos,
+                    "reads_left": key == "ax" and pos == (5 if flip else 3),  # away from the axial bond of C1
                 })
                 bonds.append({
                     "index": len(bonds) + 1,
@@ -387,9 +443,11 @@ def chair_cyclohexane(
                     "atom2": new_idx,
                     "order": 1,
                     "attachment": key,
+                    "up": (axial_vectors[pos][1] < 0.0) == (key == "ax"),
+                    "crossing_bonds": crossed,
                 })
 
-        _wedge_chair_substituents(atoms, bonds, ring_coords, flip)
+        _mark_ring_faces(atoms, bonds, ring_coords)
 
     fragment_xml, cdxml, _, _ = _build_fragment_and_cdxml(atoms, bonds, bond_length=L)
     return {
@@ -428,8 +486,8 @@ def newman_projection(
     14 degree dihedral offset (reported as ``dihedral_offset``) rather than 0, so eclipsed rear
     bonds stay visible beside the front bonds; pass ``dihedral_offset=0`` for exact eclipsing.
     """
-    if len(front) != 3 or len(rear) != 3:
-        raise ValueError("Newman projection requires exactly 3 front and 3 rear substituents.")
+    if isinstance(front, str) or isinstance(rear, str) or len(front) != 3 or len(rear) != 3:
+        raise ValueError("Newman projection requires a list of exactly 3 front and 3 rear substituents.")
 
     L = float(bond_length)
     R = 0.48 * L
@@ -445,6 +503,8 @@ def newman_projection(
         else:
             raise ValueError(f"Unsupported Newman conformation: {conformation!r}")
     rear_angles = tuple(a + offset for a in front_angles)
+    # Near an eclipsed arrangement the rear bonds are longer, so that their labels clear the front ones.
+    rear_reach = L if 40.0 <= offset % 120.0 <= 80.0 else L + 13.0
 
     atoms: list[dict[str, Any]] = [
         {"index": 1, "symbol": "C", "x": float(cx), "y": float(cy), "role": "front_center"}
@@ -467,6 +527,7 @@ def newman_projection(
             "y": ey,
             "show_label": True,
             "role": "front_substituent",
+            "reads_left": 0.0 < offset % 120.0 < 40.0,  # the top label, away from the rear bond beside it
             "angle_deg": theta_deg,
         })
         bonds.append({
@@ -493,8 +554,8 @@ def newman_projection(
         rad = math.radians(theta_deg)
         sx = cx + R * math.cos(rad)
         sy = cy + R * math.sin(rad)
-        ex = cx + L * math.cos(rad)
-        ey = cy + L * math.sin(rad)
+        ex = cx + rear_reach * math.cos(rad)
+        ey = cy + rear_reach * math.sin(rad)
         rear_spoke_starts.append((sx, sy))
         rear_spoke_ends.append((ex, ey))
         sub_idx = len(atoms) + 1
@@ -571,34 +632,49 @@ def newman_projection(
     }
 
 
-def _lower_up(sub_spec: Mapping[Any, Any], pos: int) -> bool:
-    """True when ring atom ``pos`` carries an up substituent."""
-    entry = sub_spec.get(pos) or sub_spec.get(str(pos)) or {}
-    return bool(isinstance(entry, Mapping) and entry.get("up"))
-
-
 def haworth_pyranose(
     *,
-    anomer: str = "beta",
+    anomer: str | None = None,
     substituents: Mapping[int, Mapping[str, str]] | None = None,
     cx: float = 180.0,
     cy: float = 160.0,
     bond_length: float = 18.0,
 ) -> dict[str, Any]:
-    """Generate a 6-membered Haworth perspective pyranose ring."""
+    """Generate a 6-membered Haworth perspective pyranose ring with vertical substituents.
+
+    Without ``substituents`` the sugar is D-glucose. ``anomer`` (beta unless given) sets the OH on C1;
+    with ``substituents`` it does so only when they leave position 1 out.
+    """
     L = float(bond_length)
-    anomer_norm = anomer.strip().lower()
+    anomer_norm = (anomer or "beta").strip().lower()
     if anomer_norm not in ("alpha", "beta"):
         raise ValueError(f"anomer must be 'alpha' or 'beta', got {anomer!r}")
 
-    # Ring vertices: C1 rightmost, C2 bottom-right, C3 bottom-left, C4 leftmost, C5 top-left, O6 top-right
+    anomeric = {"up": "OH"} if anomer_norm == "beta" else {"down": "OH"}
+    if substituents is None:
+        sub_spec: Mapping[int, Mapping[str, str]] = {
+            1: anomeric,
+            2: {"down": "OH"},
+            3: {"up": "OH"},
+            4: {"down": "OH"},
+            5: {"up": "CH2OH"},
+        }
+    else:
+        sub_spec = _checked_substituents(substituents, range(1, 6), {"up": "up", "down": "down"})
+        if anomer and 1 not in sub_spec:
+            sub_spec = {1: anomeric, **sub_spec}
+
+    # Ring vertices: C1 rightmost, C2 bottom-right, C3 bottom-left, C4 leftmost, C5 top-left, O6 top-right.
+    # The up labels of C2 and C3 share the inside of the ring, which is made wide enough for both.
+    inner_labels = [str(sub_spec.get(pos, {}).get("up", "")) for pos in (2, 3)]
+    half = max(0.95 * L, sum(_label_width(text) for text in inner_labels) / 2.0 - 2.0)
     ring_coords: dict[int, tuple[float, float]] = {
-        1: (cx + 1.35 * L, cy),
-        2: (cx + 0.65 * L, cy + 0.72 * L),
-        3: (cx - 0.65 * L, cy + 0.72 * L),
-        4: (cx - 1.35 * L, cy),
-        5: (cx - 0.65 * L, cy - 0.72 * L),
-        6: (cx + 0.65 * L, cy - 0.72 * L),
+        1: (cx + half + 0.95 * L, cy),
+        2: (cx + half, cy + L),
+        3: (cx - half, cy + L),
+        4: (cx - half - 0.95 * L, cy),
+        5: (cx - half, cy - L),
+        6: (cx + half, cy - L),
     }
 
     atoms: list[dict[str, Any]] = []
@@ -635,47 +711,22 @@ def haworth_pyranose(
         {"index": 6, "atom1": 6, "atom2": 1, "order": 1, "is_ring_bond": True},
     ]
 
-    if substituents is None:
-        c1_map = {"up": "OH"} if anomer_norm == "beta" else {"down": "OH"}
-        sub_spec: Mapping[Any, Mapping[str, str]] = {
-            1: c1_map,
-            2: {"down": "OH"},
-            3: {"up": "OH"},
-            4: {"down": "OH"},
-            5: {"up": "CH2OH"},
-        }
-    else:
-        sub_spec = substituents
-
-    for raw_pos, pos_map in sub_spec.items():
-        pos = int(raw_pos)
-        if not (1 <= pos <= 5) or not isinstance(pos_map, Mapping):
-            continue
+    for pos, pos_map in sub_spec.items():
         rx, ry = ring_coords[pos]
         for direction, dy_sign in (("up", -1.0), ("down", 1.0)):
             label = pos_map.get(direction)
             if not label:
                 continue
             new_idx = len(atoms) + 1
-            sx, sy = rx, ry + dy_sign * L
-            just = "Left"
-            side = 1.0 if pos in (1, 2) else -1.0
-            if direction == "up" and pos in (2, 3):
-                # A vertical up bond from a lower ring atom would put the label inside the ring:
-                # lean it outward so the label sits above the ring plane, outside the polygon.
-                sx, sy = rx + side * 0.9 * L, ry - 0.2 * L
-                just = "Left" if side > 0 else "Right"
-            elif direction == "down" and pos in (1, 4) and _lower_up(sub_spec, 2 if pos == 1 else 3):
-                # Make room for the neighbouring lower atom's outward up label: tuck this bond
-                # under the ring, away from that label.
-                sx, sy = rx - side * 0.42 * L, ry + 1.1 * L
+            sx, sy = rx, ry + dy_sign * 0.66 * L
             atoms.append({
                 "index": new_idx,
                 "symbol": str(label),
                 "x": sx,
                 "y": sy,
                 "show_label": True,
-                "justification": just,
+                # Up labels of the front atoms read into the ring, all others away from it.
+                "reads_left": pos == 4 or (pos, direction) in ((2, "up"), (3, "down")),
                 "direction": direction,
                 "ring_position": pos,
             })
@@ -685,8 +736,9 @@ def haworth_pyranose(
                 "atom2": new_idx,
                 "order": 1,
                 "direction": direction,
-                "display": "WedgeBegin" if direction == "up" else "WedgedHashBegin",
+                "up": direction == "up",
             })
+    _mark_ring_faces(atoms, bonds, list(ring_coords.values()))
 
     fragment_xml, cdxml, _, _ = _build_fragment_and_cdxml(atoms, bonds, bond_length=L)
     return {
@@ -713,11 +765,19 @@ def fischer_projection(
     cy: float = 120.0,
     bond_length: float = 18.0,
 ) -> dict[str, Any]:
-    """Draw an orthogonal Fischer cross with the horizontal bonds toward the viewer."""
-    if not centers:
-        centers = ({"left": "H", "right": "OH"},)
+    """Draw an orthogonal Fischer cross with the horizontal bonds toward the viewer; a side left out is H."""
+    checked: list[dict[str, str]] = []
+    for center in centers or ({"left": "H", "right": "OH"},):
+        if not isinstance(center, Mapping):
+            raise ValueError(f"A Fischer center needs {{'left': label, 'right': label}}, got {center!r}")
+        if set(center) - {"left", "right"}:
+            raise unknown_keys_error(center, ("left", "right"), "keys of a Fischer center")
+        labels = {side: str(center.get(side) or "").strip() for side in ("left", "right")}
+        if not any(labels.values()):
+            raise ValueError("A Fischer center names a left or right substituent; a side left out is H")
+        checked.append({side: label or "H" for side, label in labels.items()})
     L = float(bond_length)
-    n_centers = len(centers)
+    n_centers = len(checked)
     y_start = float(cy)
 
     atoms: list[dict[str, Any]] = [
@@ -726,7 +786,7 @@ def fischer_projection(
     bonds: list[dict[str, Any]] = []
     backbone_indices: list[int] = [1]
 
-    for k, center in enumerate(centers, start=1):
+    for k, center in enumerate(checked, start=1):
         yk = y_start + k * L
         c_idx = len(atoms) + 1
         atoms.append({
@@ -747,8 +807,8 @@ def fischer_projection(
         })
         backbone_indices.append(c_idx)
 
-        left_label = str(center.get("left", "H"))
-        right_label = str(center.get("right", "OH"))
+        left_label = center["left"]
+        right_label = center["right"]
 
         left_idx = len(atoms) + 1
         atoms.append({
@@ -823,6 +883,28 @@ def fischer_projection(
     }
 
 
+def _free_place(origin, centre, atoms, bonds, length):
+    """End of a substituent bond at ``origin``: straight away from ``centre``, or the nearest place clear of the cage."""
+    (px, py), (cx, cy) = origin, centre
+    outward = math.atan2(py - cy, px - cx)
+    at = {a["index"]: (a["x"], a["y"]) for a in atoms}
+    lines = [(at[b["atom1"]], at[b["atom2"]]) for b in bonds]
+
+    def distance(p, a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)))
+        return math.dist(p, (a[0] + t * dx, a[1] + t * dy))
+
+    def room(place):
+        return min(*(distance(place, a, b) / 0.65 for a, b in lines),
+                   *(distance(q, origin, place) / 0.3 for q in at.values() if q != origin)) / length
+
+    places = [(px + reach * length * math.cos(angle), py + reach * length * math.sin(angle))
+              for reach in (1.0, 1.4, 1.8)
+              for step in range(13) for angle in (outward + math.radians(15 * step), outward - math.radians(15 * step))]
+    return next((place for place in places if room(place) >= 1.0), None) or max(places, key=room)
+
+
 def bicyclic_cage(
     *,
     scaffold: str = "norbornane",
@@ -864,8 +946,8 @@ def bicyclic_cage(
             2: (cx - 0.95 * L, cy - 0.50 * L),
             3: (cx - 0.95 * L, cy + 0.50 * L),
             4: (cx, cy + 1.20 * L),
-            5: (cx + 0.95 * L, cy - 0.45 * L),
-            6: (cx + 0.95 * L, cy + 0.45 * L),
+            5: (cx + 0.95 * L, cy + 0.45 * L),
+            6: (cx + 0.95 * L, cy - 0.45 * L),
             7: (cx + 0.32 * L, cy - 0.35 * L),
             8: (cx + 0.32 * L, cy + 0.35 * L),
         }
@@ -873,39 +955,41 @@ def bicyclic_cage(
             (1, 2, False),
             (2, 3, False),
             (3, 4, False),
-            (1, 5, False),
+            (4, 5, False),
             (5, 6, False),
-            (6, 4, False),
+            (6, 1, False),
             (1, 7, True),
             (7, 8, True),   # front bridge C7-C8
             (8, 4, True),
         ]
     elif scaf == "adamantane":
+        # Tricyclo[3.3.1.1(3,7)]decane: CH at 1, 3, 5, 7; CH2 at 2, 4, 6, 8, 9, 10. The view is that of the
+        # regular cage with the axis through C1 upright, from slightly above.
         coords = {
-            1: (cx, cy - 1.35 * L),
-            2: (cx - 0.95 * L, cy - 0.65 * L),
-            3: (cx - 0.95 * L, cy + 0.35 * L),
-            4: (cx, cy + 0.95 * L),
-            5: (cx + 0.95 * L, cy + 0.35 * L),
-            6: (cx + 0.95 * L, cy - 0.65 * L),
-            7: (cx - 0.35 * L, cy - 0.10 * L),
-            8: (cx + 0.35 * L, cy - 0.85 * L),
-            9: (cx + 0.35 * L, cy + 0.15 * L),
-            10: (cx - 0.35 * L, cy + 0.90 * L),
+            1: (cx, cy - 1.11 * L),
+            2: (cx + 0.81 * L, cy - 1.04 * L),
+            3: (cx + 0.81 * L, cy + 0.08 * L),
+            4: (cx - 0.27 * L, cy + 0.33 * L),
+            5: (cx - 1.09 * L, cy + 0.25 * L),
+            6: (cx - 0.81 * L, cy + 1.04 * L),
+            7: (cx + 0.27 * L, cy + 0.78 * L),
+            8: (cx + 0.27 * L, cy - 0.33 * L),
+            9: (cx - 1.09 * L, cy - 0.86 * L),
+            10: (cx + 1.09 * L, cy + 0.86 * L),
         }
         raw_bonds = [
             (1, 2, False),
             (2, 3, False),
-            (3, 10, False),
-            (10, 5, False),
+            (3, 4, False),
+            (4, 5, False),
             (5, 6, False),
-            (6, 8, False),
+            (6, 7, False),
+            (7, 8, True),   # passes in front of C3-C4
             (8, 1, False),
-            (1, 7, True),
-            (7, 4, True),   # front bridge crosses rear cage bond
-            (4, 5, True),
-            (3, 4, True),
-            (6, 9, False),
+            (1, 9, False),
+            (9, 5, False),
+            (3, 10, False),
+            (10, 7, False),
         ]
     else:
         raise ValueError(f"Unsupported bicyclic/cage scaffold: {scaffold!r}")
@@ -953,13 +1037,13 @@ def bicyclic_cage(
 
     if substituents:
         for raw_pos, label in substituents.items():
+            if str(raw_pos) not in {str(k) for k in coords}:
+                raise ValueError(f"No position {raw_pos!r} in {scaf}; accepted: {sorted(coords)}")
             pos = int(raw_pos)
-            if pos not in coords or not label:
+            if not label:
                 continue
             px, py = coords[pos]
-            dx, dy = px - cx, py - cy
-            norm = math.hypot(dx, dy) or 1.0
-            sx, sy = px + (dx / norm) * L, py + (dy / norm) * L
+            sx, sy = _free_place((px, py), (cx, cy), atoms, bonds, L)
             new_idx = len(atoms) + 1
             atoms.append({
                 "index": new_idx,
@@ -969,14 +1053,21 @@ def bicyclic_cage(
                 "show_label": True,
                 "attached_to": pos,
             })
-            bonds.append({
+            bond = {
                 "index": len(bonds) + 1,
                 "atom1": pos,
                 "atom2": new_idx,
                 "order": 1,
-                "is_front": False,
+                # A substituent lies in front of or behind the cage together with the atom that bears it.
+                "is_front": any(b["is_front"] for b in bonds if pos in (b["atom1"], b["atom2"])),
                 "crossing_bonds": [],
-            })
+            }
+            for other in bonds:
+                ends = [(atoms[other[end] - 1]["x"], atoms[other[end] - 1]["y"]) for end in ("atom1", "atom2")]
+                if pos not in (other["atom1"], other["atom2"]) and _segments_intersect((px, py), (sx, sy), *ends):
+                    front, rear = (bond, other) if bond["is_front"] else (other, bond)
+                    front["crossing_bonds"].append(rear["index"])
+            bonds.append(bond)
 
     fragment_xml, cdxml, _, _ = _build_fragment_and_cdxml(atoms, bonds, bond_length=L)
     return {
@@ -993,16 +1084,36 @@ def bicyclic_cage(
     }
 
 
+_PLACE_FIELDS = ("template", "kind", "scaffold", "at", "center", "cx", "cy", "bond_length")
+# Template name -> (its family, the fields it takes besides _PLACE_FIELDS).
+_FAMILIES = {
+    "chair": (("chair", "chair_cyclohexane"), ("flip", "substituents")),
+    "newman": (("newman", "newman_projection"),
+               ("conformation", "dihedral_offset", "dihedral_deg", "front", "rear", "back")),
+    "haworth": (("haworth", "haworth_pyranose"), ("anomer", "substituents")),
+    "fischer": (("fischer", "fischer_projection"), ("centers", "top", "bottom")),
+    "cage": (("norbornane", "bicyclo_222", "adamantane", "bicyclic_cage", "cage"), ("substituents",)),
+}
+
+
 def conformer_from_spec(spec: Mapping[str, Any]) -> dict[str, Any]:
     """Generate one projection for either a standalone document or a composed figure."""
     if not isinstance(spec, Mapping):
         raise ValueError("spec must be a mapping with a 'template' key.")
     tmpl = str(spec.get("template") or spec.get("kind") or spec.get("scaffold") or "").strip().lower()
+    family = next((name for name, (names, _) in _FAMILIES.items() if tmpl in names), None)
+    if family is None:
+        raise ValueError(f"Unknown conformer template: {tmpl!r}; accepted: "
+                         f"{[name for names, _ in _FAMILIES.values() for name in names]}")
+    allowed = (*_PLACE_FIELDS, *_FAMILIES[family][1])
+    given = {k for k in spec if k != "type" and not str(k).startswith("_")}
+    if given - set(allowed):
+        raise unknown_keys_error(given, allowed, f"{family} fields")
     at = spec.get("at") or spec.get("center")
     cx = float(at[0] if isinstance(at, (list, tuple)) and len(at) >= 2 else spec.get("cx", 180.0))
     cy = float(at[1] if isinstance(at, (list, tuple)) and len(at) >= 2 else spec.get("cy", 160.0))
 
-    if tmpl in ("chair", "chair_cyclohexane"):
+    if family == "chair":
         res = chair_cyclohexane(
             flip=bool(spec.get("flip", False)),
             substituents=spec.get("substituents"),
@@ -1010,26 +1121,26 @@ def conformer_from_spec(spec: Mapping[str, Any]) -> dict[str, Any]:
             cy=cy,
             bond_length=float(spec.get("bond_length", 14.4)),
         )
-    elif tmpl in ("newman", "newman_projection"):
+    elif family == "newman":
         angle = spec.get("dihedral_offset", spec.get("dihedral_deg"))
         res = newman_projection(
             conformation=str(spec.get("conformation", "staggered")),
             dihedral_offset=float(angle) if angle is not None else None,
-            front=tuple(spec.get("front", ("Me", "H", "H"))),
-            rear=tuple(spec.get("rear", spec.get("back", ("Br", "H", "Me")))),
+            front=spec.get("front", ("Me", "H", "H")),
+            rear=spec.get("rear", spec.get("back", ("Br", "H", "Me"))),
             cx=cx,
             cy=cy,
             bond_length=float(spec.get("bond_length", 24.0)),
         )
-    elif tmpl in ("haworth", "haworth_pyranose"):
+    elif family == "haworth":
         res = haworth_pyranose(
-            anomer=str(spec.get("anomer", "beta")),
+            anomer=spec.get("anomer"),
             substituents=spec.get("substituents"),
             cx=cx,
             cy=cy,
             bond_length=float(spec.get("bond_length", 18.0)),
         )
-    elif tmpl in ("fischer", "fischer_projection"):
+    elif family == "fischer":
         res = fischer_projection(
             centers=tuple(spec.get("centers", ({"left": "H", "right": "OH"},))),
             top=str(spec.get("top", "CHO")),
@@ -1038,7 +1149,7 @@ def conformer_from_spec(spec: Mapping[str, Any]) -> dict[str, Any]:
             cy= float(at[1] if isinstance(at, (list, tuple)) and len(at) >= 2 else spec.get("cy", 120.0)),
             bond_length=float(spec.get("bond_length", 18.0)),
         )
-    elif tmpl in ("norbornane", "bicyclo_222", "adamantane", "bicyclic_cage", "cage"):
+    else:
         scaffold_name = str(spec.get("scaffold", "norbornane" if tmpl in ("bicyclic_cage", "cage") else tmpl))
         res = bicyclic_cage(
             scaffold=scaffold_name,
@@ -1047,8 +1158,6 @@ def conformer_from_spec(spec: Mapping[str, Any]) -> dict[str, Any]:
             cy=cy,
             bond_length=float(spec.get("bond_length", 16.0)),
         )
-    else:
-        raise ValueError(f"Unknown conformer template: {tmpl!r}")
 
     return res
 

@@ -66,7 +66,6 @@ from ...text_formatting import (
     build_formatted_s_xml as _build_formatted_s_xml,  # Re-exported for eln_enrichment.py backward compat
     needs_subscript as _needs_subscript,
     split_italic_prefix as _split_italic_prefix,
-    SUBSCRIPT_RE as _SUBSCRIPT_RE,
     ITALIC_PREFIXES as _ITALIC_PREFIXES,
 )
 
@@ -1125,7 +1124,7 @@ def _chemdraw_cleanup_reaction(cdxml_path: str, output_path: str,
     # Import COM helpers from eln_cdx_cleanup
     from .eln_cdx_cleanup import (
         _get_chemdraw, _chemdraw_open,
-        _restore_chemdraw_window,
+        _release_chemdraw,
     )
 
     cdApp, launched = _get_chemdraw()
@@ -1144,10 +1143,9 @@ def _chemdraw_cleanup_reaction(cdxml_path: str, output_path: str,
     doc.SaveAs(os.path.abspath(output_path))
     time.sleep(0.5)
     doc.Close(False)
+    doc = None
 
-    if launched:
-        _restore_chemdraw_window()
-        cdApp.Quit()
+    _release_chemdraw(cdApp, launched)
 
     log(f"ChemDraw cleanup saved to {output_path}")
 

@@ -14,8 +14,8 @@ Two parsing strategies (tried in order):
      to arrows.
 
 CLI:
-    python -m cdxml_toolkit.scheme_reader scheme.cdxml -o description.json
-    python -m cdxml_toolkit.scheme_reader scheme.cdxml --narrative-only
+    python -m cdxml_toolkit.perception.scheme_reader scheme.cdxml -o description.json
+    python -m cdxml_toolkit.perception.scheme_reader scheme.cdxml --narrative-only
 
 Python API:
     from cdxml_toolkit.perception.scheme_reader import read_scheme
@@ -87,7 +87,7 @@ class StepRecord:
     conditions: List[str] = field(default_factory=list)
     condition_text_raw: List[str] = field(default_factory=list)
     yield_text: Optional[str] = None
-    arrow_style: str = "solid"                      # "solid", "dashed", "failed"
+    arrow_style: str = "solid"                      # see cdxml_utils.arrow_style
     arrow_cdxml_id: Optional[str] = None
     molecular_diff_text: Optional[str] = None       # e.g. "bromo → phenyl"
 
@@ -133,6 +133,10 @@ class SchemeDescription:
     layout_pattern: Optional[str] = None          # detected layout from spatial engine
     parse_method: str = ""                        # "geometry" or "step_attribute"
     assignment_confidences: Dict[str, float] = field(default_factory=dict)
+    # --- Name lookup ---
+    unresolved_labels: List[str] = field(default_factory=list)  # text left without a structure
+    network_used: bool = False
+    pubchem_lookups: List[str] = field(default_factory=list)    # every string sent
 
     def to_dict(self) -> dict:
         d = {
@@ -144,6 +148,9 @@ class SchemeDescription:
             "steps": [s.to_dict() for s in self.steps],
             "narrative": self.narrative,
             "warnings": self.warnings,
+            "unresolved_labels": self.unresolved_labels,
+            "network_used": self.network_used,
+            "pubchem_lookups": self.pubchem_lookups,
         }
         if self.content_type:
             d["content_type"] = self.content_type
@@ -198,10 +205,14 @@ class SchemeDescription:
             sub_schemes=sub_schemes,
             narrative=d.get("narrative", ""),
             warnings=d.get("warnings", []),
+            unresolved_labels=d.get("unresolved_labels", []),
+            network_used=d.get("network_used", False),
+            pubchem_lookups=d.get("pubchem_lookups", []),
         )
 
     def to_scheme_descriptor(self) -> "SchemeDescriptor":
         """Convert to a DSL SchemeDescriptor for round-trip rendering."""
+        from ..render.route_graph import arrange_route
         from ..render.schema import (SchemeDescriptor, StepDescriptor,
                                  ArrowContent, StructureRef)
 
@@ -239,19 +250,11 @@ class SchemeDescription:
             )
             dsl_steps.append(sd)
 
-        layout_map = {
-            "linear": "linear" if len(dsl_steps) <= 1 else "sequential",
-            "divergent": "divergent",
-            "convergent": "convergent",
-            "parallel": "stacked-rows",
-            "mixed": "sequential",
-        }
-
-        return SchemeDescriptor(
-            structures=structures,
-            steps=dsl_steps,
-            layout=layout_map.get(self.topology, "sequential"),
-        )
+        try:
+            layout, dsl_steps, _ = arrange_route(dsl_steps, [])
+        except ValueError:
+            layout = "sequential"
+        return SchemeDescriptor(structures=structures, steps=dsl_steps, layout=layout)
 
 
 # ---------------------------------------------------------------------------
@@ -266,6 +269,7 @@ class _RawStep:
     product_elem_ids: List[str] = field(default_factory=list)
     above_arrow_ids: List[str] = field(default_factory=list)
     below_arrow_ids: List[str] = field(default_factory=list)
+    twin_arrow_ids: List[str] = field(default_factory=list)  # more arrows of the same reaction
     arrow_elem_id: Optional[str] = None
 
 
@@ -273,7 +277,7 @@ class _RawStep:
 # Text extraction helpers
 # ---------------------------------------------------------------------------
 
-from cdxml_toolkit.cdxml_utils import get_text_content as _get_text_content  # noqa: E402
+from cdxml_toolkit.cdxml_utils import arrow_style, get_text_content as _get_text_content, page_objects  # noqa: E402
 
 
 _YIELD_RE = re.compile(r"(\d+(?:\.\d+)?\s*%)")
@@ -315,53 +319,14 @@ def _resolve_arrow(page: ET.Element, arrow_id: str,
             if arrow_el is not None:
                 return arrow_el
     # Also search page children for graphic → arrow chain
-    for child in page:
+    for child in page_objects(page):
         if child.tag == "graphic" and child.get("id") == arrow_id:
             sup_id = child.get("SupersededBy", "")
             if sup_id:
-                for child2 in page:
+                for child2 in page_objects(page):
                     if child2.get("id") == sup_id:
                         return child2
     return None
-
-
-def _detect_arrow_style(arrow: Optional[ET.Element]) -> str:
-    """Detect arrow style from element attributes."""
-    if arrow is None:
-        return "solid"
-    # NoGo="Cross" means failed reaction (X on arrow)
-    if arrow.get("NoGo") == "Cross":
-        return "failed"
-    # Dashed arrow
-    line_type = arrow.get("LineType", "")
-    if line_type.lower() in ("dash", "dashed", "dot"):
-        return "dashed"
-    # Check ArrowheadType for dashed variant
-    aht = arrow.get("ArrowheadType", "")
-    if aht.lower() == "dashed":
-        return "dashed"
-    return "solid"
-
-
-def _find_all_arrows(page: ET.Element) -> List[ET.Element]:
-    """Find all reaction arrows on the page."""
-    arrows = []
-    seen_ids: Set[str] = set()
-    for el in page:
-        if el.tag == "arrow":
-            eid = el.get("id", "")
-            if eid not in seen_ids:
-                arrows.append(el)
-                seen_ids.add(eid)
-    # Also check for graphic elements with arrow attributes
-    for el in page:
-        if el.tag == "graphic":
-            if el.get("GraphicType") == "Line" and el.get("ArrowType"):
-                eid = el.get("id", "")
-                if eid not in seen_ids:
-                    arrows.append(el)
-                    seen_ids.add(eid)
-    return arrows
 
 
 # ---------------------------------------------------------------------------
@@ -418,7 +383,24 @@ def _parse_from_step_attributes(page: ET.Element,
                     _log(f"Warning: element id {eid} in step {step_id} "
                          f"not found in page")
 
-            # Resolve arrow ID (take first if multiple)
+            def members(ids):
+                """A step may name a group: it means the compounds inside."""
+                out = []
+                for eid in ids:
+                    el = id_map.get(eid)
+                    if el is not None and el.tag == "group":
+                        out += [o.get("id", "") for o in page_objects(el)
+                                if o.tag == "fragment"
+                                or (o.tag == "t" and _names_a_chemical(_get_text_content(o)))]
+                    else:
+                        out.append(eid)
+                return out
+
+            reactant_ids, product_ids = members(reactant_ids), members(product_ids)
+            above_ids, below_ids = members(above_ids), members(below_ids)
+
+            # The first arrow stands for the step; a reaction shared by two
+            # catalytic cycles has an arc in each.
             arrow_elem_id = arrow_ids[0] if arrow_ids else None
 
             raw_steps.append(_RawStep(
@@ -428,6 +410,7 @@ def _parse_from_step_attributes(page: ET.Element,
                 above_arrow_ids=above_ids,
                 below_arrow_ids=below_ids,
                 arrow_elem_id=arrow_elem_id,
+                twin_arrow_ids=arrow_ids[1:],
             ))
 
     return raw_steps
@@ -480,6 +463,7 @@ def _recover_orphan_transition_steps(
     for rs in raw_steps:
         if rs.arrow_elem_id:
             claimed_arrow_ids.add(rs.arrow_elem_id)
+        claimed_arrow_ids.update(rs.twin_arrow_ids)
 
     # Collect element IDs already claimed (reactants/products/above/below)
     claimed_elem_ids: Set[str] = set()
@@ -514,7 +498,7 @@ def _recover_orphan_transition_steps(
 
     # Find orphan arrows on the page
     orphan_arrows = []
-    for el in page:
+    for el in page_objects(page):
         if el.tag != "arrow":
             continue
         eid = el.get("id", "")
@@ -541,7 +525,7 @@ def _recover_orphan_transition_steps(
 
     # Collect fragment centroids (exclude already-claimed where possible)
     frag_data = []
-    for el in page:
+    for el in page_objects(page):
         if el.tag == "fragment":
             c = fragment_centroid(el)
             if c:
@@ -552,7 +536,7 @@ def _recover_orphan_transition_steps(
 
     # Collect text element positions
     text_data = []
-    for el in page:
+    for el in page_objects(page):
         if el.tag == "t":
             tid = el.get("id", "")
             p = el.get("p")
@@ -672,137 +656,6 @@ def _recover_orphan_transition_steps(
     new_entries.sort(key=lambda x: x[0], reverse=True)
     for insert_after, step in new_entries:
         raw_steps.insert(insert_after + 1, step)
-
-    return raw_steps
-
-
-# ---------------------------------------------------------------------------
-# Geometry-based fallback
-# ---------------------------------------------------------------------------
-
-def _parse_from_geometry(page: ET.Element,
-                         id_map: Dict[str, ET.Element],
-                         ) -> List[_RawStep]:
-    """Parse steps using spatial position relative to arrows.
-
-    Fallback for CDXML files without <scheme><step> attributes.
-    """
-    from ..cdxml_utils import fragment_centroid
-
-    arrows = _find_all_arrows(page)
-    if not arrows:
-        return []
-
-    # Get arrow data sorted by tail x-position
-    arrow_data = []
-    for arrow in arrows:
-        tx, ty, hx, hy = _arrow_endpoints(arrow)
-        # Ensure tail is left of head for horizontal arrows
-        if tx > hx:
-            tx, ty, hx, hy = hx, hy, tx, ty
-        arrow_data.append({
-            "element": arrow,
-            "id": arrow.get("id", ""),
-            "tail_x": tx, "tail_y": ty,
-            "head_x": hx, "head_y": hy,
-            "mid_x": (tx + hx) / 2,
-            "mid_y": (ty + hy) / 2,
-        })
-    arrow_data.sort(key=lambda a: a["tail_x"])
-
-    # Collect all fragments and text elements on the page
-    fragments = []
-    texts = []
-    for el in page:
-        if el.tag == "fragment":
-            centroid = fragment_centroid(el)
-            if centroid:
-                cx, cy = centroid
-            else:
-                cx, cy = 0.0, 0.0
-            fragments.append({
-                "element": el,
-                "id": el.get("id", ""),
-                "cx": cx, "cy": cy,
-            })
-        elif el.tag == "t":
-            p = el.get("p")
-            if p:
-                parts = p.split()
-                tx_coord, ty_coord = float(parts[0]), float(parts[1])
-            else:
-                bb = el.get("BoundingBox", "")
-                if bb:
-                    vals = [float(v) for v in bb.split()]
-                    tx_coord = (vals[0] + vals[2]) / 2
-                    ty_coord = (vals[1] + vals[3]) / 2
-                else:
-                    continue
-            texts.append({
-                "element": el,
-                "id": el.get("id", ""),
-                "cx": tx_coord, "cy": ty_coord,
-            })
-
-    # Build raw steps by assigning elements to their nearest arrow
-    raw_steps: List[_RawStep] = []
-
-    for arrow_idx, ad in enumerate(arrow_data):
-        step = _RawStep(
-            step_elem_id=ad["id"],
-            arrow_elem_id=ad["id"],
-        )
-
-        # Determine the x-range boundaries for this arrow
-        # Left boundary: either the start of the page or the previous arrow's head
-        left_bound = arrow_data[arrow_idx - 1]["head_x"] if arrow_idx > 0 else -1e9
-        # Right boundary: either the end of the page or the next arrow's tail
-        right_bound = (arrow_data[arrow_idx + 1]["tail_x"]
-                       if arrow_idx < len(arrow_data) - 1 else 1e9)
-
-        for frag in fragments:
-            cx = frag["cx"]
-            fid = frag["id"]
-
-            # Check if this fragment belongs to this arrow's zone
-            if cx < ad["tail_x"] and cx >= left_bound:
-                # Left of tail → reactant
-                step.reactant_elem_ids.append(fid)
-            elif cx > ad["head_x"] and cx <= right_bound:
-                # Right of head → product
-                step.product_elem_ids.append(fid)
-            elif ad["tail_x"] <= cx <= ad["head_x"]:
-                # Between tail and head → above/below based on y
-                cy = frag["cy"]
-                if cy < ad["mid_y"]:
-                    step.above_arrow_ids.append(fid)
-                else:
-                    step.below_arrow_ids.append(fid)
-
-        for txt in texts:
-            tx_coord = txt["cx"]
-            tid = txt["id"]
-
-            # Only assign text within the arrow's x-span
-            if ad["tail_x"] - 20 <= tx_coord <= ad["head_x"] + 20:
-                ty_coord = txt["cy"]
-                if ty_coord < ad["mid_y"]:
-                    step.above_arrow_ids.append(tid)
-                else:
-                    step.below_arrow_ids.append(tid)
-
-        raw_steps.append(step)
-
-    # Handle shared intermediates: product of step i that overlaps with
-    # reactant of step i+1
-    for i in range(len(raw_steps) - 1):
-        curr_products = set(raw_steps[i].product_elem_ids)
-        next_reactants = set(raw_steps[i + 1].reactant_elem_ids)
-        # If no reactants found for next step, check if current products
-        # should be shared
-        if not next_reactants:
-            for pid in raw_steps[i].product_elem_ids:
-                raw_steps[i + 1].reactant_elem_ids.append(pid)
 
     return raw_steps
 
@@ -969,8 +822,61 @@ def _classify_text_species(text: str) -> str:
     return "chemical"
 
 
-# Single-letter names that PubChem falsely resolves (d → deuterium, etc.)
-_LETTER_SMILES_BLACKLIST = frozenset("abcdefghijklmnopqrstuvwxyz")
+# Words of a reaction name or a workup, not of a compound
+_NON_CHEM_KEYWORDS = (
+    "formylation", "coupling", "reaction", "addition", "reduction",
+    "oxidation", "cyclization", "rearrangement", "workup", "work-up",
+    "quench", "extraction",
+)
+
+
+def _names_a_chemical(token: str) -> bool:
+    """False for a condition, a yield, a plus sign, a compound label (1, 2a,
+    SM-1, or a single letter such as B, C or I) and for reaction or workup words."""
+    from .reaction_parser import _is_condition_token
+
+    token = token.strip()
+    lower = token.lower()
+    return not (
+        len(token) < 2
+        or _is_condition_token(token)
+        or _YIELD_ONLY_RE.match(token)
+        or _COMPOUND_LABEL_RE.match(token)
+        or lower.startswith("then ")
+        or any(word in lower for word in _NON_CHEM_KEYWORDS)
+    )
+
+
+_EQUIV_RE = re.compile(
+    r"\s*\((\d+\.?\d*\s*(?:eq\.?|equiv\.?|mol\s*%))\)\s*$", re.IGNORECASE)
+_RATIO_RE = re.compile(r"\s*\(\d+:\d+\)\s*$")
+_QUALIFIER_RE = re.compile(
+    r"\s*\((cat\.?|xs|excess|anhyd\.?|aq\.?|anhydrous|catalytic|sat\.?|"
+    r"conc\.?|dil\.?)\)\s*$", re.IGNORECASE)
+
+
+def _chemical_names(text: str) -> List[Tuple[str, Optional[str]]]:
+    """``(name, amount)`` of each compound named in a text block by an arrow.
+
+    Lines are split at ", ", ";" and "/" ("dioxane/H2O (3:1)" is two
+    compounds), except a name the reagent table knows whole ("Pd/C").
+    An amount such as "(1.5 equiv)" goes with the name before it.
+    """
+    from ..resolve.reagent_db import get_reagent_db
+    db = get_reagent_db()
+
+    names: List[Tuple[str, Optional[str]]] = []
+    for line in text.split("\n"):
+        for part in re.split(r"\s*;\s*|,\s+", line.strip()):
+            amount = _EQUIV_RE.search(part)
+            part = _RATIO_RE.sub("", _EQUIV_RE.sub("", part)).strip()
+            whole = db.entry_for_name(_QUALIFIER_RE.sub("", part).lower())
+            for name in [part] if whole else part.split("/"):
+                name = _QUALIFIER_RE.sub("", name).strip()
+                if name and _names_a_chemical(name):
+                    names.append((name, amount.group(1) if amount else None))
+                    amount = None
+    return names
 
 
 # ---------------------------------------------------------------------------
@@ -1008,10 +914,16 @@ def _get_shared_chemscript_bridge():
     return _get_bridge()
 
 
+def _centre_bond_warnings(species: Dict[str, SpeciesRecord], id_map: Dict[str, ET.Element]) -> List[str]:
+    from ..chemistry_semantics import centre_bond_warning
+    fragments = [id_map[sp.cdxml_element_id] for sp in species.values()
+                 if sp.element_type == "fragment" and sp.cdxml_element_id in id_map]
+    return list(dict.fromkeys(filter(None, map(centre_bond_warning, fragments))))
+
+
 def _build_static_species_registry(
     page: ET.Element,
     id_map: Dict[str, ET.Element],
-    use_network: bool = True,
     use_chemscript: bool = False,
 ) -> Dict[str, SpeciesRecord]:
     """Enumerate all fragments on a page without requiring reaction steps.
@@ -1046,7 +958,7 @@ def _build_static_species_registry(
     species_dict: Dict[str, SpeciesRecord] = {}
     species_counter = 0
 
-    for el in page:
+    for el in page_objects(page):
         if el.tag != "fragment":
             continue
 
@@ -1128,7 +1040,7 @@ def _build_static_species_registry(
         species_dict[sp_id] = record
 
     # Also collect standalone text elements on the page
-    for el in page:
+    for el in page_objects(page):
         if el.tag != "t":
             continue
         text_content = _get_text_content(el)
@@ -1159,15 +1071,16 @@ def _build_species_registry(
     raw_steps: List[_RawStep],
     id_map: Dict[str, ET.Element],
     page: ET.Element,
-    use_network: bool = True,
+    use_network: bool = False,
     use_chemscript: bool = False,
+    sent: Optional[List[str]] = None,
 ) -> Tuple[Dict[str, SpeciesRecord], Dict[str, List[str]]]:
     """Build species records for all referenced elements.
 
     Returns:
         (species_dict, elem_to_species_ids) where elem_to_species_ids maps
         CDXML element IDs to lists of species IDs (one-to-many for split
-        text blocks).
+        text blocks).  Strings looked up online are added to *sent*.
     """
     from ..rdkit_utils import frag_to_smiles_resolved, frag_to_smiles, frag_to_mw
 
@@ -1308,133 +1221,52 @@ def _build_species_registry(
                 # Split multi-line text blocks into individual species.
                 # Each chemical entity becomes its own SpeciesRecord;
                 # condition tokens (temp, time, atmosphere) are skipped.
-                from .reaction_parser import (
-                    _resolve_text_label, _is_condition_token)
+                from .reaction_parser import _resolve_text_label
                 from ..resolve.reagent_db import get_reagent_db
                 _reagent_db = get_reagent_db()
 
-                _equiv_re = re.compile(
-                    r'\s*\((\d+\.?\d*\s*(?:eq\.?|equiv\.?|mol\s*%))\)'
-                    r'\s*$', re.IGNORECASE)
-
-                lines = [l.strip() for l in text_content.split("\n")
-                         if l.strip()]
                 split_records: List[SpeciesRecord] = []
 
-                for line in lines:
-                    # Extract equiv/mol% annotation
-                    eq_match = _equiv_re.search(line)
-                    line_equiv = eq_match.group(1) if eq_match else None
-                    clean_line = _equiv_re.sub("", line).strip()
-                    if not clean_line:
-                        continue
+                for part, equiv in _chemical_names(text_content):
+                    # Resolve SMILES
+                    smi = None
+                    try:
+                        smi = _resolve_text_label(
+                            part, use_network=use_network, sent=sent)
+                    except Exception:
+                        pass
 
-                    # Sub-split on ", " (comma+space) or ";"
-                    # Protects "1,4-dioxane" (no space after comma)
-                    parts = re.split(r'\s*;\s*|,\s+', clean_line)
+                    # Compute MW / formula
+                    mw_val = None
+                    formula_val = None
+                    if smi and _has_rdkit:
+                        mol = Chem.MolFromSmiles(smi)
+                        if mol:
+                            formula_val = (
+                                rdMolDescriptors.CalcMolFormula(mol))
+                            mw_val = round(Descriptors.MolWt(mol), 2)
 
-                    # Further split "/" mixtures into separate entities.
-                    # e.g. "dioxane/H2O (3:1)" → ["dioxane", "H2O"]
-                    # Strip trailing ratio annotations like "(3:1)" first.
-                    expanded_parts: list = []
-                    _ratio_re = re.compile(
-                        r'\s*\(\d+:\d+\)\s*$')
-                    for p in parts:
-                        p_clean = _ratio_re.sub("", p).strip()
-                        if "/" in p_clean:
-                            expanded_parts.extend(
-                                s.strip() for s in p_clean.split("/")
-                                if s.strip())
-                        else:
-                            expanded_parts.append(p_clean)
-                    parts = expanded_parts
+                    # Detect solvent via reagent_db role
+                    is_solvent = False
+                    role = _reagent_db.role_for_name(part)
+                    if role == "solvent":
+                        is_solvent = True
 
-                    for pi, part in enumerate(parts):
-                        part = part.strip()
-                        if not part:
-                            continue
-                        # Skip condition tokens
-                        if _is_condition_token(part):
-                            continue
-                        # Skip yield annotations ("72%", "quant.")
-                        if _YIELD_ONLY_RE.match(part):
-                            continue
-                        # Skip compound labels ("3a", "SM-1")
-                        if _COMPOUND_LABEL_RE.match(part):
-                            continue
-                        # Skip single letters (false resolutions)
-                        if part.lower() in _LETTER_SMILES_BLACKLIST:
-                            continue
-
-                        # Strip qualifier suffixes: "(cat.)", "(xs)",
-                        # "(excess)", "(aq.)", "(anhyd.)" etc.
-                        part = re.sub(
-                            r'\s*\((cat\.?|xs|excess|anhyd\.?|'
-                            r'aq\.?|anhydrous|catalytic|sat\.?|'
-                            r'conc\.?|dil\.?)\)\s*$',
-                            '', part, flags=re.IGNORECASE).strip()
-                        if not part:
-                            continue
-
-                        # Skip reaction names / workup text that got
-                        # through as "chemical".  Heuristic: if the
-                        # token contains only Latin words (no digits,
-                        # no chemical punctuation like parentheses or
-                        # brackets), and it contains a known non-
-                        # chemical keyword, skip it.
-                        _lower = part.lower()
-                        _NON_CHEM_KEYWORDS = {
-                            "formylation", "coupling", "reaction",
-                            "addition", "reduction", "oxidation",
-                            "cyclization", "rearrangement", "workup",
-                            "work-up", "quench", "extraction",
-                        }
-                        if any(kw in _lower for kw in _NON_CHEM_KEYWORDS):
-                            continue
-                        # Skip "then ..." workup prefixes
-                        if _lower.startswith("then "):
-                            continue
-
-                        # Resolve SMILES
-                        smi = None
-                        try:
-                            smi = _resolve_text_label(
-                                part, use_network=use_network)
-                        except Exception:
-                            pass
-
-                        # Compute MW / formula
-                        mw_val = None
-                        formula_val = None
-                        if smi and _has_rdkit:
-                            mol = Chem.MolFromSmiles(smi)
-                            if mol:
-                                formula_val = (
-                                    rdMolDescriptors.CalcMolFormula(mol))
-                                mw_val = round(Descriptors.MolWt(mol), 2)
-
-                        # Detect solvent via reagent_db role
-                        is_solvent = False
-                        role = _reagent_db.role_for_name(part)
-                        if role == "solvent":
-                            is_solvent = True
-
-                        cur_id = f"species_{species_counter}"
-                        species_counter += 1
-                        rec = SpeciesRecord(
-                            id=cur_id,
-                            cdxml_element_id=elem_id,
-                            element_type="text",
-                            smiles=smi,
-                            name=part,
-                            formula=formula_val,
-                            mw=mw_val,
-                            text_category="chemical",
-                            is_solvent=is_solvent,
-                            # Attach equiv only to first part of a line
-                            equiv_text=line_equiv if pi == 0 else None,
-                        )
-                        split_records.append(rec)
+                    cur_id = f"species_{species_counter}"
+                    species_counter += 1
+                    rec = SpeciesRecord(
+                        id=cur_id,
+                        cdxml_element_id=elem_id,
+                        element_type="text",
+                        smiles=smi,
+                        name=part,
+                        formula=formula_val,
+                        mw=mw_val,
+                        text_category="chemical",
+                        is_solvent=is_solvent,
+                        equiv_text=equiv,
+                    )
+                    split_records.append(rec)
 
                 if split_records:
                     # Reclaim the pre-allocated sp_id; we use our own IDs
@@ -1496,7 +1328,7 @@ def _texts_under(frag: ET.Element, page: ET.Element,
     frag_width = max_x - min_x
 
     found = []
-    for el in page:
+    for el in page_objects(page):
         if el.tag != "t":
             continue
         p = el.get("p")
@@ -1598,6 +1430,7 @@ def _build_step_records(
                 text = _get_text_content(el)
                 if not text:
                     continue
+                step.conditions.extend(extract_conditions_from_text(text))
                 # Text above arrow: only add chemical species as reagents
                 sp_ids = elem_to_species.get(eid, [])
                 reagent_sp_ids = [s for s in sp_ids if _is_reagent_species(s)]
@@ -1652,7 +1485,8 @@ def _build_step_records(
         # Detect arrow style
         if raw.arrow_elem_id:
             arrow_el = _resolve_arrow(page, raw.arrow_elem_id, id_map)
-            step.arrow_style = _detect_arrow_style(arrow_el)
+            if arrow_el is not None:
+                step.arrow_style = arrow_style(arrow_el)
             step.arrow_cdxml_id = raw.arrow_elem_id
 
         records.append(step)
@@ -1677,7 +1511,7 @@ def _collect_footnotes(
     Only text elements NOT already registered as species are considered.
     """
     footnotes: Dict[str, str] = {}
-    for el in page:
+    for el in page_objects(page):
         if el.tag != "t":
             continue
         eid = el.get("id", "")
@@ -1807,41 +1641,34 @@ def _link_repeated_species(steps: List[StepRecord],
     E.g., the product of step 2 (species_X, SMILES=AAA) appears as the
     reactant of step 3 (species_Y, SMILES=AAA) with a different ID.
 
-    Uses InChI comparison (stereo-invariant) as the primary matcher,
-    falling back to exact SMILES match.  This handles the case where
-    ChemScript produces different stereo-specific SMILES for two
-    drawings of the same intermediate.
+    A structure that a step makes is its own link: the arrow starts at that
+    drawing.  Any other reactant is linked by its SMILES, so that isomers stay
+    apart, and only then by InChI (stereo-invariant), for two drawings of one
+    intermediate that ChemScript reads with different stereo-specific SMILES.
+    Of several steps that make it, the last one before the step that uses it
+    is meant.
     """
-    # Build product species lookup keyed by InChI (primary) and SMILES (fallback)
-    product_by_inchi: Dict[str, str] = {}   # InChI → species_id
-    product_by_smiles: Dict[str, str] = {}  # SMILES → species_id
-    for step in steps:
+    by_smiles: Dict[str, List[Tuple[int, str]]] = defaultdict(list)  # SMILES -> (step, species id)
+    by_inchi: Dict[str, List[Tuple[int, str]]] = defaultdict(list)
+    for index, step in enumerate(steps):
         for pid in step.product_ids:
             sp = species.get(pid)
             if sp and sp.smiles:
-                product_by_smiles[sp.smiles] = pid
+                by_smiles[sp.smiles].append((index, pid))
                 inchi = _smiles_to_inchi(sp.smiles)
                 if inchi:
-                    product_by_inchi[inchi] = pid
+                    by_inchi[inchi].append((index, pid))
+    made = {pid for step in steps for pid in step.product_ids}
 
     # Check each step's reactants for matches
-    for step in steps:
+    for index, step in enumerate(steps):
         new_reactants = []
         for rid in step.reactant_ids:
             sp = species.get(rid)
-            if sp and sp.smiles:
-                # Try InChI match first (handles stereo differences)
-                matched_id = None
-                inchi = _smiles_to_inchi(sp.smiles)
-                if inchi and inchi in product_by_inchi:
-                    candidate = product_by_inchi[inchi]
-                    if candidate != rid:
-                        matched_id = candidate
-                # Fallback to exact SMILES match
-                if matched_id is None and sp.smiles in product_by_smiles:
-                    candidate = product_by_smiles[sp.smiles]
-                    if candidate != rid:
-                        matched_id = candidate
+            if sp and sp.smiles and rid not in made:
+                found = by_smiles.get(sp.smiles) or by_inchi.get(_smiles_to_inchi(sp.smiles) or "")
+                before = [pid for at, pid in found or () if at < index]
+                matched_id = before[-1] if before else found[-1][1] if found else None
 
                 if matched_id:
                     _log(f"Linking repeated species: {rid} -> {matched_id} "
@@ -1898,11 +1725,7 @@ def _detect_topology(steps: List[StepRecord]) -> str:
 
     # Check convergent: one product step consumes species from multiple
     # different source steps
-    convergent = False
-    for sp_id, step_indices in product_of.items():
-        if len(step_indices) > 1:
-            convergent = True
-            break
+    convergent = any(len(step_indices) > 1 for step_indices in product_of.values())
 
     # Check for disconnected components (parallel reactions)
     # Build adjacency: two steps are connected if they share any species
@@ -1941,6 +1764,12 @@ def _detect_topology(steps: List[StepRecord]) -> str:
                 continue
             if set(steps[i].product_ids) & set(steps[j].reactant_ids):
                 directed_adj[i].add(j)
+
+    # A step that joins what several steps made merges arms; one whose products go to
+    # several steps (a retrosynthetic tree) branches.
+    makers = [sum(j in later for later in directed_adj.values()) for j in range(len(steps))]
+    convergent = convergent or max(makers) > 1
+    divergent = divergent or any(len(later) > 1 for later in directed_adj.values())
 
     # DFS cycle detection
     WHITE, GRAY, BLACK = 0, 1, 2
@@ -2101,6 +1930,24 @@ def _generate_composite_narrative(
     return "\n".join(parts)
 
 
+# How a narrative joins the two sides of an arrow. A retrosynthetic arrow
+# points from the target to its precursors, so nothing reacts left to right.
+_ARROW_WORDS = {
+    "retrosynthetic": "=> (retrosynthetic: the target is disconnected into)",
+    "reversible": "<=> (in equilibrium with)",
+    "resonance": "<-> (resonance form of)",
+}
+
+
+_ARROW_NOTES = {
+    "retrosynthetic": "the arrow is retrosynthetic; reactant_ids holds the "
+                      "target and product_ids its precursors",
+    "reversible": "the arrow is an equilibrium arrow; both sides are present",
+    "resonance": "the arrow joins resonance forms of one species; this is "
+                 "not a reaction",
+}
+
+
 def _generate_narrative(desc: SchemeDescription) -> str:
     """Generate LLM-consumable natural language description."""
     parts = []
@@ -2156,7 +2003,7 @@ def _generate_narrative(desc: SchemeDescription) -> str:
             line_parts.append(f"with {', '.join(reagent_names)}")
 
         # Arrow
-        line_parts.append("->")
+        line_parts.append(_ARROW_WORDS.get(step.arrow_style, "->"))
 
         # Products
         product_names = []
@@ -2281,8 +2128,6 @@ def _detect_scope_table(
     raw_steps: List,
     species_dict: Dict[str, SpeciesRecord],
     elem_to_species: Dict[str, List[str]],
-    use_network: bool = True,
-    use_chemscript: bool = False,
 ) -> Tuple[List[ScopeEntry], Dict[str, SpeciesRecord]]:
     """Detect substrate scope table entries from orphaned structures.
 
@@ -2641,8 +2486,10 @@ def _enrich_aligned_names(desc: "SchemeDescription") -> None:
             if ar.best_prod_name and not prod_sp.aligned_iupac:
                 prod_sp.aligned_iupac = ar.best_prod_name
 
-            diff_text = format_molecular_diff(
-                sm_sp.smiles, prod_sp.smiles, ar)
+            # Across a retrosynthetic, equilibrium or resonance arrow nothing
+            # is converted into something else.
+            diff_text = None if step.arrow_style in _ARROW_WORDS else (
+                format_molecular_diff(sm_sp.smiles, prod_sp.smiles, ar))
             if diff_text:
                 step.molecular_diff_text = diff_text
         except Exception:
@@ -2654,9 +2501,34 @@ def _enrich_aligned_names(desc: "SchemeDescription") -> None:
 # Main API
 # ---------------------------------------------------------------------------
 
+def _find_steps(
+    page: ET.Element,
+    id_map: Dict[str, ET.Element],
+    scheme_filter: Optional[Set[str]] = None,
+) -> Tuple[List[_RawStep], str, Dict[str, Any]]:
+    """The reaction steps of a page: ``(steps, parse_method, geometry_meta)``.
+
+    ``<scheme><step>`` attributes hold the author's own grouping and come
+    first.  Files without them (converted CDX, hand-drawn pages) are read
+    from the geometry, which follows each arrow from tail to head.
+    *geometry_meta* has the layout pattern and assignment confidences.
+    """
+    geo_steps = _parse_from_spatial_engine(page, id_map)
+    meta = getattr(_parse_from_spatial_engine, "_last_meta", {})
+    attr_steps = _parse_from_step_attributes(page, id_map,
+                                             scheme_filter=scheme_filter)
+    _log(f"Spatial engine: {len(geo_steps or [])} step(s), "
+         f"step attributes: {len(attr_steps)} step(s)")
+    if attr_steps:
+        # Serpentine vertical connectors sit outside <scheme><step> elements
+        return (_recover_orphan_transition_steps(page, attr_steps, id_map),
+                "step_attribute", meta)
+    return geo_steps or [], "geometry" if geo_steps else "", meta
+
+
 def read_scheme(
     cdxml_path: str,
-    use_network: bool = True,
+    use_network: bool = False,
     use_chemscript: bool = False,
     verbose: bool = False,
     segment: bool = False,
@@ -2672,7 +2544,9 @@ def read_scheme(
     cdxml_path : str
         Path to CDXML file.
     use_network : bool
-        Allow PubChem network lookups for text label resolution.
+        Send text labels that no local source resolves to PubChem.  Off by
+        default: labels can hold project names and notebook references.
+        The strings sent are listed in ``pubchem_lookups``.
     use_chemscript : bool
         Use ChemScript for SMILES extraction (best abbreviation resolution,
         requires ChemDraw 16+ on Windows).  Falls back to RDKit-based
@@ -2747,78 +2621,43 @@ def read_scheme(
                 sub_schemes=sub_schemes,
                 narrative=_generate_composite_narrative(sub_schemes),
             )
+            composite.unresolved_labels = [
+                x for s in sub_schemes for x in s.unresolved_labels]
+            composite.pubchem_lookups = [
+                x for s in sub_schemes for x in s.pubchem_lookups]
+            composite.network_used = bool(composite.pubchem_lookups)
+            composite.warnings = _centre_bond_warnings(all_species, id_map)
             return composite
 
-    # Dual-strategy parsing:
-    #  - Geometry engine: works on all files, including pycdxml-converted CDX
-    #  - Step-attribute path: uses ChemDraw's <scheme><step> when available
-    #
-    # Preference: use step attributes when available (they encode the
-    # author's explicit grouping).  Use geometry engine as primary when
-    # step attributes are missing (pycdxml output, manual drawings).
-    # The geometry engine also provides layout_pattern and confidence metadata
-    # regardless of which strategy is used for the final assignment.
-    parse_method = ""
-    layout_pattern = None
-    confidence_map: Dict[str, float] = {}
-
-    # Always run geometry engine (for metadata + fallback)
-    geo_steps = _parse_from_spatial_engine(page, id_map)
-    _sa_meta = getattr(_parse_from_spatial_engine, "_last_meta", {})
-    layout_pattern = _sa_meta.get("layout_pattern")
-    confidence_map = _sa_meta.get("confidences", {})
-    if geo_steps:
-        _log(f"Spatial engine: {len(geo_steps)} step(s), "
-             f"layout={layout_pattern}")
-
-    # Try step-attribute path
-    attr_steps = _parse_from_step_attributes(page, id_map,
-                                             scheme_filter=_scheme_filter)
-    if attr_steps:
-        _log(f"Step-attribute path: {len(attr_steps)} step(s)")
-
-    # Choose strategy
-    if attr_steps:
-        raw_steps = attr_steps
-        parse_method = "step_attribute"
-    elif geo_steps:
-        raw_steps = geo_steps
-        parse_method = "geometry"
-    else:
-        raw_steps = []
+    raw_steps, parse_method, meta = _find_steps(page, id_map, _scheme_filter)
+    layout_pattern = meta.get("layout_pattern")
+    confidence_map: Dict[str, float] = meta.get("confidences", {})
 
     if not raw_steps:
         # No reaction steps — still enumerate all structures on the page
         species_dict = _build_static_species_registry(
-            page, id_map, use_network=use_network,
-            use_chemscript=use_chemscript)
+            page, id_map, use_chemscript=use_chemscript)
         content_type = "target_array" if species_dict else "unknown"
         desc = SchemeDescription(
             source_file=os.path.abspath(cdxml_path),
             content_type=content_type,
             species=species_dict,
             warnings=["No reaction steps found "
-                       "(no <step> attributes, no arrows)"],
+                       "(no <step> attributes, no arrows)",
+                      *_centre_bond_warnings(species_dict, id_map)],
         )
         desc.narrative = _generate_narrative(desc)
         return desc
 
-    # Recover orphan transition arrows (serpentine vertical connectors
-    # that the renderer places outside <scheme><step> elements)
-    if parse_method == "step_attribute":
-        pre_count = len(raw_steps)
-        raw_steps = _recover_orphan_transition_steps(page, raw_steps, id_map)
-        if len(raw_steps) > pre_count:
-            _log(f"Recovered {len(raw_steps) - pre_count} orphan "
-                 f"transition step(s)")
-
     _log(f"Found {len(raw_steps)} step(s)")
 
     # Build species registry
+    sent: List[str] = []
     species_dict, elem_to_species = _build_species_registry(
         raw_steps, id_map, page,
         use_network=use_network,
         use_chemscript=use_chemscript,
+        sent=sent,
     )
     _log(f"Built registry with {len(species_dict)} species")
 
@@ -2848,9 +2687,7 @@ def read_scheme(
 
     # Detect substrate scope table (orphaned structures + yield annotations)
     scope_entries, scope_species = _detect_scope_table(
-        page, id_map, raw_steps, species_dict, elem_to_species,
-        use_network=use_network, use_chemscript=use_chemscript,
-    )
+        page, id_map, raw_steps, species_dict, elem_to_species)
     if scope_species:
         species_dict.update(scope_species)
     if scope_entries:
@@ -2869,7 +2706,17 @@ def read_scheme(
         layout_pattern=layout_pattern,
         parse_method=parse_method,
         assignment_confidences=confidence_map,
+        unresolved_labels=[sp.name for sp in species_dict.values()
+                           if sp.text_category == "chemical" and not sp.smiles
+                           and sp.name and _chemical_names(sp.name)],
+        network_used=bool(sent),
+        pubchem_lookups=sent,
+        warnings=_centre_bond_warnings(species_dict, id_map),
     )
+    for step in steps:
+        if step.arrow_style in _ARROW_NOTES:
+            desc.warnings.append(
+                f"Step {step.step_index + 1}: {_ARROW_NOTES[step.arrow_style]}")
 
     # Add warnings for low-confidence assignments
     for elem_id, conf in confidence_map.items():
@@ -2897,9 +2744,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""\
 examples:
-  python -m cdxml_toolkit.scheme_reader scheme.cdxml
-  python -m cdxml_toolkit.scheme_reader scheme.cdxml -o description.json
-  python -m cdxml_toolkit.scheme_reader scheme.cdxml --narrative-only
+  python -m cdxml_toolkit.perception.scheme_reader scheme.cdxml
+  python -m cdxml_toolkit.perception.scheme_reader scheme.cdxml -o description.json
+  python -m cdxml_toolkit.perception.scheme_reader scheme.cdxml --narrative-only
 """,
     )
     parser.add_argument("input", help="Input CDXML file with reaction scheme")
@@ -2908,8 +2755,8 @@ examples:
     parser.add_argument("--pretty", action="store_true", default=True,
                         help="Pretty-print JSON (default: yes)")
     parser.add_argument("--no-pretty", dest="pretty", action="store_false")
-    parser.add_argument("--no-network", action="store_true",
-                        help="Disable network lookups (PubChem, OPSIN)")
+    parser.add_argument("--pubchem", action="store_true",
+                        help="Send text labels no local source resolves to PubChem")
     parser.add_argument("--chemscript", action="store_true",
                         help="Use ChemScript for SMILES (best abbreviation "
                              "resolution, requires ChemDraw 16+ on Windows)")
@@ -2926,7 +2773,7 @@ examples:
 
     desc = read_scheme(
         args.input,
-        use_network=not args.no_network,
+        use_network=args.pubchem,
         use_chemscript=args.chemscript,
         verbose=args.verbose,
     )

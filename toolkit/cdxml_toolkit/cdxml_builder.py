@@ -46,6 +46,7 @@ Atom dict keys
     num_hydrogens int   explicit H count (omit or None for C to get implicit)
     cfg          int    stereo flag (1=wedge up, 6=wedge down, 4=either)
     charge       int    formal charge (0 = omit)
+    show_symbol  bool   write the C of a carbon that would be a bare corner
 
 Bond dict keys
     index        int    bond number (1-based, must be unique)
@@ -60,7 +61,7 @@ import json
 import math
 import sys
 from copy import deepcopy
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 from xml.sax.saxutils import escape as xml_escape, quoteattr
 
 
@@ -74,7 +75,8 @@ from .constants import (
 )
 # Arrows, condition text and the page come from render.renderer, imported
 # where they are used (the renderer imports this module).
-from .cdxml_utils import atom_label_runs, incident_vectors, literal_label_display
+from .depiction_geometry import SMALL_RING
+from .cdxml_utils import atom_label, back_to_front, declare_crossing_bonds, electron_marks, electron_symbols, incident_vectors, literal_label_display
 
 # Element numbers for all 118 IUPAC elements
 ELEMENT_NUMBERS: Dict[str, int] = {
@@ -309,6 +311,7 @@ def _build_fragment(
     )
 
     vectors = incident_vectors(atoms, bonds)
+    symbols: List[str] = []
     # Port order refers to outer bond IDs, so reserve the IDs of these bonds before
     # writing the group nodes. Unmapped terminal groups need no BondOrdering.
     incident = {}
@@ -436,21 +439,13 @@ def _build_fragment(
         attrs = [f'id="{atom_xml_id}"', f'p="{ax:.2f} {ay:.2f}"', f'Z="{z}"']
 
         is_carbon = (sym == "C")
+        shown = a.get("isotope") or a.get("show_symbol")
 
         # Charge & Radical
         charge = a.get("charge", 0)
-        rad = a.get("radical")
-        rad_attr_val: Optional[str] = None
-        if isinstance(rad, str) and rad in ("Doublet", "Triplet", "Singlet", "Diradical"):
-            rad_attr_val = "Triplet" if rad == "Diradical" else rad
-        else:
-            n_rad = int(rad) if isinstance(rad, (int, float)) else int(a.get("num_radical_electrons", 0))
-            if n_rad == 1:
-                rad_attr_val = "Doublet"
-            elif n_rad >= 2:
-                rad_attr_val = "Triplet"
+        rad_attr_val, unpaired = drawn_radical(a)
 
-        if not is_carbon or a.get("isotope"):
+        if not is_carbon or shown:
             el_num = element_number(sym)
             if el_num:
                 attrs.append(f'Element="{el_num}"')
@@ -458,7 +453,7 @@ def _build_fragment(
             attrs.append(f'NumHydrogens="{nh}"')
             attrs.append('NeedsClean="yes"')
             attrs.append('AS="N"')
-        elif (charge or rad_attr_val or a.get("isotope")) and "num_hydrogens" in a:
+        elif (charge or rad_attr_val) and "num_hydrogens" in a:
             attrs.append(f'NumHydrogens="{a["num_hydrogens"]}"')
 
         if charge:
@@ -476,7 +471,11 @@ def _build_fragment(
         if cfg:
             attrs.append(f'Stereo="{cfg}"')
 
-        if external_ports or (is_carbon and not charge and not a.get("isotope")):
+        nh = a.get("num_hydrogens", 0)
+        if rad_attr_val and not external_ports:
+            symbols += electron_symbols(atom_xml_id, electron_marks(
+                ax, ay, vectors[a["index"]], rad_attr_val, unpaired, sym, nh, charge), ids.next)
+        if external_ports or (is_carbon and not charge and not shown and not rad_attr_val):
             # The expanded fragment derives labels from its atom properties.
             lines.append(f'<n {" ".join(attrs)}/>')
         else:
@@ -486,17 +485,21 @@ def _build_fragment(
             ly = ay + 3.52
             bbox = _label_bbox(ax, ay, sym)
 
-            label = atom_label_runs(sym, a.get("num_hydrogens", 0), a.get("isotope", 0), charge)
+            label, display = atom_label(sym, nh, a.get("isotope", 0), charge, vectors[a["index"]])
+            if display != "Auto":
+                attrs.append(f'LabelDisplay="{display}"')
             lines.append(f'<n {" ".join(attrs)}>')
             lines.append(
-                f'<t p="{lx:.2f} {ly:.2f}" BoundingBox="{bbox}" LabelJustification="Auto">'
+                f'<t p="{lx:.2f} {ly:.2f}" BoundingBox="{bbox}" LabelJustification="{display}">'
             )
             lines.append(label)
             lines.append("</t>")
             lines.append("</n>")
 
     # Bonds
-    for i, b in enumerate(bonds):
+    written: Dict[Any, Tuple[int, int]] = {}
+    for i in back_to_front(bonds):
+        b = bonds[i]
         bond_xml_id = reserved_ids[i] if i in reserved_ids else ids.next()
         z = ids.next()
         a1_xml = atom_id_map.get(b["atom1"], 0)
@@ -532,9 +535,14 @@ def _build_fragment(
         elif order == 1 and not order_attr:
             # Default single bond gets BS="N" (normal, no stereo)
             attrs.append('BS="N"')
+        if b.get("open_geometry"):
+            attrs.append('BS="U"')
 
+        written[b.get("index", -i - 1)] = (len(lines), bond_xml_id)
         lines.append(f'<b {" ".join(attrs)}/>')
 
+    declare_crossing_bonds(lines, bonds, written)
+    lines += symbols
     lines.append("</fragment>")
     if external_ports and len(external_ports) > 1:
         order = " ".join(str(atom_id_map[i]) for i in external_ports)
@@ -551,6 +559,112 @@ def _build_fragment(
 # Public API -- single molecule & RDKit Mol conversion
 # ---------------------------------------------------------------------------
 
+def ring_double_bond_side(
+    mol: "Chem.Mol",
+    bond: "Chem.Bond",
+) -> Optional[str]:
+    """
+    For a double bond that is part of a ring, determine whether the second
+    bond line should be drawn to the Right or Left (relative to bond direction
+    begin→end).  Returns None for non-ring double bonds.
+
+    Strategy: the side of the bond on which the atoms of its smallest ring lie;
+    for a ring of more than 8 atoms, the ring neighbour of the begin atom. The
+    cross-product of (end-begin) × (neighbour-begin) gives the side.  Positive z → neighbour is to the left → double bond offset Right,
+    and vice-versa.  This matches ChemDraw's DoublePosition convention.
+    """
+    if not bond.IsInRing():
+        return None
+    conf = mol.GetConformer()
+    bi = bond.GetBeginAtomIdx()
+    ei = bond.GetEndAtomIdx()
+    bx, by = conf.GetAtomPosition(bi).x, conf.GetAtomPosition(bi).y
+    ex, ey = conf.GetAtomPosition(ei).x, conf.GetAtomPosition(ei).y
+    dx, dy = ex - bx, ey - by  # bond vector
+
+    # Find a ring neighbour of begin-atom (other than end-atom)
+    ri = mol.GetRingInfo()
+    # Find the smallest ring containing this bond.  For fused ring systems
+    # (e.g. thienopyrimidine), using only the smallest ring's atoms ensures
+    # the double-bond offset points toward the ring interior, not outward
+    # (which would look exocyclic).
+    containing_rings = [ring for ring in ri.AtomRings()
+                        if bi in ring and ei in ring]
+    if not containing_rings:
+        return None
+    # A ring of a cage may be seen from its edge; then the next one shows where the inside is.
+    def lean(ring: Sequence[int]) -> float:
+        points = [conf.GetAtomPosition(i) for i in ring]
+        return sum(dx * (p.y - by) - dy * (p.x - bx) for p in points) / (len(ring) * max(dx * dx + dy * dy, 1e-9))
+
+    small = sorted((ring for ring in containing_rings if len(ring) <= SMALL_RING), key=len)
+    side = next(filter(lambda s: abs(s) > 0.1, map(lean, small)), None)
+    if side is not None:
+        return "Right" if side > 0 else "Left"
+    ring_atoms = set(min(containing_rings, key=len))
+
+    for nb in mol.GetAtomWithIdx(bi).GetNeighbors():
+        ni = nb.GetIdx()
+        if ni == ei:
+            continue
+        if ni not in ring_atoms:
+            continue
+        nx, ny = conf.GetAtomPosition(ni).x, conf.GetAtomPosition(ni).y
+        # Cross product z-component: (bond vec) × (neighbour vec from begin)
+        cross_z = dx * (ny - by) - dy * (nx - bx)
+        # Positive cross → neighbour is to the left of bond direction
+        # ChemDraw DoublePosition="Right" means the second line is on the
+        # right side of the bond (i.e. away from the ring interior when
+        # neighbour is to the left)
+        return "Right" if cross_z > 0 else "Left"
+
+    return None
+
+
+def drawn_radical(atom: Dict) -> Tuple[Optional[str], int]:
+    """``(CDXML Radical value or None, unpaired electrons)`` of an atom dict."""
+    state = atom.get("radical")
+    if isinstance(state, str):
+        state = "Triplet" if state == "Diradical" else state
+        count = int(atom.get("num_radical_electrons") or (1 if state == "Doublet" else 2))
+    else:
+        count = int(state or atom.get("num_radical_electrons") or 0)
+        state = {0: None, 1: "Doublet"}.get(count, "Triplet")
+    return (state, count) if state in ("Doublet", "Singlet", "Triplet") else (None, 0)
+
+
+def _clear_wedges(mol: Any) -> Dict[int, int]:
+    """Move wedges to where they read best; returns the narrow end of those that moved, by bond.
+
+    RDKit prefers a bond in no ring. Of the bonds it is left with, one that no other bond crosses is better, and
+    then one that leads out of the small rings, as the C1-O bond of a sugar in a cyclodextrin.
+    """
+    from rdkit import Chem
+
+    rings = mol.GetRingInfo()
+    wedges = (Chem.BondDir.BEGINWEDGE, Chem.BondDir.BEGINDASH)
+    narrow: Dict[int, int] = {}
+
+    def hard_to_read(bond: Any) -> Tuple[bool, bool]:
+        return (bond.HasProp("_over") or bond.HasProp("_under"),
+                0 < rings.MinBondRingSize(bond.GetIdx()) <= SMALL_RING)
+
+    for bond in mol.GetBonds():
+        centre = bond.GetBeginAtom()
+        if (bond.GetBondDir() not in wedges or bond.GetIdx() in narrow or not any(hard_to_read(bond))
+                or centre.GetChiralTag() == Chem.ChiralType.CHI_UNSPECIFIED):
+            continue
+        free = [other for other in centre.GetBonds()
+                if other.GetBondType() == Chem.BondType.SINGLE and other.GetBondDir() == Chem.BondDir.NONE
+                and other.GetOtherAtom(centre).GetChiralTag() == Chem.ChiralType.CHI_UNSPECIFIED]
+        better = min(free, key=hard_to_read, default=bond)
+        if hard_to_read(better) < hard_to_read(bond):
+            bond.SetBondDir(Chem.BondDir.NONE)
+            Chem.WedgeBond(better, centre.GetIdx(), mol.GetConformer())
+            narrow[better.GetIdx()] = centre.GetIdx()
+    return narrow
+
+
 def mol_to_atom_bond_dicts(
     mol_or_smiles: Any,
     offset_index: int = 0,
@@ -560,15 +674,21 @@ def mol_to_atom_bond_dicts(
 ) -> Tuple[List[Dict], List[Dict]]:
     """
     Convert an RDKit Mol or SMILES string into (atoms, bonds) dicts preserving
-    dative/coordination bonds (Order="dative"), radicals (Radical="Doublet" / "Triplet"),
-    and axial chirality / tetrahedral stereochemistry.
+    dative/coordination bonds (Order="dative"), radicals (see ``radical_state``),
+    axial chirality and tetrahedral stereochemistry.  A bond marked wavy in the
+    source (CXSMILES ``|w:atom.bond|``) stays wavy, and a double bond of
+    unspecified geometry is flagged ``open_geometry``.
     """
     from rdkit import Chem
-    from rdkit.Chem import AllChem
-    from .chemistry_semantics import _elemental_metal, require_supported, semantic_key
+    from .chemistry_semantics import (
+        _elemental_metal, conventional_halogen_oxides, mol_from_smiles, open_double_bonds, radical_state,
+        require_supported, semantic_key, wedge_bonds, wedge_marks)
+    from .ligand_stereo import cumulated
+    from .render.depiction import lay_out
+    from .render.metal_stereo import drawn_bonds, with_hydrides
 
     if isinstance(mol_or_smiles, str):
-        mol = Chem.MolFromSmiles(mol_or_smiles)
+        mol = mol_from_smiles(mol_or_smiles)
     else:
         mol = Chem.Mol(mol_or_smiles) if mol_or_smiles is not None else None
     if mol is None:
@@ -578,7 +698,11 @@ def mol_to_atom_bond_dicts(
     source_cx = semantic_key(mol)
 
     if mol.GetNumConformers() == 0:
-        AllChem.Compute2DCoords(mol)
+        mol = with_hydrides(mol)
+        lay_out(mol)
+    metal_bonds = drawn_bonds(mol)
+    open_geometry = open_double_bonds(mol)
+    mol = conventional_halogen_oxides(mol)
 
     mol_kek = Chem.RWMol(mol)
     try:
@@ -587,7 +711,8 @@ def mol_to_atom_bond_dicts(
     except Exception:
         pass
 
-    Chem.WedgeMolBonds(mol, mol.GetConformer())
+    wedge_bonds(mol)
+    marks = wedge_marks(mol, _clear_wedges(mol))
 
     enhanced = {}
     group_names = {
@@ -624,13 +749,15 @@ def mol_to_atom_bond_dicts(
         isotope = atom.GetIsotope()
         if isotope:
             a["isotope"] = isotope
-        n_rad = atom.GetNumRadicalElectrons()
-        if n_rad > 0 and not _elemental_metal(atom):
-            a["num_radical_electrons"] = n_rad
-            a["radical"] = "Doublet" if n_rad == 1 else "Triplet"
+        state = radical_state(atom)
+        if state:
+            a["num_radical_electrons"] = atom.GetNumRadicalElectrons()
+            a["radical"] = state
         nh = 0 if _elemental_metal(atom) else atom.GetTotalNumHs(includeNeighbors=False)
         if sym != "C" or charge or isotope or a.get("radical"):
             a["num_hydrogens"] = nh
+        elif cumulated(atom):
+            a["num_hydrogens"], a["show_symbol"] = nh, True
         if i in enhanced:
             a["enhanced_stereo_type"], a["enhanced_stereo_group"] = enhanced[i]
         if i == 0:
@@ -649,6 +776,8 @@ def mol_to_atom_bond_dicts(
         Chem.BondType.DATIVER,
         Chem.BondType.DATIVEONE,
     }
+    under = {name: bond.GetIdx() for bond in mol.GetBonds() if bond.HasProp("_under")
+             for name in bond.GetProp("_under").split()}
     for bi, bond in enumerate(mol.GetBonds()):
         bt = bond.GetBondType()
         a1 = rdkit_to_local[bond.GetBeginAtomIdx()]
@@ -660,15 +789,27 @@ def mol_to_atom_bond_dicts(
             a1, a2 = a2, a1
         else:
             order = order_map.get(bt, 1)
-
         cfg = 0
         bd = bond.GetBondDir()
-        if bd == Chem.BondDir.BEGINWEDGE:
-            cfg = 1
-        elif bd == Chem.BondDir.BEGINDASH:
-            cfg = 6
+        if bi in metal_bonds:
+            shown = metal_bonds[bi]
+            if order == "dative" and not shown.arrow:
+                order = 1
+            if shown.display:
+                bd = Chem.BondDir.BEGINWEDGE if shown.display == "WedgeBegin" else Chem.BondDir.BEGINDASH
+                a1, a2 = rdkit_to_local[shown.metal], rdkit_to_local[shown.donor]
+            cfg = 1 if bd == Chem.BondDir.BEGINWEDGE else 6 if bd == Chem.BondDir.BEGINDASH else 0
+        elif bi in marks:
+            narrow, height = marks[bi]
+            cfg = 1 if height > 0 else 6
+            if rdkit_to_local[narrow] != a1:
+                a1, a2 = a2, a1
         elif bd in (Chem.BondDir.UNKNOWN, Chem.BondDir.EITHERDOUBLE):
             cfg = 4
+        elif bond.GetStereo() == Chem.BondStereo.STEREOANY and not any(
+                other.GetBondDir() == Chem.BondDir.UNKNOWN
+                for end in (bond.GetBeginAtom(), bond.GetEndAtom()) for other in end.GetBonds()):
+            cfg = 4  # the source itself says "either": a crossed double bond
 
         bond_dict: Dict[str, Any] = {
             "index": bi + 1 + offset_index,
@@ -677,6 +818,16 @@ def mol_to_atom_bond_dicts(
             "atom2": a2,
             "cfg": cfg,
         }
+        if bi in open_geometry:
+            bond_dict["open_geometry"] = True
+        if bond.HasProp("_over"):
+            bond_dict["in_front_of"] = [under[name] + 1 + offset_index for name in bond.GetProp("_over").split()
+                                        if name in under]
+        # For in-ring double bonds, add DoublePosition so ChemDraw draws the
+        # second line on the correct (inside-ring) side.
+        side = ring_double_bond_side(mol, bond) if order == 2 else None
+        if side:
+            bond_dict["double_pos"] = side
         bonds.append(bond_dict)
 
     if normalize and atoms:
@@ -865,18 +1016,17 @@ def build_reaction_cdxml(
     below_xml_parts: List[str] = []
     arrow_mid_x = (arrow_tail_x + arrow_head_x) / 2.0
 
-    from .text_formatting import needs_subscript, split_italic_prefix
+    from .text_formatting import PLAIN, styled_runs
 
     def chemical(lines: List[str]) -> bool:
-        # Formula or italic-prefix styling only when a line has formula digits
-        # or a prefix; plain conditions ("100 °C, 24 h") stay in caption face.
-        return any(needs_subscript(ln) or split_italic_prefix(ln)[0] for ln in lines)
+        # Plain conditions ("100 °C, 24 h") stay in caption face.
+        return any(face != PLAIN for ln in lines for _, face in styled_runs(ln))
 
     above_lines = conditions.get("above", [])
     below_lines = conditions.get("below", [])
     if above_lines:
         txt_xml, txt_id = _build_text_element(
-            above_lines, arrow_mid_x, above_arrow_baseline(arrow_y, len(above_lines)), ids,
+            above_lines, arrow_mid_x, above_arrow_baseline(arrow_y, above_lines), ids,
             use_formatting=chemical(above_lines))
         above_xml_parts.append(txt_xml)
         above_ids.append(txt_id)

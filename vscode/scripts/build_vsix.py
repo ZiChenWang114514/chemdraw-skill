@@ -374,6 +374,7 @@ def install_into_ides(vsix_path: Path) -> list[dict]:
                 [cli, "--install-extension", str(vsix_path), "--force"],
                 capture_output=True,
                 text=True,
+        errors="replace",
                 timeout=60,
             )
             ok = proc.returncode == 0

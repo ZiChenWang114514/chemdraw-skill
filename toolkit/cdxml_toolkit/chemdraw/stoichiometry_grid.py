@@ -212,13 +212,6 @@ def reaction_document(reaction: str, destination: Path) -> Path:
 
 # --- running ChemDraw ------------------------------------------------------------------
 
-def _dispatch():
-    """A private ChemDraw (never the user's running one)."""
-    from ..runtime_support import native_renderer
-    application, _ = native_renderer._acquire_application()
-    return application
-
-
 def _apartment():
     from ..runtime_support import native_renderer
     return native_renderer._com_apartment()
@@ -254,9 +247,14 @@ def _cleanup(step: str, action) -> None:
 
 
 def _analyze_windows(work: Path, output: Path) -> None:
+    from ..runtime_support import native_renderer
     with native_resource_lock("chemdraw_com", LOCK_SECONDS), _apartment():
-        application = _dispatch()
-        document = None
+        application, owned = native_renderer.acquire_application()
+        if not owned:
+            raise StoichiometryGridError(
+                "chemdraw_in_use", "Windows did not provide a private ChemDraw; save your work, close "
+                                   "ChemDraw and run the command again")
+        document = item = None
         try:
             application.Visible = True  # ChemDraw enables the command only in a visible window
             document = application.Documents.Open(str(work))
@@ -285,8 +283,9 @@ def _analyze_windows(work: Path, output: Path) -> None:
             # Close unsaved before quitting: ChemDraw would otherwise save the open copy.
             if document is not None:
                 _cleanup("close", lambda: document.Close(False))
-            _cleanup("quit", application.Quit)
-            document = application = None
+            document = item = None
+            native_renderer.release_application(application, owned)
+            application = None
 
 
 def _analyze_macos(work: Path, output: Path) -> None:

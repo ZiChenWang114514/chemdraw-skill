@@ -480,6 +480,7 @@ def _owned_session(launched: bool = True) -> mac_automation.MacChemDrawSession:
     return session
 
 
+@mock.patch.object(mac_automation, "_foreign_documents", new=lambda _bundle: False)
 class SessionRecoveryTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -700,7 +701,7 @@ class LaunchRegistryTests(unittest.TestCase):
         session = _owned_session()
         mac_automation.register_launch(4242, "com.revvity.ChemDraw")
         blocked = mac_automation.MacAutomationError("native_automation_failed", "(-128)")
-        with mock.patch.object(mac_automation, "run_applescript", side_effect=blocked), \
+        with mock.patch.object(mac_automation, "run_applescript", side_effect=["false", blocked]), \
                 mock.patch.object(mac_automation, "terminate_process") as terminate:
             session.close()
 
@@ -710,11 +711,65 @@ class LaunchRegistryTests(unittest.TestCase):
     def test_instances_of_a_dead_owner_are_reaped(self):
         mac_automation.register_launch(4242, "com.revvity.ChemDraw", owner_pid=_dead_pid())
         with mock.patch.object(mac_automation, "application_pid", return_value=4242), \
+                mock.patch.object(mac_automation, "run_applescript", return_value="false"), \
                 mock.patch.object(mac_automation, "terminate_process") as terminate:
             self.assertEqual(mac_automation.reap_orphans(), [4242])
 
         terminate.assert_called_once_with(4242)
         self.assertEqual(self.entries(), [])
+
+    def answers(self, *, documents, hidden="false"):
+        """AppleScript stand-in: the document query and the hidden state macOS reports."""
+        def answer(script, *_args, **_kwargs):
+            if "documents" in script:
+                if documents is None:
+                    raise mac_automation.MacAutomationError("native_timeout", "a dialog is open")
+                return documents
+            return hidden if "isHidden" in script else ""
+        return mock.patch.object(mac_automation, "run_applescript", side_effect=answer)
+
+    def assert_handed_over(self, run, terminate):
+        scripts = [call.args[0] for call in run.call_args_list]
+        self.assertFalse([script for script in scripts if "to quit" in script])
+        self.assertTrue([script for script in scripts if "unhide()" in script])
+        terminate.assert_not_called()
+        self.assertEqual(self.entries(), [])
+
+    def test_a_document_of_the_user_keeps_chemdraw_running(self):
+        for documents in ("true", None):  # None: ChemDraw shows a dialog and does not answer
+            with self.subTest(documents=documents):
+                session = _owned_session()
+                mac_automation.register_launch(4242, "com.revvity.ChemDraw")
+                with self.answers(documents=documents) as run, \
+                        mock.patch.object(mac_automation, "terminate_process") as terminate:
+                    session.close()
+                self.assert_handed_over(run, terminate)
+
+    def test_a_session_gives_up_an_instance_the_user_opened_a_file_in(self):
+        session = _owned_session()
+        source = Path(self.temp.name) / "in.cdxml"
+        source.write_text("<CDXML/>", encoding="utf-8")
+        with self.answers(documents="true"), mock.patch.object(mac_automation, "terminate_process") as terminate:
+            session.run_steps(source, ["select-all"])
+            session.close()
+        self.assertFalse(session.launched)
+        terminate.assert_not_called()
+
+    def test_an_orphan_with_a_document_of_the_user_is_not_killed(self):
+        mac_automation.register_launch(4242, "com.revvity.ChemDraw", owner_pid=_dead_pid())
+        with self.answers(documents="true") as run, \
+                mock.patch.object(mac_automation, "application_pid", return_value=4242), \
+                mock.patch.object(mac_automation, "terminate_process") as terminate:
+            self.assertEqual(mac_automation.reap_orphans(), [])
+        self.assert_handed_over(run, terminate)
+
+    def test_a_hidden_orphan_that_does_not_answer_is_stopped(self):
+        mac_automation.register_launch(4242, "com.revvity.ChemDraw", owner_pid=_dead_pid())
+        with self.answers(documents=None, hidden="true"), \
+                mock.patch.object(mac_automation, "application_pid", return_value=4242), \
+                mock.patch.object(mac_automation, "terminate_process") as terminate:
+            self.assertEqual(mac_automation.reap_orphans(), [4242])
+        terminate.assert_called_once_with(4242)
 
     def test_instances_of_a_live_owner_are_kept(self):
         mac_automation.register_launch(4242, "com.revvity.ChemDraw")
@@ -755,6 +810,7 @@ CAPTIONED_SCHEME = (
 )
 
 
+@mock.patch.object(mac_automation, "_foreign_documents", new=lambda _bundle: False)
 class CaptionProtectionTests(unittest.TestCase):
     """ChemDraw turns a free caption such as "MeOH" into a nickname fragment and
     Clean Up Reaction then lists it as an extra reactant."""
@@ -816,13 +872,12 @@ class CaptionProtectionTests(unittest.TestCase):
             return ""
 
         with mock.patch.object(mac_automation, "run_applescript", side_effect=chemdraw):
-            try:
+            with self.assertRaises(mac_automation.MacAutomationError):  # ChemDraw saved nothing
                 session.name_to_structure("ethanol", Path(self.temp.name) / "n.cdxml")
-            except mac_automation.MacAutomationError:
-                pass
         self.assertNotIn('InterpretChemically="no"', seen[0])
 
 
+@mock.patch.object(mac_automation, "_foreign_documents", new=lambda _bundle: False)
 class FastNameFailureTests(unittest.TestCase):
     """ChemDraw answers an unknown name with a modal alert that blocks the menu
     command's reply; the conversion is sent without waiting and the save is

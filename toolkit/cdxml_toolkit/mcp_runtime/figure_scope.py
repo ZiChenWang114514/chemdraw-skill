@@ -10,24 +10,28 @@ from __future__ import annotations
 import csv
 import json
 import tempfile
+import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from rdkit import Chem
 
-from ..chemistry_semantics import document_inventory, semantic_key
-from ..text_formatting import normalize_condition_text
+from ..chemistry_semantics import component_inventory, mol_from_smiles, read_fragments, read_molecules
+from ..drawing_objects import undrawn_groups_warning
+from ..postconditions import check_connected_metal
 from ..runtime_support import artifact_safety
-from . import figure_brief, figure_house
+from . import figure_brief, figure_house, metal_templates
 from .figure_draw import (
-    _as_list, _failure, _ground, _render_png, brief_house, brief_style, finish_figure, style_report,
+    _failure, _ground, brief_house, brief_style, drawn_species_errors, finish_figure, labels_change,
+    labels_for_tangles, style_report, with_labels,
 )
 from ..chemdraw.style_presets import DEFAULT_STYLE_PRESET, style_preset_as_manifest_style
 
-SCOPE_KEYS = {"kind", "species", "fields", "conditions", "footnotes", "title", "style", "width_mm", "height_mm"}
+SCOPE_KEYS = {"kind", "species", "fields", "conditions", "footnotes", "title", "style", "width_mm", "height_mm",
+              "reaction"}
+REACTION_KEYS = {"species", "steps"}
 SPECIES_STYLE = figure_house.SPECIES_STYLE_KEYS
-SPECIES_KEYS = {"id", "smiles", "name", "label", "group", "values", *SPECIES_STYLE}
+SPECIES_KEYS = {"id", "smiles", "name", "label", "group", "values", "geometry", *SPECIES_STYLE}
 MAX_SPECIES = 1000
 
 
@@ -68,6 +72,11 @@ def _validate(brief: dict) -> list[str]:
         if brief.get(key) is not None and not isinstance(brief[key], str):
             errors.append(f"{key} must be text.")
 
+    reaction = brief.get("reaction")
+    if reaction is not None and not (isinstance(reaction, dict) and reaction.get("species") and reaction.get("steps")
+                                     and set(reaction) <= REACTION_KEYS):
+        errors.append("reaction must be an object with species and steps, as in a scheme brief.")
+
     species = brief.get("species")
     if not isinstance(species, list) or not species:
         return errors + ["species: list every compound, each with an id and a smiles or a name."]
@@ -75,7 +84,7 @@ def _validate(brief: dict) -> list[str]:
         errors.append(f"A scope panel holds at most {MAX_SPECIES} compounds.")
 
     def table_species_errors(entry: dict, ident: str) -> list[str]:
-        errors = figure_house.species_style_errors(entry)
+        errors = drawn_species_errors(entry, ident)
         if not isinstance(entry.get("values") or {}, dict):
             errors.append(f"Species {ident}: values must be an object of field -> value.")
         return errors
@@ -94,19 +103,32 @@ def _validate(brief: dict) -> list[str]:
 
 
 def _free_directory() -> Path:
-    base = Path(tempfile.gettempdir()) / "scope-figure"
-    candidate, index = base, 2
-    while candidate.exists():
-        candidate = base.with_name(f"{base.name}_{index}")
-        index += 1
-    return candidate
+    return Path(tempfile.gettempdir()) / artifact_safety.fresh_name("scope-figure")
 
 
 def _text(value: Any) -> str:
     return "" if value is None else str(value)
 
 
-def _write_inputs(work: Path, brief: dict, grounded: list[dict], fields: list[dict], render: bool) -> Path:
+def _general_reaction(brief: dict, work: Path) -> tuple[dict, str]:
+    """The report and the CDXML of the general reaction above the compounds, drawn as a scheme."""
+    from .figure_draw import draw_figure
+
+    width = float(brief.get("width_mm") or 180) * 72 / 25.4 - 32
+    scheme = {**brief["reaction"], "max_width": width}
+    if brief.get("style"):
+        scheme["style"] = brief["style"]
+    report = draw_figure(scheme, str(work / "reaction.cdxml"), render=False)
+    wide = [i["width"] for i in (report.get("lint") or {}).get("issues", []) if i["kind"] == "too_wide"]
+    if wide:
+        # As narrow as it gets: checked at that width, then scaled to the page by the layout.
+        scheme["max_width"] = max(wide) * brief_style(brief)[1] + 1
+        report = draw_figure(scheme, str(work / "reaction-scaled.cdxml"), render=False)
+    return report, Path(report["output_path"]).read_text(encoding="utf-8") if report.get("ok") else ""
+
+
+def _write_inputs(work: Path, brief: dict, grounded: list[dict], fields: list[dict], render: bool,
+                  reaction: str = "") -> Path:
     columns = {f["key"]: f"v{i}" for i, f in enumerate(fields, 1)}
     with (work / "table.csv").open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
@@ -118,6 +140,8 @@ def _write_inputs(work: Path, brief: dict, grounded: list[dict], fields: list[di
             writer.writerow([item["id"], item["smiles"], _text(entry.get("label")), _text(entry.get("group")),
                              *(_text(values.get(f["key"])) for f in fields)])
     style = {k: brief[k] for k in ("width_mm", "height_mm") if brief.get(k) is not None}
+    species_style = {i: {k: e[k] for k in SPECIES_STYLE if k in e} for i, e in by_id.items()
+                     if any(k in e for k in SPECIES_STYLE)}
     slug = brief_style(brief)[0]
     if slug != DEFAULT_STYLE_PRESET:
         # The panel keeps its own text size; the preset sets the structures' geometry and font.
@@ -129,23 +153,47 @@ def _write_inputs(work: Path, brief: dict, grounded: list[dict], fields: list[di
         "fields": [{"column": columns[f["key"]], "label": f["label"], **({"unit": f["unit"]} if f["unit"] else {})}
                    for f in fields],
         "title": brief.get("title") or "Substrate scope",
-        "conditions": normalize_condition_text(brief.get("conditions") or ""),
+        "conditions": brief.get("conditions") or "",
         "footnotes": brief.get("footnotes") or [],
         "style": style,
         "native_render": render,
+        **({"reaction_cdxml": reaction} if reaction else {}),
+        **({"house_style": brief["style"]} if brief_house(brief) is not None else {}),
+        **({"species_style": species_style} if species_style else {}),
+        "geometry": {g["id"]: g["geometry"] for g in grounded if g.get("geometry")},
     }
     path = work / "spec.json"
     path.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
     return path
 
 
-def _readback(pages: list[Path], grounded: list[dict]) -> dict:
-    wanted: Counter = Counter()
-    for item in grounded:
-        wanted.update(semantic_key(m) for m in Chem.GetMolFrags(Chem.MolFromSmiles(item["smiles"]), asMols=True))
+def _inventory(root: ET.Element) -> Counter:
+    return component_inventory(read_molecules(ET.tostring(root, encoding="unicode")))
+
+
+def _drawn_compounds(target: Path, project: dict) -> tuple[list[tuple], list[str]]:
+    """(species id, fragment element) of every compound of the saved pages, and what is wrong with their metals."""
+    drawn, problems = [], []
+    for index, page in enumerate(project["pages"]):
+        root = ET.parse(target / page["file"]).getroot()
+        elements = {f.get("id"): f for f in root.iter("fragment")}
+        for ident, compound in project["compounds"].items():
+            if compound["page"] == index:
+                fragment = elements[compound["objects"]["fragment"]]
+                drawn.append((ident, fragment))
+                result = check_connected_metal(metal_templates.fragment_graph(fragment))
+                if not result.ok:
+                    problems.append(result.message)
+    return drawn, list(dict.fromkeys(problems))
+
+
+def _readback(pages: list[Path], grounded: list[dict], reaction: str = "") -> dict:
+    wanted = component_inventory(mol_from_smiles(item["smiles"]) for item in grounded)
+    if reaction:
+        wanted.update(_inventory(ET.fromstring(reaction)))
     found: Counter = Counter()
     for page in pages:
-        found.update(document_inventory(page))
+        found.update(_inventory(ET.parse(page).getroot()))
     missing = sorted((wanted - found).elements())
     extra = sorted((found - wanted).elements())
     return {
@@ -173,12 +221,28 @@ def draw_scope(brief: dict, output_path: str | None, render: bool) -> dict:
         return _failure([f"Refusing to overwrite an existing folder: {target}"], kind="scope")
 
     house = brief_house(brief)
-    restyle = house is not None or any(isinstance(e, dict) and any(k in e for k in SPECIES_STYLE)
-                                       for e in brief["species"])
+    scheme: dict = {}
+    reaction = ""
     try:
         with tempfile.TemporaryDirectory(prefix="scope-inputs-") as scratch:
-            # A page that is edited afterwards is rendered after the edit, not by the builder.
-            spec = _write_inputs(Path(scratch), brief, grounded, fields, render and not restyle)
+            if brief.get("reaction"):
+                scheme, reaction = _general_reaction(brief, Path(scratch))
+                if not scheme.get("ok"):
+                    return _failure([f"reaction: {e}" for e in scheme.get("errors") or ["could not be drawn"]], kind="scope")
+            card_groups = house.convention("abbreviate_groups") or () if house else ()
+            drawn_brief, relayout = brief, None
+            if labels_for_tangles(brief, grounded, {g["id"]: {"bond_overlap"} for g in grounded}, card_groups):
+                # Some structures have groups that a label can stand for: see whether they need one.
+                spec = _write_inputs(Path(scratch), brief, grounded, fields, False, reaction)
+                draft = publication.publication_figure("create", str(spec), str(Path(scratch) / "draft"))
+                first_issues = draft["checks"]["layout"]["issues"] if draft.get("ok") else []
+                found: dict[str, set] = {}
+                for issue in first_issues:
+                    found.setdefault(issue.get("compound_id"), set()).add(issue["issue"])
+                if labels := labels_for_tangles(brief, grounded, found, card_groups):
+                    drawn_brief = with_labels(brief, labels)
+                    relayout = {"changed": [labels_change(labels)], "first_issues": first_issues}
+            spec = _write_inputs(Path(scratch), drawn_brief, grounded, fields, render, reaction)
             result = publication.publication_figure("create", str(spec), str(target))
     except Exception as exc:
         return _failure([f"The scope panel could not be drawn: {exc}"], kind="scope")
@@ -191,28 +255,9 @@ def draw_scope(brief: dict, output_path: str | None, render: bool) -> dict:
     pages = [{"path": str(target / p["file"]), "file": p["file"], "compounds": per_page[i]}
              for i, p in enumerate(project["pages"])]
     checks = result["checks"]
-    applied: list[str] = []
-    skipped: list[str] = []
-    style_warnings: list[str] = []
-    if restyle:
-        slug = brief_style(brief)[0]
-        for page in pages:
-            path = Path(page["path"])
-            text, page_applied, skipped, warned = figure_house.apply_scope_conventions(
-                path.read_text(encoding="utf-8"), brief, grounded, house, slug)
-            path.write_text(str(text), encoding="utf-8")
-            applied += [a for a in page_applied if a not in applied]
-            style_warnings += [w for w in warned if w not in style_warnings]
-        if render:
-            png_dir = target / "png"
-            png_dir.mkdir(exist_ok=True)
-            try:
-                for page in pages:
-                    _render_png(page["path"], str(png_dir / (Path(page["file"]).stem + ".png")))
-                checks.setdefault("native_preview", {})["status"] = "rendered_pending_visual_review"
-            except Exception as exc:
-                checks.setdefault("native_preview", {})["error"] = str(exc)
-    readback = _readback([Path(p["path"]) for p in pages], grounded)
+    styling = result["styling"]
+    readback = _readback([Path(p["path"]) for p in pages], grounded, reaction)
+    drawn_species, readback["metal_connectivity"] = _drawn_compounds(target, project)
 
     notes: list[str] = []
     warnings: list[str] = []
@@ -221,12 +266,18 @@ def draw_scope(brief: dict, output_path: str | None, render: bool) -> dict:
         blank = [f["key"] for f in fields if values.get(f["key"]) in (None, "")]
         if blank:
             notes.append(f"species {entry['id']} has no {', '.join(blank)}; shown as a dash, not as zero.")
-    warnings += style_warnings
+    warnings += [f"Species {g['id']}: {note}" for g in grounded
+                 if (note := undrawn_groups_warning(mol_from_smiles(g["smiles"])))]
+    warnings += [f"General reaction: {w}" for w in scheme.get("warnings") or []]
+    warnings += styling["warnings"] + figure_house.text_warnings(brief)
     for item in checks["layout"]["issues"]:
         warnings.append(f"Layout check: {item}")
     for item in checks["data_binding"]["errors"]:
         warnings.append(f"Data binding: {item}")
+    reported = {text for g in grounded for text in g["open_geometry"]}  # by finish_figure
     for item in project.get("warnings", []):
+        if item.get("message") in reported:
+            continue
         warnings.append(f"{item.get('compound_id')}: {item.get('message')}")
     if readback["status"] != "matched":
         warnings.append(f"The saved pages do not match the brief: {readback['missing']} missing, "
@@ -252,17 +303,19 @@ def draw_scope(brief: dict, output_path: str | None, render: bool) -> dict:
         "pages": pages,
         "species": [{k: g[k] for k in ("id", "label", "name", "smiles", "source")} for g in grounded],
         "fields": fields,
-        "style": style_report(brief_style(brief)[0], house, applied, skipped),
+        **({"reaction": {k: scheme.get(k) for k in ("species", "steps", "checks_passed")}} if scheme else {}),
+        "style": style_report(brief_style(brief)[0], house, styling["applied"], styling["skipped"]),
         "checks": {"data_binding": checks["data_binding"], "chemistry": checks["chemistry"]},
-        "lint": {"issues": checks["layout"]["issues"], "relayout": None},
+        "lint": {"issues": checks["layout"]["issues"], "relayout": relayout},
         "readback": readback,
         "native": native,
         "checks_passed": (checks["data_binding"]["status"] == "passed" and checks["chemistry"]["status"] == "passed"
-                          and not checks["layout"]["issues"] and readback["status"] == "matched"),
+                          and not checks["layout"]["issues"] and readback["status"] == "matched"
+                          and scheme.get("checks_passed", True)),
         "notes": notes,
         "warnings": warnings,
     }
-    return finish_figure(report, grounded, produced)
+    return finish_figure(report, grounded, produced, drawn_species)
 
 
 __all__ = ["SCOPE_KEYS", "draw_scope"]

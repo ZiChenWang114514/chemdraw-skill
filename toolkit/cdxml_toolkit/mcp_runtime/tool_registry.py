@@ -44,7 +44,8 @@ def build_acs_figure(
 
     Supports molecule, conformer (chair, newman, haworth, fischer, norbornane), text,
     arrow, box, and label_box objects, plus ring_fills, atom_halos, multi_attachments,
-    ts_bracket, orbital, and interaction styling.
+    ts_bracket, orbital, and interaction styling. Unknown object types, fields and values are refused
+    with the accepted ones; labels and lines that run into each other are reported in warnings.
 
     Args:
         spec: Spec dict, JSON string, or path to a .json spec file.
@@ -79,6 +80,7 @@ def build_acs_figure(
         raise ValueError('spec must be a JSON object with an "objects" list')
 
     from .. import acs_builder
+    from . import figure_lint
 
     destination = artifact_safety.resolve_destination(
         source=source_anchor,
@@ -86,18 +88,19 @@ def build_acs_figure(
         tag="acs-figure",
         suffix=".cdxml",
     )
+    warnings: list[str] = []
     with artifact_safety.staging_file(destination) as staged:
         with tempfile.TemporaryDirectory(prefix="acs-spec-") as tmp_dir:
             spec_file = Path(tmp_dir) / "spec.json"
             spec_file.write_text(json.dumps(spec_dict, ensure_ascii=False), encoding="utf-8")
-            acs_builder.build_from_spec(str(spec_file), str(staged))
+            acs_builder.build_from_spec(str(spec_file), str(staged), warnings)
         artifact_safety.validate_artifact(staged)
         artifact_safety.publish_file(staged, destination)
 
     cdxml_text = destination.read_text(encoding="utf-8")
+    warnings += [f"Layout check: {issue['message']}" for issue in figure_lint.lint_cdxml(cdxml_text)]
     files = [destination]
     png_path: str | None = None
-    warnings: list[str] = []
     native_render = "not_requested"
     if render:
         from .official_overrides import render_to_png

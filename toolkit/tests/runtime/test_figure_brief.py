@@ -16,7 +16,9 @@ VALIDATORS = {
 @pytest.mark.parametrize("kind", sorted(VALIDATORS))
 def test_every_kind_reports_the_same_species_problems(kind):
     errors = VALIDATORS[kind]({"kind": kind, "species": SPECIES, "max_width": True, "style": "no-such-style"})
-    assert "Species a: unknown keys ['smile']." in errors  # a typo is reported, not ignored
+    # A typo is reported with the key it stands for, not ignored.
+    assert any(error.startswith("Species a: unknown keys ['smile'] (write 'smile' as 'smiles'); accepted keys:")
+               for error in errors)
     assert "Species a: duplicate id." in errors
     assert "Species a needs a smiles or a name." in errors
     assert "Every species needs an id." in errors

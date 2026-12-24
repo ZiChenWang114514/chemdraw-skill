@@ -63,6 +63,7 @@ def cdxml_to_rdkit_mol(path: str):
     Raises ValueError for reaction schemes and abbreviated groups.
     """
     from rdkit import Chem
+    from ..chemistry_semantics import CENTRE_NODETYPES
     from ..rdkit_utils import frag_to_mol, set_cdxml_conformer
 
     root = _read_root(path)
@@ -84,6 +85,8 @@ def cdxml_to_rdkit_mol(path: str):
                     "RDKit cannot render abbreviated groups. "
                     "Use cdxml_to_image.py (ChemDraw COM) instead."
                 )
+            if node.get("NodeType") in CENTRE_NODETYPES:
+                del node.attrib["NodeType"]  # the picture keeps a line to this point
         part, atoms = frag_to_mol(frag)
         if part is None:
             raise ValueError(f"RDKit could not read fragment {frag.get('id', '?')}.")
@@ -104,12 +107,16 @@ def _render(mol, output_path: str, width: int, height: int) -> str:
     except ImportError:
         raise RuntimeError("RDKit is not installed in this environment.")
 
+    from ..chemistry_semantics import mol_for_picture
+
+    mol = mol_for_picture(mol)
     out = Path(output_path)
     ext = out.suffix.lower()
 
     if ext == ".svg":
         drawer = rdMolDraw2D.MolDraw2DSVG(width, height)
         drawer.drawOptions().addStereoAnnotation = False
+        drawer.drawOptions().prepareMolsBeforeDrawing = False
         drawer.DrawMolecule(mol)
         drawer.FinishDrawing()
         out.write_text(drawer.GetDrawingText(), encoding="utf-8")
@@ -119,6 +126,7 @@ def _render(mol, output_path: str, width: int, height: int) -> str:
     if hasattr(rdMolDraw2D, "MolDraw2DCairo"):
         drawer = rdMolDraw2D.MolDraw2DCairo(width, height)
         drawer.drawOptions().addStereoAnnotation = False
+        drawer.drawOptions().prepareMolsBeforeDrawing = False
         drawer.DrawMolecule(mol)
         drawer.FinishDrawing()
         out.write_bytes(drawer.GetDrawingText())
@@ -127,6 +135,7 @@ def _render(mol, output_path: str, width: int, height: int) -> str:
     # Try cairosvg via intermediate SVG
     svg_drawer = rdMolDraw2D.MolDraw2DSVG(width, height)
     svg_drawer.drawOptions().addStereoAnnotation = False
+    svg_drawer.drawOptions().prepareMolsBeforeDrawing = False
     svg_drawer.DrawMolecule(mol)
     svg_drawer.FinishDrawing()
     svg_text = svg_drawer.GetDrawingText()

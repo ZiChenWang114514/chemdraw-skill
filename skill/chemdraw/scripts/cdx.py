@@ -12,6 +12,7 @@ envelope are preserved.
 from __future__ import annotations
 
 import argparse
+import codecs
 import difflib
 import glob
 import json
@@ -408,7 +409,7 @@ def _summary(tool, result, path=None):
             out['smiles'] = payload['smiles']
         if isinstance(payload.get('comparison'), dict) and _scalar_str(payload['comparison'].get('agreed_smiles')):
             out['agreed_smiles'] = payload['comparison']['agreed_smiles']
-        for key in ('formula', 'mw', 'balanced'):
+        for key in ('formula', 'mw', 'balanced', 'confidence'):
             v = payload.get(key)
             if isinstance(v, (bool, int, float)) or _scalar_str(v, 80):
                 out[key] = v
@@ -516,6 +517,19 @@ def _parse_cli_value(raw):
     return raw
 
 
+def read_text_file(path):
+    """A text file the user wrote, in UTF-8 or (as Windows PowerShell's ">" saves it) UTF-16."""
+    try:
+        data = Path(path).read_bytes()
+    except OSError as exc:
+        raise SystemExit(f'{path}: cannot be read ({exc.strerror or exc})') from None
+    encoding = 'utf-16' if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)) else 'utf-8-sig'
+    try:
+        return data.decode(encoding).replace('\r\n', '\n')
+    except UnicodeDecodeError:
+        raise SystemExit(f'{path} is not UTF-8 or UTF-16 text; save it as UTF-8 and try again') from None
+
+
 def _load_args(ns):
     if getattr(ns, 'json', None) and getattr(ns, 'args', None):
         raise SystemExit('Use either --json or --args, not both')
@@ -526,7 +540,7 @@ def _load_args(ns):
     elif given.startswith(('{', '[')):
         text = given
     elif Path(given).is_file():
-        text = Path(given).read_text(encoding='utf-8-sig')
+        text = read_text_file(given)
     else:
         raise SystemExit(f"{given!r} is neither a JSON object nor an existing file; "
                          "pass inline JSON with --json '{...}' or a file with --args FILE")
@@ -735,12 +749,15 @@ def cmd_build(ns):
 
     with artifact_safety.staging_file(target) as staged:
         try:
-            acs_builder.build_from_spec(ns.spec, staged)
+            notes = []
+            acs_builder.build_from_spec(ns.spec, staged, notes)
         except ValueError as exc:
             raise SystemExit(f'{ns.spec} is not valid JSON: {exc}' if isinstance(exc, json.JSONDecodeError)
                              else f'{ns.spec}: {exc}') from None
         except KeyError as exc:
             raise SystemExit(f'{ns.spec}: an object is missing {exc}') from None
+        for note in notes:
+            print(f'note: {note}', file=sys.stderr)
         outputs = [(staged, target)]
         rendered = False
         if ns.render:
@@ -826,33 +843,47 @@ def _split_reaction_side(text):
     return [p.strip() for p in parts if p.strip()]
 
 
-def _format_inline_agents(mid):
+def _group_list(abbreviate):
+    """--abbreviate as the brief's list: None when not given, [] for "none"."""
+    if abbreviate is None:
+        return None
+    return [] if abbreviate.strip().lower() == 'none' else [g.strip() for g in abbreviate.split(',') if g.strip()]
+
+
+def _reads_as_name(token):
+    """True for a token the reagent tables list as a name, or that is not a SMILES."""
+    if _rdkit_mol(token) is None:
+        return True
+    from cdxml_toolkit.resolve.reagent_db import get_reagent_db
+    return get_reagent_db().lookup_name(token) is not None
+
+
+def _agent_entries(mid, smiles_mode, add_structure):
+    """The middle of a reaction string as brief lines: reagents as text, one without a label as its structure."""
     raw = (mid or '').strip()
     if not raw:
         return []
-    if ' ' in raw and ' + ' not in raw and '>' not in raw:
+    if ' ' in raw and ' + ' not in raw:
         return [raw]
-    tokens = _split_reaction_side(raw)
-    if not tokens:
-        return []
-    db = None
-    try:
-        from cdxml_toolkit.resolve.reagent_db import get_reagent_db
-        db = get_reagent_db()
-    except Exception:
-        db = None
-    labels = []
-    for tok in tokens:
-        shown = None
-        if db is not None:
-            shown = db.display_for_name(tok)
-            if not shown:
-                try:
-                    shown = db.display_for_smiles(tok)
-                except Exception:
-                    shown = None
-        labels.append(shown or tok)
-    return [', '.join(labels)]
+    from cdxml_toolkit.resolve.reagent_db import get_reagent_db, reagent_labels
+    db = get_reagent_db()
+    texts, structures = [], []
+    if smiles_mode and _rdkit_mol(raw) is not None and db.lookup_name(raw, ('primary',)) is None:
+        found = reagent_labels(raw)
+    else:
+        found = []
+        for token in _split_reaction_side(raw):
+            entry = db.lookup_name(token, ('primary',))
+            if smiles_mode and entry is None and _rdkit_mol(token) is not None:
+                found += reagent_labels(token)
+            else:
+                found.append((token, entry[0]['display'] if entry else token))
+    for smiles, text in found:
+        if text:
+            texts.append(text)
+        else:
+            structures.append({'structure': add_structure(smiles)})
+    return structures + ([', '.join(texts)] if texts else [])
 
 
 def _step_annotations(values, step_count, flag_name):
@@ -867,13 +898,13 @@ def _step_annotations(values, step_count, flag_name):
     return [[p.strip() for p in item.split(';') if p.strip()] for item in items]
 
 
-def _reaction_brief(reactions, above_vals, below_vals, yield_vals, arrow_style, layout, labels, abbrev):
+def _reaction_brief(reactions, above_vals, below_vals, yield_vals, arrow_style, layout, labels, abbrev, number=None):
     species = []
     seen = {}
     steps = []
 
-    def add_token(tok):
-        mol = _rdkit_mol(tok)
+    def add_token(tok, smiles_mode=True):
+        mol = _rdkit_mol(tok) if smiles_mode or not _reads_as_name(tok) else None
         is_smiles = mol is not None
         # One compound written two ways is one species, so a route links through it.
         key = ('smiles', _canonical_smiles(tok, mol)) if is_smiles else ('name', tok.lower())
@@ -884,6 +915,9 @@ def _reaction_brief(reactions, above_vals, below_vals, yield_vals, arrow_style, 
         idx = len(species) + 1
         if idx <= len(labels):
             entry['label'] = labels[idx - 1]
+        elif number not in (None, 'none'):
+            from cdxml_toolkit.mcp_runtime.figure_molecule import _format_number
+            entry['label'] = _format_number(idx, number)
         if abbrev is not None:
             entry['abbreviate'] = abbrev
         species.append(entry)
@@ -905,12 +939,14 @@ def _reaction_brief(reactions, above_vals, below_vals, yield_vals, arrow_style, 
             lhs, mid, rhs = parts
         else:
             raise SystemExit(f'draw: invalid --reaction {rxn!r}; expected "reactants>>products" or "reactants>agents>products"')
-        substrates = [add_token(tok) for tok in _split_reaction_side(lhs)]
-        products = [add_token(tok) for tok in _split_reaction_side(rhs)]
-        if not substrates or not products:
+        sides = [_split_reaction_side(lhs), _split_reaction_side(rhs)]
+        if not all(sides):
             raise SystemExit(f'draw: --reaction {rxn!r} needs at least one reactant and one product')
+        # The whole string is SMILES or names: "CO" is methanol in one and carbon monoxide in the other.
+        smiles_mode = all(_rdkit_mol(tok) is not None for side in sides for tok in side)
+        substrates, products = ([add_token(tok, smiles_mode) for tok in side] for side in sides)
         step = {'substrates': substrates, 'products': products}
-        step_above = _format_inline_agents(mid) + aboves[step_idx]
+        step_above = _agent_entries(mid, smiles_mode, add_token) + aboves[step_idx]
         if step_above:
             step['above'] = step_above
         if belows[step_idx]:
@@ -927,6 +963,40 @@ def _reaction_brief(reactions, above_vals, below_vals, yield_vals, arrow_style, 
     if layout:
         brief['layout'] = layout
     return brief
+
+
+# What each way of giving a figure can use; --render, --no-cleanup and the report options go with all of them.
+DRAW_FLAGS = {
+    '--style': ('structures', 'reaction', 'brief'),
+    '--title': ('structures', 'reaction', 'brief'),
+    '--label': ('structures', 'reaction'),
+    '--abbreviate': ('structures', 'reaction'),
+    '--number': ('structures', 'reaction', 'brief'),
+    '--columns': ('structures',),
+    '--properties': ('structures', 'brief'),
+    '--above': ('reaction',),
+    '--below': ('reaction',),
+    '--yield': ('reaction',),
+    '--arrow': ('reaction',),
+    '--layout': ('reaction', 'brief'),
+}
+DRAW_MODES = {
+    'structures': '--name/--smiles',
+    'reaction': '--reaction',
+    'brief': 'a JSON brief',
+    'compact': '--compact',
+}
+
+
+def _refuse_unused_flags(mode, given):
+    """Stop with every given flag that this mode would ignore, and say which modes take it."""
+    unused = [flag for flag in given if mode not in DRAW_FLAGS[flag]]
+    if not unused:
+        return
+    advice = {'compact': '--compact takes the whole scheme from its text; write it there, or use --reaction or a JSON brief',
+              'brief': 'it is for the shorthand forms, so put it in the JSON brief instead'}.get(mode)
+    takes = '; '.join(f'{flag} goes with {" or ".join(DRAW_MODES[m] for m in DRAW_FLAGS[flag])}' for flag in unused)
+    raise SystemExit(f'draw: {", ".join(unused)} would be ignored with {DRAW_MODES[mode]}: {advice or takes}.')
 
 
 def cmd_draw(ns):
@@ -959,20 +1029,18 @@ def cmd_draw(ns):
         else:
             raise SystemExit(f"draw: --number must be one of {', '.join(DRAW_NUMBER_STYLES)}")
 
+    given_flags = [flag for flag, given in (
+        ('--style', getattr(ns, 'style', None)), ('--label', labels), ('--title', title is not None),
+        ('--abbreviate', abbreviate is not None), ('--columns', columns is not None),
+        ('--number', number is not None), ('--properties', properties), ('--above', above_list),
+        ('--below', below_list), ('--yield', yield_list), ('--arrow', arrow_style), ('--layout', layout)) if given]
     if compact_arg is not None:
         if (entries or reaction_list) or (brief_arg and ns.output is not None) or \
                 (brief_arg and brief_arg.lower().endswith('.json') and Path(brief_arg).is_file()):
             raise SystemExit('draw: cannot combine --compact with a brief file, --name, --smiles, or --reaction')
-        dropped = [flag for flag, given in (
-            ('--style', getattr(ns, 'style', None)), ('--label', labels), ('--title', title is not None),
-            ('--abbreviate', abbreviate is not None), ('--columns', columns is not None),
-            ('--number', number is not None), ('--properties', properties), ('--above', above_list),
-            ('--below', below_list), ('--yield', yield_list), ('--arrow', arrow_style), ('--layout', layout)) if given]
-        if dropped:
-            raise SystemExit(f'draw: --compact takes the whole scheme from its text, so {", ".join(dropped)} '
-                             'would be ignored. Write it in the scheme text, or use --reaction or a JSON brief.')
+        _refuse_unused_flags('compact', given_flags)
         compact_path = Path(compact_arg)
-        compact_text = compact_path.read_text(encoding='utf-8-sig') if compact_path.is_file() else compact_arg
+        compact_text = read_text_file(compact_path) if compact_path.is_file() else compact_arg
         out_target = ns.output if ns.output is not None else brief_arg
         if not out_target:
             root = Path(tempfile.gettempdir()) / 'chemdraw-cdx'
@@ -991,11 +1059,9 @@ def cmd_draw(ns):
         if (brief_arg is not None and ns.output is not None) or \
                 (brief_arg and brief_arg.lower().endswith('.json') and Path(brief_arg).is_file()):
             raise SystemExit('draw: cannot combine a brief JSON file with --reaction')
-        abbrev = None
-        if abbreviate is not None:
-            abbrev = [] if abbreviate.strip().lower() == 'none' else [
-                g.strip() for g in abbreviate.split(',') if g.strip()]
-        brief = _reaction_brief(reaction_list, above_list, below_list, yield_list, arrow_style, layout, labels, abbrev)
+        _refuse_unused_flags('reaction', given_flags)
+        brief = _reaction_brief(reaction_list, above_list, below_list, yield_list, arrow_style, layout, labels,
+                                _group_list(abbreviate), number)
         if title is not None:
             brief['title'] = title
         output_path = ns.output if ns.output is not None else brief_arg
@@ -1007,14 +1073,10 @@ def cmd_draw(ns):
             raise SystemExit('draw: cannot combine a brief JSON file with --name or --smiles')
         if brief_arg and brief_arg.lower().endswith('.json') and Path(brief_arg).is_file():
             raise SystemExit('draw: cannot combine a brief JSON file with --name or --smiles')
-        if above_list or below_list or yield_list or arrow_style or layout:
-            raise SystemExit('draw: --above, --below, --yield, --arrow, and --layout are for --reaction shorthand')
+        _refuse_unused_flags('structures', given_flags)
         if len(labels) > len(entries):
             raise SystemExit(f'draw: got {len(labels)} --label values for {len(entries)} structure(s)')
-        abbrev = None
-        if abbreviate is not None:
-            abbrev = [] if abbreviate.strip().lower() == 'none' else [
-                g.strip() for g in abbreviate.split(',') if g.strip()]
+        abbrev = _group_list(abbreviate)
         species = []
         for idx, (kind_key, value) in enumerate(entries, 1):
             item = {'id': f's{idx}', kind_key: value}
@@ -1037,10 +1099,8 @@ def cmd_draw(ns):
         if brief_arg is None:
             raise SystemExit('draw: give a brief JSON file (or "-"), --name/--smiles, --reaction, or --compact, '
                              'e.g. cdx.py draw --name aspirin aspirin.cdxml --render')
-        if labels or abbreviate is not None or columns is not None or above_list or below_list or yield_list or arrow_style:
-            raise SystemExit('draw: --label, --abbreviate, --columns and --above/--below/--yield are for shorthand; '
-                             'put them in the JSON brief instead')
-        text = sys.stdin.read().lstrip('\ufeff') if brief_arg == '-' else Path(brief_arg).read_text(encoding='utf-8-sig')
+        _refuse_unused_flags('brief', given_flags)
+        text = sys.stdin.read().lstrip('\ufeff') if brief_arg == '-' else read_text_file(brief_arg)
         try:
             brief = json.loads(text)
         except ValueError as exc:
@@ -1078,6 +1138,13 @@ def _unwrap_worker(result):
     return layers[-1] if layers else result
 
 
+def _resolver_warnings(found):
+    """What a resolve_name answer says against using it as it is."""
+    stereo = found.get('stereo_check') or {}
+    message = [stereo['message']] if stereo.get('status') in ('conflict', 'missing', 'unverified') else []
+    return [*(found.get('warnings') or []), *message]
+
+
 def cmd_resolve(ns):
     """Resolve one or more chemical names, abbreviations, formulas, or CAS numbers."""
     queries = list(ns.queries or [])
@@ -1095,7 +1162,8 @@ def cmd_resolve(ns):
             results.append({'query': q, **inner})
         else:
             results.append({'query': q, 'ok': False, 'error': str(inner)})
-    combined = {'ok': all(item.get('ok') is True for item in results), 'count': len(results), 'results': results}
+    combined = {'ok': all(item.get('ok') is True for item in results), 'count': len(results),
+                'warnings': [w for item in results for w in _resolver_warnings(item)], 'results': results}
     return _emit('resolve_name', combined, ns.out, full=full, summary_only=summary_only)
 
 
@@ -1258,7 +1326,17 @@ _STRUCTURE_FILE_EXTS = _MULTI_STRUCTURE_FILE_EXTS | {'.mol'}
 
 
 def _report_molecules(ns):
-    records = []
+    """(records, warnings) of the structures and names to report on."""
+    records, warnings = [], []
+
+    def add_name(name):
+        found = _unwrap_worker(_worker('resolve_name', {'query': name, 'use_network': not getattr(ns, 'offline', False)}))
+        if not isinstance(found, dict) or not found.get('smiles'):
+            reason = found.get('error') if isinstance(found, dict) else None
+            raise SystemExit(f"report: {reason or f'could not resolve {name!r}'}")
+        records.append({'smiles': found['smiles'], 'label': name})
+        warnings.extend(f'{name}: {text}' for text in _resolver_warnings(found))
+
     for raw in getattr(ns, 'targets', None) or ():
         p = Path(raw)
         if p.is_file() or p.suffix.lower() in _STRUCTURE_FILE_EXTS:
@@ -1271,18 +1349,20 @@ def _report_molecules(ns):
         elif _rdkit_mol(raw) is not None:
             records.append({'smiles': raw})
         else:
-            res = _unwrap_worker(_worker('resolve_name', {'query': raw, 'use_network': not getattr(ns, 'offline', False)}))
-            if not isinstance(res, dict) or not res.get('smiles'):
-                raise SystemExit(f'report: could not resolve structure {raw!r}')
-            records.append({'smiles': res['smiles'], 'label': raw})
+            add_name(raw)
     for smi in getattr(ns, 'smiles', None) or ():
         records.append({'smiles': smi})
     for name in getattr(ns, 'name', None) or ():
-        res = _unwrap_worker(_worker('resolve_name', {'query': name, 'use_network': not getattr(ns, 'offline', False)}))
-        if not isinstance(res, dict) or not res.get('smiles'):
-            raise SystemExit(f'report: could not resolve name {name!r}')
-        records.append({'smiles': res['smiles'], 'label': name})
-    return records
+        add_name(name)
+    return records, warnings
+
+
+def _with_warnings(result, warnings):
+    """Add what the resolver said about the names to the payload of a report."""
+    inner = _unwrap_worker(result)
+    if warnings and isinstance(inner, dict):
+        inner['warnings'] = [*warnings, *(inner.get('warnings') or [])]
+    return result
 
 
 REPORT_FIELDS = ('label', 'smiles', 'formula', 'mw', 'exact_mass', 'charge', 'logp', 'tpsa', 'error')
@@ -1355,7 +1435,7 @@ def cmd_report(ns):
     adduct, found = getattr(ns, 'adduct', None), getattr(ns, 'found', None)
     if (adduct or found is not None) and not hrms:
         raise SystemExit('report: --adduct and --found belong to --hrms')
-    molecules = _report_molecules(ns)
+    molecules, name_warnings = _report_molecules(ns)
     if not molecules:
         raise SystemExit('report: give structures, --smiles, --name, --balance RXN, or --map RXN, '
                          'e.g. cdx.py report aspirin --hrms')
@@ -1379,19 +1459,19 @@ def cmd_report(ns):
             kwargs['options'] = opts
         if out_file:
             kwargs['output_path'] = out_file
-        return _emit('hrms_line', _worker('hrms_line', kwargs), ns.out, full=full, summary_only=summary_only)
+        return _emit('hrms_line', _with_warnings(_worker('hrms_line', kwargs), name_warnings), ns.out, full=full, summary_only=summary_only)
 
     if chemdraw_props:
         kwargs = {'molecules': molecules}
         if out_file:
             kwargs['output_path'] = out_file
-        return _emit('chemdraw_chemical_properties', _worker('chemdraw_chemical_properties', kwargs),
-                     ns.out, full=full, summary_only=summary_only)
+        return _emit('chemdraw_chemical_properties',
+                     _with_warnings(_worker('chemdraw_chemical_properties', kwargs), name_warnings), ns.out, full=full, summary_only=summary_only)
 
     kwargs = {'molecules': molecules}
     if out_file:
         kwargs['output_path'] = out_file
-    result = _worker('molecule_report', kwargs)
+    result = _with_warnings(_worker('molecule_report', kwargs), name_warnings)
     short = None if (full or summary_only or ns.out or out_file) else _short_report(result)
     if short is not None:
         print(json.dumps(short, ensure_ascii=False, indent=2))
@@ -1497,8 +1577,8 @@ def cmd_markush(ns):
 def cmd_chemscript_info(ns):
     from cdxml_toolkit.runtime_support.resource_lock import native_resource_lock
     with native_resource_lock('chemdraw_com', ns.timeout):
-        proc = subprocess.run([sys.executable, '-m', 'cdxml_toolkit.chemdraw.chemscript_bridge', 'info', ns.source],
-                              capture_output=True, text=True, timeout=ns.timeout, env=_chemscript_env())
+        proc = subprocess.run([sys.executable, '-X', 'utf8', '-m', 'cdxml_toolkit.chemdraw.chemscript_bridge', 'info',
+                               ns.source], capture_output=True, encoding='utf-8', timeout=ns.timeout, env=_chemscript_env())
     sys.stdout.write(proc.stdout)
     sys.stderr.write(proc.stderr)
     return proc.returncode
@@ -1618,7 +1698,7 @@ def toolkit_commit(repo):
     """
     def git(*args):
         try:
-            done = subprocess.run(['git', *args], cwd=repo, capture_output=True, text=True, timeout=60)
+            done = subprocess.run(['git', *args], cwd=repo, capture_output=True, encoding='utf-8', timeout=60)
         except (OSError, subprocess.TimeoutExpired):
             return None
         return done.stdout.strip() if done.returncode == 0 else None
@@ -1636,6 +1716,7 @@ def runtime_hint():
 
 
 def _signatures_current():
+    _tools_only()
     from cdxml_toolkit.mcp_runtime import generate_reference
     return normalize_signatures(generate_reference.render_reference()) == \
         normalize_signatures(SIGNATURES.read_text(encoding='utf-8'))
@@ -1867,37 +1948,36 @@ def _read_worker_log(spec):
     raise SystemExit(f'Worker log {filename} not found in: {searched}')
 
 
-def _stale_skill_warnings():
+def _agent_folders():
+    sys.path.insert(0, str(Path(__file__).parent))
+    import agent_folders
+    return agent_folders
+
+
+def _other_revision_warnings():
+    """One warning per installed Skill copy of another revision. Which one is newer is not recorded."""
     home = Path(os.environ.get('USERPROFILE') or os.environ.get('HOME') or Path.home())
     curr = _baseline()
     curr_id = curr.get('toolkit_fingerprint') or curr.get('commit')
     if not curr_id or not home.is_dir():
         return []
-    try:
-        dot_dirs = sorted(p for p in home.iterdir() if p.name.startswith('.') and p.is_dir())
-    except OSError:
-        return []
     warnings = []
     skill_resolved = SKILL_ROOT.resolve()
     curr_short = (curr.get('commit') or curr_id)[:12]
-    for dot in dot_dirs:
-        for rel in ('skills/chemdraw', 'agent/skills/chemdraw'):
-            cand = dot / rel
-            if not ((cand / 'SKILL.md').is_file() and (cand / 'runtime.json').is_file()):
+    for folder in _agent_folders().installed_copies(home):
+        try:
+            if folder.resolve() == skill_resolved:
                 continue
-            try:
-                if cand.resolve() == skill_resolved:
-                    continue
-                other = json.loads((cand / 'runtime.json').read_text(encoding='utf-8'))
-            except (OSError, ValueError):
-                continue
-            other_id = other.get('toolkit_fingerprint') or other.get('commit')
-            if other_id and other_id != curr_id:
-                other_short = (other.get('commit') or other_id)[:12]
-                warnings.append(
-                    f'Stale Skill copy at {cand} (revision {other_short} != current {curr_short}); '
-                    'update or remove it so agents do not load an older copy.'
-                )
+            other = json.loads((folder / 'runtime.json').read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        other_id = other.get('toolkit_fingerprint') or other.get('commit')
+        if other_id and other_id != curr_id:
+            other_short = (other.get('commit') or other_id)[:12]
+            warnings.append(
+                f'Another Skill copy at {folder} has a different revision ({other_short}; this one: {curr_short}). '
+                'Either may be the newer one; install both from the same up-to-date checkout.'
+            )
     return warnings
 
 
@@ -1927,15 +2007,15 @@ def _format_doctor_text(report, healthy):
             line += '. Verify with cdx.py doctor ' + ' or '.join(probes)
         lines.append(line)
     warnings = report.get('warnings') or ()
-    stale = [w for w in warnings if w.startswith('Stale Skill copy at')]
+    others = [w for w in warnings if w.startswith('Another Skill copy at')]
     for w in warnings:
-        if w in stale and len(stale) > 1:
+        if w in others and len(others) > 1:
             continue
         lines.append(f'Warning: {w}')
-    if len(stale) > 1:  # the JSON report keeps every copy; the text names the count and the first one
+    if len(others) > 1:  # the JSON report keeps every copy; the text names the count and the first one
         lines.append(
-            f"Warning: {len(stale)} installed Skill copies are older than this runtime (first: {stale[0]}). "
-            'Update them from the repository checkout with: python scripts/install.py --agent auto --apply'
+            f"Warning: {len(others)} installed Skill copies have a different revision (first: {others[0]}) "
+            'To update all of them, run in an up-to-date checkout: python scripts/install.py --agent auto --apply'
         )
     if report.get('runtime_hint'):
         lines.append('Next: ' + report['runtime_hint'])
@@ -1991,7 +2071,7 @@ def cmd_doctor(ns):
     report['capabilities'] = {k: (v.get('status') if isinstance(v, dict) else v) for k, v in caps.items()}
     if isinstance(outputs.get('passive_capabilities'), dict):  # the runtime's own reading, never guessed here
         report['passive_capabilities'] = outputs['passive_capabilities']
-    report['warnings'] = [*(inner.get('warnings') or []), *_stale_skill_warnings()]
+    report['warnings'] = [*(inner.get('warnings') or []), *_other_revision_warnings()]
     if (report['capabilities'].get('chemscript_probe') == 'missing'
             and (report.get('passive_capabilities') or {}).get('chemscript_dll') == 'available'):
         report['chemscript_hint'] = (
@@ -2348,7 +2428,7 @@ def build_parser():
     s.add_argument('--columns', type=int, metavar='N',
                    help='structures per row when drawing multiple molecules')
     s.add_argument('--number', nargs='?', const='arabic', metavar='STYLE',
-                   help='number structures automatically (arabic, roman, letter, plain_roman, int_number, none)')
+                   help='number structures or the species of --reaction automatically (arabic, roman, letter, plain_roman, int_number, none)')
     s.add_argument('--properties', action='store_true',
                    help='add chemical formula and molecular weight captions under structures')
     s.add_argument('--render', action='store_true', help='also render a native PNG')

@@ -10,9 +10,11 @@ import pytest
 from rdkit import Chem
 
 from cdxml_toolkit.chemistry_semantics import read_fragments
+from cdxml_toolkit.mcp_runtime import figure_house
 from cdxml_toolkit.mcp_runtime.figure_draw import draw_figure
 from cdxml_toolkit.publication import house_styles
 from cdxml_toolkit.publication.house_styles import ABBREVIATIONS
+from cdxml_toolkit.text_formatting import drawn_text, styled_runs
 
 SUZUKI = {
     "species": [
@@ -245,8 +247,8 @@ def test_boxes_frame_and_fill_a_structure(tmp_path):
     assert len(rects) == 3
     fill = next(g for g in rects if g.get("FillType") == "Solid")
     assert fill.get("color") == _index(root, "#EAF2FB") and list(page).index(fill) == 0
-    frame = next(g for g in rects if g.get("LineType") == "Dashed")
-    assert frame.get("color") == _index(root, "#1F4E9E") and frame.get("RectangleType") == "RoundEdge"
+    frame = next(g for g in rects if "Dashed" in g.get("RectangleType", ""))
+    assert frame.get("color") == _index(root, "#1F4E9E") and frame.get("RectangleType") == "RoundEdge Dashed"
     x1, y1, x2, y2 = (float(v) for v in frame.get("BoundingBox").split())
     product = _fragments(root)[2]
     for n in product.findall("n"):
@@ -268,7 +270,7 @@ def test_bad_panel_keys_are_rejected(tmp_path, change, message):
 
 @pytest.mark.parametrize("box, message", [
     ({"style": "dotted"}, "box style"),
-    ({"colour": "#000000"}, "unknown box keys"),
+    ({"colour": "#000000"}, "accepted keys: ['color', 'fill', 'rounded', 'style']"),
     ({"fill": "blue"}, "hex colour"),
     ("yes", "box must be true or an object"),
 ])
@@ -320,3 +322,13 @@ def test_scope_panels_take_the_card_and_the_species_styles(tmp_path, monkeypatch
 def test_bpin_keeps_its_spelling_on_the_left():
     # Desktop ChemDraw reverses the tokens of a left-facing label, so "pinB" would read "Bnip".
     assert ABBREVIATIONS["Bpin"][3] == "Bpin"
+
+
+def test_a_run_can_be_raised_lowered_or_left_as_typed():
+    runs = [{"text": "C(sp"}, {"text": "3", "superscript": True}, {"text": "), "}, {"text": "K2CO3", "plain": True}]
+
+    assert figure_house.condition_line_errors(runs, "above") == []
+    assert drawn_text(figure_house.condition_text(runs)) == "C(sp3), K2CO3"
+    assert styled_runs(figure_house.condition_text(runs)) == [("C(sp", "0"), ("3", "64"), ("), K2CO3", "0")]
+    both = {"text": "3", "superscript": True, "subscript": True}
+    assert figure_house.condition_line_errors([both], "above")

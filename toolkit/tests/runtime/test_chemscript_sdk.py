@@ -81,6 +81,8 @@ class ChemScriptSdkTests(unittest.TestCase):
             {"op": "dispose", "target": "mol"},
         ]
         normalized = chemscript_sdk_runtime.validate_program(program)
+        by_reference = [{**step, "target": {"$ref": step["target"]}} if "target" in step else step for step in program]
+        self.assertEqual(chemscript_sdk_runtime.validate_program(by_reference), normalized)
         self.assertEqual([step["op"] for step in normalized], [step["op"] for step in program])
 
     def test_program_rejects_unknown_ops_alias_reuse_and_implicit_file_io(self):

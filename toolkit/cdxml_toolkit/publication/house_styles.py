@@ -17,6 +17,7 @@ import difflib
 import json
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
@@ -165,6 +166,8 @@ ABBREVIATIONS: Mapping[str, tuple[str, str, str, str]] = {
     # The ether oxygen only: a methyl ester is CO2Me, never C(=O)-OMe.
     "OMe": ("[OX2;!$([OX2][CX3]=[OX1])][CH3]", "OC", "OMe", "MeO"),
     "OBn": ("[OX2][CH2]c1[cH][cH][cH][cH][cH]1", "OCc1ccccc1", "OBn", "BnO"),
+    "CO2tBu": ("[CX3](=[OX1])[OX2][CX4]([CH3])([CH3])[CH3]", "C(=O)OC(C)(C)C", "CO2tBu", "tBuO2C"),
+    "CO2Bn": ("[CX3](=[OX1])[OX2][CH2]c1[cH][cH][cH][cH][cH]1", "C(=O)OCc1ccccc1", "CO2Bn", "BnO2C"),
     "Cbz": ("[CX3](=[OX1])[OX2][CH2]c1[cH][cH][cH][cH][cH]1", "C(=O)OCc1ccccc1", "Cbz", "Cbz"),
     "PhthN": ("[NX3]1C(=O)c2[cH][cH][cH][cH]c2C1=O", "N1C(=O)c2ccccc2C1=O", "NPhth", "PhthN"),
     "TMS": ("[Si]([CH3])([CH3])[CH3]", "[Si](C)(C)C", "TMS", "TMS"),
@@ -189,17 +192,72 @@ ABBREVIATIONS: Mapping[str, tuple[str, str, str, str]] = {
     "Piv": ("[CX3](=[OX1])[CX4]([CH3])([CH3])[CH3]", "C(=O)C(C)(C)C", "Piv", "Piv"),
     "nBu": ("[CH2][CH2][CH2][CH3]", "CCCC", "nBu", "nBu"),
     "iPr": ("[CH1]([CH3])[CH3]", "C(C)C", "iPr", "iPr"),
+    "Cy": ("[CX4;H1]1[CH2][CH2][CH2][CH2][CH2]1", "C1CCCCC1", "Cy", "Cy"),
     "NMe2": ("[NX3;H0;!$(N[CX3]=[OX1])]([CH3])[CH3]", "N(C)C", "NMe2", "Me2N"),
+    # Phosphines and carbon monoxide on a metal. "<-" marks an expansion joined through its lone pair.
+    "PPh3": ("[PX4+0;$(P->[*])](c1[cH][cH][cH][cH][cH]1)(c1[cH][cH][cH][cH][cH]1)c1[cH][cH][cH][cH][cH]1",
+             "<-P(c1ccccc1)(c1ccccc1)c1ccccc1", "PPh3", "Ph3P"),
+    "PCy3": ("[PX4+0;$(P->[*])]([CX4;H1]1[CH2][CH2][CH2][CH2][CH2]1)([CX4;H1]1[CH2][CH2][CH2][CH2][CH2]1)[CX4;H1]1[CH2][CH2][CH2][CH2][CH2]1",
+             "<-P(C1CCCCC1)(C1CCCCC1)C1CCCCC1", "PCy3", "Cy3P"),
+    "PtBu3": ("[PX4+0;$(P->[*])]([CX4]([CH3])([CH3])[CH3])([CX4]([CH3])([CH3])[CH3])[CX4]([CH3])([CH3])[CH3]",
+              "<-P(C(C)(C)C)(C(C)(C)C)C(C)(C)C", "P(t-Bu)3", "(t-Bu)3P"),  # "PtBu3" reads as platinum
+    "CO": ("[CX2-;$(C->[*])]#[OX1+]", "<-[C-]#[O+]", "CO", "OC"),
 }
 
+# The same acyl group has two names: a protecting group on N, O or S, an ester on carbon.
+# Naming either one asks for the label that fits the atom it hangs on.
+_ON_HETEROATOM = {"Boc": "CO2tBu", "Cbz": "CO2Bn"}
+_ON_CARBON = {ester: group for group, ester in _ON_HETEROATOM.items()}
+
 # Other spellings accepted in cards.
-GROUP_ALIASES: Mapping[str, str] = {"t-Bu": "tBu", "NPhth": "PhthN", "CO2tBu": "Boc", "n-Bu": "nBu",
-                                     "Bu": "nBu", "i-Pr": "iPr", "BPin": "Bpin", "OSiMe3": "OTMS"}
+GROUP_ALIASES: Mapping[str, str] = {"t-Bu": "tBu", "NPhth": "PhthN", "n-Bu": "nBu",
+                                     "Bu": "nBu", "i-Pr": "iPr", "BPin": "Bpin", "OSiMe3": "OTMS",
+                                     "P(t-Bu)3": "PtBu3", "P(tBu)3": "PtBu3"}
 
 
 def group_name(name: str) -> str:
     """The table name of an abbreviation, resolving accepted spellings."""
     return GROUP_ALIASES.get(name, name)
+
+
+def _fits_attachment(name: str, outside: Any) -> bool:
+    hetero = outside.GetSymbol() in ("N", "O", "S")
+    return hetero if name in _ON_HETEROATOM else not hetero if name in _ON_CARBON else True
+
+
+def group_matches(mol: Any, groups: Iterable[str], wanted: Any = None) -> list[tuple[str, tuple[int, ...], int]]:
+    """Every group that can become a label: (name, atoms with the attachment atom first, atom it hangs on).
+
+    Larger groups are taken first and no atom belongs to two. A group with atom-specific
+    annotations, or bonded to the rest at more than its attachment atom, is left as drawn;
+    so is one for which ``wanted(atoms)`` is false.
+    """
+    from rdkit import Chem
+
+    names = [group_name(g) for g in groups]
+    names += [other for g in names for other in (_ON_HETEROATOM.get(g), _ON_CARBON.get(g)) if other]
+    patterns = {g: Chem.MolFromSmarts(ABBREVIATIONS[g][0]) for g in dict.fromkeys(names)}
+    used: set[int] = set()
+    found = []
+    for name in sorted(patterns, key=lambda g: -patterns[g].GetNumAtoms()):
+        for match in mol.GetSubstructMatches(patterns[name]):
+            group = set(match)
+            if group & used:
+                continue
+            # A stock nickname and its stock expansion cannot carry atom-specific annotations.
+            atoms = [mol.GetAtomWithIdx(i) for i in match]
+            if any(a.GetIsotope() or a.GetAtomMapNum() or a.GetNumRadicalElectrons()
+                   or a.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED for a in atoms):
+                continue
+            external = [(a.GetIdx(), nb.GetIdx()) for a in atoms for nb in a.GetNeighbors()
+                        if nb.GetIdx() not in group]
+            if len(external) != 1 or external[0][0] != match[0]:
+                continue
+            if not _fits_attachment(name, mol.GetAtomWithIdx(external[0][1])) or (wanted and not wanted(match)):
+                continue
+            used |= group
+            found.append((name, tuple(match), external[0][1]))
+    return found
 
 _SLUG = re.compile(r"^_?[a-z0-9]+(?:_[a-z0-9]+)*$")
 _HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -373,6 +431,16 @@ def _convention_errors(conventions: Mapping) -> list[str]:
     return errors
 
 
+@lru_cache(maxsize=256)
+def _read_card(path: Path, modified: int, size: int) -> HouseStyle:
+    """One validated card, read again only when the file changes: a drawing asks for its style many times."""
+    try:
+        card = json.loads(path.read_text(encoding="utf-8-sig"))
+    except ValueError as exc:
+        raise ValueError(f"{path.name}: not valid JSON ({exc})") from exc
+    return validate_card(card, source=path.name)
+
+
 def load_house_styles(directory: str | Path | None = None) -> dict[str, HouseStyle]:
     """Every card in the data folder (or ``directory``), validated, by slug."""
     folder = Path(directory) if directory is not None else DATA_DIR
@@ -380,11 +448,8 @@ def load_house_styles(directory: str | Path | None = None) -> dict[str, HouseSty
     if not folder.is_dir():
         return styles
     for path in sorted(folder.glob("*.json")):
-        try:
-            card = json.loads(path.read_text(encoding="utf-8-sig"))
-        except ValueError as exc:
-            raise ValueError(f"{path.name}: not valid JSON ({exc})") from exc
-        style = validate_card(card, source=path.name)
+        state = path.stat()
+        style = _read_card(path, state.st_mtime_ns, state.st_size)
         if style.slug != path.stem:
             raise ValueError(f"{path.name}: slug {style.slug!r} does not match the file name")
         if style.slug in STYLE_PRESETS:

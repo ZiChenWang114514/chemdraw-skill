@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+from .route_graph import arrange_route
 from .schema import (
     StructureRef,
     ArrowContent,
@@ -26,6 +27,10 @@ from .schema import (
     VALID_WRAPS,
     VALID_ARROW_STYLES,
 )
+
+
+# Directives, written "@name value"; "@conditions" opens the condition key.
+DIRECTIVES = ("layout", "wrap", "steps_per_row", "max_row_width", "gap_scale", "title", "conditions")
 
 
 # ── Error type ────────────────────────────────────────────────────────
@@ -84,6 +89,7 @@ _ARROW_PATTERNS = [
     (re.compile(r"<=>"), "reversible"),  # equilibrium arrow
     (re.compile(r"<->"), "resonance"),   # double-headed resonance arrow
     (re.compile(r"==>"), "solid"),       # a plain solid arrow (no separate parallel layout)
+    (re.compile(r"=>"), "retrosynthetic"),  # open arrow, target to precursors
     (re.compile(r"\.\.>"), "dashed"),
     (re.compile(r"-->"), "solid"),
     (re.compile(r"[Xx]>"), "failed"),
@@ -218,6 +224,11 @@ def _parse_species_token(
         if brace_close <= brace_open:
             raise ParseError(f"Unclosed '{{' in species: {token}", lineno)
         smiles = token[brace_open + 1 : brace_close]
+        if token[brace_close + 1:].strip():
+            raise ParseError(
+                f"Unexpected text after a structure: {token[brace_close + 1:].strip()!r}. "
+                "A number is written in front of the braces as \"3a\"{SMILES}, a condition-key letter "
+                "after the arrow as -->|a|", lineno)
         id_part = token[:brace_open].strip()
     else:
         id_part = token
@@ -235,6 +246,27 @@ def _parse_species_token(
         raise ParseError(f"Empty species ID: {token}", lineno)
 
     return id_str, smiles, label
+
+
+def _same_structure(first: str, second: str) -> bool:
+    """Whether two SMILES describe one structure; unreadable ones must be the same text."""
+    from ..chemistry_semantics import mol_from_smiles, semantic_key
+
+    if first.strip() == second.strip():
+        return True
+    mols = [mol_from_smiles(smiles) for smiles in (first, second)]
+    return None not in mols and semantic_key(mols[0]) == semantic_key(mols[1])
+
+
+def _add_structure(structures: dict[str, StructureRef], sid: str, smiles: str | None, label: str | None,
+                   lineno: int | None) -> None:
+    """Enter an inline species, or complete the entry its id already has; one id is one structure."""
+    known = structures.setdefault(sid, StructureRef(id=sid))
+    if smiles and known.smiles and not _same_structure(known.smiles, smiles):
+        raise ParseError(f"{sid!r} is given two different structures, {known.smiles} and {smiles}. "
+                         "Use another id for the second one", lineno)
+    known.smiles = known.smiles or smiles
+    known.label = known.label or label
 
 
 # ── Condition items parsing ───────────────────────────────────────────
@@ -263,10 +295,7 @@ def _parse_condition_items(
         elif '{' in item:
             # Inline structure definition
             sid, smi, lbl = _parse_species_token(item, lineno)
-            if sid not in structures:
-                structures[sid] = StructureRef(id=sid, smiles=smi, label=lbl)
-            elif smi and structures[sid].smiles is None:
-                structures[sid].smiles = smi
+            _add_structure(structures, sid, smi, lbl, lineno)
             ac.structures.append(sid)
         else:
             # Bare structure reference
@@ -290,6 +319,51 @@ def _parse_run_arrow(text: str, lineno: int | None = None) -> RunArrowEntry:
     return RunArrowEntry(input_label=inp, output_label=out)
 
 
+# ── Reaction lines ────────────────────────────────────────────────────
+
+def _parse_chain(
+    line: str, lineno: int, structures: dict[str, StructureRef],
+) -> tuple[list[list[str]], list[tuple[str, str | None]], str | None]:
+    """One reaction line as (species ids between the arrows, (style, letters) of each arrow, yield).
+
+    Structures defined inline are added to *structures*.
+    """
+    chain, yield_str = _strip_trailing_yield(line)
+    arrows = _find_arrows(chain)
+    if not arrows:
+        raise ParseError("No arrow found in reaction chain", lineno)
+    starts = [0] + [end for _, end, _, _ in arrows]
+    ends = [start for start, _, _, _ in arrows] + [len(chain)]
+    groups: list[list[str]] = []
+    for idx, (start, end) in enumerate(zip(starts, ends)):
+        group = []
+        for token in _split_respecting(chain[start:end].strip(), '+'):
+            if not token.strip():
+                continue
+            sid, smi, lbl = _parse_species_token(token, lineno)
+            group.append(sid)
+            _add_structure(structures, sid, smi, lbl, lineno)
+        if not group:
+            raise ParseError("Missing substrates before first arrow" if idx == 0
+                             else f"Missing species after arrow {idx}", lineno)
+        groups.append(group)
+    return groups, [(style, letters) for _, _, style, letters in arrows], yield_str
+
+
+def _step_conditions(
+    given: dict[int, list[tuple[str, int]]], step_num: int, num_steps: int,
+    structures: dict[str, StructureRef],
+) -> ArrowContent:
+    """What was written above (or below) one arrow; key 0 holds lines given without a step number."""
+    content = ArrowContent()
+    key = step_num if step_num in given or num_steps > 1 else 0
+    for raw_text, lineno in given.get(key, []):
+        part = _parse_condition_items(raw_text, structures, lineno)
+        content.structures.extend(part.structures)
+        content.text.extend(part.text)
+    return content
+
+
 # ── Main parser ───────────────────────────────────────────────────────
 
 def parse_compact(text: str) -> SchemeDescriptor:
@@ -299,8 +373,8 @@ def parse_compact(text: str) -> SchemeDescriptor:
     # Collected state
     directives: dict[str, str] = {}
     structures: dict[str, StructureRef] = {}
-    reaction_chain_line: str | None = None
-    reaction_chain_lineno: int | None = None
+    chains: list[tuple[str, int]] = []  # reaction lines in the order given; steps are numbered through them
+    steps_so_far = 0
     # Conditions collected per step-number (1-indexed); 0 = implicit single-step
     step_above: dict[int, list[tuple[str, int]]] = {}   # step → [(raw_text, lineno)]
     step_below: dict[int, list[tuple[str, int]]] = {}
@@ -333,20 +407,23 @@ def parse_compact(text: str) -> SchemeDescriptor:
         if line.startswith('@'):
             in_conditions_block = False
             rest = line[1:].strip()
-            if rest.startswith('conditions'):
-                in_conditions_block = True
-                continue
             parts = rest.split(None, 1)
             if not parts:
                 raise ParseError("Empty directive", raw_lineno)
-            key = parts[0]
+            key = parts[0].rstrip(':')
+            if key not in DIRECTIVES:
+                raise ParseError(f"Unknown directive '@{key}'. Accepted: "
+                                 + ", ".join(f"@{name}" for name in DIRECTIVES), raw_lineno)
+            if key == 'conditions':
+                in_conditions_block = True
+                continue
             val = parts[1].strip('"') if len(parts) > 1 else ""
             directives[key] = val
             continue
 
         # Condition key entry: (a) "..."
         if in_conditions_block:
-            m = re.match(r'^\(([a-zA-Z0-9,]+)\)\s*"(.*)"', line.strip())
+            m = re.match(r'^\(([a-zA-Z0-9]+)\)\s*"(.*)"', line.strip())
             if m:
                 condition_key_entries[m.group(1)] = m.group(2)
                 continue
@@ -434,13 +511,10 @@ def parse_compact(text: str) -> SchemeDescriptor:
         # A reaction chain must contain at least one arrow
         arrows = _find_arrows(line)
         if arrows:
-            if reaction_chain_line is not None:
-                raise ParseError(
-                    "Multiple reaction chains found (only one per scheme)",
-                    raw_lineno,
-                )
-            reaction_chain_line = line
-            reaction_chain_lineno = raw_lineno
+            chains.append((line, raw_lineno))
+            # Indented lines under a reaction with one arrow belong to that arrow.
+            current_step = steps_so_far + 1 if len(arrows) == 1 else 0
+            steps_so_far += len(arrows)
             continue
 
         # Before giving up, check for common syntax errors
@@ -455,115 +529,51 @@ def parse_compact(text: str) -> SchemeDescriptor:
         raise ParseError(f"Unrecognized line: {line!r}", raw_lineno)
 
     # ── Require a reaction chain ──────────────────────────────────
-    if reaction_chain_line is None:
+    if not chains:
         raise ParseError("No reaction chain found (missing --> arrow)")
-
-    # ── Parse reaction chain ──────────────────────────────────────
-    chain = reaction_chain_line
-    chain, yield_str = _strip_trailing_yield(chain)
-    arrows = _find_arrows(chain)
-    if not arrows:
-        raise ParseError(
-            "No arrow found in reaction chain", reaction_chain_lineno
-        )
-
-    # Extract segments between arrows
-    segments: list[str] = []
-    arrow_styles: list[str] = []
-    arrow_labels: list[str | None] = []
-    prev_end = 0
-    for start, end, style, label in arrows:
-        segments.append(chain[prev_end:start])
-        arrow_styles.append(style)
-        arrow_labels.append(label)
-        prev_end = end
-    segments.append(chain[prev_end:])  # last segment (products of last step)
-
-    # Parse each segment into species
-    segment_species: list[list[tuple[str, str | None, str | None]]] = []
-    for seg in segments:
-        species_tokens = _split_respecting(seg.strip(), '+')
-        species_list: list[tuple[str, str | None, str | None]] = []
-        for tok in species_tokens:
-            tok = tok.strip()
-            if not tok:
-                continue
-            species_list.append(
-                _parse_species_token(tok, reaction_chain_lineno)
-            )
-        segment_species.append(species_list)
-
-    # Validate: no empty segments
-    for idx, seg in enumerate(segment_species):
-        if not seg:
-            if idx == 0:
+    num_steps = steps_so_far
+    for given in (step_above, step_below, step_runs):
+        for step_num, entries in given.items():
+            if step_num > num_steps or (step_num == 0 and num_steps > 1 and given is not step_runs):
+                named = f" (it names step {step_num})" if step_num else ""
                 raise ParseError(
-                    "Missing substrates before first arrow",
-                    reaction_chain_lineno,
-                )
-            else:
-                raise ParseError(
-                    f"Missing species after arrow {idx}",
-                    reaction_chain_lineno,
-                )
+                    f"This line belongs to no arrow{named}: the scheme has {num_steps} step(s). Name the step it goes "
+                    "with (step 1:, step 2:), or write it directly under a reaction line that has one arrow",
+                    entries[0][1])
 
-    # Register all species as StructureRefs
-    for seg in segment_species:
-        for sid, smi, lbl in seg:
-            if sid not in structures:
-                structures[sid] = StructureRef(id=sid, smiles=smi, label=lbl)
-            else:
-                # Update SMILES / label if provided inline and not yet set
-                if smi and structures[sid].smiles is None:
-                    structures[sid].smiles = smi
-                if lbl and structures[sid].label is None:
-                    structures[sid].label = lbl
-
-    # ── Build steps ───────────────────────────────────────────────
-    num_steps = len(arrows)
+    # ── Parse the reaction lines into steps ───────────────────────
+    cyclic = directives.get('layout') == 'catalytic-cycle'
     steps: list[StepDescriptor] = []
-
-    for i in range(num_steps):
-        substrates = [sid for sid, _, _ in segment_species[i]]
-        products = [sid for sid, _, _ in segment_species[i + 1]]
-        step_num = i + 1  # 1-indexed
-
-        # Determine above/below content
-        # Try step-indexed first, then fall back to implicit (key=0) for single-step
-        above_key = step_num if step_num in step_above else (0 if num_steps == 1 else step_num)
-        below_key = step_num if step_num in step_below else (0 if num_steps == 1 else step_num)
-
-        above = ArrowContent()
-        for raw_text, ln in step_above.get(above_key, []):
-            ac = _parse_condition_items(raw_text, structures, ln)
-            above.structures.extend(ac.structures)
-            above.text.extend(ac.text)
-
-        below = ArrowContent()
-        for raw_text, ln in step_below.get(below_key, []):
-            ac = _parse_condition_items(raw_text, structures, ln)
-            below.structures.extend(ac.structures)
-            below.text.extend(ac.text)
-
-        # Arrow label → populate conditions from letter key if available
-        lbl = arrow_labels[i]
-        if lbl and condition_key_entries:
-            # Letter conditions mode — put the full text below the arrow
-            for letter in re.split(r'[,\s]+', lbl):
-                letter = letter.strip()
-                if letter in condition_key_entries:
-                    below.text.append(condition_key_entries[letter])
-
-        step = StepDescriptor(
-            substrates=substrates,
-            products=products,
-            above_arrow=above if (above.structures or above.text) else None,
-            below_arrow=below if (below.structures or below.text) else None,
-            yield_=(yield_str if i == num_steps - 1 else None),
-            number=step_num if num_steps > 1 else None,
-            arrow_style=arrow_styles[i],
-        )
-        steps.append(step)
+    for line, lineno in chains:
+        groups, arrows, yield_str = _parse_chain(line, lineno, structures)
+        extra = next((group for group in groups[1:-1] if len(group) > 1), None)
+        if cyclic and extra:
+            raise ParseError(
+                f"In a catalytic cycle '{' + '.join(extra)}' between two arrows does not say which species leaves "
+                "the first step and which enters the second. Write one reaction line per step, for example "
+                "'A + X --> B' and 'B + Y --> C + Z'", lineno)
+        for i, (style, letters) in enumerate(arrows):
+            step_num = len(steps) + 1  # 1-indexed
+            above = _step_conditions(step_above, step_num, num_steps, structures)
+            below = _step_conditions(step_below, step_num, num_steps, structures)
+            # Letters on the arrow point into the condition key, which holds the text.
+            marks = [part for part in re.split(r'[,\s]+', letters or "") if part]
+            missing = [mark for mark in marks if mark not in condition_key_entries]
+            if missing:
+                raise ParseError(
+                    f"The arrow is marked ({', '.join(missing)}) but the condition key has no such entry. "
+                    'Add "@conditions" and a line like (a) "Pd/C, H2"', lineno)
+            if marks:
+                below.text.insert(0, ",".join(marks))
+            steps.append(StepDescriptor(
+                substrates=groups[i],
+                products=groups[i + 1],
+                above_arrow=above if (above.structures or above.text) else None,
+                below_arrow=below if (below.structures or below.text) else None,
+                yield_=(yield_str if i == len(arrows) - 1 else None),
+                number=step_num if num_steps > 1 else None,
+                arrow_style=style,
+            ))
 
     # ── Build run arrows ──────────────────────────────────────────
     run_arrows: list[StepRunArrows] = []
@@ -583,6 +593,20 @@ def parse_compact(text: str) -> SchemeDescriptor:
             layout = 'sequential'
     if layout not in VALID_LAYOUTS:
         raise ParseError(f"Unknown layout: {layout!r}")
+    if layout == 'divergent' and len(chains) == 1 and num_steps > 1:
+        raise ParseError("One reaction chain cannot be divergent. Write each reaction of the common starting "
+                         "material on its own line")
+    if len(chains) > 1 and not cyclic:
+        # Separate reaction lines may form any route, so read its shape from the steps.
+        try:
+            kind, steps, run_arrows = arrange_route(steps, run_arrows)
+        except ValueError as exc:
+            raise ParseError(str(exc)) from exc
+        # A branched route holds forks, merges or both, so either name fits it.
+        if explicit_layout and layout != kind and not (kind == 'branched' and layout in ('convergent', 'divergent')):
+            raise ParseError(f"These reaction lines form a {kind} route, not @layout {layout}; "
+                             "leave the directive out or change the steps")
+        layout = kind
 
     wrap = directives.get('wrap', DEFAULT_WRAP)
     if wrap not in VALID_WRAPS:

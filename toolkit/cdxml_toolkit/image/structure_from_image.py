@@ -64,6 +64,7 @@ Notes
 """
 
 import argparse
+import importlib
 import json
 import math
 import os
@@ -76,28 +77,38 @@ from typing import Dict, List, Optional, Tuple
 # Optional heavy imports (warn gracefully if missing)
 # ---------------------------------------------------------------------------
 
-try:
-    import cv2
-    import numpy as np
-    HAS_CV2 = True
-except ImportError:
-    HAS_CV2 = False
+import numpy as np
 
-try:
-    from PIL import Image
-    HAS_PIL = True
-except ImportError:
-    HAS_PIL = False
+from . import cv_io
 
-try:
-    import pymupdf  # PyMuPDF — PDF rendering
-    HAS_PYMUPDF = True
-except ImportError:
-    HAS_PYMUPDF = False
+
+class _OptionalModule:
+    """An optional dependency, imported on first use; false when it cannot be imported.
+
+    Every drawing passes through this module for its coordinate helpers, and importing
+    PyMuPDF alone loads page-layout models for two seconds.
+    """
+
+    def __init__(self, name: str):
+        self._name = name
+
+    def __bool__(self) -> bool:
+        try:
+            importlib.import_module(self._name)
+        except ImportError:
+            return False
+        return True
+
+    def __getattr__(self, attribute: str):
+        return getattr(importlib.import_module(self._name), attribute)
+
+
+cv2 = _OptionalModule("cv2")
+pymupdf = _OptionalModule("pymupdf")  # PDF rendering
 
 try:
     from rdkit import Chem
-    from rdkit.Chem import AllChem
+    from ..chemistry_semantics import mol_from_smiles
     HAS_RDKIT = True
 except ImportError:
     HAS_RDKIT = False
@@ -155,11 +166,11 @@ def _load_decimer(hand_drawn: bool = False):
                                 {"images": [image_input], "hand_drawn": bool(hand_drawn)},
                             )
                         else:
-                            if not HAS_CV2:
+                            if not cv2:
                                 raise RuntimeError("opencv-python is required to write image crops")
                             with tempfile.TemporaryDirectory(prefix="cdxml-decimer-") as tmp_dir:
                                 crop_path = os.path.join(tmp_dir, "crop.png")
-                                cv2.imwrite(crop_path, image_input)
+                                cv_io.write_image(crop_path, image_input)
                                 rows = _engine_env.call(
                                     "decimer-local",
                                     "predict",
@@ -216,15 +227,18 @@ def _load_decimer(hand_drawn: bool = False):
         utils = _load_submodule("utils")
         pre_process = _load_submodule("pre_process")
 
-        # Locate models on disk (downloads ~570 MB on first run)
-        default_path = pystow.join("DECIMER-V2")
-        model_urls = {
-            "DECIMER": "https://zenodo.org/record/8300489/files/models.zip",
-            "DECIMER_HandDrawn": "https://zenodo.org/records/10781330/files/DECIMER_HandDrawn_model.zip",
-        }
-        model_paths = utils.ensure_models(
-            default_path=default_path, model_urls=model_urls,
-        )
+        # Weights on disk are used; missing ones (~570 MB for both) are downloaded and hash-checked.
+        # The tokenizer of the standard model serves both.
+        from cdxml_toolkit.image.install_decimer_models import MODELS, install_model
+
+        model_root = pystow.join("DECIMER-V2")
+        model_paths = {}
+        for entry in MODELS:
+            if entry["name"] == "DECIMER" or hand_drawn:
+                marker = os.path.join(model_root, entry["marker"])
+                if not os.path.isfile(marker):
+                    install_model(entry, model_root, proxy=None)
+                model_paths[entry["name"]] = os.path.dirname(marker)
 
         # Load tokenizer (fast, ~0 s)
         tokenizer_path = os.path.join(
@@ -292,13 +306,13 @@ def load_image(path: str, page: int = 0) -> "np.ndarray":
 
     Returns an RGB numpy array (H x W x 3).
     """
-    if not HAS_CV2:
+    if not cv2:
         raise RuntimeError("opencv-python is required. Run: pip install opencv-python")
 
     ext = os.path.splitext(path)[1].lower()
 
     if ext == ".pdf":
-        if not HAS_PYMUPDF:
+        if not pymupdf:
             raise RuntimeError("PyMuPDF is required for PDF input. Run: pip install pymupdf")
         doc = pymupdf.open(path)
         if page >= len(doc):
@@ -312,7 +326,7 @@ def load_image(path: str, page: int = 0) -> "np.ndarray":
         # PyMuPDF returns RGB; convert to BGR for OpenCV
         return cv2.cvtColor(arr, cv2.COLOR_RGB2BGR)
 
-    img = cv2.imread(path, cv2.IMREAD_COLOR)
+    img = cv_io.read_image(path, cv2.IMREAD_COLOR)
     if img is None:
         raise FileNotFoundError(f"Cannot read image: {path}")
     return img
@@ -439,7 +453,7 @@ def segment_structures(
     Strategy: threshold → morphological close to fill small gaps → find external
     contours → filter by area/size → merge nearby boxes → crop with padding.
     """
-    if not HAS_CV2:
+    if not cv2:
         raise RuntimeError("opencv-python is required.")
 
     h, w = bgr.shape[:2]
@@ -496,156 +510,19 @@ def segment_structures(
 # SMILES → atom/bond data via RDKit
 # ---------------------------------------------------------------------------
 
-def _ring_double_bond_side(
-    mol: "Chem.Mol",
-    bond: "Chem.Bond",
-) -> Optional[str]:
-    """
-    For a double bond that is part of a ring, determine whether the second
-    bond line should be drawn to the Right or Left (relative to bond direction
-    begin→end).  Returns None for non-ring double bonds.
-
-    Strategy: find the ring neighbour of the begin atom that is NOT the end
-    atom; the cross-product of (end-begin) × (neighbour-begin) gives the
-    side.  Positive z → neighbour is to the left → double bond offset Right,
-    and vice-versa.  This matches ChemDraw's DoublePosition convention.
-    """
-    if not bond.IsInRing():
-        return None
-    conf = mol.GetConformer()
-    bi = bond.GetBeginAtomIdx()
-    ei = bond.GetEndAtomIdx()
-    bx, by = conf.GetAtomPosition(bi).x, conf.GetAtomPosition(bi).y
-    ex, ey = conf.GetAtomPosition(ei).x, conf.GetAtomPosition(ei).y
-    dx, dy = ex - bx, ey - by  # bond vector
-
-    # Find a ring neighbour of begin-atom (other than end-atom)
-    ri = mol.GetRingInfo()
-    # Find the smallest ring containing this bond.  For fused ring systems
-    # (e.g. thienopyrimidine), using only the smallest ring's atoms ensures
-    # the double-bond offset points toward the ring interior, not outward
-    # (which would look exocyclic).
-    containing_rings = [ring for ring in ri.AtomRings()
-                        if bi in ring and ei in ring]
-    if not containing_rings:
-        return None
-    smallest_ring = min(containing_rings, key=len)
-    ring_atoms = set(smallest_ring)
-
-    for nb in mol.GetAtomWithIdx(bi).GetNeighbors():
-        ni = nb.GetIdx()
-        if ni == ei:
-            continue
-        if ni not in ring_atoms:
-            continue
-        nx, ny = conf.GetAtomPosition(ni).x, conf.GetAtomPosition(ni).y
-        # Cross product z-component: (bond vec) × (neighbour vec from begin)
-        cross_z = dx * (ny - by) - dy * (nx - bx)
-        # Positive cross → neighbour is to the left of bond direction
-        # ChemDraw DoublePosition="Right" means the second line is on the
-        # right side of the bond (i.e. away from the ring interior when
-        # neighbour is to the left)
-        return "Right" if cross_z > 0 else "Left"
-
-    return None
-
-
 def _rdkit_mol_to_atom_bond_dicts(
     mol: "Chem.Mol",
     offset_index: int = 0,
 ) -> Tuple[List[Dict], List[Dict]]:
     """
-    Convert an RDKit Mol (with 2D conformer, already Kekulized) to atom/bond
-    dicts matching the format expected by coord_normalizer / cdxml_builder.
+    Atom/bond dicts of an RDKit Mol with a 2D conformer, in its own coordinates.
 
     Atom indices are 1-based and offset by `offset_index` to allow unique
     numbering across multiple molecules.
-
-    The mol MUST have been Kekulized with clearAromaticFlags=True before
-    calling this function, so that all bonds have explicit SINGLE/DOUBLE/TRIPLE
-    types (no AROMATIC).  This is required for correct ChemDraw rendering —
-    ChemDraw 16 does not recognise Order="1.5" as an aromatic bond.
     """
-    from ..chemistry_semantics import require_supported
-    require_supported(mol)
-    # Chiral tags alone do not set bond directions. Wedge the FINAL coordinates.
-    Chem.WedgeMolBonds(mol, mol.GetConformer())
-    source_cx = Chem.MolToCXSmiles(mol, Chem.SmilesWriteParams(), Chem.CXSmilesFields.CX_ENHANCEDSTEREO)
-    enhanced = {}
-    group_names = {Chem.StereoGroupType.STEREO_AND: 'And',
-                   Chem.StereoGroupType.STEREO_OR: 'Or',
-                   Chem.StereoGroupType.STEREO_ABSOLUTE: 'Absolute'}
-    for group_num, group in enumerate(mol.GetStereoGroups(), 1):
-        for atom in group.GetAtoms():
-            enhanced[atom.GetIdx()] = (group_names[group.GetGroupType()], group_num)
-    conf = mol.GetConformer()
-    atoms = []
-    rdkit_to_local: Dict[int, int] = {}  # rdkit 0-based → output 1-based
-    for i, atom in enumerate(mol.GetAtoms()):
-        pos = conf.GetAtomPosition(i)
-        local_idx = i + 1 + offset_index
-        rdkit_to_local[i] = local_idx
-        a: Dict = {
-            "index": local_idx,
-            "symbol": atom.GetSymbol(),
-            "x": round(float(pos.x), 4),
-            "y": round(float(pos.y), 4),
-        }
-        charge = atom.GetFormalCharge()
-        if charge != 0:
-            a["charge"] = charge
-        # GetTotalNumHs works even after Kekulize
-        nh = atom.GetTotalNumHs(includeNeighbors=False)
-        # A charged or labelled carbon gets a text label, which must show its hydrogens.
-        if atom.GetSymbol() != "C" or charge or atom.GetIsotope():
-            a["num_hydrogens"] = nh
-        isotope = atom.GetIsotope()
-        if isotope:
-            a["isotope"] = isotope
-        a['atomic_number'] = atom.GetAtomicNum()
-        if i in enhanced:
-            a['enhanced_stereo_type'], a['enhanced_stereo_group'] = enhanced[i]
-        if i == 0:
-            a['_source_cxsmiles'] = source_cx
-        atoms.append(a)
+    from ..cdxml_builder import mol_to_atom_bond_dicts
 
-    bonds = []
-    for bi, bond in enumerate(mol.GetBonds()):
-        order_map = {
-            Chem.BondType.SINGLE: 1,
-            Chem.BondType.DOUBLE: 2,
-            Chem.BondType.TRIPLE: 3,
-            # AROMATIC should not appear after Kekulize, but keep as fallback
-            Chem.BondType.AROMATIC: 2,
-        }
-        order = order_map.get(bond.GetBondType(), 1)
-
-        # Bond direction for wedge/dash stereo
-        cfg = 0
-        bd = bond.GetBondDir()
-        if bd == Chem.BondDir.BEGINWEDGE:
-            cfg = 1
-        elif bd == Chem.BondDir.BEGINDASH:
-            cfg = 6
-
-        bond_dict: Dict = {
-            "index": bi + 1 + offset_index,
-            "order": order,
-            "atom1": rdkit_to_local[bond.GetBeginAtomIdx()],
-            "atom2": rdkit_to_local[bond.GetEndAtomIdx()],
-            "cfg": cfg,
-        }
-
-        # For in-ring double bonds, add DoublePosition so ChemDraw draws the
-        # second line on the correct (inside-ring) side.
-        if order == 2:
-            side = _ring_double_bond_side(mol, bond)
-            if side:
-                bond_dict["double_pos"] = side
-
-        bonds.append(bond_dict)
-
-    return atoms, bonds
+    return mol_to_atom_bond_dicts(mol, offset_index=offset_index, normalize=False)
 
 
 def smiles_to_coords(smiles: str, offset_index: int = 0) -> Optional[Dict]:
@@ -661,7 +538,7 @@ def smiles_to_coords(smiles: str, offset_index: int = 0) -> Optional[Dict]:
     if not smiles or smiles.strip() in ("", "FAILED", "N/A"):
         return None
 
-    mol = Chem.MolFromSmiles(smiles)
+    mol = mol_from_smiles(smiles)
     if mol is None:
         return None
 
@@ -670,9 +547,9 @@ def smiles_to_coords(smiles: str, offset_index: int = 0) -> Optional[Dict]:
     # alkyl chains in a straight line (all bonds collinear) instead of a
     # proper zigzag, because the algorithm spaces out explicit H positions
     # and the heavy-atom backbone becomes linear.
-    result = AllChem.Compute2DCoords(mol)
-    if result != 0:
-        return None
+    from ..render.depiction import lay_out
+
+    lay_out(mol)
 
     # Kekulize AFTER coord generation so bond orders are explicit SINGLE/DOUBLE.
     # clearAromaticFlags=True ensures GetBondType() returns SINGLE/DOUBLE, not
@@ -726,10 +603,12 @@ def normalize_for_cdxml(
     bonds: List[Dict],
     center_x: float = 200.0,
     center_y: float = 300.0,
+    unit: Optional[float] = None,
 ) -> Tuple[List[Dict], List[Dict]]:
     """
     Scale + flip-y + centre coordinates for CDXML output (ACS 1996, 14.40 pt bonds).
     RDKit coords are Angstroms, y-up. CDXML is points, y-down.
+    ``unit`` is the length of a normal bond in the given coordinates (default: their average bond).
     """
     atoms = deepcopy(atoms)
     bonds = deepcopy(bonds)
@@ -742,7 +621,7 @@ def normalize_for_cdxml(
         a["y"] = -a["y"]
 
     # Scale
-    avg_bl = _average_bond_length(atoms, bonds)
+    avg_bl = unit or _average_bond_length(atoms, bonds)
     if avg_bl > 1e-6:
         scale = ACS_BOND_LENGTH_PT / avg_bl
         for a in atoms:
@@ -779,7 +658,7 @@ def enrich_with_mass_data(results: List[Dict]) -> None:
         smiles = entry.get("smiles", "").strip()
         if not smiles:
             continue
-        mol = Chem.MolFromSmiles(smiles)
+        mol = mol_from_smiles(smiles)
         if mol is None:
             continue
 
@@ -874,14 +753,14 @@ def _extract_structures_raw(
     results: List[Dict] = []
     atom_offset = 0
     batched_rows: Optional[List[Dict]] = None
-    if getattr(predict_fn, "_uses_engine", False) and regions and HAS_CV2:
+    if getattr(predict_fn, "_uses_engine", False) and regions and cv2:
         from ..engines import env as _engine_env
 
         with tempfile.TemporaryDirectory(prefix="cdxml-decimer-batch-") as tmp_dir:
             crop_paths = []
             for idx, (crop, _bbox) in enumerate(regions):
                 crop_path = os.path.join(tmp_dir, f"crop_{idx:03d}.png")
-                cv2.imwrite(crop_path, crop)
+                cv_io.write_image(crop_path, crop)
                 crop_paths.append(crop_path)
             batched_rows = _engine_env.call(
                 "decimer-local",
@@ -916,7 +795,7 @@ def _extract_structures_raw(
                 with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tf:
                     tmp_path = tf.name
                 try:
-                    cv2.imwrite(tmp_path, crop)
+                    cv_io.write_image(tmp_path, crop)
                     try:
                         result = predict_fn(tmp_path, confidence=True)
                         if isinstance(result, tuple):
@@ -1061,7 +940,7 @@ def _detect_nearby_labels(
     List of str|None, one per structure.  Each entry is the detected label
     text (stripped) or None if no label was found or OCR is unavailable.
     """
-    if not HAS_CV2 or not structure_bboxes:
+    if not cv2 or not structure_bboxes:
         return [None] * len(structure_bboxes)
 
     import numpy as np
@@ -1289,7 +1168,7 @@ def extract_structures_from_image(
         }
 
     # Guard: OpenCV is required for segmentation and label detection
-    if not HAS_CV2:
+    if not cv2:
         return {
             "ok": False,
             "image_path": abs_path,
@@ -1326,7 +1205,7 @@ def extract_structures_from_image(
 
     # Detect nearby text labels (spatial proximity + optional OCR)
     labels: List[Optional[str]] = [None] * len(raw)
-    if detect_labels and HAS_CV2 and raw:
+    if detect_labels and cv2 and raw:
         try:
             bgr = load_image(image_path, page=page)
             bboxes = [tuple(entry["bbox"]) for entry in raw]
@@ -1707,7 +1586,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"ERROR: Input file not found: {args.input}", file=sys.stderr)
         return 1
 
-    if not HAS_CV2:
+    if not cv2:
         print("ERROR: opencv-python not installed. Run: pip install opencv-python",
               file=sys.stderr)
         return 1

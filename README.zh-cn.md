@@ -128,8 +128,8 @@ python skill/chemdraw/scripts/cdx.py doctor --text
 - **Agent 目录。** `claude` 安装到 Claude Code 目录。`agents` 安装到 Codex、Gemini CLI、GitHub Copilot、Cursor 和 OpenCode 等客户端共享的 Agent Skills 目录。单独安装可选 `gemini`、`copilot`、`cursor`、`opencode`、`kimi` 和 `pi`。
 - **伴随目录。** 安装程序还会在 `chemdraw` 旁边写入只含数据的 `chemdraw-figures`，收录 50 篇论文的 97 幅可编辑图，用作画法参考。
 - **其他客户端。** `codex`、`zcode`、`dsh`、`qoder`、`codebuddy`、`lingma`、`comate`、`bailian`、`qwen`、`trae`、`windsurf`、`cline`、`roo`、`goose`、`kiro`、`aider`、`amp`、`continue`、`zed`、`openhands`、`antigravity`、`codegeex`。
-- **项目安装与 MCP。** `--project <repo>` 安装到项目，`--destination <folder>` 指定其他目录，加 `--mcp` 可注册服务。[Agent 集成](skill/chemdraw/references/agent-integration.md)
-- **共享运行时。** 用 `--python` 指定解释器，用 `python scripts/install.py --runtime-only --apply` 更新已装的运行时。后一条命令也会为 Claude Code 插件包安装运行时。[安装与升级](docs/guide.zh-cn.md#首次安装)
+- **项目安装与 MCP。** `--project <repo>` 安装到项目，`--destination <folder>` 指定其他目录，配合 `--agent` 和运行时使用 `--mcp`，可在该 Agent 的用户级配置中注册服务。[Agent 集成](skill/chemdraw/references/agent-integration.md)
+- **共享运行时。** 用 `--python` 指定解释器，用 `python scripts/install.py --runtime-only --apply` 更新已装的运行时。后一条命令也会为 [Claude Code 插件包](skill/chemdraw/references/agent-integration.md#claude-code-plugin)安装运行时。[安装与升级](docs/guide.zh-cn.md#首次安装)
 - **可选工具。** `--mapping` 会在独立环境里安装原子映射工具。预测引擎按需逐个安装。[引擎要求](skill/chemdraw/references/engines.md) / [编辑器扩展](vscode/README.md)
 
 </details>

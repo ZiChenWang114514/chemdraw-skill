@@ -41,6 +41,40 @@ def module_level_imports(tree: ast.Module) -> list[str]:
     return names
 
 
+def without_encoding(tree: ast.Module) -> list[int]:
+    """Lines that read or write text in the encoding of the computer (cp949, gbk, ...)."""
+    lines = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        name = getattr(node.func, "id", None) or getattr(node.func, "attr", "")
+        given = {keyword.arg for keyword in node.keywords}
+        if {"encoding", "errors", None} & given:
+            continue
+        if name == "open" and isinstance(node.func, ast.Name):
+            mode = node.args[1] if len(node.args) > 1 else next((k.value for k in node.keywords if k.arg == "mode"), None)
+            text = len(node.args) < 4 and "'b" not in (dump := ast.dump(mode) if mode else "") and "b'" not in dump
+        else:
+            text = name == "read_text" and not node.args or name == "write_text" and len(node.args) < 2 \
+                or name in ("run", "Popen", "check_output") and bool({"text", "universal_newlines"} & given)
+        if text:
+            lines.append(node.lineno)
+    return lines
+
+
+class TextEncoding(unittest.TestCase):
+    def test_no_file_or_program_output_is_read_in_the_encoding_of_the_computer(self) -> None:
+        problems = [
+            f"{rel}:{line}" for rel in tracked("*.py") if "/tests/" not in f"/{rel}" and "/dev/" not in rel
+            for line in without_encoding(ast.parse((ROOT / rel).read_text(encoding="utf-8-sig"), filename=rel))]
+        self.assertEqual(problems, [], "say encoding='utf-8', or errors='replace' for a program that decides itself")
+
+    def test_the_rule_sees_each_form(self) -> None:
+        source = ("open(p)\nopen(p, 'w')\nopen(p, 'rb')\nopen(p, encoding='utf-8')\np.read_text()\n"
+                  "p.write_text(s)\np.write_text(s, 'utf-8')\nsubprocess.run(c, text=True)\nsubprocess.run(c)\n")
+        self.assertEqual(sorted(without_encoding(ast.parse(source))), [1, 2, 5, 6, 8])
+
+
 class StandardLibraryOnly(unittest.TestCase):
     @unittest.skipUnless(hasattr(sys, "stdlib_module_names"), "needs Python 3.10+")
     def test_scripts_that_promise_the_standard_library_import_nothing_else(self) -> None:
@@ -115,7 +149,7 @@ class DocumentedNames(unittest.TestCase):
 
 class InstallTargets(unittest.TestCase):
     def test_agent_integration_table_matches_the_installer(self) -> None:
-        tree = ast.parse((ROOT / "scripts" / "install.py").read_text(encoding="utf-8"))
+        tree = ast.parse((ROOT / "skill" / "chemdraw" / "scripts" / "agent_folders.py").read_text(encoding="utf-8"))
         folders: dict[str, tuple[str, str]] = {}
         for node in tree.body:
             if isinstance(node, ast.Assign) and any(getattr(t, "id", "") in {"AGENTS", "AGENT_ALIASES"}

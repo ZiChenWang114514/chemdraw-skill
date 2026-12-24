@@ -10,6 +10,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import time
+import uuid
 from typing import Any, Callable, Iterable, Iterator
 import xml.etree.ElementTree as ET
 import zipfile
@@ -68,6 +69,11 @@ def _available_directory(candidate: Path) -> Path:
         index += 1
 
 
+def fresh_name(tag: str, suffix: str = "") -> str:
+    """A name in the temp folder that no other process picks: the next free number would be a race."""
+    return f"{tag}-{uuid.uuid4().hex[:12]}{suffix}"
+
+
 def resolve_destination(
     *,
     source: str | Path | None,
@@ -95,7 +101,7 @@ def resolve_destination(
         filename = (
             f"{source_path.stem}_{tag}{suffix}"
             if source_path is not None
-            else f"{tag}{suffix}"
+            else fresh_name(tag, suffix)
         )
         candidate = directory / filename
         destination = _available_path(candidate)

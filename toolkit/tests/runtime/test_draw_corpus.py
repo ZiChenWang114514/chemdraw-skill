@@ -89,7 +89,7 @@ def test_each_brief_reports_what_the_corpus_expects(case, tmp_path):
     for fragment in expect.get("notes_contain", []):
         assert any(fragment in note for note in report["notes"]), report["notes"]
     if not expect.get("warnings_contain"):
-        assert not [w for w in report["warnings"] if "does not balance" not in w]
+        assert not [w for w in report["warnings"] if "no drawn reactant supplies" not in w]
     if expect.get("no_too_wide"):
         assert not [i for i in report["lint"]["issues"] if i["kind"] == "too_wide"]
     if "arrow_attr" in expect:

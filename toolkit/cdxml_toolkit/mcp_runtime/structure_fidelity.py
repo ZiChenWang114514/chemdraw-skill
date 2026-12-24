@@ -109,14 +109,16 @@ def _validate_double_bond_geometry(molecule, nodes) -> int:
 
 
 def _prepare_molecule(smiles: str):
-    from rdkit import Chem
     from rdkit.Chem import AllChem
 
-    molecule = Chem.MolFromSmiles(smiles)
+    from .. import ligand_stereo
+    from ..chemistry_semantics import mol_from_smiles
+
+    molecule = mol_from_smiles(smiles)
     if molecule is None:
         raise StructureFidelityError("invalid_smiles", "SMILES could not be parsed")
     AllChem.Compute2DCoords(molecule)
-    Chem.WedgeMolBonds(molecule, molecule.GetConformer())
+    ligand_stereo.turn_chains(molecule)
     return molecule
 
 
@@ -185,22 +187,13 @@ def _validate_graph(molecule, nodes, bonds) -> dict[int, object]:
 
 
 def _expected_wedge_displays(molecule, nodes, mapped_bonds) -> dict[int, str]:
-    from rdkit import Chem
+    from ..chemistry_semantics import wedge_marks
 
     node_ids = [node.getAttribute("id") for node in nodes]
     expected: dict[int, str] = {}
-    for bond in molecule.GetBonds():
-        direction = bond.GetBondDir()
-        if direction not in (Chem.BondDir.BEGINWEDGE, Chem.BondDir.BEGINDASH):
-            continue
-        node = mapped_bonds[bond.GetIdx()]
-        begin_id = node_ids[bond.GetBeginAtomIdx()]
-        at_begin = node.getAttribute("B") == begin_id
-        if direction == Chem.BondDir.BEGINWEDGE:
-            display = "WedgeBegin" if at_begin else "WedgeEnd"
-        else:
-            display = "WedgedHashBegin" if at_begin else "WedgedHashEnd"
-        expected[bond.GetIdx()] = display
+    for index, (narrow, height) in wedge_marks(molecule).items():
+        at_begin = mapped_bonds[index].getAttribute("B") == node_ids[narrow]
+        expected[index] = ("Wedge" if height > 0 else "WedgedHash") + ("Begin" if at_begin else "End")
     return expected
 
 
@@ -224,6 +217,7 @@ def repair_and_validate_drawn_cdxml(
 ) -> dict[str, object]:
     """Repair missing wedge bonds and verify CDXML against the source SMILES."""
     from rdkit import Chem
+    from .. import ligand_stereo
 
     output = Path(path)
     molecule = _prepare_molecule(smiles)
@@ -236,10 +230,11 @@ def repair_and_validate_drawn_cdxml(
     fragment = _first_fragment(document)
     nodes = _elements(fragment, "n")
     bonds = _elements(fragment, "b")
-    from ..chemistry_semantics import validate_fragment, read_molecules
+    from ..chemistry_semantics import open_geometry_notes, read_molecules, stereo_smiles, validate_fragment
     # Validation is output-derived and accepts equivalent atom ordering and wedges.
     # Repair is only for missing wedges in a graph whose source order is known.
-    if (repair_stereo and any(a.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED for a in molecule.GetAtoms())
+    if (repair_stereo and (ligand_stereo.marked(molecule) or any(
+            a.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED for a in molecule.GetAtoms()))
             and not any(b.getAttribute("Display") for b in bonds)):
         mapped_bonds = _validate_graph(molecule, nodes, bonds)
         conf = molecule.GetConformer()
@@ -248,7 +243,6 @@ def repair_and_validate_drawn_cdxml(
             conf.SetAtomPosition(i, (x, -y, 0.0))
         for bond in molecule.GetBonds():
             bond.SetBondDir(Chem.BondDir.NONE)
-        Chem.WedgeMolBonds(molecule, conf)
         for index, display in _expected_wedge_displays(molecule, nodes, mapped_bonds).items():
             mapped_bonds[index].setAttribute("Display", display)
         output.write_bytes(document.toxml(encoding="UTF-8"))
@@ -261,10 +255,12 @@ def repair_and_validate_drawn_cdxml(
         ("WedgeBegin", "WedgeEnd", "WedgedHashBegin", "WedgedHashEnd") for b in bonds)
     return {
         **validation,
-        "canonical_isomeric_smiles": Chem.MolToSmiles(actual, isomericSmiles=True),
+        "canonical_isomeric_smiles": stereo_smiles(actual),
         "specified_chiral_centers": sum(a.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED for a in actual.GetAtoms()),
         "stereo_double_bonds": sum(b.GetStereo() in (Chem.BondStereo.STEREOE, Chem.BondStereo.STEREOZ) for b in actual.GetBonds()),
         "isotope_atoms": sum(bool(a.GetIsotope()) for a in actual.GetAtoms()),
         "charged_atoms": sum(bool(a.GetFormalCharge()) for a in actual.GetAtoms()),
         "wedge_bonds": wedge_count,
+        "notes": open_geometry_notes(smiles),
+        "warnings": [],
     }

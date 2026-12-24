@@ -46,7 +46,7 @@ ASSEMBLY = _assembly_arg or os.environ.get("CHEMSCRIPT_ASSEMBLY") or "CambridgeS
 
 # Suppress the ChemScript welcome banner (goes to stderr)
 _real_stderr = sys.stderr
-sys.stderr = open(os.devnull, "w")
+sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
 # Add DLL_DIR to Python path for the managed assembly (.NET DLL)
 sys.path.insert(0, DLL_DIR)

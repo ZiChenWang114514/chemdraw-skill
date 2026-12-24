@@ -27,7 +27,7 @@ from . import mcp_compat
 from . import telemetry
 mcp_compat.install_legacy_fastmcp_alias()
 
-from .process_control import _assign_kill_job, _close_job, _terminate_process_tree
+from .process_control import _assign_kill_job, _close_job, _terminate_process_tree, close_abandoned_chemdraw
 from .tool_registry import (
     DEFAULT_PROFILE,
     FULL_PROFILE,
@@ -267,15 +267,20 @@ def _interpret_worker_result(
     duration: float,
     output_limit: int,
     each: int | None = None,
+    uses_chemdraw: bool = False,
 ) -> dict[str, typing.Any]:
     metadata = {"tool": name, "duration_seconds": round(duration, 3)}
     if returncode == _TIMEOUT_RETURN_CODE:
+        left = close_abandoned_chemdraw() if uses_chemdraw else []
         return {
             "ok": False,
-            "error": {"code": "tool_timeout", "message": f"{name} exceeded {timeout} seconds"},
+            "error": {"code": "tool_timeout", "message": f"{name} exceeded {timeout} seconds"
+                      + (f"; still running: {'; '.join(left)}" if left else "")},
             "metadata": {**metadata, "timeout_seconds": timeout},
         }
     if returncode == _CANCELLED_RETURN_CODE:
+        if uses_chemdraw:
+            close_abandoned_chemdraw()
         return {
             "ok": False,
             "error": {"code": "tool_cancelled", "message": f"{name} was cancelled"},
@@ -464,6 +469,7 @@ def _run_worker_impl(
         duration=time.monotonic() - started,
         output_limit=output_limit,
         each=len(each) if each is not None else None,
+        uses_chemdraw=(tool_manifest().get(name) or {}).get("resource_class") == "chemdraw_com",
     )
 
 
@@ -632,7 +638,7 @@ def _adapt_tool(
         finally:
             _CALL_PROFILE.reset(token)
         if not outcome["ok"]:
-            raise RuntimeError(json.dumps(outcome, indent=2))
+            raise mcp_compat.tool_error_class()(json.dumps(outcome, indent=2, ensure_ascii=False, default=str))
         result = outcome["result"]
         if ui_meta and isinstance(result, dict):
             text_body = json.dumps(result, indent=2, default=str)

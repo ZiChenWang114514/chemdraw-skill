@@ -1,8 +1,7 @@
 """
 spatial_assignment.py — Geometry-first spatial assignment of scheme elements to arrows.
 
-Replaces the naive x-band assignment in scheme_reader._parse_from_geometry()
-with a rotation-invariant, distance-based approach that handles arbitrary arrow
+A rotation-invariant, distance-based approach that handles arbitrary arrow
 orientations, multi-row layouts, branching, and cycles.
 
 Algorithmic influences:
@@ -57,7 +56,7 @@ class ArrowVector:
     normal: Tuple[float, float]      # perpendicular — points to "above" side
     length: float
     angle_deg: float                 # 0=right, 90=down, 180=left, 270=up
-    arrow_type: str                  # "solid", "dashed", "failed", "equilibrium"
+    arrow_type: str                  # see cdxml_utils.arrow_style
 
 
 class LayoutPattern(Enum):
@@ -192,25 +191,9 @@ def point_to_segment_distance(
 # Arrow vector construction
 # ---------------------------------------------------------------------------
 
-def _classify_arrow_type(arrow: ET.Element) -> str:
-    """Classify arrow type from CDXML attributes."""
-    if arrow.get("NoGo") == "Cross":
-        return "failed"
-    line_type = (arrow.get("LineType") or "").lower()
-    if line_type in ("dash", "dashed", "dot"):
-        return "dashed"
-    if (arrow.get("ArrowheadType") or "").lower() == "dashed":
-        return "dashed"
-    # Check for equilibrium arrows (double-headed)
-    arrow_type_attr = (arrow.get("ArrowType") or "").lower()
-    if "equilibrium" in arrow_type_attr:
-        return "equilibrium"
-    return "solid"
-
-
 def build_arrow_vector(arrow: ET.Element) -> ArrowVector:
     """Build an :class:`ArrowVector` from a CDXML ``<arrow>`` or ``<graphic>`` element."""
-    from ..cdxml_utils import arrow_endpoints
+    from ..cdxml_utils import arrow_endpoints, arrow_style
 
     tx, ty, hx, hy = arrow_endpoints(arrow)
 
@@ -236,7 +219,7 @@ def build_arrow_vector(arrow: ET.Element) -> ArrowVector:
         normal=normal,
         length=length,
         angle_deg=angle_deg,
-        arrow_type=_classify_arrow_type(arrow),
+        arrow_type=arrow_style(arrow),
     )
 
 
@@ -244,19 +227,22 @@ def build_arrow_vectors(page: ET.Element) -> List[ArrowVector]:
     """Find all arrows on the page and build ArrowVector objects.
 
     Searches for ``<arrow>`` elements and ``<graphic>`` elements with
-    ``GraphicType="Line"`` and an ``ArrowType`` attribute.
+    ``GraphicType="Line"`` and an ``ArrowType`` attribute.  Two half-headed
+    arrows drawn against each other are one equilibrium arrow.
     """
+    from ..cdxml_utils import page_objects
+
     seen: Set[str] = set()
     arrows: List[ArrowVector] = []
 
-    for el in page:
+    for el in page_objects(page):
         if el.tag == "arrow":
             eid = el.get("id", "")
             if eid not in seen:
                 arrows.append(build_arrow_vector(el))
                 seen.add(eid)
 
-    for el in page:
+    for el in page_objects(page):
         if el.tag == "graphic":
             if el.get("GraphicType") == "Line" and el.get("ArrowType"):
                 eid = el.get("id", "")
@@ -264,7 +250,21 @@ def build_arrow_vectors(page: ET.Element) -> List[ArrowVector]:
                     arrows.append(build_arrow_vector(el))
                     seen.add(eid)
 
-    return arrows
+    kept: List[ArrowVector] = []
+    for arrow in arrows:
+        if not any(_is_return_arrow(arrow, other) for other in kept):
+            kept.append(arrow)
+    return kept
+
+
+def _is_return_arrow(arrow: ArrowVector, other: ArrowVector) -> bool:
+    """True if *arrow* is the backward half of an equilibrium drawn with *other*."""
+    if arrow.arrow_type != "reversible" or other.arrow_type != "reversible":
+        return False
+    opposed = (arrow.direction[0] * other.direction[0]
+               + arrow.direction[1] * other.direction[1]) < -0.95
+    apart = math.dist(arrow.midpoint, other.midpoint)
+    return opposed and apart < 0.5 * min(arrow.length, other.length)
 
 
 # ---------------------------------------------------------------------------
@@ -273,10 +273,10 @@ def build_arrow_vectors(page: ET.Element) -> List[ArrowVector]:
 
 def collect_fragments(page: ET.Element) -> List[FragmentInfo]:
     """Collect all fragments on the page with spatial metadata."""
-    from ..cdxml_utils import fragment_bbox, fragment_centroid
+    from ..cdxml_utils import fragment_bbox, fragment_centroid, page_objects
 
     frags: List[FragmentInfo] = []
-    for el in page:
+    for el in page_objects(page):
         if el.tag == "fragment":
             centroid = fragment_centroid(el)
             bbox = fragment_bbox(el)
@@ -293,8 +293,10 @@ def collect_fragments(page: ET.Element) -> List[FragmentInfo]:
 
 def collect_texts(page: ET.Element) -> List[TextInfo]:
     """Collect all free text elements on the page with positions."""
+    from ..cdxml_utils import page_objects
+
     texts: List[TextInfo] = []
-    for el in page:
+    for el in page_objects(page):
         if el.tag == "t":
             p = el.get("p")
             if p:

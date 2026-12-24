@@ -102,7 +102,7 @@ class CiCacheTests(unittest.TestCase):
 
     def setUp(self):
         self.cache = load('ci_cache')
-        self.repo = Path(tempfile.mkdtemp(prefix='ci-cache-test-'))
+        self.repo = Path(tempfile.mkdtemp(prefix='ci-cache-test-')).resolve()  # the temp folder of macOS is a link
         self.addCleanup(lambda: __import__('shutil').rmtree(self.repo, ignore_errors=True))
         (self.repo / 'data.txt').write_text('one', encoding='utf-8')
         (self.repo / 'child.txt').write_text('one', encoding='utf-8')

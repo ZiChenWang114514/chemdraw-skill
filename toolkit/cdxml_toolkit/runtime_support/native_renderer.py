@@ -7,15 +7,17 @@ AppleScript (see ``cdxml_toolkit.chemdraw.mac_automation``).
 from __future__ import annotations
 
 from contextlib import contextmanager
+import gc
 import logging
 import os
 from pathlib import Path
 import time
 from typing import Iterator
 
-from . import native_io
+from . import chemdraw_instances, native_io
 from ..chemdraw import mac_automation
 from ..chemdraw import progid
+from .resource_lock import native_resource_lock
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +26,9 @@ def _cleanup_failed(step: str, exc: BaseException) -> None:
     # Only the exception type: COM messages can quote paths or document content.
     logger.warning("ChemDraw cleanup step %s failed (%s)", step, type(exc).__name__)
 
+
+# How long a session waits for another one that is using ChemDraw.
+LOCK_SECONDS = 300
 
 # Names recorded as ``metadata.renderer`` in native render receipts.
 NATIVE_RENDERERS = ("ChemDraw COM", "ChemDraw for macOS")
@@ -69,34 +74,61 @@ def _acquire_application():
     configured = os.environ.get("CHEMDRAW_EXE")
     if configured and not Path(configured).is_file():
         raise NativeRenderError("chemdraw_not_found", f"CHEMDRAW_EXE points to a missing file: {configured}")
-    import win32com.client as win32
-
     # ChemDraw registers as a multi-use COM server, so DispatchEx can still hand back the
-    # user's running instance. Whether this process launched ChemDraw is therefore decided
-    # by whether an instance was running before; only then may the caller quit it.
-    already_running = _chemdraw_running()
-    dispatch_ex = getattr(win32, "DispatchEx", None)
-    application = progid.dispatch_ex() if dispatch_ex is not None else progid.dispatch()
-    return application, not already_running
+    # user's instance. The instance is ours only if the process that answers appeared during
+    # the call and is still hidden and empty.
+    before = _chemdraw_processes()
+    if before is not None:
+        try:
+            chemdraw_instances.close_orphans()
+        except Exception as exc:  # noqa: BLE001 - never a reason to refuse the drawing
+            _cleanup_failed("close a left-behind instance", exc)
+    application = progid.dispatch_ex()
+    after = _chemdraw_processes()
+    if before is None or after is None:
+        return application, False
+    started = chemdraw_instances.started_between(before, after, chemdraw_instances.server_pid(application))
+    if started is None or application.Visible or application.Documents.Count != 0:
+        return application, False
+    chemdraw_instances.register(started)
+    return application, True
 
 
 def acquire_application():
-    """``(application, launched)`` from the one shared acquisition path (a private instance).
+    """``(application, owned)`` from the one shared acquisition path (a private instance).
 
-    For callers that cannot use :class:`NativeRenderSession`; ``launched`` is False when a
-    ChemDraw instance was already running, and such an instance must never be quit.
+    For callers that cannot use :class:`NativeRenderSession`; ``owned`` is True only when
+    this call provably started the instance. Hand both to :func:`release_application`.
     """
     return _acquire_application()
 
 
-def _chemdraw_running() -> bool:
-    """True when a ChemDraw instance is registered as running before this process acquires one."""
+def release_application(application, owned: bool) -> None:
+    """Quit an instance this process started, unless somebody opened a document in it.
+
+    Callers close their own documents and drop them first, so any document that is left is foreign.
+    ChemDraw then stays as long as that document needs it: a hidden automation server
+    ends with its last client. An instance that is not ours is only let go.
+    """
+    if not owned:
+        return
+    gc.collect()  # ChemDraw counts a closed document as open while a reference to it is left
     try:
-        running = progid.get_active()
-    except Exception:  # noqa: BLE001 - "not running" is reported as a COM error
-        return False
-    del running
-    return True
+        if application.Documents.Count == 0:
+            application.Quit()
+            return
+        logger.warning("ChemDraw was not quit because another document is open in it")
+    except Exception as exc:
+        _cleanup_failed("quit", exc)
+
+
+def _chemdraw_processes():
+    """The running ChemDraw processes, or None when Windows does not list them."""
+    try:
+        return chemdraw_instances.running()
+    except Exception as exc:  # noqa: BLE001 - without the list no instance counts as ours
+        _cleanup_failed("list processes", exc)
+        return None
 
 
 @contextmanager
@@ -142,6 +174,7 @@ class NativeRenderSession:
         self.original_transparent_pngs = None
         self.original_png_resolution = None
         self._apartment = None
+        self._lock = None
         self._mac_session = None
 
     def __enter__(self):
@@ -156,9 +189,13 @@ class NativeRenderSession:
             )
             self._mac_session = self.application
             return
-        self._apartment = _com_apartment()
-        self._apartment.__enter__()
+        # Held until close(): two sessions must neither share an instance nor mistake each other's for theirs.
+        lock = native_resource_lock("chemdraw_com", LOCK_SECONDS)
+        lock.__enter__()
+        self._lock = lock
         try:
+            self._apartment = _com_apartment()
+            self._apartment.__enter__()
             self.application, self.launched = _acquire_application()
             self.was_visible = bool(self.application.Visible)
             if self.launched:
@@ -168,8 +205,7 @@ class NativeRenderSession:
             self.original_png_resolution = preferences.PNGResolution
             preferences.TransparentPNGs = False
         except Exception as exc:
-            self._release_application()
-            self._finish_apartment()
+            self.close()
             raise _classified_error(exc) from exc
 
     def com_application(self):
@@ -189,6 +225,9 @@ class NativeRenderSession:
         if self._apartment is not None:
             apartment, self._apartment = self._apartment, None
             apartment.__exit__(None, None, None)
+        if self._lock is not None:
+            lock, self._lock = self._lock, None
+            lock.__exit__(None, None, None)
 
     def _release_application(self) -> None:
         if self.application is None:
@@ -208,10 +247,7 @@ class NativeRenderSession:
             except Exception as exc:
                 _cleanup_failed("restore PNG preferences", exc)
         if self.launched:
-            try:
-                self.application.Quit()
-            except Exception as exc:
-                _cleanup_failed("quit", exc)
+            release_application(self.application, self.launched)
         elif self.was_visible is not None:
             try:
                 self.application.Visible = self.was_visible
@@ -287,11 +323,15 @@ class NativeRenderSession:
         except Exception as exc:
             raise _classified_error(exc) from exc
 
-    def __exit__(self, exc_type, exc, traceback):
+    def close(self) -> None:
+        """Restore what the session changed and let its ChemDraw go; it can be used again."""
         try:
             self._release_application()
         finally:
             self._finish_apartment()
+
+    def __exit__(self, exc_type, exc, traceback):
+        self.close()
 
 
 def render_cdxml(

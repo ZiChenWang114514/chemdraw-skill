@@ -23,6 +23,8 @@ from xml.sax.saxutils import escape
 from rdkit import Chem
 from rdkit.Chem import rdDepictor
 
+from ..cdxml_utils import segment_hits_box
+from ..layout.reaction_cleanup import onto_the_page
 from .compile import Graph, cx_label
 from .spec import label_runs
 
@@ -80,10 +82,37 @@ def _anchor_offset(runs, size):
     return x / 2
 
 
+def _reaches(runs, size):
+    """How far a label extends left, right, up and down of the centre of its first letter."""
+    # ChemDraw stands a repeated atom, [CH2]2-4, on its bracket (measured on native renders).
+    repeat = runs[0][0].startswith('[')
+    left = _char_w('[', size) / 2 if repeat else _anchor_offset(runs, size)
+    kinds = {kind for _, kind in runs}
+    return (left, _runs_width(runs, size) - left, (0.9 if 'sup' in kinds else 0.5) * size,
+            (0.8 if 'sub' in kinds else 0.5) * size)
+
+
+def _exit(runs, size, dx, dy):
+    """How far a line from the first letter towards the unit vector (dx, dy) runs over the label."""
+    left, right, up, down = _reaches(runs, size)
+    return min([reach / abs(part) for part, reach in ((dx, right if dx > 0 else left), (dy, down if dy > 0 else up))
+                if abs(part) > 1e-6])
+
+
 def default_style(style=None):
     out = {'bond_length': 15.0, 'font_size': 11.0, 'line_width': 0.9, 'bond_spacing': 18.0}
     out.update({k: v for k, v in (style or {}).items() if v is not None})
     return out
+
+
+def link_text(graph: Graph, ref: str, atom) -> str:
+    """What ChemDraw writes for a repeated chain atom, as a label: ``[CH_{2}]_{2-4}``."""
+    link = next(l for l in graph.links if l['atom'] == ref)
+    hydrogens = atom.GetTotalNumHs()
+    inside = SYMBOL.get(atom.GetAtomicNum(), atom.GetSymbol()) + (
+        'H' + (f'_{{{hydrogens}}}' if hydrogens > 1 else '') if hydrogens else '')
+    count = str(link['min']) if link['min'] == link['max'] else f"{link['min']}-{link['max']}"
+    return f'[{inside}]_{{{count}}}'
 
 
 def auto_layout(graph: Graph, style=None) -> dict:
@@ -103,15 +132,87 @@ def auto_layout(graph: Graph, style=None) -> dict:
     conf = mol.GetConformer()
     lengths = [(conf.GetAtomPosition(b.GetBeginAtomIdx()) - conf.GetAtomPosition(b.GetEndAtomIdx())).Length()
                for b in mol.GetBonds()]
-    scale = style['bond_length'] / (sorted(lengths)[len(lengths) // 2] if lengths else 1.0)
+    # Keep the RDKit angles. Allow room for the text at both ends of a bond,
+    # including the inward shift of right-displayed terminal labels.
+    size = style['font_size']
+    bl = style['bond_length']
+    scale = bl / (sorted(lengths)[len(lengths) // 2] or 1.0) if lengths else 1.0
+
+    def extent(atom):
+        info = graph.atoms[keep[atom.GetIdx()]]
+        if info.get('kind') == 'ring':
+            return 0.8 * bl
+        if info.get('label'):
+            runs = label_runs(info['label'])
+            return max(_anchor_offset(runs, size), _runs_width(runs, size) - _anchor_offset(runs, size))
+        if atom.GetAtomicNum() != 6 or atom.GetFormalCharge():
+            return size * (0.4 + 0.6 * bool(atom.GetTotalNumHs()) + 0.45 * bool(atom.GetFormalCharge()))
+        return 0
+
+    for bond, length in zip(mol.GetBonds(), lengths):
+        if length:
+            scale = max(scale, (extent(bond.GetBeginAtom()) + extent(bond.GetEndAtom()) + 0.55 * bl) / length)
     coords = {}
     for new, old in enumerate(keep):
         p = conf.GetAtomPosition(new)
         coords[graph.atoms[old]['ref']] = [p.x * scale, -p.y * scale]
+    _clear_repeats(graph, mol, [graph.atoms[old]['ref'] for old in keep], coords, style)
     xs = [c[0] for c in coords.values()]
     ys = [c[1] for c in coords.values()]
     dx, dy = 40 - min(xs), 40 - min(ys)
     return {'coords': {k: [x + dx, y + dy] for k, (x, y) in coords.items()}, 'style': style}
+
+
+def _clear_repeats(graph, mol, refs, coords, style):
+    """Lengthen the bonds of each repeated chain atom until its text, [CH2]2-4, runs into nothing.
+
+    Only those two bonds grow, each by moving what hangs on it, so the rest keeps its bond length.
+    """
+    size, bl = style['font_size'], style['bond_length']
+    texts = {link['atom']: label_runs(link_text(graph, link['atom'], mol.GetAtomWithIdx(refs.index(link['atom']))))
+             for link in graph.links}
+
+    def around(ref):
+        info = graph.atoms[graph.index[ref]]
+        if info.get('kind') == 'ring':
+            return (0.8 * bl,) * 4
+        runs = texts.get(ref) or (label_runs(info['label']) if info.get('label') else None)
+        return _reaches(runs, size) if runs else (0.4 * size,) * 4
+
+    for ref, runs in texts.items():
+        atom = mol.GetAtomWithIdx(refs.index(ref))
+        left, right, up, down = _reaches(runs, size)
+        for near in atom.GetNeighbors():
+            if mol.GetBondBetweenAtoms(atom.GetIdx(), near.GetIdx()).IsInRing():
+                continue
+            beyond, todo = {near.GetIdx()}, [near]
+            while todo:
+                for other in todo.pop().GetNeighbors():
+                    if other.GetIdx() not in beyond and other.GetIdx() != atom.GetIdx():
+                        beyond.add(other.GetIdx())
+                        todo.append(other)
+            x, y = coords[ref]
+            nx, ny = coords[refs[near.GetIdx()]]
+            length = math.hypot(nx - x, ny - y) or 1.0
+            ux, uy = (nx - x) / length, (ny - y) / length
+
+            def blocked(by):
+                if length + by < _exit(runs, size, ux, uy) + 0.55 * bl:
+                    return True
+                there = {i: (coords[refs[i]][0] + ux * by - x, coords[refs[i]][1] + uy * by - y) for i in beyond}
+                for index, (cx, cy) in there.items():
+                    to_left, to_right, over, under = around(refs[index])
+                    if (cx - to_left < right + 3 and cx + to_right > -left - 3
+                            and cy - over < down and cy + under > -up):
+                        return True
+                return any(segment_hits_box(there[b.GetBeginAtomIdx()], there[b.GetEndAtomIdx()],
+                                            (-left - 2, -up, right + 2, down))
+                           for b in mol.GetBonds() if {b.GetBeginAtomIdx(), b.GetEndAtomIdx()} <= beyond)
+
+            by = next((k for k in range(0, int(8 * bl)) if not blocked(k)), 0)
+            for index in beyond:
+                coords[refs[index]][0] += ux * by
+                coords[refs[index]][1] += uy * by
 
 
 def _circumcircle(a, b, c):
@@ -174,9 +275,12 @@ class _Doc:
         return (f'<t p="{tx:.2f} {ty:.2f}" LabelJustification="Left" LabelAlignment="Left" '
                 f'InterpretChemically="no">{self.runs_xml(runs, size)}</t>')
 
-    def node(self, x, y, element=None, runs=None, generic=None, extra='', display=None, toward=None):
+    def node(self, x, y, element=None, runs=None, generic=None, extra='', display=None, toward=None, centered=False):
         i = self.nid()
         tx, ty = x, y
+        if centered:
+            size = self.style['font_size']
+            tx += _anchor_offset(runs, size) - _runs_width(runs, size) / 2
         if runs and display and toward is not None:
             x = _label_node_x(x, runs, self.style['font_size'], display, toward)
         attrs = f'id="{i}" p="{x:.2f} {y:.2f}"'
@@ -238,8 +342,10 @@ def to_points(layout: dict | None) -> dict:
 def write_cdxml(graph: Graph, layout: dict | None = None) -> str:
     layout = to_points(layout)
     style = default_style(layout.get('style'))
-    auto = auto_layout(graph, style)
-    coords = {**auto['coords'], **{k: list(v) for k, v in (layout.get('coords') or {}).items()}}
+    coords = {k: list(v) for k, v in (layout.get('coords') or {}).items()}
+    coords.update({k: v['center'] for k, v in (layout.get('circles') or {}).items()})
+    if any(a['ref'] not in coords for a in graph.atoms if a.get('kind') != 'attach' and not a.get('plain')):
+        coords = {**auto_layout(graph, style)['coords'], **coords}
     doc = _Doc(style)
     bl = style['bond_length']
     ring_refs = {r['ref']: r for r in graph.rings}
@@ -281,6 +387,7 @@ def write_cdxml(graph: Graph, layout: dict | None = None) -> str:
         if a in ring_refs or b in ring_refs or bond.get('display') == 'arc':
             positioned_h.update((a, b))
 
+    links = {link['atom']: link for link in graph.links}
     # atoms
     for i, info in enumerate(graph.atoms):
         ref = info['ref']
@@ -293,12 +400,22 @@ def write_cdxml(graph: Graph, layout: dict | None = None) -> str:
             if graph.mol.GetAtomWithIdx(i).GetDegree() != 1:
                 toward = None
             node_of[ref] = doc.node(x, y, runs=label_runs(info['label']), generic=cx_label(info),
-                                    display=display, toward=toward)
-        elif atom.GetAtomicNum() != 6:
+                                    display=display, toward=toward,
+                                    centered=atom.GetDegree() > 1 and ref not in (layout.get('coords') or {}))
+        elif ref in links:
+            # ChemDraw writes the atom in brackets with its range after it, as [CH2]2-4; a count of our
+            # own would be the same text twice, and it would land on whatever stands next to the chain.
+            link = links[ref]
+            node_of[ref] = doc.node(x, y, element=atom.GetAtomicNum(),
+                                    extra=f'NodeType="LinkNode" LinkCountLow="{link["min"]}" '
+                                          f'LinkCountHigh="{link["max"]}"')
+        elif atom.GetAtomicNum() != 6 or atom.GetFormalCharge():
             sym = SYMBOL.get(atom.GetAtomicNum(), atom.GetSymbol())
             runs = [(sym, 'normal')] if ref in positioned_h and atom.GetTotalNumHs() else None
-            node_of[ref] = doc.node(x, y, element=atom.GetAtomicNum(), runs=runs,
-                                    extra=f'NumHydrogens="{atom.GetTotalNumHs()}"')
+            extra = f'NumHydrogens="{atom.GetTotalNumHs()}"'
+            if atom.GetFormalCharge():
+                extra += f' Charge="{atom.GetFormalCharge()}"'
+            node_of[ref] = doc.node(x, y, element=atom.GetAtomicNum(), runs=runs, extra=extra)
         else:
             node_of[ref] = doc.node(x, y)
     for ref in sorted(positioned_h):
@@ -323,7 +440,6 @@ def write_cdxml(graph: Graph, layout: dict | None = None) -> str:
             runs.append((str(atom.GetTotalNumHs()), 'sub'))
         doc.text(hx, hy, runs)
     # bonds
-    perimeter = {}
 
     def on_ring(ring_ref, toward):
         c, r = circles[ring_ref]
@@ -338,11 +454,13 @@ def write_cdxml(graph: Graph, layout: dict | None = None) -> str:
             ring, other = (a, b) if a in ring_refs else (b, a)
             if other in ring_refs[ring]['members']:
                 continue  # ring closure: drawn as the arc
-            node = on_ring(ring, coords[other])
-            perimeter[(ring, other)] = node
-            doc.bond(node_of[other], node, bond['order'])
+            if other in ring_refs:
+                doc.bond(on_ring(ring, circles[other][0]), on_ring(other, circles[ring][0]), bond['order'])
+            else:
+                doc.bond(node_of[other], on_ring(ring, coords[other]), bond['order'])
             continue
-        if bond.get('display') == 'arc':
+        if bond.get('display') == 'arc' and any(
+                a in ring['members'] and b in ring['members'] for ring in graph.rings):
             arc_bonds.append(bond)
             continue
         doc.bond(node_of[a], node_of[b], bond['order'])
@@ -356,50 +474,68 @@ def write_cdxml(graph: Graph, layout: dict | None = None) -> str:
             ang = {m: _angle(c, coords[m]) for m in members}
             # closure arc from last member to first member, away from the other members
             others = [ang[m] for m in members[1:-1]]
-            doc.arc(c, r, ang[members[-1]], _sweep_avoiding(c, ang[members[-1]], ang[members[0]], others))
+            start, end = ang[members[-1]], ang[members[0]]
+            sweep = _sweep_avoiding(c, start, end, others)
+            if not others and sweep < math.pi:  # two fused members share the short chord
+                sweep -= 2 * math.pi
+            doc.arc(c, r, start, sweep)
             for bond in arc_bonds:
                 if bond['a'] in ang and bond['b'] in ang:
                     rest = [ang[m] for m in members if m not in (bond['a'], bond['b'])]
                     doc.arc(c, r, ang[bond['a']], _sweep_avoiding(c, ang[bond['a']], ang[bond['b']], rest))
         doc.text(c[0], c[1], label_runs(ring['label']))
     # variable-position groups
-    centre = (sum(v[0] for v in coords.values()) / len(coords), sum(v[1] for v in coords.values()) / len(coords))
+    occupied = [(point, 0) for ref, point in coords.items() if ref not in ring_refs] + list(circles.values())
+
+    def free_label(anchor, radius, runs):
+        # Search around the actual anchor, including for a symmetric set of
+        # sites whose centroid supplies no outward direction.
+        size = style['font_size']
+        width = _runs_width(runs, size)
+        best = None
+        for i in range(24):
+            angle = math.pi * i / 12
+            dx, dy = math.cos(angle), math.sin(angle)
+            # The line shows for the same length whichever side the label stands on.
+            reach = radius + 1.2 * bl + _exit(runs, size, -dx, -dy)
+            x, y = anchor[0] + dx * reach, anchor[1] + dy * reach
+            centre = (x + width / 2 - _anchor_offset(runs, size), y)
+            clearance = min(math.dist(centre, p) - r for p, r in occupied)
+            # Avoid passing through a vertex on the way out of the ring.
+            path = min(math.dist((anchor[0] + dx * t, anchor[1] + dy * t), p)
+                       for p, _ in occupied for t in range(int(0.6 * bl), int(radius + 1.2 * bl), 2))
+            score = min(clearance, 2 * bl) + min(path, bl)
+            if best is None or score > best[0]:
+                best = (score, (x, y))
+        return best[1]
+
     for g in graph.groups:
         given = (layout.get('groups') or {}).get(g['group']) or {}
         runs = label_runs(g['label'])
-        on_rings = [r for r in g['on'] if r in ring_refs]
-        if on_rings:
-            ring = on_rings[0]
-            c, r = circles[ring]
-            if given.get('label'):
-                lx, ly = given['label']
-            else:
-                d = math.hypot(c[0] - centre[0], c[1] - centre[1]) or 1
-                lx, ly = c[0] + (c[0] - centre[0]) / d * (r + 1.3 * bl), c[1] + (c[1] - centre[1]) / d * (r + 1.3 * bl)
-            node = on_ring(ring, (lx, ly))
-            lab = doc.node(lx, ly, runs=runs, generic=g['group'], toward=(c[0] - lx, c[1] - ly),
-                           display='Right' if c[0] - lx > 0.8 * math.hypot(c[0] - lx, c[1] - ly) else 'Left')
-            doc.bond(node, lab)
-            continue
-        pts = [coords[r] for r in g['on']]
-        ax_, ay_ = given.get('anchor') or (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
-        if given.get('label'):
-            lx, ly = given['label']
+        ring = g['on'][0] if g['on'][0] in ring_refs else None
+        if ring:
+            anchor, radius = circles[ring]
         else:
-            frag = g['on'][0].split(':')[0]
-            ring_pts = [v for k, v in coords.items() if k.startswith(frag + ':')]
-            fc = (sum(p[0] for p in ring_pts) / len(ring_pts), sum(p[1] for p in ring_pts) / len(ring_pts))
-            d = math.hypot(ax_ - fc[0], ay_ - fc[1]) or 1
-            lx, ly = ax_ + (ax_ - fc[0]) / d * 1.6 * bl, ay_ + (ay_ - fc[1]) / d * 1.6 * bl
-        ma = doc.nid()
-        ids = ' '.join(str(node_of[r]) for r in g['on'])
-        doc.nodes.append(f'<n id="{ma}" p="{ax_:.2f} {ay_:.2f}" NodeType="MultiAttachment" Attachments="{ids}"/>')
-        lab = doc.node(lx, ly, runs=runs, generic=g['group'], toward=(ax_ - lx, ay_ - ly),
-                       display='Right' if ax_ - lx > 0.8 * math.hypot(ax_ - lx, ay_ - ly) else 'Left')
+            pts = [coords[r] for r in g['on']]
+            anchor = tuple(sum(axis) / len(pts) for axis in zip(*pts))
+            radius = max(math.dist(anchor, p) for p in pts)
+        anchor = given.get('anchor') or anchor
+        lx, ly = given.get('label') or free_label(anchor, radius, runs)
+        if ring:
+            ma = doc.node(*anchor) if given.get('anchor') else on_ring(ring, (lx, ly))
+        else:
+            ma = doc.nid()
+            ids = ' '.join(str(node_of[r]) for r in g['on'])
+            doc.nodes.append(f'<n id="{ma}" p="{anchor[0]:.2f} {anchor[1]:.2f}" '
+                             f'NodeType="MultiAttachment" Attachments="{ids}"/>')
+        vx, vy = anchor[0] - lx, anchor[1] - ly
+        lab = doc.node(lx, ly, runs=runs, generic=g['group'], toward=(vx, vy),
+                       display='Right' if vx > 0.8 * math.hypot(vx, vy) else 'Left')
         doc.bond(ma, lab)
+        occupied.append(((lx, ly), _runs_width(runs, style['font_size']) / 2))
     fs = style['font_size']
     frag = f'<fragment id="{doc.nid()}">' + ''.join(doc.nodes) + ''.join(doc.bonds) + '</fragment>'
-    return (
+    return onto_the_page(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<!DOCTYPE CDXML SYSTEM "http://www.cambridgesoft.com/xml/cdxml.dtd">\n'
         f'<CDXML BondLength="{bl:.2f}" LineWidth="{style["line_width"]}" BoldWidth="{style["line_width"] * 2.6:.2f}" '

@@ -197,7 +197,7 @@ def _chemdraw_outputs(install_dir: Path, workdir: Path) -> tuple[list[Path], lis
 
     import pythoncom
 
-    from ..chemdraw import progid as chemdraw_progid
+    from ..runtime_support import native_renderer
     from ..runtime_support.resource_lock import native_resource_lock
 
     outputs: list[Path] = []
@@ -205,7 +205,7 @@ def _chemdraw_outputs(install_dir: Path, workdir: Path) -> tuple[list[Path], lis
     with native_resource_lock("chemdraw_com", 300):
         pythoncom.CoInitialize()
         try:
-            application = chemdraw_progid.dispatch_ex()
+            application, owned = native_renderer.acquire_application()
             try:
                 for source in sorted(install_dir.rglob("*.cdx")):
                     target = workdir / f"roundtrip_{source.stem}.cdxml"
@@ -229,12 +229,9 @@ def _chemdraw_outputs(install_dir: Path, workdir: Path) -> tuple[list[Path], lis
                         status = f"failed: {str(error)[:80]}"
                     fixtures.append({"name": name, "status": status})
             finally:
-                try:
-                    application.Quit()
-                except Exception:
-                    pass
-                application = None
                 document = None
+                native_renderer.release_application(application, owned)
+                application = None
                 gc.collect()
         finally:
             pythoncom.CoUninitialize()

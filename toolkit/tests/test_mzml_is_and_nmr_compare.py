@@ -496,7 +496,7 @@ def test_nmrnet_pp_single_fold_vs_multifold_uncertainty(tmp_path: Path) -> None:
         2: [7.40, 7.40, 4.00],
     }
 
-    def fake_run(cmd, cwd=None, capture_output=True, text=True, env=None):
+    def fake_run(cmd, cwd=None, env=None, **options):
         res_idx = cmd.index("--results-path") + 1
         res_dir = Path(cmd[res_idx])
         res_dir.mkdir(parents=True, exist_ok=True)

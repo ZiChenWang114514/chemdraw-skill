@@ -652,7 +652,7 @@ ChemDraw, Microsoft Office, ChemScript and the DECIMER model weights are not bun
 
 ## <a id="testing-and-security"></a>🔒 Testing and security
 
-- **Continuous checks.** Every pull request, merge and release runs `validate.yml`: distribution rules, the toolkit suite on Windows (Python 3.13) and Linux (Python 3.12), the Skill suite on Windows, and a smoke test of the installed wheel. Native ChemDraw, ChemScript and Office automation are checked on a licensed Windows workstation and on macOS 26.6 (Apple silicon, ChemDraw 26.0), outside CI.
+- **Continuous checks.** Every pull request, merge and release runs `validate.yml`: distribution rules, the Skill suite and the toolkit suite on Windows, Linux and macOS (the toolkit on Python 3.13 on Windows, 3.12 elsewhere), and a smoke test of the installed wheel. Native ChemDraw, ChemScript and Office automation are checked on a licensed Windows workstation and on macOS 26.6 (Apple silicon, ChemDraw 26.0), outside CI.
 - **Files are not overwritten.** Tools write to new paths and refuse an existing file unless you ask.
 - **Network use is explicit.** `cdx.py decimer` requires the assisted route, approval and `--confirm-upload` to send a selected crop. Stoichiometry, reports and atom mappers run locally, and `CHEMDRAW_OFFLINE=1` turns off the PubChem fallback for names.
 - **Engines are isolated.** Optional engines run offline in their own environments, from downloads pinned by hash, and label every output as a prediction.

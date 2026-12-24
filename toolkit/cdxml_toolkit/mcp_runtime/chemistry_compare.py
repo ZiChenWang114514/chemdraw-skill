@@ -66,7 +66,7 @@ def _normalize_dummy_labels(molecule):
 
 
 def _molecule_from_info(info: dict[str, Any], label: str):
-    from rdkit import Chem
+    from cdxml_toolkit.chemistry_semantics import mol_from_smiles
 
     if not isinstance(info, dict) or info.get("type") != "structure":
         raise ValueError(f"ChemScript did not resolve {label} as one molecular structure")
@@ -79,10 +79,10 @@ def _molecule_from_info(info: dict[str, Any], label: str):
         and ("*:" in raw_smiles or "*]" in raw_smiles)
         and "*:" not in smiles
     ):
-        raw_mol = Chem.MolFromSmiles(raw_smiles)
+        raw_mol = mol_from_smiles(raw_smiles)
         if raw_mol is not None:
             return _normalize_dummy_labels(raw_mol)
-    molecule = Chem.MolFromSmiles(smiles)
+    molecule = mol_from_smiles(smiles)
     if molecule is None:
         raise ValueError(f"RDKit could not parse ChemScript output for {label}")
     if _has_dummy_atoms(molecule):
@@ -107,12 +107,12 @@ def _fingerprint(molecule, kind: str, radius: int, n_bits: int, use_chirality: b
 
 
 def _normalized(info: dict[str, Any], molecule) -> dict[str, Any]:
-    from cdxml_toolkit.chemistry_semantics import has_relative_stereo, stereo_smiles
+    from cdxml_toolkit.chemistry_semantics import inchi_gap, stereo_smiles
 
     norm_mol = _normalize_dummy_labels(molecule) if _has_dummy_atoms(molecule) else molecule
     return {
         "formula": info.get("formula"),
-        "inchi": None if has_relative_stereo(molecule) else info.get("inchi"),
+        "inchi": None if inchi_gap(molecule) else info.get("inchi"),
         "canonical_smiles": stereo_smiles(norm_mol),
         "atom_count": info.get("atom_count"),
         "bond_count": info.get("bond_count"),
@@ -120,17 +120,19 @@ def _normalized(info: dict[str, Any], molecule) -> dict[str, Any]:
 
 
 def _comparison_molecule(text, info, label):
-    from rdkit import Chem
-    from cdxml_toolkit.chemistry_semantics import has_generic_atoms, identity_sensitive_drawing
+    from rdkit import rdBase
+    from cdxml_toolkit.chemistry_semantics import (
+        has_generic_atoms, identity_sensitive_drawing, inchi_gap, mol_from_smiles)
 
     drawing = identity_sensitive_drawing(text) if text else None
     if info.get('unresolved_generic') or (drawing is not None and has_generic_atoms(drawing)):
         raise ValueError(f"{label} contains an unresolved generic group; exact molecular identity is undefined")
     if drawing is not None:
         return drawing
-    if text and "|" in text:
-        mol = Chem.MolFromSmiles(text)
-        if mol is not None and mol.GetStereoGroups():
+    if text and any(sign in text for sign in "|@/\\"):
+        with rdBase.BlockLogs():  # a name or a path is no SMILES
+            mol = mol_from_smiles(text)
+        if mol is not None and (mol.GetStereoGroups() or inchi_gap(mol)):
             return mol
     return _molecule_from_info(info, label)
 
@@ -154,21 +156,16 @@ def _compare_infos(
     canonical_a = _normalized(info_a, molecule_a)
     canonical_b = _normalized(info_b, molecule_b)
     inchi_a, inchi_b = canonical_a["inchi"], canonical_b["inchi"]
-    has_dummies = _has_dummy_atoms(molecule_a) or _has_dummy_atoms(molecule_b)
     enhanced = bool(molecule_a.GetStereoGroups() or molecule_b.GetStereoGroups())
+    # The drawn structures decide. InChI moves mobile hydrogens and protons, so
+    # it is the same for tautomers and for an acid with its base drawn as a salt.
     if enhanced:
-        # InChI and plain SMILES have no place for or/and stereo groups: (R or S) would equal (R).
         exact_match = semantic_key(molecule_a) == semantic_key(molecule_b)
         identity_basis = "RDKit CXSMILES with enhanced stereo groups"
-    elif has_dummies:
-        exact_match = canonical_a["canonical_smiles"] == canonical_b["canonical_smiles"]
-        identity_basis = "RDKit canonical isomeric SMILES (dummy atom labels preserved)"
-    elif isinstance(inchi_a, str) and inchi_a and isinstance(inchi_b, str) and inchi_b:
-        exact_match = inchi_a == inchi_b
-        identity_basis = "ChemScript InChI"
     else:
         exact_match = canonical_a["canonical_smiles"] == canonical_b["canonical_smiles"]
-        identity_basis = "RDKit canonical isomeric SMILES (ChemScript InChI unavailable)"
+        identity_basis = "RDKit canonical isomeric SMILES"
+    same_inchi = inchi_a == inchi_b if inchi_a and inchi_b else None
 
     fingerprint_a = _fingerprint(molecule_a, fingerprint, radius, n_bits, True)
     fingerprint_b = _fingerprint(molecule_b, fingerprint, radius, n_bits, True)
@@ -179,9 +176,11 @@ def _compare_infos(
         float(DataStructs.TanimotoSimilarity(connectivity_a, connectivity_b)), 6
     )
     warnings = []
-    if not enhanced and (not inchi_a or not inchi_b):
-        warnings.append("ChemScript did not return both InChI values; exact identity used canonical isomeric SMILES")
-    if not exact_match and connectivity == 1.0:
+    if same_inchi and not exact_match:
+        warnings.append(
+            "Same InChI, different tautomer, protonation or charge drawing: the two are not the same structure as drawn"
+        )
+    elif not exact_match and connectivity == 1.0:
         warnings.append(
             "Connectivity fingerprints match while exact identity differs; inspect stereochemistry, isotopes, charge, or tautomer state"
         )
@@ -190,6 +189,7 @@ def _compare_infos(
     return (
         {
             "exact_match": bool(exact_match),
+            "same_inchi": same_inchi,
             "identity_basis": identity_basis,
             "tanimoto": tanimoto,
             "connectivity_tanimoto": connectivity,

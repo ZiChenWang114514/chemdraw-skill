@@ -121,17 +121,17 @@ def test_transfer_stereo_handles_permutation_parity_and_substituent_mismatch():
     assert _same_inchi(res2["smiles"], "C[C@H](N)C(=O)O")
 
 
-def test_read_wedges_computes_2d_coords_and_handles_compass_h():
+def test_read_wedges_uses_drawn_positions_and_handles_compass_h():
     flat_ala = "CC(N)C(=O)O"
-    res_wedge = stereo_audit.read_wedges(flat_ala, [{"atom": 1, "neighbor": 0, "kind": "wedge"}])
-    res_hash = stereo_audit.read_wedges(flat_ala, [{"atom": 1, "neighbor": 0, "kind": "hash"}])
+    pos = {0: (0.0, -1.0), 1: (0.0, 0.0), 2: (-1.0, 0.6), 3: (1.0, 0.6)}
+    res_wedge = stereo_audit.read_wedges(flat_ala, [{"atom": 1, "neighbor": 0, "kind": "wedge"}], pos)
+    res_hash = stereo_audit.read_wedges(flat_ala, [{"atom": 1, "neighbor": 0, "kind": "hash"}], pos)
     assert res_wedge["smiles"] != res_hash["smiles"]
     assert res_wedge["cip_labels"][1] in ("R", "S")
     assert res_hash["cip_labels"][1] in ("R", "S")
     assert res_wedge["cip_labels"][1] != res_hash["cip_labels"][1]
 
     # Explicit H with h_at compass direction
-    pos = {0: (0.0, -1.0), 1: (0.0, 0.0), 2: (-1.0, 0.6), 3: (1.0, 0.6)}
     h_w, cips_w = stereo_audit.read_wedges(
         "C[CH](N)C(=O)O",
         [{"atom": 1, "neighbor": "H", "kind": "wedge", "h_at": "up-left"}],
@@ -270,7 +270,8 @@ def test_rdkit_workbench_edit_structure_and_operations(tmp_path: Path):
     res_rw = rdkit_workbench(
         [{"smiles": "CC(N)C(=O)O"}],
         operation="read_wedges",
-        options={"wedges": [{"atom": 1, "neighbor": 0, "kind": "wedge"}]},
+        options={"wedges": [{"atom": 1, "neighbor": 0, "kind": "wedge"}],
+                 "positions": {"0": [0, -1], "1": [0, 0], "2": [-1, 0.6], "3": [1, 0.6]}},
         output_path=str(tmp_path / "rw.json"),
     )
     assert res_rw["ok"] is True
@@ -398,8 +399,7 @@ def test_compose_figure_power_features_without_template(tmp_path: Path):
     rects = [el for el in before_frag if el.tag == "graphic" and el.get("GraphicType") == "Rectangle"]
     assert len(rects) == 1
     assert rects[0].get("FillType") == "Faded"
-    assert rects[0].get("RectangleType") == "RoundEdge"
-    assert rects[0].get("LineType") == "Dashed"
+    assert rects[0].get("RectangleType") == "RoundEdge Dashed"
     assert rects[0].get("Z") == "1"
 
     # 4. MultiAttachment node and coordination bond inside <fragment>
@@ -408,7 +408,7 @@ def test_compose_figure_power_features_without_template(tmp_path: Path):
     assert len(ma_nodes) == 1
     assert len(ma_nodes[0].get("Attachments", "").split()) == 5
     ma_id = ma_nodes[0].get("id")
-    coord_bonds = [b for b in frag.findall("b") if b.get("E") == ma_id]
+    coord_bonds = [b for b in frag.findall("b") if b.get("B") == ma_id]
     assert len(coord_bonds) == 1
     assert coord_bonds[0].get("Display") == "Dash"
 
@@ -563,6 +563,7 @@ def test_wedges_use_the_atom_numbers_of_the_structure_that_was_given():
     flat = _molblock_in_written_order("OCC(N)C(=O)O")  # atom 2: the stereocentre
     result = rdkit_workbench(
         molecules=[{"molblock": flat}], operation="read_wedges",
-        options={"wedges": [{"atom": 2, "neighbor": 3, "kind": "wedge"}]},
+        options={"wedges": [{"atom": 2, "neighbor": 3, "kind": "wedge"}],
+                 "positions": {1: [-1, 0.5], 2: [0, 0], 3: [0, -1], 4: [1, 0.5]}},
     )
     assert len(Chem.FindMolChiralCenters(Chem.MolFromSmiles(result["smiles"]))) == 1

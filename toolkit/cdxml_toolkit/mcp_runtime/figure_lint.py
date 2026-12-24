@@ -3,7 +3,7 @@
 Reads the saved CDXML and reports problems that need no ChemDraw: objects
 that overlap, text too small to read, an empty page, a drawing wider than
 a requested budget, a "+" that is not between two species or crowds one, and
-atom labels of one structure that run into each other.
+atom labels or unconnected parts of one structure that run into each other.
 Every object is measured by its ``BoundingBox`` (or, when the file stores none,
 from its atoms, arrow ends or text anchor); a structure also includes the
 atom labels that overhang its own box.  When a structure's box meets another
@@ -11,8 +11,12 @@ object, only its ink counts: its bonds and atom labels, so a caption in the
 empty corner of a bent molecule is not an overlap.  Two structures whose bonds
 cross, and a text label over a bond or atom, are overlaps by this rule.
 Objects inside a group are checked like any other.  A curved arrow (a
-``<curve>`` with an arrowhead) is sampled as a polyline and reported when its
-middle runs through a structure's bonds or atom labels; its ends may touch.
+``<curve>`` with an arrowhead) is sampled as a polyline and reported when it
+runs through a structure's bonds or atom labels, other than the atom or bond
+that each end belongs to.  In a catalytic cycle the lines and arrows that join
+an arc have to stop short of every structure.
+A bracket is checked along its stroke and may cross only the bonds it is
+attached to (the chain bonds of a polymer repeat unit).
 """
 
 from __future__ import annotations
@@ -23,8 +27,9 @@ from itertools import combinations
 from typing import Any, Dict, List, Optional, Tuple
 
 from ..cdxml_utils import (  # noqa: F401  (label_issues is part of this module's checks)
-    drawn_fragment_bbox, label_boxes, label_issues, pad_box as _pad,
-    segment_hits_box as _segment_hits_box, text_line_widths,
+    arc_points,
+    crossing_issues, drawn_fragment_bbox, label_boxes, label_issues, pad_box as _pad, electron_dots,
+    segment_hits_box as _segment_hits_box, line_pitch, text_line_widths, unmarked_radicals,
 )
 
 MIN_FONT_SIZE = 6.0
@@ -40,14 +45,15 @@ ARROW_HALF_WIDTH = 4.0
 # ink above and below the baseline, line pitch.
 TEXT_ASCENT = 0.75
 TEXT_DESCENT = 0.25
-TEXT_LINE_PITCH = 1.2
 # A text box already includes line spacing, so text gets no clearance, and
 # boxes that meet a text box by no more than this (pt) only share that spacing.
 TEXT_SLACK = 1.0
 # Curved arrows: samples per Bezier segment, and how far from either end the
-# arrow may touch ink (it starts and ends on an atom or a bond).
+# atom or bond that end belongs to is looked for.
 CURVE_SAMPLES = 16
 CURVE_END_REACH = 6.0
+# A curve that starts or ends this close to an arc arrow joins it.
+CURVE_JOIN = 1.5
 
 Box = Tuple[float, float, float, float]
 Point = Tuple[float, float]
@@ -89,8 +95,12 @@ def _segment_distance(a: Point, b: Point, c: Point, d: Point) -> float:
     return min(to_segment(a, c, d), to_segment(b, c, d), to_segment(c, a, b), to_segment(d, a, b))
 
 
-def _ink(fragment: ET.Element) -> Optional[Tuple[List[Tuple[Point, Point]], List[Box]]]:
-    """A structure's bonds (segments) and atom labels (boxes); None if it has no atoms."""
+def _ink(fragment: ET.Element, glyph: bool = False,
+         without=frozenset()) -> Optional[Tuple[List[Tuple[Point, Point]], List[Box]]]:
+    """A structure's bonds (segments, less the ids in ``without``) and atom labels (boxes); None if it has no atoms.
+
+    ``glyph`` measures the labels from their atoms, as in ``label_boxes``.
+    """
     points: Dict[str, Point] = {}
     for n in fragment.findall("n"):
         parts = n.get("p", "").split()
@@ -99,17 +109,18 @@ def _ink(fragment: ET.Element) -> Optional[Tuple[List[Tuple[Point, Point]], List
     if not points:
         return None
     segments = [(points[b.get("B")], points[b.get("E")]) for b in fragment.findall("b")
-                if b.get("B") in points and b.get("E") in points]
-    boxes = [box for _, box in label_boxes(fragment)]
+                if b.get("B") in points and b.get("E") in points and b.get("id") not in without]
+    boxes = [box for _, box in label_boxes(fragment, glyph=glyph)]
+    boxes += [(x - 1.0, y - 1.0, x + 1.0, y + 1.0) for x, y in electron_dots(fragment)]
     bonded = {p for segment in segments for p in segment}
     boxes += [(x, y, x, y) for x, y in points.values() if (x, y) not in bonded]
     return segments, boxes
 
 
 def _arrow_ink(arrow: ET.Element) -> Optional[Tuple[List[Tuple[Point, Point]], List[Box]]]:
-    """A straight arrow's shaft (a segment) and a box around its head; None if curved."""
+    """An arrow's shaft (segments, more than one for an arc) and a box around each head."""
     if any(arrow.get(name) for name in ("Center3D", "MajorAxisEnd3D", "AngularSize")):
-        return None
+        return _arc_ink(arrow)
     ends = [arrow.get(name, "").split() for name in ("Tail3D", "Head3D")]
     if any(len(end) < 2 for end in ends):
         return None
@@ -118,6 +129,21 @@ def _arrow_ink(arrow: ET.Element) -> Optional[Tuple[List[Tuple[Point, Point]], L
     if arrow.get("ArrowheadTail", "None") != "None":
         boxes.append(_arrowhead(arrow, head, tail))
     return [(tail, head)], boxes
+
+
+def _arc_ink(arrow: ET.Element) -> Optional[Tuple[List[Tuple[Point, Point]], List[Box]]]:
+    """The ink of an arrow bent along a circle; None when the circle cannot be read."""
+    try:
+        cx, cy = (float(v) for v in arrow.get("Center3D", "").split()[:2])
+        tail = tuple(float(v) for v in arrow.get("Tail3D", "").split()[:2])
+        degrees = -float(arrow.get("AngularSize", ""))
+        path = arc_points((cx, cy, math.hypot(tail[0] - cx, tail[1] - cy), degrees), tail)
+    except (ValueError, IndexError):
+        return None
+    boxes = [] if arrow.get("ArrowheadHead") == "None" else [_arrowhead(arrow, path[-2], path[-1])]
+    if arrow.get("ArrowheadTail", "None") != "None":
+        boxes.append(_arrowhead(arrow, path[1], path[0]))
+    return list(zip(path, path[1:])), boxes
 
 
 def _arrowhead(arrow: ET.Element, start: Point, tip: Point) -> Box:
@@ -207,7 +233,7 @@ def _measured_box(node: ET.Element) -> Optional[Box]:
     justification = node.get("CaptionJustification", node.get("Justification", "Left"))
     left = x - width / 2.0 if justification == "Center" else x - width if justification == "Right" else x
     return (left, y - TEXT_ASCENT * size,
-            left + width, y + ((lines - 1) * TEXT_LINE_PITCH + TEXT_DESCENT) * size)
+            left + width, y + (lines - 1) * line_pitch((run.get("face") for run in node.iter("s")), size) + TEXT_DESCENT * size)
 
 
 def _page_objects(page: ET.Element):
@@ -238,36 +264,85 @@ def _bezier(points: List[Point], per_segment: int = CURVE_SAMPLES) -> List[Point
 
 def _curve_path(node: ET.Element) -> List[Point]:
     values = [float(v) for v in node.get("CurvePoints", "").split()]
-    points = list(zip(values[0::2], values[1::2]))
-    path = _bezier(points)
-    if len(path) < 2:
-        return []
-    start, end = path[0], path[-1]
-    # A curved arrow starts and ends on its atoms or bonds; only its middle must stay clear.
-    return [p for p in path if math.dist(p, start) > CURVE_END_REACH and math.dist(p, end) > CURVE_END_REACH]
+    return _bezier(list(zip(values[0::2], values[1::2])))
+
+
+def _box_distance(point: Point, box: Box) -> float:
+    return math.hypot(max(box[0] - point[0], point[0] - box[2], 0.0), max(box[1] - point[1], point[1] - box[3], 0.0))
+
+
+def _joins_arc(path: List[Point], arcs: List[List[Tuple[Point, Point]]]) -> bool:
+    """Whether a curve starts or ends on an arc: a species entering or leaving a catalytic cycle."""
+    return any(_segment_distance(end, end, a, b) < CURVE_JOIN
+               for end in (path[0], path[-1]) for arc in arcs for a, b in arc)
 
 
 def _curve_issues(page: ET.Element, objects: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     issues: List[Dict[str, Any]] = []
     arrowheads = ("ArrowheadHead", "ArrowheadTail", "ArrowheadType")
-    for curve in (c for c in _page_objects(page)
-                  if c.tag == "curve" and any(c.get(a, "None") != "None" for a in arrowheads)):
+    arcs = [obj["ink"][0] for obj in objects if obj["tag"] == "arrow" and obj["ink"] and len(obj["ink"][0]) > 1]
+    # Every bond and label of every structure: (structure id, distance from a point, whether a segment meets it).
+    ink = []
+    for obj in objects:
+        measured = _ink(obj["node"], glyph=True) if obj["tag"] == "fragment" else None
+        for begin, end in measured[0] if measured else ():
+            ink.append((obj["id"], lambda p, b=begin, e=end: _segment_distance(p, p, b, e),
+                        lambda p, q, b=begin, e=end: _segment_distance(p, q, b, e) < INK_CLEARANCE))
+        for box in measured[1] if measured else ():
+            ink.append((obj["id"], lambda p, b=box: _box_distance(p, b),
+                        lambda p, q, b=box: _segment_hits_box(p, q, _pad(b, INK_CLEARANCE))))
+    for curve in (c for c in _page_objects(page) if c.tag == "curve" and c.get("Closed") != "yes"):
         path = _curve_path(curve)
         if len(path) < 2:
             continue
-        box = _union([(x, y, x, y) for x, y in path])
+        joins = _joins_arc(path, arcs)
+        if not joins and all(curve.get(a, "None") == "None" for a in arrowheads):
+            continue
+        own = set()
+        if not joins:  # an electron arrow starts and ends on its own atoms or bonds
+            for end in (path[0], path[-1]):
+                distances = [distance(end) for _, distance, _ in ink]
+                nearest = min(distances, default=math.inf)
+                if nearest <= CURVE_END_REACH:
+                    own |= {i for i, d in enumerate(distances) if d <= nearest + 0.5}
+        hit = {ident for i, (ident, _, meets) in enumerate(ink)
+               if i not in own and any(meets(a, b) for a, b in zip(path, path[1:]))}
         for obj in objects:
-            if obj["tag"] != "fragment" or not obj.get("ink") or not _overlaps(_pad(box, INK_CLEARANCE), obj["box"]):
-                continue
-            bonds, labels = obj["ink"]
-            pieces = list(zip(path, path[1:]))
-            hit = any(_segment_hits_box(a, b, _pad(label, INK_CLEARANCE)) for a, b in pieces for label in labels) \
-                or any(_segment_distance(a, b, c, d) < INK_CLEARANCE for a, b in pieces for c, d in bonds)
-            if hit:
+            if obj["id"] in hit and obj["tag"] == "fragment":
                 issues.append({
                     "kind": "curve_collision",
                     "ids": [curve.get("id", ""), obj["id"]],
                     "message": f"Curved arrow {curve.get('id', '')} runs through fragment {obj['id']}.",
+                })
+    return issues
+
+
+def _bracket_issues(page: ET.Element, objects: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Brackets whose stroke runs through a structure, an arrow or a text."""
+    crossed: Dict[str, set] = {}
+    for attachment in page.iter("bracketattachment"):
+        crossed.setdefault(attachment.get("GraphicID", ""), set()).update(
+            bond.get("BondID", "") for bond in attachment.findall("crossingbond"))
+    issues: List[Dict[str, Any]] = []
+    for node in _page_objects(page):
+        if node.get("GraphicType") != "Bracket" or len(node.get("BoundingBox", "").split()) < 4:
+            continue
+        x1, y1, x2, y2 = (float(v) for v in node.get("BoundingBox").split()[:4])
+        stroke = ([((x1, y1), (x2, y2))], [])
+        allowed = crossed.get(node.get("id", ""), set())
+        for obj in objects:
+            if obj["tag"] == "fragment":
+                ink = _ink(obj["node"], without=allowed)
+                hit = ink is not None and _inks_meet(stroke, ink)
+            elif obj.get("ink"):
+                hit = _inks_meet(stroke, obj["ink"])
+            else:
+                hit = _ink_meets_box(stroke, _pad(obj["box"], -TEXT_SLACK / 2.0), 0.0)
+            if hit:
+                issues.append({
+                    "kind": "bracket_collision",
+                    "ids": [node.get("id", ""), obj["id"]],
+                    "message": f"Bracket {node.get('id', '')} runs through {obj['tag']} {obj['id']}.",
                 })
     return issues
 
@@ -292,8 +367,17 @@ def _text_of(node: ET.Element) -> str:
     return "".join("".join(node.itertext()).split())
 
 
-def _plus_issues(objects: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """A "+" must sit on the line of two species, one either side, close to both."""
+def _partners(root: ET.Element) -> List[set]:
+    """The ids on each side of every saved reaction step."""
+    return [set((step.get(side) or "").split()) for step in root.iter("step")
+            for side in ("ReactionStepReactants", "ReactionStepProducts")]
+
+
+def _plus_issues(objects: List[Dict[str, Any]], partners: List[set]) -> List[Dict[str, Any]]:
+    """A "+" must sit on the line of two species, one either side, close to both.
+
+    Two structures that one step has on one side may stand further from it.
+    """
     species = []
     for obj in objects:
         if obj["tag"] == "arrow" or (obj["tag"] == "t" and _text_of(obj["node"]) in ("", "+")):
@@ -308,7 +392,8 @@ def _plus_issues(objects: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     for plus in (o for o in objects if o["tag"] == "t" and _text_of(o["node"]) == "+"):
         x1, y1, x2, y2 = plus["box"]
         cx, cy = (x1 + x2) / 2.0, (y1 + y2) / 2.0
-        level = [(obj, box) for obj, box in species if box[1] <= cy <= box[3]]
+        # A linear molecule has a flat box, so its line only has to pass through the "+".
+        level = [(obj, box) for obj, box in species if box[1] <= y2 and box[3] >= y1]
         left = max((box[2] for _, box in level if (box[0] + box[2]) / 2.0 < cx), default=None)
         right = min((box[0] for _, box in level if (box[0] + box[2]) / 2.0 > cx), default=None)
         inline = not (left is None or right is None or x1 - left > PLUS_MAX_GAP or right - x2 > PLUS_MAX_GAP)
@@ -318,7 +403,13 @@ def _plus_issues(objects: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         below = min((box[1] for box in column if (box[1] + box[3]) / 2.0 > cy), default=None)
         stacked = (above is not None and below is not None
                    and y1 - above <= PLUS_MAX_GAP and below - y2 <= PLUS_MAX_GAP)
-        if not inline and not stacked:
+        row = sorted((box[0], obj["id"]) for obj, box in level if obj["tag"] == "fragment")
+        pile = sorted((box[1], obj["id"]) for obj, box in species
+                      if obj["tag"] == "fragment" and box[0] <= cx <= box[2])
+        joined = any({before, after} <= side for line, at in ((row, cx), (pile, cy))
+                     for (start, before), (end, after) in zip(line, line[1:]) if start < at < end
+                     for side in partners)
+        if not inline and not stacked and not joined:
             issues.append({
                 "kind": "stray_plus",
                 "ids": [plus["id"]],
@@ -332,6 +423,35 @@ def _plus_issues(objects: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 "message": f"The + {plus['id']} has less than {PLUS_MIN_CLEARANCE:g} pt "
                            "of space beside a species.",
             })
+    return issues
+
+
+def frame_issues(cdxml_text: str) -> List[Dict[str, Any]]:
+    """Frames whose border runs through text, an arrow, a structure or another frame."""
+    page = ET.fromstring(cdxml_text.split("?>", 1)[-1]).find("page")
+    frames = {}
+    for node in page.iter("graphic"):
+        if node.get("GraphicType") == "Rectangle" and _box(node.get("BoundingBox")):
+            frames.setdefault(_box(node.get("BoundingBox")), node.get("id", ""))
+    others = _objects(page)
+    borders = {}
+    for (x1, y1, x2, y2), ident in frames.items():
+        corners = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+        borders[ident] = list(zip(corners, corners[1:] + corners[:1]))
+    issues: List[Dict[str, Any]] = []
+
+    def report(ident: str, other: str, what: str) -> None:
+        issues.append({"kind": "frame_crossing", "ids": [ident, other],
+                       "message": f"The border of frame {ident} runs through {what} {other}."})
+
+    for ident, border in borders.items():
+        for obj in others:
+            ink = obj["ink"] or ([], [_pad(obj["box"], -TEXT_SLACK / 2.0)])
+            if _inks_meet((border, []), ink):
+                report(ident, obj["id"], {"t": "text"}.get(obj["tag"], obj["tag"]))
+    for (first, a), (second, b) in combinations(borders.items(), 2):
+        if _inks_meet((a, []), (b, [])):
+            report(first, second, "frame")
     return issues
 
 
@@ -369,12 +489,24 @@ def lint_cdxml(cdxml_text: str, max_width: Optional[float] = None) -> List[Dict[
                 })
                 break
 
+    for node in unmarked_radicals(root):
+        issues.append({
+            "kind": "radical_not_shown",
+            "ids": [node.get("id")],
+            "message": f"Atom {node.get('id')} is stored as a radical, but no electron dot is drawn beside it.",
+        })
+
+    disks = [((x1 + x2) / 2.0, (y1 + y2) / 2.0, abs(x2 - x1) / 2.0)
+             for g in page.iter("graphic") if g.get("OvalType") == "Circle Filled"
+             for x1, y1, x2, y2 in [[float(v) for v in g.get("BoundingBox", "0 0 0 0").split()[:4]]]]
     for obj in objects:
         if obj["tag"] == "fragment":
             issues.extend(label_issues(obj["node"], obj["id"]))
+            issues.extend(crossing_issues(obj["node"], obj["id"], disks))
 
-    issues.extend(_plus_issues(objects))
+    issues.extend(_plus_issues(objects, _partners(root)))
     issues.extend(_curve_issues(page, objects))
+    issues.extend(_bracket_issues(page, objects))
 
     if max_width is not None:
         left, _, right, _ = _union([o["box"] for o in objects])

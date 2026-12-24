@@ -14,14 +14,18 @@ Examples:
 """
 
 import argparse
+import functools
 import json
 import os
+import re
 import sys
 import tempfile
+from collections import Counter
 from dataclasses import dataclass, field, asdict
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 from xml.etree import ElementTree as ET
 
+from ..cdxml_utils import page_objects
 from ..constants import CDXML_FOOTER, CDXML_MINIMAL_HEADER
 
 
@@ -198,17 +202,19 @@ def _fragment_to_smiles(frag: ET.Element) -> Optional[str]:
     return None
 
 
-def _text_to_smiles(text_content: str) -> Optional[str]:
+def _text_to_smiles(text_content: str, use_network: bool = False) -> Optional[str]:
     """Resolve a reagent name to SMILES.
 
     Resolution chain (first success wins):
       1. py2opsin name->SMILES (offline, handles IUPAC/systematic names)
-      2. PubChem name->SMILES via cas_resolver (online, fallback)
+      2. PubChem name->SMILES via cas_resolver (online, only with *use_network*)
     """
     # --- Try OPSIN first (offline) ---
     smiles = _opsin_name_to_smiles(text_content)
     if smiles:
         return smiles
+    if not use_network:
+        return None
 
     # --- Fall back to PubChem (online) ---
     try:
@@ -426,28 +432,36 @@ def role_lookup(smiles: Optional[str], name: Optional[str]
     return None
 
 
-def _role_for_smiles_no_stereo(smiles: str, db) -> Optional[str]:
-    """Match SMILES against DB after stripping stereochemistry."""
-    try:
-        from rdkit import Chem
-        mol = Chem.MolFromSmiles(smiles)
-        if mol is None:
-            return None
-        Chem.RemoveStereochemistry(mol)
-        flat_smi = Chem.MolToSmiles(mol)
+def _role_key(smiles: str) -> Optional[str]:
+    """SMILES without stereo, and with alkali metals written as ions, so that both forms of a salt agree."""
+    from rdkit import Chem
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None:
+        return None
+    Chem.RemoveStereochemistry(mol)
+    alkali = {a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() in ("Li", "Na", "K", "Cs")}
+    ends = [(b.GetBeginAtomIdx(), b.GetEndAtomIdx()) for b in mol.GetBonds()]
+    if any(alkali & set(pair) for pair in ends):
+        mol = Chem.RWMol(mol)
+        for pair in ends:
+            if len(alkali & set(pair)) == 1:
+                mol.RemoveBond(*pair)
+                for idx in pair:
+                    atom = mol.GetAtomWithIdx(idx)
+                    atom.SetFormalCharge(atom.GetFormalCharge() + (1 if idx in alkali else -1))
+        Chem.SanitizeMol(mol)
+    return Chem.MolToSmiles(mol)
 
-        for smi_key, entry in db._by_smiles.items():
-            mol2 = Chem.MolFromSmiles(smi_key)
-            if mol2 is None:
-                continue
-            Chem.RemoveStereochemistry(mol2)
-            if flat_smi == Chem.MolToSmiles(mol2):
-                return entry.get("role")
-    except ImportError:
-        pass
-    except Exception:
-        pass
-    return None
+
+@functools.lru_cache(maxsize=2)
+def _roles_by_key(db) -> Dict[str, str]:
+    return {_role_key(smiles): entry.get("role") for smiles, entry in reversed(db._by_smiles.items())}
+
+
+def _role_for_smiles_no_stereo(smiles: str, db) -> Optional[str]:
+    """Match SMILES against DB whatever the stereo and the way a salt is written."""
+    key = _role_key(smiles)
+    return _roles_by_key(db).get(key) if key else None
 
 
 # ---------------------------------------------------------------------------
@@ -592,13 +606,200 @@ def _schneider_score(prod_fp: dict, react_fp: dict) -> float:
     return max(0.0, (1.0 - pos / total) - 0.5 * (neg / total) ** 0.5)
 
 
+# Roles that act on a substrate without, as a rule, ending up in the product.
+_HELPER_ROLES = frozenset({
+    "catalyst", "ligand", "base", "acid", "lewis_acid", "additive", "coupling_reagent", "oxidant",
+    "reducing_agent", "reductant", "deprotecting_agent", "drying_agent"})
+
+
+def _table_role(mol, reagent: ReagentInfo) -> str:
+    """"helper", "solvent", "acid", "inert" (an ether solvent) or "" for a species, after the reagent table."""
+    from rdkit import Chem
+    role = (role_lookup(reagent.smiles, reagent.name) or ("",))[0]
+    # The salt check also passes neutral molecules such as CBr4 and POCl3.
+    if role in _HELPER_ROLES or (role == "inorganic_salt" and any(a.GetFormalCharge() for a in mol.GetAtoms())):
+        return "helper"
+    if role == "solvent" and mol.HasSubstructMatch(Chem.MolFromSmarts("[OX2]([CX4])[CX4]")) and all(
+            a.GetSymbol() in ("C", "O") and a.GetHybridization() == Chem.HybridizationType.SP3
+            and not (a.GetSymbol() == "O" and a.GetTotalNumHs()) for a in mol.GetAtoms()):
+        return "inert"  # THF, ether, dioxane
+    if role == "solvent":  # acetic acid is also the usual acid
+        return "acid" if mol.HasSubstructMatch(Chem.MolFromSmarts("C(=O)[OH]")) else "solvent"
+    return ""
+
+
+def _heavy_elements(mol) -> Counter:
+    return Counter(a.GetSymbol() for a in mol.GetAtoms() if a.GetAtomicNum() != 1)
+
+
+def _completes(mol, supplied: Counter, missing: Counter) -> bool:
+    """Whether equivalents of *mol* supply all that is missing and lose no more than water or a halide each."""
+    held = _heavy_elements(mol)
+    count = max((-(-missing[e] // held[e]) for e in supplied), default=0)
+    return (set(supplied) == set(missing) and set(held - supplied) <= {"O", "Cl", "Br", "I"}
+            and all(missing[e] == count * held[e] for e in supplied if e != "O"))
+
+
+def _can_give(mol, supplied: Counter, missing: Counter) -> bool:
+    """Whether *mol* can hand over the *supplied* atoms on its own evidence.
+
+    It is missing as a whole (pyridine in a pyridinium salt) or completes the
+    balance, or the atoms sit in a carbon-free part of it (HBr, the fluoride
+    of TBAF), or it gives the nitrogen of its azide.
+    """
+    from rdkit import Chem
+    if not _heavy_elements(mol) - missing or (supplied == missing and set(_heavy_elements(mol) - missing) <= {"O"}):
+        return True
+    if set(supplied) == {"N"} and mol.HasSubstructMatch(Chem.MolFromSmarts("[#7]~[#7+]~[#7]")):
+        return True  # an azide
+    parts = [_heavy_elements(f) for f in Chem.GetMolFrags(mol, asMols=True)]
+    return not set(supplied) <= {"C", "O"} and all(
+        any(e in p and "C" not in p for p in parts) for e in supplied)
+
+
+def _core(mol, product_mol):
+    """*mol* as it can reach the product: a phosphonium salt, ylide or phosphonate ester without its phosphorus part."""
+    from rdkit import Chem
+    if any(a.GetAtomicNum() == 15 for a in product_mol.GetAtoms()):
+        return mol
+    cuts = mol.GetSubstructMatches(Chem.MolFromSmarts(
+        "[$([PX4+](c)(c)c),$([PX4](=C)(c)(c)c),$([PX4](=O)([OX2])[OX2])]-,=[C]"))
+    if len(cuts) != 1:
+        return mol
+    edit = Chem.RWMol(mol)
+    edit.RemoveBond(*cuts[0])
+    keep = next(set(f) for f in Chem.GetMolFrags(edit) if cuts[0][1] in f)
+    edit.BeginBatchEdit()
+    for index in set(range(mol.GetNumAtoms())) - keep:
+        edit.RemoveAtom(index)
+    edit.CommitBatchEdit()
+    return mol if Chem.SanitizeMol(edit, catchErrors=True) else edit.GetMol()
+
+
+def _carries(mol, supplied: Counter, product_mol) -> bool:
+    """Whether one bond cuts *mol* into a leaving group and a piece of the product with the *supplied* atoms."""
+    from rdkit import Chem
+    for bond in mol.GetSubstructMatches(Chem.MolFromSmarts("[#6]-;!@[!#6]")):
+        edit = Chem.RWMol(mol)
+        edit.RemoveBond(*bond)
+        for piece in Chem.GetMolFrags(edit, asMols=True, sanitizeFrags=False):
+            if _heavy_elements(piece) == supplied and product_mol.HasSubstructMatch(piece):
+                return True
+    return False
+
+
+def _brings_group(mol, product_mol, others) -> bool:
+    """Whether the product holds more of the group that *mol* is known to transfer than *others* do.
+
+    The group is the alkoxy group of an alcohol, or the carbon group of an
+    organomagnesium, -lithium or -zinc reagent, on a carbon atom of the product.
+    """
+    from rdkit import Chem
+    metals = {a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() in ("Mg", "Li", "Zn")}
+    if len(metals) > 1:
+        return False
+    symbols, keep = [], []
+    for atom in mol.GetAtoms():
+        carbon = atom.GetSymbol() == "C" and atom.GetHybridization() == Chem.HybridizationType.SP3
+        symbols.append("[#6]" if atom.GetIdx() in metals else f"[CX4H{atom.GetTotalNumHs()}]" if carbon else f"[#{atom.GetAtomicNum()}]")
+        if not metals or any(n.GetSymbol() in ("C", "Mg", "Li", "Zn") for n in atom.GetNeighbors()) and (
+                atom.GetSymbol() not in ("Cl", "Br", "I")):
+            keep.append(atom.GetIdx())
+    query = Chem.MolFromSmarts(Chem.MolFragmentToSmiles(mol, keep, atomSymbols=symbols, canonical=False))
+    return query is not None and len(product_mol.GetSubstructMatches(query)) > sum(
+        len(m.GetSubstructMatches(query)) for m in others)
+
+
+def _without_stand_ins(combo: list, candidates: list, product_mol, score) -> list:
+    """*combo* without the species that a further equivalent of another reactant replaces."""
+    combo = list(combo)
+    for c in list(combo):
+        rest = [x for x in combo if x is not c]
+        missing = _heavy_elements(product_mol)
+        for x in rest:
+            missing -= _heavy_elements(x["mol"])
+        for x in candidates:
+            if (x is not c and x["role"] not in ("helper", "acid", "solvent")
+                    and _completes(x["mol"], missing & _heavy_elements(x["mol"]), missing)
+                    and score(rest + [x]) >= score(combo)):
+                combo = rest if any(x is y for y in rest) else rest + [x]
+                break
+    return combo
+
+
+def _balance_atoms(chosen: list, candidates: list, product_mol, score, named=frozenset()) -> Tuple[list, float, int]:
+    """*chosen* with the *candidates* that supply the product atoms it leaves without a source, the score,
+    and how sound the answer is: 0 atoms still without a source, 1 all have one, 2 each by a plausible transfer.
+
+    A fingerprint does not see a reactant whose atoms all change their
+    surroundings (EtOH to acetaldehyde, a Wittig ylide), so a species drawn as
+    a reactant needs only to supply missing atoms.  A chosen reactant counts
+    again when a further equivalent explains the product better (a diamide
+    from one amine).  A helper, or a species at the arrow, must explain the
+    product better too or pass ``_can_give``, and never comes in for oxygen
+    alone, or for elements that a drawn reactant supplies too.  A solvent at
+    the arrow is left out.  *named* are the elements of reagents whose
+    structure is unknown; no helper stands in for those.
+    """
+    drawn = [c for c in candidates if c["reagent"].position == "reactant"] or candidates
+    combo, best, sound = list(chosen), score(chosen) if chosen else 0.0, 2
+    while True:
+        missing = _heavy_elements(product_mol)
+        for c in combo:
+            missing -= _heavy_elements(c["mol"])
+        found = []
+        for c in candidates:
+            supplied = missing & _heavy_elements(c["mol"])
+            again = any(c is x for x in combo)
+            listed = any(c is x for x in drawn)
+            if not supplied or (c["role"] in ("solvent", "acid") and not again and not listed):
+                continue
+            reached = score(combo + [c])
+            better = reached > best
+            first = listed and not again and c["role"] not in ("helper", "acid")
+            fits = (again or first or (listed and c["role"] == "acid")) and _completes(c["mol"], supplied, missing)
+            carries = (first or (again and "O" in supplied)) and supplied == missing and _carries(c["mol"], supplied, product_mol)
+            if again and not (better or fits or carries):
+                continue
+            if combo and not again and set(supplied) <= {"O"}:
+                continue
+            if combo and not again and not first and (
+                    (c["role"] == "helper" and set(supplied) <= named)
+                    or not (better or _can_give(c["mol"], supplied, missing))):
+                continue
+            entire = listed and not again and supplied == _heavy_elements(c["mol"])
+            exact = entire and supplied == missing
+            # A true further equivalent brings no more carbon than is missing, unless a group leaves.
+            whole = _heavy_elements(c["mol"])["C"] <= missing["C"]
+            rank = (7 if entire and first
+                    else 6.5 if first and carries
+                    else 6 if fits or carries or (exact and product_mol.HasSubstructMatch(c["mol"]))
+                    else 5 if exact or (supplied == missing and (first or _can_give(c["mol"], supplied, missing)))
+                    else 4 if better and (whole if again else listed) else 3 if first
+                    else 2 if again else 1 if c["role"] not in ("helper", "acid") else 0)
+            found.append((rank, reached, sum(supplied.values()), -c["n_atoms"], c, supplied, exact))
+        # A helper gives way to a drawn reactant, new or once more, that supplies the same elements.
+        known = [set(f[5]) for f in found if f[0] > 1 and f[4]["role"] != "helper"
+                 and (any(f[4] is x for x in combo) or _can_give(f[4]["mol"], f[5], missing))]
+        found = [f for f in found if f[0] > 4 or f[4]["role"] not in ("helper", "acid") or not any(set(f[5]) <= e for e in known)]
+        if not found:
+            return combo, best, 0 if set(missing) - {"O"} else sound
+        taken = max(found, key=lambda f: f[:4])
+        if taken[0] < 5:
+            sound = 1
+        combo.append(taken[4])
+        best = score(combo)
+
+
 def _schneider_classify(reagents: List[ReagentInfo],
-                         product_smiles: str) -> None:
+                         product_smiles: Union[str, List[str]]) -> None:
     """Tier 1: Schneider FP-based reaction role assignment.
 
     Classifies unclassified reagents as atom_contributing or non_contributing
     by finding the combination of candidates whose Morgan fingerprints best
-    explain the product fingerprint.
+    explain the product fingerprint.  Species drawn as reactants come first:
+    the combination holds at least one of them, the list of common reagents
+    does not bar them, and they fill in product atoms it leaves unexplained.
 
     Modifies reagents in place.
     """
@@ -612,10 +813,13 @@ def _schneider_classify(reagents: List[ReagentInfo],
 
     import itertools
 
-    # Parse product(s) — may contain fragments separated by '.'
-    prod_mol = Chem.MolFromSmiles(product_smiles)
-    if prod_mol is None:
+    # Parse product(s) — each may contain fragments separated by '.'
+    products = [product_smiles] if isinstance(product_smiles, str) else product_smiles
+    prod_mols = [m for m in map(Chem.MolFromSmiles, products) if m is not None]
+    if not prod_mols:
         return
+    prod_mol = functools.reduce(Chem.CombineMols, prod_mols)
+    Chem.GetSymmSSSR(prod_mol)
 
     prod_fp_d = _schneider_fp(prod_mol, scaffold=False)
     prod_fp_s = _schneider_fp(prod_mol, scaffold=True)
@@ -634,6 +838,7 @@ def _schneider_classify(reagents: List[ReagentInfo],
         mol = Chem.MolFromSmiles(r.smiles)
         if mol is None:
             continue
+        role, mol = _table_role(mol, r), _core(mol, prod_mol)
         candidates.append({
             "reagent": r,
             "mol": mol,
@@ -641,10 +846,17 @@ def _schneider_classify(reagents: List[ReagentInfo],
             "fp_s": _schneider_fp(mol, scaffold=True),
             "n_atoms": mol.GetNumHeavyAtoms(),
             "is_common": _is_schneider_common_reagent(mol),
+            "role": role,
         })
 
     if not candidates:
         return
+
+    listed = [c for c in candidates if c["reagent"].position == "reactant"]
+
+    def _score(combo):
+        return (_schneider_score(prod_fp_d, _schneider_sum_fps([c["fp_d"] for c in combo])) +
+                _schneider_score(prod_fp_s, _schneider_sum_fps([c["fp_s"] for c in combo])))
 
     def _find_best(cand_list):
         """Find the best-scoring reactant combination."""
@@ -654,39 +866,83 @@ def _schneider_classify(reagents: List[ReagentInfo],
             return best_combo, best_score
         for r in range(1, min(n + 1, 6)):  # max 5 reactants
             for combo in itertools.combinations(cand_list, r):
+                if listed and not any(c is x for c in combo for x in listed):
+                    continue
                 na = sum(c["n_atoms"] for c in combo)
                 if na < total_prod_atoms * 0.5 or na > total_prod_atoms * 6:
                     continue
-                fp_d = _schneider_sum_fps([c["fp_d"] for c in combo])
-                fp_s = _schneider_sum_fps([c["fp_s"] for c in combo])
-                sc = (_schneider_score(prod_fp_d, fp_d) +
-                      _schneider_score(prod_fp_s, fp_s))
+                sc = _score(combo)
                 if sc > best_score:
                     best_score, best_combo = sc, combo
         return best_combo, best_score
 
-    # Phase 1: try without common reagents
-    non_common = [c for c in candidates if not c["is_common"]]
-    best_combo, best_score = _find_best(non_common)
+    named = {e for r in reagents if not r.smiles for e in re.findall("[A-Z][a-z]?", r.name or "")}
 
-    # Phase 2: if no good result, include common reagents
-    if best_combo is None or best_score < 0.5:
-        combo2, score2 = _find_best(candidates)
-        if score2 > best_score:
-            best_combo, best_score = combo2, score2
+    def _explain(pool, all_candidates):
+        """The best combination of *pool*, completed from *all_candidates*, its score and whether it is sound."""
+        combo, sc = _find_best(pool)
+        # A score of 0 explains nothing: any combination would do as well.
+        found = _without_stand_ins(combo, all_candidates, prod_mol, _score) if combo and sc > 0 else []
+        return (found, *_balance_atoms(found, all_candidates, prod_mol, _score, named))
+
+    # A solvent drawn as a reactant takes part only when the other species do not explain the product.
+    species, candidates = candidates, [c for c in candidates if c["role"] != "inert"]
+    solvents = [c for c in candidates if c["role"] == "solvent"]
+    alcohols = [c for c in solvents if c["mol"].HasSubstructMatch(Chem.MolFromSmarts("[CX4][OX2H]"))]
+    others = [c["mol"] for c in candidates if c["role"] != "helper" and not any(c is x for x in alcohols)]
+    alkoxy = [c for c in alcohols if _brings_group(c["mol"], prod_mol, others)]
+    pools = [candidates]
+    if not alkoxy:
+        pools = [[c for c in candidates if not any(c is x for x in out)] for out in (solvents, alcohols, [])]
+    results = []
+    for index, pool in enumerate(pools):
+        if index and len(pool) == len(pools[index - 1]):
+            results.append(results[-1])  # the same species
+            continue
+        # First without helpers and common reagents, then with common reagents if that explains little.
+        substrates = [c for c in pool if c["role"] not in ("helper", "acid")]
+        result = _explain([c for c in substrates if not c["is_common"] or c["reagent"].position == "reactant"], pool)
+        if not result[0] or result[2] < 0.5:
+            result = max(result, _explain(substrates, pool), key=lambda x: x[2])
+        results.append(result)
+    full = results[-1]
+    kept = any(c["role"] == "solvent" and prod_mol.HasSubstructMatch(c["mol"]) for c in full[1])
+
+    def _enough(result):
+        """Whether the drawn reactants explain the product at least as credibly as with every solvent allowed."""
+        _, used, sc, sound = result
+        if not used or not sound:
+            return False
+        if sc >= max(full[2], 0.25):
+            return True
+        once = len({id(c) for c in used}) == len(used) and all(c["reagent"].position == "reactant" for c in used)
+        if sound == 2 and once and not kept and (
+                sc >= 0.25 or not any(role_lookup(c["reagent"].smiles, c["reagent"].name) for c in used)):
+            return True
+        return sound == 2 and sc >= 0.25 and (sc >= full[2] - 0.1 or full[3] < 2)
+
+    chosen, balanced, best_score, _ = next(filter(_enough, results), full)
+    organometallic = [c for c in candidates if c["role"] != "helper" and c["mol"].HasSubstructMatch(
+        Chem.MolFromSmarts("[#6]-[Mg,Li,Zn]")) and _brings_group(c["mol"], prod_mol, [m for m in others if m is not c["mol"]])]
+    balanced += [c for c in alkoxy + organometallic
+                 if c["reagent"].position == "reactant" and not any(c is x for x in balanced)]
+    for c in solvents:
+        rest = [x for x in balanced if x is not c]
+        missing = functools.reduce(lambda left, x: left - _heavy_elements(x["mol"]), rest, _heavy_elements(prod_mol))
+        if rest and set(missing & _heavy_elements(c["mol"])) <= {"O"} and not any(c is x for x in alkoxy):
+            balanced = rest  # it supplies nothing that the others lack
 
     # Apply results
-    reactant_set = set()
-    if best_combo:
-        reactant_set = {id(c["reagent"]) for c in best_combo}
+    reactant_set = {id(c["reagent"]) for c in balanced}
+    added = reactant_set - {id(c["reagent"]) for c in chosen}
 
-    for c in candidates:
+    for c in species:
         r = c["reagent"]
         if id(r) in reactant_set:
             r.classification = "atom_contributing"
         else:
             r.classification = "non_contributing"
-        r.classification_method = "schneider_fp"
+        r.classification_method = "atom_balance" if id(r) in added else "schneider_fp"
         r.schneider_score = round(best_score, 4)
 
     # Mark any remaining unclassified (no SMILES) as unclassified
@@ -696,9 +952,9 @@ def _schneider_classify(reagents: List[ReagentInfo],
             r.classification_method = "none"
 
     print(f"  Schneider FP classification (score={best_score:.3f}): "
-          f"{sum(1 for c in candidates if c['reagent'].classification == 'atom_contributing')} "
+          f"{sum(1 for c in species if c['reagent'].classification == 'atom_contributing')} "
           f"reactant(s), "
-          f"{sum(1 for c in candidates if c['reagent'].classification == 'non_contributing')} "
+          f"{sum(1 for c in species if c['reagent'].classification == 'non_contributing')} "
           f"reagent(s)",
           file=sys.stderr)
 
@@ -708,7 +964,7 @@ def _schneider_classify(reagents: List[ReagentInfo],
 # ---------------------------------------------------------------------------
 
 def classify_reagents(reagents: List[ReagentInfo],
-                      product_smiles: str,
+                      product_smiles: Union[str, List[str]],
                       mcs_threshold: float = 0.3,
                       use_rxnmapper: bool = True) -> List[ReagentInfo]:
     """Classify each reagent using a two-tier strategy.
@@ -738,107 +994,19 @@ def classify_reagents(reagents: List[ReagentInfo],
     return reagents
 
 
-def _try_rxnmapper_classification(reagents: List[ReagentInfo],
-                                   product_smiles: str) -> None:
-    """Tier 1.5: Use RXNMapper atom maps to classify unclassified reagents.
-
-    Builds a reaction SMILES from all unclassified reagent SMILES + product,
-    calls RXNMapper via subprocess (rxn-experiments env), and uses the atom
-    map results to determine which reagents are atom-contributing.
-
-    Modifies reagents in place. Silently returns if RXNMapper is unavailable.
-    """
-    if not product_smiles:
-        return
-
-    # Collect unclassified reagents that have SMILES
-    unclassified = [r for r in reagents if not r.classification and r.smiles]
-    if not unclassified:
-        return
-
-    # Build reaction SMILES: all unclassified reagent SMILES >> product
-    reactant_smiles_list = [r.smiles for r in unclassified]
-    rxn_smi = ".".join(reactant_smiles_list) + ">>" + product_smiles
-
-    # Try to call RXNMapper
-    try:
-        from experiments.atom_mapping.rxn_atom_mapper import classify_roles
-    except ImportError:
-        # rxn_atom_mapper not available — skip silently
-        return
-
-    try:
-        result = classify_roles(rxn_smi)
-    except Exception as exc:
-        print(f"  [info] RXNMapper classification failed: {exc}",
-              file=sys.stderr)
-        return
-
-    if result is None:
-        return
-
-    confidence = result.get("confidence", 0.0)
-    components = result.get("components", [])
-
-    if not components:
-        return
-
-    print(f"  RXNMapper classification (confidence={confidence:.4f}):",
-          file=sys.stderr)
-
-    # Match results back to reagents by canonical SMILES
-    try:
-        from rdkit import Chem
-        def _canon(smi):
-            mol = Chem.MolFromSmiles(smi)
-            return Chem.MolToSmiles(mol) if mol else smi
-    except ImportError:
-        def _canon(smi):
-            return smi
-
-    # Build lookup: canonical SMILES → RXNMapper component info
-    rxnm_by_smi = {}
-    for comp in components:
-        canon = _canon(comp["smiles"])
-        rxnm_by_smi[canon] = comp
-
-    # Apply to unclassified reagents
-    for r in unclassified:
-        canon = _canon(r.smiles)
-        comp = rxnm_by_smi.get(canon)
-        if comp is None:
-            continue
-
-        is_contributing = comp.get("atom_contributing")
-        if is_contributing is None:
-            continue
-
-        if is_contributing:
-            r.classification = "atom_contributing"
-            r.classification_method = "rxnmapper"
-            n_atoms = comp.get("n_product_atoms", 0)
-            print(f"    {r.smiles[:50]:50s} → atom_contributing "
-                  f"({n_atoms} atoms in product)", file=sys.stderr)
-        else:
-            r.classification = "non_contributing"
-            r.classification_method = "rxnmapper"
-            print(f"    {r.smiles[:50]:50s} → non_contributing",
-                  file=sys.stderr)
-
-        r.rxnmapper_confidence = confidence
-
-
 # ---------------------------------------------------------------------------
 # CDXML Mode Entry Point
 # ---------------------------------------------------------------------------
 
 def classify_from_cdxml(cdxml_path: str,
                         mcs_threshold: float = 0.3,
-                        use_rxnmapper: bool = False) -> Dict[str, Any]:
+                        use_rxnmapper: bool = False,
+                        use_network: bool = False) -> Dict[str, Any]:
     """Parse a CDXML reaction file and classify all reagents.
 
     mcs_threshold and use_rxnmapper are deprecated and ignored (kept for
     API compat).  Classification uses Schneider FP scoring internally.
+    Text labels stay on this machine unless *use_network* allows PubChem.
     """
     tree = ET.parse(cdxml_path)
     root = tree.getroot()
@@ -857,7 +1025,7 @@ def classify_from_cdxml(cdxml_path: str,
 
     # Build id → element map
     id_to_el: Dict[str, ET.Element] = {}
-    for el in page:
+    for el in page_objects(page):
         eid = el.get("id", "")
         if eid:
             id_to_el[eid] = el
@@ -913,12 +1081,12 @@ def classify_from_cdxml(cdxml_path: str,
             if ri.smiles:
                 print(f"  Fragment {eid}: {ri.smiles}", file=sys.stderr)
 
-        # Text → resolve name to SMILES via PubChem
+        # Text → resolve name to SMILES
         elif el.tag == "t":
             ri.source_type = "text"
             text = _get_text_content(el)
             ri.name = text
-            ri.smiles = _text_to_smiles(text)
+            ri.smiles = _text_to_smiles(text, use_network)
             if ri.smiles:
                 print(f"  Text '{text}' → {ri.smiles}", file=sys.stderr)
             else:

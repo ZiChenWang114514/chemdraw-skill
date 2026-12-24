@@ -113,7 +113,8 @@ def test_fetch_never_uses_a_daemon_and_env_var_selects_the_mode(monkeypatch):
     assert not hasattr(accel, 'classify_task')
 
 
-def test_resident_daemon_lifecycle_warm_hit_lru_and_stop(tmp_path: Path, mock_worker: Path):
+def test_resident_daemon_lifecycle_warm_hit_lru_and_stop(tmp_path: Path, mock_worker: Path, monkeypatch):
+    monkeypatch.setattr(accel, 'PING_TIMEOUT_SECONDS', 30)  # a loaded computer must not make an idle worker look busy
     payload1, mode1 = _call(tmp_path, mock_worker)
     assert mode1 == 'daemon_warm'
     assert payload1['result']['calls'] == 1
@@ -130,6 +131,23 @@ def test_resident_daemon_lifecycle_warm_hit_lru_and_stop(tmp_path: Path, mock_wo
 
     assert len(accel.stop_all_daemons(tmp_path)) == 2
     assert accel.active_daemons(tmp_path) == []
+
+
+def test_a_worker_that_changed_replaces_the_resident_one(tmp_path: Path, mock_worker: Path, monkeypatch):
+    """After an update the resident worker would go on answering with the code it was started from."""
+    monkeypatch.setattr(accel, 'PING_TIMEOUT_SECONDS', 30)
+    first, mode = _call(tmp_path, mock_worker)
+    assert mode == 'daemon_warm'
+    again, mode = _call(tmp_path, mock_worker)
+    assert mode == 'daemon_hit' and again['result']['pid'] == first['result']['pid']
+
+    mock_worker.write_text(mock_worker.read_text(encoding='utf-8') + chr(10) + '# changed', encoding='utf-8')
+    after, mode = _call(tmp_path, mock_worker)
+
+    assert mode == 'daemon_warm'
+    assert after['result']['pid'] != first['result']['pid']
+    assert after['result']['calls'] == 1
+    assert len(accel.stop_all_daemons(tmp_path)) == 1
 
 
 def test_busy_daemon_is_neither_deleted_nor_duplicated(tmp_path: Path, mock_worker: Path, monkeypatch):
@@ -155,13 +173,13 @@ def test_busy_daemon_is_neither_deleted_nor_duplicated(tmp_path: Path, mock_work
     accel.stop_all_daemons(tmp_path)
 
 
-def test_run_timeout_keeps_the_worker_and_raises(tmp_path: Path, mock_worker: Path):
+def test_run_timeout_keeps_the_worker_and_raises(tmp_path: Path, mock_worker: Path, monkeypatch):
+    monkeypatch.setattr(accel, 'PING_TIMEOUT_SECONDS', 30)  # the last call waits until the worker is free again
     first, _ = _call(tmp_path, mock_worker)
     state = accel.daemon_state_path(tmp_path, 'molscribe', 'cpu')
     with pytest.raises(accel.DaemonTimeout):
-        _call(tmp_path, mock_worker, timeout=1, sleep=3.0)
+        _call(tmp_path, mock_worker, timeout=0.5, sleep=1.0)
     assert state.is_file()
-    time.sleep(2.5)
     again, mode = _call(tmp_path, mock_worker)
     assert mode == 'daemon_hit' and again['result']['pid'] == first['result']['pid']
     accel.stop_all_daemons(tmp_path)

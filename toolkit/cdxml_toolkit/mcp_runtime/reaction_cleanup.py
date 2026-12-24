@@ -18,13 +18,15 @@ def _skip_reason(brief, house):
     if len(brief["steps"]) != 1:
         return "The layout contains multiple steps."
     step = brief["steps"][0]
+    if any(figure_house.arrow_content(brief, step, side)[0] for side in ("above", "below")):
+        return "A reagent is drawn as a structure at the arrow."
     if step.get("arrow", "solid") != "solid" or step.get("ts_bracket"):
         return "The step uses a specialized arrow or a transition-state bracket."
     if house or brief.get("layout") in ("cycle", "catalytic-cycle"):
         return "The requested layout follows its own placement rules."
-    authored = {"orientation", "box", "template", "ts_bracket", "ring_fills", "atom_halos",
+    authored = {"orientation", "box", "template", "ts_bracket", "repeat_unit", "ring_fills", "atom_halos",
                 *figure_house.SPECIES_STYLE_KEYS}
-    if any(authored.intersection(species) for species in brief["species"]):
+    if any(authored.intersection(species) or "Sg:" in str(species.get("smiles")) for species in brief["species"]):
         return "The brief specifies a species depiction to preserve."
     return None
 
@@ -46,7 +48,7 @@ def apply_to_staged_drawing(
             native = clean_reaction_native(source, candidate)
         except Exception as exc:
             code = getattr(exc, "error_code", None)
-            status = "unavailable" if code == "native_cleanup_unavailable" else "failed"
+            status = "unavailable" if code in ("native_cleanup_unavailable", "chemdraw_in_use") else "failed"
             return {"status": status, "reason": str(exc), "error_code": code or "native_cleanup_failed"}
         details = {key: native[key] for key in ("backend", "command", "native_command_executed") if key in native}
         if not details.get("native_command_executed"):
@@ -66,7 +68,7 @@ def apply_to_staged_drawing(
             annotations_match = all(row["conditions_status"] in verified_statuses
                                     and row["yield"]["status"] in verified_statuses for row in scheme["steps"])
             if (saved["status"] != "matched" or saved["metal_connectivity"] or not annotations_match
-                    or saved["fragment_roundtrip"] != "preserved" or scheme["geometry"]["preset_comparison"]["differences"]):
+                    or saved["labels_missing"] or saved["fragment_roundtrip"] != "preserved" or scheme["geometry"]["preset_comparison"]["differences"]):
                 return {**details, "status": "rejected", "reason": "The saved result could not be verified against the drawing brief.",
                         "validation": validation, "brief_readback": saved}
             candidate.replace(stage)

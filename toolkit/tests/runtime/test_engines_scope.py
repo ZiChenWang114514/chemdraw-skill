@@ -241,13 +241,14 @@ def test_the_new_needs_are_recommended_with_their_limits_and_nothing_is_download
     assert env.hint('retrochimera')['size_mb'] >= 5000
 
 
-def test_a_download_cut_short_is_retried_instead_of_accepted(tmp_path):
+def test_a_download_cut_short_is_retried_instead_of_accepted(tmp_path, monkeypatch):
     """A host that closes the connection early (and ignores Range) must not leave a truncated file behind."""
     import threading
     from http.server import BaseHTTPRequestHandler, HTTPServer
 
     from cdxml_toolkit.engines import worker
 
+    monkeypatch.setattr(worker.time, 'sleep', lambda _seconds: None)  # the pause before the next attempt
     body = bytes(range(256)) * 4096  # 1 MiB
     calls = []
 

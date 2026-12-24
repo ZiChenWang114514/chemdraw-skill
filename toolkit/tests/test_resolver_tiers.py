@@ -70,22 +70,22 @@ def test_hydrate_counts_water(offline):
 
 def test_opsin_runs_before_the_secondary_table(monkeypatch):
     monkeypatch.setattr(mol_builder, "_get_cs", lambda: None)
-    monkeypatch.setattr(mol_builder, "_resolve_opsin", lambda name: "C[N+]1([O-])CCOCC1")
-    res = mol_builder._resolve_query("NMO", use_network=False)
+    monkeypatch.setattr(mol_builder, "_resolve_opsin", lambda name: "CC(C)(C#N)/N=N/C(C)(C)C#N")
+    res = mol_builder._resolve_query("AIBN", use_network=False)
     assert res["source_tier"] == "opsin"
 
 
 def test_pubchem_runs_before_the_secondary_table_only_when_allowed(monkeypatch):
     monkeypatch.setattr(mol_builder, "_get_cs", lambda: None)
     monkeypatch.setattr(mol_builder, "_resolve_opsin", lambda name: None)
-    monkeypatch.setattr(mol_builder, "_resolve_pubchem", lambda name: "C[N+]1([O-])CCOCC1")
+    monkeypatch.setattr(mol_builder, "_resolve_pubchem", lambda name: "CC(C)(C#N)/N=N/C(C)(C)C#N")
     monkeypatch.delenv("CHEMDRAW_OFFLINE", raising=False)
-    assert mol_builder._resolve_query("NMO", use_network=True)["source_tier"] == "pubchem"
-    low = mol_builder._resolve_query("NMO", use_network=False)
+    assert mol_builder._resolve_query("AIBN", use_network=True)["source_tier"] == "pubchem"
+    low = mol_builder._resolve_query("AIBN", use_network=False)
     assert low["source_tier"] == "secondary"
     assert low["confidence"] == "low"
     monkeypatch.setenv("CHEMDRAW_OFFLINE", "1")
-    assert mol_builder._resolve_query("NMO", use_network=True)["source_tier"] == "secondary"
+    assert mol_builder._resolve_query("AIBN", use_network=True)["source_tier"] == "secondary"
 
 
 def test_quarantined_secondary_entry_never_resolves(offline):
@@ -102,7 +102,7 @@ def test_condensed_formula_is_the_last_tier(offline):
 def test_reverse_lookup_uses_the_primary_table_only():
     db = get_reagent_db()
     assert db.entry_for_smiles("CCN(CC)CC")["display"] == "Et3N"
-    assert db.entry_for_smiles("C[N+]1([O-])CCOCC1") is None  # NMO lives in the secondary table only
+    assert db.entry_for_smiles("CC(C)(C#N)/N=N/C(C)(C)C#N") is None  # AIBN lives in the secondary table only
 
 
 def test_offline_resolution_never_reaches_the_network_through_the_prefix_lookup(offline):

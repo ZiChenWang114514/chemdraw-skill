@@ -74,10 +74,29 @@ def test_macos_native_receipt_is_accepted(tmp_path):
     assert receipt['candidate_provenance']=='native_receipt_matched'
 
 
-def test_aligned_comparison_rejects_clipping(tmp_path):
-    im,_=fixture(tmp_path,[{'id':'A','box':[0,0,5,5]}])
+def _bar(path,size,box):
+    im=Image.new('RGB',size,'white');im.paste((0,0,0),box);im.save(path);return path
+
+
+def test_aligned_comparison_scales_a_tight_candidate_onto_the_reference(tmp_path):
+    reference=_bar(tmp_path/'source.png',(200,100),(50,40,150,60))
+    candidate=_bar(tmp_path/'native.png',(420,100),(10,10,410,90))
+    receipt=compare(reference,candidate,tmp_path/'pair.png',100,mode='aligned',
+                    match=(50,40,150,60,10,10,410,90))
+    assert receipt['candidate_scale']==pytest.approx(0.25) and receipt['ink_iou']>0.9
+
+
+def test_aligned_comparison_refuses_rotated_points(tmp_path):
+    im=_bar(tmp_path/'source.png',(100,100),(20,20,40,40))
+    with pytest.raises(ValueError,match='rotated'):
+        compare(im,im,tmp_path/'pair.png',100,mode='aligned',match=(20,20,40,20,20,20,20,40))
+
+
+def test_aligned_comparison_ignores_white_margin_and_rejects_clipped_ink(tmp_path):
+    im=_bar(tmp_path/'source.png',(100,60),(10,10,99,50))
+    assert compare(im,im,tmp_path/'shift.png',100,mode='aligned',offset=(1,0))['translation_pixels']==[1,0]
     with pytest.raises(ValueError,match='clip'):
-        compare(im,im,tmp_path/'pair.png',100,mode='aligned',offset=(1,0))
+        compare(im,im,tmp_path/'pair.png',100,mode='aligned',offset=(2,0))
 
 
 def test_comparison_receipt_failure_does_not_publish_image(tmp_path,monkeypatch):

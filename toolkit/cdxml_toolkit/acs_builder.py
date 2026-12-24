@@ -23,13 +23,40 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
 
+import numpy as np
 from rdkit import Chem
-from rdkit.Chem import rdDepictor, AllChem
+from rdkit.Chem import rdDepictor
 
-from .cdxml_utils import atom_label_runs, literal_label_display
-from .chemistry_semantics import _elemental_metal, validate_fragment
+from . import drawing_objects, ligand_stereo
+from .cdxml_utils import (
+    atom_label, back_to_front, declare_crossing_bonds, electron_marks, electron_symbols, literal_label_display)
+from .chemistry_semantics import (
+    conventional_halogen_oxides, is_metal, mol_from_smiles, open_double_bonds, radical_state,
+    read_molecules, semantic_key, smiles_error, validate_fragment, wedge_bonds,
+)
+from .depiction_geometry import Skeleton
+from .option_errors import unknown_keys_error
+from .render.cage_layout import bonds_in_front
+from .render.coordination_layout import coordination_coordinates, settle_isomer
+from .render.depiction import improve
+from .render.metal_stereo import drawn_bonds
+from .text_formatting import SUBSCRIPT, SUPERSCRIPT, styled_runs
 
 BL = 14.4
+
+
+def _clear_layout(m):
+    """Improve the coordinates of ``m``, with its labels in view unless it has atoms the renderer cannot draw."""
+    from .render.renderer import _trial_fragment
+    ligand_stereo.turn_chains(m)
+    try:
+        _trial_fragment(m)
+        draw = _trial_fragment
+    except Exception:
+        draw = None
+    improve(m, draw)
+
+
 _ENHANCED_STEREO_NAMES = {
     Chem.StereoGroupType.STEREO_AND: 'And',
     Chem.StereoGroupType.STEREO_OR: 'Or',
@@ -114,10 +141,16 @@ def runs(markup, font=3, size=10, base=0, color=None):
 
 
 def formula_markup(label):
-    """C10H21 -> C{sub:10}H{sub:21}; leaves already-marked text alone"""
+    """C10H21 -> C{sub:10}H{sub:21}, CO2- -> CO{sub:2}{sup:−}, R1 -> R{sup:1}, by the shared text rules.
+
+    Text that already has {...} markup is left alone.
+    """
     if '{' in label:
         return label
-    return re.sub(r'(?<=[A-Za-z\)])(\d+)', r'{sub:\1}', label)
+    marks = {SUBSCRIPT: 'sub', SUPERSCRIPT: 'sup'}
+    return ''.join(
+        '{%s:%s}' % (marks[face], chunk.replace('-', '−') if face == SUPERSCRIPT else chunk) if face in marks else chunk
+        for chunk, face in styled_runs(label))
 
 
 def _fmt_rgb_component(val_255: int) -> str:
@@ -189,6 +222,8 @@ class Fig:
         self.items = []
         self.page = self.items
         self.nid = 1000
+        self.warnings = []
+        self._background = 0
         self.bbox = [1e9, 1e9, -1e9, -1e9]
         self._colortable = [('1', '1', '1'), ('0', '0', '0')]
         self._color_map = {(255, 255, 255): '2', (0, 0, 0): '3'}
@@ -196,6 +231,11 @@ class Fig:
     def _id(self):
         self.nid += 1
         return self.nid
+
+    def _background_z(self):
+        """The next stacking position behind every structure."""
+        self._background += 1
+        return self._background
 
     def _bb(self, x, y, pad=8):
         b = self.bbox
@@ -241,51 +281,71 @@ class Fig:
     def mol(self, smiles, at=(100, 100), labels=None, coords=None, rotate=0.0, flip=False, scale=BL,
             displays=None, radicals=(), wedge=True, explicitH=None, center=True, hide_charge_label=False,
             lone_pairs=(), double_pos=None, label_text=None, ring_fills=None, atom_halos=None,
-            multi_attachments=None):
+            multi_attachments=None, repeat_unit=None):
         """smiles may contain [*:n] dummy atoms; labels maps n -> label text (e.g. 'C10H21').
         coords: optional list of (x,y) in drawing units (y down) per atom index (overrides layout).
-        displays: dict bond_idx -> CDXML Display (WedgeBegin etc., B = bond begin atom).
+        displays: dict bond_idx -> CDXML Display (WedgeBegin etc., B = bond begin atom in the SMILES); the
+        other bonds keep the wedges of the SMILES, and a drawing with other stereochemistry is refused.
         label_text: dict atom_idx -> explicit label markup.
         ring_fills: optional list of {'ring_index': 0, 'color': 'pastel_blue', 'style': 'polygon'|'spline', 'inset': 1.0}.
         atom_halos: optional list of {'atoms': [0, 1], 'color': 'pastel_yellow', 'radius': 8.0}.
-        multi_attachments: optional list of {'metal_atom': 0, 'ligand_atoms': [1..5], 'bond_display': 'Dash', 'bond_order': 'dative'}."""
+        multi_attachments: optional list of {'metal_atom': 0, 'ligand_atoms': [1..5]}, a plain line from the metal to the
+        centre of the ligand; add 'bond_display': 'Dash', or 'bond_order': 'dative' for an arrow from the ligand.
+        repeat_unit: optional {'atoms': [1, 2], 'label': 'n'}, or true for every atom but the '*' chain ends; an Sg:n
+        group in a CXSMILES is drawn without it."""
         labels = labels or {}
+        displays = displays or {}
         if isinstance(smiles, str):
-            ps = Chem.SmilesParserParams(); ps.removeHs = False
-            m = Chem.MolFromSmiles(smiles, ps)
-            if m is None:
-                raise ValueError(f'Invalid SMILES: {smiles!r}')
+            m = mol_from_smiles(smiles, hydrogens=True)
+            if problem := smiles_error(smiles):
+                raise ValueError(problem)
         else:
             m = Chem.Mol(smiles)
+        m = self._with_radicals(m, radicals)
         source = Chem.Mol(m)
+        dummies = {a.GetAtomMapNum() for a in m.GetAtoms() if a.GetAtomicNum() == 0}
+        if set(labels) - dummies:
+            raise ValueError(f'labels name dummy atoms the SMILES does not have: {sorted(set(labels) - dummies)}; '
+                             f'it has [*:n] with n in {sorted(dummies - {0})}')
+        for what, given, count in (('displays', displays, m.GetNumBonds()), ('radicals', radicals, m.GetNumAtoms()),
+                                   ('lone_pairs', [i for i, _ in lone_pairs], m.GetNumAtoms())):
+            if any(not 0 <= int(i) < count for i in given):
+                raise ValueError(f'{what} indices must be below {count}, got {sorted(given)}')
+        for display in displays.values():
+            if display not in (None, 'None'):
+                drawing_objects.choice(display, drawing_objects.BOND_DISPLAYS, 'bond display')
+        unit = drawing_objects.repeat_unit_of(source, repeat_unit)
         unknown_double_bonds = {
             stereo.centeredOn for stereo in Chem.FindPotentialStereo(source)
             if stereo.type == Chem.StereoType.Bond_Double and stereo.specified != Chem.StereoSpecified.Specified
-        }
+        } & open_double_bonds(source)
         enhanced = {}
         for number, group in enumerate(source.GetStereoGroups(), 1):
             group_type = _ENHANCED_STEREO_NAMES[group.GetGroupType()]
             for atom in group.GetAtoms():
                 enhanced[atom.GetIdx()] = (group_type, number)
-        radical_counts = {
-            atom.GetIdx(): atom.GetNumRadicalElectrons() for atom in source.GetAtoms()
-            if atom.GetNumRadicalElectrons() and not _elemental_metal(atom)
-        }
-        manual_radicals = set(radicals) - radical_counts.keys()
-        for atom_idx in manual_radicals:
-            radical_counts[atom_idx] = 1
-        if any(count > 2 for count in radical_counts.values()):
+        radical_states = {atom.GetIdx(): state for atom in source.GetAtoms() if (state := radical_state(atom))}
+        if any(source.GetAtomWithIdx(i).GetNumRadicalElectrons() > 2 for i in radical_states):
             raise ValueError('ACS CDXML supports at most two radical electrons per atom')
         try:
             Chem.Kekulize(m, clearAromaticFlags=True)
         except Exception:
             pass
+        m = conventional_halogen_oxides(m)
         if coords is None:
-            rdDepictor.SetPreferCoordGen(True)
-            try:
-                rdDepictor.Compute2DCoords(m)
-            finally:
-                rdDepictor.SetPreferCoordGen(False)
+            if unit:
+                from .render.chain_layout import chain_coordinates
+                chain_coordinates(m, *unit['ends'])
+            elif any(is_metal(a) and (a.GetDegree() == 6 or a.GetChiralTag()) for a in m.GetAtoms()) and (
+                    centre := settle_isomer(m)) is not None:
+                coordination_coordinates(m, centre)
+            else:
+                rdDepictor.SetPreferCoordGen(True)
+                try:
+                    rdDepictor.Compute2DCoords(m)
+                finally:
+                    rdDepictor.SetPreferCoordGen(False)
+                _clear_layout(m)
             conf = m.GetConformer()
             pts = [(conf.GetAtomPosition(i).x, -conf.GetAtomPosition(i).y) for i in range(m.GetNumAtoms())]
             ds = [math.dist(pts[b.GetBeginAtomIdx()], pts[b.GetEndAtomIdx()]) for b in m.GetBonds()]
@@ -302,7 +362,10 @@ class Fig:
             pts = list(coords)
             if len(pts) != m.GetNumAtoms():
                 raise ValueError('coords must contain one position per atom')
-        if wedge and not displays:
+        ends = [(b.GetBeginAtomIdx(), b.GetEndAtomIdx()) for b in m.GetBonds()]
+        extra = {}  # the wedges of allenes and spiro axes, which RDKit does not set
+        metal_bonds = {}
+        if wedge:
             # Wedge the final coordinates, including supplied or reflected layouts.
             conf = Chem.Conformer(m.GetNumAtoms())
             conf.Set3D(False)
@@ -310,7 +373,11 @@ class Fig:
                 conf.SetAtomPosition(i, (x, -y, 0))
             m.RemoveAllConformers()
             m.AddConformer(conf, assignId=True)
-            Chem.WedgeMolBonds(m, m.GetConformer())
+            wedge_bonds(m)
+            extra = ligand_stereo.wedges_for(m, self._make_way_for_displays(m, displays, ends))
+            metal_bonds = {k: b for k, b in drawn_bonds(m).items() if k not in displays}
+            for k, shown in metal_bonds.items():
+                ends[k] = (shown.metal, shown.donor)
         if center and pts:
             cx = (min(p[0] for p in pts) + max(p[0] for p in pts)) / 2
             cy = (min(p[1] for p in pts) + max(p[1] for p in pts)) / 2
@@ -332,12 +399,11 @@ class Fig:
                     r_atoms = [int(idx) for idx in rf['atoms']]
                 else:
                     r_idx = int(rf.get('ring_index', 0))
-                    if 0 <= r_idx < len(atom_rings):
-                        r_atoms = list(atom_rings[r_idx])
-                    else:
-                        continue
+                    if not 0 <= r_idx < len(atom_rings):
+                        raise ValueError(f'ring_index {r_idx} does not exist; the molecule has {len(atom_rings)} rings')
+                    r_atoms = list(atom_rings[r_idx])
                 if len(r_atoms) < 3:
-                    continue
+                    raise ValueError('ring_fills atoms must list at least three atoms')
                 r_pts = [pts[idx] for idx in r_atoms]
                 style = str(rf.get('style', 'polygon')).lower()
                 inset = float(rf.get('inset', 0.0))
@@ -347,7 +413,7 @@ class Fig:
                 ry1 = min(p[1] for p in r_pts)
                 rx2 = max(p[0] for p in r_pts)
                 ry2 = max(p[1] for p in r_pts)
-                bg_z = len(bg_elements) + 1
+                bg_z = self._background_z()
                 bg_elements.append(
                     f'<curve id="{self._id()}" Closed="yes" FillType="Solid" LineType="None" '
                     f'color="{c_idx}" Z="{bg_z}" BoundingBox="{rx1:.2f} {ry1:.2f} {rx2:.2f} {ry2:.2f}" '
@@ -366,7 +432,7 @@ class Fig:
                 for a_idx in h_atoms:
                     ax, ay = pts[int(a_idx)]
                     self._bb(ax, ay, r + 2)
-                    bg_z = len(bg_elements) + 1
+                    bg_z = self._background_z()
                     bg_elements.append(
                         f'<graphic id="{self._id()}" GraphicType="Oval" OvalType="Circle Filled" '
                         f'color="{c_idx}" Z="{bg_z}" '
@@ -381,6 +447,7 @@ class Fig:
 
         frag_id = self._id()
         xml = [f'<fragment id="{frag_id}" Z="{self._id()}">']
+        symbols = []
         for i, a in enumerate(m.GetAtoms()):
             x, y = pts[i]; self._bb(x, y)
             sym = a.GetSymbol()
@@ -390,69 +457,59 @@ class Fig:
                 attrs += f' EnhancedStereoType="{group_type}" EnhancedStereoGroupNum="{group_num}" ShowAtomEnhancedStereo="yes"'
             # Explicit nickname and custom text keep their authored orientation.
             text = None
-            just = literal_label_display([(pts[j][0] - x, pts[j][1] - y) for j in nb[i]])
+            vectors = [(pts[j][0] - x, pts[j][1] - y) for j in nb[i]]
+            just = literal_label_display(vectors)
             chemical_label = None
             if a.GetAtomicNum() == 0:
-                lab = labels.get(a.GetAtomMapNum(), 'R')
+                lab = labels.get(a.GetAtomMapNum())
+                if lab is None and unit and i in unit['ends'] and not a.GetAtomMapNum():
+                    lab = '*'
+                elif lab is None:
+                    lab = 'R'
+                    self.warnings.append(f'Dummy atom {i} of {Chem.MolToSmiles(source)} has no entry in labels; '
+                                         'it is drawn as R.')
                 attrs += f' NodeType="GenericNickname" GenericNickname={_attr(lab)}'
                 # CnHm is the conventional condensed alkyl label supported here. Keep
                 # arbitrary nicknames, punctuation and parenthesized groups intact.
                 alkyl = re.fullmatch(r'(C[0-9]+)(H[0-9]*)', lab)
                 text = alkyl[2] + alkyl[1] if just == "Right" and alkyl else lab
-                if re.fullmatch(r'(?:[A-Z][a-z]?[0-9]*|\(|\)[0-9]*)+', text):
-                    text = formula_markup(text)
+                text = formula_markup(text)
             else:
                 chg = a.GetFormalCharge()
                 nh = a.GetTotalNumHs()
                 isotope = a.GetIsotope()
                 if isotope:
                     attrs += f' Isotope="{isotope}"'
-                if i in radical_counts:
-                    radical = 'Doublet' if radical_counts[i] == 1 else 'Triplet'
-                    attrs += f' Radical="{radical}"'
-                if sym != 'C' or chg or isotope or i in radical_counts or (label_text and i in label_text):
+                if i in radical_states:
+                    attrs += f' Radical="{radical_states[i]}"'
+                    marks = electron_marks(x, y, vectors, radical_states[i], a.GetNumRadicalElectrons(), sym, nh, chg)
+                    symbols += electron_symbols(ids[i], marks, self._id)
+                    for _, first, second in marks:
+                        self._bb(*first, 2); self._bb(*(second or first), 2)
+                if sym != 'C' or chg or isotope or i in radical_states or ligand_stereo.cumulated(a) or (label_text and i in label_text):
                     attrs += f' Element="{ELEM.get(sym, a.GetAtomicNum())}" NumHydrogens="{nh}"'
                     if chg:
                         attrs += f' Charge="{chg}"'
                     if label_text and i in label_text:
                         text = label_text[i]
-                    elif sym != 'C' or chg or isotope or (i in radical_counts and not nb[i]):
-                        chemical_label = atom_label_runs(sym, nh, isotope, 0 if hide_charge_label else chg)
+                    else:
+                        chemical_label, just = atom_label(sym, nh, isotope, 0 if hide_charge_label else chg, vectors)
             if chemical_label is not None:
-                xml.append(f'<n {attrs}><t p="{x:.2f} {y + 3.5:.2f}" LabelJustification="Auto">{chemical_label}</t></n>')
+                if just != 'Auto':
+                    attrs += f' LabelDisplay="{just}"'
+                xml.append(f'<n {attrs}><t p="{x:.2f} {y + 3.5:.2f}" LabelJustification="{just}">{chemical_label}</t></n>')
             elif text is not None:
                 attrs += f' LabelDisplay="{just}"'
                 xml.append(f'<n {attrs}><t p="{x:.2f} {y + 3.5:.2f}" LabelJustification="{just}" LabelAlignment="{just}">{runs(text)}</t></n>')
             else:
                 xml.append(f'<n {attrs}/>')
 
-        ma_bonds_xml = []
-        if multi_attachments:
-            for ma in multi_attachments:
-                metal_idx = int(ma['metal_atom'])
-                ligand_indices = [int(k) for k in ma['ligand_atoms']]
-                if not ligand_indices:
-                    continue
-                mcx = sum(pts[k][0] for k in ligand_indices) / len(ligand_indices)
-                mcy = sum(pts[k][1] for k in ligand_indices) / len(ligand_indices)
-                ma_id = self._id()
-                att_str = ' '.join(str(ids[k]) for k in ligand_indices)
-                xml.append(
-                    f'<n id="{ma_id}" Z="{self._id()}" p="{mcx:.2f} {mcy:.2f}" '
-                    f'NodeType="MultiAttachment" Attachments="{att_str}"/>'
-                )
-                b_disp = ma.get('bond_display', 'Dash')
-                b_order = ma.get('bond_order', 'dative')
-                b_attrs = f'id="{self._id()}" Z="{self._id()}" B="{ids[metal_idx]}" E="{ma_id}"'
-                if b_disp:
-                    b_attrs += f' Display={_attr(b_disp)}'
-                if b_order:
-                    b_attrs += f' Order={_attr(b_order)}'
-                ma_bonds_xml.append(f'<b {b_attrs}/>')
-
+        first_bond, bond_ids = len(xml), []
         for b in m.GetBonds():
-            i, j = b.GetBeginAtomIdx(), b.GetEndAtomIdx()
-            attrs = f'id="{self._id()}" Z="{self._id()}" B="{ids[i]}" E="{ids[j]}"'
+            bond_ids.append(self._id())
+            i, j = (ends[b.GetIdx()] if b.GetIdx() in displays or b.GetIdx() in metal_bonds
+                    else (b.GetBeginAtomIdx(), b.GetEndAtomIdx()))
+            attrs = f'id="{bond_ids[-1]}" Z="{self._id()}" B="{ids[i]}" E="{ids[j]}"'
             bt = b.GetBondType()
             if bt == Chem.BondType.DOUBLE:
                 attrs += ' Order="2"'
@@ -478,12 +535,19 @@ class Fig:
                     attrs += f' DoublePosition={_attr(pos)}'
             elif bt == Chem.BondType.TRIPLE:
                 attrs += ' Order="3"'
+            elif bt == Chem.BondType.DATIVE and (b.GetIdx() not in metal_bonds or metal_bonds[b.GetIdx()].arrow):
+                attrs += ' Order="dative"'
             disp = None
-            if displays and b.GetIdx() in displays:
-                disp = displays[b.GetIdx()]
+            if b.GetIdx() in displays:
+                disp = None if displays[b.GetIdx()] == 'None' else displays[b.GetIdx()]
+            elif b.GetIdx() in metal_bonds:
+                disp = metal_bonds[b.GetIdx()].display
             elif b.GetIdx() in unknown_double_bonds:
                 # Coordinates alone would give this double bond an E/Z assignment.
                 disp = 'Wavy'
+            elif b.GetIdx() in extra:
+                narrow, height = extra[b.GetIdx()]
+                disp = ('Wedge' if height > 0 else 'WedgedHash') + ('Begin' if narrow == b.GetBeginAtomIdx() else 'End')
             elif wedge:
                 d = b.GetBondDir()
                 if d == Chem.BondDir.BEGINWEDGE:
@@ -493,34 +557,127 @@ class Fig:
             if disp:
                 attrs += f' Display={_attr(disp)}'
             xml.append(f'<b {attrs}/>')
-        xml.extend(ma_bonds_xml)
+        xml.extend(symbols)
         xml.append('</fragment>')
         fragment = '\n'.join(xml)
-        # Generic nicknames and haptic/explicit radical annotations add chemistry
-        # to the input graph. For literal molecules verify the emitted fragment.
-        if not multi_attachments and not manual_radicals and all(a.GetAtomicNum() for a in source.GetAtoms()):
-            validate_fragment(source, fragment)
-        for i, count in radical_counts.items():
-            x, y = pts[i]
-            ox, oy = self._free_dir(pts, nb, i)
-            self.text(x + ox * 6 - 1.8, y + oy * 6 + 3.5, '\u2022' * count, size=10, align='Left')
+        # A wedge on a centre the SMILES leaves open adds a configuration; it contradicts nothing.
+        added = {k: ends[k][0 if str(d).endswith('Begin') else 1] for k, d in displays.items()
+                 if str(d).startswith('Wedge')}
+        known = {i for element, _ in ligand_stereo.marked(source) for i in element.anchors}
+        added = {k: i for k, i in added.items() if i not in known
+                 and source.GetAtomWithIdx(i).GetChiralTag() == Chem.ChiralType.CHI_UNSPECIFIED}
+        checked = ET.fromstring(fragment)
+        for k in added:
+            del checked.findall('b')[k].attrib['Display']
+        self._validate(source, checked, ids)
+        open_centres = {s.centeredOn for s in Chem.FindPotentialStereo(source) if s.type == Chem.StereoType.Atom_Tetrahedral}
+        for i in sorted(open_centres & set(added.values())):
+            self.warnings.append(f'displays gives atom {i} of {Chem.MolToSmiles(source)} a configuration that the '
+                                 'SMILES leaves open; write it in the SMILES to have it checked.')
+        crossed = bonds_in_front(m, np.array(pts) * (1, -1) / scale, Skeleton.of(m)) if coords is None else []
+        if crossed:
+            # The rear bond of a crossing is drawn first and interrupted.
+            bonds = [{'index': k, 'in_front_of': [back for front, back in crossed if front == k]}
+                     for k in range(len(bond_ids))]
+            lines = xml[first_bond:first_bond + len(bonds)]
+            declare_crossing_bonds(lines, bonds, dict(enumerate(enumerate(bond_ids))))
+            xml[first_bond:first_bond + len(bonds)] = [
+                re.sub(r' Z="\d+"', f' Z="{self._id()}"', lines[k], count=1) for k in back_to_front(bonds)]
+            fragment = '\n'.join(xml)
+        if multi_attachments or unit:
+            root = ET.fromstring(fragment)
+            for ma in multi_attachments or ():
+                root.extend(drawing_objects.hapto_bond(ma, ids, pts, self._id))
+            fragment = ET.tostring(root, encoding='unicode')
         for (i, side) in lone_pairs:
             x, y = pts[i]
             dx, dy, glyph = LONE_PAIR_OFFSETS[side]
             self.text(x + dx, y + dy, glyph, size=10, align='Left')
         self.items.append(fragment)
+        if unit:
+            elements, caption = drawing_objects.repeat_unit_brackets(
+                root, [str(ids[k]) for k in unit['atoms']], unit['label'], self._id)
+            self._draw(elements)
+            self.text(caption['x'], caption['y'], caption['text'], align=caption['align'])
         self.last_pts = pts
         self.last_fragment_id = frag_id
         return pts
 
     add_smiles = mol
 
+    def _draw(self, elements):
+        """Append elements of drawing_objects to the page."""
+        self.items += [ET.tostring(element, encoding='unicode') for element in elements]
+
     @staticmethod
-    def _free_dir(pts, nb, i):
-        x, y = pts[i]
-        vx = -sum(pts[j][0] - x for j in nb[i]); vy = -sum(pts[j][1] - y for j in nb[i])
-        n = math.hypot(vx, vy) or 1
-        return vx / n, vy / n
+    def _make_way_for_displays(m, displays, ends):
+        """Keep the wedges RDKit chose readable beside the bond displays the caller asked for.
+
+        A centre marked by the caller loses its own wedge; a centre whose wedge bond is redrawn
+        as something else is marked on another of its bonds. Returns the bonds that are spoken for.
+        """
+        directions = (Chem.BondDir.BEGINWEDGE, Chem.BondDir.BEGINDASH)
+        wedged = {b.GetIdx(): b.GetBeginAtomIdx() for b in m.GetBonds() if b.GetBondDir() in directions}
+        marked = {ends[k][0 if str(d).endswith('Begin') else 1] for k, d in displays.items()
+                  if str(d).startswith('Wedge')}
+        for k, centre in wedged.items():
+            if centre in marked:
+                m.GetBondWithIdx(k).SetBondDir(Chem.BondDir.NONE)
+            elif k in displays:
+                free = [b for b in m.GetAtomWithIdx(centre).GetBonds()
+                        if b.GetIdx() not in displays and b.GetIdx() not in wedged
+                        and b.GetBondType() == Chem.BondType.SINGLE]
+                if free:
+                    other = min(free, key=lambda b: (b.IsInRing(),
+                                                     m.GetAtomWithIdx(b.GetOtherAtomIdx(centre)).GetDegree()))
+                    Chem.WedgeBond(other, centre, m.GetConformer())
+        return {b.GetIdx() for b in m.GetBonds() if b.GetBondDir() in directions or b.GetIdx() in displays
+                or {b.GetBeginAtomIdx(), b.GetEndAtomIdx()} & marked}
+
+    @staticmethod
+    def _validate(source, root, ids):
+        """Refuse a fragment that reads back as another molecule than ``source``.
+
+        Abbreviation labels stand for groups the SMILES does not spell out, so both sides are compared
+        with a numbered wildcard in their place.
+        """
+        dummies = [a.GetIdx() for a in source.GetAtoms() if a.GetAtomicNum() == 0]
+        if not dummies:
+            validate_fragment(source, ET.tostring(root, encoding='unicode'))
+            return
+        expected = Chem.Mol(source)
+        nodes = {n.get('id'): n for n in root.findall('n')}
+        for number, i in enumerate(dummies, 1):
+            expected.GetAtomWithIdx(i).SetIsotope(number)
+            node = nodes[str(ids[i])]
+            node.set('GenericNickname', f'R{number}')
+            node.remove(node.find('t'))
+        block = '<CDXML><page id="90000000">' + ET.tostring(root, encoding='unicode') + '</page></CDXML>'
+        drawn = None
+        for part in read_molecules(block):
+            drawn = part if drawn is None else Chem.CombineMols(drawn, part)
+        wanted, found = semantic_key(expected), semantic_key(drawn)
+        if wanted != found:
+            raise ValueError(f'chemical_semantics_changed: source={wanted}; roundtrip={found}')
+
+    @staticmethod
+    def _with_radicals(mol, radicals):
+        """``mol`` with one hydrogen fewer and one unpaired electron at each listed atom that is not yet a radical."""
+        named = [int(i) for i in radicals if not mol.GetAtomWithIdx(int(i)).GetNumRadicalElectrons()]
+        if not named:
+            return mol
+        edited = Chem.RWMol(mol)
+        for i in named:
+            atom = edited.GetAtomWithIdx(i)
+            hydrogens = atom.GetTotalNumHs()
+            if not hydrogens:
+                raise ValueError(f'radicals: atom {i} ({atom.GetSymbol()}) has no hydrogen to give up. '
+                                 'Name an atom with an implicit hydrogen, or write the radical in the SMILES, e.g. C[CH]C.')
+            atom.SetNoImplicit(True)
+            atom.SetNumExplicitHs(hydrogens - 1)
+            atom.SetNumRadicalElectrons(1)
+        Chem.SanitizeMol(edited)
+        return edited.GetMol()
 
     @staticmethod
     def _side(p, q, s):
@@ -541,10 +698,7 @@ class Fig:
 
     def arrow(self, x1, y1, x2, y2, kind='forward'):
         self._bb(x1, y1); self._bb(x2, y2)
-        tail = ' ArrowheadTail="Full"' if kind == 'resonance' else ''
-        self.items.append(f'<arrow id="{self._id()}" FillType="None" ArrowheadHead="Full"{tail} ArrowheadType="Solid" '
-                          f'HeadSize="1000" ArrowheadCenterSize="875" ArrowheadWidth="250" '
-                          f'Head3D="{x2:.2f} {y2:.2f} 0" Tail3D="{x1:.2f} {y1:.2f} 0"/>')
+        self._draw(drawing_objects.straight_arrow((x1, y1), (x2, y2), kind, self._id))
 
     def box(self, x1, y1, x2, y2, round_=True):
         self._bb(x1, y1, 2); self._bb(x2, y2, 2)
@@ -561,62 +715,29 @@ class Fig:
         else:
             self.text(x, y + 3.5, markup, bold=True)
 
-    def add_ts_bracket(self, box, superscript='\u2021', bracket_type='Square', lip_size=5.0, object_ids=None):
-        """Emit left and right Square bracket graphics, <bracketedgroup>, and top-right superscript (e.g. double dagger)."""
-        x1, y1, x2, y2 = float(box[0]), float(box[1]), float(box[2]), float(box[3])
-        bx1, bx2 = min(x1, x2), max(x1, x2)
-        by1, by2 = min(y1, y2), max(y1, y2)
-        lip = float(lip_size)
-        self._bb(bx1, by1, 6); self._bb(bx2 + 8, by2, 6)
-
-        left_id = self._id()
-        right_id = self._id()
-        bg_id = self._id()
-        att1_id = self._id()
-        att2_id = self._id()
-
-        self.items.append(
-            f'<graphic id="{left_id}" BoundingBox="{bx1:.2f} {by1:.2f} {bx1 + lip:.2f} {by2:.2f}" '
-            f'GraphicType="Bracket" BracketType={_attr(bracket_type)} LipSize="{lip:g}"/>'
-        )
-        self.items.append(
-            f'<graphic id="{right_id}" BoundingBox="{bx2:.2f} {by1:.2f} {bx2 - lip:.2f} {by2:.2f}" '
-            f'GraphicType="Bracket" BracketType={_attr(bracket_type)} LipSize="{lip:g}"/>'
-        )
-        obj_attr = f' BracketedObjectIDs="{" ".join(str(i) for i in object_ids)}"' if object_ids else ''
-        self.items.append(
-            f'<bracketedgroup id="{bg_id}"{obj_attr} BracketType={_attr(bracket_type)}>'
-            f'<bracketattachment id="{att1_id}" GraphicID="{left_id}"/>'
-            f'<bracketattachment id="{att2_id}" GraphicID="{right_id}"/>'
-            f'</bracketedgroup>'
-        )
-        if superscript:
-            self.text(bx2 + 3.5, by1 + 4.0, str(superscript), size=10, align='Left')
-        return bg_id
-
-    def add_orbital(self, cx, cy, orbital_type='pShaded', angle_deg=-90.0, length=18.0, width=7.5, color='jacs_blue'):
-        """Emit a native CDXML <graphic GraphicType="Orbital"> lobe at (cx, cy)."""
-        cx, cy = float(cx), float(cy)
-        length, width = float(length), float(width)
-        rad = math.radians(float(angle_deg))
-        tip_x = cx + length * math.cos(rad)
-        tip_y = cy + length * math.sin(rad)
-        perp_rad = rad + math.pi / 2.0
-        side_x = cx + width * math.cos(perp_rad)
-        side_y = cy + width * math.sin(perp_rad)
-        self._bb(cx, cy, max(length, width) + 2)
-        self._bb(tip_x, tip_y, width + 2)
+    def add_ts_bracket(self, box, superscript='\u2021', bracket_type='Square', lip_size=5.0, object_ids=None,
+                       charge=None, label=None, color=None):
+        """Brackets around ``box`` with a double dagger (and charge) at the top right and a label underneath."""
         c_idx = self.resolve_color(color)
-        c_attr = f' color="{c_idx}"' if c_idx is not None else ''
-        oid = self._id()
-        self.items.append(
-            f'<graphic id="{oid}" GraphicType="Orbital" OrbitalType={_attr(orbital_type)} '
-            f'BoundingBox="{cx:.2f} {cy:.2f} {tip_x:.2f} {tip_y:.2f}" '
-            f'Center3D="{cx:.2f} {cy:.2f} 0" '
-            f'MajorAxisEnd3D="{tip_x:.2f} {tip_y:.2f} 0" '
-            f'MinorAxisEnd3D="{side_x:.2f} {side_y:.2f} 0"{c_attr}/>'
-        )
-        return oid
+        elements, captions = drawing_objects.ts_bracket(
+            box, {'superscript': superscript, 'bracket_type': bracket_type, 'lip_size': lip_size, 'charge': charge,
+                  'label': label}, self._id, color=c_idx, object_ids=object_ids or ())
+        for x, y in ((box[0], box[1]), (box[2], box[3])):
+            self._bb(float(x), float(y), 6)
+        self._draw(elements)
+        for caption in captions:
+            self.text(caption['x'], caption['y'], caption['text'], align=caption['align'], color=color)
+        return elements[-1].get('id')
+
+    def add_orbital(self, cx, cy, orbital_type=None, angle_deg=None, length=None, width=None, color='jacs_blue',
+                    **options):
+        """An orbital centred at (cx, cy); see :func:`drawing_objects.orbital` for kind, shaded, angle and size."""
+        options.update(orbital_type=orbital_type, angle_deg=angle_deg, length=length, width=width)
+        elements, (x1, y1, x2, y2) = drawing_objects.orbital((cx, cy), options, self._id,
+                                                             color=self.resolve_color(color))
+        self._bb(x1, y1, 2); self._bb(x2, y2, 2)
+        self._draw(elements)
+        return elements[-1].get('id')
 
     def add_interaction(self, p1, p2, style='dashed', color='jacs_blue', label=None, clip_margin=3.5):
         """Draw an endpoint-clipped dashed line for H-bonds, pi-stacking, or TS partial bonds."""
@@ -634,7 +755,8 @@ class Fig:
 
         c_idx = self.resolve_color(color)
         c_attr = f' color="{c_idx}"' if c_idx is not None else ''
-        line_type = 'Solid' if str(style).lower() == 'solid' else 'Dashed'
+        line_type = {'dashed': 'Dashed', 'solid': 'Solid'}[
+            drawing_objects.choice(style, ('dashed', 'solid'), 'interaction style')]
         gid = self._id()
         self.items.append(
             f'<graphic id="{gid}" GraphicType="Line" LineType="{line_type}" '
@@ -656,8 +778,6 @@ class Fig:
         else:
             conf_spec = {'template': str(spec_or_template), **kwargs}
 
-        if not any(conf_spec.get(k) for k in ('template', 'kind', 'scaffold')):
-            conf_spec['template'] = 'chair'
         res = conformers.conformer_from_spec(conf_spec)
         # Templates also serve as standalone CDXML documents and thus start at the
         # same IDs. Allocate figure IDs for both the outer and nested objects.
@@ -672,6 +792,10 @@ class Fig:
                     remap[old] = str(self._id())
                     element.set('id', remap[old])
         _remap_references(page, remap)
+        # ChemDraw reorders objects that share a Z value, so the template's stacking (rear bonds, disk,
+        # front bonds) gets positions of its own.
+        for element in sorted((e for e in page.iter() if e.get('Z')), key=lambda e: int(e.get('Z'))):
+            element.set('Z', str(self._id()))
         res['fragment_xml'] = ET.tostring(page.find('fragment'), encoding='unicode')
         res['graphics_xml'] = [ET.tostring(g, encoding='unicode') for g in page.findall('graphic')]
         if 'graphic_xml' in res:
@@ -706,17 +830,66 @@ class Fig:
 Doc = Fig
 
 
-def build_from_spec(spec_path, output_path=None):
+# One row per object type of a build spec: required fields, optional fields, other spellings.
+# The table in skill/chemdraw/references/acs1996-drawings.md lists the same fields.
+OBJECT_FIELDS = {
+    'molecule': (('smiles',), ('at', 'labels', 'coords', 'rotate', 'flip', 'displays', 'radicals', 'lone_pairs',
+                               'hide_charge_label', 'ring_fills', 'atom_halos', 'multi_attachments', 'repeat_unit'), {}),
+    'text': (('at', 'text'), ('size', 'align', 'bold', 'color'), {}),
+    'arrow': (('from', 'to'), ('kind',), {}),
+    'box': (('from', 'to'), ('round',), {}),
+    'label_box': (('at', 'text'), ('width',), {}),
+    'ts_bracket': (('box',), ('superscript', 'charge', 'label', 'bracket_type', 'lip_size', 'color', 'object_ids'),
+                   {'bbox': 'box'}),
+    'orbital': (('at',), (*drawing_objects.ORBITAL_FIELDS, 'color'), {'center': 'at'}),
+    'interaction': (('from', 'to'), ('style', 'color', 'label', 'clip_margin'), {'p1': 'from', 'p2': 'to'}),
+}
+CONFORMER_TYPES = ('conformer', 'chair', 'newman', 'haworth', 'fischer', 'norbornane', 'bicyclo_222', 'adamantane')
+_RING_FILL_FIELDS = ('ring_index', 'atoms', 'color', 'style', 'inset')
+_HALO_FIELDS = ('atoms', 'atom', 'color', 'radius')
+
+
+def _checked_object(o, number):
+    """``(type, fields)`` of one spec object with its fields under their main names; refuses what is not drawn."""
+    where = f'objects[{number}]'
+    if not isinstance(o, Mapping) or 'type' not in o:
+        raise ValueError(f'{where} needs a "type"; accepted: {[*OBJECT_FIELDS, *CONFORMER_TYPES]}')
+    kind = o['type']
+    fields = {k: v for k, v in o.items() if k != 'type' and not str(k).startswith('_')}
+    if kind in CONFORMER_TYPES:
+        return kind, fields
+    drawing_objects.choice(kind, [*OBJECT_FIELDS, *CONFORMER_TYPES], f'{where} type')
+    if kind == 'ts_bracket' and 'from' in fields and 'to' in fields:
+        fields['box'] = [*fields.pop('from'), *fields.pop('to')]
+    if kind == 'orbital' and 'cx' in fields and 'cy' in fields:
+        fields['at'] = [fields.pop('cx'), fields.pop('cy')]
+    required, optional, aliases = OBJECT_FIELDS[kind]
+    for alias, name in aliases.items():
+        if alias in fields:
+            fields[name] = fields.pop(alias)
+    if set(fields) - {*required, *optional}:
+        raise unknown_keys_error(fields, (*required, *optional), f'{where} ({kind}) fields')
+    missing = [name for name in required if fields.get(name) is None]
+    if missing:
+        raise ValueError(f'{where} ({kind}) needs {missing}')
+    for name, allowed in (('ring_fills', _RING_FILL_FIELDS), ('atom_halos', _HALO_FIELDS)):
+        for entry in fields.get(name) or ():
+            if set(entry) - set(allowed):
+                raise unknown_keys_error(entry, allowed, f'{where} {name} fields')
+    return kind, fields
+
+
+def build_from_spec(spec_path, output_path=None, warnings=None):
     """Build a CDXML from a JSON spec (or dict); coordinates are points, x right, y down.
 
     {"objects": [
       {"type": "molecule", "smiles": "[*:1]CC(=O)O", "at": [100, 80], "labels": {"1": "C10H21"},
-       "rotate": 0, "flip": false, "displays": {"0": "WedgeBegin"}, "radicals": [], "lone_pairs": [[2, "right"]],
+       "rotate": 0, "flip": false, "displays": {"0": "Bold"}, "radicals": [], "lone_pairs": [[2, "right"]],
        "ring_fills": [{"ring_index": 0, "color": "pastel_blue", "style": "polygon", "inset": 1.0}],
        "atom_halos": [{"atoms": [0, 1], "color": "pastel_yellow", "radius": 8.0}],
-       "multi_attachments": [{"metal_atom": 0, "ligand_atoms": [1, 2, 3, 4, 5], "bond_display": "Dash", "bond_order": "dative"}]},
-      {"type": "ts_bracket", "box": [60, 40, 140, 120], "superscript": "\u2021"},
-      {"type": "orbital", "cx": 100, "cy": 80, "orbital_type": "pShaded", "angle_deg": -90, "color": "jacs_blue"},
+       "multi_attachments": [{"metal_atom": 0, "ligand_atoms": [1, 2, 3, 4, 5], "bond_display": "Dash"}]},
+      {"type": "ts_bracket", "box": [60, 40, 140, 120], "charge": "-", "label": "TS1"},
+      {"type": "orbital", "at": [100, 80], "kind": "p", "shaded": "shaded", "angle": -90, "size": 36},
       {"type": "interaction", "from": [120, 80], "to": [170, 80], "style": "dashed", "color": "jacs_blue", "label": "2.1 A"},
       {"type": "conformer", "template": "chair", "flip": false, "at": [180, 160]},
       {"type": "text", "at": [100, 130], "text": "{b:A} (note)", "size": 10, "align": "Center", "bold": false},
@@ -728,34 +901,35 @@ def build_from_spec(spec_path, output_path=None):
     The optional "style" names a built-in style preset from ChemDraw's stock style
     sheets (acs1996, wiley, rsc, nature, ...; `cdx.py styles` lists them).  The figure
     is built at ACS geometry and then rescaled to the preset's bond length.
+
+    An unknown object type, field or value is refused with the accepted ones (``OBJECT_FIELDS``); names
+    starting with "_" are comments. ``warnings`` is an optional list that receives what was assumed.
     """
     if isinstance(spec_path, Mapping):
         spec = dict(spec_path)
     else:
-        spec = json.loads(Path(spec_path).read_text(encoding='utf-8-sig'))
+        spec = json.loads(Path(spec_path).read_bytes())
     if not isinstance(spec, dict) or not isinstance(spec.get('objects'), list):
         raise ValueError('a spec is a JSON object with an "objects" list')
+    comments = {k for k in spec if str(k).startswith('_')}
+    if set(spec) - comments - {'objects', 'style'}:
+        raise unknown_keys_error(set(spec) - comments, ('objects', 'style'), 'spec fields')
     style = spec.get('style')
     if style is not None:
         from .chemdraw.style_presets import style_preset_slug
         style = style_preset_slug(str(style))  # refuse an unknown preset before building
     fig = Fig()
-    for o in spec['objects']:
-        kind = o['type']
+    for number, item in enumerate(spec['objects']):
+        kind, o = _checked_object(item, number)
         if kind == 'molecule':
-            fig.mol(o['smiles'], at=tuple(o.get('at', (100, 100))),
-                    labels={int(k): v for k, v in (o.get('labels') or {}).items()},
-                    coords=[tuple(pt) for pt in o['coords']] if 'coords' in o else None,
-                    rotate=o.get('rotate', 0.0), flip=o.get('flip', False),
-                    displays={int(k): v for k, v in o['displays'].items()} if 'displays' in o else None,
-                    radicals=tuple(o.get('radicals', ())), lone_pairs=[tuple(x) for x in o.get('lone_pairs', ())],
-                    hide_charge_label=o.get('hide_charge_label', False),
-                    ring_fills=o.get('ring_fills'),
-                    atom_halos=o.get('atom_halos'),
-                    multi_attachments=o.get('multi_attachments'))
+            keyed = {name: {int(k): v for k, v in (o.pop(name, None) or {}).items()} for name in ('labels', 'displays')}
+            o['lone_pairs'] = [tuple(x) for x in o.pop('lone_pairs', None) or ()]
+            for _, side in o['lone_pairs']:
+                drawing_objects.choice(side, LONE_PAIR_OFFSETS, 'lone pair side')
+            fig.mol(o.pop('smiles'), **keyed, **{k: v for k, v in o.items() if v is not None})
         elif kind == 'text':
-            fig.text(*o['at'], o['text'], size=o.get('size', 10), align=o.get('align', 'Center'),
-                     bold=o.get('bold', False), color=o.get('color'))
+            drawing_objects.choice(o.get('align', 'Center'), ('Left', 'Center', 'Right'), 'text align')
+            fig.text(*o.pop('at'), o.pop('text'), **o)
         elif kind == 'arrow':
             fig.arrow(*o['from'], *o['to'], kind=o.get('kind', 'forward'))
         elif kind == 'box':
@@ -763,41 +937,17 @@ def build_from_spec(spec_path, output_path=None):
         elif kind == 'label_box':
             fig.label_box(*o['at'], o['text'], w=o.get('width'))
         elif kind == 'ts_bracket':
-            box = o.get('box') or (*o['from'], *o['to'])
-            fig.add_ts_bracket(
-                box,
-                superscript=o.get('superscript', '\u2021'),
-                bracket_type=o.get('bracket_type', 'Square'),
-                lip_size=o.get('lip_size', 5.0),
-                object_ids=o.get('object_ids'),
-            )
+            fig.add_ts_bracket(o.pop('box'), **o)
         elif kind == 'orbital':
-            at = o.get('at', (o.get('cx', 100.0), o.get('cy', 100.0)))
-            fig.add_orbital(
-                at[0], at[1],
-                orbital_type=o.get('orbital_type', 'pShaded'),
-                angle_deg=o.get('angle_deg', -90.0),
-                length=o.get('length', 18.0),
-                width=o.get('width', 7.5),
-                color=o.get('color', 'jacs_blue'),
-            )
+            fig.add_orbital(*o.pop('at'), **o)
         elif kind == 'interaction':
-            p1 = o.get('from') or o['p1']
-            p2 = o.get('to') or o['p2']
-            fig.add_interaction(
-                p1, p2,
-                style=o.get('style', 'dashed'),
-                color=o.get('color', 'jacs_blue'),
-                label=o.get('label'),
-                clip_margin=o.get('clip_margin', 3.5),
-            )
-        elif kind in ('conformer', 'chair', 'newman', 'haworth', 'fischer', 'norbornane', 'bicyclo_222', 'adamantane'):
-            conf_spec = dict(o)
-            if kind != 'conformer' and 'template' not in conf_spec:
-                conf_spec['template'] = kind
-            fig.add_conformer(conf_spec)
+            fig.add_interaction(o.pop('from'), o.pop('to'), **o)
         else:
-            raise ValueError(f'Unknown object type {kind!r}')
+            if kind != 'conformer':
+                o.setdefault('template', kind)
+            fig.add_conformer(o)
+    if warnings is not None:
+        warnings += fig.warnings
     if style not in (None, 'acs1996'):
         from .chemdraw.style_presets import apply_style_preset
         text = apply_style_preset(fig.to_cdxml(), style, rescale=True)

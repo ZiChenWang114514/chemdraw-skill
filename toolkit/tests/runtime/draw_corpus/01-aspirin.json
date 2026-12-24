@@ -44,8 +44,8 @@
   "balanced": [
    false
   ],
-  "warnings_contain": [
-   "does not balance"
+  "notes_contain": [
+   "By-products that are not drawn"
   ]
  }
 }

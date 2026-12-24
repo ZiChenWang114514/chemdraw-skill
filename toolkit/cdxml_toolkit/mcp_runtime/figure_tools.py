@@ -3,19 +3,30 @@ from __future__ import annotations
 
 import json
 import math
+import statistics
 import hashlib
 from collections import Counter
-from copy import deepcopy
+from itertools import islice
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from rdkit import Chem
-from rdkit.Chem import AllChem, rdCIPLabeler, rdDepictor
+from rdkit.Chem import rdCIPLabeler, rdDepictor
 
-from ..chemistry_semantics import semantic_key, validate_fragment, document_inventory, read_molecules
+from .. import ligand_stereo
+from ..chemistry_diff import depict_on
+from ..chemistry_semantics import (
+    ATROPISOMERS, carry_stereo, component_inventory, document_inventory, drawing_smiles, full_cxsmiles,
+    lost_stereo, mol_from_molblock, mol_from_smiles, mols_from_sdf, open_geometry_notes, read_molecules,
+    semantic_key, stereo_smiles, validate_fragment,
+)
+from ..reaction_edits import product_report, reaction_products
 from ..vision import stereo_audit
+from ..render.depiction import lay_out
 from ..runtime_support import artifact_safety
 from ..option_errors import unknown_keys_error
+from .. import drawing_objects
+from ..cdxml_utils import drawn_fragment_bbox
 
 
 JACS_PALETTE = {
@@ -44,6 +55,11 @@ JACS_PALETTE = {
 }
 
 
+# Which numbering the atom indices of a workbench result use
+INPUT_ORDER = 'zero_based_input_atom_order'
+OUTPUT_ORDER = 'zero_based_order_of_returned_smiles'
+
+
 def _publish(data, output_path):
     target = artifact_safety.resolve_destination(
         source=None, output_path=output_path, tag='rdkit', suffix='.json'
@@ -60,7 +76,8 @@ def _publish(data, output_path):
         'warnings': data.get('warnings', []),
         'checkpoints': data.get('checkpoints', []),
     }
-    for extra_key in ('smiles', 'canonical_smiles', 'cip_labels', 'products', 'diagnosis', 'error'):
+    for extra_key in ('smiles', 'canonical_smiles', 'cip_labels', 'atom_map', 'index_convention', 'products',
+                      'diagnosis', 'error', 'product_count', 'alternative_products', 'coproducts'):
         if extra_key in data:
             out[extra_key] = data[extra_key]
     return artifact_safety.with_artifacts(out, [target])
@@ -68,7 +85,7 @@ def _publish(data, output_path):
 
 def _mol(record):
     if record.get('molblock'):
-        mol = Chem.MolFromMolBlock(record['molblock'], removeHs=False)
+        mol = mol_from_molblock(record['molblock'])
     elif record.get('file'):
         path = Path(record['file']).expanduser().resolve()
         if path.suffix.lower() == '.cdxml':
@@ -77,14 +94,13 @@ def _mol(record):
             mol = mols[index]
         elif path.suffix.lower() in ('.mol', '.sd', '.sdf'):
             if path.suffix.lower() in ('.sd', '.sdf'):
-                supplier = Chem.SDMolSupplier(str(path), removeHs=False)
-                mol = supplier[int(record.get('fragment_index', 0))]
+                mol = next(islice(mols_from_sdf(path), int(record.get('fragment_index', 0)), None), None)
             else:
-                mol = Chem.MolFromMolFile(str(path), removeHs=False)
+                mol = mol_from_molblock(path.read_text(encoding='utf-8', errors='replace'))
         else:
             raise ValueError('Supported structure files: CDXML, MOL, SDF')
     else:
-        mol = Chem.MolFromSmiles(record.get('smiles', ''))
+        mol = mol_from_smiles(record.get('smiles', ''))
     if mol is None or not mol.GetNumAtoms():
         raise ValueError('A grounded, nonempty molecule is required')
     if mol.GetNumAtoms() > 1000:
@@ -96,9 +112,9 @@ def _descriptor(mol):
     from rdkit.Chem import Descriptors, rdMolDescriptors
     mol = Chem.Mol(mol)
     rdCIPLabeler.AssignCIPLabels(mol)
-    canon_smi = Chem.MolToSmiles(mol)
+    canon_smi = stereo_smiles(mol)
     return {
-        'smiles': Chem.MolToCXSmiles(mol),
+        'smiles': full_cxsmiles(mol),
         'canonical_smiles': canon_smi,
         'semantic_key': semantic_key(mol),
         'formula': rdMolDescriptors.CalcMolFormula(mol),
@@ -122,6 +138,17 @@ def _descriptor(mol):
                 'specified': str(s.specified),
             }
             for s in Chem.FindPotentialStereo(mol)
+            if s.type != Chem.StereoType.Bond_Double
+            or not ligand_stereo.chain_holders(mol.GetBondWithIdx(s.centeredOn))
+        ],
+        'ligand_stereo': [
+            {'atoms': sorted({*element.holders, *element.anchors}), 'cip': label}
+            for element, label in ligand_stereo.descriptors(mol)
+        ],
+        'stereo_axes': [
+            {'atoms': [b.GetBeginAtomIdx(), b.GetEndAtomIdx()],
+             'cip': {'M': 'M (Ra)', 'P': 'P (Sa)'}.get(b.GetPropsAsDict(True, True).get('_CIPCode'))}
+            for b in mol.GetBonds() if b.GetStereo() in ATROPISOMERS
         ],
         'stereo_groups': [
             {
@@ -130,7 +157,7 @@ def _descriptor(mol):
             }
             for g in mol.GetStereoGroups()
         ],
-        'checkpoints': stereo_audit.visual_checkpoints(canon_smi),
+        'checkpoints': stereo_audit.visual_checkpoints(mol),
     }
 
 
@@ -171,8 +198,8 @@ def rdkit_workbench(
     **kwargs,
 ) -> dict:
     """Analyze and edit grounded molecules: inspect, stereoisomers, tautomers, mcs,
-    r_groups, set_stereo, edit_structure, edit_smarts, read_wedges, depict_like,
-    enumerate_markush.
+    r_groups, set_stereo, edit_structure, edit_smarts, read_wedges, check_transcription,
+    depict_like, enumerate_markush.
     """
     allowed_option_keys = {
         'max_results',
@@ -254,7 +281,7 @@ def rdkit_workbench(
     for rec in molecules:
         if not rec.get('molblock') and not rec.get('file') and 'smiles' in rec:
             raw_smiles = str(rec.get('smiles') or '')
-            parsed = Chem.MolFromSmiles(raw_smiles) if raw_smiles else None
+            parsed = mol_from_smiles(raw_smiles) if raw_smiles else None
             if parsed is None or parsed.GetNumAtoms() == 0:
                 diag = stereo_audit.diagnose_smiles_error(raw_smiles)
                 err_data = {
@@ -286,6 +313,7 @@ def rdkit_workbench(
     mols = [_mol(m) for m in molecules]
     results, warnings = [], []
     extra_top: dict = {}
+    index_convention = INPUT_ORDER
 
     if operation == 'inspect':
         results = [_descriptor(m) for m in mols]
@@ -345,7 +373,6 @@ def rdkit_workbench(
         if len(mols) != 1 or not options.get('configurations'):
             raise ValueError('set_stereo requires one molecule and explicit configurations')
         source = mols[0]
-        changed = Chem.Mol(source)
         if source.GetStereoGroups():
             raise ValueError('set_stereo on enhanced stereo groups needs explicit group-aware editing')
         potential_centers = {
@@ -353,66 +380,60 @@ def rdkit_workbench(
             for info in Chem.FindPotentialStereo(source)
             if str(info.type) == 'Atom_Tetrahedral'
         }
-        diff = []
-        for raw_index, target in options['configurations'].items():
-            index = int(raw_index)
-            if index not in range(changed.GetNumAtoms()) or target not in ('R', 'S', 'unspecified'):
-                raise ValueError('Specify a valid zero-based atom index and R, S, or unspecified')
-            atom = changed.GetAtomWithIdx(index)
-            rdCIPLabeler.AssignCIPLabels(changed)
-            old = atom.GetProp('_CIPCode') if atom.HasProp('_CIPCode') else None
-            if target == 'unspecified':
-                atom.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
-                if atom.HasProp('_CIPCode'):
-                    atom.ClearProp('_CIPCode')
-            else:
-                if index not in potential_centers:
-                    raise ValueError('Atom is not a potential tetrahedral stereocenter')
-                if atom.GetDegree() not in (3, 4):
-                    raise ValueError('Not a tetrahedral center')
-                atom.SetChiralTag(Chem.ChiralType.CHI_TETRAHEDRAL_CW)
-                if atom.HasProp('_CIPCode'):
-                    atom.ClearProp('_CIPCode')
-                rdCIPLabeler.AssignCIPLabels(changed)
-                if not atom.HasProp('_CIPCode'):
-                    raise ValueError('CIP could not be assigned to this atom')
-                if atom.GetProp('_CIPCode') != target:
-                    atom.InvertChirality()
-                    atom.ClearProp('_CIPCode')
-                    rdCIPLabeler.AssignCIPLabels(changed)
-                if atom.GetProp('_CIPCode') != target:
-                    raise ValueError('Requested CIP configuration was not achieved')
-            diff.append({'atom_index': index, 'before': old, 'after': target})
+        if not isinstance(options['configurations'], dict):
+            raise ValueError('configurations requires a mapping of atom indices to labels')
+        ops = stereo_audit._normalize_edit_ops(set_stereo=options['configurations'])
+        targets = []
+        for op in ops:
+            index = op['atom']
+            if index == 'all':
+                targets.extend(a.GetIdx() for a in source.GetAtoms() if a.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED)
+                continue
+            if index not in range(source.GetNumAtoms()):
+                raise ValueError('Specify a valid zero-based atom index')
+            if op['op'] == 'set_stereo' and index not in potential_centers:
+                raise ValueError('Atom is not a potential tetrahedral stereocenter')
+            targets.append(index)
+        targets = list(dict.fromkeys(targets))
+        changed = Chem.RWMol(source)
+        stereo_audit.apply_stereo_ops(changed, ops)
+        changed = changed.GetMol()
+        old, new = stereo_audit.stereo_labels(source), stereo_audit.stereo_labels(changed)
+        # Centres that changed along with the requested ones are listed after them.
+        others = [i for i in range(source.GetNumAtoms()) if i not in targets and old.get(i) != new.get(i)]
+        diff = [{'atom_index': i, 'before': old.get(i), 'after': new.get(i, 'unspecified')}
+                for i in (*targets, *others)]
         a, b = Chem.Mol(source), Chem.Mol(changed)
         Chem.RemoveStereochemistry(a)
         Chem.RemoveStereochemistry(b)
         if semantic_key(a) != semantic_key(b):
             raise ValueError('Unexpected connectivity change')
-        for raw_index, target in options['configurations'].items():
-            atom = changed.GetAtomWithIdx(int(raw_index))
-            if target != 'unspecified' and atom.GetProp('_CIPCode') != target:
-                raise ValueError('A coupled stereocenter changed an earlier CIP assignment')
         results = [{**_descriptor(changed), 'diff': diff, 'connectivity_preserved': True}]
-    elif operation in ('edit_structure', 'set_stereo'):
+    elif operation in ('edit_structure', 'set_stereo', 'edit_smarts'):
         if len(mols) != 1:
             raise ValueError('edit_structure requires one molecule')
         # The structure as given: its atom numbers are the ones the caller counted.
         raw_smi = molecules[0].get('smiles') or mols[0]
-        if options.get('edit_smarts') or options.get('smarts'):
-            rxn_smarts = str(options.get('edit_smarts') or options.get('smarts'))
-            rxn = AllChem.ReactionFromSmarts(rxn_smarts)
-            if rxn is None:
-                raise ValueError(f'Invalid reaction SMARTS: {rxn_smarts}')
-            prods = rxn.RunReactants((mols[0],))
-            if not prods or not prods[0]:
+        smarts = options.get('edit_smarts') or options.get('smarts')
+        if operation == 'edit_smarts' and not smarts:
+            raise ValueError('edit_smarts requires a reaction SMARTS string')
+        if smarts:
+            products = reaction_products(smarts, (mols[0],))
+            if not products:
                 raise ValueError('edit_smarts did not match the input molecule')
-            edited_mol = Chem.Mol(prods[0][0])
-            Chem.SanitizeMol(edited_mol)
-            raw_smi = Chem.MolToSmiles(edited_mol)
+            raw_smi = products[0]['smiles']
+            if raw_smi == stereo_smiles(mols[0]) and not products[0].get('coproducts'):
+                raise ValueError('Reaction left the structure unchanged. Check the product SMARTS.')
+            report = product_report(products)
+            warnings.extend(report.pop('warnings', []))
+            extra_top.update(report)
+            warnings += filter(None, [lost_stereo(mols[0], Chem.MolFromSmiles(raw_smi))])
         has_struct_ops = any(
             options.get(k) is not None
             for k in ('ops', 'set_atom', 'set_bond', 'add_group', 'remove_atoms', 'set_ez', 'set_stereo', 'configurations')
         )
+        if not any(options.get(k) for k in (*edit_keys, 'set_stereo', 'configurations', 'smarts', 'edit_smarts')):
+            raise ValueError(f'{operation} requires edit operations or explicit configurations')
         if has_struct_ops:
             stereo_arg = options.get('set_stereo')
             if stereo_arg is None and options.get('configurations'):
@@ -427,35 +448,18 @@ def rdkit_workbench(
                 set_ez=options.get('set_ez'),
                 set_stereo=stereo_arg,
             )
+            warnings.extend(edited_smi['warnings'])
             raw_smi = str(edited_smi)
         if not isinstance(raw_smi, str):
-            raw_smi = Chem.MolToSmiles(raw_smi)
-        edited_mol = Chem.MolFromSmiles(raw_smi)
+            raw_smi = stereo_smiles(raw_smi)
+        edited_mol = mol_from_smiles(raw_smi)
         desc = _descriptor(edited_mol)
         desc['smiles'] = str(raw_smi)
         desc['canonical_smiles'] = str(raw_smi)
+        index_convention = OUTPUT_ORDER
         results = [desc]
         extra_top['smiles'] = str(raw_smi)
         extra_top['canonical_smiles'] = str(raw_smi)
-    elif operation == 'edit_smarts':
-        if len(mols) != 1:
-            raise ValueError('edit_smarts requires one molecule')
-        rxn_smarts = str(options.get('edit_smarts') or options.get('smarts') or '')
-        if not rxn_smarts:
-            raise ValueError('edit_smarts requires a reaction SMARTS string')
-        rxn = AllChem.ReactionFromSmarts(rxn_smarts)
-        if rxn is None:
-            raise ValueError(f'Invalid reaction SMARTS: {rxn_smarts}')
-        prods = rxn.RunReactants((mols[0],))
-        if not prods or not prods[0]:
-            raise ValueError('edit_smarts did not match the input molecule')
-        edited_mol = Chem.Mol(prods[0][0])
-        Chem.SanitizeMol(edited_mol)
-        canon = Chem.MolToSmiles(edited_mol)
-        desc = _descriptor(edited_mol)
-        desc['smiles'] = canon
-        results = [desc]
-        extra_top['smiles'] = canon
     elif operation == 'read_wedges':
         if len(mols) != 1:
             raise ValueError('read_wedges requires one molecule')
@@ -464,25 +468,32 @@ def rdkit_workbench(
         if not wedges:
             raise ValueError('read_wedges requires a non-empty wedges list')
         rw_res = stereo_audit.read_wedges(raw_smi, wedges, positions=options.get('positions'))
-        new_mol = Chem.MolFromSmiles(rw_res['smiles'])
-        desc = _descriptor(new_mol)
-        desc.update({
-            'smiles': rw_res['smiles'],
-            'canonical_smiles': rw_res['canonical_smiles'],
-            'cip_labels': rw_res['cip_labels'],
-            'notes': rw_res['notes'],
-        })
-        results = [desc]
-        extra_top['smiles'] = rw_res['smiles']
-        extra_top['canonical_smiles'] = rw_res['canonical_smiles']
-        extra_top['cip_labels'] = rw_res['cip_labels']
+        warnings += rw_res['warnings']
+        results = [{**_descriptor(rw_res.mol), **{k: v for k, v in rw_res.items() if k != 'warnings'}}]
+        for key in ('smiles', 'canonical_smiles', 'cip_labels', 'atom_map'):
+            extra_top[key] = rw_res[key]
+    elif operation == 'check_transcription':
+        image = options.get('reference_image') or options.get('reference_image_path')
+        if len(mols) != 1 or not image or not options.get('positions'):
+            raise ValueError(
+                'check_transcription requires one molecule, reference_image and positions '
+                '({atom index: [x, y]}, image pixels, y down)'
+            )
+        target = artifact_safety.resolve_destination(
+            source=None, output_path=options.get('image_output_path'), tag='transcription', suffix='.png')
+        with artifact_safety.staging_file(target) as stage:
+            found = stereo_audit.check_transcription(mols[0], options['positions'], image, output_path=stage)
+            artifact_safety.publish_file(stage, target)
+        found['overlay_path'] = str(target)
+        warnings += found.pop('hints')
+        results = [{**found, 'checkpoints': stereo_audit.visual_checkpoints(mols[0])}]
     elif operation == 'depict_like':
         if len(mols) != 1:
             raise ValueError('depict_like requires one molecule')
         ref_img = options.get('reference_image') or options.get('reference_image_path')
         if not ref_img:
             raise ValueError('depict_like requires reference_image')
-        raw_smi = molecules[0].get('smiles') or Chem.MolToSmiles(mols[0])
+        raw_smi = molecules[0].get('smiles') or stereo_smiles(mols[0])
         img_out = options.get('image_output_path')
         if img_out is None and output_path and str(output_path).lower().endswith(('.png', '.jpg', '.jpeg')):
             img_out = output_path
@@ -498,7 +509,7 @@ def rdkit_workbench(
         serializable_dep['checkpoints'] = stereo_audit.visual_checkpoints(raw_smi)
         results = [serializable_dep]
     elif operation == 'enumerate_markush':
-        core_smi = options.get('core_smiles') or molecules[0].get('smiles') or Chem.MolToSmiles(mols[0])
+        core_smi = options.get('core_smiles') or molecules[0].get('smiles') or stereo_smiles(mols[0])
         r_groups = options.get('r_groups_by_label') or options.get('r_groups')
         if r_groups is None:
             raise ValueError('enumerate_markush requires r_groups or r_groups_by_label')
@@ -519,19 +530,20 @@ def rdkit_workbench(
     else:
         raise ValueError(
             'operation must be inspect, stereoisomers, tautomers, mcs, r_groups, '
-            'set_stereo, edit_structure, edit_smarts, read_wedges, depict_like, or enumerate_markush'
+            'set_stereo, edit_structure, edit_smarts, read_wedges, check_transcription, depict_like, or '
+            'enumerate_markush'
         )
     if options.get('include_molblock') and operation == 'inspect':
         for result, mol in zip(results, mols):
             if mol.GetNumConformers() == 0:
-                rdDepictor.Compute2DCoords(mol)
+                lay_out(mol)
             result['molblock'] = Chem.MolToMolBlock(mol, forceV3000=True)
     all_checkpoints = []
     for r in results:
         if isinstance(r, dict) and r.get('checkpoints'):
             all_checkpoints.extend(r['checkpoints'])
     if not all_checkpoints and mols:
-        all_checkpoints = stereo_audit.visual_checkpoints(Chem.MolToSmiles(mols[0]))
+        all_checkpoints = stereo_audit.visual_checkpoints(mols[0])
     data = {
         'ok': True,
         'operation': operation,
@@ -539,7 +551,7 @@ def rdkit_workbench(
         'results': results,
         'warnings': warnings,
         'checkpoints': all_checkpoints,
-        'index_convention': 'zero_based_input_atom_order',
+        'index_convention': index_convention,
         **extra_top,
     }
     return _publish(data, output_path)
@@ -549,6 +561,22 @@ def _point(value):
     if len(value) != 2 or not all(math.isfinite(float(x)) and abs(float(x)) < 1e6 for x in value):
         raise ValueError('Coordinates must be two finite point values')
     return tuple(map(float, value))
+
+
+def _bond_length_warnings(mol, name):
+    """Bonds that supplied coordinates draw far from the usual length, mostly a sign of another atom order."""
+    xy = mol.GetConformer().GetPositions()
+    lengths = [(math.dist(xy[b.GetBeginAtomIdx()], xy[b.GetEndAtomIdx()]), b) for b in mol.GetBonds()]
+    if not lengths:
+        return []
+    # The distance to the nearest atom does not depend on the bonds, so it holds for a wrong order too.
+    usual = statistics.median(min(math.dist(p, q) for j, q in enumerate(xy) if j != i) for i, p in enumerate(xy))
+    odd = [f'{b.GetBeginAtomIdx()}-{b.GetEndAtomIdx()} ({length:.0f} pt)' for length, b in lengths
+           if not 0.5 * usual <= length <= 2 * usual]
+    if not odd:
+        return []
+    return [f'{name}: the coordinates draw bond(s) {stereo_audit.listed(odd)} beside a usual length of {usual:.0f} pt. '
+            'coordinates follow the atom order of the smiles or file given with them; check that order']
 
 
 def _move(element, dx, dy):
@@ -586,26 +614,6 @@ def _resolve_crossing_bond_id(ref, fragment, atom_map):
         if b.get('id') == ref_str:
             return ref_str
     return ref_str
-
-
-def _strip_multi_attachments_for_inventory(root_el: ET.Element) -> ET.Element:
-    """Return a deep copy of root_el with MultiAttachment nodes and their coordination bonds removed."""
-    cleaned = deepcopy(root_el)
-    for frag in cleaned.iter('fragment'):
-        ma_ids = {
-            n.get('id')
-            for n in list(frag.findall('n'))
-            if n.get('NodeType') == 'MultiAttachment'
-        }
-        if not ma_ids:
-            continue
-        for n in list(frag.findall('n')):
-            if n.get('id') in ma_ids:
-                frag.remove(n)
-        for b in list(frag.findall('b')):
-            if b.get('B') in ma_ids or b.get('E') in ma_ids:
-                frag.remove(b)
-    return cleaned
 
 
 def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
@@ -759,7 +767,8 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
         ET.SubElement(colors, 'color', {'r': '1', 'g': '1', 'b': '1'})
         ET.SubElement(colors, 'color', {'r': '0', 'g': '0', 'b': '0'})
 
-    def color(value):
+    def color(value, tint=0.0):
+        """Colour-table index of a hex colour or palette name, mixed with ``tint`` parts of white."""
         if not value:
             return '3' if not template else '0'
         raw = str(value).strip()
@@ -770,11 +779,12 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             v = ''.join(ch * 2 for ch in v)
         if len(v) != 6:
             raise ValueError('Colors must be six-digit RGB hex values')
-        rgb = [int(v[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        rgb = [round(tint + (1 - tint) * int(v[i:i + 2], 16) / 255, 4) for i in (0, 2, 4)]
         ET.SubElement(colors, 'color', dict(zip(('r', 'g', 'b'), map(str, rgb))))
         return str(len(colors) + 1)
 
     named, validations, boxes = {}, [], []
+    coordinate_warnings = []
     frag_meta = []
     bg_z_elements = []
     pending_crossings = []
@@ -823,53 +833,15 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
         remember(item, node, (left, y - size, left + width, y + size * .3))
         return node
 
-    def emit_ts_bracket(box_coords, spec_dict, bracketed_ids=None):
-        bx1, by1, bx2, by2 = map(float, box_coords)
-        if bx2 < bx1:
-            bx1, bx2 = bx2, bx1
-        if by2 < by1:
-            by1, by2 = by2, by1
-        lip = float(spec_dict.get('lip_size', 5.0))
-        bracket_type = str(spec_dict.get('bracket_type', 'Square'))
-        superscript = str(spec_dict.get('superscript', spec_dict.get('label', '\u2021')))
-        c_idx = color(spec_dict.get('color'))
-        left_id = uid()
-        right_id = uid()
-        bg_id = uid()
-        att1_id = uid()
-        att2_id = uid()
-        ET.SubElement(page, 'graphic', {
-            'id': left_id,
-            'BoundingBox': f'{bx1:.2f} {by1:.2f} {bx1 + lip:.2f} {by2:.2f}',
-            'GraphicType': 'Bracket',
-            'BracketType': bracket_type,
-            'LipSize': f'{lip:g}',
-            'color': c_idx,
-        })
-        ET.SubElement(page, 'graphic', {
-            'id': right_id,
-            'BoundingBox': f'{bx2:.2f} {by1:.2f} {bx2 - lip:.2f} {by2:.2f}',
-            'GraphicType': 'Bracket',
-            'BracketType': bracket_type,
-            'LipSize': f'{lip:g}',
-            'color': c_idx,
-        })
-        bg_attrs = {'id': bg_id, 'BracketType': bracket_type}
-        obj_ids = bracketed_ids or spec_dict.get('object_ids')
-        if obj_ids:
-            bg_attrs['BracketedObjectIDs'] = ' '.join(str(named.get(i, i)) for i in obj_ids)
-        bg_node = ET.SubElement(page, 'bracketedgroup', bg_attrs)
-        ET.SubElement(bg_node, 'bracketattachment', {'id': att1_id, 'GraphicID': left_id})
-        ET.SubElement(bg_node, 'bracketattachment', {'id': att2_id, 'GraphicID': right_id})
-        if superscript:
-            text(page, {
-                'position': [bx2 + 3.5, by1 + 4.0],
-                'text': superscript,
-                'align': 'Left',
-                'size': font_size,
-                'color': spec_dict.get('color'),
-            })
-        return bg_node
+    def emit_ts_bracket(box_coords, options, bracketed_ids=()):
+        elements, captions = drawing_objects.ts_bracket(
+            box_coords, options, uid, color=color(options.get('color')),
+            object_ids=[named.get(i, i) for i in bracketed_ids])
+        page.extend(elements)
+        for caption in captions:
+            text(page, {'position': [caption['x'], caption['y']], 'text': caption['text'], 'align': caption['align'],
+                        'size': font_size, 'color': options.get('color')})
+        return elements[-1]
 
     for edit in data.get('edits', []):
         if set(edit) - {'id', 'translate', 'text', 'runs', 'display'}:
@@ -896,6 +868,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             for child in list(replacement):
                 node.append(child)
 
+    undrawn = []
     for item in objects:
         kind = item.get('type')
         fields = {
@@ -914,8 +887,8 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             'rectangle': {'start', 'end', 'color', 'fill_type', 'round_edge', 'dashed', 'background'},
             'ellipse': {'start', 'end', 'color', 'fill_type', 'round_edge', 'dashed', 'background'},
             'bracket': {'start', 'end', 'color', 'label'},
-            'ts_bracket': {'start', 'end', 'from', 'to', 'box', 'color', 'label', 'superscript', 'bracket_type', 'lip_size', 'object_ids'},
-            'orbital': {'center', 'at', 'position', 'cx', 'cy', 'start', 'end', 'orbital_type', 'angle_deg', 'angle', 'length', 'width', 'color'},
+            'ts_bracket': {'start', 'end', 'from', 'to', 'box', 'object_ids', *drawing_objects.TS_BRACKET_FIELDS},
+            'orbital': {'center', 'at', 'position', 'cx', 'cy', 'start', 'color', *drawing_objects.ORBITAL_FIELDS},
             'interaction': {'start', 'end', 'from', 'to', 'p1', 'p2', 'style', 'color', 'label', 'clip_margin'},
         }
         accepted = fields.get(kind, set()) | {'type', 'id'}
@@ -926,11 +899,10 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             if record.get('file'):
                 record['file'] = str(local_path(record['file']))
             mol = _mol(record)
-            if item.get('multi_attachments'):
-                expected_inventory.update([semantic_key(mol)])
-            else:
-                expected_inventory.update(semantic_key(m) for m in Chem.GetMolFrags(mol, asMols=True))
-            source = Chem.MolToCXSmiles(mol)
+            if note := drawing_objects.undrawn_groups_warning(mol):
+                undrawn.append(note)
+            expected_inventory.update(component_inventory([mol]))
+            source = drawing_smiles(mol)
             if item.get('coordinates') is not None:
                 coords = item['coordinates']
                 if len(coords) != mol.GetNumAtoms():
@@ -942,6 +914,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                 mol.RemoveAllConformers()
                 mol.AddConformer(conf)
                 absolute = True
+                coordinate_warnings += _bond_length_warnings(mol, item.get('id') or f'molecule {len(boxes) + 1}')
             else:
                 absolute = False
                 if item.get('align_to'):
@@ -950,7 +923,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                         reference_record['file'] = str(local_path(reference_record['file']))
                     reference = _mol(reference_record)
                     if not reference.GetNumConformers():
-                        rdDepictor.Compute2DCoords(reference)
+                        lay_out(reference)
                     params = rdDepictor.ConstrainedDepictionParams()
                     params.acceptFailure = False
                     params.adjustMolBlockWedging = True
@@ -961,13 +934,15 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                             raise ValueError('No validated MCS alignment core')
                         query = Chem.MolFromSmarts(mcs.smartsString)
                         atom_map_mcs = list(zip(reference.GetSubstructMatch(query), mol.GetSubstructMatch(query)))
-                        rdDepictor.GenerateDepictionMatching2DStructure(mol, reference, atomMap=atom_map_mcs, params=params)
+                        if not depict_on(mol, reference, atom_map_mcs, params):
+                            raise ValueError('The shared core cannot be aligned: the two structures differ in E/Z within it. '
+                                             'Leave out align_to, or align on a ring they share with alignment_mode substructure')
                     else:
                         rdDepictor.GenerateDepictionMatching2DStructure(mol, reference, params=params)
                 elif item.get('preserve_coordinates') and mol.GetNumConformers():
                     pass
                 else:
-                    rdDepictor.Compute2DCoords(mol, useRingTemplates=True)
+                    lay_out(mol)
             Chem.Kekulize(mol, clearAromaticFlags=True)
             atoms, bonds = _rdkit_mol_to_atom_bond_dicts(mol)
             angle = math.radians(float(item.get('rotation', 0)))
@@ -1007,31 +982,16 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                 run.set('color', color(item.get('color')))
 
             # Validate fragment BEFORE appending MultiAttachment nodes and coordination bonds
-            validations.append(validate_fragment(source, ET.tostring(fragment, encoding='unicode')))
+            for symbol in fragment.iter('graphic'):
+                symbol.set('color', color(item.get('color')))
+            try:
+                validations.append(validate_fragment(source, ET.tostring(fragment, encoding='unicode')))
+            except ValueError as exc:
+                raise ValueError(f"{exc} [molecule {item.get('id') or item['smiles']}]") from exc
 
             for ma in item.get('multi_attachments', []):
-                metal_idx = int(ma['metal_atom'])
-                ligand_indices = [int(k) for k in ma['ligand_atoms']]
-                if metal_idx not in range(len(atoms)) or any(k not in range(len(atoms)) for k in ligand_indices) or not ligand_indices:
-                    raise ValueError('Invalid multi_attachments atom indices')
-                mcx = sum(atoms[k]['x'] for k in ligand_indices) / len(ligand_indices)
-                mcy = sum(atoms[k]['y'] for k in ligand_indices) / len(ligand_indices)
-                ma_id = uid()
-                att_str = ' '.join(str(atom_map[k + 1]) for k in ligand_indices)
-                ET.SubElement(fragment, 'n', {
-                    'id': ma_id,
-                    'p': f'{mcx:.2f} {mcy:.2f}',
-                    'NodeType': 'MultiAttachment',
-                    'Attachments': att_str,
-                })
-                b_disp = str(ma.get('bond_display', 'Dash'))
-                b_order = str(ma.get('bond_order', 'dative'))
-                b_attrs = {'id': uid(), 'B': str(atom_map[metal_idx + 1]), 'E': ma_id}
-                if b_disp and b_disp != 'None':
-                    b_attrs['Display'] = b_disp
-                if b_order and b_order != 'None':
-                    b_attrs['Order'] = b_order
-                ET.SubElement(fragment, 'b', b_attrs)
+                fragment.extend(drawing_objects.hapto_bond(
+                    ma, [atom_map[k + 1] for k in range(len(atoms))], [(a['x'], a['y']) for a in atoms], uid))
 
             page.append(fragment)
             frag_meta.append({'id': item.get('id'), 'fragment': fragment, 'atom_map': atom_map})
@@ -1083,7 +1043,9 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                     page.insert(0, rf_el)
                     bg_z_elements.append(rf_el)
 
-            highlight = color(item.get('highlight_color', '#cc3333')) if item.get('highlight_atoms') else None
+            if item.get('highlight_atoms'):
+                highlight = color(item.get('highlight_color', '#cc3333'))
+                halo_color = color(item.get('highlight_color', '#cc3333'), tint=0.75)
             for i in item.get('highlight_atoms', []):
                 if int(i) not in range(len(atoms)):
                     raise ValueError('Invalid highlight atom index')
@@ -1102,7 +1064,7 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                     'Center3D': f'{x} {y} 0',
                     'MajorAxisEnd3D': f'{x + radius} {y} 0',
                     'MinorAxisEnd3D': f'{x} {y + radius} 0',
-                    'color': highlight,
+                    'color': halo_color,
                     'Z': '1',
                 })
                 page.insert(0, halo_el)
@@ -1163,56 +1125,21 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                     'align': 'Center',
                 })
             if item.get('ts_bracket'):
-                ts_cfg = item['ts_bracket'] if isinstance(item['ts_bracket'], dict) else {}
-                emit_ts_bracket(
-                    (min(xx) - 5.0, min(yy) - 4.0, max(xx) + 5.0, max(yy) + 4.0),
-                    ts_cfg,
-                    bracketed_ids=[fragment.get('id')],
-                )
+                options = item['ts_bracket'] if isinstance(item['ts_bracket'], dict) else {}
+                pad = drawing_objects.BRACKET_PAD
+                x1, y1, x2, y2 = drawn_fragment_bbox(fragment)
+                emit_ts_bracket((x1 - pad, y1 - pad, x2 + pad, y2 + pad), options, [fragment.get('id')])
         elif kind == 'text':
             text(page, item)
         elif kind in ('arrow', 'line'):
             start, end = _point(item['start']), _point(item['end'])
-            style_name = item.get('style', 'forward' if kind == 'arrow' else 'line')
-            if style_name not in ('forward', 'line', 'dashed', 'failed', 'resonance', 'equilibrium', 'retro'):
-                raise ValueError('Unsupported straight arrow style')
-
-            def arrow(a, b, half=False):
-                node = ET.SubElement(page, 'arrow', {
-                    'id': uid(),
-                    'Tail3D': f'{a[0]} {a[1]} 0',
-                    'Head3D': f'{b[0]} {b[1]} 0',
-                    'ArrowheadHead': 'HalfLeft' if half else 'Full',
-                    'ArrowheadType': 'Solid',
-                    'HeadSize': '1000',
-                    'ArrowheadWidth': '250',
-                    'FillType': 'None',
-                    'LineWidth': root.get('LineWidth', '0.6'),
-                    'color': color(item.get('color')),
-                })
-                return node
-
-            node = arrow(start, end, style_name == 'equilibrium')
-            if style_name == 'line':
-                node.set('ArrowheadHead', 'None')
-            if style_name == 'dashed':
-                node.set('LineType', 'Dashed')
-            if style_name == 'failed':
-                node.set('NoGo', 'Cross')
-            if style_name == 'resonance':
-                node.set('ArrowheadTail', 'Full')
-            if style_name == 'retro':
-                node.set('ArrowShaftSpacing', '300')
-                node.set('ArrowheadType', 'Angle')
-                node.set('LineType', 'Double')
-            if style_name == 'equilibrium':
-                dx, dy = end[0] - start[0], end[1] - start[1]
-                length = math.hypot(dx, dy)
-                if length == 0:
-                    raise ValueError('Arrow length must be nonzero')
-                sx, sy = -dy / length * 4, dx / length * 4
-                arrow((end[0] + sx, end[1] + sy), (start[0] + sx, start[1] + sy), True)
-            remember(item, node)
+            stroke = {'line_width': root.get('LineWidth', '0.6'), 'color': color(item.get('color'))}
+            if kind == 'line':
+                nodes = [drawing_objects.straight_line(start, end, item.get('style', 'line'), uid, **stroke)]
+            else:
+                nodes = drawing_objects.straight_arrow(start, end, item.get('style', 'forward'), uid, **stroke)
+            page.extend(nodes)
+            remember(item, nodes[0])
         elif kind in ('curve', 'electron_arrow'):
             points = [_point(x) for x in item['points']]
             if len(points) != 4:
@@ -1280,13 +1207,8 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                     if ft not in fill_map:
                         raise ValueError(f'Unsupported fill_type: {item["fill_type"]}')
                     node.set('FillType', fill_map[ft])
-                    if kind == 'ellipse' and ft == 'solid':
-                        node.set('OvalType', 'Circle Filled')
-                if item.get('round_edge'):
-                    if kind == 'rectangle':
-                        node.set('RectangleType', 'RoundEdge')
-                if item.get('dashed'):
-                    node.set('LineType', 'Dashed')
+                drawing_objects.frame_style(node, rounded=bool(item.get('round_edge')), dashed=bool(item.get('dashed')),
+                                            filled=str(item.get('fill_type')).strip().lower() == 'solid')
                 if item.get('background'):
                     node.set('Z', '1')
                     page.insert(0, node)
@@ -1308,7 +1230,8 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                     raise ValueError('ts_bracket requires box or start/end coordinates')
                 x1, y1 = _point(s_pt)
                 x2, y2 = _point(e_pt)
-            node = emit_ts_bracket((x1, y1, x2, y2), item)
+            options = {k: v for k, v in item.items() if k in drawing_objects.TS_BRACKET_FIELDS}
+            node = emit_ts_bracket((x1, y1, x2, y2), options, item.get('object_ids') or ())
             remember(item, node)
         elif kind == 'orbital':
             center_pt = item.get('center') or item.get('at') or item.get('position') or item.get('start')
@@ -1318,27 +1241,11 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                 ocx, ocy = _point([item['cx'], item['cy']])
             else:
                 raise ValueError('orbital requires center/at/position or cx/cy')
-            orb_type = str(item.get('orbital_type', 'pShaded'))
-            ang_deg = float(item.get('angle_deg', item.get('angle', -90.0)))
-            length = float(item.get('length', 18.0))
-            width = float(item.get('width', 7.5))
-            rad = math.radians(ang_deg)
-            tip_x = ocx + length * math.cos(rad)
-            tip_y = ocy + length * math.sin(rad)
-            perp_rad = rad + math.pi / 2.0
-            side_x = ocx + width * math.cos(perp_rad)
-            side_y = ocy + width * math.sin(perp_rad)
-            node = ET.SubElement(page, 'graphic', {
-                'id': uid(),
-                'GraphicType': 'Orbital',
-                'OrbitalType': orb_type,
-                'BoundingBox': f'{ocx:.2f} {ocy:.2f} {tip_x:.2f} {tip_y:.2f}',
-                'Center3D': f'{ocx:.2f} {ocy:.2f} 0',
-                'MajorAxisEnd3D': f'{tip_x:.2f} {tip_y:.2f} 0',
-                'MinorAxisEnd3D': f'{side_x:.2f} {side_y:.2f} 0',
-                'color': color(item.get('color', 'jacs_blue')),
-            })
-            remember(item, node)
+            nodes, _ = drawing_objects.orbital(
+                (ocx, ocy), {k: item[k] for k in drawing_objects.ORBITAL_FIELDS if k in item}, uid,
+                color=color(item.get('color', 'jacs_blue')))
+            page.extend(nodes)
+            remember(item, nodes[0])
         elif kind == 'interaction':
             p1 = _point(item.get('start') or item.get('from') or item['p1'])
             p2 = _point(item.get('end') or item.get('to') or item['p2'])
@@ -1351,7 +1258,8 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
                 ux, uy, clip = 1.0, 0.0, 0.0
             cx1, cy1 = p1[0] + ux * clip, p1[1] + uy * clip
             cx2, cy2 = p2[0] - ux * clip, p2[1] - uy * clip
-            line_type = 'Solid' if str(item.get('style', 'dashed')).lower() == 'solid' else 'Dashed'
+            line_type = {'dashed': 'Dashed', 'solid': 'Solid'}[
+                drawing_objects.choice(item.get('style', 'dashed'), ('dashed', 'solid'), 'interaction style')]
             node = ET.SubElement(page, 'graphic', {
                 'id': uid(),
                 'GraphicType': 'Line',
@@ -1434,17 +1342,13 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
         ET.ElementTree(root).write(stage, encoding='utf-8', xml_declaration=True)
         artifact_safety.validate_artifact(stage)
         serialized = ET.parse(stage)
-        if serialized.find('.//fragment') is not None:
-            if serialized.find('.//*[@NodeType="MultiAttachment"]') is not None:
-                cleaned_root = _strip_multi_attachments_for_inventory(serialized.getroot())
-                cleaned_xml = ET.tostring(cleaned_root, encoding='unicode')
-                after = Counter(semantic_key(m) for m in read_molecules(cleaned_xml))
-            else:
-                after = document_inventory(stage)
-        else:
-            after = Counter()
+        after = document_inventory(stage) if serialized.find('.//fragment') is not None else Counter()
         if after != expected_inventory:
-            raise ValueError('chemical_semantics_changed: final document inventory differs from template plus inputs')
+            raise ValueError('chemical_semantics_changed: the final document does not hold the template plus the inputs; '
+                             f'missing {sorted((expected_inventory - after).elements())}, '
+                             f'unexpected {sorted((after - expected_inventory).elements())}')
+        notes = [note for item in objects if item.get('type') == 'molecule' and item.get('smiles')
+                 for note in open_geometry_notes(item['smiles'])]
         document_validation = {
             'status': 'preserved',
             'method': 'final_cdxml_roundtrip',
@@ -1464,7 +1368,9 @@ def compose_chemical_figure(manifest_path: str, output_path: str) -> dict:
             'component_overlap_candidates': collisions,
             'object_ids': named,
         },
-        'warnings': ['Inspect overlap candidates and native rendering before acceptance.'] if collisions else [],
+        'notes': notes,
+        'warnings': (coordinate_warnings + ['Inspect overlap candidates and native rendering before acceptance.'] * bool(collisions)
+                     + undrawn),
     }, [target])
 
 

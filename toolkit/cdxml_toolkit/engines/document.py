@@ -43,17 +43,16 @@ def _render_pages(source: Path, pages, out_dir: Path, dpi: int, warnings: list) 
 
 
 def _segment_opencv(pages, out_dir: Path) -> list:
-    import cv2
+    from ..image.cv_io import read_image, write_image
     from ..image.structure_from_image import segment_structures
     segments = []
     for number, path in pages:
-        image = cv2.imread(path)
+        image = read_image(path)
         if image is None:
             continue
         for index, (crop, box) in enumerate(segment_structures(image), 1):
             target = out_dir / 'segments' / f'p{number:03d}-s{index:02d}.png'
-            target.parent.mkdir(parents=True, exist_ok=True)
-            cv2.imwrite(str(target), crop)
+            write_image(str(target), crop)
             segments.append({'page': number, 'path': str(target), 'bbox': list(map(int, box))})
     return segments
 
@@ -64,6 +63,7 @@ def _segment(pages, out_dir: Path, segmenter: str, warnings: list) -> tuple:
         raise ValueError(f'decimer-segmentation is not installed (looked in {env.home()}): '
                          'run `cdx.py install-engines decimer-segmentation`')
     if use_deep:
+        (out_dir / 'segments').mkdir(parents=True, exist_ok=True)  # the engine writes its crops into it
         answers = env.call('decimer-segmentation', 'predict', {
             'images': [p for _, p in pages], 'out_dir': str(out_dir / 'segments'), 'stem': 'seg'})
         segments = []

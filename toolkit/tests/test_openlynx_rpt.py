@@ -370,4 +370,4 @@ def test_fixtures_carry_placeholder_people_and_paths():
             if key in {"UserName", "Submitter"}:
                 assert value.strip() in {"", "user"}, f"{report.name}: {key}"
             if key == "Method":
-                assert value.startswith("C:\Example.PRO\\"), f"{report.name}: Method"
+                assert value.startswith("C:\\Example.PRO\\"), f"{report.name}: Method"

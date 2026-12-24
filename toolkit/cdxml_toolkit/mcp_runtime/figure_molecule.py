@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 from rdkit import Chem
 from rdkit.Chem import Descriptors, rdFMCS, rdMolDescriptors
 
+from ..chemistry_semantics import mol_from_smiles
 from ..constants import ACS_BOND_LENGTH
 from ..publication.house_styles import APPLIED_FIGURE_CONVENTIONS, HouseStyle
 from ..render import renderer
@@ -25,8 +26,8 @@ from ..runtime_support import artifact_safety
 
 MOLECULE_KEYS = {"kind", "species", "max_width", "columns", "title", "panel_label", "style", "numbering", "properties"}
 SPECIES_KEYS = {
-    "id", "smiles", "name", "label", "caption", "orientation",
-    "ring_fills", "atom_halos", "ts_bracket", "box", *figure_house.SPECIES_STYLE_KEYS,
+    "id", "smiles", "name", "label", "caption", "orientation", "geometry",
+    "ring_fills", "atom_halos", "ts_bracket", "repeat_unit", "box", *figure_house.SPECIES_STYLE_KEYS,
 }
 NUMBERING_STYLES = (
     "arabic", "roman", "letter",
@@ -178,7 +179,7 @@ def _populate_properties(brief: dict, grounded: list[dict]) -> str | None:
         sp = by_id.get(str(g["id"]))
         if sp is None or sp.get("caption") not in (None, "", []):
             continue
-        mol = Chem.MolFromSmiles(g["smiles"])
+        mol = mol_from_smiles(g["smiles"])
         if mol is None:
             continue
         parts: list[str] = []
@@ -205,11 +206,9 @@ def _apply_panel_highlights(brief: dict, grounded: list[dict], house: HouseStyle
     for entry in brief["species"]:
         if not isinstance(entry, dict) or entry.get("ring_fills"):
             continue
-        mol = Chem.MolFromSmiles(smiles.get(str(entry["id"]), ""))
-        rings = list(mol.GetRingInfo().AtomRings()) if mol is not None else []
-        if rings:
-            largest = max(range(len(rings)), key=lambda i: len(rings[i]))
-            entry["ring_fills"] = [{"ring_index": largest, "color": panel_fill}]
+        ring = figure_house.largest_ring(smiles.get(str(entry["id"]), ""), figure_house.species_groups(entry, house))
+        if ring is not None:
+            entry["ring_fills"] = [{"ring_index": ring, "color": panel_fill}]
             filled += 1
     return f"structure_panel.highlight_fill={panel_fill}" if filled else None
 
@@ -219,7 +218,7 @@ def _apply_panel_variation_color(brief: dict, grounded: list[dict], house: House
     color = house.figure_convention("structure_panel", "variation_color") if house else None
     if not color or len(grounded) < 2:
         return None
-    mols = [Chem.MolFromSmiles(g["smiles"]) for g in grounded]
+    mols = [mol_from_smiles(g["smiles"]) for g in grounded]
     if any(m is None for m in mols):
         return None
     mcs = rdFMCS.FindMCS(mols, ringMatchesRingOnly=True, completeRingsOnly=False, timeout=2)
@@ -316,9 +315,11 @@ def _apply_abbrev_label_size(cdxml: Any) -> Any:
 
 
 def _layout_fragments(
-    brief: dict, grounded: list[dict], layout_width: float, scale: float, gap_scale: float
+    brief: dict, grounded: list[dict], layout_width: float, scale: float, gap_scale: float, plan: Mapping
 ) -> tuple[list[tuple[Any, float]], float | None]:
     """Pack structures left-to-right into rows; returns ([(frag, label_y)], title_y)."""
+    from .figure_draw import _repeat_unit, species_ligand_labels
+
     by_id = {str(sp["id"]): sp for sp in brief["species"] if isinstance(sp, Mapping) and sp.get("id")}
     columns = brief.get("columns")
     h_gap = max(ACS_BOND_LENGTH * 2.5, 36.0) * gap_scale
@@ -328,12 +329,20 @@ def _layout_fragments(
     for item in grounded:
         sp = by_id[item["id"]]
         label = str(item["label"]) if item.get("label") not in (None, "") else None
+        unit = _repeat_unit(sp)
         frag = renderer._resolve_structure(
             StructureRef(
                 id=item["id"],
                 smiles=item["smiles"],
                 label=label,
                 orientation=sp.get("orientation"),
+                ligand_labels=species_ligand_labels(sp),
+                hapto=item.get("hapto", ()),
+                geometry=item.get("geometry"),
+                contract=plan.get(item["id"], ((),))[0],
+                under_lines=tuple(figure_house.caption_lines(sp["caption"])) if sp.get("caption") else (),
+                framed=bool(sp.get("box")),
+                chain=unit["ends"] if unit else (),
             )
         )
         resolved.append((frag, sp))
@@ -342,7 +351,7 @@ def _layout_fragments(
     current: list[tuple[Any, dict]] = []
     cursor = X0
     for frag, sp in resolved:
-        width = renderer._bbox_width(frag.bbox)
+        width = renderer._slot_width(frag)
         wrap_col = columns is not None and len(current) >= columns
         wrap_width = cursor + width > acs_limit
         if current and (wrap_col or wrap_width):
@@ -361,7 +370,7 @@ def _layout_fragments(
         row_half_h = max(renderer._bbox_height(frag.bbox) / 2.0 for frag, _ in row)
         row_cy = y_cursor + row_half_h
         for frag, _ in row:
-            width = renderer._bbox_width(frag.bbox)
+            width = renderer._slot_width(frag)
             dx = (x_cursor + width / 2.0) - frag.cx
             dy = row_cy - frag.cy
             renderer._shift_atoms(frag.atoms, dx, dy)
@@ -370,14 +379,14 @@ def _layout_fragments(
             x_cursor += width + h_gap
         row_bottom = max(frag.bbox[3] for frag, _ in row)
         row_top = min(frag.bbox[1] for frag, _ in row)
-        label_y = row_bottom + 14.0
+        label_y = max(row_bottom + 14.0, *(frag.bbox[3] + renderer._number_drop(frag) for frag, _ in row))
         for frag, _ in row:
             placed.append((frag, label_y))
         extra_y = 0.0
         if any(frag.ref.label for frag, _ in row):
             extra_y += 18.0
         if any(sp.get("caption") not in (None, "", []) for _, sp in row):
-            extra_y += 16.0
+            extra_y += 4.5 + renderer._LINE_ADVANCE * max(len(frag.ref.under_lines) for frag, _ in row)
         if any(sp.get("box") for _, sp in row):
             extra_y += 12.0
         y_cursor = row_top + (row_bottom - row_top) + extra_y + 28.0 * gap_scale
@@ -429,7 +438,8 @@ def _draw_once(
 
     slug, scale = figure_draw.brief_style(brief)
     house = figure_draw.brief_house(brief)
-    placed, _ = _layout_fragments(brief, grounded, layout_width, scale, gap_scale)
+    plan = figure_house.contraction_plan(brief, grounded, house)
+    placed, _ = _layout_fragments(brief, grounded, layout_width, scale, gap_scale, plan)
 
     def build(ids) -> str:
         parts: list[str] = []
@@ -448,7 +458,7 @@ def _draw_once(
         cdxml, applied, skipped = _apply_panel_house_labels(cdxml, grounded, house, face_override=face_override)
         record["applied"] += applied
         record["skipped"] += skipped
-    cdxml, applied, warnings = figure_house.apply_species_styling(cdxml, brief, grounded, house)
+    cdxml, applied, warnings = figure_house.apply_species_styling(cdxml, brief, grounded, house, plan)
     record["applied"] += applied
     record["warnings"] += warnings
     cdxml, applied, warnings = figure_house.apply_captions_and_title(cdxml, brief, grounded)
@@ -458,6 +468,8 @@ def _draw_once(
     # Frames go on after the overlap check: a frame is meant to surround its structure.
     cdxml, applied = figure_house.apply_species_boxes(cdxml, brief, grounded)
     record["applied"] += applied
+    if applied:
+        issues += figure_lint.frame_issues(cdxml)
     cdxml = figure_draw.styled(cdxml, slug)
     cdxml = _apply_abbrev_label_size(cdxml)
     if house is not None:
@@ -477,6 +489,7 @@ def draw_molecule_figure(brief: dict, output_path: str | None, render: bool) -> 
         return figure_draw._failure(errors)
 
     grounded, errors = figure_draw._ground(brief["species"])
+    errors += figure_draw.decoration_errors(brief, grounded)
     if errors:
         return figure_draw._failure(errors)
 
@@ -489,17 +502,23 @@ def draw_molecule_figure(brief: dict, output_path: str | None, render: bool) -> 
         highlight = _apply_panel_highlights(brief, grounded, house)
         variation = _apply_panel_variation_color(brief, grounded, house)
         pre_applied = [t for t in (numbering_tag, properties_tag, highlight, variation) if t]
+        card_groups = house.convention("abbreviate_groups") or () if house else ()
+        drawn_brief = figure_draw.with_usual_labels(brief, grounded, card_groups)
         cdxml, issues, house_record = _draw_once(
-            brief, grounded, max_width, gap_scale, max_width,
+            drawn_brief, grounded, max_width, gap_scale, max_width,
             face_override=face_override, pre_applied=pre_applied,
         )
         relayout = None
         if issues:
             first_issues = issues
-            new_width, new_gap, changed, _ = figure_draw._relayout(issues, max_width, gap_scale)
+            new_width, new_gap, changed, *_ = figure_draw._relayout(issues, max_width, gap_scale)
+            labels = figure_draw.groups_as_labels(brief, grounded, issues, cdxml, card_groups)
+            if labels:
+                drawn_brief = figure_draw.with_labels(drawn_brief, labels)
+                changed.append(figure_draw.labels_change(labels))
             if changed:
                 cdxml, issues, house_record = _draw_once(
-                    brief, grounded, new_width, new_gap, max_width,
+                    drawn_brief, grounded, new_width, new_gap, max_width,
                     face_override=face_override, pre_applied=pre_applied,
                 )
                 relayout = {"changed": changed, "first_issues": first_issues}
@@ -516,7 +535,7 @@ def draw_molecule_figure(brief: dict, output_path: str | None, render: bool) -> 
     except ValueError as exc:
         return figure_draw._failure([str(exc)], warnings=house_record["warnings"])
 
-    warnings = list(house_record["warnings"])
+    warnings = [*house_record["warnings"], *figure_house.text_warnings(brief)]
     for issue in issues:
         warnings.append(f"Layout check: {issue['message']}")
 
@@ -533,6 +552,9 @@ def draw_molecule_figure(brief: dict, output_path: str | None, render: bool) -> 
         fragments = figure_house._species_fragments(root, xml, grounded)
         for ident, frag, _ in fragments:
             if ident not in expected:
+                continue
+            if figure_house.number_on_the_atom(frag, expected[ident]):
+                verified.add(ident)
                 continue
             label = figure_house._label_of(page, frag, expected[ident])
             if label is None or label in used_labels:

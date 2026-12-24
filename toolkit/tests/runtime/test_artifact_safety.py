@@ -35,16 +35,14 @@ class ArtifactSafetyTests(unittest.TestCase):
 
         self.assertEqual(destination, (self.root / "scheme_rendered_2.png").resolve())
 
-    def test_default_destination_without_source_does_not_duplicate_tag(self):
-        destination = artifact_safety.resolve_destination(
-            source=None,
-            output_path=None,
-            tag="result",
-            suffix=".json",
-            base_dir=self.root,
-        )
+    def test_default_destination_without_source_is_one_no_other_process_picks(self):
+        # The next free number is a race between two processes that look at the temp folder at the same time.
+        first, second = (artifact_safety.resolve_destination(
+            source=None, output_path=None, tag="result", suffix=".json", base_dir=self.root) for _ in range(2))
 
-        self.assertEqual(destination, (self.root / "result.json").resolve())
+        self.assertEqual(first.parent, self.root.resolve())
+        self.assertRegex(first.name, r"^result-[0-9a-f]{12}\.json$")
+        self.assertNotEqual(first, second)
 
     def test_explicit_destination_rejects_existing_sentinel(self):
         destination = self.root / "result.json"

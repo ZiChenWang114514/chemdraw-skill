@@ -1,24 +1,29 @@
 """Shared pytest fixtures for chem-tools test suite."""
 
 import os
+import site
+import socket
 import sys
+import tempfile
 
 import pytest
 
 # ---------------------------------------------------------------------------
-# Project root — used for test data path resolution.
-# The cdxml_toolkit package is installed via pip (no sys.path hack needed).
+# The user's own folders hold the PubChem cache, the logs of failed tool calls and
+# the list of ChemDraw processes the installed toolkit started. Tests, and the
+# workers they start, use an empty folder instead: a cached answer must not decide
+# a test, and a test must not leave files there. Set before the toolkit is imported.
 # ---------------------------------------------------------------------------
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_private_data = tempfile.TemporaryDirectory(prefix="chemdraw-skill-tests-", ignore_cleanup_errors=True)
+os.environ.update(dict.fromkeys(("LOCALAPPDATA", "XDG_DATA_HOME"), _private_data.name))
+if os.name == "posix" and os.environ.get("CDXML_LIVE_CHEMDRAW") != "1":
+    # On a Mac the logs, the lock and the list of processes are under ~/Library.
+    os.environ["PYTHONUSERBASE"] = site.getuserbase()  # packages of a --user installation stay importable
+    os.environ["HOME"] = _private_data.name
 
-# ---------------------------------------------------------------------------
-# Test data lives outside the project tree to keep the code directory clean.
-# Override with CHEM_TEST_DATA env var if needed.
-# ---------------------------------------------------------------------------
-TEST_DATA_ROOT = os.environ.get(
-    "CHEM_TEST_DATA",
-    os.path.join(os.path.dirname(PROJECT_ROOT), "chem-test-data"),
-)
+# Tests that fake a download or a PubChem answer need the network policy a fresh installation has.
+# The real network stays closed to every test without the ``network`` mark (see below).
+USER_IS_OFFLINE = os.environ.pop("CHEMDRAW_OFFLINE", "").strip().lower() in ("1", "true", "yes", "on")
 
 
 # ---------------------------------------------------------------------------
@@ -79,6 +84,24 @@ if sys.platform == "win32" and os.environ.get("CDXML_LIVE_CHEMDRAW") != "1":
 
 
 @pytest.fixture(autouse=True)
+def _no_network(request, monkeypatch):
+    """A test may talk to this computer only; one marked ``network`` runs unless the user works offline."""
+    if request.node.get_closest_marker("network"):
+        if USER_IS_OFFLINE:
+            pytest.skip("CHEMDRAW_OFFLINE is set")
+        return
+    look_up = socket.getaddrinfo
+
+    def local_only(host, *args, **kwargs):
+        name = host.decode() if isinstance(host, bytes) else host
+        if name in (None, "", "localhost", "::1") or name.startswith("127."):
+            return look_up(host, *args, **kwargs)
+        raise socket.gaierror(f"{name}: tests have no network; mark the test with pytest.mark.network")
+
+    monkeypatch.setattr(socket, "getaddrinfo", local_only)
+
+
+@pytest.fixture(autouse=True)
 def _no_installed_mappers(monkeypatch, tmp_path_factory):
     """Atom mapping stays on the built-in method unless a test points at a mapper home.
 
@@ -94,35 +117,6 @@ def _no_installed_engines(request, monkeypatch, tmp_path_factory):
     if request.node.get_closest_marker("engine_live"):
         return  # live tests use the engines the user installed
     monkeypatch.setenv("CHEMDRAW_ENGINE_HOME", str(tmp_path_factory.getbasetemp() / "no-engines"))
-
-
-@pytest.fixture
-def project_root():
-    """Absolute path to the chem-tools project root."""
-    return PROJECT_ROOT
-
-
-@pytest.fixture
-def test_data():
-    """Absolute path to test data directory (external, sibling to project)."""
-    return TEST_DATA_ROOT
-
-
-@pytest.fixture
-def lcms_dir():
-    """Absolute path to the KL-7001 LCMS PDF directory."""
-    return os.path.join(
-        TEST_DATA_ROOT,
-        "procedurefilltest",
-        "KL-7001-incomplete",
-        "LCMS files",
-    )
-
-
-@pytest.fixture
-def python_exe():
-    """Path to the Python interpreter running the tests."""
-    return sys.executable
 
 
 @pytest.fixture(autouse=True)

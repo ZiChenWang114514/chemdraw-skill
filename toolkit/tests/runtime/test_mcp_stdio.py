@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 from pathlib import Path
 import sys
@@ -27,7 +28,8 @@ def _model_field(model, snake_case: str, camel_case: str):
     return value if value is not None else getattr(model, camel_case)
 
 
-async def _list_tools(*server_args):
+async def _with_session(use, *server_args):
+    """Start the server over stdio and return ``use(initialized, session)``."""
     environment = {
         key: value
         for key, value in os.environ.items()
@@ -44,11 +46,29 @@ async def _list_tools(*server_args):
     )
     async with stdio_client(parameters) as (read_stream, write_stream):
         async with ClientSession(read_stream, write_stream) as session:
-            initialized = await session.initialize()
-            return initialized, (await session.list_tools()).tools
+            return await use(await session.initialize(), session)
+
+
+async def _list_tools(*server_args):
+    async def use(initialized, session):
+        return initialized, (await session.list_tools()).tools
+
+    return await _with_session(use, *server_args)
 
 
 class MCPStdioTests(unittest.TestCase):
+    def test_a_failed_call_tells_the_client_why(self):
+        async def use(_initialized, session):
+            return await session.call_tool("render_to_png", {"cdxml_path": "no-such-file.cdxml"})
+
+        result = asyncio.run(asyncio.wait_for(_with_session(use), timeout=120))
+        self.assertTrue(_model_field(result, "is_error", "isError"))
+        text = result.content[0].text
+        outcome = json.loads(text[text.index("{"):])
+        self.assertFalse(outcome["ok"])
+        self.assertIn("no-such-file.cdxml", outcome["error"]["message"])
+        self.assertTrue(outcome["error"]["code"])
+
     def test_server_initializes_and_lists_expected_schemas(self):
         _, listed_by_default = asyncio.run(asyncio.wait_for(_list_tools(), timeout=30))
         self.assertEqual({tool.name for tool in listed_by_default}, set(tool_registry.build_registry("standard")))

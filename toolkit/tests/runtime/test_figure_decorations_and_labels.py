@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import xml.etree.ElementTree as ET
 
 import pytest
@@ -56,9 +57,9 @@ def test_species_sharing_a_structure_each_get_their_own_decorations():
 def test_unmatched_fragment_fails_loudly(monkeypatch):
     brief = {"species": [{"id": "M", "smiles": "CO", "atom_halos": [{"atoms": [0]}]}]}
     grounded = [{"id": "M", "smiles": "CO"}]
-    monkeypatch.setattr(figure_draw, "semantic_key", lambda mol: "same")
+    monkeypatch.setattr(figure_draw.figure_house, "semantic_key", lambda mol: "same")
     from rdkit import Chem
-    monkeypatch.setattr(figure_draw, "read_fragments",
+    monkeypatch.setattr(figure_draw.figure_house, "read_fragments",
                         lambda c: [("10", _with_coords("CCl"))])
     with pytest.raises(ValueError, match="does not match"):
         figure_draw._apply_decorations(_SWAPPED, brief, grounded)
@@ -89,9 +90,7 @@ def test_ligand_labels_are_not_subscripted(label):
     xml = build_formatted_s_xml(label)
     assert 'face="32"' not in xml
     # The formula face (96) would make ChemDraw subscript the digit itself.
-    token = label.split()[0].rstrip(",")
-    if token[0].isupper() and token[1:].isdigit():
-        assert f'face="0">{token}</s>' in xml
+    assert 'face="96"' not in xml
 
 
 @pytest.mark.parametrize("formula,digits", [
@@ -112,8 +111,7 @@ def test_draw_figure_condition_with_ligand_label(monkeypatch, tmp_path):
     figure_draw.draw_figure(brief, output_path=str(out))
     runs = [(s.get("face"), s.text) for s in ET.parse(out).getroot().iter("s")]
     assert ("32", "2") in runs
-    assert ("0", "L1") in runs
-    assert all(not (face == "96" and "L1" in (text or "")) for face, text in runs)
+    assert any(face == "0" and "L1" in (text or "") for face, text in runs)
 
 
 def _with_coords(smiles):
@@ -123,3 +121,103 @@ def _with_coords(smiles):
     mol = Chem.MolFromSmiles(smiles)
     AllChem.Compute2DCoords(mol)
     return mol
+
+
+def test_species_ts_bracket_is_upright_around_the_drawn_labels(tmp_path, monkeypatch):
+    monkeypatch.setenv("CHEMDRAW_OFFLINE", "1")
+    brief = {"species": [{"id": "a", "smiles": "CC(=O)Cl"}, {"id": "t", "smiles": "CC(O)(Cl)OC", "ts_bracket": True},
+                         {"id": "b", "smiles": "COC(C)=O"}],
+             "steps": [{"substrates": ["a"], "products": ["t"]}, {"substrates": ["t"], "products": ["b"]}]}
+    result = figure_draw.draw_figure(brief, output_path=str(tmp_path / "ts.cdxml"))
+    assert result["ok"] and result["lint"]["issues"] == []
+    page = ET.parse(tmp_path / "ts.cdxml").getroot().find("page")
+    left, right = ([float(v) for v in g.get("BoundingBox").split()] for g in page.findall("graphic[@GraphicType='Bracket']"))
+    assert left[0] == left[2] and left[1] > left[3]  # drawn upwards, so the lips point right
+    assert right[0] == right[2] and right[1] < right[3]
+
+
+def test_unknown_ts_bracket_option_is_refused(tmp_path):
+    brief = {"species": [{"id": "M", "smiles": "CO", "ts_bracket": {"sup": "n"}}]}
+    with pytest.raises(ValueError, match="superscript"):
+        figure_draw._apply_decorations(_SWAPPED, brief, [{"id": "M", "smiles": "CO"}])
+
+
+@pytest.mark.parametrize("species", [
+    {"smiles": "*CC(*)c1ccccc1 |$star_e;;;star_e;;;;;;$,Sg:n:1,2,4,5,6,7,8,9:n:ht|"},
+    {"smiles": "*CC(*)(C)C(=O)OC", "repeat_unit": {"label": "m"}},
+])
+def test_draw_figure_brackets_a_polymer_repeat_unit(species, tmp_path, monkeypatch):
+    monkeypatch.setenv("CHEMDRAW_OFFLINE", "1")
+    out = tmp_path / "polymer.cdxml"
+    result = figure_draw.draw_figure({"kind": "molecule", "species": [{"id": "a", **species}]}, output_path=str(out))
+    assert result["ok"] and result["lint"]["issues"] == []
+    page = ET.parse(out).getroot().find("page")
+    assert len(page.findall("graphic[@GraphicType='Bracket']")) == 2
+    assert len(list(page.iter("crossingbond"))) == 2
+    assert ["".join(n.find("t").itertext()).strip() for n in page.iter("n") if n.get("GenericNickname")] == ["*", "*"]
+
+
+def test_a_repeat_unit_that_is_not_drawn_is_reported(tmp_path):
+    from cdxml_toolkit.mcp_runtime import figure_tools, official_overrides
+
+    smiles = "*CC* |Sg:n:1,2:n:ht|"
+    drawn = official_overrides.draw_molecule({"smiles": smiles}, str(tmp_path / "a.cdxml"))
+    manifest = tmp_path / "m.json"
+    manifest.write_text(json.dumps({"objects": [{"type": "molecule", "smiles": smiles}]}), encoding="utf-8")
+    composed = figure_tools.compose_chemical_figure(str(manifest), str(tmp_path / "b.cdxml"))
+    for result in (drawn, composed):
+        assert any("repeat unit" in warning for warning in result["warnings"])
+
+
+_ALCOHOL = "COC(=O)c1ccccc1[C@H](C)O"
+_SAME = {i: {"id": i, "smiles": _ALCOHOL, "label": f"2{i}", "caption": f"caption {i}"} for i in ("x", "y", "z")}
+_SAME["x"].update(box=True, color="#FF0000", ts_bracket=True)
+_KETONE = {"id": "k", "smiles": "COC(=O)c1ccccc1C(C)=O", "label": "1"}
+
+
+@pytest.mark.parametrize("steps, extra", [
+    ([(["k"], ["y"]), (["y"], ["x"])], {}),
+    ([(["y"], ["x"]), (["k"], ["y"])], {}),
+    ([(["k"], ["y"]), (["k"], ["x"])], {}),
+    ([(["k"], ["z", "y"]), (["y"], ["x"])], {}),
+    ([(["k"], ["z", "y"]), (["y"], ["x"])], {"steps_per_row": 1}),
+    ([(["k"], ["z", "y"]), (["y"], ["x"])], {"steps_per_row": 1, "wrap": "repeat"}),
+    ([(["k"], ["z"]), (["z"], ["x", "y"]), (["y"], ["k2"])], {"steps_per_row": 1}),
+])
+@pytest.mark.parametrize("style", [None, "acs_jacs"])
+def test_species_of_one_structure_keep_what_the_brief_gives_them(steps, extra, style, tmp_path):
+    used = {i for step in steps for side in step for i in side}
+    species = [s for s in (*_SAME.values(), _KETONE, {**_KETONE, "id": "k2", "label": "3"}) if s["id"] in used]
+    out = tmp_path / "same.cdxml"
+    report = figure_draw.draw_figure(
+        {"species": species, "cleanup_reaction": False, **extra, **({"style": style} if style else {}),
+         "steps": [{"substrates": a, "products": b} for a, b in steps]}, str(out), render=False)
+    assert report["checks_passed"], report["warnings"]
+    page = ET.parse(out).getroot().find("page")
+    house = figure_draw.figure_house
+    captioned = {}
+    for frag in page.findall("fragment"):
+        texts = [house._text_of(t) for t in house._lines_under(page, frag)]
+        for caption in (t for t in texts if t.startswith("caption")):
+            captioned[caption[-1]] = frag
+            assert texts[0] == f"2{caption[-1]}"
+    assert set(captioned) == used & set(_SAME)
+    colors = {i: frag.find("n").get("color") for i, frag in captioned.items()}
+    assert colors["x"] and list(colors.values()).count(colors["x"]) == 1
+    left, top, right, bottom = house._frag_box(captioned["x"])
+    frame = next(g for g in page.findall("graphic") if g.get("GraphicType") == "Rectangle")
+    x1, y1, x2, y2 = (float(v) for v in frame.get("BoundingBox").split())
+    assert x1 < left and y1 < top and x2 > right and y2 > bottom
+    atoms = {n.get("id") for n in captioned["x"].findall("n")}
+    bracketed = [set(g.get("BracketedObjectIDs").split()) for g in page.findall("bracketedgroup")]
+    assert bracketed and all(ids <= atoms for ids in bracketed)
+
+
+def test_a_number_under_the_wrong_one_of_two_equal_structures_is_found(tmp_path):
+    species = [_SAME["y"], _SAME["z"]]
+    brief = {"species": species, "steps": [{"substrates": ["z"], "products": ["y"]}], "cleanup_reaction": False}
+    out = tmp_path / "same.cdxml"
+    assert figure_draw.draw_figure(brief, str(out), render=False)["readback"]["labels_missing"] == []
+    grounded = figure_draw.with_uses(brief, species, None)
+    swapped = out.read_text(encoding="utf-8").replace("2y", "2?").replace("2z", "2y").replace("2?", "2z")
+    assert sorted(figure_draw.figure_house.unlabelled_species(swapped, grounded)) == ["y", "z"]

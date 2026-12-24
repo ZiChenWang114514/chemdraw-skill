@@ -43,7 +43,8 @@ Build a figure from a hand-written acs_builder JSON spec. For a reaction scheme 
 
 Supports molecule, conformer (chair, newman, haworth, fischer, norbornane), text,
 arrow, box, and label_box objects, plus ring_fills, atom_halos, multi_attachments,
-ts_bracket, orbital, and interaction styling.
+ts_bracket, orbital, and interaction styling. Unknown object types, fields and values are refused
+with the accepted ones; labels and lines that run into each other are reported in warnings.
 
 Args:
     spec: Spec dict, JSON string, or path to a .json spec file.
@@ -123,7 +124,7 @@ the result types followed through the program (see the interface-com reference f
 members). Printing, the clipboard, menus, preference changes and Quit are blocked.
 Only documents the program adds or opens in this call (and objects reached from them)
 may be changed; ActiveDocument, Documents.Item and everything reached from them are
-read-only, and the application itself is read-only when ChemDraw was already running.
+read-only, and the application itself is read-only unless this call started it.
 Opening, saving or exporting files needs allow_file_io; an existing file is never
 replaced unless allow_overwrite is also true (Document.Save and Close with saveChanges
 true need it too). Documents the program opens are closed without saving and ChemDraw
@@ -222,8 +223,9 @@ brief is an object (or its JSON text) the caller writes from the user's request:
 species [{id, smiles or name, label?, ring_fills?, atom_halos?, ts_bracket?, color?,
 atom_colors?, bond_colors?, abbreviate?, orientation?, caption?, box?}],
 steps [{substrates [ids], products [ids], above [lines], below [lines], yield,
-arrow solid|dashed|failed|reversible|resonance, ts_bracket? (a species id)}], optional layout
-(e.g. "catalytic-cycle"), max_width (points, default 504, the width of a double-column
+arrow solid|dashed|failed|reversible|resonance|retrosynthetic, ts_bracket? (a species id)}] (an
+above or below entry {"structure": id} draws that species at the arrow), optional layout
+(e.g. "catalytic-cycle"), max_width (points, default 504, a double-column
 ACS page), wrap (how a route too wide for one row continues: "serpentine", the default,
 turns down with a vertical arrow so each intermediate is drawn once; "repeat" starts
 each row by redrawing the last product; "none" keeps one row) and steps_per_row, title and panel_label (a bold letter before the title, e.g. "a"), both drawn
@@ -231,77 +233,75 @@ above the figure at its left edge; kind defaults to "scheme". style names a buil
 from ChemDraw's stock style sheets (default "acs1996"; others include "wiley", "rsc",
 "nature"; chemdraw://style-guide/{preset} lists its settings): the scheme is laid out at
 ACS geometry and then rescaled to the preset's bond length, and max_width is the width
-of the styled figure. A plain "acs1996" scheme also follows the ACS layout: each arrow is
-centred on its conditions with one bond length to spare at each end (2.5 bond lengths
-at least), structures are straightened before their shared scaffolds are aligned, and
-the yield goes under the step's first product, below its number (in a catalytic cycle
-it stays by the arrow); other presets and house styles keep their own layout. style may
+of the styled figure. A plain "acs1996" scheme also follows the ACS layout: arrows are as long
+as their conditions need, structures are straightened, and the yield goes under the
+product (in a catalytic cycle it stays by the arrow); other presets and house styles
+keep their own layout. style may
 instead name a house style (`cdx.py styles` lists them): its drawing conventions
-(bold compound numbers, yield placement, stacked substrates,
-abbreviated groups, substrate and new-bond colours, bold arrows) are applied to the
-scheme and then its base preset; the report's style lists what was applied and skipped.
+(compound numbers, yield placement, abbreviated groups, colours, arrows) are applied to
+the scheme and then its base preset; the report's style lists what was applied and skipped.
 Scope panels take the base preset, the compound-number face and colour, the house style's
 abbreviations and its measured geometry; mechanisms and catalytic cycles also
 take the house style's figure_types colours and arrow weights. The steps may
-form a linear route, a convergent route (arms that merge), one starting material with
-several products (divergent), or a closed catalytic-cycle (a loop of >= 3 steps or
-layout="catalytic-cycle"), in any order; the report names the layout used, and steps
-that fit none of these are refused. Species entries may also specify optional visual
-decorations: ring_fills ([{ring_index, color, style, inset}]), atom_halos ([{atoms,
-color, radius}]), or ts_bracket (true or {superscript, bracket_type, lip_size}) to
-wrap the species fragment in a [...] transition-state bracket with a top-right double
+form any route, linear or with arms that merge (convergent), forks (divergent) or both
+(branched), or a closed catalytic-cycle (a loop of >= 3 steps or
+layout="catalytic-cycle", with single steps attached outside the circle), in any order;
+the report names the layout used. A species may carry ring_fills ([{ring_index, color,
+style, inset}]), atom_halos ([{atoms, color, radius}]) and ts_bracket (true or
+{superscript, bracket_type, lip_size}), a [...] transition-state bracket with a double
 dagger; a step's ts_bracket names the bracketed species id (true is refused). Atom and
-ring indices are RDKit indices of the species SMILES. A species may also be painted:
-color (hex) for the whole structure, atom_colors [{atoms [i...], color}] (a bond between
-two listed atoms takes the colour too) and bond_colors [{bonds [[i, j]...], color}];
+ring indices are RDKit indices of the species SMILES. color (hex) paints the whole
+structure, atom_colors [{atoms [i...], color}] atoms and
+the bonds between them, bond_colors [{bonds [[i, j]...], color}] bonds;
 abbreviate lists groups to contract (e.g. ["OTf", "Bpin"]; it replaces the house style's
-list for that species, and [] keeps it unabbreviated); orientation flip_horizontal,
+list for that species, and [] keeps it unabbreviated, also the PPh3, PCy3 and CO on a
+metal, which are labels otherwise); orientation flip_horizontal,
 flip_vertical or rotate_180 mirrors or turns the structure about its centre, wedges kept
-correct. A condition line may be text, a run {text, color?, bold?, italic?} or a list of
-runs that make one line, so a catalyst can be coloured or a reagent set in italics; the
+correct. A condition line may be text, a run {text, color?, bold?, italic?, superscript?,
+subscript?, plain?} or a list of
+runs that make one line, so a catalyst can be coloured or a reagent set in italics; in
+text, ^{...}, _{...} and !{...} set superscript, subscript and characters as typed; the
 title and a species' caption (a line under its compound number) take the same forms. A
 species' box (true, or {color, fill, style solid|dashed, rounded}) frames the structure
 and the text under it, with an optional fill drawn behind it.
+geometry (cis, trans, fac, mer) sets the isomer of a four- or six-coordinate metal.
 Only the conditions in the brief are drawn; a
-step without any is reported, never filled in. Structures given as SMILES are used
-as they are; names go through the curated reagent table and, when the network is
-allowed, PubChem; a name that cannot be resolved stops the run. A species that gives
-both a name and a SMILES stops the run when the name resolves offline to a different
-structure. Pd(PPh3)4, Pd(dppf)Cl2, ferrocene, Grubbs II and Wilkinson's catalyst
-(by name or structure) are drawn as connected complexes, with donor bonds and eta-5
-ring attachments. Each step is checked for atom balance, counting reagents above the
-arrow that are species ids or resolvable names (a missing by-product is named, not
-drawn, and the report's balanced is false; checks_passed is about the drawing and does
+step without any is reported, never filled in. SMILES are used as they are; names go
+through the curated reagent table and, when the network is allowed, PubChem; a name
+that cannot be resolved, or that contradicts the SMILES beside it, stops the run.
+Catalysts such as Pd(PPh3)4, Pd(dppf)Cl2, ferrocene and Grubbs II are drawn as
+connected complexes, by name or structure. Each step is checked for atom balance
+(a missing by-product is named, not drawn; checks_passed is about the drawing and does
 not depend on it), the layout is measured
 for overlaps, tiny text and width, and one automatic re-layout is tried if that
-fails; the report says what changed and what still fails. The saved file is read back
-and its structures compared with the brief. For schemes, cleanup_reaction defaults
-to true. ChemDraw's Clean Up Reaction is attempted for eligible layouts. Set
-cleanup_reaction to false to keep the generated layout. reaction_cleanup reports
-whether the native layout was applied and why the generated layout was kept.
+fails; the report says what changed. The saved file is read back
+and its structures compared with the brief. For schemes, cleanup_reaction (default
+true) tries ChemDraw's Clean Up Reaction on eligible layouts; false keeps the
+generated layout, and reaction_cleanup reports what was applied and why.
 render=True also renders a PNG with
-ChemDraw and returns its path; without ChemDraw the report says native: not_run. The
-file is never written over an existing one: without output_path a fresh name is made
-in the temp directory, and an existing output_path is refused.
+ChemDraw; without ChemDraw the report says native: not_run. An existing output_path is
+refused; without one a fresh name is made in the temp directory.
 
 kind "scope" draws a substrate-scope panel instead: species [{id, smiles or name,
 label?, group?, values {field: text}, color?, atom_colors?, bond_colors?, abbreviate?}],
 optional fields [{key, label?, unit?}] (default:
-the keys used in values), conditions, footnotes, title, width_mm and height_mm. The
-structures are packed onto as many editable pages as needed, grouped in first-seen
-order, each label and value bound to its structure; a missing value is drawn as a
-dash and listed in the notes. output_path is then a new folder (page-001.cdxml, ...;
-PNGs in png/ with render=True) and the report lists the pages.
+the keys used in values), reaction {species, steps} (the general reaction above the
+compounds, as in a scheme; [*:1] is drawn R1), conditions, footnotes, title, width_mm and height_mm. The
+structures fill as many editable pages as needed, grouped in first-seen order; a
+missing value is drawn as a dash and noted. output_path is then a new folder
+(page-001.cdxml, ...; PNGs in png/ with render=True).
 
 kind "mechanism" draws the structures of a mechanism with the curved arrows the brief
 lists: species [{id, smiles or name, label?}] and steps [{substrates, products, above?,
 below?, arrow?, moves [{from, to, electrons?}]}] drawn in the order given. A move runs
 from {species, atom} or {species, bond [i, j]} to the same kind of end, in species that
-are substrates of the step; atoms are numbered from 0 in SMILES order (the report lists
+are substrates of the step; atoms, and hydrogens written [H], are numbered from 0 in SMILES order (the report lists
 them) and electrons is 2 (full head, default) or 1 (half head). Nothing is inferred: a
 step without moves is refused, a two-electron arrow that starts on an atom without a lone
-pair or charge is drawn and flagged, and the arrows are checked for passing through
-another atom (one automatic re-layout). A step with one substrate and one product
+pair or charge, or that overfills an atom, is drawn and flagged, and the arrows are checked for
+passing through a bond, a label or another arrow (one automatic re-layout). Two copies of a
+reacting species need two ids. Moves that close a ring (a cycloaddition, a [3,3] shift) draw
+their atoms as that ring. A step with one substrate and one product
 continues the same row with the intermediate drawn once; any other step starts a new
 row, with its substrates drawn again. show_atom_numbers=true prints the atom numbers on a
 draft so the moves can be checked.
@@ -312,8 +312,7 @@ caption?, orientation?, ring_fills?, atom_halos?, ts_bracket?, box?, color?,
 atom_colors?, bond_colors?, abbreviate?}], optional columns (structures per row),
 numbering ("arabic", "roman", "letter", "plain_roman", "int_number", etc.),
 properties (true or ["formula", "mw", "exact_mass"]), max_width, title, panel_label
-and style, with the same grounding, house styles, structure_panel conventions, lint,
-semantic readback and optional native rendering as a scheme.
+and style, checked and rendered like a scheme.
 
 ### `execute_chemscript_sdk(program: list[dict[str, typing.Any]], allow_file_io: bool = False, allow_overwrite: bool = False, allow_unsafe_interop: bool = False, max_items: int = 100) -> dict[str, typing.Any]`
 
@@ -577,8 +576,8 @@ This checks reader consistency and data binding, not experimental chemistry.
 ### `rdkit_workbench(molecules: list[dict] | str | None = None, operation: str = 'inspect', options: dict | None = None, output_path: str | None = None, **kwargs) -> dict`
 
 Analyze and edit grounded molecules: inspect, stereoisomers, tautomers, mcs,
-r_groups, set_stereo, edit_structure, edit_smarts, read_wedges, depict_like,
-enumerate_markush.
+r_groups, set_stereo, edit_structure, edit_smarts, read_wedges, check_transcription,
+depict_like, enumerate_markush.
 
 ### `recognize_structure(image_path: str, engines: str = 'decimer-api', hand_drawn: bool = False, output_path: Optional[str] = None, timeout_seconds: int = 600, confirm_upload: bool = False, approved_sha256: Optional[str] = None, approved_origin: Optional[str] = None) -> dict[str, typing.Any]`
 
@@ -718,12 +717,17 @@ At most 256 structures.
 
 ### `view_molecule_3d(query: str = 'aspirin', *, structure_path: str | None = None, smiles: str | None = None, pdb_id: str | None = None, format: str | None = None, representation: str = 'ball-and-stick', output_path: str | None = None, launch_browser: bool = False) -> dict[str, typing.Any]`
 
-Build an interactive 3D Mol* + offline WebGL/Canvas viewer (MCP App + standalone HTML).
+Build an interactive 3D viewer page (MCP App + standalone HTML).
 
 Accepts a PDB/mmCIF/SDF/MOL/XYZ/CDXML file path, a SMILES string, a chemical name
 (e.g. ``"aspirin"``, ``"caffeine"``, ``"taxol"``), or a 4-character PDB ID
-(e.g. ``"1CRN"``, ``"6LU7"``). Returns an MCP Apps UI resource hint plus a
-self-contained standalone HTML viewer path.
+(e.g. ``"1CRN"``, ``"6LU7"``). Returns an MCP Apps UI resource hint plus the path of a
+standalone HTML viewer.
+
+The page holds the structure and a built-in renderer. When opened it also loads the Mol*
+viewer from cdn.jsdelivr.net, and a PDB ID from an online PDB archive; the hosts are listed
+in ``metadata.page_remote_hosts`` and the structure is not sent to them. With
+``CHEMDRAW_OFFLINE=1`` the page contacts nothing and a PDB ID is refused.
 
 ## Official Tools
 
@@ -986,10 +990,10 @@ Args:
 
 Returns:
     For "analyze": ok, input_smiles, canonical_name, alternative_names,
-    functional_groups, prefix_form, bracket_tree, formula, mw.
+    functional_groups, prefix_form, bracket_tree, formula, mw (average), exact_mass (monoisotopic).
     For modifications: ok, input_smiles, output_smiles, input_name,
     output_name, aligned_names, diff (atoms_added, atoms_removed,
-    atoms_changed, mcs_smarts, delta_formula, delta_mw), formula, mw.
+    atoms_changed, mcs_smarts, delta_formula, delta_mw, delta_exact_mass), formula, mw, exact_mass.
 
 ### `parse_analysis_file(pdf_path: str, output_path: Optional[str] = None) -> dict`
 
@@ -1015,9 +1019,12 @@ Returns:
 
 Parse an analysis file and atomically publish verified JSON.
 
-### `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, output_path: Optional[str] = None) -> dict`
+### `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, output_path: Optional[str] = None, confirm_pubchem: bool = False) -> dict`
 
 Parse reaction files (CDXML, CDX, CSV, RXN) into species with roles and ELN data. For only a drawn scheme's steps and labels, use parse_scheme.
+
+Describes one reaction: a scheme with several arrows is refused and belongs
+to parse_scheme.
 
 Extracts every species with canonical SMILES, role classification (using
 Schneider fingerprint scoring for reactant/reagent binary, plus curated
@@ -1037,16 +1044,19 @@ Args:
                  cdxml/cdx/csv/rxn by experiment ID).
     output_path: If given, write the result JSON to this file and return
                  {ok, output_path} instead of the full dict.
+    confirm_pubchem: Allow text labels that no local source resolves to be
+                 sent to PubChem. Default False: nothing leaves the machine
+                 and metadata.unresolved_labels lists such labels.
+                 metadata.pubchem_lookups lists every string sent.
 
 Returns:
     Reaction descriptor dict with keys: version, experiment, input_files,
     reaction_smiles, reaction_class, species (list with role, smiles,
     formula, mw, etc.), conditions, and eln_data.
-    When output_path is provided, returns {ok, output_path} instead.
 
-Parse a reaction and atomically publish its JSON descriptor.
+Parse a reaction.
 
-### `parse_scheme(cdxml_path: str, output_path: Optional[str] = None) -> dict`
+### `parse_scheme(cdxml_path: str, output_path: Optional[str] = None, confirm_pubchem: bool = False) -> dict`
 
 Parse a CDXML reaction scheme into a structured description.
 
@@ -1054,15 +1064,20 @@ Reads a CDXML file containing a reaction scheme (single- or multi-step) and
 returns a structured JSON with a species registry, reaction graph, topology
 classification, and a natural language narrative suitable for LLM reasoning.
 
-Uses two strategies in order: step-attribute path (reads <scheme><step>
-attributes if present) then geometry-based fallback (spatial arrow detection).
+Steps come from the file's scheme records, else from the arrows on the page.
 Text labels near arrows are classified as "chemical", "condition_ref",
 "footnote", "yield", "compound_label", "citation", or "bioactivity".
+Each step has an arrow_style: solid, dashed, failed, reversible, resonance or
+retrosynthetic (reactant_ids then holds the target, product_ids its precursors).
 
 Args:
     cdxml_path:  Path to a CDXML file containing a reaction scheme.
     output_path: If given, write the result JSON to this file and return
                  {ok, output_path, size} instead of the full dict.
+    confirm_pubchem: Allow text labels that no local source resolves to be
+                 sent to PubChem. Default False: nothing leaves the machine
+                 and unresolved_labels lists such labels. pubchem_lookups
+                 lists every string sent.
 
 Returns:
     Dict with keys: source_file, species (dict of species records with
@@ -1070,9 +1085,9 @@ Returns:
     reactant/product/reagent species IDs and conditions), topology
     (linear/parallel/convergent/divergent), content_type, narrative
     (human-readable summary), and optionally sub_schemes for multi-panel
-    files. When output_path is provided, returns {ok, output_path, size}.
+    files.
 
-Parse a scheme and atomically publish its JSON descriptor.
+Parse a scheme.
 
 ### `render_scheme(yaml_text: Optional[str] = None, compact_text: Optional[str] = None, json_path: Optional[str] = None, layout: str = 'auto', output_path: Optional[str] = None) -> str`
 
@@ -1161,7 +1176,9 @@ Args:
 Returns:
     Dict with keys: ok, name, smiles, formula, mw, exact_mass, iupac_name,
     source (which tier resolved it), role (if in reagent DB), display_text,
-    prefix_form (IUPAC substituent prefix, if applicable).
+    prefix_form (IUPAC substituent prefix, if applicable), stereo_check
+    (None, or status and message: read the message unless the status is
+    "confirmed"; "conflict" and "missing" need a confirmed SMILES).
     Returns {ok: False, error: "..."} if unresolvable.
 
 ### `search_compound(smiles: str, experiment_dir: str, similarity_threshold: float = 0.85) -> dict`

@@ -24,7 +24,7 @@ The output folder contains `report.json` and any files saved by ChemDraw. Set `r
 
 `ok=true` only means the report was written. Read `native.status`, `cross_reader.status` and `source_identity`; the values `not_run`, `failed`, `unavailable`, `unresolved`, `changed` and `preserved` mean different things. The report does not cover appearance: render with `cdx.py render` and look at the PNG.
 
-For structural corrections, `modify_molecule.diff` gives `status`, `atom_changes`, `bond_changes` and `stereo_changes`. Only `completed` supports a "no change" statement; `partial`, `not_completed` or a null mapping do not.
+For structural corrections, `modify_molecule.diff` gives `status`, `atom_changes`, `bond_changes` and `stereo_changes` (R/S, E/Z, AND/OR groups and stereo axes). Only `completed` supports a "no change" statement; `partial`, `not_completed` or a null mapping do not.
 
 ## <a id="check-which-atom-the-bond-reaches"></a>✅ Check which atom the bond reaches
 

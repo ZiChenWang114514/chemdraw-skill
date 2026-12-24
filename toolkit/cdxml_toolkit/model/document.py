@@ -29,6 +29,7 @@ REFERENCES = {
     ("graphic", "SupersededBy"): False,
     ("chemicalproperty", "ChemicalPropertyDisplayID"): False,
     ("chemicalproperty", "BasisObjects"): True,
+    ("represent", "object"): False,
     ("step", "ReactionStepReactants"): True,
     ("step", "ReactionStepProducts"): True,
     ("step", "ReactionStepPlusses"): True,

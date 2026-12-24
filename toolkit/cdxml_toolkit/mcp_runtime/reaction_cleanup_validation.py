@@ -25,9 +25,11 @@ SIDES = {
 def resolved_arrow(objects, step):
     """Resolve one explicit step arrow, including CDXML's legacy graphic reference."""
     ids = step.get("ReactionStepArrows", "").split()
-    if len(ids) != 1:
-        return None
-    obj = objects.get(ids[0])
+    return resolved_arrow_object(objects, ids[0]) if len(ids) == 1 else None
+
+
+def resolved_arrow_object(objects, identifier):
+    obj = objects.get(identifier)
     if obj is not None and obj.tag == "graphic":
         obj = objects.get(obj.get("SupersededBy"))
     return obj if obj is not None and obj.tag == "arrow" else None
@@ -87,8 +89,11 @@ def _point(value):
     return coords[:2]
 
 
-def condition_near_arrow(obj, arrow, side, bond):
-    """Check the displayed condition against the segment and its requested side."""
+def condition_near_arrow(obj, arrow, side, bond, between=0.0):
+    """Check the displayed condition against the segment and its requested side.
+
+    *between* is the height of the structures drawn between the arrow and the text.
+    """
     box = fragment_bbox(obj) if obj.tag == "fragment" else figure_lint._box(obj.get("BoundingBox"))
     if box:
         x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
@@ -109,7 +114,7 @@ def condition_near_arrow(obj, arrow, side, bond):
     # A tall reagent or multiline caption can extend further while its near edge
     # is still associated with the shaft. Its center must project onto the arrow.
     half_height = (abs(uy) * (box[2] - box[0]) + abs(ux) * (box[3] - box[1])) / 2 if box else 0
-    return -bond <= along <= length + bond and 0 < distance <= 3 * bond + half_height
+    return -bond <= along <= length + bond and 0 < distance <= 3 * bond + half_height + between
 
 
 _GROUP_LABELS = {

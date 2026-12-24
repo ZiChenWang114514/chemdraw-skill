@@ -9,6 +9,8 @@ and other heavy dependencies are lazy-imported and only required when their
 specific features are used.
 """
 
+from ._lazy_exports import lazy_exports
+
 __version__ = "0.8.0"
 
 # Core utilities, always available (stdlib + lxml only). Each is imported on first use, so a
@@ -25,18 +27,4 @@ _EXPORTS = {
 }
 
 __all__ = ["__version__", *_EXPORTS]
-
-
-def __getattr__(name):
-    module = _EXPORTS.get(name)
-    if module is None:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    from importlib import import_module
-
-    value = getattr(import_module(module, __name__), name)
-    globals()[name] = value
-    return value
-
-
-def __dir__():
-    return sorted({*globals(), *_EXPORTS})
+__getattr__, __dir__ = lazy_exports(__name__, _EXPORTS)

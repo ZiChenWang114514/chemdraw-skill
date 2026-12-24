@@ -21,6 +21,15 @@ class StructureRef:
     cdxml_id: Optional[int] = None   # existing fragment ID
     label: Optional[str] = None      # compound number displayed below (e.g. "1")
     orientation: Optional[str] = None  # "flip_horizontal", "flip_vertical" or "rotate_180"
+    ligand_labels: tuple = ()  # phosphines to lay out at the size of their label (see render.ligand_labels)
+    hapto: tuple = ()  # (metal, ring atoms) pairs of a sandwich complex (see render.sandwich_layout)
+    geometry: Optional[str] = None  # "cis", "trans", "fac" or "mer" of a metal complex (see render.coordination_layout)
+    chain: tuple = ()  # the two end atoms of a polymer chain to lay out horizontally (see render.chain_layout)
+    written_hydrogens: bool = False  # draw every [H] the SMILES spells out as an atom of its own
+    contract: tuple = ()  # groups that become labels: (name, atoms, atom they hang on), see render.group_labels
+    label_tail: str = ""  # text that will follow the number on its line; the layout keeps room for it
+    under_lines: tuple = ()  # text lines that will go under the number; the layout keeps room for them
+    framed: bool = False  # a frame will surround the structure and its text
 
 
 @dataclass
@@ -41,6 +50,12 @@ class StepDescriptor:
     number: Optional[int] = None     # for numbered steps
     id: Optional[str] = None
     arrow_style: str = "solid"       # "solid", "dashed", "failed" (X on arrow)
+    carried: Optional[str] = None    # the product the next step starts from (set by route_graph.linked_steps)
+
+    @property
+    def main_product(self) -> Optional[str]:
+        """The product that takes the yield: the one carried forward, else the first."""
+        return self.carried or (self.products[0] if self.products else None)
 
 
 @dataclass
@@ -61,7 +76,7 @@ class StepRunArrows:
 # Layout names; each has one renderer in ``renderer.LAYOUT_RENDERERS``.
 VALID_LAYOUTS = frozenset({
     "linear", "sequential", "divergent", "stacked-rows",
-    "convergent", "catalytic-cycle",
+    "convergent", "branched", "catalytic-cycle",
 })
 
 VALID_WRAPS = frozenset({"repeat", "serpentine", "none"})
@@ -69,7 +84,7 @@ VALID_WRAPS = frozenset({"repeat", "serpentine", "none"})
 # every intermediate is drawn once; "repeat" redraws the last product instead.
 DEFAULT_WRAP = "serpentine"
 
-VALID_ARROW_STYLES = frozenset({"solid", "dashed", "failed", "reversible", "resonance"})
+VALID_ARROW_STYLES = frozenset({"solid", "dashed", "failed", "reversible", "resonance", "retrosynthetic"})
 
 
 @dataclass
@@ -87,7 +102,7 @@ class LayoutRules:
     # Bond lengths of arrow beyond its widest text at each end, the text measured by
     # its characters. None: 5 pt at each end of a width guessed from the character count.
     arrow_end_bonds: Optional[float] = None
-    straighten: bool = False         # fresh coordinates use ring templates and are straightened
+    straighten: bool = False         # fresh coordinates are turned so that bonds run at multiples of 30 degrees
     yield_under_product: bool = False  # under the first product (and its number), not the arrow
 
 

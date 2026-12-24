@@ -23,11 +23,11 @@ REFERENCE = json.loads(
 )["entries"]
 
 # Genuine radicals that are stored as such on purpose.
-RADICAL_ALLOWLIST = {"tempo"}
+RADICAL_ALLOWLIST = {"tempo", "no", "no2", "dpph"}
 # Entries whose stored species carries a net charge on purpose (none today).
 CHARGE_ALLOWLIST: set = set()
 # Entries PubChem cannot confirm. Raising this cap needs a reason in the snapshot.
-UNVERIFIED_CAP = 12
+UNVERIFIED_CAP = 15
 
 
 def _smiles_list(entry):

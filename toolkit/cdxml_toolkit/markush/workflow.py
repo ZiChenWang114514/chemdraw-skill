@@ -29,9 +29,9 @@ import cv2
 import numpy as np
 
 from . import draft_spec, fidelity, layout_detect, text_defs
-from .compile import SpecError, build_graph, check_cxsmiles, compile_spec, to_cxsmiles
+from .compile import SpecError, attachment_sites, build_graph, compile_spec, cx_label
 from .cdxml_writer import write_cdxml
-from .spec import plain_label
+from .spec import definition_errors, plain_label, valid_label
 
 MAX_ATTEMPTS = 3
 MAX_REVIEW_ROUNDS = 3
@@ -40,7 +40,7 @@ _LABEL_CHARS = re.compile(r"^[A-Za-z0-9()\[\]^_{}'+\-,.= ]+$")
 
 
 def _sha(data) -> str:
-    if isinstance(data, (str, Path)) and Path(data).is_file():
+    if isinstance(data, Path):
         return hashlib.sha256(Path(data).read_bytes()).hexdigest()[:16]
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()[:16]
 
@@ -140,10 +140,15 @@ def status(workdir) -> dict:
 def _task_input(state, work, task):
     """What a task depends on; a cached answer is reused only for the same input."""
     if task in ('labels', 'labels_check'):
-        return {'graph': state['graph_sha'], 'image': state['image_sha'], 'texts': state['texts'] if task != 'labels' else None}
+        return {'graph': state['graph_sha'], 'image': state['image_sha'],
+                'texts': dict(state['texts']) if task == 'labels_check' else None}
     if task.startswith('definitions:'):
-        return {'chunk': _sha(state['definition_chunks'].get(task.split(':', 1)[1], ''))}
-    return {'round': state['round'], 'image': state['image_sha'], 'edits': state['edits']}
+        name = task.split(':', 1)[1]
+        return {'chunk': _sha(state['definition_chunks'][name]), 'need': state.get('attachments', {}).get(name),
+                'element': name in state.get('element_labels', [])}
+    rnd = work / 'rounds' / f'{state["round"]:02d}'
+    return {'round': state['round'], 'image': state['image_sha'], 'graph': state['graph_sha'],
+            'drawing': _sha(rnd / 'drawing.cdxml'), 'preview': _sha(rnd / 'drawing.png')}
 
 
 def next_task(workdir, renderer: Renderer | None = None) -> dict:
@@ -171,8 +176,12 @@ def _next_task(work, renderer):
         cached = _cached_answer(state, task)
         if cached is None:
             break
-        submit(work, task, cached, renderer=renderer, _state=state)
+        result = submit(work, task, cached, renderer=renderer, _state=state)
+        if result.get('error'):
+            return result
         state = _read(work / 'state.json')
+        if not result['accepted']:
+            break
     info = state['tasks'][task]
     packet = _packet(state, work, task)
     packet.update(task=task, attempt=info['attempts'] + 1, max_attempts=MAX_ATTEMPTS,
@@ -184,7 +193,7 @@ def _next_task(work, renderer):
 
 def _cached_answer(state, task):
     folder = state.get('reuse')
-    if not folder or not (Path(folder) / f'{task.replace(":", "_")}.json').is_file():
+    if state['tasks'][task]['attempts'] or not folder or not (Path(folder) / f'{task.replace(":", "_")}.json').is_file():
         return None
     saved = _read(Path(folder) / f'{task.replace(":", "_")}.json')
     if saved.get('input') == state['tasks'][task]['input']:
@@ -221,17 +230,18 @@ def _advance(state, work, renderer, save=lambda: None):
             save()
         elif st == 'drafting':
             _draft(state, work, renderer)
-            state['stage'] = 'review' if state.get('rendered') else 'definitions'
+            state['stage'] = ('review' if state.get('rendered') and state['round'] <= MAX_REVIEW_ROUNDS
+                              else 'definitions')
         elif st == 'review':
             task = f'review:{state["round"]}'
             if _open(state, work, task):
                 return task
-            if state.get('pending_edits') and state['round'] < MAX_REVIEW_ROUNDS:
+            if state.get('pending_edits'):
+                if state['round'] == MAX_REVIEW_ROUNDS:
+                    state['notes'].append('Last review edits applied; check the updated drawing by hand.')
                 state['pending_edits'] = False
                 state['stage'] = 'draft'
             else:
-                if state.get('pending_edits'):
-                    state['notes'].append('Review edits remain after the last round; check the drawing by hand.')
                 state['stage'] = 'definitions'
         elif st == 'definitions':
             if 'definition_chunks' not in state:
@@ -311,15 +321,17 @@ def submit(workdir, task, answer, renderer: Renderer | None = None, _state=None)
     info = state['tasks'].get(task)
     if not info or info['status'] != 'open':
         raise ValueError(f'Task {task!r} is not waiting for an answer; run `next` to see the current task.')
-    if isinstance(answer, (str, Path)) and Path(answer).is_file():
-        answer = parse_answer(Path(answer).read_text(encoding='utf-8-sig'))
-    elif isinstance(answer, str):
-        answer = parse_answer(answer)
     info['attempts'] += 1
     try:
+        if isinstance(answer, (str, Path)):
+            raw = str(answer)
+            if isinstance(answer, Path) or not any(c in raw for c in '{[\n'):
+                if Path(answer).is_file():
+                    raw = Path(answer).read_text(encoding='utf-8-sig')
+            answer = parse_answer(raw)
         errors = _apply(state, work, task, answer)
     except (ValueError, KeyError, TypeError) as exc:
-        errors = [str(exc)]
+        errors = [f'Use valid JSON matching answer_shape: {exc}']
     except Exception as exc:  # not the answer's fault: nothing is counted or saved
         return {'accepted': False, **_failure('markush_submit_failed', exc,
                                               'Fix the cause and submit the same answer again.')}
@@ -329,7 +341,8 @@ def submit(workdir, task, answer, renderer: Renderer | None = None, _state=None)
             info['status'] = 'needs_review'
             state['notes'].append(f'{task}: no valid answer after {MAX_ATTEMPTS} attempts ({errors[0]})')
         _write(work / 'state.json', state)
-        return {'accepted': False, 'errors': errors, 'attempts_left': MAX_ATTEMPTS - info['attempts']}
+        return {'accepted': False, 'errors': errors, 'fix_these': errors,
+                'attempts_left': MAX_ATTEMPTS - info['attempts']}
     info['status'] = 'done'
     info.pop('last_errors', None)
     _write(work / 'answers' / f'{task.replace(":", "_")}.json', {'input': info['input'], 'answer': answer})
@@ -339,12 +352,12 @@ def submit(workdir, task, answer, renderer: Renderer | None = None, _state=None)
 
 def _check_text(tid, text, ids):
     if tid not in ids:
-        return f'{tid} is not a text box; boxes are {ids[0]}..{ids[-1]}.'
+        return f'{tid} is not a text box; use only the ids in labels.png.'
     if not isinstance(text, str) or not text.strip():
         return f'{tid}: give the text as a non-empty string.'
     if not _LABEL_CHARS.match(text):
         return f'{tid}: {text!r} has characters other than letters, digits, ( ) ^ _ {{ }} and \' + - , .'
-    if text.count('{') != text.count('}') or text.count('(') != text.count(')'):
+    if not valid_label(text) or text.count('{') != text.count('}') or text.count('(') != text.count(')'):
         return f'{tid}: {text!r} has unbalanced braces or parentheses.'
     return None
 
@@ -362,32 +375,41 @@ def _apply(state, work, task, answer):
             state['texts'] = {t: answer[t].strip() for t in ids}
         return errors
     if task == 'labels_check':
-        if not isinstance(answer, dict) or not isinstance(answer.get('wrong', {}), dict):
+        if (not isinstance(answer, dict) or set(answer) - {'wrong', 'unboxed'}
+                or not isinstance(answer.get('wrong', {}), dict)
+                or not isinstance(answer.get('unboxed', []), list)
+                or any(not isinstance(t, str) for t in answer.get('unboxed', []))):
             return ['Answer {"wrong": {"T#": "text"}, "unboxed": []}.']
         errors = [e for t, v in answer.get('wrong', {}).items() if (e := _check_text(t, v, ids))]
         if errors:
             return errors
         for t, v in answer.get('wrong', {}).items():
-            state['notes'].append(f'{t}: second reading changed {state["texts"][t]!r} to {v!r}.')
+            state['notes'].append(f'{t}: second reading changed {state["texts"].get(t)!r} to {v!r}.')
             state['texts'][t] = v.strip()
         for item in answer.get('unboxed') or []:
             state['notes'].append(f'Text without a box (not in the drawing yet): {item}')
         return []
     if task.startswith('review:'):
-        if not isinstance(answer, dict):
-            return ['Answer one JSON object with missing_bonds, extra_bonds, bond_orders and text.']
+        lists = ('missing_bonds', 'extra_bonds', 'bond_orders')
+        if (not isinstance(answer, dict) or set(answer) - {*lists, 'text'}
+                or any(not isinstance(answer.get(key, []), list) for key in lists)
+                or not isinstance(answer.get('text', {}), dict)):
+            return ['Give missing_bonds, extra_bonds and bond_orders as lists and text as a T#-to-label object.']
         errors, edits = [], []
-        for key in ('missing_bonds', 'extra_bonds', 'bond_orders'):
+        for key in lists:
             for item in answer.get(key) or []:
                 if not isinstance(item, list) or len(item) != (3 if key == 'bond_orders' else 2):
                     errors.append(f'{key}: write each item as ' + ('["v3", "v8", 2]' if key == 'bond_orders'
                                                                     else '["T5", "T7"]') + f'; got {item!r}.')
                     continue
-                bad = [x for x in item[:2] if x not in marks]
+                bad = [x for x in item[:2] if not isinstance(x, str) or x not in marks]
                 if bad:
                     errors.append(f'{key}: {", ".join(map(str, bad))} is not a mark on the left image.')
                     continue
-                if key == 'bond_orders' and item[2] not in (1, 2, 3):
+                if item[0] == item[1]:
+                    errors.append(f'{key}: choose two different marks for a bond.')
+                    continue
+                if key == 'bond_orders' and (type(item[2]) is not int or item[2] not in (1, 2, 3)):
                     errors.append(f'bond_orders: order must be 1, 2 or 3; got {item[2]!r}.')
                     continue
                 edits.append({'op': key, 'a': item[0], 'b': item[1], **({'order': item[2]} if len(item) == 3 else {})})
@@ -408,35 +430,17 @@ def _apply(state, work, task, answer):
 
 
 def _apply_definition(state, name, answer):
-    from rdkit import Chem
-    if not isinstance(answer, dict):
-        return ['Answer {"text": "...", "values": [...], "count_range": [min, max]}.']
-    values = answer.get('values') or []
+    if not isinstance(answer, dict) or set(answer) - {'text', 'values', 'count_range'}:
+        return ['Give claim text in "text" and concrete choices in "values" ([] for a class).']
     need = state.get('attachments', {}).get(name)
-    errors = []
-    for v in values:
-        if not isinstance(v, str):
-            errors.append(f'values: {v!r} is not a string.')
-            continue
-        if re.fullmatch(r'(Cl|Br|Si|[BCNOSPFI])H?', v):
-            continue  # ring-atom variable value
-        mol = Chem.MolFromSmiles(v)
-        if mol is None:
-            errors.append(f'values: {v!r} is not valid SMILES; write attachments as [*:1].')
-            continue
-        maps = sorted(a.GetAtomMapNum() for a in mol.GetAtoms() if a.GetAtomicNum() == 0)
-        if need and maps != list(range(1, need + 1)):
-            errors.append(f'values: {v!r} has attachment points {maps or "none"}; {name} needs '
-                          + ', '.join(f'[*:{i}]' for i in range(1, need + 1)) + '.')
-    rng = answer.get('count_range') or None  # [] means no repeat count
-    if rng is not None and not (isinstance(rng, list) and len(rng) == 2 and all(isinstance(x, int) for x in rng)
-                                and 0 <= rng[0] <= rng[1]):
-        errors.append('count_range: give two integers [min, max] with min <= max.')
+    errors = definition_errors(name, answer, need, allow_element=name in state.get('element_labels', []))
     if errors:
         return errors
-    item = {'text': str(answer.get('text') or ''), 'values': values}
-    if rng is not None:
-        item['count_range'] = rng
+    if not (answer.get('text', '').strip() or answer.get('values')):
+        return ['Supply the claim wording in text, with values left empty only for a class.']
+    item = {'text': answer.get('text', ''), 'values': answer.get('values', [])}
+    if answer.get('count_range'):
+        item['count_range'] = answer['count_range']
     state['definitions'][name] = item
     return []
 
@@ -488,6 +492,7 @@ def _draft(state, work, renderer):
     out = draft_spec.draft(graph, _texts(state))
     state['draft_notes'] = out['notes']
     state['rendered'] = False
+    state['attachments'] = {}
     if out['spec'] is None:
         state['notes'].extend(out['notes'])
         return
@@ -500,7 +505,12 @@ def _draft(state, work, renderer):
     except SpecError as exc:
         state['draft_notes'] = list(out['notes']) + exc.errors
         return
-    state['attachments'] = _attachment_counts(spec, g)
+    state['element_labels'] = []
+    for info, degree, element, _ in attachment_sites(g):
+        name = cx_label(info)
+        state['attachments'][name] = degree
+        if element:
+            state['element_labels'].append(name)
     (rnd / 'drawing.cdxml').write_text(write_cdxml(g, out['layout']), encoding='utf-8')
     if renderer is None:
         state['notes'].append('Native rendering unavailable: the drawing is an unrendered draft and was not reviewed.')
@@ -531,23 +541,8 @@ def _side_by_side(left, right, out, height=760):
     cv2.imwrite(str(out), np.hstack([panels[0], gap, panels[1]]))
 
 
-def _attachment_counts(spec, g):
-    """How many [*:n] points a definition value needs, keyed by plain label."""
-    counts = {}
-    for i, info in enumerate(g.atoms):
-        if info.get('kind') == 'attach' or not info.get('label'):
-            continue
-        name = info.get('plain') or plain_label(info['label'])
-        atom = g.mol.GetAtomWithIdx(i)
-        in_ring = atom.IsInRing() and info.get('kind') == 'generic' and atom.GetDegree() >= 2 \
-            and not any(r['ref'] == info['ref'] for r in g.rings)
-        counts[name] = 1 if info['ref'] in {gr['group'] for gr in g.groups} else \
-            (None if in_ring and atom.GetDegree() == 2 else atom.GetDegree())
-    return counts
-
-
 def _chunks(state, work):
-    if not state.get('text'):
+    if not state.get('text') or not state.get('attachments'):
         return {}
     texts = _texts(state)
     kinds = [draft_spec.classify(t) for t in texts.values()]
@@ -585,7 +580,7 @@ def _finalize(state, work, renderer):
     (final / 'markush.cxsmiles').write_text(result['cxsmiles'] + '\n', encoding='utf-8')
     (final / 'markush.mol').write_text(result['molblock'], encoding='utf-8')
     shutil.copyfile(last / 'drawing.cdxml', final / 'markush.cdxml')
-    if (last / 'drawing.png').is_file():
+    if state.get('rendered') and (last / 'drawing.png').is_file():
         shutil.copyfile(last / 'drawing.png', final / 'markush.png')
     if (last / 'fidelity.json').is_file():
         report['fidelity'] = _read(last / 'fidelity.json')
@@ -593,6 +588,6 @@ def _finalize(state, work, renderer):
     labels = set(state.get('attachments', {}))
     report['cxsmiles'] = result['cxsmiles']
     report['checks'] = result.get('checks', [])
-    report['undefined'] = sorted(labels - defined) if state.get('text') else []
+    report['undefined'] = sorted(labels - defined)
     report['unused_definitions'] = sorted(defined - labels)
     _write(final / 'report.json', report)

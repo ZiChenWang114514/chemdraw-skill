@@ -19,6 +19,7 @@ import ctypes.util
 from functools import lru_cache
 import html
 import json
+import logging
 import os
 from pathlib import Path
 import plistlib
@@ -35,6 +36,8 @@ from typing import Iterable, Optional
 from xml.etree import ElementTree
 
 from ..runtime_support.resource_lock import native_resource_lock
+
+logger = logging.getLogger(__name__)
 
 
 BUNDLE_IDS = (
@@ -338,7 +341,7 @@ def find_application() -> Optional[Path]:
         try:
             found = subprocess.run(
                 ["mdfind", f"kMDItemCFBundleIdentifier == '{bundle_id}'"],
-                capture_output=True, text=True, timeout=10, check=False,
+                capture_output=True, encoding="utf-8", timeout=10, check=False,
             ).stdout.split("\n")
         except (OSError, subprocess.SubprocessError):
             continue
@@ -709,7 +712,7 @@ def run_applescript(script: str, args: Iterable[str] = (), *, timeout_seconds: f
     try:
         completed = subprocess.run(
             ["osascript", "-", *args],
-            input=script, capture_output=True, text=True,
+            input=script, capture_output=True, encoding="utf-8",
             timeout=timeout_seconds, check=False,
         )
     except subprocess.TimeoutExpired as exc:
@@ -737,7 +740,7 @@ def application_pid(bundle_id: str) -> Optional[int]:
     try:
         completed = subprocess.run(
             ["lsappinfo", "info", "-only", "pid", "-app", bundle_id],
-            capture_output=True, text=True, timeout=10, check=False,
+            capture_output=True, encoding="utf-8", timeout=10, check=False,
             stdin=subprocess.DEVNULL,
         )
     except (OSError, subprocess.TimeoutExpired):
@@ -768,6 +771,10 @@ def terminate_process(pid: Optional[int], grace_seconds: float = 5) -> None:
 # process. A worker killed mid-run cannot quit what it launched; the record lets
 # the next session (and the doctor's process audit) recognize and stop it.
 LAUNCH_REGISTRY = Path("~/Library/Caches/chemdraw-skill/launched").expanduser()
+
+
+# Copies the toolkit opens carry this name; any other document belongs to the user.
+STAGED_PREFIX = "cdx-"
 
 
 def _pid_alive(pid: int) -> bool:
@@ -836,6 +843,64 @@ def launch_hidden(bundle_id: str, *, timeout_seconds: float = 60) -> Optional[in
     return pid
 
 
+_FOREIGN_DOCUMENTS_SCRIPT = '''tell application id "@BUNDLE_ID@"
+  repeat with d in documents
+    if name of d does not start with "@PREFIX@" then
+      set f to missing value
+      try
+        set f to file of d
+      end try
+      if f is not missing value or modified of d then return "true"
+    end if
+  end repeat
+end tell
+return "false"
+'''
+
+
+def _foreign_documents(bundle_id: str) -> Optional[bool]:
+    """Whether ChemDraw holds a document that is not a staged copy; None when it does not answer."""
+    script = _FOREIGN_DOCUMENTS_SCRIPT.replace("@BUNDLE_ID@", checked_bundle_id(bundle_id))
+    try:
+        return run_applescript(script.replace("@PREFIX@", STAGED_PREFIX), timeout_seconds=10) == "true"
+    except MacAutomationError:
+        return None
+
+
+def _running_application(bundle_id: str, expression: str) -> str:
+    """Ask macOS about the application, which itself receives no Apple event."""
+    script = (
+        'use framework "AppKit"\n'
+        "set found to current application's NSRunningApplication's "
+        f'runningApplicationsWithBundleIdentifier:"{checked_bundle_id(bundle_id)}"\n'
+        f"if (count of found) is 0 then return \"\"\nreturn ((item 1 of found)'s {expression}()) as text"
+    )
+    try:
+        return run_applescript(script, timeout_seconds=10)
+    except MacAutomationError:
+        return ""
+
+
+def in_use_by_user(bundle_id: str) -> bool:
+    """Whether an application the toolkit launched may hold the user's work.
+
+    macOS opens a double-clicked file in the running instance, which also brings it on
+    screen. An application that does not list its documents is therefore free only while
+    it is hidden.
+    """
+    foreign = None if bundle_id.startswith("com.microsoft.") else _foreign_documents(bundle_id)
+    if foreign is None:
+        return _running_application(bundle_id, "isHidden") != "true"
+    return foreign
+
+
+def hand_over(pid: Optional[int], bundle_id: str) -> None:
+    """Leave an application to the user: show it and stop treating it as ours."""
+    logger.warning("%s was left running because it may hold a document of the user", bundle_id)
+    _running_application(bundle_id, "unhide")
+    unregister_launch(pid)
+
+
 def reap_orphans() -> list[int]:
     """Stop applications the toolkit launched for a process that no longer exists."""
     reaped = []
@@ -843,6 +908,9 @@ def reap_orphans() -> list[int]:
         if _pid_alive(record["owner_pid"]):
             continue
         if application_pid(record["bundle_id"]) == pid:
+            if in_use_by_user(record["bundle_id"]):
+                hand_over(pid, record["bundle_id"])
+                continue
             terminate_process(pid)
             reaped.append(pid)
         unregister_launch(pid)
@@ -866,8 +934,8 @@ def save_type_for(path: Path) -> str:
 class MacChemDrawSession:
     """Launch ChemDraw once (hidden, in the background) and reuse it for exports.
 
-    ChemDraw is quit on exit only when this session launched it, matching the
-    COM sessions on Windows.
+    ChemDraw is quit on exit only when this session launched it and the user has
+    opened nothing in it, matching the COM sessions on Windows.
     """
 
     def __init__(self, *, timeout_seconds: int = 60, bundle: Optional[Path] = None):
@@ -931,7 +999,7 @@ class MacChemDrawSession:
             )
         # ChemDraw refers to the opened document by name, so the name must be
         # one no other open document (a leftover, or the user's own) can have.
-        staged = workspace / f"cdx-{uuid.uuid4().hex}{source_path.suffix.lower()}"
+        staged = workspace / f"{STAGED_PREFIX}{uuid.uuid4().hex}{source_path.suffix.lower()}"
         shutil.copy2(source_path, staged)
         if staged.suffix in (".cdxml", ".cdx"):
             substitute_missing_fonts(staged)
@@ -951,6 +1019,9 @@ class MacChemDrawSession:
         """
         steps = [str(step) for step in steps]
         self.start()
+        if self.launched and _foreign_documents(self.bundle_id):
+            hand_over(self.pid, self.bundle_id)
+            self.launched = False
         if self.launched:
             steps.insert(0, "hide")
         # ChemDraw menu commands act on its front document, so runs never overlap.
@@ -1115,7 +1186,9 @@ class MacChemDrawSession:
             # Gone already; a quit event would relaunch ChemDraw to deliver it.
             self.launched = False
             unregister_launch(self.pid)
-        if self.launched and self.bundle_id:
+        if self.launched and self.bundle_id and in_use_by_user(self.bundle_id):
+            hand_over(self.pid, self.bundle_id)
+        elif self.launched and self.bundle_id:
             try:
                 run_applescript(
                     f'tell application id "{checked_bundle_id(self.bundle_id)}" to quit saving no',

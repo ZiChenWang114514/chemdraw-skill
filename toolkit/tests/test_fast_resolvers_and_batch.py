@@ -366,6 +366,8 @@ def test_localmapper_uses_cuda_when_available_and_falls_back_to_cpu(monkeypatch)
 def test_tool_worker_builds_registry_only_once(tmp_path, monkeypatch):
     from cdxml_toolkit.mcp_runtime import tool_registry, tool_worker
 
+    monkeypatch.setenv("CHEMDRAW_MCP_PROFILE", "standard")  # main() sets it; restored afterwards
+
     build_calls = []
 
     class DummySpec:

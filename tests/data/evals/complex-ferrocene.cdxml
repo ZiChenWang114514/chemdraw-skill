@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CDXML CreationProgram="ChemDraw 16.0.0.82" BoundingBox="103.30 113.93 132.74 200.21" WindowPosition="-2147483648 -2147483648" WindowSize="-2147483648 -2147483648" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowResidueID="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" LabelFont="3" LabelSize="10" LabelFace="96" CaptionFont="3" CaptionSize="10" HashSpacing="2.50" MarginWidth="1.60" LineWidth="0.60" BoldWidth="2" BondLength="14.40" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" AminoAcidTermini="HOH" ShowSequenceTermini="yes" ShowSequenceBonds="yes" ResidueWrapCount="40" ResidueBlockCount="10" ResidueZigZag="yes" NumberResidueBlocks="no" PrintMargins="36 36 36 36" ChemPropName="" ChemPropFormula="Chemical Formula: " ChemPropExactMass="Exact Mass: " ChemPropMolWt="Molecular Weight: " ChemPropMOverZ="m/z: " ChemPropAnalysis="Elemental Analysis: " ChemPropBoilingPt="Boiling Point: " ChemPropMeltingPt="Melting Point: " ChemPropCritTemp="Critical Temp: " ChemPropCritPres="Critical Pres: " ChemPropCritVol="Critical Vol: " ChemPropGibbs="Gibbs Energy: " ChemPropLogP="Log P: " ChemPropMR="MR: " ChemPropHenry="Henry's Law: " ChemPropEForm="Heat of Form: " ChemProptPSA="tPSA: " ChemPropCLogP="CLogP: " ChemPropCMR="CMR: " ChemPropLogS="LogS: " ChemPropPKa="pKa: " ChemPropID="" color="0" bgcolor="1" RxnAutonumberStart="1" RxnAutonumberConditions="no" RxnAutonumberStyle="Roman" RxnAutonumberFormat="(#)"><colortable>
+<color r="1" g="1" b="1" />
+<color r="0" g="0" b="0" />
+<color r="1" g="0" b="0" />
+<color r="1" g="1" b="0" />
+<color r="0" g="1" b="0" />
+<color r="0" g="1" b="1" />
+<color r="0" g="0" b="1" />
+<color r="1" g="0" b="1" />
+</colortable><fonttable>
+<font id="3" charset="iso-8859-1" name="Arial" />
+</fonttable>
+<page id="1047" BoundingBox="0 0 169 237" Width="169" Height="237" HeaderPosition="36" FooterPosition="36" PrintTrimMarks="yes" HeightPages="1" WidthPages="1">
+<fragment id="1000" BoundingBox="103.30 121.45 132.74 196.69" Z="1049">
+<n id="1050" p="118.02 121.45" Z="1051" Element="6" NumHydrogens="1" NeedsClean="yes" Charge="-1">
+<t id="1052" p="114.77 124.97" BoundingBox="115.02 113.93 121.02 121.45" LabelJustification="Auto">
+<s font="3" size="10" face="96">CH</s><s font="3" size="10" face="64">-</s>
+</t>
+</n>
+<n id="1053" p="103.30 127.33" Z="1054" />
+<n id="1055" p="108.92 136.85" Z="1056" />
+<n id="1057" p="127.12 136.85" Z="1058" />
+<n id="1059" p="132.74 127.33" Z="1060" />
+<n id="1061" p="118.02 159.07" Z="1062" Element="26" NumHydrogens="0" NeedsClean="yes" Charge="2">
+<t id="1063" p="114.77 162.59" BoundingBox="115.02 151.55 126.02 159.07" LabelJustification="Auto">
+<s font="3" size="10" face="96">Fe</s><s font="3" size="10" face="64">2+</s>
+</t>
+</n>
+<n id="1064" p="118.02 196.69" Z="1065" Element="6" NumHydrogens="1" NeedsClean="yes" Charge="-1">
+<t id="1066" p="114.77 200.21" BoundingBox="115.02 189.17 121.02 196.69" LabelJustification="Auto">
+<s font="3" size="10" face="96">CH</s><s font="3" size="10" face="64">-</s>
+</t>
+</n>
+<n id="1067" p="103.30 190.81" Z="1068" />
+<n id="1069" p="108.92 181.29" Z="1070" />
+<n id="1071" p="127.12 181.29" Z="1072" />
+<n id="1073" p="132.74 190.81" Z="1074" />
+<b id="1075" Z="1076" B="1050" E="1053" />
+<b id="1077" Z="1078" B="1053" E="1055" Order="2" DoublePosition="Right" />
+<b id="1079" Z="1080" B="1055" E="1057" />
+<b id="1081" Z="1082" B="1057" E="1059" Order="2" DoublePosition="Right" />
+<b id="1083" Z="1084" B="1064" E="1067" />
+<b id="1085" Z="1086" B="1067" E="1069" Order="2" DoublePosition="Left" />
+<b id="1087" Z="1088" B="1069" E="1071" />
+<b id="1089" Z="1090" B="1071" E="1073" Order="2" DoublePosition="Left" />
+<b id="1091" Z="1092" B="1059" E="1050" />
+<b id="1093" Z="1094" B="1073" E="1064" />
+<n id="1095" p="118.02 129.96" NodeType="MultiAttachment" Attachments="1050 1053 1055 1057 1059" /><b id="1096" B="1095" E="1061" Order="dative" /><n id="1097" p="118.02 188.18" NodeType="MultiAttachment" Attachments="1064 1067 1069 1071 1073" /><b id="1098" B="1097" E="1061" Order="dative" /></fragment></page>
+</CDXML>

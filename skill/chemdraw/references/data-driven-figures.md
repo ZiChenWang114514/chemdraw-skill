@@ -23,7 +23,7 @@ Minimal specification:
     {"column": "ee", "label": "ee"}
   ],
   "conditions": "Shared reaction conditions supplied by the researcher",
-  "footnotes": ["a: isolated yield"],
+  "footnotes": ["^a Isolated yield."],
   "native_render": true
 }
 ```
@@ -67,7 +67,12 @@ Groups without a usable common core carry a warning and independent depictions.
 `style` accepts `width_mm`, `height_mm`, `font_size`, `bond_length`, and `font`.
 Defaults are 180 by 240 mm, 8 pt Arial text and 14.4 pt bonds: design defaults,
 not a universal journal specification. Rows wrap or paginate at fixed text/bond
-sizes. Each page is a separate native editable CDXML. An oversized structure is
+sizes. Text is formatted by the [condition-line rules](scheme-drawing.md): formula
+digits, charges and `88%^a` footnote marks need no further work, and lines break
+between words. `house_style` names a [house style](figure-styles.md), and
+`species_style` maps a compound ID to the species styling keys of a figure brief
+(`{"3a": {"color": "#0072B2"}}`); `geometry` maps it to the isomer of its metal (`{"3b": "cis"}`). A `reaction_cdxml` drawing wider than the page is
+scaled to it while its text stays at 5 pt or more. Each page is a separate native editable CDXML. An oversized structure is
 reported rather than silently shrunk. Native exports may crop surrounding whitespace;
 assess final reproduction size when inserting them into a manuscript.
 
@@ -87,9 +92,10 @@ then supply them through `edited_pages`; keys are **zero-based page indices**.
 ```
 
 The saved import and display choices are reused. Existing objects are locked:
-data-only edits preserve native position, font and annotations. New compounds are
+data-only edits preserve native position, font and annotations, and a value you
+formatted by hand keeps your formatting. New compounds are
 placed on new pages, keeping existing pages stable. To change grouping, display
-fields, global style, title, conditions or footnotes, create a new layout explicitly.
+fields, global, house or species style, title, conditions or footnotes, create a new layout explicitly.
 
 Supply a trusted replacement structure under the same ID. Common-core coordinates
 are retained; symmetric mappings require `atom_maps: {"compound-id":[[old,new],...]}`

@@ -136,7 +136,7 @@ def run_staged(bundle: Path, staged: Path, output: Path, *, clean_reaction: bool
             completed = subprocess.run(
                 ["osascript", "-l", "JavaScript", "-", str(worker.pid), mac.bundle_identifier(bundle),
                  str(staged.resolve()), str(output.resolve()), save_type, operation],
-                input=_PID_SCRIPT, capture_output=True, text=True, timeout=30, check=False,
+                input=_PID_SCRIPT, capture_output=True, encoding="utf-8", timeout=30, check=False,
             )
             if completed.returncode != 0:
                 raise mac._classify(completed.returncode, completed.stderr)

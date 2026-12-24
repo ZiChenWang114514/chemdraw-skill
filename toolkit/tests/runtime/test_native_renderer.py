@@ -9,7 +9,7 @@ from unittest import mock
 from PIL import Image
 
 from cdxml_toolkit.chemdraw import mac_automation
-from cdxml_toolkit.runtime_support import native_renderer
+from cdxml_toolkit.runtime_support import chemdraw_instances, native_renderer
 
 
 class _Preferences:
@@ -40,6 +40,7 @@ class _Documents:
     def __init__(self, document):
         self.document = document
         self.opened = []
+        self.Count = 0  # the double closes what it opens
 
     def Open(self, source):
         self.opened.append(source)
@@ -107,14 +108,18 @@ class NativeRendererTests(unittest.TestCase):
 
     def test_application_acquisition_uses_a_dedicated_instance(self):
         application = _Application(_Document())
+        application.Visible = False
+        started = chemdraw_instances.Process(77, "2026-12-24 10:00:00")
 
         environment = {key: value for key, value in os.environ.items() if key != "CHEMDRAW_EXE"}
         with mock.patch.dict(os.environ, environment, clear=True), mock.patch(
             "win32com.client.DispatchEx", return_value=application
         ) as dispatch_ex, mock.patch(
             "win32com.client.Dispatch"
-        ) as dispatch, mock.patch(
-            "win32com.client.GetActiveObject", side_effect=OSError("operation unavailable")
+        ) as dispatch, mock.patch.object(
+            chemdraw_instances, "running", side_effect=[{}, {77: started}]
+        ), mock.patch.object(chemdraw_instances, "register"), mock.patch.object(
+            chemdraw_instances, "started_by_com", return_value=True
         ):
             acquired, launched = native_renderer._acquire_application()
 
@@ -130,7 +135,7 @@ class NativeRendererTests(unittest.TestCase):
         environment = {key: value for key, value in os.environ.items() if key != "CHEMDRAW_EXE"}
         with mock.patch.dict(os.environ, environment, clear=True), mock.patch(
             "win32com.client.DispatchEx", return_value=application
-        ), mock.patch("win32com.client.GetActiveObject", return_value=object()):
+        ), mock.patch.object(chemdraw_instances, "running", return_value={}):
             acquired, launched = native_renderer._acquire_application()
         self.assertIs(acquired, application)
         self.assertFalse(launched)
@@ -140,7 +145,7 @@ class NativeRendererTests(unittest.TestCase):
         environment = {key: value for key, value in os.environ.items() if key != "CHEMDRAW_EXE"}
         with mock.patch.dict(os.environ, environment, clear=True), mock.patch(
             "win32com.client.DispatchEx", return_value=application
-        ), mock.patch("win32com.client.GetActiveObject", return_value=object()):
+        ), mock.patch.object(chemdraw_instances, "running", return_value={}):
             with native_renderer.NativeRenderSession(timeout_seconds=2) as session:
                 session.render(self.source, self.root / "attached.png", dpi=600)
                 self.assertFalse(session.launched)
@@ -215,6 +220,8 @@ class CleanupFailureTests(unittest.TestCase):
 
     def test_a_failed_quit_is_logged(self):
         class Application:
+            Documents = mock.Mock(Count=0)
+
             def Quit(self):
                 raise RuntimeError("the RPC server is unavailable")
 

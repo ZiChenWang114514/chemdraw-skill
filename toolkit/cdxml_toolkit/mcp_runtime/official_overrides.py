@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import tempfile
 from typing import Any, Optional, Union
+import xml.etree.ElementTree as ET
 
 from ..runtime_support import artifact_safety
 from . import mcp_compat
@@ -94,12 +95,17 @@ def draw_molecule(mol_json: dict, output_path: Optional[str] = None,
     def draw_and_validate(staged: Path):
         result = upstream(mol_json, output_path=str(staged), **layout)
         if isinstance(result, dict) and result.get("ok"):
+            from rdkit import Chem
+            from ..drawing_objects import undrawn_groups_warning
             from .structure_fidelity import repair_and_validate_drawn_cdxml
 
             validation = repair_and_validate_drawn_cdxml(str(smiles), staged)
             metadata = dict(result.get("metadata") or {})
             metadata["chemistry_validation"] = validation
-            result = {**result, "metadata": metadata}
+            result = {**result, "metadata": metadata,
+                      **{key: validation[key] for key in ("notes", "warnings") if validation.get(key)}}
+            if note := undrawn_groups_warning(Chem.MolFromSmiles(str(smiles))):
+                result["warnings"] = [*(result.get("warnings") or []), note]
         return result
 
     return _run_file_tool(
@@ -130,16 +136,23 @@ def render_scheme(
         )
     anchor = json_path if json_path else None
     destination = _destination(anchor, output_path, tag="rendered", suffix=".cdxml")
-    return _run_file_tool(
-        destination,
-        lambda staged: upstream(
+
+    def draw(staged: Path):
+        result = upstream(
             yaml_text=yaml_text,
             compact_text=compact_text,
             json_path=json_path,
             layout=layout,
             output_path=str(staged),
-        ),
-    )
+        )
+        open_ = ET.parse(staged).findall(".//b[@BS='U']") if isinstance(result, dict) and staged.is_file() else []
+        if open_:
+            result = {**result, "notes": [
+                f"{len(open_)} double bond(s) without E or Z in the input: the side their groups are drawn on means "
+                "nothing. Write / and \\ in the SMILES (C/C=C/C is E, C/C=C\\C is Z) to fix it."]}
+        return result
+
+    return _run_file_tool(destination, draw)
 
 
 def parse_reaction(
@@ -149,8 +162,9 @@ def parse_reaction(
     rxn: Optional[str] = None,
     input_dir: Optional[str] = None,
     output_path: Optional[str] = None,
+    confirm_pubchem: bool = False,
 ) -> dict:
-    """Parse a reaction and atomically publish its JSON descriptor."""
+    """Parse a reaction."""
     from cdxml_toolkit.mcp_server.server import parse_reaction as upstream
 
     upstream = _raw_upstream(upstream)
@@ -177,6 +191,7 @@ def parse_reaction(
                             rxn=rxn,
                             input_dir=str(native_dir),
                             output_path=str(staged),
+                            confirm_pubchem=confirm_pubchem,
                         )
                         native_io.rewrite_json_paths(staged, replacements)
                         return result
@@ -187,6 +202,7 @@ def parse_reaction(
                     rxn=rxn,
                     input_dir=str(native_dir),
                     output_path=str(staged),
+                    confirm_pubchem=confirm_pubchem,
                 )
                 native_io.rewrite_json_paths(staged, replacements)
                 return result
@@ -198,6 +214,7 @@ def parse_reaction(
                     csv=csv,
                     rxn=rxn,
                     output_path=str(staged),
+                    confirm_pubchem=confirm_pubchem,
                 )
                 native_io.rewrite_json_paths(
                     staged,
@@ -214,13 +231,14 @@ def parse_reaction(
             csv=csv,
             rxn=rxn,
             output_path=str(staged),
+            confirm_pubchem=confirm_pubchem,
         )
 
     return _run_file_tool(destination, invoke)
 
 
-def parse_scheme(cdxml_path: str, output_path: Optional[str] = None) -> dict:
-    """Parse a scheme and atomically publish its JSON descriptor."""
+def parse_scheme(cdxml_path: str, output_path: Optional[str] = None, confirm_pubchem: bool = False) -> dict:
+    """Parse a scheme."""
     from cdxml_toolkit.mcp_server.server import parse_scheme as upstream
 
     upstream = _raw_upstream(upstream)
@@ -230,7 +248,7 @@ def parse_scheme(cdxml_path: str, output_path: Optional[str] = None) -> dict:
     destination = _destination(cdxml_path, output_path, tag="parsed", suffix=".json")
     return _run_file_tool(
         destination,
-        lambda staged: upstream(cdxml_path, output_path=str(staged)),
+        lambda staged: upstream(cdxml_path, output_path=str(staged), confirm_pubchem=confirm_pubchem),
     )
 
 

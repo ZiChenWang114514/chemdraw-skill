@@ -128,8 +128,8 @@ python skill/chemdraw/scripts/cdx.py doctor --text
 - **Agent folders.** `claude` selects Claude Code. `agents` selects the shared Agent Skills folder used by Codex, Gemini CLI, GitHub Copilot, Cursor and OpenCode. Individual targets include `gemini`, `copilot`, `cursor`, `opencode`, `kimi` and `pi`.
 - **Companion folder.** The installer also writes `chemdraw-figures` beside `chemdraw`: a data-only library of 97 editable figures from 50 papers, used as style references.
 - **Other clients.** `codex`, `zcode`, `dsh`, `qoder`, `codebuddy`, `lingma`, `comate`, `bailian`, `qwen`, `trae`, `windsurf`, `cline`, `roo`, `goose`, `kiro`, `aider`, `amp`, `continue`, `zed`, `openhands`, `antigravity`, `codegeex`.
-- **Project installs and MCP.** `--project <repo>` installs in a project. `--destination <folder>` selects another location. Add `--mcp` for server registration. [Agent integration](skill/chemdraw/references/agent-integration.md)
-- **Shared runtime.** Choose an interpreter with `--python` or update the existing runtime with `python scripts/install.py --runtime-only --apply`. The latter also installs the runtime for the Claude Code plugin archive. [Setup and upgrades](docs/guide.md#first-time-setup)
+- **Project installs and MCP.** `--project <repo>` installs in a project. `--destination <folder>` selects another location. With `--agent` and the runtime, `--mcp` also registers the server in the agent's user-level configuration. [Agent integration](skill/chemdraw/references/agent-integration.md)
+- **Shared runtime.** Choose an interpreter with `--python` or update the existing runtime with `python scripts/install.py --runtime-only --apply`. The latter also installs the runtime for the [Claude Code plugin archive](skill/chemdraw/references/agent-integration.md#claude-code-plugin). [Setup and upgrades](docs/guide.md#first-time-setup)
 - **Optional tools.** `--mapping` installs atom mappers in separate environments. Engines are installed individually on request. [Engine requirements](skill/chemdraw/references/engines.md) / [Editor extension](vscode/README.md)
 
 </details>

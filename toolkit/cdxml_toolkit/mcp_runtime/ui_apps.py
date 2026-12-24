@@ -15,6 +15,7 @@ from typing import Any
 import webbrowser
 import xml.etree.ElementTree as ET
 
+from ..resolve.network_policy import OFFLINE_ENV, network_allowed
 from ..runtime_support import artifact_safety
 
 MOLSTAR_RESOURCE_URI = "ui://cdxml-toolkit/molstar-viewer.html"
@@ -22,6 +23,11 @@ MOLSTAR_RESOURCE_URI = "ui://cdxml-toolkit/molstar-viewer.html"
 MOLSTAR_VERSION = "4.18.0"
 MOLSTAR_JS_SRI = "sha384-IiSuw0ZVWERio9X4J4ian0a+G3vZcCyeR8Cx1iRsQXhrRYcwTf28LGxwzvnnQiqT"
 MOLSTAR_CSS_SRI = "sha384-aRsrMWWFsk+900B52au0Ko9CyDCzgjjtE6C+oumkJpQmvmLh5CZSKbau6QRYGo/P"
+_MOLSTAR_BUILD = f"https://cdn.jsdelivr.net/npm/molstar@{MOLSTAR_VERSION}/build/viewer/molstar"
+_MOLSTAR_STYLE = (f'<link rel="stylesheet" href="{_MOLSTAR_BUILD}.css" integrity="{MOLSTAR_CSS_SRI}" '
+                  'crossorigin="anonymous">')
+_MOLSTAR_SCRIPT = (f'<script src="{_MOLSTAR_BUILD}.js" integrity="{MOLSTAR_JS_SRI}" '
+                   'crossorigin="anonymous" async></script>')
 STUDIO_SYNC_MAX_BYTES = 32 * 1024 * 1024
 DRAWING_STUDIO_RESOURCE_URI = "ui://cdxml-toolkit/drawing-studio.html"
 
@@ -168,24 +174,16 @@ def _resolve_smiles_input(query: str) -> tuple[str | None, str, str]:
     if key in _BUILTIN_SMILES:
         title, smi = _BUILTIN_SMILES[key]
         return smi, title, "builtin"
-    from rdkit import Chem
+    from ..chemistry_semantics import mol_from_smiles, stereo_smiles
 
-    candidate = Chem.MolFromSmiles(clean)
+    candidate = mol_from_smiles(clean)
     if candidate is not None:
-        return Chem.MolToSmiles(candidate), clean, "smiles"
-    try:
-        from ..naming.mol_builder import name_to_smiles
-    except Exception:
-        name_to_smiles = None
-    if callable(name_to_smiles):
-        try:
-            resolved = name_to_smiles(clean)
-        except Exception:
-            resolved = None
-        if isinstance(resolved, str) and resolved.strip():
-            return resolved.strip(), clean, "resolved_name"
-        if isinstance(resolved, dict) and resolved.get("smiles"):
-            return str(resolved["smiles"]), clean, "resolved_name"
+        return stereo_smiles(candidate), clean, "smiles"
+    from ..naming.mol_builder import resolve_to_smiles
+
+    found = resolve_to_smiles(clean, use_network=network_allowed())
+    if found.get("ok") and found.get("confidence") != "low":
+        return found["smiles"], clean, "resolved_name"
     return None, clean, "unknown"
 
 
@@ -193,12 +191,20 @@ def _mol_3d_from_rdkit(mol: Any, *, title: str) -> dict[str, Any]:
     from rdkit import Chem
     from rdkit.Chem import AllChem, Descriptors, rdMolDescriptors
 
+    from .. import ligand_stereo
+    from ..chemistry_semantics import stereo_smiles
+
     mol_h = Chem.AddHs(mol)
     params = AllChem.ETKDGv3()
-    params.randomSeed = 42
-    embed_status = AllChem.EmbedMolecule(mol_h, params)
-    if embed_status != 0:
-        embed_status = AllChem.EmbedMolecule(mol_h, randomSeed=42, useRandomCoords=True)
+    # Embedding does not know allenes and spiro axes: the first model that shows them is taken.
+    for params.randomSeed in range(42, 142):
+        embed_status = AllChem.EmbedMolecule(mol_h, params)
+        if embed_status != 0:
+            embed_status = AllChem.EmbedMolecule(mol_h, randomSeed=params.randomSeed, useRandomCoords=True)
+        if embed_status != 0 or ligand_stereo.shown_by_model(mol_h):
+            break
+    else:
+        raise ValueError("No 3D model with the given configuration was found; pass a structure file with coordinates.")
     if embed_status == 0:
         try:
             if AllChem.MMFFHasAllMoleculeParams(mol_h):
@@ -240,7 +246,7 @@ def _mol_3d_from_rdkit(mol: Any, *, title: str) -> dict[str, Any]:
         })
     formula = rdMolDescriptors.CalcMolFormula(mol)
     mw = round(float(Descriptors.MolWt(mol)), 3)
-    canon = Chem.MolToSmiles(mol)
+    canon = stereo_smiles(mol)
     return {
         "title": title,
         "format": "sdf",
@@ -370,9 +376,12 @@ def _cdxml_to_rdkit_mol(cdxml_path: Path):
 
 
 def render_molstar_app_html(initial_payload: dict[str, Any] | None = None) -> str:
-    """Render the self-contained Mol* + offline 3D WebGL/Canvas MCP App HTML page."""
+    """Render the 3D viewer page: a built-in renderer, plus Mol* from its CDN unless work is offline."""
     payload_json = _html_json(initial_payload or {})
-    return _fill("molstar_app.html", MOLSTAR_VERSION=MOLSTAR_VERSION, MOLSTAR_CSS_SRI=MOLSTAR_CSS_SRI, PAYLOAD_JSON=payload_json, MCP_APP_BRIDGE_JS=_MCP_APP_BRIDGE_JS, MOLSTAR_JS_SRI=MOLSTAR_JS_SRI)
+    return _fill("molstar_app.html", PAYLOAD_JSON=payload_json,
+                 MCP_APP_BRIDGE_JS=_MCP_APP_BRIDGE_JS,
+                 MOLSTAR_STYLE=_MOLSTAR_STYLE if network_allowed() else "",
+                 MOLSTAR_SCRIPT=_MOLSTAR_SCRIPT if network_allowed() else "")
 
 
 _STUDIO_TEMPLATES: dict[str, dict[str, Any]] = {
@@ -482,21 +491,24 @@ def _smiles_to_studio_graph(
     try:
         from rdkit import Chem
         from rdkit.Chem import AllChem
+
+        from ..chemistry_semantics import mol_from_smiles, wedge_marks
+        from ..ligand_stereo import chain_holders, marked, turn_chains
     except ImportError:
         return {"atoms": [], "bonds": []}
 
-    mol = Chem.MolFromSmiles(smiles)
+    mol = mol_from_smiles(smiles)
     if mol is None:
         raise ValueError(f"Could not parse SMILES: {smiles!r}")
     unknown_double = {info.centeredOn for info in Chem.FindPotentialStereo(mol)
                       if info.type == Chem.StereoType.Bond_Double and info.specified != Chem.StereoSpecified.Specified}
+    fixed = {i for element, _ in marked(mol) for i in element.holders}
+    unknown_double -= {i for i in unknown_double if fixed & chain_holders(mol.GetBondWithIdx(i))}
     Chem.Kekulize(mol, clearAromaticFlags=True)
     AllChem.Compute2DCoords(mol)
+    turn_chains(mol)
     conf = mol.GetConformer()
-    try:
-        Chem.WedgeMolBonds(mol, conf)
-    except Exception:
-        pass
+    marks = wedge_marks(mol)
 
     raw_coords = [(float(conf.GetAtomPosition(i).x), float(conf.GetAtomPosition(i).y)) for i in range(mol.GetNumAtoms())]
     lengths = []
@@ -540,12 +552,12 @@ def _smiles_to_studio_graph(
     for bond in mol.GetBonds():
         bt = bond.GetBondType()
         order = 2 if bt == Chem.BondType.DOUBLE else (3 if bt == Chem.BondType.TRIPLE else 1)
-        bdir = bond.GetBondDir()
-        if bdir == Chem.BondDir.BEGINWEDGE:
-            order = 4
-        elif bdir == Chem.BondDir.BEGINDASH:
-            order = 5
-        edge = {"a": int(bond.GetBeginAtomIdx()), "b": int(bond.GetEndAtomIdx()), "o": order}
+        begin, end = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+        if bond.GetIdx() in marks:
+            narrow, height = marks[bond.GetIdx()]
+            order = 4 if height > 0 else 5
+            begin, end = narrow, end if narrow == begin else begin
+        edge = {"a": int(begin), "b": int(end), "o": order}
         if bond.GetIdx() in unknown_double:
             edge["ez"] = True
         bonds.append(edge)
@@ -858,12 +870,17 @@ def view_molecule_3d(
     output_path: str | None = None,
     launch_browser: bool = False,
 ) -> dict[str, Any]:
-    """Build an interactive 3D Mol* + offline WebGL/Canvas viewer (MCP App + standalone HTML).
+    """Build an interactive 3D viewer page (MCP App + standalone HTML).
 
     Accepts a PDB/mmCIF/SDF/MOL/XYZ/CDXML file path, a SMILES string, a chemical name
     (e.g. ``"aspirin"``, ``"caffeine"``, ``"taxol"``), or a 4-character PDB ID
-    (e.g. ``"1CRN"``, ``"6LU7"``). Returns an MCP Apps UI resource hint plus a
-    self-contained standalone HTML viewer path.
+    (e.g. ``"1CRN"``, ``"6LU7"``). Returns an MCP Apps UI resource hint plus the path of a
+    standalone HTML viewer.
+
+    The page holds the structure and a built-in renderer. When opened it also loads the Mol*
+    viewer from cdn.jsdelivr.net, and a PDB ID from an online PDB archive; the hosts are listed
+    in ``metadata.page_remote_hosts`` and the structure is not sent to them. With
+    ``CHEMDRAW_OFFLINE=1`` the page contacts nothing and a PDB ID is refused.
     """
     source_anchor: Path | None = None
     warnings: list[str] = []
@@ -904,8 +921,10 @@ def view_molecule_3d(
         elif ext in {".sdf", ".mol"}:
             from rdkit import Chem
 
+            from ..chemistry_semantics import mol_from_molblock, stereo_smiles, without_hydrogens
+
             text = candidate_file.read_text(encoding="utf-8", errors="replace")
-            mol = Chem.MolFromMolBlock(text, removeHs=False)
+            mol = mol_from_molblock(text)
             if mol is not None:
                 from rdkit.Chem import Descriptors, rdMolDescriptors
 
@@ -931,7 +950,7 @@ def view_molecule_3d(
                 payload.update({
                     "format": "sdf",
                     "mol_data": text,
-                    "smiles": Chem.MolToSmiles(Chem.RemoveHs(mol)),
+                    "smiles": stereo_smiles(without_hydrogens(mol)),
                     "formula": rdMolDescriptors.CalcMolFormula(mol),
                     "molecular_weight": round(float(Descriptors.MolWt(mol)), 3),
                     "scene": {"atoms": atoms, "bonds": bonds},
@@ -965,6 +984,9 @@ def view_molecule_3d(
             raise ValueError(f"Unsupported 3D structure extension {ext!r}: {candidate_file}")
     elif pdb_id or (not smiles and query and _PDB_CODE_RE.fullmatch(query.strip())):
         code = (pdb_id or query).strip().upper()
+        if not network_allowed():
+            raise ValueError(f"PDB {code} is loaded online by the viewer page and {OFFLINE_ENV} is set; "
+                             "pass a local PDB or mmCIF file instead.")
         payload.update({
             "title": f"PDB {code}",
             "pdb_id": code,
@@ -973,7 +995,7 @@ def view_molecule_3d(
             "source_kind": "rcsb-pdb",
         })
     else:
-        from rdkit import Chem
+        from ..chemistry_semantics import mol_from_smiles
 
         target_smiles = smiles
         title = query or "Molecule"
@@ -982,7 +1004,7 @@ def view_molecule_3d(
             target_smiles, title, source_kind = _resolve_smiles_input(query)
         if not target_smiles:
             raise ValueError(f"Could not interpret 3D structure target {query!r}; pass SMILES, file path, or PDB ID.")
-        mol = Chem.MolFromSmiles(target_smiles)
+        mol = mol_from_smiles(target_smiles)
         if mol is None:
             raise ValueError(f"Invalid SMILES for 3D viewer: {target_smiles!r}")
         if source_kind == "builtin" and title == "Ferrocene":
@@ -993,6 +1015,9 @@ def view_molecule_3d(
         payload.update(built)
         payload["source_kind"] = source_kind
 
+    remote_hosts = re.findall(r"https://([^/]+)", _MOLSTAR_SCRIPT) if network_allowed() else []
+    if payload["pdb_id"]:
+        warnings.append(f"Opening the page downloads PDB {payload['pdb_id']} from an online PDB archive.")
     html_text = render_molstar_app_html(payload)
     html_file = _write_html_artifact(
         html_text,
@@ -1037,7 +1062,7 @@ def view_molecule_3d(
         "outputs": outputs,
         "warnings": warnings,
         "artifacts": artifacts,
-        "metadata": {"network_used": False, "artifacts": artifacts},
+        "metadata": {"network_used": False, "page_remote_hosts": remote_hosts, "artifacts": artifacts},
     }
 
 
@@ -1142,8 +1167,9 @@ def open_drawing_studio(
         writer = directory / _STUDIO_WRITER
         code = _studio_writer_js().encode()
         if not writer.is_file() or writer.read_bytes() != code:
-            writer = artifact_safety.resolve_destination(source=None, output_path=None, tag=writer.stem,
-                                                         suffix=".js", base_dir=directory)
+            if writer.exists():  # another version, which older pages still use
+                writer = directory / artifact_safety.fresh_name(writer.stem, ".js")
+            directory.mkdir(parents=True, exist_ok=True)
             try:
                 artifact_safety.stage_validate_publish(writer, lambda staged: staged.write_bytes(code))
             except artifact_safety.OutputExistsError:

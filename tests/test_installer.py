@@ -18,9 +18,22 @@ def run(*args: str, home: Path | None = None) -> subprocess.CompletedProcess:
     env = dict(os.environ)
     if home is not None:
         env.update(HOME=str(home), USERPROFILE=str(home), LOCALAPPDATA=str(home / "data"),
-                   XDG_DATA_HOME=str(home / "data"))
+                   XDG_DATA_HOME=str(home / "data"), APPDATA=str(home / "AppData" / "Roaming"),
+                   XDG_CONFIG_HOME=str(home / ".config"))
     return subprocess.run([sys.executable, str(INSTALLER), *args], capture_output=True, text=True,
                           encoding="utf-8", env=env)
+
+
+def make_runtime(home: Path) -> None:
+    """A shared venv under `home` whose toolkit is an empty package: enough to register a server."""
+    venv = home / "data" / "chemdraw-skill" / "venv"
+    subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(venv)], check=True)
+    site = venv / "Lib" / "site-packages" if os.name == "nt" else next((venv / "lib").glob("python*/site-packages"))
+    (site / "cdxml_toolkit").mkdir()
+    (site / "cdxml_toolkit" / "__init__.py").write_text("", encoding="utf-8")
+
+
+GOOSE_CONFIG = ("AppData/Roaming/Block/goose/config" if os.name == "nt" else ".config/goose") + "/config.yaml"
 
 
 class InstallerTests(unittest.TestCase):
@@ -70,6 +83,340 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(result["status"], "manual")
             self.assertIn("cdxml-toolkit", result["snippet"])
             self.assertEqual(config.read_text(encoding="utf-8"), original)
+
+    def _apply(self, installer, path, fmt, text, runs=2, python=r"C:\v\python.exe", skill=r"C:\s\SKILL.md", **spec):
+        """Write `text`, register `runs` times and return (last result, text after each run)."""
+        path.write_text(text, encoding="utf-8")
+        seen = []
+        for _ in range(runs):
+            result = installer.apply_mcp_configs([{"path": str(path), "format": fmt, **spec}], python, skill,
+                                                 backups=path.parent / "backups")[0]
+            seen.append(path.read_text(encoding="utf-8"))
+        return result, seen
+
+    def test_registering_again_keeps_everything_beside_our_own_entry(self) -> None:
+        installer = self._installer()
+        cases = {
+            "goose_yaml": "extensions:\n  developer:\n    enabled: true\n  # mine\nGOOSE_PROVIDER: openai\nGOOSE_MODEL: x\n",
+            "codex_toml": 'model = "m"\n\n[mcp_servers.other]\ncommand = "node"\n\n# last\n[history]\nmax = 1\n',
+            "aider_yaml": "read:\n- CONVENTIONS.md\nmodel: x\n",
+            "dsh_cordis_yaml": "- insert:\n    - id: other\n",
+        }
+        with tempfile.TemporaryDirectory() as raw:
+            for fmt, text in cases.items():
+                with self.subTest(fmt=fmt):
+                    result, (first, second) = self._apply(installer, Path(raw) / fmt, fmt, text)
+                    self.assertEqual(result["status"], "configured")
+                    self.assertEqual(first, second)
+                    for line in text.splitlines():
+                        self.assertIn(line + "\n", first)
+                    # A new interpreter path replaces the entry and nothing else.
+                    result, (moved,) = self._apply(installer, Path(raw) / fmt, fmt, first, runs=1, python="/n/py")
+                    if fmt != "aider_yaml":
+                        self.assertEqual(moved, first.replace(json.dumps(r"C:\v\python.exe"), '"/n/py"'))
+
+    def test_existing_entries_in_other_spellings_are_updated_or_left_alone(self) -> None:
+        installer = self._installer()
+        updated = {
+            "codex_toml": ['[mcp_servers."cdxml-toolkit"]\ncommand = "old"\n[z]\na = 1\n',
+                           '[mcp_servers.cdxml-toolkit] # mine\ncommand = "old"\n\n[z]\na = 1\n'],
+            "goose_yaml": ["extensions: {}\nz: 1\n", 'extensions:\n    "cdxml-toolkit":\n        cmd: old\n    b:\n        c: 1\n',
+                           "z: 1"],
+            "aider_yaml": ["read: CONVENTIONS.md # c\nz: 1\n", "read:\nz: 1\n"],
+        }
+        manual = {
+            "codex_toml": ['[mcp_servers]\ncdxml-toolkit = { command = "old" }\n', 'mcp_servers = { other = { command = "x" } }\n'],
+            "goose_yaml": ["extensions: {a: {enabled: true}}\n", "{extensions: {}}\n", "extensions:\nextensions:\n"],
+            "aider_yaml": ["read: [CONVENTIONS.md]\n"],
+            "dsh_cordis_yaml": ["[{insert: []}]\n"],
+        }
+        with tempfile.TemporaryDirectory() as raw:
+            for fmt, texts in updated.items():
+                for text in texts:
+                    with self.subTest(fmt=fmt, text=text):
+                        result, (first, second) = self._apply(installer, Path(raw) / fmt, fmt, text)
+                        self.assertEqual(result["status"], "configured")
+                        self.assertEqual(first, second)
+                        self.assertNotIn("old", first)
+                        if fmt == "codex_toml":
+                            self.assertEqual(first.count("[mcp_servers"), 1)
+                            self.assertIn("[z]\na = 1\n", first)
+                        else:
+                            keys = [line.split(":")[0] for line in first.splitlines() if line[:1].isalpha()]
+                            self.assertEqual(len(keys), len(set(keys)), first)
+            self.assertIn("  - CONVENTIONS.md\n",
+                          self._apply(installer, Path(raw) / "a", "aider_yaml", updated["aider_yaml"][0])[1][0])
+            for fmt, texts in manual.items():
+                for text in texts:
+                    with self.subTest(fmt=fmt, text=text):
+                        result, seen = self._apply(installer, Path(raw) / fmt, fmt, text)
+                        self.assertEqual(result["status"], "manual")
+                        self.assertTrue(result["snippet"])
+                        self.assertEqual(seen[-1], text)
+
+    def test_codex_entries_are_as_safe_without_a_toml_parser(self) -> None:
+        # Python 3.9 and 3.10 have no tomllib.
+        installer = self._installer()
+        with tempfile.TemporaryDirectory() as raw, mock.patch.object(installer, "_load_toml", return_value=None):
+            path = Path(raw) / "c.toml"
+            result, (first, _) = self._apply(installer, path, "codex_toml",
+                                             "[mcp_servers.'cdxml-toolkit'] # mine\ncommand = 'old'\n[z]\na = 1\n")
+            self.assertEqual(result["status"], "configured")
+            self.assertNotIn("old", first)
+            self.assertIn("[z]\na = 1\n", first)
+            for text in ('[mcp_servers]\ncdxml-toolkit = {}\n', 'mcp_servers = {}\n'):
+                result, seen = self._apply(installer, path, "codex_toml", text)
+                self.assertEqual((result["status"], seen[-1]), ("manual", text))
+
+    def test_json_configs_with_a_byte_order_mark_and_odd_sections(self) -> None:
+        installer = self._installer()
+        spec = {"root_key": "mcpServers", "entry_key": "cdxml-toolkit", "value": {"command": "p"}}
+        with tempfile.TemporaryDirectory() as raw:
+            path = Path(raw) / "c.json"
+            result, (first, _) = self._apply(installer, path, "json_key", '\ufeff{"a": 1, "mcpServers": null}', **spec)
+            self.assertEqual(result["status"], "configured")
+            self.assertEqual(json.loads(first), {"a": 1, "mcpServers": {"cdxml-toolkit": {"command": "p"}}})
+            for text in ('[1]', '{"mcpServers": ["x"]}', '{"a": 1, "a": 2}', '{"a": '):
+                result, seen = self._apply(installer, path, "json_key", text, **spec)
+                self.assertEqual((result["status"], seen[-1]), ("manual", text))
+
+    def _check(self, installer, fmt, text, expected, **spec):
+        """Register twice: `expected` is the resulting text, or None when the file must be left to the user."""
+        with self.subTest(fmt=fmt, text=text), tempfile.TemporaryDirectory() as raw:
+            result, seen = self._apply(installer, Path(raw) / "c", fmt, text, python="/n/py", skill="C:/x/SKILL.md", **spec)
+            self.assertEqual(result["status"], "manual" if expected is None else "configured", result)
+            self.assertEqual(seen, [text if expected is None else expected] * 2)
+            if expected is None:
+                self.assertTrue(result["snippet"])
+                self.assertFalse((Path(raw) / "backups").exists())
+            elif fmt.endswith("yaml"):
+                try:
+                    import yaml
+                except ImportError:
+                    return
+                yaml.compose(expected)
+
+    def test_an_upgrade_keeps_the_settings_inside_a_text_entry(self) -> None:
+        installer = self._installer()
+        full = ' "cdxml_toolkit.mcp_runtime", "--profile", "full"'
+        toml = ('[mcp_servers.cdxml-toolkit] # mine\n# note\n%s = %s # c\nargs = ["-m",' + full + ']\n'
+                'startup_timeout_sec = 60\nenabled = false\nenv = { CHEMDRAW_EXE = "D:/c.exe" }\n\n'
+                '[mcp_servers.cdxml-toolkit.tools]\na = 1\n')
+        for key, old in (("command", '"old"'), ("command", "'C:\\old'"), ('"command"', '"C:\\\\old"')):
+            self._check(installer, "codex_toml", toml % (key, old), toml % (key, '"/n/py"'))
+            with mock.patch.object(installer, "_load_toml", return_value=None):
+                self._check(installer, "codex_toml", toml % (key, old), toml % (key, '"/n/py"'))
+        lines = '[mcp_servers.cdxml-toolkit]\nargs = [\n  "-m",\n ' + full + ',\n]\ncommand = %s'
+        self._check(installer, "codex_toml", lines % '"old"', lines % '"/n/py"')
+        for body in ('command = "uv"\nargs = ["run", "-m",' + full + ']\n', 'url = "http://x"\n',
+                     'command = "x"\nargs = [ # c\n "-m",' + full + ']\n', 'command = """x"""\n'):
+            self._check(installer, "codex_toml", "[mcp_servers.cdxml-toolkit]\n" + body, None)
+            with mock.patch.object(installer, "_load_toml", return_value=None):
+                self._check(installer, "codex_toml", "[mcp_servers.cdxml-toolkit]\n" + body, None)
+
+        goose = ("extensions:\n  cdxml-toolkit: # mine\n    enabled: false\n    type: stdio\n    name: cdxml-toolkit\n"
+                 "    cmd: %s # c\n    args:\n    - -m\n    - 'cdxml_toolkit.mcp_runtime' # m\n    - --profile\n    - full\n"
+                 "    envs: &e\n      cmd: x\n    timeout: 900\n    description: d\n  other:\n    envs: *e\nz: 1\n")
+        for old in ("old", "'C:\\o # d'", '"C:\\\\o"'):
+            self._check(installer, "goose_yaml", goose % old, goose % '"/n/py"')
+        inline = ("extensions:\n  cdxml-toolkit:\n    args: [-m, 'cdxml_toolkit.mcp_runtime', --profile, full]\n    cmd: %s\n"
+                  "    enabled: false\n    type: stdio\n    name: n\n    timeout: 9\n    description: d\n")
+        self._check(installer, "goose_yaml", inline % "old", inline % '"/n/py"')
+        for body in ("cmd: uv\n    args: [run, -m, cdxml_toolkit.mcp_runtime]", "type: sse\n    uri: http://x",
+                     "<<: *b\n    cmd: x", "cmd: x\n    <<: *b", "cmd: &c x", "cmd: >-\n      x"):
+            self._check(installer, "goose_yaml", f"extensions:\n  cdxml-toolkit:\n    {body}\n", None)
+
+        for fmt, extra in (("dsh_cordis_yaml", "        env:\n          A: b\n"),
+                           ("continue_yaml", "    env:\n      A: b\n")):
+            with tempfile.TemporaryDirectory() as raw:
+                written = self._apply(installer, Path(raw) / "c", fmt, "", runs=1, python="old")[1][0]
+            pad = extra[:extra.index("e")]
+            args = next(line for line in written.splitlines(True) if "cdxml_toolkit.mcp_runtime" in line)
+            mine = written.replace(args, args + args.split("-")[0] + "- --profile\n" + args.split("-")[0] + "- full\n" + extra)
+            self._check(installer, fmt, mine, mine.replace(pad + 'command: "old"', pad + 'command: "/n/py"'))
+        self._check(installer, "continue_yaml", "name: x\nmcpServers:\n  - name: other\n    command: x\n", None)
+
+    def test_an_upgrade_keeps_the_settings_inside_a_json_entry(self) -> None:
+        installer = self._installer()
+        ours = ["-m", "cdxml_toolkit.mcp_runtime"]
+        full = [*ours, "--profile", "full"]
+        spec = {"root_key": "s", "entry_key": "cdxml-toolkit", "value": {"command": "/n/py", "args": ours, "disabled": False}}
+
+        def text(entry, root="s"):
+            return json.dumps({root: {"cdxml-toolkit": entry}}, indent=2) + "\n"
+
+        mine = {"command": "old", "args": full, "env": {"A": "b"}, "disabled": True}
+        self._check(installer, "json_key", text(mine), text({**mine, "command": "/n/py"}), **spec)
+        self._check(installer, "json_key", text({"command": "old"}), text(spec["value"]), **spec)
+        self._check(installer, "json_key", text({}), text(spec["value"]), **spec)
+        for entry in ({"url": "http://x"}, {"command": "uv", "args": ["run", *full]}, {"command": {"path": "x"}}, "x",
+                      {"command": "python -m cdxml_toolkit.mcp_runtime --profile full"}, {"command": "x", "args": "-m y"}):
+            self._check(installer, "json_key", text(entry), None, **spec)
+        mine = {"type": "local", "command": ["old", *full], "enabled": False, "environment": {"A": "b"}}
+        self._check(installer, "opencode_json", text(mine, "mcp"), text({**mine, "command": ["/n/py", *full]}, "mcp"))
+        self._check(installer, "opencode_json", text({"command": "old"}, "mcp"), None)
+
+    def test_yaml_files_stay_valid_or_are_left_alone(self) -> None:
+        installer = self._installer()
+        with tempfile.TemporaryDirectory() as raw:
+            block = self._apply(installer, Path(raw) / "c", "dsh_cordis_yaml", "", runs=1, python="/n/py")[1][0]
+        for text in ("extensions:\n  cdxml-toolkit: &t\n    enabled: true\n  other: *t\n",
+                     "extensions:\n  cdxml-toolkit:\n    &t\n    cmd: x\n  other: *t\n", "a: 1\n...\n"):
+            self._check(installer, "goose_yaml", text, None)
+        for text in ("- a: 1\n...\n", "- a: 1\n---\n- b: 1\n", "a: 1\n", "- id: mcp-cdxml-toolkit\n",
+                     block.replace("# END chemdraw-skill mcp\n", "")):
+            self._check(installer, "dsh_cordis_yaml", text, None)
+        for text in ("---\n- a: 1\n", "# c\n", "# note\n\n" * 200, "\n" * 200 + "---\n", "-\n  a: 1\n"):
+            self._check(installer, "dsh_cordis_yaml", text, text + block)
+        self._check(installer, "dsh_cordis_yaml", "# c\n[]\n", "# c\n" + block)
+        indented = "".join(line if line.startswith("#") else "  " + line for line in block.splitlines(True))
+        self._check(installer, "dsh_cordis_yaml", "  - a: 1\n", "  - a: 1\n" + indented)
+
+    def test_aider_reads_the_skill_only_when_the_list_names_it(self) -> None:
+        installer = self._installer()
+        item = '  - "C:/x/SKILL.md"\n'
+        for text, expected in (
+                ("# read: C:/x/SKILL.md\nmodel: y\n", "# read: C:/x/SKILL.md\nmodel: y\nread:\n" + item),
+                ("read:\n  - C:/x/SKILL.md.bak\n", "read:\n" + item + "  - C:/x/SKILL.md.bak\n"),
+                ("read:\n  # - C:/x/SKILL.md\n  - a.md\n", "read:\n" + item + "  # - C:/x/SKILL.md\n  - a.md\n"),
+                ("lint-cmd: C:/x/SKILL.md\n", "lint-cmd: C:/x/SKILL.md\nread:\n" + item),
+                ("read: a.md # c\n", "read:  # c\n" + item + "  - a.md\n"),
+                ("read: []\n", "read:\n" + item)):
+            self._check(installer, "aider_yaml", text, expected)
+        for text in ("read: C:/x/SKILL.md # c\n", "read: 'C:/x/SKILL.md' # c\n", "read: [a.md, C:/x/SKILL.md]\n",
+                     'read: ["a, b.md",\n  "C:/x/SKILL.md"]\n', "read:\n- a.md\n- 'C:/x/SKILL.md' # c\n"):
+            self._check(installer, "aider_yaml", text, text)
+        self._check(installer, "aider_yaml", "read: [C:/x/SKILL.md.bak]\n", None)
+
+    def test_bracket_lists_are_read_in_every_layout(self) -> None:
+        installer = self._installer()
+        for text in ('read: [\n  "C:/x/SKILL.md"\n]\nmodel: y\n', 'read: [\n"C:/x/SKILL.md",\n] # c\nmodel: y\n',
+                     "read: [ # c, d\n  a.md, # e, ]\n  # f\n  C:/x/SKILL.md # g\n  ]\n",
+                     "read: [C:/O'B/a.md, C:/x/SKILL.md]\n", 'read: ["a # b.md", my notes#1.md, C:/x/SKILL.md]\n'):
+            self._check(installer, "aider_yaml", text, text)
+        for text in ("read: [\n  a.md # C:/x/SKILL.md\n]\n", "read: [[C:/x/SKILL.md]]\n", "read: [a.md, C:/x/SKILL.md\n",
+                     "read: ['C:/x/SKILL.md': 1]\n", "read: [a.md,, C:/x/SKILL.md]\n"):
+            self._check(installer, "aider_yaml", text, None)
+        goose = ('extensions:\n  cdxml-toolkit:\n    enabled: true\n    type: stdio\n    name: n\n    cmd: %s\n    args: [\n'
+                 '      "-m", "cdxml_toolkit.mcp_runtime", # m\n    ]\n    timeout: 9\n    description: d\nz: 1\n')
+        self._check(installer, "goose_yaml", goose % "old", goose % '"/n/py"')
+        self._check(installer, "goose_yaml", "extensions:\n  cdxml-toolkit:\n    cmd: old\n    args: [\n    ]\n", None)
+
+    def test_goose_is_registered_in_the_folder_it_reads(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            home = Path(raw).resolve()
+            spec, = self._installer()._mcp_specs(["goose"], home, "p")
+        self.assertEqual(Path(spec["path"]), home / GOOSE_CONFIG)
+
+    def test_a_section_cut_off_inside_a_bracket_is_left_alone(self) -> None:
+        installer = self._installer()
+        ours = ("  cdxml-toolkit:\n    enabled: true\n    type: stdio\n    name: n\n    cmd: %s\n"
+                "    args: [-m, cdxml_toolkit.mcp_runtime]\n    timeout: 9\n    description: d\n")
+        head = "extensions:\n  other:\n    env: {\n      A: b\n"
+        self._check(installer, "goose_yaml", head + "}\n" + ours % "old", None)
+        for text in (head + "    }\n", 'extensions:\n  other:\n    description: "a [ b" # it\'s [\n'):
+            self._check(installer, "goose_yaml", text + ours % "old", text + ours % '"/n/py"')
+        self._check(installer, "aider_yaml", "read:\n  - a.md\n     - C:/x/SKILL.md\n",
+                    'read:\n  - "C:/x/SKILL.md"\n  - a.md\n     - C:/x/SKILL.md\n')
+
+    def test_continue_updates_only_the_server_of_our_name(self) -> None:
+        installer = self._installer()
+        head = "name: cdxml-toolkit\nversion: 1.0.0\nschema: v1\n"
+        files = "  - name: files\n    command: files-server.exe\n    env:\n      ROOT: D:/d\n"
+        args = "    args: [-m, cdxml_toolkit.mcp_runtime]\n"
+        self._check(installer, "continue_yaml", head + "mcpServers:\n" + files, None)
+        self._check(installer, "continue_yaml", head, None)
+        nested = "  - name: files\n    command: x\n    env:\n      name: cdxml-toolkit\n"
+        self._check(installer, "continue_yaml", "mcpServers:\n" + nested, None)
+        for ours in ("  - name: cdxml-toolkit # c\n    command: %s\n" + args, "  - command: %s # c\n" + args + "    name: 'cdxml-toolkit'\n",
+                     "  -\n    name: cdxml-toolkit\n    command: %s\n" + args + "    env:\n      command: y\n"):
+            for text in ("mcpServers:\n" + files + ours + "z: 1\n", "mcpServers:\n" + ours + files):
+                self._check(installer, "continue_yaml", text % "old", text % '"/n/py"')
+            self._check(installer, "continue_yaml", "mcpServers:\n" + (ours + ours) % ("a", "b"), None)
+        self._check(installer, "continue_yaml", "mcpServers:\n  - name: cdxml-toolkit\n    <<: *b\n    command: x\n", None)
+
+    def test_config_line_ends_are_kept(self) -> None:
+        installer = self._installer()
+        with tempfile.TemporaryDirectory() as raw:
+            path = Path(raw) / "c.toml"
+            for newline in (b"\n", b"\r\n"):
+                path.write_bytes(b'model = "m"' + newline)
+                installer.apply_mcp_configs([{"path": str(path), "format": "codex_toml"}], "p", "s")
+                data = path.read_bytes()
+                self.assertEqual(data.count(b"\r\n") == data.count(b"\n"), newline == b"\r\n")
+
+    def test_a_folder_in_use_is_left_unchanged_and_the_others_are_installed(self) -> None:
+        install = self._module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            busy, free = root / "a" / "chemdraw", root / "b" / "chemdraw"
+            for folder in (busy, free):
+                (folder / "references").mkdir(parents=True)
+                (folder / "SKILL.md").write_text("old", encoding="ascii")
+                (folder / "references" / "r.md").write_text("old", encoding="ascii")
+            real = os.rename
+
+            def rename(source, target):
+                if Path(source) == busy:
+                    raise PermissionError(13, "in use", str(source))
+                return real(source, target)
+
+            with mock.patch.object(install.os, "rename", side_effect=rename), \
+                    mock.patch("builtins.print") as printed:
+                code = install.main(["--destination", str(busy), str(free), "--backup-root", str(root / "k"), "--apply"])
+            record = json.loads(printed.call_args_list[-1].args[0])
+            self.assertEqual(code, 1)
+            self.assertEqual(record["status"], "installed_with_failures")
+            self.assertEqual(record["installations"][0]["status"], "failed")
+            self.assertIn("left unchanged", record["installations"][0]["error"])
+            self.assertEqual(sorted(p.relative_to(busy).as_posix() for p in busy.rglob("*")),
+                             ["SKILL.md", "references", "references/r.md"])
+            self.assertEqual({p.name for p in busy.parent.iterdir()}, {"chemdraw", "chemdraw-figures"})
+            self.assertNotEqual((free / "SKILL.md").read_text(encoding="utf-8"), "old")
+
+    @unittest.skipUnless(os.name == "nt", "only Windows refuses to move a folder with an open file")
+    def test_the_open_file_is_named(self) -> None:
+        install = self._module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            skill = root / "chemdraw"
+            skill.mkdir()
+            for name in ("SKILL.md", "a.txt", "z.txt"):
+                (skill / name).write_text("old", encoding="ascii")
+            with (skill / "a.txt").open():
+                with self.assertRaisesRegex(OSError, r"a\.txt open"):
+                    install.install_one(skill, install.fingerprint(install.SOURCE), root / "k")
+            self.assertEqual(sorted(p.name for p in skill.iterdir()), ["SKILL.md", "a.txt", "z.txt"])
+            self.assertEqual([p.name for p in root.iterdir()], ["chemdraw"])
+
+    def test_mcp_is_never_registered_silently_or_without_a_runtime(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            for args in (("--agent", "cursor", "--project", str(home / "p")), ("--destination", str(home / "d" / "chemdraw"))):
+                record = json.loads(run(*args, "--mcp", home=home).stdout)
+                self.assertEqual(record["mcp"], [])
+                self.assertTrue(any("--mcp registered nothing" in w for w in record["warnings"]))
+            record = json.loads(run("--agent", "claude", "--mcp", home=home).stdout)
+            self.assertEqual([item["status"] for item in record["mcp"]], ["skipped"])
+            self.assertIn("--runtime", record["mcp"][0]["reason"])
+            applied = run("--agent", "claude", "--mcp", "--apply", home=home)
+            self.assertEqual(applied.returncode, 1)
+            self.assertFalse((home / ".claude.json").exists())
+
+    def test_mcp_is_not_registered_after_a_failed_runtime_install(self) -> None:
+        install = self._module()
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            with mock.patch.object(install.Path, "home", return_value=home), \
+                    mock.patch.object(install, "install_runtime", side_effect=OSError("no network")), \
+                    mock.patch.object(install, "runtime_plan", return_value={"action": "create", "python": "py"}), \
+                    mock.patch("builtins.print") as printed:
+                code = install.main(["--agent", "claude", "--runtime", "--mcp", "--apply",
+                                     "--backup-root", str(home / "k")])
+            record = json.loads(printed.call_args_list[-1].args[0])
+            self.assertEqual(code, 1)
+            self.assertEqual(record["mcp"][0]["status"], "skipped")
+            self.assertFalse((home / ".claude.json").exists())
 
     def test_a_venv_interpreter_is_compared_by_its_own_path(self) -> None:
         installer = self._installer()
@@ -705,6 +1052,7 @@ class InstallerTests(unittest.TestCase):
     def test_market_harness_aliases_and_mcp_registration(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp).resolve()
+            make_runtime(home)
             oc_dir = home / ".config" / "opencode"
             oc_dir.mkdir(parents=True)
             # Legacy broken entry + JSONC comments should be cleaned cleanly without losing sibling keys.
@@ -746,13 +1094,14 @@ class InstallerTests(unittest.TestCase):
             manual = [item for item in rec["mcp"] if item["status"] == "manual"]
             self.assertEqual([Path(item["path"]).name for item in manual], ["opencode.jsonc"])
             self.assertIn("cdxml-toolkit", manual[0]["snippet"])
-            self.assertIn("cdxml-toolkit:", (home / ".config" / "goose" / "config.yaml").read_text(encoding="utf-8"))
+            self.assertIn("cdxml-toolkit:", (home / GOOSE_CONFIG).read_text(encoding="utf-8"))
             self.assertIn("cdxml-toolkit", json.loads((home / ".cursor" / "mcp.json").read_text(encoding="utf-8"))["mcpServers"])
             self.assertTrue((home / ".qwen" / "skills" / "chemdraw" / "SKILL.md").is_file())
 
     def test_domestic_harnesses_zcode_dsh_kimi_qoder_and_codebuddy(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp).resolve()
+            make_runtime(home)
             (home / ".qoder-cn").mkdir()
             (home / ".workbuddy").mkdir()
             zcode_cfg = home / ".zcode" / "cli" / "config.json"

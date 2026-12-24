@@ -516,10 +516,10 @@ def _canonicalize(smiles: str) -> str:
     if not smiles:
         return ""
     try:
-        from rdkit import Chem
-        mol = Chem.MolFromSmiles(smiles)
+        from ..chemistry_semantics import mol_from_smiles, stereo_smiles
+        mol = mol_from_smiles(smiles)
         if mol is not None:
-            return Chem.MolToSmiles(mol)
+            return stereo_smiles(mol)
     except Exception:
         pass
     return smiles
@@ -535,17 +535,17 @@ def _strip_salts(smiles: str) -> str:
     if not smiles or "." not in smiles:
         return smiles
     try:
-        from rdkit import Chem
+        from ..chemistry_semantics import mol_from_smiles, stereo_smiles
         frags = smiles.split(".")
         best = smiles
         best_size = 0
         for frag in frags:
-            mol = Chem.MolFromSmiles(frag)
+            mol = mol_from_smiles(frag)
             if mol is not None:
                 size = mol.GetNumHeavyAtoms()
                 if size > best_size:
                     best_size = size
-                    best = Chem.MolToSmiles(mol)
+                    best = stereo_smiles(mol)
         return best
     except Exception:
         return smiles

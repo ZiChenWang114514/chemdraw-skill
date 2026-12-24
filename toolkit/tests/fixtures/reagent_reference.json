@@ -92,6 +92,174 @@
    "formula": "C44H32P2",
    "charge": 0
   },
+  "binol": {
+   "status": "verified",
+   "query": "BINOL",
+   "cid": 11762,
+   "formula": "C20H14O2",
+   "charge": 0
+  },
+  "h8-binol": {
+   "status": "verified",
+   "query": "5,5',6,6',7,7',8,8'-Octahydro-1,1'-bi-2-naphthol",
+   "cid": 3694111,
+   "formula": "C20H22O2",
+   "charge": 0
+  },
+  "binam": {
+   "status": "verified",
+   "query": "1,1'-Binaphthyl-2,2'-diamine",
+   "cid": 20571,
+   "formula": "C20H16N2",
+   "charge": 0
+  },
+  "h8-binap": {
+   "status": "verified",
+   "query": "H8-BINAP",
+   "cid": 4366894,
+   "formula": "C44H40P2",
+   "charge": 0
+  },
+  "segphos": {
+   "status": "verified",
+   "query": "SEGPHOS",
+   "cid": 11017510,
+   "formula": "C38H28O4P2",
+   "charge": 0
+  },
+  "dtbm-segphos": {
+   "status": "verified",
+   "query": "DTBM-SEGPHOS",
+   "cid": 11194192,
+   "formula": "C74H100O8P2",
+   "charge": 0
+  },
+  "meo-biphep": {
+   "status": "verified",
+   "query": "MeO-BIPHEP",
+   "cid": 4246603,
+   "formula": "C38H32O2P2",
+   "charge": 0
+  },
+  "tol-binap": {
+   "status": "verified",
+   "query": "Tol-BINAP",
+   "cid": 4189906,
+   "formula": "C48H40P2",
+   "charge": 0
+  },
+  "dm-binap": {
+   "status": "verified",
+   "query": "DM-BINAP",
+   "cid": 4189905,
+   "formula": "C52H48P2",
+   "charge": 0
+  },
+  "binapo": {
+   "status": "verified",
+   "query": "BINAPO",
+   "cid": 10985169,
+   "formula": "C44H32O2P2",
+   "charge": 0
+  },
+  "dm-segphos": {
+   "status": "verified",
+   "query": "(R)-DM-SEGPHOS",
+   "cid": 11297101,
+   "formula": "C46H44O4P2",
+   "charge": 0
+  },
+  "difluorphos": {
+   "status": "verified",
+   "query": "Difluorphos",
+   "cid": 11332069,
+   "formula": "C38H24F4O4P2",
+   "charge": 0
+  },
+  "synphos": {
+   "status": "verified",
+   "query": "Synphos",
+   "cid": 11193918,
+   "formula": "C40H32O4P2",
+   "charge": 0
+  },
+  "p-phos": {
+   "status": "verified",
+   "query": "P-Phos",
+   "cid": 11158950,
+   "formula": "C38H34N2O4P2",
+   "charge": 0
+  },
+  "quinap": {
+   "status": "verified",
+   "query": "QUINAP",
+   "cid": 4379935,
+   "formula": "C31H22NP",
+   "charge": 0
+  },
+  "meo-mop": {
+   "status": "verified",
+   "query": "(R)-MOP",
+   "cid": 4190002,
+   "formula": "C33H25OP",
+   "charge": 0
+  },
+  "monophos": {
+   "status": "verified",
+   "query": "(R)-MonoPhos",
+   "cid": 10893715,
+   "formula": "C22H18NO2P",
+   "charge": 0
+  },
+  "siphos": {
+   "status": "verified",
+   "query": "(R)-SIPHOS",
+   "cid": 11438749,
+   "formula": "C19H20NO2P",
+   "charge": 0
+  },
+  "nobin": {
+   "status": "verified",
+   "query": "NOBIN",
+   "cid": 3617797,
+   "formula": "C20H15NO",
+   "charge": 0
+  },
+  "vanol": {
+   "status": "verified",
+   "query": "VANOL",
+   "cid": 5251124,
+   "formula": "C32H22O2",
+   "charge": 0
+  },
+  "vapol": {
+   "status": "verified",
+   "query": "VAPOL",
+   "cid": 10918556,
+   "formula": "C40H26O2",
+   "charge": 0
+  },
+  "trip": {
+   "status": "verified",
+   "query": "(R)-TRIP",
+   "cid": 11498681,
+   "formula": "C50H57O4P",
+   "charge": 0
+  },
+  "spinol": {
+   "status": "verified",
+   "query": "SPINOL",
+   "cid": 11379759,
+   "formula": "C17H16O2",
+   "charge": 0
+  },
+  "sdp": {
+   "status": "verified",
+   "query": "SDP",
+   "cid": 12086160,
+   "formula": "C41H34P2",
+   "charge": 0
+  },
   "xantphos": {
    "status": "verified",
    "query": "XantPhos",
@@ -1356,6 +1524,13 @@
    "formula": "C12H13NO3S",
    "charge": 0
   },
+  "oxalyl chloride": {
+   "status": "verified",
+   "query": "oxalyl chloride",
+   "cid": 65578,
+   "formula": "C2Cl2O2",
+   "charge": 0
+  },
   "dppa": {
    "status": "verified",
    "query": "diphenylphosphoryl azide",
@@ -1410,6 +1585,587 @@
    "query": "acetic anhydride",
    "cid": 7918,
    "formula": "C4H6O3",
+   "charge": 0
+  },
+  "co": {
+   "status": "verified",
+   "query": "carbon monoxide",
+   "cid": 281,
+   "formula": "CO",
+   "charge": 0
+  },
+  "no": {
+   "status": "verified",
+   "query": "nitric oxide",
+   "cid": 145068,
+   "formula": "NO",
+   "charge": 0
+  },
+  "no2": {
+   "status": "verified",
+   "query": "nitrogen dioxide",
+   "cid": 3032552,
+   "formula": "NO2",
+   "charge": 0
+  },
+  "hf": {
+   "status": "verified",
+   "query": "hydrogen fluoride",
+   "cid": 14917,
+   "formula": "FH",
+   "charge": 0
+  },
+  "hbr": {
+   "status": "verified",
+   "query": "hydrogen bromide",
+   "cid": 260,
+   "formula": "BrH",
+   "charge": 0
+  },
+  "hi": {
+   "status": "verified",
+   "query": "hydrogen iodide",
+   "cid": 24841,
+   "formula": "HI",
+   "charge": 0
+  },
+  "cocl2": {
+   "status": "verified",
+   "query": "phosgene",
+   "cid": 6371,
+   "formula": "CCl2O",
+   "charge": 0
+  },
+  "h2": {
+   "status": "verified",
+   "query": "hydrogen gas",
+   "cid": 783,
+   "formula": "H2",
+   "charge": 0
+  },
+  "d2": {
+   "status": "verified",
+   "query": "D2",
+   "cid": 24523,
+   "formula": "H2",
+   "charge": 0
+  },
+  "o2": {
+   "status": "verified",
+   "query": "oxygen gas",
+   "cid": 977,
+   "formula": "O2",
+   "charge": 0
+  },
+  "n2": {
+   "status": "verified",
+   "query": "nitrogen gas",
+   "cid": 947,
+   "formula": "N2",
+   "charge": 0
+  },
+  "cl2": {
+   "status": "verified",
+   "query": "chlorine gas",
+   "cid": 24526,
+   "formula": "Cl2",
+   "charge": 0
+  },
+  "br2": {
+   "status": "verified",
+   "query": "Br2",
+   "cid": 24408,
+   "formula": "Br2",
+   "charge": 0
+  },
+  "i2": {
+   "status": "verified",
+   "query": "I2",
+   "cid": 807,
+   "formula": "I2",
+   "charge": 0
+  },
+  "co2": {
+   "status": "verified",
+   "query": "carbon dioxide",
+   "cid": 280,
+   "formula": "CO2",
+   "charge": 0
+  },
+  "cs2": {
+   "status": "verified",
+   "query": "carbon disulfide",
+   "cid": 6348,
+   "formula": "CS2",
+   "charge": 0
+  },
+  "so2": {
+   "status": "verified",
+   "query": "sulfur dioxide",
+   "cid": 1119,
+   "formula": "O2S",
+   "charge": 0
+  },
+  "nh3": {
+   "status": "verified",
+   "query": "ammonia",
+   "cid": 222,
+   "formula": "H3N",
+   "charge": 0
+  },
+  "h2s": {
+   "status": "verified",
+   "query": "hydrogen sulfide",
+   "cid": 402,
+   "formula": "H2S",
+   "charge": 0
+  },
+  "hcn": {
+   "status": "verified",
+   "query": "hydrogen cyanide",
+   "cid": 768,
+   "formula": "CHN",
+   "charge": 0
+  },
+  "o3": {
+   "status": "verified",
+   "query": "ozone",
+   "cid": 24823,
+   "formula": "O3",
+   "charge": 0
+  },
+  "n2o": {
+   "status": "verified",
+   "query": "nitrous oxide",
+   "cid": 948,
+   "formula": "N2O",
+   "charge": 0
+  },
+  "h2so4": {
+   "status": "verified",
+   "query": "sulfuric acid",
+   "cid": 1118,
+   "formula": "H2O4S",
+   "charge": 0
+  },
+  "hno3": {
+   "status": "verified",
+   "query": "nitric acid",
+   "cid": 944,
+   "formula": "HNO3",
+   "charge": 0
+  },
+  "csa": {
+   "status": "verified",
+   "query": "10-camphorsulfonic acid",
+   "cid": 18462,
+   "formula": "C10H16O4S",
+   "charge": 0
+  },
+  "pmp": {
+   "status": "verified",
+   "query": "1,2,2,6,6-pentamethylpiperidine",
+   "cid": 6603,
+   "formula": "C10H21N",
+   "charge": 0
+  },
+  "mnba": {
+   "status": "verified",
+   "query": "2-methyl-6-nitrobenzoic anhydride",
+   "cid": 10472648,
+   "formula": "C16H12N2O7",
+   "charge": 0
+  },
+  "tms": {
+   "status": "verified",
+   "query": "tetramethylsilane",
+   "cid": 6396,
+   "formula": "C4H12Si",
+   "charge": 0
+  },
+  "9-bbn": {
+   "status": "verified",
+   "query": "9-borabicyclo[3.3.1]nonane",
+   "cid": 78966,
+   "formula": "C8H15B",
+   "charge": 0
+  },
+  "dpph": {
+   "status": "verified",
+   "query": "2,2-diphenyl-1-picrylhydrazyl",
+   "cid": 2735032,
+   "formula": "C18H12N5O6",
+   "charge": 0
+  },
+  "dba": {
+   "status": "verified",
+   "query": "dibenzylideneacetone",
+   "cid": 640180,
+   "formula": "C17H14O",
+   "charge": 0
+  },
+  "liald4": {
+   "status": "verified",
+   "query": "lithium aluminium deuteride",
+   "cid": 11062293,
+   "formula": "AlH4Li",
+   "charge": 0
+  },
+  "can": {
+   "status": "verified",
+   "query": "cerium ammonium nitrate",
+   "cid": 180504,
+   "formula": "CeH8N8O18",
+   "charge": 0
+  },
+  "quinine": {
+   "status": "verified",
+   "query": "(-)-quinine",
+   "cid": 3034034,
+   "formula": "C20H24N2O2",
+   "charge": 0
+  },
+  "quinidine": {
+   "status": "verified",
+   "query": "(+)-quinidine",
+   "cid": 441074,
+   "formula": "C20H24N2O2",
+   "charge": 0
+  },
+  "cinchonine": {
+   "status": "verified",
+   "query": "(+)-cinchonine",
+   "cid": 90454,
+   "formula": "C19H22N2O",
+   "charge": 0
+  },
+  "cinchonidine": {
+   "status": "verified",
+   "query": "(-)-cinchonidine",
+   "cid": 101744,
+   "formula": "C19H22N2O",
+   "charge": 0
+  },
+  "dppm": {
+   "status": "verified",
+   "query": "bis(diphenylphosphino)methane",
+   "cid": 74952,
+   "formula": "C25H22P2",
+   "charge": 0
+  },
+  "dppb": {
+   "status": "verified",
+   "query": "1,4-bis(diphenylphosphino)butane",
+   "cid": 82124,
+   "formula": "C28H28P2",
+   "charge": 0
+  },
+  "thp": {
+   "status": "verified",
+   "query": "tetrahydropyran",
+   "cid": 8894,
+   "formula": "C5H10O",
+   "charge": 0
+  },
+  "acac": {
+   "status": "verified",
+   "query": "pentane-2,4-dione",
+   "cid": 31261,
+   "formula": "C5H8O2",
+   "charge": 0
+  },
+  "l-selectride": {
+   "status": "unverified",
+   "pinned": true,
+   "formula": "C12H28BLi",
+   "charge": 0,
+   "reason": "the B-H hydrogen is missing in PubChem's record (C12H27BLi); lithium tri-sec-butylborohydride is C12H28BLi (CAS 38721-52-7)"
+  },
+  "k-selectride": {
+   "status": "unverified",
+   "pinned": true,
+   "formula": "C12H28BK",
+   "charge": 0,
+   "reason": "the B-H hydrogen is missing in PubChem's record (C12H27BK); potassium tri-sec-butylborohydride is C12H28BK (CAS 54575-49-4)"
+  },
+  "bop": {
+   "status": "verified",
+   "query": "bop reagent",
+   "cid": 151348,
+   "formula": "C12H22F6N6OP2",
+   "charge": 0
+  },
+  "(s)-cbs": {
+   "status": "verified",
+   "query": "(s)-2-methyl-cbs-oxazaborolidine",
+   "cid": 2734713,
+   "formula": "C18H20BNO",
+   "charge": 0
+  },
+  "(r)-cbs": {
+   "status": "verified",
+   "query": "(r)-2-methyl-cbs-oxazaborolidine",
+   "cid": 9838490,
+   "formula": "C18H20BNO",
+   "charge": 0
+  },
+  "cu(otf)2": {
+   "status": "verified",
+   "query": "copper triflate",
+   "cid": 2734996,
+   "formula": "C2CuF6O6S2",
+   "charge": 0
+  },
+  "zn(otf)2": {
+   "status": "verified",
+   "query": "Zn(OTf)2",
+   "cid": 104671,
+   "formula": "C2F6O6S2Zn",
+   "charge": 0
+  },
+  "sc(otf)3": {
+   "status": "verified",
+   "query": "scandium(iii) triflate",
+   "cid": 2734571,
+   "formula": "C3F9O9S3Sc",
+   "charge": 0
+  },
+  "agotf": {
+   "status": "verified",
+   "query": "AgOTf",
+   "cid": 76223,
+   "formula": "CAgF3O3S",
+   "charge": 0
+  },
+  "cp2zrcl2": {
+   "status": "verified",
+   "query": "zirconocene dichloride",
+   "cid": 102092,
+   "formula": "C10H10Cl2Zr",
+   "charge": 0
+  },
+  "cp2ticl2": {
+   "status": "verified",
+   "query": "titanocene dichloride",
+   "cid": 76030824,
+   "formula": "C10H10Cl2Ti",
+   "charge": 0
+  },
+  "cp2zrhcl": {
+   "status": "verified",
+   "query": "schwartz's reagent",
+   "cid": 53384630,
+   "formula": "C10H11ClZr",
+   "charge": 0
+  },
+  "grubbs i": {
+   "status": "unverified",
+   "pinned": true,
+   "formula": "C43H72Cl2P2Ru",
+   "charge": 0,
+   "reason": "PubChem stores protonated phosphines beside the metal (C43H74Cl2P2Ru, charge +2); the neutral complex is C43H72Cl2P2Ru (CAS 172222-30-9)"
+  },
+  "pd(ptbu3)2": {
+   "status": "verified",
+   "query": "bis(tri-tert-butylphosphine)palladium(0)",
+   "cid": 2734558,
+   "formula": "C24H54P2Pd",
+   "charge": 0
+  },
+  "carboplatin": {
+   "status": "verified",
+   "query": "carboplatin",
+   "cid": 426756,
+   "formula": "C6H12N2O4Pt",
+   "charge": 0
+  },
+  "[rh(cod)cl]2": {
+   "status": "unverified",
+   "pinned": true,
+   "formula": "C16H24Cl2Rh2",
+   "charge": 0,
+   "reason": "PubChem stores the complex with a charge of -2; the neutral dimer is C16H24Cl2Rh2 (CAS 12092-47-6)"
+  },
+  "[ir(cod)cl]2": {
+   "status": "unverified",
+   "pinned": true,
+   "formula": "C16H24Cl2Ir2",
+   "charge": 0,
+   "reason": "PubChem stores the complex with a charge of -2; the neutral dimer is C16H24Cl2Ir2 (CAS 12112-67-3)"
+  },
+  "ir(ppy)3": {
+   "status": "verified",
+   "query": "Ir(ppy)3",
+   "cid": 11388194,
+   "formula": "C33H24IrN3",
+   "charge": 0
+  },
+  "xphos pd g3": {
+   "status": "verified",
+   "query": "xphos-pd-g3",
+   "cid": 71540322,
+   "formula": "C46H62NO3PPdS",
+   "charge": 0
+  },
+  "bpo": {
+   "status": "verified",
+   "query": "benzoyl peroxide",
+   "cid": 7187,
+   "formula": "C14H10O4",
+   "charge": 0
+  },
+  "nhs": {
+   "status": "verified",
+   "query": "N-hydroxysuccinimide",
+   "cid": 80170,
+   "formula": "C4H5NO3",
+   "charge": 0
+  },
+  "cos": {
+   "status": "verified",
+   "query": "carbonyl sulfide",
+   "cid": 10039,
+   "formula": "COS",
+   "charge": 0
+  },
+  "tsoh": {
+   "status": "verified",
+   "query": "p-toluenesulfonic acid",
+   "cid": 6101,
+   "formula": "C7H8O3S",
+   "charge": 0
+  },
+  "msoh": {
+   "status": "verified",
+   "query": "methanesulfonic acid",
+   "cid": 6395,
+   "formula": "CH4O3S",
+   "charge": 0
+  },
+  "eedq": {
+   "status": "verified",
+   "query": "EEDQ",
+   "cid": 27833,
+   "formula": "C14H17NO3",
+   "charge": 0
+  },
+  "tcfh": {
+   "status": "verified",
+   "query": "chloro-N,N,N',N'-tetramethylformamidinium hexafluorophosphate",
+   "cid": 10989639,
+   "formula": "C5H12ClF6N2P",
+   "charge": 0
+  },
+  "bopcl": {
+   "status": "verified",
+   "query": "bis(2-oxo-3-oxazolidinyl)phosphinic chloride",
+   "cid": 152842,
+   "formula": "C6H8ClN2O5P",
+   "charge": 0
+  },
+  "hctu": {
+   "status": "verified",
+   "query": "HCTU",
+   "cid": 42624899,
+   "formula": "C11H15ClF6N5OP",
+   "charge": 0
+  },
+  "dmtmm": {
+   "status": "verified",
+   "query": "4-(4,6-dimethoxy-1,3,5-triazin-2-yl)-4-methylmorpholinium chloride",
+   "cid": 2734059,
+   "formula": "C10H17ClN4O3",
+   "charge": 0
+  },
+  "nmi": {
+   "status": "verified",
+   "query": "1-methylimidazole",
+   "cid": 1390,
+   "formula": "C4H6N2",
+   "charge": 0
+  },
+  "imidazole": {
+   "status": "verified",
+   "query": "imidazole",
+   "cid": 795,
+   "formula": "C3H4N2",
+   "charge": 0
+  },
+  "collidine": {
+   "status": "verified",
+   "query": "2,4,6-trimethylpyridine",
+   "cid": 7953,
+   "formula": "C8H11N",
+   "charge": 0
+  },
+  "naoet": {
+   "status": "verified",
+   "query": "sodium ethoxide",
+   "cid": 2723922,
+   "formula": "C2H5NaO",
+   "charge": 0
+  },
+  "naome": {
+   "status": "verified",
+   "query": "sodium methoxide",
+   "cid": 10942334,
+   "formula": "CH3NaO",
+   "charge": 0
+  },
+  "naoac": {
+   "status": "verified",
+   "query": "sodium acetate",
+   "cid": 31372,
+   "formula": "C2H3NaO2",
+   "charge": 0
+  },
+  "koac": {
+   "status": "verified",
+   "query": "potassium acetate",
+   "cid": 517044,
+   "formula": "C2H3KO2",
+   "charge": 0
+  },
+  "bipy": {
+   "status": "verified",
+   "query": "2,2'-bipyridine",
+   "cid": 1474,
+   "formula": "C10H8N2",
+   "charge": 0
+  },
+  "dtbbpy": {
+   "status": "verified",
+   "query": "4,4'-di-tert-butyl-2,2'-bipyridine",
+   "cid": 4249187,
+   "formula": "C18H24N2",
+   "charge": 0
+  },
+  "phen": {
+   "status": "verified",
+   "query": "1,10-phenanthroline",
+   "cid": 1318,
+   "formula": "C12H8N2",
+   "charge": 0
+  },
+  "nmo": {
+   "status": "verified",
+   "query": "N-methylmorpholine-N-oxide",
+   "cid": 82029,
+   "formula": "C5H11NO2",
+   "charge": 0
+  },
+  "pida": {
+   "status": "verified",
+   "query": "(diacetoxyiodo)benzene",
+   "cid": 76724,
+   "formula": "C10H11IO4",
+   "charge": 0
+  },
+  "ddq": {
+   "status": "verified",
+   "query": "2,3-dichloro-5,6-dicyano-1,4-benzoquinone",
+   "cid": 6775,
+   "formula": "C8Cl2N2O2",
    "charge": 0
   }
  }

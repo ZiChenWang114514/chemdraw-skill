@@ -48,7 +48,7 @@ python scripts/install.py --destination <any skills folder>/chemdraw --apply
 | `zed` | `~/.zed/skills/` | `.zed/skills/` | Zed Editor |
 | `openhands` | `~/.openhands/skills/` | `.openhands/skills/` | OpenHands |
 
-Pass `--mcp` with `--apply` (for example `python scripts/install.py --agent codex cursor windsurf goose cline --runtime --mcp --apply`) to automatically register or update the `cdxml-toolkit` MCP server configuration across each harness's native TOML, YAML, JSON, or JSONC config file.
+Pass `--mcp` with `--apply` (for example `python scripts/install.py --agent codex cursor windsurf goose cline --runtime --mcp --apply`) to automatically register or update the `cdxml-toolkit` MCP server configuration in each harness's native TOML, YAML or JSON config file. This is user-level configuration: `--mcp` does nothing together with `--project` or `--destination`, and it registers a server only when the runtime exists and holds the toolkit (`skipped` in the report otherwise). Only the `cdxml-toolkit` entry changes and the previous file is kept under `backups/configs`. An existing entry gets the new interpreter and keeps your other settings (arguments such as `--profile full`, environment variables, timeouts, disabled state). A file with comments in JSON, or with the entry in a form the installer cannot edit safely (it starts the server through a launcher or URL, or uses a YAML anchor), is left as it is; the report then says `manual` and gives the entry to add.
 
 Discovery folders change between agent releases; check your agent's documentation when a copy is not picked up, and use `--destination` for any folder not listed. An agent that reads several of these folders may list the Skill once per copy; keep only the copies it needs.
 
@@ -57,6 +57,17 @@ Discovery folders change between agent releases; check your agent's documentatio
 ```text
 For chemical structures, reactions, ChemDraw/CDXML files or chemistry figures, read <skill>/SKILL.md first and follow it.
 ```
+
+## <a id="claude-code-plugin"></a>🧩 Claude Code plugin
+
+Each [release](https://github.com/ZiChenWang114514/chemdraw-skill/releases) carries `chemdraw-skill-plugin-<tag>.zip`, the same Skill packaged as a Claude Code plugin. Use it instead of the copy in `~/.claude/skills/`, not beside it.
+
+1. Unpack the zip into a folder that stays. `<plugin>` below is its `chemdraw-skill` folder, which holds `.claude-plugin/`, `skills/` and `MANIFEST.json`.
+2. Start Claude Code with `claude --plugin-dir "<plugin>"`. The option applies to that session, so give it at each start.
+3. Build the runtime once. This needs a 64-bit Python 3.10-3.13, Git and network access, and no repository checkout: create the shared venv with `python -m venv "<venv>"` at the location named under [Runtime](#runtime), then run `"<venv python>" "<plugin>/skills/chemdraw/scripts/install_runtime.py" --extras publication scientific office analysis image chemscript`. Leave out `office` and `chemscript` on Linux.
+4. Check it with `python "<plugin>/skills/chemdraw/scripts/cdx.py" doctor`.
+
+To upgrade, replace `<plugin>` with the folder from the newer zip and run `install_runtime.py` from it again with the same interpreter. It replaces a toolkit built from another commit and ends with an error when the installed toolkit still differs from the one the Skill needs.
 
 ## <a id="runtime"></a>🐍 Runtime
 

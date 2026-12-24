@@ -209,6 +209,8 @@ def validate_program(
         if operation not in SUPPORTED_OPERATIONS:
             raise ValueError(f"program step {index} uses an unsupported operation")
         target = step.setdefault("target", ROOT)
+        if isinstance(target, dict) and set(target) == {"$ref"}:  # the form arguments use
+            target = step["target"] = target["$ref"]
         if not isinstance(target, str) or target not in aliases:
             raise ValueError(f"program step {index} uses unknown alias {target!r}")
         if operation == "release":
@@ -383,7 +385,7 @@ def execute_program(
             if step.get("needs_launched_application"):
                 raise HandleNotOwnedError(
                     f"program step {index}: changing {step['owner_type']}.{step['member']} is refused because "
-                    "ChemDraw was already running; the user's ChemDraw application is read-only")
+                    "This call could not start a private ChemDraw; an instance that may be the user's is read-only")
     objects: dict[str, Any] = {ROOT: application}
     types: dict[str, Optional[str]] = {ROOT: "IChemDrawApplication"}
     created = created if created is not None else []
@@ -460,7 +462,7 @@ def _open_application() -> Iterator[tuple[Any, bool]]:
         finally:
             try:
                 if owned:
-                    application.Quit()
+                    native_renderer.release_application(application, owned)
                 else:
                     application.Visible = was_visible
             except Exception as exc:
@@ -493,7 +495,7 @@ def chemdraw_com_call(
     members). Printing, the clipboard, menus, preference changes and Quit are blocked.
     Only documents the program adds or opens in this call (and objects reached from them)
     may be changed; ActiveDocument, Documents.Item and everything reached from them are
-    read-only, and the application itself is read-only when ChemDraw was already running.
+    read-only, and the application itself is read-only unless this call started it.
     Opening, saving or exporting files needs allow_file_io; an existing file is never
     replaced unless allow_overwrite is also true (Document.Save and Close with saveChanges
     true need it too). Documents the program opens are closed without saving and ChemDraw

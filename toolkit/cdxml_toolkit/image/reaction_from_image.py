@@ -70,9 +70,9 @@ from xml.sax.saxutils import escape as xml_escape
 # Shared reagent database
 # ---------------------------------------------------------------------------
 
+from ..cdxml_builder import ELEMENT_NUMBERS, _ELEMENT_NUMBERS  # noqa: F401  (the shared element table)
 from ..resolve.reagent_db import get_reagent_db
 from ..text_formatting import needs_subscript, build_formatted_s_xml
-from ..cdxml_utils import atom_label_runs
 from ..constants import (
     ACS_BOND_LENGTH, EXPAND_SCALE_BOND,
     CDXML_HEADER, CDXML_FOOTER,
@@ -416,58 +416,8 @@ def _translate_mol(mol: Dict, dx: float, dy: float) -> Dict:
 
 
 # ---------------------------------------------------------------------------
-# Fragment (molecule) XML builder — adapted from cdxml_builder.py
+# Fragment (molecule) XML
 # ---------------------------------------------------------------------------
-
-# Element numbers for all 118 IUPAC elements (populated via RDKit with full static fallback)
-ELEMENT_NUMBERS: Dict[str, int] = {
-    "H": 1, "He": 2, "Li": 3, "Be": 4, "B": 5, "C": 6, "N": 7, "O": 8, "F": 9, "Ne": 10,
-    "Na": 11, "Mg": 12, "Al": 13, "Si": 14, "P": 15, "S": 16, "Cl": 17, "Ar": 18,
-    "K": 19, "Ca": 20, "Sc": 21, "Ti": 22, "V": 23, "Cr": 24, "Mn": 25, "Fe": 26,
-    "Co": 27, "Ni": 28, "Cu": 29, "Zn": 30, "Ga": 31, "Ge": 32, "As": 33, "Se": 34,
-    "Br": 35, "Kr": 36, "Rb": 37, "Sr": 38, "Y": 39, "Zr": 40, "Nb": 41, "Mo": 42,
-    "Tc": 43, "Ru": 44, "Rh": 45, "Pd": 46, "Ag": 47, "Cd": 48, "In": 49, "Sn": 50,
-    "Sb": 51, "Te": 52, "I": 53, "Xe": 54, "Cs": 55, "Ba": 56, "La": 57, "Ce": 58,
-    "Pr": 59, "Nd": 60, "Pm": 61, "Sm": 62, "Eu": 63, "Gd": 64, "Tb": 65, "Dy": 66,
-    "Ho": 67, "Er": 68, "Tm": 69, "Yb": 70, "Lu": 71, "Hf": 72, "Ta": 73, "W": 74,
-    "Re": 75, "Os": 76, "Ir": 77, "Pt": 78, "Au": 79, "Hg": 80, "Tl": 81, "Pb": 82,
-    "Bi": 83, "Po": 84, "At": 85, "Rn": 86, "Fr": 87, "Ra": 88, "Ac": 89, "Th": 90,
-    "Pa": 91, "U": 92, "Np": 93, "Pu": 94, "Am": 95, "Cm": 96, "Bk": 97, "Cf": 98,
-    "Es": 99, "Fm": 100, "Md": 101, "No": 102, "Lr": 103, "Rf": 104, "Db": 105,
-    "Sg": 106, "Bh": 107, "Hs": 108, "Mt": 109, "Ds": 110, "Rg": 111, "Cn": 112,
-    "Nh": 113, "Fl": 114, "Mc": 115, "Lv": 116, "Ts": 117, "Og": 118,
-}
-try:
-    from rdkit import Chem as _rdkit_chem
-    _pt = _rdkit_chem.GetPeriodicTable()
-    for _z in range(1, 119):
-        _sym = _pt.GetElementSymbol(_z)
-        if _sym:
-            ELEMENT_NUMBERS[_sym] = _z
-except Exception:
-    pass
-
-_ELEMENT_NUMBERS = ELEMENT_NUMBERS
-
-WIDE_SYMBOLS = {sym for sym in ELEMENT_NUMBERS if len(sym) >= 2}
-
-BOND_ORDER_ATTR: Dict[int, Optional[str]] = {
-    1: None, 2: "2", 3: "3", 4: "1.5",
-}
-
-BOND_STEREO_ATTR: Dict[int, str] = {
-    1: "WedgeBegin", 4: "WedgeBegin", 6: "WedgedHashBegin",
-}
-
-
-def _label_bbox(x: float, y: float, symbol: str) -> str:
-    char_w = 7.0 if symbol in WIDE_SYMBOLS else 6.0
-    lx = x - char_w / 2.0
-    ty = y - 7.52
-    by = y
-    rx = lx + char_w
-    return f"{lx:.2f} {ty:.2f} {rx:.2f} {by:.2f}"
-
 
 def _build_fragment(
     atoms: List[Dict],
@@ -475,83 +425,10 @@ def _build_fragment(
     ids: _IDGen,
 ) -> Tuple[str, int]:
     """Build a <fragment> XML string.  Returns (xml_string, fragment_id)."""
-    frag_id = ids.next()
-    atom_id_map: Dict[int, int] = {}
+    from ..cdxml_builder import _build_fragment as build
 
-    xs = [a["x"] for a in atoms]
-    ys = [a["y"] for a in atoms]
-    bb = f"{min(xs):.2f} {min(ys):.2f} {max(xs):.2f} {max(ys):.2f}"
-
-    lines = [f'<fragment id="{frag_id}" BoundingBox="{bb}" Z="{ids.next()}">']
-
-    for a in atoms:
-        aid = ids.next()
-        atom_id_map[a["index"]] = aid
-        sym = a.get("symbol", "C")
-        ax, ay = a["x"], a["y"]
-        z = ids.next()
-        attrs = [f'id="{aid}"', f'p="{ax:.2f} {ay:.2f}"', f'Z="{z}"']
-
-        charge = a.get("charge", 0)
-        isotope = a.get("isotope", 0)
-        nh = a.get("num_hydrogens", 0)
-        is_carbon = sym == "C" and not (charge or isotope)
-
-        if not is_carbon:
-            el_num = a.get("atomic_number") or ELEMENT_NUMBERS.get(sym, 0)
-            if el_num:
-                attrs.append(f'Element="{el_num}"')
-            attrs.append(f'NumHydrogens="{nh}"')
-            attrs.append('NeedsClean="yes"')
-            attrs.append('AS="N"')
-
-        if isotope:
-            attrs.append(f'Isotope="{isotope}"')
-        if charge:
-            attrs.append(f'Charge="{charge}"')
-
-        cfg = a.get("cfg", 0)
-        if cfg:
-            attrs.append(f'Stereo="{cfg}"')
-
-        if is_carbon and not charge:
-            lines.append(f'<n {" ".join(attrs)}/>')
-        else:
-            lx = ax - 3.25
-            ly = ay + 3.52
-            bbox = _label_bbox(ax, ay, sym)
-            lines.append(f'<n {" ".join(attrs)}>')
-            lines.append(f'<t p="{lx:.2f} {ly:.2f}" BoundingBox="{bbox}" LabelJustification="Auto">')
-            lines.append(atom_label_runs(sym, nh, isotope, charge))
-            lines.append("</t>")
-            lines.append("</n>")
-
-    for b in bonds:
-        bid = ids.next()
-        z = ids.next()
-        a1 = atom_id_map.get(b["atom1"], 0)
-        a2 = atom_id_map.get(b["atom2"], 0)
-        order = b.get("order", 1)
-        cfg = b.get("cfg", 0)
-        attrs = [f'id="{bid}"', f'Z="{z}"', f'B="{a1}"', f'E="{a2}"']
-
-        order_attr = BOND_ORDER_ATTR.get(order)
-        if order_attr:
-            attrs.append(f'Order="{order_attr}"')
-
-        double_pos = b.get("double_pos", "")
-        if double_pos:
-            attrs.append(f'DoublePosition="{double_pos}"')
-
-        if cfg and cfg in BOND_STEREO_ATTR:
-            attrs.append(f'Display="{BOND_STEREO_ATTR[cfg]}"')
-        elif order == 1:
-            attrs.append('BS="N"')
-
-        lines.append(f'<b {" ".join(attrs)}/>')
-
-    lines.append("</fragment>")
-    return "\n".join(lines), frag_id
+    xml, _, frag_id = build(atoms, bonds, ids)
+    return xml, frag_id
 
 
 # ---------------------------------------------------------------------------
@@ -1515,7 +1392,7 @@ def reaction_from_image_to_json(
     hand_drawn: bool = False,
     verbose: bool = False,
     merge_gap: Optional[int] = None,
-    use_network: bool = True,
+    use_network: bool = False,
 ) -> "ReactionDescriptor":
     """
     Full pipeline: image + reaction descriptor → ReactionDescriptor JSON.
@@ -1586,10 +1463,10 @@ def reaction_from_image_to_json(
         # Canonicalize SMILES
         canon_smiles = smiles
         try:
-            from rdkit import Chem
-            mol = Chem.MolFromSmiles(smiles)
+            from ..chemistry_semantics import mol_from_smiles, stereo_smiles
+            mol = mol_from_smiles(smiles)
             if mol:
-                canon_smiles = Chem.MolToSmiles(mol)
+                canon_smiles = stereo_smiles(mol)
         except ImportError:
             pass
 
@@ -1608,7 +1485,7 @@ def reaction_from_image_to_json(
                  (len(product_indices) == 1 or idx == min(product_indices)))
 
         # Try to get a display name from reagent DB (by SMILES)
-        display = db.display_for_smiles(canon_smiles) if canon_smiles else None
+        display = (db.entry_for_smiles(canon_smiles) or {}).get("display") if canon_smiles else None
         name = display or canon_smiles
 
         # Role detail from reagent DB (by SMILES)
@@ -1763,10 +1640,10 @@ def _structures_json_to_descriptor(
 
         canon_smiles = smiles
         try:
-            from rdkit import Chem
-            mol = Chem.MolFromSmiles(smiles)
+            from ..chemistry_semantics import mol_from_smiles, stereo_smiles
+            mol = mol_from_smiles(smiles)
             if mol:
-                canon_smiles = Chem.MolToSmiles(mol)
+                canon_smiles = stereo_smiles(mol)
         except ImportError:
             pass
 
@@ -1783,7 +1660,7 @@ def _structures_json_to_descriptor(
         is_dp = (role == "product" and
                  (len(product_indices) == 1 or idx == min(product_indices)))
 
-        display = db.display_for_smiles(canon_smiles) if canon_smiles else None
+        display = (db.entry_for_smiles(canon_smiles) or {}).get("display") if canon_smiles else None
         name = display or canon_smiles
         role_detail = db.role_for_smiles(canon_smiles) if canon_smiles else None
 
@@ -1828,7 +1705,7 @@ def _structures_json_to_descriptor(
         if _is_non_chemistry_text(cond_text):
             condition_strings.append(cond_text)
             continue
-        smi = _resolve_text_label(cond_text, use_network=True)
+        smi = _resolve_text_label(cond_text)
         if smi:
             display = db.display_for_name(cond_text) or cond_text
             role_detail_cond = db.role_for_name(cond_text)

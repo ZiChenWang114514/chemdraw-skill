@@ -58,7 +58,9 @@ def hint(name: str) -> dict:
 
 
 def _offline() -> bool:
-    return os.environ.get('CHEMDRAW_OFFLINE', '').strip().lower() in ('1', 'true', 'yes', 'on')
+    from ..resolve.network_policy import network_allowed  # its package loads the compound tables
+
+    return not network_allowed()
 
 
 def home() -> Path:
@@ -439,7 +441,7 @@ def _nvidia_gpu() -> str | None:
     if not smi:
         return None
     try:
-        done = subprocess.run([smi, '--query-gpu=name', '--format=csv,noheader'], capture_output=True, text=True,
+        done = subprocess.run([smi, '--query-gpu=name', '--format=csv,noheader'], capture_output=True, text=True, errors='replace',
                               timeout=30)
     except (OSError, subprocess.TimeoutExpired):
         return None
@@ -456,7 +458,7 @@ def _torch_probe(python) -> tuple[str, bool] | None:
     """(torch version, ``torch.cuda.is_available()``) as the engine's own interpreter sees them, or None."""
     try:
         done = subprocess.run([str(python), '-c', 'import torch;print(torch.__version__);print(torch.cuda.is_available())'],
-                              capture_output=True, text=True, timeout=300)
+                              capture_output=True, text=True, errors='replace', timeout=300)
     except (OSError, subprocess.TimeoutExpired):
         return None
     words = done.stdout.split()

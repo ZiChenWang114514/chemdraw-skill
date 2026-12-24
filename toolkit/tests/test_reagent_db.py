@@ -6,6 +6,7 @@ import os
 import pytest
 
 from cdxml_toolkit.resolve.reagent_db import ReagentDB, get_reagent_db
+from cdxml_toolkit.resolve.superatom_table import substituent_labels
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JSON_PATH = os.path.join(PROJECT_ROOT, "cdxml_toolkit", "resolve", "reagent_abbreviations.json")
@@ -345,14 +346,9 @@ class TestGracefulDegradation:
         assert db.role_for_name("cs2co3") == "base"
 
     def test_tier2_miss_returns_none(self):
-        # Without tier-2, ChemScanner-only names should return None
         db = ReagentDB(json_path=JSON_PATH,
                        secondary_path="/nonexistent/path.json")
-        # HATU is only in ChemScanner, not in curated (probably)
-        # This test just confirms no crash
-        result = db.display_for_name("hatu")
-        # result may be None or not depending on curated file content — just no crash
-        assert result is None or isinstance(result, str)
+        assert db.display_for_name("no such reagent") is None
 
 
 # =========================================================================
@@ -378,12 +374,14 @@ class TestTierTwoCanonicalStorage:
         assert set(by_smiles) == {"CCO", "OCC", "C/C=C/C", r"C/C=C\C"}
 
     def test_every_tier_two_smiles_is_still_indexed(self):
+        """Except entries known only by a substituent's label ("Et"), which are no whole molecules."""
         db = get_reagent_db()
+        labels = substituent_labels()
         with open(CS_JSON_PATH, encoding="utf-8") as f:
             cs_data = json.load(f)
         quarantined = _quarantined_keys()
         for key, entry in cs_data.items():
-            if key in quarantined:
+            if key in quarantined or labels.issuperset([key, *entry.get("aliases", [])]):
                 continue
             for field in ("smiles", "canonical_smiles"):
                 value = entry.get(field)

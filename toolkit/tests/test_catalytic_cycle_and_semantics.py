@@ -134,6 +134,49 @@ def test_catalytic_cycle_4_step_renderer_layout():
     assert len(root.findall(".//page/arrow")) == 4
 
 
+def test_cycle_arrows_are_arcs_and_species_enter_and_leave(tmp_path):
+    brief = {
+        "layout": "catalytic-cycle",
+        "species": [
+            {"id": "a", "smiles": "[Pd]"}, {"id": "b", "smiles": "c1ccccc1[Pd]Br"},
+            {"id": "c", "smiles": "c1ccccc1[Pd]c2ccc(OC)cc2"}, {"id": "x", "smiles": "Brc1ccccc1", "label": "1"},
+            {"id": "y", "smiles": "COc1ccc(B(O)O)cc1", "label": "2"},
+            {"id": "z", "smiles": "COc1ccc(-c2ccccc2)cc1", "label": "3"},
+        ],
+        "steps": [
+            # The entering species is listed first: the one the step before makes stays on the circle.
+            {"substrates": ["x", "a"], "products": ["b"], "above": ["oxidative addition"]},
+            {"substrates": ["b", "y"], "products": ["c"], "above": ["transmetalation"], "below": ["K2CO3"]},
+            {"substrates": ["c"], "products": ["a", "z"], "above": ["reductive elimination"]},
+        ],
+    }
+    out = tmp_path / "cycle.cdxml"
+    report = figure_draw.draw_figure(brief, str(out))
+    assert report["checks_passed"], report["warnings"]
+    assert report["readback"]["structures_drawn"] == 6
+    page = ET.parse(out).getroot().find("page")
+    arrows, curves = page.findall("arrow"), page.findall("curve")
+    assert len(arrows) == 3 and len({a.get("Center3D") for a in arrows}) == 1
+    assert all(float(a.get("AngularSize")) < 0 for a in arrows)  # clockwise
+    for arrow in arrows:
+        centre, tail, head = ([float(v) for v in arrow.get(k).split()[:2]] for k in ("Center3D", "Tail3D", "Head3D"))
+        assert math.dist(centre, tail) == pytest.approx(math.dist(centre, head), abs=0.1)
+    # Two species come in on plain lines, one leaves on an arrow.
+    assert sorted(c.get("ArrowheadHead", "None") for c in curves) == ["Full", "None", "None"]
+    steps = page.findall(".//scheme/step")
+    assert [(len(s.get("ReactionStepReactants").split()), len(s.get("ReactionStepProducts").split()))
+            for s in steps] == [(2, 1), (2, 1), (1, 2)]
+
+
+def test_text_on_a_curved_arrow_is_reported():
+    arrow, _ = renderer._build_arrow(160.0, 100.0, 100.0, 160.0, renderer._IDGen(10), arc=(100.0, 100.0, 60.0, 90.0))
+    on_arc = 100.0 + 60.0 * math.sqrt(0.5)
+    for x, y, expected in ((on_arc, on_arc + 3.0, True), (105.0, 105.0, False)):
+        text, _ = renderer._build_text_element(["heat"], x, y, renderer._IDGen(50))
+        issues = figure_lint.lint_cdxml(renderer.wrap_page(arrow + text, 1))
+        assert any(i["kind"] == "overlap" for i in issues) is expected
+
+
 # ---------------------------------------------------------------------------
 # 2. Dative Bonds, Radicals (TEMPO), & Axial Chirality in cdxml_builder
 # ---------------------------------------------------------------------------
@@ -265,7 +308,12 @@ def test_shared_chemscript_bridge_singleton_caching(monkeypatch):
     assert rdkit_utils._shared_chemscript_bridge is None
 
 
-def test_batch_figure_validation_reuses_shared_render_session(tmp_path, monkeypatch):
+def test_figure_validation_closes_the_session_it_opened(tmp_path, monkeypatch):
+    from unittest import mock
+
+    from PIL import Image
+
+    from cdxml_toolkit.runtime_support.native_renderer import NativeRenderSession
     from cdxml_toolkit.mcp_runtime.official_overrides import draw_molecule
 
     f1 = tmp_path / "m1.cdxml"
@@ -273,23 +321,11 @@ def test_batch_figure_validation_reuses_shared_render_session(tmp_path, monkeypa
     draw_molecule({"smiles": "CCO"}, str(f1))
     draw_molecule({"smiles": "c1ccccc1"}, str(f2))
 
-    sessions_created = []
-
-    class DummySession:
-        def __init__(self):
-            self.renders = []
-            self.closed = False
-            sessions_created.append(self)
-
-        def render(self, cdxml_path, output_png=None):
-            self.renders.append(cdxml_path)
-            return {"ok": True, "png_path": output_png}
-
-        def close(self):
-            self.closed = True
-
-    monkeypatch.setattr(figure_validation, "NativeRenderSession", DummySession)
-    monkeypatch.setattr(figure_validation, "_shared_render_session", None)
+    # The specification of the real session makes a missing method fail here.
+    session = mock.create_autospec(NativeRenderSession, instance=True)
+    session.render.side_effect = lambda _source, png, *_: Image.new("RGB", (8, 6), "white").save(png)
+    factory = mock.Mock(return_value=session)
+    monkeypatch.setattr(figure_validation, "NativeRenderSession", factory)
 
     batch = figure_validation.validate_figures(
         [f1, f2],
@@ -299,8 +335,32 @@ def test_batch_figure_validation_reuses_shared_render_session(tmp_path, monkeypa
     )
     assert batch["ok"] is True
     assert batch["count"] == 2
-    assert len(sessions_created) == 1
-    assert len(sessions_created[0].renders) == 2
+    assert [item["ok"] for item in batch["results"]] == [True, True]
+    factory.assert_called_once_with()
+    assert session.render.call_count == 2
+    session.close.assert_called_once_with()
 
-    figure_validation._close_shared_render_session()
-    assert sessions_created[0].closed is True
+    figure_validation.validate_figure(str(f1), str(tmp_path / "single"), render_png=True)
+    assert session.close.call_count == 2
+
+
+def test_a_lone_metal_shows_its_oxidation_state_once(tmp_path):
+    """The number of a one-atom species stands on the atom when it is that element, as Pd(0) in a cycle
+    does, and under it when it is a compound number."""
+    def texts(label, smiles, name):
+        out = tmp_path / f"{name}.cdxml"
+        report = figure_draw.draw_figure(
+            brief={"kind": "molecule", "species": [{"id": "a", "smiles": smiles, "label": label}]},
+            output_path=str(out))
+        assert report["ok"], report.get("errors")
+        page = ET.fromstring(out.read_text(encoding="utf-8").split("?>", 1)[-1]).find("page")
+        drawn = [m for m in chemistry_semantics.read_molecules(out.read_text(encoding="utf-8"))]
+        assert [chemistry_semantics.semantic_key(m) for m in drawn] == [
+            chemistry_semantics.semantic_key(Chem.MolFromSmiles(smiles))]
+        return ["".join(t.itertext()).strip() for t in page.iter("t")]
+
+    assert texts("Pd(0)", "[Pd]", "pd0") == ["Pd(0)"]
+    assert texts("Na+", "[Na+]", "ion") == ["Na+"]
+    assert texts("1", "[Pd]", "number") == ["Pd", "1"]
+    # Two atoms: the number goes under the structure, as it does for any other.
+    assert texts("Cu(I)", "[Cu]I", "cui") == ["Cu", "I", "Cu(I)"]

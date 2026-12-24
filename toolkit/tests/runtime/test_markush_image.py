@@ -91,3 +91,21 @@ def test_label_sheet_hides_bond_ends_inside_a_label_box(tmp_path):
     k = 70 / 34
     assert crop[:, int(32 * k):int(38 * k)].min() > 200   # bond end gone
     assert crop[:, int(2 * k):int(12 * k)].min() < 60     # glyph kept
+
+
+def test_fidelity_checks_odd_shifts_and_prefers_unshifted_identical_ink(tmp_path):
+    import cv2
+    import numpy as np
+
+    source = np.full((32, 32), 255, np.uint8)
+    source[0, 0] = source[-1, -1] = 0
+    source[5:25, 10] = 0
+    candidate = source.copy()
+    candidate[5:25, 10:12] = candidate[5:25, 10:12][:, ::-1].copy()
+    a, b = tmp_path / 'a.png', tmp_path / 'b.png'
+    cv2.imwrite(str(a), source)
+    cv2.imwrite(str(b), candidate)
+    assert fidelity.compare(a, a, tolerance=0, search=3)['match'] == 1
+    assert fidelity.compare(a, a)['shift'] == [0, 0]
+    shifted = fidelity.compare(a, b, tolerance=0, search=2)
+    assert shifted['shift'] == [-1, 0] and shifted['match'] == round(20 / 22, 4)

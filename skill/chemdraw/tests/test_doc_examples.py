@@ -359,3 +359,62 @@ def test_fragments_that_look_complete_are_valid_json():
         text = block["body"].strip()
         if text.startswith(("{", "[")) and "..." not in text:
             json.loads(text)
+
+
+class DocumentedNamesTests(unittest.TestCase):
+    """Keys and fields the pages name are the ones the code reads and writes."""
+
+    def test_the_accepted_keys_table_matches_the_briefs(self):
+        from cdxml_toolkit.mcp_runtime import figure_draw, figure_mechanism, figure_molecule, figure_scope
+
+        wanted = {
+            "scheme": (figure_draw.BRIEF_KEYS, figure_draw.SPECIES_KEYS, figure_draw.STEP_KEYS),
+            "scope": (figure_scope.SCOPE_KEYS, figure_scope.SPECIES_KEYS),
+            "mechanism": (figure_mechanism.MECH_KEYS, figure_mechanism.SPECIES_KEYS, figure_mechanism.STEP_KEYS),
+            "molecule": (figure_molecule.MOLECULE_KEYS, figure_molecule.SPECIES_KEYS),
+        }
+        page = (REFERENCES / "scheme-drawing.md").read_text(encoding="utf-8")
+        section = page.split('<a id="accepted-keys">', 1)[1]
+        for kind, sets in wanted.items():
+            row = next(line for line in section.splitlines() if line.startswith(f"| `{kind}` |"))
+            for cell, keys in zip(row.split("|")[2:], sets):
+                self.assertEqual(set(re.findall(r"`(\w+)`", cell)), set(keys), kind)
+
+    def test_the_nmr_fields_named_in_the_page_are_in_the_result(self):
+        import numpy as np
+        from cdxml_toolkit.scientific.spectra import analyze_spectrum
+
+        ppm = np.linspace(0, 10, 20001)
+        lines = [(7.26, 1.0), (4.0, 1.0), (4.02, 1.0)]
+        height = sum(a / (1 + ((ppm - c) / 0.001) ** 2) for c, a in lines)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "nmr.csv"
+            path.write_text("ppm,intensity\n" + "\n".join(f"{x},{y}" for x, y in zip(ppm, height)), encoding="utf-8")
+            options = {"prominence": 0.3, "integration_regions": [[3.8, 4.2]], "solvent": "CDCl3", "nucleus": "1H",
+                       "frequency_mhz": 400}
+            kept = analyze_spectrum(path, options)
+            cut = analyze_spectrum(path, {**options, "exclude_solvent": True})
+        section = (REFERENCES / "scientific-workflows.md").read_text(encoding="utf-8")
+        for name in ("solvent_peaks", "solvent", "reference_ppm", "kind", "multiplets", "j_hz", "exclude_solvent"):
+            self.assertIn(f"`{name}", section)
+        self.assertLessEqual({"solvent", "reference_ppm", "kind"}, set(kept["solvent_peaks"][0]))
+        self.assertIn("j_hz", kept["multiplets"][0])
+        self.assertEqual(len(kept["peaks"]), len(cut["peaks"]) + 1)
+
+
+EDIT_INPUTS = {
+    "set_atom": "CCCCO", "set_bond": "CCCCC", "add_group": "Oc1ccccc1", "remove_atoms": "CCCCCCC",
+    "set_ez": "CC=CC", "set_stereo": "CC(N)C(=O)O",
+}
+
+
+@pytest.mark.parametrize("key", sorted(EDIT_INPUTS))
+def test_the_edit_options_of_the_workbench_table_run(key):
+    from cdxml_toolkit.mcp_runtime.tool_registry import build_registry
+
+    page = (REFERENCES / "rdkit-workbench.md").read_text(encoding="utf-8")
+    row = next(line for line in page.splitlines() if line.startswith("| edit_structure |"))
+    value = json.loads(re.search(rf"`{key}` `([^`]*)`", row).group(1))
+    result = build_registry()["rdkit_workbench"].function(
+        molecules=[{"smiles": EDIT_INPUTS[key]}], operation="edit_structure", options={key: value})
+    assert result["ok"] is True and result["results"][0]["smiles"]

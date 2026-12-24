@@ -7,6 +7,8 @@ Skill lives in; otherwise the exact commit pinned in runtime.json (this reposito
 from __future__ import annotations
 
 import argparse
+import importlib.metadata
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -60,12 +62,57 @@ def requirement(extras: list[str], toolkit_path: str | None = None) -> str:
     return f"{DISTRIBUTION}{suffix} @ git+{baseline['repository']}@{baseline['commit']}{fragment}"
 
 
+def expected_fingerprint(source: Path | None) -> str | None:
+    if source is None:
+        return json.loads(BASELINE.read_text(encoding='utf-8')).get('toolkit_fingerprint')
+    return _toolkit_fingerprint(source / 'cdxml_toolkit')
+
+
+def installed_fingerprint() -> str | None:
+    """Fingerprint of the toolkit in this environment's site-packages; None when there is none."""
+    try:
+        package = Path(importlib.metadata.distribution(DISTRIBUTION).locate_file('cdxml_toolkit'))
+    except importlib.metadata.PackageNotFoundError:
+        return None
+    return _toolkit_fingerprint(package) if package.is_dir() else None
+
+
+def _toolkit_fingerprint(package: Path) -> str:
+    spec = importlib.util.spec_from_file_location('check_installation', Path(__file__).with_name('check_installation.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.toolkit_fingerprint(package)
+
+
+def install(selected: str, source: Path | None) -> int:
+    """Install the requirement and check that the environment now holds this very toolkit.
+
+    pip keeps an installed distribution of the same version when the requirement is a Git commit,
+    so a runtime built from another commit has to be replaced explicitly.
+    """
+    pip = [sys.executable, '-m', 'pip', 'install']
+    code = subprocess.run([*pip, selected]).returncode
+    expected = expected_fingerprint(source)
+    if code or not expected or installed_fingerprint() == expected:
+        return code
+    if source is None:
+        code = subprocess.run([*pip, '--force-reinstall', '--no-deps', selected]).returncode
+        if code or installed_fingerprint() == expected:
+            return code
+    print(f'The installed toolkit does not match {source or BASELINE}. Close every program that uses '
+          f'{sys.executable} and run this again, or build the runtime in a new venv.', file=sys.stderr)
+    return 0 if source else 1  # a source folder may hold files that a package does not ship
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--extras', nargs='*', default=[])
     parser.add_argument('--toolkit-path', help='toolkit source folder to install instead (development)')
     parser.add_argument('--print-requirement', action='store_true', help='Print without installing')
     args = parser.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):  # paths may hold characters the output encoding lacks
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(errors='backslashreplace')
     try:
         selected = requirement(args.extras, args.toolkit_path)
     except (ValueError, KeyError, OSError) as exc:
@@ -76,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
     source = Path(args.toolkit_path).expanduser().resolve() if args.toolkit_path else local_toolkit()
     if source:
         drop_stale_build(source)
-    return subprocess.run([sys.executable, '-m', 'pip', 'install', selected]).returncode
+    return install(selected, source)
 
 
 if __name__ == '__main__':

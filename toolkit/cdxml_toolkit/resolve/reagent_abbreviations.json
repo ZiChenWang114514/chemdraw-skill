@@ -32,8 +32,14 @@
     "pd(pph3)2cl2": {
         "display": "Pd(PPh3)2Cl2",
         "role": "catalyst",
-        "smiles": "C1=CC=C(C=C1)P(C2=CC=CC=C2)C3=CC=CC=C3.C1=CC=C(C=C1)P(C2=CC=CC=C2)C3=CC=CC=C3.Cl[Pd]Cl",
-        "canonical_smiles": "[Cl][Pd][Cl].c1ccc(P(c2ccccc2)c2ccccc2)cc1.c1ccc(P(c2ccccc2)c2ccccc2)cc1"
+        "smiles": [
+            "Cl[Pd](Cl)(<-P(c4ccccc4)(c4ccccc4)c4ccccc4)<-P(c4ccccc4)(c4ccccc4)c4ccccc4",
+            "[Cl][Pd][Cl].c1ccc(P(c2ccccc2)c2ccccc2)cc1.c1ccc(P(c2ccccc2)c2ccccc2)cc1"
+        ],
+        "canonical_smiles": [
+            "[Cl][Pd]([Cl])(<-[P](c1ccccc1)(c1ccccc1)c1ccccc1)<-[P](c1ccccc1)(c1ccccc1)c1ccccc1",
+            "[Cl][Pd][Cl].c1ccc(P(c2ccccc2)c2ccccc2)cc1.c1ccc(P(c2ccccc2)c2ccccc2)cc1"
+        ]
     },
     "pdcl2": {
         "display": "PdCl2",
@@ -80,6 +86,161 @@
         ],
         "smiles": "C1=CC=C(C=C1)P(C2=CC=CC=C2)C3=C(C4=CC=CC=C4C=C3)C5=C(C=CC6=CC=CC=C65)P(C7=CC=CC=C7)C8=CC=CC=C8",
         "canonical_smiles": "c1ccc(P(c2ccccc2)c2ccc3ccccc3c2-c2c(P(c3ccccc3)c3ccccc3)ccc3ccccc23)cc1"
+    },
+    "binol": {
+        "display": "BINOL",
+        "aliases": [
+            "1,1'-bi-2-naphthol",
+            "1,1'-binaphthalene-2,2'-diol"
+        ],
+        "smiles": "C1=CC=C2C(=C1)C=CC(=C2C3=C(C=CC4=CC=CC=C43)O)O",
+        "canonical_smiles": "Oc1ccc2ccccc2c1-c1c(O)ccc2ccccc12"
+    },
+    "h8-binol": {
+        "display": "H8-BINOL",
+        "aliases": [
+            "5,5',6,6',7,7',8,8'-octahydro-1,1'-bi-2-naphthol"
+        ],
+        "smiles": "C1CCC2=C(C1)C=CC(=C2C3=C(C=CC4=C3CCCC4)O)O",
+        "canonical_smiles": "Oc1ccc2c(c1-c1c(O)ccc3c1CCCC3)CCCC2"
+    },
+    "binam": {
+        "display": "BINAM",
+        "aliases": [
+            "1,1'-binaphthyl-2,2'-diamine"
+        ],
+        "smiles": "C1=CC=C2C(=C1)C=CC(=C2C3=C(C=CC4=CC=CC=C43)N)N",
+        "canonical_smiles": "Nc1ccc2ccccc2c1-c1c(N)ccc2ccccc12"
+    },
+    "h8-binap": {
+        "display": "H8-BINAP",
+        "role": "ligand",
+        "smiles": "C1CCC2=C(C1)C=CC(=C2C3=C(C=CC4=C3CCCC4)P(C5=CC=CC=C5)C6=CC=CC=C6)P(C7=CC=CC=C7)C8=CC=CC=C8",
+        "canonical_smiles": "c1ccc(P(c2ccccc2)c2ccc3c(c2-c2c(P(c4ccccc4)c4ccccc4)ccc4c2CCCC4)CCCC3)cc1"
+    },
+    "segphos": {
+        "display": "SEGPHOS",
+        "role": "ligand",
+        "aliases": [
+            "5,5'-bis(diphenylphosphino)-4,4'-bi-1,3-benzodioxole"
+        ],
+        "smiles": "C1OC2=C(O1)C(=C(C=C2)P(C3=CC=CC=C3)C4=CC=CC=C4)C5=C(C=CC6=C5OCO6)P(C7=CC=CC=C7)C8=CC=CC=C8",
+        "canonical_smiles": "c1ccc(P(c2ccccc2)c2ccc3c(c2-c2c(P(c4ccccc4)c4ccccc4)ccc4c2OCO4)OCO3)cc1"
+    },
+    "dtbm-segphos": {
+        "display": "DTBM-SEGPHOS",
+        "role": "ligand",
+        "smiles": "CC(C)(C)C1=CC(=CC(=C1OC)C(C)(C)C)P(C2=C(C3=C(C=C2)OCO3)C4=C(C=CC5=C4OCO5)P(C6=CC(=C(C(=C6)C(C)(C)C)OC)C(C)(C)C)C7=CC(=C(C(=C7)C(C)(C)C)OC)C(C)(C)C)C8=CC(=C(C(=C8)C(C)(C)C)OC)C(C)(C)C",
+        "canonical_smiles": "COc1c(C(C)(C)C)cc(P(c2cc(C(C)(C)C)c(OC)c(C(C)(C)C)c2)c2ccc3c(c2-c2c(P(c4cc(C(C)(C)C)c(OC)c(C(C)(C)C)c4)c4cc(C(C)(C)C)c(OC)c(C(C)(C)C)c4)ccc4c2OCO4)OCO3)cc1C(C)(C)C"
+    },
+    "meo-biphep": {
+        "display": "MeO-BIPHEP",
+        "role": "ligand",
+        "smiles": "COC1=C(C(=CC=C1)P(C2=CC=CC=C2)C3=CC=CC=C3)C4=C(C=CC=C4P(C5=CC=CC=C5)C6=CC=CC=C6)OC",
+        "canonical_smiles": "COc1cccc(P(c2ccccc2)c2ccccc2)c1-c1c(OC)cccc1P(c1ccccc1)c1ccccc1"
+    },
+    "spinol": {
+        "display": "SPINOL",
+        "aliases": [
+            "1,1'-spirobiindane-7,7'-diol"
+        ],
+        "smiles": "C1CC2(CCC3=C2C(=CC=C3)O)C4=C1C=CC=C4O",
+        "canonical_smiles": "Oc1cccc2c1C1(CC2)CCc2cccc(O)c21"
+    },
+    "sdp": {
+        "display": "SDP",
+        "role": "ligand",
+        "aliases": [
+            "7,7'-bis(diphenylphosphino)-1,1'-spirobiindane"
+        ],
+        "smiles": "C1CC2(CCC3=C2C(=CC=C3)P(C4=CC=CC=C4)C5=CC=CC=C5)C6=C1C=CC=C6P(C7=CC=CC=C7)C8=CC=CC=C8",
+        "canonical_smiles": "c1ccc(P(c2ccccc2)c2cccc3c2C2(CC3)CCc3cccc(P(c4ccccc4)c4ccccc4)c32)cc1"
+    },
+    "tol-binap": {
+        "display": "Tol-BINAP",
+        "role": "ligand",
+        "smiles": "CC1=CC=C(C=C1)P(C2=CC=C(C=C2)C)C3=C(C4=CC=CC=C4C=C3)C5=C(C=CC6=CC=CC=C65)P(C7=CC=C(C=C7)C)C8=CC=C(C=C8)C",
+        "canonical_smiles": "Cc1ccc(P(c2ccc(C)cc2)c2ccc3ccccc3c2-c2c(P(c3ccc(C)cc3)c3ccc(C)cc3)ccc3ccccc23)cc1"
+    },
+    "dm-binap": {
+        "display": "DM-BINAP",
+        "role": "ligand",
+        "smiles": "CC1=CC(=CC(=C1)P(C2=C(C3=CC=CC=C3C=C2)C4=C(C=CC5=CC=CC=C54)P(C6=CC(=CC(=C6)C)C)C7=CC(=CC(=C7)C)C)C8=CC(=CC(=C8)C)C)C",
+        "canonical_smiles": "Cc1cc(C)cc(P(c2cc(C)cc(C)c2)c2ccc3ccccc3c2-c2c(P(c3cc(C)cc(C)c3)c3cc(C)cc(C)c3)ccc3ccccc23)c1"
+    },
+    "binapo": {
+        "display": "BINAPO",
+        "role": "ligand",
+        "smiles": "C1=CC=C(C=C1)P(=O)(C2=CC=CC=C2)C3=C(C4=CC=CC=C4C=C3)C5=C(C=CC6=CC=CC=C65)P(=O)(C7=CC=CC=C7)C8=CC=CC=C8",
+        "canonical_smiles": "O=P(c1ccccc1)(c1ccccc1)c1ccc2ccccc2c1-c1c(P(=O)(c2ccccc2)c2ccccc2)ccc2ccccc12"
+    },
+    "dm-segphos": {
+        "display": "DM-SEGPHOS",
+        "role": "ligand",
+        "smiles": "CC1=CC(=CC(=C1)P(C2=C(C3=C(C=C2)OCO3)C4=C(C=CC5=C4OCO5)P(C6=CC(=CC(=C6)C)C)C7=CC(=CC(=C7)C)C)C8=CC(=CC(=C8)C)C)C",
+        "canonical_smiles": "Cc1cc(C)cc(P(c2cc(C)cc(C)c2)c2ccc3c(c2-c2c(P(c4cc(C)cc(C)c4)c4cc(C)cc(C)c4)ccc4c2OCO4)OCO3)c1"
+    },
+    "difluorphos": {
+        "display": "DIFLUORPHOS",
+        "role": "ligand",
+        "smiles": "C1=CC=C(C=C1)P(C2=CC=CC=C2)C3=C(C4=C(C=C3)OC(O4)(F)F)C5=C(C=CC6=C5OC(O6)(F)F)P(C7=CC=CC=C7)C8=CC=CC=C8",
+        "canonical_smiles": "FC1(F)Oc2ccc(P(c3ccccc3)c3ccccc3)c(-c3c(P(c4ccccc4)c4ccccc4)ccc4c3OC(F)(F)O4)c2O1"
+    },
+    "synphos": {
+        "display": "SYNPHOS",
+        "role": "ligand",
+        "smiles": "C1COC2=C(O1)C=CC(=C2C3=C(C=CC4=C3OCCO4)P(C5=CC=CC=C5)C6=CC=CC=C6)P(C7=CC=CC=C7)C8=CC=CC=C8",
+        "canonical_smiles": "c1ccc(P(c2ccccc2)c2ccc3c(c2-c2c(P(c4ccccc4)c4ccccc4)ccc4c2OCCO4)OCCO3)cc1"
+    },
+    "p-phos": {
+        "display": "P-Phos",
+        "role": "ligand",
+        "smiles": "COC1=NC(=C(C(=C1)P(C2=CC=CC=C2)C3=CC=CC=C3)C4=C(N=C(C=C4P(C5=CC=CC=C5)C6=CC=CC=C6)OC)OC)OC",
+        "canonical_smiles": "COc1cc(P(c2ccccc2)c2ccccc2)c(-c2c(P(c3ccccc3)c3ccccc3)cc(OC)nc2OC)c(OC)n1"
+    },
+    "quinap": {
+        "display": "QUINAP",
+        "role": "ligand",
+        "smiles": "C1=CC=C(C=C1)P(C2=CC=CC=C2)C3=C(C4=CC=CC=C4C=C3)C5=NC=CC6=CC=CC=C65",
+        "canonical_smiles": "c1ccc(P(c2ccccc2)c2ccc3ccccc3c2-c2nccc3ccccc23)cc1"
+    },
+    "meo-mop": {
+        "display": "MeO-MOP",
+        "role": "ligand",
+        "smiles": "COC1=C(C2=CC=CC=C2C=C1)C3=C(C=CC4=CC=CC=C43)P(C5=CC=CC=C5)C6=CC=CC=C6",
+        "canonical_smiles": "COc1ccc2ccccc2c1-c1c(P(c2ccccc2)c2ccccc2)ccc2ccccc12"
+    },
+    "monophos": {
+        "display": "MonoPhos",
+        "role": "ligand",
+        "smiles": "CN(C)P1OC2=C(C3=CC=CC=C3C=C2)C4=C(O1)C=CC5=CC=CC=C54",
+        "canonical_smiles": "CN(C)p1oc2ccc3ccccc3c2c2c(ccc3ccccc32)o1"
+    },
+    "siphos": {
+        "display": "SIPHOS",
+        "role": "ligand",
+        "smiles": "CN(C)P1OC2=CC=CC3=C2C4(CC3)CCC5=C4C(=CC=C5)O1",
+        "canonical_smiles": "CN(C)P1Oc2cccc3c2C2(CC3)CCc3cccc(c32)O1"
+    },
+    "nobin": {
+        "display": "NOBIN",
+        "smiles": "C1=CC=C2C(=C1)C=CC(=C2C3=C(C=CC4=CC=CC=C43)O)N",
+        "canonical_smiles": "Nc1ccc2ccccc2c1-c1c(O)ccc2ccccc12"
+    },
+    "vanol": {
+        "display": "VANOL",
+        "smiles": "C1=CC=C(C=C1)C2=CC3=CC=CC=C3C(=C2C4=C(C5=CC=CC=C5C=C4C6=CC=CC=C6)O)O",
+        "canonical_smiles": "Oc1c(-c2c(-c3ccccc3)cc3ccccc3c2O)c(-c2ccccc2)cc2ccccc12"
+    },
+    "vapol": {
+        "display": "VAPOL",
+        "smiles": "C1=CC=C(C=C1)C2=C(C(=C3C(=C2)C=CC4=CC=CC=C43)O)C5=C(C=C6C=CC7=CC=CC=C7C6=C5O)C8=CC=CC=C8",
+        "canonical_smiles": "Oc1c(-c2c(-c3ccccc3)cc3ccc4ccccc4c3c2O)c(-c2ccccc2)cc2ccc3ccccc3c12"
+    },
+    "trip": {
+        "display": "TRIP",
+        "smiles": "CC(C)C1=CC(=C(C(=C1)C(C)C)C2=CC3=CC=CC=C3C4=C2OP(=O)(OC5=C4C6=CC=CC=C6C=C5C7=C(C=C(C=C7C(C)C)C(C)C)C(C)C)O)C(C)C",
+        "canonical_smiles": "CC(C)c1cc(C(C)C)c(-c2cc3ccccc3c3c2OP(=O)(O)Oc2c(-c4c(C(C)C)cc(C(C)C)cc4C(C)C)cc4ccccc4c2-3)c(C(C)C)c1"
     },
     "xantphos": {
         "display": "XantPhos",
@@ -585,14 +746,20 @@
     "pcc": {
         "display": "PCC",
         "role": "oxidant",
-        "smiles": "C1=CC=NC=C1.O=[Cr](=O)=O.Cl",
-        "canonical_smiles": "Cl.[O]=[Cr](=[O])=[O].c1ccncc1"
+        "smiles": "O=[Cr](=O)([O-])Cl.[nH+]1ccccc1",
+        "canonical_smiles": "[O]=[Cr](=[O])([O-])[Cl].c1cc[nH+]cc1",
+        "aliases": [
+            "pyridinium chlorochromate"
+        ]
     },
     "pdc": {
         "display": "PDC",
         "role": "oxidant",
-        "smiles": "C1=CC=NC=C1.C1=CC=NC=C1.O[Cr](=O)(=O)O[Cr](=O)(=O)O",
-        "canonical_smiles": "[O]=[Cr](=[O])([OH])[O][Cr](=[O])(=[O])[OH].c1ccncc1.c1ccncc1"
+        "smiles": "O=[Cr](=O)([O-])O[Cr](=O)(=O)[O-].[nH+]1ccccc1.[nH+]1ccccc1",
+        "canonical_smiles": "[O]=[Cr](=[O])([O-])[O][Cr](=[O])(=[O])[O-].c1cc[nH+]cc1.c1cc[nH+]cc1",
+        "aliases": [
+            "pyridinium dichromate"
+        ]
     },
     "tpap": {
         "display": "TPAP",
@@ -1063,7 +1230,11 @@
         "display": "DME",
         "role": "solvent",
         "smiles": "COCCOC",
-        "canonical_smiles": "COCCOC"
+        "canonical_smiles": "COCCOC",
+        "aliases": [
+            "glyme",
+            "1,2-dimethoxyethane"
+        ]
     },
     "chloroform": {
         "display": "CHCl3",
@@ -1294,7 +1465,7 @@
     },
     "nh4cl": {
         "display": "NH4Cl",
-        "role": "reagent",
+        "role": "additive",
         "smiles": "[NH4+].[Cl-]",
         "aliases": [
             "ammonium chloride"
@@ -1331,9 +1502,15 @@
         "smiles": "CC1=CC=C(C=C1)S(=O)(=O)[O-].C1=CC=[NH+]C=C1",
         "canonical_smiles": "Cc1ccc(S(=O)(=O)[O-])cc1.c1cc[nH+]cc1"
     },
+    "oxalyl chloride": {
+        "display": "(COCl)2",
+        "role": "reagent",
+        "smiles": "O=C(Cl)C(=O)Cl",
+        "canonical_smiles": "O=C(Cl)C(=O)Cl"
+    },
     "dppa": {
         "display": "DPPA",
-        "role": "reagent",
+        "role": "coupling_reagent",
         "aliases": [
             "diphenylphosphoryl azide"
         ],
@@ -1394,5 +1571,757 @@
         "aliases": [
             "acetic anhydride"
         ]
+    },
+    "co": {
+        "display": "CO",
+        "smiles": "[C-]#[O+]",
+        "canonical_smiles": "[C-]#[O+]",
+        "aliases": [
+            "carbon monoxide"
+        ]
+    },
+    "no": {
+        "display": "NO",
+        "smiles": "[N]=O",
+        "canonical_smiles": "[N]=O",
+        "aliases": [
+            "nitric oxide"
+        ]
+    },
+    "no2": {
+        "display": "NO2",
+        "smiles": "[O-][N+]=O",
+        "canonical_smiles": "O=[N+][O-]",
+        "aliases": [
+            "nitrogen dioxide"
+        ]
+    },
+    "hf": {
+        "display": "HF",
+        "role": "acid",
+        "smiles": "F",
+        "canonical_smiles": "F",
+        "aliases": [
+            "hydrogen fluoride"
+        ]
+    },
+    "hbr": {
+        "display": "HBr",
+        "role": "acid",
+        "smiles": "Br",
+        "canonical_smiles": "Br",
+        "aliases": [
+            "hydrogen bromide"
+        ]
+    },
+    "hi": {
+        "display": "HI",
+        "role": "acid",
+        "smiles": "I",
+        "canonical_smiles": "I",
+        "aliases": [
+            "hydrogen iodide"
+        ]
+    },
+    "cocl2": {
+        "display": "COCl2",
+        "smiles": "O=C(Cl)Cl",
+        "canonical_smiles": "O=C(Cl)Cl",
+        "aliases": [
+            "phosgene",
+            "carbonyl chloride"
+        ]
+    },
+    "h2": {
+        "display": "H2",
+        "smiles": "[H][H]",
+        "canonical_smiles": "[H][H]",
+        "aliases": [
+            "hydrogen gas",
+            "dihydrogen"
+        ]
+    },
+    "d2": {
+        "display": "D2",
+        "smiles": "[2H][2H]",
+        "canonical_smiles": "[2H][2H]",
+        "aliases": [
+            "deuterium gas"
+        ]
+    },
+    "o2": {
+        "display": "O2",
+        "smiles": "O=O",
+        "canonical_smiles": "O=O",
+        "aliases": [
+            "oxygen gas",
+            "dioxygen"
+        ]
+    },
+    "n2": {
+        "display": "N2",
+        "smiles": "N#N",
+        "canonical_smiles": "N#N",
+        "aliases": [
+            "nitrogen gas",
+            "dinitrogen"
+        ]
+    },
+    "cl2": {
+        "display": "Cl2",
+        "smiles": "ClCl",
+        "canonical_smiles": "ClCl",
+        "aliases": [
+            "chlorine gas"
+        ]
+    },
+    "br2": {
+        "display": "Br2",
+        "smiles": "BrBr",
+        "canonical_smiles": "BrBr",
+        "aliases": [
+            "elemental bromine"
+        ]
+    },
+    "i2": {
+        "display": "I2",
+        "smiles": "II",
+        "canonical_smiles": "II",
+        "aliases": [
+            "elemental iodine"
+        ]
+    },
+    "co2": {
+        "display": "CO2",
+        "smiles": "O=C=O",
+        "canonical_smiles": "O=C=O",
+        "aliases": [
+            "carbon dioxide"
+        ]
+    },
+    "cs2": {
+        "display": "CS2",
+        "smiles": "S=C=S",
+        "canonical_smiles": "S=C=S",
+        "aliases": [
+            "carbon disulfide"
+        ]
+    },
+    "so2": {
+        "display": "SO2",
+        "smiles": "O=S=O",
+        "canonical_smiles": "O=S=O",
+        "aliases": [
+            "sulfur dioxide"
+        ]
+    },
+    "nh3": {
+        "display": "NH3",
+        "smiles": "N",
+        "canonical_smiles": "N",
+        "aliases": [
+            "ammonia"
+        ]
+    },
+    "h2s": {
+        "display": "H2S",
+        "smiles": "S",
+        "canonical_smiles": "S",
+        "aliases": [
+            "hydrogen sulfide"
+        ]
+    },
+    "hcn": {
+        "display": "HCN",
+        "smiles": "C#N",
+        "canonical_smiles": "C#N",
+        "aliases": [
+            "hydrogen cyanide"
+        ]
+    },
+    "o3": {
+        "display": "O3",
+        "role": "oxidant",
+        "smiles": "[O-][O+]=O",
+        "canonical_smiles": "O=[O+][O-]",
+        "aliases": [
+            "ozone"
+        ]
+    },
+    "n2o": {
+        "display": "N2O",
+        "smiles": "[N-]=[N+]=O",
+        "canonical_smiles": "[N-]=[N+]=O",
+        "aliases": [
+            "nitrous oxide"
+        ]
+    },
+    "h2so4": {
+        "display": "H2SO4",
+        "role": "acid",
+        "smiles": "O=S(=O)(O)O",
+        "canonical_smiles": "O=S(=O)(O)O",
+        "aliases": [
+            "sulfuric acid"
+        ]
+    },
+    "hno3": {
+        "display": "HNO3",
+        "role": "acid",
+        "smiles": "O=[N+]([O-])O",
+        "canonical_smiles": "O=[N+]([O-])O",
+        "aliases": [
+            "nitric acid"
+        ]
+    },
+    "csa": {
+        "display": "CSA",
+        "role": "acid",
+        "smiles": "CC1(C)C2CCC1(CS(=O)(=O)O)C(=O)C2",
+        "canonical_smiles": "CC1(C)C2CCC1(CS(=O)(=O)O)C(=O)C2",
+        "aliases": [
+            "camphorsulfonic acid",
+            "10-camphorsulfonic acid"
+        ],
+        "alternatives": [
+            {
+                "name": "cyclosporin A",
+                "smiles": "CC[C@H]1C(=O)N(CC(=O)N([C@H](C(=O)N[C@H](C(=O)N([C@H](C(=O)N[C@H](C(=O)N[C@@H](C(=O)N([C@H](C(=O)N([C@H](C(=O)N([C@H](C(=O)N([C@H](C(=O)N1)[C@@H]([C@H](C)C/C=C/C)O)C)C(C)C)C)CC(C)C)C)CC(C)C)C)C)C)CC(C)C)C)C(C)C)CC(C)C)C)C"
+            }
+        ]
+    },
+    "pmp": {
+        "display": "PMP",
+        "role": "base",
+        "smiles": "CC1(C)CCCC(C)(C)N1C",
+        "canonical_smiles": "CN1C(C)(C)CCCC1(C)C",
+        "aliases": [
+            "1,2,2,6,6-pentamethylpiperidine",
+            "pempidine"
+        ],
+        "alternatives": [
+            {
+                "name": "the p-methoxyphenyl group (closed with hydrogen)",
+                "smiles": "COc1ccccc1"
+            }
+        ]
+    },
+    "mnba": {
+        "display": "MNBA",
+        "role": "coupling_reagent",
+        "smiles": "Cc1cccc([N+](=O)[O-])c1C(=O)OC(=O)c1c(C)cccc1[N+](=O)[O-]",
+        "canonical_smiles": "Cc1cccc([N+](=O)[O-])c1C(=O)OC(=O)c1c(C)cccc1[N+](=O)[O-]",
+        "aliases": [
+            "2-methyl-6-nitrobenzoic anhydride",
+            "shiina reagent"
+        ]
+    },
+    "tms": {
+        "display": "TMS",
+        "smiles": "C[Si](C)(C)C",
+        "canonical_smiles": "C[Si](C)(C)C",
+        "aliases": [
+            "tetramethylsilane"
+        ]
+    },
+    "9-bbn": {
+        "display": "9-BBN",
+        "role": "borylating_agent",
+        "smiles": "B1C2CCCC1CCC2",
+        "canonical_smiles": "B1C2CCCC1CCC2",
+        "aliases": [
+            "9-bbn-h",
+            "9-borabicyclo[3.3.1]nonane"
+        ]
+    },
+    "dpph": {
+        "display": "DPPH",
+        "smiles": "O=[N+]([O-])c1cc([N+](=O)[O-])c([N]N(c2ccccc2)c2ccccc2)c([N+](=O)[O-])c1",
+        "canonical_smiles": "O=[N+]([O-])c1cc([N+](=O)[O-])c([N]N(c2ccccc2)c2ccccc2)c([N+](=O)[O-])c1",
+        "aliases": [
+            "2,2-diphenyl-1-picrylhydrazyl"
+        ]
+    },
+    "dba": {
+        "display": "dba",
+        "role": "ligand",
+        "smiles": "O=C(/C=C/c1ccccc1)/C=C/c1ccccc1",
+        "canonical_smiles": "O=C(/C=C/c1ccccc1)/C=C/c1ccccc1",
+        "aliases": [
+            "dibenzylideneacetone"
+        ]
+    },
+    "liald4": {
+        "display": "LiAlD4",
+        "role": "reducing_agent",
+        "smiles": "[2H][Al-]([2H])([2H])[2H].[Li+]",
+        "canonical_smiles": "[2H][Al-]([2H])([2H])[2H].[Li+]",
+        "aliases": [
+            "lithium aluminum deuteride",
+            "lithium aluminium deuteride"
+        ]
+    },
+    "can": {
+        "display": "CAN",
+        "role": "oxidant",
+        "smiles": "[NH4+].[NH4+].O=[N+]([O-])[O-].O=[N+]([O-])[O-].O=[N+]([O-])[O-].O=[N+]([O-])[O-].O=[N+]([O-])[O-].O=[N+]([O-])[O-].[Ce+4]",
+        "canonical_smiles": "O=[N+]([O-])[O-].O=[N+]([O-])[O-].O=[N+]([O-])[O-].O=[N+]([O-])[O-].O=[N+]([O-])[O-].O=[N+]([O-])[O-].[Ce+4].[NH4+].[NH4+]",
+        "aliases": [
+            "ceric ammonium nitrate",
+            "cerium ammonium nitrate",
+            "ammonium cerium(iv) nitrate"
+        ]
+    },
+    "quinine": {
+        "display": "quinine",
+        "smiles": "COC1=CC2=C(C=CN=C2C=C1)[C@H]([C@@H]3C[C@@H]4CCN3C[C@@H]4C=C)O",
+        "canonical_smiles": "C=C[C@H]1CN2CC[C@H]1C[C@H]2[C@H](O)c1ccnc2ccc(OC)cc12",
+        "aliases": [
+            "(-)-quinine"
+        ]
+    },
+    "quinidine": {
+        "display": "quinidine",
+        "smiles": "COC1=CC2=C(C=CN=C2C=C1)[C@@H]([C@H]3C[C@@H]4CCN3C[C@@H]4C=C)O",
+        "canonical_smiles": "C=C[C@H]1CN2CC[C@H]1C[C@@H]2[C@@H](O)c1ccnc2ccc(OC)cc12",
+        "aliases": [
+            "(+)-quinidine"
+        ]
+    },
+    "cinchonine": {
+        "display": "cinchonine",
+        "smiles": "C=C[C@H]1CN2CC[C@H]1C[C@@H]2[C@H](C3=CC=NC4=CC=CC=C34)O",
+        "canonical_smiles": "C=C[C@H]1CN2CC[C@H]1C[C@@H]2[C@@H](O)c1ccnc2ccccc12",
+        "aliases": [
+            "(+)-cinchonine"
+        ]
+    },
+    "cinchonidine": {
+        "display": "cinchonidine",
+        "smiles": "C=C[C@H]1CN2CC[C@H]1C[C@H]2[C@@H](C3=CC=NC4=CC=CC=C34)O",
+        "canonical_smiles": "C=C[C@H]1CN2CC[C@H]1C[C@H]2[C@H](O)c1ccnc2ccccc12",
+        "aliases": [
+            "(-)-cinchonidine"
+        ]
+    },
+    "dppm": {
+        "display": "dppm",
+        "role": "ligand",
+        "smiles": "c1ccc(P(CP(c2ccccc2)c2ccccc2)c2ccccc2)cc1",
+        "canonical_smiles": "c1ccc(P(CP(c2ccccc2)c2ccccc2)c2ccccc2)cc1",
+        "aliases": [
+            "bis(diphenylphosphino)methane"
+        ]
+    },
+    "dppb": {
+        "display": "dppb",
+        "role": "ligand",
+        "smiles": "c1ccc(P(CCCCP(c2ccccc2)c2ccccc2)c2ccccc2)cc1",
+        "canonical_smiles": "c1ccc(P(CCCCP(c2ccccc2)c2ccccc2)c2ccccc2)cc1",
+        "aliases": [
+            "1,4-bis(diphenylphosphino)butane"
+        ]
+    },
+    "thp": {
+        "display": "THP",
+        "smiles": "C1CCOCC1",
+        "canonical_smiles": "C1CCOCC1",
+        "aliases": [
+            "tetrahydropyran",
+            "oxane"
+        ]
+    },
+    "acac": {
+        "display": "acac",
+        "role": "ligand",
+        "smiles": "CC(=O)CC(C)=O",
+        "canonical_smiles": "CC(=O)CC(C)=O",
+        "aliases": [
+            "hacac",
+            "acetylacetone",
+            "pentane-2,4-dione",
+            "2,4-pentanedione"
+        ]
+    },
+    "l-selectride": {
+        "display": "L-Selectride",
+        "role": "reducing_agent",
+        "smiles": "CCC(C)[BH-](C(C)CC)C(C)CC.[Li+]",
+        "canonical_smiles": "CCC(C)[BH-](C(C)CC)C(C)CC.[Li+]",
+        "aliases": [
+            "lithium tri-sec-butylborohydride"
+        ]
+    },
+    "k-selectride": {
+        "display": "K-Selectride",
+        "role": "reducing_agent",
+        "smiles": "CCC(C)[BH-](C(C)CC)C(C)CC.[K+]",
+        "canonical_smiles": "CCC(C)[BH-](C(C)CC)C(C)CC.[K+]",
+        "aliases": [
+            "potassium tri-sec-butylborohydride"
+        ]
+    },
+    "bop": {
+        "display": "BOP",
+        "role": "coupling_reagent",
+        "smiles": "CN(C)[P+](On1nnc2ccccc21)(N(C)C)N(C)C.F[P-](F)(F)(F)(F)F",
+        "canonical_smiles": "CN(C)[P+](On1nnc2ccccc21)(N(C)C)N(C)C.F[P-](F)(F)(F)(F)F",
+        "aliases": [
+            "bop reagent"
+        ]
+    },
+    "(s)-cbs": {
+        "display": "(S)-CBS",
+        "role": "catalyst",
+        "smiles": "B1(N2CCC[C@H]2C(O1)(C3=CC=CC=C3)C4=CC=CC=C4)C",
+        "canonical_smiles": "CB1OC(c2ccccc2)(c2ccccc2)[C@@H]2CCCN12",
+        "aliases": [
+            "(s)-cbs catalyst",
+            "(s)-me-cbs",
+            "(s)-2-methyl-cbs-oxazaborolidine"
+        ]
+    },
+    "(r)-cbs": {
+        "display": "(R)-CBS",
+        "role": "catalyst",
+        "smiles": "B1(N2CCC[C@@H]2C(O1)(C3=CC=CC=C3)C4=CC=CC=C4)C",
+        "canonical_smiles": "CB1OC(c2ccccc2)(c2ccccc2)[C@H]2CCCN12",
+        "aliases": [
+            "(r)-cbs catalyst",
+            "(r)-me-cbs",
+            "(r)-2-methyl-cbs-oxazaborolidine"
+        ]
+    },
+    "cu(otf)2": {
+        "display": "Cu(OTf)2",
+        "role": "lewis_acid",
+        "smiles": "[Cu+2].O=S(=O)([O-])C(F)(F)F.O=S(=O)([O-])C(F)(F)F",
+        "canonical_smiles": "O=S(=O)([O-])C(F)(F)F.O=S(=O)([O-])C(F)(F)F.[Cu+2]",
+        "aliases": [
+            "copper(ii) triflate",
+            "copper triflate"
+        ]
+    },
+    "zn(otf)2": {
+        "display": "Zn(OTf)2",
+        "role": "lewis_acid",
+        "smiles": "[Zn+2].O=S(=O)([O-])C(F)(F)F.O=S(=O)([O-])C(F)(F)F",
+        "canonical_smiles": "O=S(=O)([O-])C(F)(F)F.O=S(=O)([O-])C(F)(F)F.[Zn+2]",
+        "aliases": [
+            "zinc triflate"
+        ]
+    },
+    "sc(otf)3": {
+        "display": "Sc(OTf)3",
+        "role": "lewis_acid",
+        "smiles": "[Sc+3].O=S(=O)([O-])C(F)(F)F.O=S(=O)([O-])C(F)(F)F.O=S(=O)([O-])C(F)(F)F",
+        "canonical_smiles": "O=S(=O)([O-])C(F)(F)F.O=S(=O)([O-])C(F)(F)F.O=S(=O)([O-])C(F)(F)F.[Sc+3]",
+        "aliases": [
+            "scandium triflate",
+            "scandium(iii) triflate"
+        ]
+    },
+    "agotf": {
+        "display": "AgOTf",
+        "role": "additive",
+        "smiles": "[Ag+].O=S(=O)([O-])C(F)(F)F",
+        "canonical_smiles": "O=S(=O)([O-])C(F)(F)F.[Ag+]",
+        "aliases": [
+            "silver triflate"
+        ]
+    },
+    "cp2zrcl2": {
+        "display": "Cp2ZrCl2",
+        "role": "catalyst",
+        "smiles": "[cH-]1cccc1.[cH-]1cccc1.Cl[Zr+2]Cl",
+        "canonical_smiles": "[Cl][Zr+2][Cl].c1cc[cH-]c1.c1cc[cH-]c1",
+        "aliases": [
+            "zirconocene dichloride"
+        ]
+    },
+    "cp2ticl2": {
+        "display": "Cp2TiCl2",
+        "role": "catalyst",
+        "smiles": "[cH-]1cccc1.[cH-]1cccc1.Cl[Ti+2]Cl",
+        "canonical_smiles": "[Cl][Ti+2][Cl].c1cc[cH-]c1.c1cc[cH-]c1",
+        "aliases": [
+            "titanocene dichloride"
+        ]
+    },
+    "cp2zrhcl": {
+        "display": "Cp2ZrHCl",
+        "role": "reagent",
+        "smiles": "[cH-]1cccc1.[cH-]1cccc1.Cl[ZrH+2]",
+        "canonical_smiles": "[Cl][ZrH+2].c1cc[cH-]c1.c1cc[cH-]c1",
+        "aliases": [
+            "cp2zr(h)cl",
+            "schwartz's reagent",
+            "schwartz reagent"
+        ]
+    },
+    "grubbs i": {
+        "display": "Grubbs I",
+        "role": "catalyst",
+        "smiles": "Cl[Ru](Cl)(=Cc1ccccc1)(<-P(C4CCCCC4)(C4CCCCC4)C4CCCCC4)<-P(C4CCCCC4)(C4CCCCC4)C4CCCCC4",
+        "canonical_smiles": "[Cl][Ru]([Cl])(=[CH]c1ccccc1)(<-[P](C1CCCCC1)(C1CCCCC1)C1CCCCC1)<-[P](C1CCCCC1)(C1CCCCC1)C1CCCCC1",
+        "aliases": [
+            "grubbs 1st generation catalyst",
+            "grubbs first generation catalyst",
+            "grubbs catalyst 1st generation",
+            "grubbs g1"
+        ]
+    },
+    "pd(ptbu3)2": {
+        "display": "Pd[P(t-Bu)3]2",
+        "role": "catalyst",
+        "smiles": "[Pd](<-P(C(C)(C)C)(C(C)(C)C)C(C)(C)C)<-P(C(C)(C)C)(C(C)(C)C)C(C)(C)C",
+        "canonical_smiles": "CC(C)(C)[P](->[Pd]<-[P](C(C)(C)C)(C(C)(C)C)C(C)(C)C)(C(C)(C)C)C(C)(C)C",
+        "aliases": [
+            "pd(p(tbu)3)2",
+            "pd[p(tbu)3]2",
+            "bis(tri-tert-butylphosphine)palladium(0)"
+        ]
+    },
+    "carboplatin": {
+        "display": "carboplatin",
+        "smiles": "O=C1O[Pt](<-N)(<-N)OC(=O)C12CCC2",
+        "canonical_smiles": "[NH3]->[Pt]1(<-[NH3])[O]C(=O)C2(CCC2)C(=O)[O]1"
+    },
+    "[rh(cod)cl]2": {
+        "display": "[Rh(cod)Cl]2",
+        "role": "catalyst",
+        "smiles": "C1=C\\CC/C=C\\CC/1.C1=C\\CC/C=C\\CC/1.Cl1->[Rh]Cl->[Rh]1",
+        "canonical_smiles": "C1=C\\CC/C=C\\CC/1.C1=C\\CC/C=C\\CC/1.[Cl]1->[Rh][Cl]->[Rh]1",
+        "aliases": [
+            "chloro(1,5-cyclooctadiene)rhodium(i) dimer",
+            "rh2cl2(cod)2"
+        ]
+    },
+    "[ir(cod)cl]2": {
+        "display": "[Ir(cod)Cl]2",
+        "role": "catalyst",
+        "smiles": "C1=C\\CC/C=C\\CC/1.C1=C\\CC/C=C\\CC/1.Cl1->[Ir]Cl->[Ir]1",
+        "canonical_smiles": "C1=C\\CC/C=C\\CC/1.C1=C\\CC/C=C\\CC/1.[Cl]1->[Ir][Cl]->[Ir]1",
+        "aliases": [
+            "chloro(1,5-cyclooctadiene)iridium(i) dimer",
+            "ir2cl2(cod)2"
+        ]
+    },
+    "ir(ppy)3": {
+        "display": "Ir(ppy)3",
+        "role": "catalyst",
+        "smiles": "[Ir]123(<-n4ccccc4-c4ccccc14)(<-n1ccccc1-c1ccccc12)<-n1ccccc1-c1ccccc13",
+        "canonical_smiles": "c1cc[c]2[Ir]34([c]5ccccc5-c5cccc[n]->35)([c]3ccccc3-c3cccc[n]->43)<-[n]3ccccc3-c2c1",
+        "aliases": [
+            "tris(2-phenylpyridine)iridium",
+            "[ir(ppy)3]"
+        ]
+    },
+    "xphos pd g3": {
+        "display": "XPhos Pd G3",
+        "role": "catalyst",
+        "smiles": "CS(=O)(=O)O[Pd]1(<-P(C4CCCCC4)(C4CCCCC4)c4ccccc4-c4c(C(C)C)cc(C(C)C)cc4C(C)C)<-Nc2ccccc2-c2ccccc21",
+        "canonical_smiles": "CC(C)c1cc(C(C)C)c(-c2ccccc2[P](C2CCCCC2)(C2CCCCC2)->[Pd]2(<-[NH2]c3ccccc3-c3cccc[c]32)[O]S(C)(=O)=O)c(C(C)C)c1",
+        "aliases": [
+            "xphos-pd-g3",
+            "xphos pd g3 precatalyst"
+        ]
+    },
+    "bpo": {
+        "display": "BPO",
+        "role": "oxidant",
+        "smiles": "O=C(OOC(=O)c1ccccc1)c1ccccc1",
+        "canonical_smiles": "O=C(OOC(=O)c1ccccc1)c1ccccc1",
+        "aliases": [
+            "benzoyl peroxide",
+            "dibenzoyl peroxide"
+        ]
+    },
+    "nhs": {
+        "display": "NHS",
+        "role": "additive",
+        "smiles": "O=C1CCC(=O)N1O",
+        "canonical_smiles": "O=C1CCC(=O)N1O",
+        "aliases": [
+            "n-hydroxysuccinimide",
+            "hosu"
+        ]
+    },
+    "cos": {
+        "display": "COS",
+        "role": "reagent",
+        "smiles": "O=C=S",
+        "canonical_smiles": "O=C=S",
+        "aliases": [
+            "ocs",
+            "carbonyl sulfide"
+        ]
+    },
+    "tsoh": {
+        "display": "TsOH",
+        "role": "acid",
+        "smiles": "Cc1ccc(S(=O)(=O)O)cc1",
+        "canonical_smiles": "Cc1ccc(S(=O)(=O)O)cc1",
+        "aliases": [
+            "p-toluenesulfonic acid",
+            "ptsa",
+            "p-tsoh"
+        ]
+    },
+    "msoh": {
+        "display": "MsOH",
+        "role": "acid",
+        "smiles": "CS(=O)(=O)O",
+        "canonical_smiles": "CS(=O)(=O)O",
+        "aliases": [
+            "methanesulfonic acid"
+        ]
+    },
+    "eedq": {
+        "display": "EEDQ",
+        "role": "coupling_reagent",
+        "smiles": "CCOC(=O)N1c2ccccc2C=CC1OCC",
+        "canonical_smiles": "CCOC(=O)N1c2ccccc2C=CC1OCC"
+    },
+    "tcfh": {
+        "display": "TCFH",
+        "role": "coupling_reagent",
+        "smiles": "CN(C)C(Cl)=[N+](C)C.F[P-](F)(F)(F)(F)F",
+        "canonical_smiles": "CN(C)C(Cl)=[N+](C)C.F[P-](F)(F)(F)(F)F"
+    },
+    "bopcl": {
+        "display": "BOP-Cl",
+        "role": "coupling_reagent",
+        "smiles": "O=C1OCCN1P(=O)(Cl)N1CCOC1=O",
+        "canonical_smiles": "O=C1OCCN1P(=O)(Cl)N1CCOC1=O",
+        "aliases": [
+            "bop-cl"
+        ]
+    },
+    "hctu": {
+        "display": "HCTU",
+        "role": "coupling_reagent",
+        "smiles": "CN(C)C(On1nnc2ccc(Cl)cc21)=[N+](C)C.F[P-](F)(F)(F)(F)F",
+        "canonical_smiles": "CN(C)C(On1nnc2ccc(Cl)cc21)=[N+](C)C.F[P-](F)(F)(F)(F)F"
+    },
+    "dmtmm": {
+        "display": "DMTMM",
+        "role": "coupling_reagent",
+        "smiles": "COc1nc(OC)nc([N+]2(C)CCOCC2)n1.[Cl-]",
+        "canonical_smiles": "COc1nc(OC)nc([N+]2(C)CCOCC2)n1.[Cl-]"
+    },
+    "nmi": {
+        "display": "NMI",
+        "role": "base",
+        "smiles": "Cn1ccnc1",
+        "canonical_smiles": "Cn1ccnc1",
+        "aliases": [
+            "1-methylimidazole",
+            "n-methylimidazole"
+        ]
+    },
+    "imidazole": {
+        "display": "imidazole",
+        "role": "base",
+        "smiles": "c1c[nH]cn1",
+        "canonical_smiles": "c1c[nH]cn1"
+    },
+    "collidine": {
+        "display": "collidine",
+        "role": "base",
+        "smiles": "Cc1cc(C)nc(C)c1",
+        "canonical_smiles": "Cc1cc(C)nc(C)c1",
+        "aliases": [
+            "2,4,6-collidine",
+            "sym-collidine"
+        ]
+    },
+    "naoet": {
+        "display": "NaOEt",
+        "role": "base",
+        "smiles": "CC[O-].[Na+]",
+        "canonical_smiles": "CC[O-].[Na+]",
+        "aliases": [
+            "sodium ethoxide",
+            "etona"
+        ]
+    },
+    "naome": {
+        "display": "NaOMe",
+        "role": "base",
+        "smiles": "C[O-].[Na+]",
+        "canonical_smiles": "C[O-].[Na+]",
+        "aliases": [
+            "sodium methoxide",
+            "meona"
+        ]
+    },
+    "naoac": {
+        "display": "NaOAc",
+        "role": "base",
+        "smiles": "CC(=O)[O-].[Na+]",
+        "canonical_smiles": "CC(=O)[O-].[Na+]",
+        "aliases": [
+            "sodium acetate"
+        ]
+    },
+    "koac": {
+        "display": "KOAc",
+        "role": "base",
+        "smiles": "CC(=O)[O-].[K+]",
+        "canonical_smiles": "CC(=O)[O-].[K+]",
+        "aliases": [
+            "potassium acetate"
+        ]
+    },
+    "bipy": {
+        "display": "bipy",
+        "role": "ligand",
+        "smiles": "c1ccc(-c2ccccn2)nc1",
+        "canonical_smiles": "c1ccc(-c2ccccn2)nc1",
+        "aliases": [
+            "2,2'-bipyridine",
+            "bpy"
+        ]
+    },
+    "dtbbpy": {
+        "display": "dtbbpy",
+        "role": "ligand",
+        "smiles": "CC(C)(C)c1ccnc(-c2cc(C(C)(C)C)ccn2)c1",
+        "canonical_smiles": "CC(C)(C)c1ccnc(-c2cc(C(C)(C)C)ccn2)c1"
+    },
+    "phen": {
+        "display": "phen",
+        "role": "ligand",
+        "smiles": "c1cnc2c(c1)ccc1cccnc12",
+        "canonical_smiles": "c1cnc2c(c1)ccc1cccnc12",
+        "aliases": [
+            "1,10-phenanthroline"
+        ]
+    },
+    "nmo": {
+        "display": "NMO",
+        "role": "oxidant",
+        "smiles": "C[N+]1([O-])CCOCC1",
+        "canonical_smiles": "C[N+]1([O-])CCOCC1",
+        "aliases": [
+            "n-methylmorpholine n-oxide"
+        ]
+    },
+    "pida": {
+        "display": "PIDA",
+        "role": "oxidant",
+        "smiles": "CC(=O)OI(OC(C)=O)c1ccccc1",
+        "canonical_smiles": "CC(=O)OI(OC(C)=O)c1ccccc1",
+        "aliases": [
+            "phi(oac)2",
+            "(diacetoxyiodo)benzene"
+        ]
+    },
+    "ddq": {
+        "display": "DDQ",
+        "role": "oxidant",
+        "smiles": "N#CC1=C(C#N)C(=O)C(Cl)=C(Cl)C1=O",
+        "canonical_smiles": "N#CC1=C(C#N)C(=O)C(Cl)=C(Cl)C1=O"
     }
 }

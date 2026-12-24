@@ -543,13 +543,13 @@ def test_manifest_ignores_line_endings(tmp_path):
 
 
 def test_skill_instructions_are_client_neutral():
-    # Agent product names belong only in the per-agent installation guide.
+    # Agent product names belong only in the per-agent installation guide and the table of their folders.
     brands = re.compile(r'\b(claude|co' + r'dex|open' + r'ai|gemini|copilot|opencode)\b|\bCursor\b|\.cursor/', re.I)
     hits = [p.relative_to(SKILL_ROOT).as_posix() for p in SKILL_ROOT.rglob('*')
             if p.is_file() and p.suffix in {'.md', '.py', '.json', '.ps1', '.yaml', '.cdxml', '.csv'}
             and '__pycache__' not in p.parts
             # manifest.json / runtime.local.json are per-machine files written by the installer.
-            and p.name not in {'manifest.json', 'runtime.local.json', 'agent-integration.md', 'test_cdx.py'}
+            and p.name not in {'manifest.json', 'runtime.local.json', 'agent-integration.md', 'agent_folders.py', 'test_cdx.py'}
             and brands.search(p.read_text(encoding='utf-8', errors='ignore').replace('$cursor', ''))]
     assert hits == []
     assert not (SKILL_ROOT / 'agents').exists(), 'no client-specific adapter folders'
@@ -1540,7 +1540,7 @@ def test_fuzzy_suggestions_next_free_path_and_doctor_log_and_text(tmp_path, monk
     assert 'ChemDraw Skill' in txt and 'healthy=True' in txt and 'Capabilities: 1 available' in txt
 
 
-def test_doctor_warns_on_stale_skill_copy_and_shows_chemscript_hint(tmp_path, monkeypatch, capsys):
+def test_doctor_warns_on_another_skill_copy_and_shows_chemscript_hint(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv('HOME', str(tmp_path))
     monkeypatch.setenv('USERPROFILE', str(tmp_path))
     stale = tmp_path / '.legacy_agent' / 'skills' / 'chemdraw'
@@ -1568,8 +1568,25 @@ def test_doctor_warns_on_stale_skill_copy_and_shows_chemscript_hint(tmp_path, mo
     with mock.patch.object(cdx, '_worker', return_value=worker_out):
         assert cdx.main(['doctor', '--chemscript', '--text']) == 1
     out = capsys.readouterr().out
-    assert 'Stale Skill copy at' in out
+    assert 'Another Skill copy at' in out
     assert '--configure-chemscript' in out
+
+
+def test_other_skill_copies_are_found_in_every_agent_folder_without_calling_them_old(tmp_path, monkeypatch):
+    monkeypatch.setenv('HOME', str(tmp_path))
+    monkeypatch.setenv('USERPROFILE', str(tmp_path))
+    folders = cdx._agent_folders()
+    expected = {user for user, _project in folders.ALL_AGENTS.values()} | set(folders.LEGACY_SKILL_DIRS)
+    expected |= {folder for _parent, folder in folders.VARIANT_SKILL_DIRS.values()} | {'.new_agent/skills'}
+    for rel in expected:
+        copy = tmp_path / rel / 'chemdraw'
+        copy.mkdir(parents=True)
+        (copy / 'SKILL.md').write_text('# ChemDraw', encoding='utf-8')
+        (copy / 'runtime.json').write_text(json.dumps({'commit': '0' * 40, 'toolkit_fingerprint': '0' * 64}))
+    warnings = cdx._other_revision_warnings()
+    assert len(warnings) == len(expected)
+    # Whole words: the temp folder of macOS is under /var/folders.
+    assert not any(re.search(r'\b(stale|older|remove)\b', text, re.IGNORECASE) for text in warnings)
 
 
 def test_bracketed_smiles_is_a_string_not_broken_json():
@@ -1657,6 +1674,58 @@ def test_draw_compact_refuses_flags_it_would_drop(tmp_path):
             cdx.main(['draw', '--compact', 'A: {CCO}', str(tmp_path / 'x.cdxml'), *extra])
         worker.assert_not_called()
         assert extra[0] in str(stop.value) and '--compact takes the whole scheme' in str(stop.value)
+
+
+def _reaction(text, **options):
+    return cdx._reaction_brief([text], [], [], [], None, None, [], None, **options)
+
+
+@pytest.mark.parametrize('agents, above', [
+    ('[Na+].[BH4-].CO', ['NaBH4, MeOH']),
+    ('CC(=O)[O-].CC(=O)[O-].[Pd+2]', ['Pd(OAc)2']),
+    ('O=C([O-])[O-].[K+].[K+].O', ['K2CO3, H2O']),
+    ('[Al+3].[Cl-].[Cl-].[Cl-].N.C=O', ['AlCl3, NH3, HCHO']),
+    ('PCC', ['PCC']),
+    ('Pd/C, H2', ['Pd/C, H2']),
+])
+def test_reagents_given_as_smiles_are_written_as_names_or_formulas(agents, above):
+    assert _reaction(f'CC(C)=O>{agents}>CC(C)O')['steps'][0]['above'] == above
+
+
+def test_a_reagent_smiles_without_a_label_is_drawn_as_its_structure():
+    brief = _reaction('Brc1ccccc1>CP(C)c1ccccc1.CO>Cc1ccccc1')
+    assert brief['species'][2] == {'id': 's3', 'smiles': 'CP(C)c1ccccc1'}
+    assert brief['steps'][0]['above'] == [{'structure': 's3'}, 'MeOH']
+
+
+def test_a_reaction_is_read_as_names_or_as_smiles_throughout():
+    assert _reaction('CO + H2 >> methanol')['species'][0] == {'id': 's1', 'name': 'CO'}
+    assert _reaction('CO>>C=O')['species'][0] == {'id': 's1', 'smiles': 'CO'}
+
+
+def test_a_reaction_takes_number_and_refuses_flags_it_would_drop(tmp_path):
+    assert [s['label'] for s in _reaction('CCO.CC(=O)O>>CCOC(C)=O', number='roman')['species']] == ['I', 'II', 'III']
+    out = str(tmp_path / 'r.cdxml')
+    for flags in (['--columns', '2'], ['--properties']):
+        with mock.patch.object(cdx, '_worker') as worker, pytest.raises(SystemExit) as stop:
+            cdx.main(['draw', '--reaction', 'CCO>>CC=O', out, *flags])
+        worker.assert_not_called()
+        assert flags[0] in str(stop.value) and '--name/--smiles' in str(stop.value)
+    with pytest.raises(SystemExit, match='--layout goes with --reaction or a JSON brief'):
+        cdx.main(['draw', '--smiles', 'CCO', out, '--layout', 'linear'])
+
+
+def test_a_brief_saved_by_windows_powershell_is_read(tmp_path):
+    brief = tmp_path / 'brief.json'
+    brief.write_text('{"kind": "molecule"}', encoding='utf-16')
+    with mock.patch.object(cdx, '_worker', return_value={'ok': True, 'result': {'ok': True}}) as worker:
+        assert cdx.main(['draw', str(brief), str(tmp_path / 'o.cdxml')]) == 0
+        assert worker.call_args.args[1]['brief'] == {'kind': 'molecule'}
+        assert cdx.main(['call', 'resolve_name', '--args', str(brief)]) == 0
+        assert worker.call_args.args[1] == {'kind': 'molecule'}
+    brief.write_bytes(b'{"kind": "\xb0"}')
+    with pytest.raises(SystemExit, match='brief.json is not UTF-8 or UTF-16 text'):
+        cdx.main(['draw', str(brief), str(tmp_path / 'o.cdxml')])
 
 
 def test_report_hrms_applies_the_adduct_to_every_structure_and_one_found_value_to_one():

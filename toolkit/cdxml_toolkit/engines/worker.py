@@ -56,7 +56,7 @@ def _fetch_aizynthfinder(data_dir, spec, attempts=3):
     config, missing, message = os.path.join(data_dir, 'config.yml'), None, ''
     for attempt in range(attempts):
         done = subprocess.run([sys.executable, '-m', 'aizynthfinder.tools.download_public_data', data_dir],
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, errors='replace')
         message = (done.stderr or done.stdout or '')[-300:]
         if os.path.isfile(config):
             missing = [name for name in _config_files(config) if not os.path.isfile(os.path.join(data_dir, name))]
@@ -385,7 +385,7 @@ BLOCKS_SMILES = 'building_blocks/mcule-molport-2026-08/building_blocks.smi'
 def _fetch_synplanner(data_dir, spec):
     """Download the preset, check every file against its pinned hash, and write the building blocks as SMILES."""
     done = subprocess.run([_synplan_cli(), 'download_preset', '--preset', 'synplanner-gps-mcule-molport',
-                           '--save_to', data_dir], capture_output=True, text=True)
+                           '--save_to', data_dir], capture_output=True, text=True, errors='replace')
     if done.returncode != 0:
         raise RuntimeError('synplan download_preset failed: ' + (done.stderr or done.stdout)[-300:])
     receipt = {}
@@ -645,6 +645,35 @@ def _decimer_local(params, data_dir, spec):
     return out
 
 
+def _read_image(path):
+    """``cv2.imread`` for any path: it takes the path through the system's narrow character API, so on
+    Windows one with a Chinese or accented character is simply not found. ``image/cv_io.py`` holds the
+    same two functions for the package, which this script cannot import."""
+    import cv2
+    import numpy as np
+    try:
+        data = np.fromfile(path, dtype=np.uint8)
+    except OSError:
+        return None
+    return cv2.imdecode(data, cv2.IMREAD_COLOR) if data.size else None
+
+
+def _write_image(path, image):
+    """``cv2.imwrite`` for any path; RuntimeError when the image cannot be encoded or written."""
+    import cv2
+    try:
+        ok, buffer = cv2.imencode(os.path.splitext(path)[1] or '.png', image)
+    except cv2.error as exc:  # an empty or malformed array
+        raise RuntimeError(f'the image could not be encoded: {path} ({exc})') from exc
+    if not ok:
+        raise RuntimeError(f'the image could not be encoded: {path}')
+    os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
+    try:
+        buffer.tofile(path)
+    except OSError as exc:
+        raise RuntimeError(f'the image could not be written: {path} ({exc})') from exc
+
+
 def _segment(params, data_dir, spec):
     """Find structures with the mask network, then cut each one from the page with a margin.
 
@@ -655,7 +684,7 @@ def _segment(params, data_dir, spec):
     os.makedirs(params['out_dir'], exist_ok=True)
     out = []
     for page_index, path in enumerate(params['images']):
-        image = cv2.imread(path)
+        image = _read_image(path)
         if image is None:
             out.append({'source': path, 'segments': [], 'bboxes': []})
             continue
@@ -671,7 +700,7 @@ def _segment(params, data_dir, spec):
             crop = cv2.copyMakeBorder(image[top:bottom, left:right], 12, 12, 12, 12, cv2.BORDER_CONSTANT,
                                       value=(255, 255, 255))
             target = os.path.join(params['out_dir'], f'{params["stem"]}-p{page_index + 1}-s{number}.png')
-            cv2.imwrite(target, crop)
+            _write_image(target, crop)
             files.append(target)
             found.append([int(left), int(top), int(right), int(bottom)])
         out.append({'source': path, 'segments': files, 'bboxes': found})
@@ -788,7 +817,7 @@ def _synplanner(params, data_dir, spec):
         '--reaction_rules', os.path.join(data_dir, 'policy/supervised_gps/v1/reaction_rules.tsv'),
         '--building_blocks', os.path.join(data_dir, BLOCKS_SMILES),
         '--policy_network', os.path.join(data_dir, 'policy/supervised_gps/v1/v1/ranking_policy.ckpt'),
-        '--results_dir', results, '--export_routes'], capture_output=True, text=True,
+        '--results_dir', results, '--export_routes'], capture_output=True, text=True, errors='replace',
         **({'env': child_env} if child_env is not None else {}))
     if done.returncode != 0:
         combined = (done.stderr or '') + '\n' + (done.stdout or '')
@@ -835,7 +864,7 @@ def _available_gb():
             status = Status(length=ctypes.sizeof(Status))
             return status.avail / 1e9 if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)) else None
         if sys.platform == 'darwin':
-            return _vm_stat_gb(subprocess.run(['vm_stat'], capture_output=True, text=True, timeout=10).stdout)
+            return _vm_stat_gb(subprocess.run(['vm_stat'], capture_output=True, text=True, errors='replace', timeout=10).stdout)
         with open('/proc/meminfo', encoding='ascii') as handle:
             return next(int(line.split()[1]) / 1e6 for line in handle if line.startswith('MemAvailable:'))
     except Exception:
@@ -1194,7 +1223,7 @@ def _nmrnet_pp(params, data_dir, spec):
         for fold_idx, ckpt_path in folds_to_run:
             results = os.path.join(work, f'results-{element}-fold-{fold_idx}')
             command = _nmrnet_command(data_dir, data, results, element, used_device, checkpoint=ckpt_path)
-            done = subprocess.run(command, cwd=os.path.join(data_dir, 'code'), capture_output=True, text=True,
+            done = subprocess.run(command, cwd=os.path.join(data_dir, 'code'), capture_output=True, text=True, errors='replace',
                                   **({'env': child_env} if child_env is not None else {}))
             if done.returncode != 0:
                 combined = (done.stderr or '') + '\n' + (done.stdout or '')
@@ -1391,7 +1420,9 @@ def _serve_daemon(argv):
     state_path = Path(ns.state_file)
     state_path.parent.mkdir(parents=True, exist_ok=True)
     now = round(time.time(), 3)
-    state_path.write_text(
+    # Written whole: a client polls for this file and must never read half of it.
+    partial = state_path.with_name(state_path.name + '.tmp')
+    partial.write_text(
         json.dumps({
             'engine': ns.engine_name,
             'device': _used_device(ns.engine_name),
@@ -1403,6 +1434,7 @@ def _serve_daemon(argv):
         }),
         encoding='utf-8',
     )
+    os.replace(partial, state_path)
 
     try:
         while True:

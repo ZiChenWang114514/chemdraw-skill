@@ -319,9 +319,7 @@ class TestResolveToSmiles:
 
     def test_reagent_db(self):
         result = resolve_to_smiles("HATU", use_network=False)
-        # HATU should be in the reagent DB
-        if result["ok"]:
-            assert result["source"] in ("reagent_db", "formula")
+        assert result["ok"] and result["source"] == "reagent_db"
 
     def test_nonexistent(self):
         result = resolve_to_smiles("xyzzyplugh", use_network=False)
@@ -558,8 +556,7 @@ class TestEnumerateNamesThenSwap:
         mol = Chem.MolFromSmiles(smi)
         assert mol is not None
         # Should contain ester (C(=O)O) and Br and benzene
-        assert Chem.MolFromSmarts("[CX3](=O)[OX2]").HasSubstructMatch(mol) or \
-               mol.HasSubstructMatch(Chem.MolFromSmarts("[CX3](=O)[OX2]"))
+        assert mol.HasSubstructMatch(Chem.MolFromSmarts("[CX3](=O)[OX2]"))
 
 
 # ===========================================================================
@@ -714,10 +711,8 @@ class TestApplyReaction:
 
     def test_substrate_name_resolution(self):
         # Accepts names, not just SMILES
-        result = apply_reaction("nitro_reduction", "nitrobenzene")
-        # nitrobenzene should resolve via reagent DB or formula
-        if result["ok"]:
-            assert len(result["products"]) >= 1
+        result = apply_reaction("nitro_reduction", "4-nitrophenol")
+        assert result["ok"] and [p["smiles"] for p in result["products"]] == ["Nc1ccc(O)cc1"]
 
     # --- Ring-forming heterocyclic reactions ---
 
@@ -875,3 +870,23 @@ def test_unresolved_name_says_when_chemdraw_was_in_use(monkeypatch):
     result = mol_builder.resolve_compound("notinanytablexyz", use_network=False)
     assert result["ok"] is False
     assert "quit ChemDraw" in result["error"]
+
+
+def test_molecular_weight_is_the_average_mass_everywhere(tmp_path, monkeypatch):
+    """A bromide shows the difference between average weight and monoisotopic mass."""
+    from cdxml_toolkit.mcp_runtime.report_tools import molecule_report
+    from cdxml_toolkit.naming.mol_builder import modify_molecule
+
+    monkeypatch.setenv("CHEMDRAW_OFFLINE", "1")
+    bromobenzene = "Brc1ccccc1"
+    modified = modify_molecule({"smiles": bromobenzene}, "analyze")
+    report = molecule_report([{"smiles": bromobenzene}], str(tmp_path / "report.json"))
+    [row] = report["results"]
+    for result in (modified, row):
+        assert result["mw"] == pytest.approx(157.01, abs=0.01)
+        assert result["exact_mass"] == pytest.approx(155.9575, abs=0.001)
+
+    edited = modify_molecule({"smiles": bromobenzene}, "smarts", smarts="[c:1]Br>>[c:1]Cl")
+    assert edited["mw"] == pytest.approx(112.56, abs=0.01)
+    assert edited["diff"]["delta_mw"] == pytest.approx(-44.45, abs=0.01)
+    assert edited["diff"]["delta_exact_mass"] == pytest.approx(-43.9495, abs=0.001)

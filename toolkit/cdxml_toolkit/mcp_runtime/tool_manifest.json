@@ -533,7 +533,8 @@
         "csv",
         "rxn",
         "input_dir",
-        "output_path"
+        "output_path",
+        "confirm_pubchem"
       ],
       "resource_class": "chemdraw_com"
     },
@@ -541,7 +542,8 @@
       "group": "official",
       "parameters": [
         "cdxml_path",
-        "output_path"
+        "output_path",
+        "confirm_pubchem"
       ]
     },
     "parse_scifinder_rdf": {

@@ -381,7 +381,7 @@ class TestAssignSingleLine:
 
         assert len(steps) == 2
         assert "f1" in steps[0].reactant_ids
-        assert "f2" in steps[0].product_ids or "f2" in steps[1].reactant_ids
+        assert "f2" in steps[0].product_ids and "f2" in steps[1].reactant_ids
         assert "f3" in steps[1].product_ids
 
 
@@ -476,7 +476,7 @@ class TestAssignBranch:
         steps, results = assign_elements(arrows, page, layout)
         assert len(steps) == 2
         # Both steps should share the reactant
-        assert "f1" in steps[0].reactant_ids or "f1" in steps[1].reactant_ids
+        assert "f1" in steps[0].reactant_ids and "f1" in steps[1].reactant_ids
 
 
 # ---------------------------------------------------------------------------

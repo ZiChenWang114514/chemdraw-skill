@@ -48,8 +48,7 @@
    "name_stereo_missing_in_smiles"
   ],
   "(2r,8as)-(+)-(camphorylsulfonyl)oxaziridine": [
-   "name_stereo_missing_in_smiles",
-   "unspecified_stereocentres"
+   "name_stereo_missing_in_smiles"
   ],
   "(r)-(+)-1,1'-binaphthyl-2,2'-diamine": [
    "name_stereo_missing_in_smiles"
@@ -105,12 +104,6 @@
   "1,3-bis(2,6-diisopropylphenyl)imidazolidin-2-ylidene": [
    "radical"
   ],
-  "1,3-di(1-adamantyl)imidazolinium tetrafluoroborate": [
-   "unspecified_stereocentres"
-  ],
-  "1,3-di(1-adamantyl)imidazolium tetrafluoroborate": [
-   "unspecified_stereocentres"
-  ],
   "1,3-di-tert-butylimidazol-2-ylidene": [
    "radical"
   ],
@@ -118,9 +111,6 @@
    "unspecified_stereocentres"
   ],
   "2-(5-norbornene-2,3-dicarboximido)-1,1,3,3-tetramethyluronium tetrafluoroborate": [
-   "unspecified_stereocentres"
-  ],
-  "2-hydroxy-2-azaadamantane": [
    "unspecified_stereocentres"
   ],
   "31p": [
@@ -174,49 +164,13 @@
   "actinorhodin": [
    "unspecified_stereocentres"
   ],
-  "ad": [
-   "unspecified_stereocentres"
-  ],
   "adenosine": [
    "unspecified_stereocentres"
   ],
   "adenylate": [
    "unspecified_stereocentres"
   ],
-  "adn": [
-   "unspecified_stereocentres"
-  ],
-  "ado": [
-   "unspecified_stereocentres"
-  ],
-  "adoc": [
-   "unspecified_stereocentres"
-  ],
-  "adocn": [
-   "unspecified_stereocentres"
-  ],
-  "adoco": [
-   "unspecified_stereocentres"
-  ],
-  "adocs": [
-   "unspecified_stereocentres"
-  ],
   "adp": [
-   "unspecified_stereocentres"
-  ],
-  "adpoc": [
-   "unspecified_stereocentres"
-  ],
-  "adpocn": [
-   "unspecified_stereocentres"
-  ],
-  "adpoco": [
-   "unspecified_stereocentres"
-  ],
-  "adpocs": [
-   "unspecified_stereocentres"
-  ],
-  "ads": [
    "unspecified_stereocentres"
   ],
   "aerugidiol": [
@@ -340,9 +294,6 @@
    "radical"
   ],
   "artemether": [
-   "unspecified_stereocentres"
-  ],
-  "as2o3": [
    "unspecified_stereocentres"
   ],
   "ascorbigen": [
@@ -819,9 +770,6 @@
   "dht": [
    "unspecified_stereocentres"
   ],
-  "di-1-adamantylphosphine": [
-   "unspecified_stereocentres"
-  ],
   "diasesartemin": [
    "unspecified_stereocentres"
   ],
@@ -1275,9 +1223,6 @@
   "hmds": [
    "known_wrong: stores a pentamethyl Si-H species; HMDS is (Me3Si)2NH (PubChem CID 13838)"
   ],
-  "hmt": [
-   "unspecified_stereocentres"
-  ],
   "hoc": [
    "radical"
   ],
@@ -1473,9 +1418,6 @@
   "lanosterol": [
    "unspecified_stereocentres"
   ],
-  "laponite": [
-   "unspecified_stereocentres"
-  ],
   "lariciresinol": [
    "unspecified_stereocentres"
   ],
@@ -1600,9 +1542,6 @@
    "unspecified_stereocentres"
   ],
   "melittoside": [
-   "unspecified_stereocentres"
-  ],
-  "memantine": [
    "unspecified_stereocentres"
   ],
   "menpoc": [
@@ -1740,9 +1679,6 @@
   "myricitrin": [
    "unspecified_stereocentres"
   ],
-  "n-(9-deoxy-epi-cinchonidin-9-yl)picolinamide": [
-   "unspecified_stereocentres"
-  ],
   "n-(9-deoxy-epi-cinchonin-9-yl)picolinamide": [
    "unspecified_stereocentres"
   ],
@@ -1863,12 +1799,6 @@
   "obo": [
    "radical"
   ],
-  "octakis(dimethylsilyloxy)octasilsesquioxane": [
-   "unspecified_stereocentres"
-  ],
-  "octaphenyloctasilsesquioxane": [
-   "unspecified_stereocentres"
-  ],
   "od": [
    "radical"
   ],
@@ -1929,9 +1859,6 @@
   "oxytocin": [
    "unspecified_stereocentres"
   ],
-  "p2o5": [
-   "unspecified_stereocentres"
-  ],
   "pach": [
    "radical"
   ],
@@ -1949,9 +1876,6 @@
   ],
   "paloc": [
    "radical"
-  ],
-  "palonosetron": [
-   "unspecified_stereocentres"
   ],
   "palygorskite": [
    "radical"
@@ -2188,9 +2112,6 @@
    "unspecified_stereocentres"
   ],
   "ribothymidine": [
-   "unspecified_stereocentres"
-  ],
-  "rimantadine": [
    "unspecified_stereocentres"
   ],
   "rocaglaol": [

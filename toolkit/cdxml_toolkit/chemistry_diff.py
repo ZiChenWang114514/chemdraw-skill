@@ -2,7 +2,10 @@
 import json
 
 from rdkit import Chem
-from rdkit.Chem import rdFMCS
+from rdkit.Chem import rdDepictor, rdFMCS
+
+from . import ligand_stereo
+from .chemistry_semantics import ATROPISOMERS, carried_axis, mol_from_smiles, stereo_smiles
 
 # At most this many core mappings (pairs of matches in the two molecules) are
 # compared; more than that and the comparison is reported as incomplete.
@@ -28,6 +31,24 @@ def core_mappings(a, b, query, limit: int = MAX_CORE_MAPPINGS):
                 seen.add(key)
                 mappings.append(dict(zip(x, y)))
     return mappings
+
+
+def _group_types(mol):
+    """Atom index -> 'AND' or 'OR' for the atoms of the enhanced stereo groups."""
+    names = {Chem.StereoGroupType.STEREO_AND: 'AND', Chem.StereoGroupType.STEREO_OR: 'OR'}
+    return {atom.GetIdx(): names[group.GetGroupType()] for group in mol.GetStereoGroups()
+            if group.GetGroupType() in names for atom in group.GetAtoms()}
+
+
+def _mirrored_groups(a, mapping, ca, cb, ga, gb):
+    """Atoms of the AND/OR groups drawn as the other enantiomer: the same mixture, so no change."""
+    flipped = set()
+    for group in a.GetStereoGroups():
+        atoms = [atom.GetIdx() for atom in group.GetAtoms() if atom.GetIdx() in mapping]
+        if atoms and all(ga.get(i) and ga.get(i) == gb.get(mapping[i])
+                         and {ca.get(i), cb.get(mapping[i])} == {'R', 'S'} for i in atoms):
+            flipped.update(atoms)
+    return flipped
 
 
 def _changes(a, b, mapping):
@@ -58,17 +79,40 @@ def _changes(a, b, mapping):
     ca = dict(Chem.FindMolChiralCenters(a, includeUnassigned=True, useLegacyImplementation=False))
     cb = dict(Chem.FindMolChiralCenters(b, includeUnassigned=True, useLegacyImplementation=False))
     stereo = []
+    ga, gb = _group_types(a), _group_types(b)
+    mirrored = _mirrored_groups(a, mapping, ca, cb, ga, gb)
     for i,j in mapping.items():
         x,y = ca.get(i,'?'),cb.get(j,'?')
-        if x != y:
+        if x != y and i not in mirrored:
             stereo.append({'before_atom':i,'after_atom':j,'before_cip':x,'after_cip':y,
                 'kind':'added_assignment' if x=='?' else 'lost_assignment' if y=='?' else 'cip_changed'})
+    for i,j in mapping.items():
+        if ga.get(i) != gb.get(j):
+            stereo.append({'kind':'stereo_group_changed','before_atom':i,'after_atom':j,
+                           'before':ga.get(i),'after':gb.get(j)})
     for bond in a.GetBonds():
         i,j=bond.GetBeginAtomIdx(),bond.GetEndAtomIdx()
         other=b.GetBondBetweenAtoms(mapping[i],mapping[j]) if i in mapping and j in mapping else None
-        if other is not None and bond.GetStereo()!=other.GetStereo():
+        if other is None:
+            continue
+        before = bond.GetStereo()
+        if before in ATROPISOMERS and other.GetStereo() in ATROPISOMERS:
+            before = carried_axis(bond, other, mapping) or before
+        if before!=other.GetStereo():
             stereo.append({'kind':'bond_stereo_changed','before_atoms':[i,j],
-                'after_atoms':[mapping[i],mapping[j]],'before':str(bond.GetStereo()),'after':str(other.GetStereo())})
+                'after_atoms':[mapping[i],mapping[j]],'before':str(before),'after':str(other.GetStereo())})
+    shown = Chem.Mol(b)
+    for element, _ in ligand_stereo.marked(b):
+        ligand_stereo.clear(shown, element)
+    ligand_stereo.carry(a, shown, mapping)
+    old, new = (dict(ligand_stereo.marked(mol)) for mol in (shown, b))
+    old_names, new_names = (dict(ligand_stereo.descriptors(mol)) for mol in (shown, b))
+    for element in sorted({*old, *new}):
+        if old.get(element) != new.get(element):
+            stereo.append({'kind': 'ligand_stereo_changed',
+                           'before_atoms': [reverse[i] for i in element.holders if i in reverse],
+                           'after_atoms': list(element.holders),
+                           'before': old_names.get(element), 'after': new_names.get(element)})
     return atoms, changes, stereo
 
 
@@ -90,23 +134,44 @@ def _signature(a, b, outcome):
     return tuple(tuple(sorted(classes(e) for e in group)) for group in outcome)
 
 
+def _include_unchanged_fragments(a, b, mapping):
+    """An MCS is connected. Pair matching disconnected components once each."""
+    if len(Chem.GetMolFrags(a)) == 1 or len(Chem.GetMolFrags(b)) == 1:
+        return
+    def leftovers(mol, used):
+        indices = []
+        fragments = Chem.GetMolFrags(mol, asMols=True, fragsMolAtomMapping=indices)
+        for frag, atoms in zip(fragments, indices):
+            if used.isdisjoint(atoms):
+                yield Chem.MolToCXSmiles(frag), frag, atoms
+
+    available = {}
+    for key, frag, atoms in leftovers(b, set(mapping.values())):
+        available.setdefault(key, []).append((frag, atoms))
+    for key, frag, atoms in leftovers(a, set(mapping)):
+        if available.get(key):
+            other, indices = available[key].pop()
+            match = other.GetSubstructMatch(frag, useChirality=True)
+            mapping.update(zip(atoms, (indices[i] for i in match)))
+
+
 def structural_diff(before: str, after: str, timeout: int = 5) -> dict:
     if type(timeout) is not int or not 1 <= timeout <= 30:
         raise ValueError('timeout must be an integer in 1..30')
     result = dict(status='not_completed', method='rdkit_mcs', reason=None,
                   atom_mapping=None, atom_changes=None, bond_changes=None, stereo_changes=None,
                   mcs_smarts=None)
-    a, b = Chem.MolFromSmiles(before), Chem.MolFromSmiles(after)
+    a, b = mol_from_smiles(before), mol_from_smiles(after)
     if a is None or b is None:
         result['reason'] = 'invalid_structure'
         return result
-    if Chem.MolToCXSmiles(a) == Chem.MolToCXSmiles(b):
+    if stereo_smiles(a) == stereo_smiles(b):
         result.update(status='completed', method='canonical_identity',
                       atom_changes=[], bond_changes=[], stereo_changes=[])
         return result
     try:
-        mcs = rdFMCS.FindMCS([a, b], timeout=timeout, ringMatchesRingOnly=True,
-                            completeRingsOnly=True)
+        # An opened ring or changed bond order can still map every atom.
+        mcs = rdFMCS.FindMCS([a, b], timeout=timeout, bondCompare=rdFMCS.BondCompare.CompareAny)
         if mcs.canceled:
             result['reason'] = 'mcs_timeout'
             return result
@@ -119,7 +184,15 @@ def structural_diff(before: str, after: str, timeout: int = 5) -> dict:
         if mappings is None:
             result.update(status='partial', reason='too_many_atom_mappings')
             return result
+        for mapping in mappings:
+            _include_unchanged_fragments(a, b, mapping)
         outcomes = [_changes(a, b, mapping) for mapping in mappings]
+        if len(outcomes) > 1:
+            # Among topology matches prefer those preserving the most bond orders.
+            costs = [sum(c['kind'] == 'order' for c in bonds) for _, bonds, _ in outcomes]
+            best = min(costs)
+            mappings = [m for m, cost in zip(mappings, costs) if cost == best]
+            outcomes = [o for o, cost in zip(outcomes, costs) if cost == best]
         signatures = {_signature(a, b, outcome) for outcome in outcomes}
         result['atom_mappings_considered'] = len(mappings)
         if len(signatures) != 1:
@@ -131,12 +204,65 @@ def structural_diff(before: str, after: str, timeout: int = 5) -> dict:
         atoms, changes, stereo = outcomes[0]
         result['atom_mapping'] = [[i, j] for i, j in mapping.items()]
         result.update(status='completed', atom_changes=atoms, bond_changes=changes, stereo_changes=stereo,
-                      stereo_scope='mapped tetrahedral CIP and bond stereo; not proof of spatial inversion')
+                      stereo_scope='mapped tetrahedral CIP, AND/OR groups, bond, axis, allene, cumulene and spiro stereo; not proof of spatial inversion')
         if not atoms and not changes and not stereo:
             result.update(status='partial', reason='unclassified_semantic_difference')
     except Exception as exc:
         result.update(status='not_completed', reason='comparison_exception', error_type=type(exc).__name__)
     return result
+
+
+def _contradicted_double_bonds(mol):
+    """Double bonds with a given geometry that the 2D coordinates show the other way round, or not at all."""
+    conf = mol.GetConformer()
+
+    def side(a, b, c):
+        a, b, c = (conf.GetAtomPosition(i) for i in (a, b, c))
+        return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+
+    cis = (Chem.BondStereo.STEREOZ, Chem.BondStereo.STEREOCIS)
+    trans = (Chem.BondStereo.STEREOE, Chem.BondStereo.STEREOTRANS)
+    wrong = []
+    for bond in mol.GetBonds():
+        if bond.GetStereo() not in cis + trans:
+            continue
+        begin, end = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+        left, right = (side(begin, end, i) for i in bond.GetStereoAtoms())
+        if left * right * (1 if bond.GetStereo() in cis else -1) < 1e-3:
+            wrong.append(bond)
+    return wrong
+
+
+def depict_on(mol, reference, pairs, params=None):
+    """Lay ``mol`` out on the ``(reference, mol)`` atom pairs of a shared core, keeping its own E/Z.
+
+    A core found by element and bond order also covers a double bond whose geometry
+    differs between the two. The atoms on its smaller side are then released and
+    drawn afresh. Returns the pairs used, or None (coordinates undefined) when
+    fewer than three are left.
+    """
+    pairs = list(pairs)
+    while len(pairs) >= 3:
+        if params is None:
+            rdDepictor.GenerateDepictionMatching2DStructure(mol, reference, atomMap=pairs)
+        else:
+            rdDepictor.GenerateDepictionMatching2DStructure(mol, reference, atomMap=pairs, params=params)
+        wrong = _contradicted_double_bonds(mol)
+        if not wrong:
+            ligand_stereo.turn_chains(mol)
+            return pairs
+        bond = wrong[0]
+        if bond.IsInRing():
+            return None
+        ends = [bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()]
+        cut = Chem.FragmentOnBonds(mol, [bond.GetIdx()], addDummies=False)
+        sides = [part for part in Chem.GetMolFrags(cut) if set(ends) & set(part)]
+        mapped = [[pair for pair in pairs if pair[1] in side] for side in sides]
+        released = min((group for group in mapped if group), key=len, default=None)
+        if released is None:
+            return None
+        pairs = [pair for pair in pairs if pair not in released]
+    return None
 
 
 def matched_depiction(old_fragment, new_smiles, atom_map=None):
@@ -150,7 +276,6 @@ def matched_depiction(old_fragment, new_smiles, atom_map=None):
     import math
     import statistics
     from xml.etree import ElementTree as ET
-    from rdkit.Chem import rdDepictor
     from .chemistry_semantics import read_molecules
 
     molecules = read_molecules('<CDXML><page>' + ET.tostring(old_fragment, encoding='unicode') + '</page></CDXML>')
@@ -159,7 +284,7 @@ def matched_depiction(old_fragment, new_smiles, atom_map=None):
     old = molecules[0]
     for other in molecules[1:]:
         old = Chem.CombineMols(old, other)
-    new = Chem.MolFromSmiles(new_smiles)
+    new = mol_from_smiles(new_smiles)
     if new is None:
         raise ValueError('invalid_source_smiles')
     mcs = rdFMCS.FindMCS([old, new], timeout=5, ringMatchesRingOnly=True, completeRingsOnly=True)
@@ -206,5 +331,8 @@ def matched_depiction(old_fragment, new_smiles, atom_map=None):
         raise ValueError('Degenerate bond lengths')
     for i, (x, y) in enumerate(points):
         conf.SetAtomPosition(i, (x / bond_scale, -y / bond_scale, 0))
-    rdDepictor.GenerateDepictionMatching2DStructure(new, old, atomMap=pairs)
+    pairs = depict_on(new, old, pairs)
+    if not pairs:
+        raise ValueError('The two structures differ in E/Z inside the shared core; draw the new one without '
+                         'layout_from, or pair only the atoms on one side of that double bond in the atom map')
     return old, new, pairs, bond_scale

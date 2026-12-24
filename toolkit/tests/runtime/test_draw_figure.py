@@ -171,7 +171,7 @@ def test_an_unbalanced_step_is_reported_but_still_drawn(tmp_path):
 
     assert report["ok"] is True
     assert report["steps"][0]["balanced"] is False
-    assert any("balance" in w.lower() for w in report["warnings"])
+    assert any("no drawn reactant supplies" in w for w in report["warnings"])
 
 
 def test_a_missing_by_product_is_named_not_drawn(tmp_path):
@@ -265,15 +265,14 @@ def test_steps_given_out_of_order_are_drawn_in_route_order(tmp_path):
     assert text.index("MeOH, H2SO4") < text.index("H2, Pd/C")
 
 
-def test_a_route_that_fits_no_layout_is_refused_not_approximated(tmp_path):
+def test_steps_that_share_nothing_are_drawn_apart_and_said_so(tmp_path):
     brief = _brief(ROUTE)
     brief["steps"] = [brief["steps"][0], brief["steps"][2]]  # A->B and C->D are unconnected
 
     report = draw_figure(brief, output_path=str(tmp_path / "x.cdxml"))
 
-    assert report["ok"] is False
-    assert "not a linear route" in " ".join(report["errors"])
-    assert not (tmp_path / "x.cdxml").exists()
+    assert report["layout"] == "branched" and report["checks_passed"]
+    assert any("form 2 routes that share no species" in note for note in report["notes"])
 
 
 @pytest.mark.parametrize("arrow, head", [("reversible", "HalfLeft"), ("resonance", "Full")])
@@ -585,6 +584,60 @@ def test_an_unknown_key_names_the_kind_and_the_accepted_keys(tmp_path):
     assert "accepted keys:" in message and "'species'" in message
 
 
+@pytest.mark.parametrize("extra, fragments", [
+    ({"conditions": "rt"}, ["unknown keys ['conditions']", "'above' or 'below'", "'ts_bracket'"]),
+    ({"yeild": "85%"}, ["'yeild' as 'yield'"]),
+    ({"yields": "85%"}, ["'yields' as 'yield'"]),
+    ({"ts_bracket": "zzz"}, ["ts_bracket names 'zzz'"]),
+    ({"ts_bracket": True}, ["species id"]),
+])
+def test_a_step_key_that_is_not_drawn_is_refused(tmp_path, extra, fragments):
+    brief = _brief(ASPIRIN)
+    brief["steps"][0].update(extra)
+    report = draw_figure(brief, output_path=str(tmp_path / "f.cdxml"))
+    assert report["ok"] is False
+    assert all(text in " ".join(report["errors"]) for text in fragments), report["errors"]
+
+
+def test_a_layout_name_is_checked_and_a_misfit_is_noted(tmp_path):
+    report = draw_figure(_brief(ASPIRIN, layout="foo"), output_path=str(tmp_path / "f.cdxml"))
+    assert report["ok"] is False and "'convergent'" in report["errors"][0]
+    report = draw_figure(_brief(ASPIRIN, layout="divergent", cleanup_reaction=False),
+                         output_path=str(tmp_path / "g.cdxml"))
+    assert report["ok"] and any("'divergent' does not fit" in note for note in report["notes"])
+
+
+@pytest.mark.parametrize("decoration, message", [
+    ({"ring_fills": [{"ring_index": 7}]}, "rings 0 to 0"),
+    ({"ring_fills": [{"atoms": [0, 1]}]}, "three or more"),
+    ({"atom_halos": [{"atoms": [66]}]}, "numbered 0 to 9"),
+    ({"atom_halos": [{"atom": 1, "colour": "#FFFFFF"}]}, "'colour' as 'color'"),
+    ({"atom_halos": [{"atoms": [1], "color": "teal"}]}, "pastel_blue"),
+    ({"ts_bracket": {"sign": 1}}, "superscript"),
+])
+@pytest.mark.parametrize("kind", ["scheme", "molecule"])
+def test_a_decoration_that_cannot_be_placed_is_refused(tmp_path, decoration, message, kind):
+    brief = _brief(ASPIRIN)
+    if kind == "molecule":
+        brief = {"kind": "molecule", "species": brief["species"]}
+    brief["species"][0].update(decoration)
+    report = draw_figure(brief, output_path=str(tmp_path / "f.cdxml"))
+    assert report["ok"] is False and message in " ".join(report["errors"]), report
+
+
+@pytest.mark.parametrize("line, flagged", [
+    ("[Na+], [BH4-], CO", True), ("O=C(Cl)c1ccccc1, Et3N", True), ("CC(=O)[O-]", True),
+    ("NaBH4, MeOH, 0 C to rt", False), ("[Ir(cod)Cl]2, [BMIM][PF6]", False), ("CH2=CH2, H+, n = 2", False),
+])
+def test_smiles_printed_as_a_condition_fail_the_checks(tmp_path, line, flagged):
+    brief = _brief(ASPIRIN, cleanup_reaction=False)
+    brief["steps"][0]["above"] = [line]
+    report = draw_figure(brief, output_path=str(tmp_path / "f.cdxml"))
+    assert report["ok"]
+    assert any("print SMILES as text" in w for w in report["warnings"]) is flagged
+    assert report["checks_passed"] is not flagged
+
+
 # --- the ACS Document 1996 layout (issue 97) ----------------------------------
 
 ACS_BOND = 14.4
@@ -821,3 +874,43 @@ def test_secondary_name_match_is_visible_in_the_saved_figure_report(tmp_path, mo
     assert report['species'][0]['resolution']['confidence'] == 'low'
     assert report['species'][0]['resolution']['unspecified_stereocentres'] == 1
     assert any('candidate from secondary table' in w and 'verify' in w.lower() for w in report['warnings'])
+
+
+@pytest.mark.parametrize("kind", ["molecule", "scheme"])
+def test_open_geometry_is_drawn_and_noted(tmp_path, kind):
+    brief = {"kind": kind, "species": [{"id": "a", "smiles": "O=CC=Cc1ccccc1"}, {"id": "b", "smiles": "OC/C=C/c1ccccc1"}]}
+    if kind == "scheme":
+        brief["steps"] = [{"substrates": ["a"], "products": ["b"], "above": ["NaBH4"]}]
+    report = draw_figure(brief, output_path=str(tmp_path / "out.cdxml"))
+    assert report["ok"] and report["checks_passed"], report
+    assert [n[:10] for n in report["notes"] if "is not specified" in n] == ["Species a:"]
+
+
+@pytest.mark.parametrize("before, after", [("C/C=C/CO", "C/C=C\\CO"), ("COC(=O)/C=C\\C(=O)OC", "COC(=O)/C=C/C(=O)OC"),
+                                           ("c1ccccc1/C=C/c1ccccc1", "c1ccccc1/C=C\\c1ccccc1")])
+def test_isomers_of_a_double_bond_can_stand_side_by_side(tmp_path, before, after):
+    report = draw_figure({"species": [{"id": "a", "smiles": before}, {"id": "b", "smiles": after}],
+                          "steps": [{"substrates": ["a"], "products": ["b"], "above": ["hv"]}]},
+                         output_path=str(tmp_path / "out.cdxml"))
+    assert report["ok"] and report["checks_passed"], report
+
+
+def test_an_allene_drawn_without_its_wedge_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr("cdxml_toolkit.ligand_stereo.wedges_for", lambda *args, **kwargs: {})
+    report = draw_figure({"kind": "molecule", "species": [{"id": "a", "smiles": "OC(=O)C=[C@@]=CCl"}]},
+                         output_path=str(tmp_path / "out.cdxml"))
+    assert not report["ok"]
+    assert "stereochemistry" in report["errors"][0]
+
+
+@pytest.mark.parametrize("above, counted", [
+    (["Boc2O (1.1 equiv), 1,4-dioxane, rt"], ["Boc2O"]),
+    (["Boc2O, Et3N (2 equiv)", "CH2Cl2, 0 \u00b0C, 2-4 h"], ["Boc2O"]),
+    (["1,4-dioxane, 80 \u00b0C"], []),  # C4H8O2 is only a part of the Boc group
+])
+def test_a_reagent_with_its_amount_counts_in_the_balance(tmp_path, above, counted):
+    report = figure_draw.draw_figure(
+        {"species": [{"id": "a", "smiles": "NCc1ccccc1"}, {"id": "b", "smiles": "CC(C)(C)OC(=O)NCc1ccccc1"}],
+         "steps": [{"substrates": ["a"], "products": ["b"], "above": above}]}, str(tmp_path / "boc.cdxml"))
+    assert report["steps"][0]["arrow_reagents_counted"] == counted
+    assert any("no drawn reactant supplies" in w for w in report["warnings"]) == (not counted)

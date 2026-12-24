@@ -32,23 +32,29 @@ This is [assets/acs1996/example.json](../assets/acs1996/example.json); its nativ
 
 This build spec is not the figure manifest of [publication figures](publication-figures.md), although both list typed objects: the build spec places objects with `at` and rich text with `{sub:...}` markup, while the manifest uses `position`, `runs` and a `version` field. Do not mix fields between them.
 
+An object type, field or value that is not in the table is refused with the accepted ones; a field that starts with `_` is a comment. Labels, bonds or brackets that run into each other come back as `Layout check` warnings of `build_acs_figure`.
+
 | Object | Fields |
 | --- | --- |
-| `molecule` | `smiles`; `at` (centre); `labels` map from dummy-atom map number to abbreviation; optional `rotate` (degrees), `flip`, `displays` (bond index → `WedgeBegin`/`WedgedHashBegin`/`Bold`/…), `radicals` (atom indices), `lone_pairs` (`[atom, "left"|"right"|"up"|"down"]`), `hide_charge_label`, `ring_fills`, `atom_halos`, `multi_attachments` |
-| `conformer` | `"type": "conformer"`, `kind` (`"chair"`, `"newman"`, `"haworth"`, `"fischer"`, `"norbornane"`), `at`, plus template parameters (`substituents`, `flip`, `front`, `back`, `dihedral_deg`, `anomer`, `top`, `bottom`, `centers`, `scaffold`) |
-| `ts_bracket` | `from`, `to` corners (or `bbox`), optional `charge` / `label` (renders square brackets `[...]‡` with superscript double-dagger `\u2021`) |
-| `orbital` | `at`, `kind` (`"p"`, `"sp3"`, `"s"`, `"dz2"`, `"lobe"`), `angle`, `size`, `shaded` (`"filled"`/`"shaded"`/`"unfilled"`), `color` |
-| `interaction` | `from`, `to`, optional `label` (e.g. `"2.8 Å"`), `color`, `style` (dashed non-covalent H-bond / $\pi$-stacking line) |
+| `molecule` | `smiles`; `at` (centre); `labels` map from dummy-atom map number to abbreviation (`CO2-`, `NMe3+`, `R1` get their sub- and superscripts); optional `rotate` (degrees), `flip`, `displays` (bond index → `WedgeBegin`/`WedgedHashBegin`/`Bold`/`Dash`/…), `radicals` (indices of atoms that give up one hydrogen for an unpaired electron; radicals in the SMILES get their dot without it), `lone_pairs` (`[atom, "left"|"right"|"up"|"down"]`), `hide_charge_label`, `ring_fills`, `atom_halos`, `multi_attachments`, `repeat_unit` |
+| `conformer` | `"type": "conformer"`, `kind` (`"chair"`, `"newman"`, `"haworth"`, `"fischer"`, `"norbornane"`, `"bicyclo_222"`, `"adamantane"`), `at`, plus template parameters (`substituents`, `flip`, `front`, `back`, `dihedral_deg`, `anomer`, `top`, `bottom`, `centers`, `scaffold`) |
+| `ts_bracket` | `from`, `to` corners (or `box`/`bbox` as `[x1, y1, x2, y2]`), optional `charge` (after the `‡`), `label` (centred below), `superscript` (in place of `‡`), `bracket_type` (`Square`, `Round`, `Curly`), `lip_size`, `color` |
+| `orbital` | `at`, `kind` (`p`, `s`, `oval`, `lobe`, `sp`, `sp2`, `sp3`, `hybrid`, `dz2`, `dxy`), `angle` (degrees clockwise from the right, `-90` points up), `size` (overall length), `shaded` (`shaded`, `filled` or `unfilled`), `color` |
+| `interaction` | `from`, `to`, optional `label` (e.g. `"2.8 Å"`), `color`, `style` (`dashed` or `solid`), `clip_margin`: a line for a hydrogen bond or $\pi$-stacking |
 | `text` | `at`, `text` (markup), optional `size`, `align` (`Left`/`Center`/`Right`), `bold` |
-| `arrow` | `from`, `to`, optional `kind`: `forward` or `resonance` (double-headed) |
+| `arrow` | `from`, `to`, optional `kind`: `forward`, `dashed`, `failed` (crossed), `resonance` (double-headed), `equilibrium` or `retro` |
 | `box` | `from`, `to` corners, optional `round` |
 | `label_box` | `at`, `text`, optional `width`: bold Arial code in a rounded box |
 
 ## <a id="jacs--angew-palette-organometallics--3d-conformers"></a>🎨 JACS / Angew palette, organometallics & 3D conformers
 
-`build_acs_figure` takes the same `JACS_PALETTE`, `ring_fills`, `atom_halos`, `multi_attachments`, `ts_bracket`, `orbital`, `interaction` and conformer primitives as `draw_figure`; see [scheme drawing](scheme-drawing.md#jacs--angew-publication-styling--3d-conformers).
+`build_acs_figure` takes the same `JACS_PALETTE`, `ring_fills`, `atom_halos`, `ts_bracket`, `orbital`, `interaction` and conformer primitives as `draw_figure`, and also `multi_attachments` for eta-n ligands; see [scheme drawing](scheme-drawing.md#jacs--angew-publication-styling--3d-conformers).
 
-For a Fischer projection, list `centers` from top to bottom with `left` and `right` substituents as viewed. For Haworth D-glucopyranose, choose `"anomer": "alpha"` or `"beta"`. For Newman, list three substituents on each carbon in the template's front and rear order and use `dihedral_deg` for rotation about the C–C axis. Check a saved projection against the intended stereoisomer using the [SMILES readback procedure](figure-validation.md#verify-the-smiles-from-a-drawing).
+`multi_attachments` takes `metal_atom` and `ligand_atoms` (atom indices) and draws a plain line from the metal to the centre of the ligand, the usual form in journals. Add `"bond_display": "Dash"` for a dashed line, or `"bond_order": "dative"` for an arrow from the ligand to the metal; ChemDraw ignores the display of a dative bond, so the two together are refused.
+
+`repeat_unit` draws polymer brackets across the two chain bonds with the label at the lower right: `true` takes every atom except the `*` chain ends, and `{"atoms": [1, 2], "label": "m"}` names the unit. An `Sg:n` group in a CXSMILES, for example `*CC(*)c1ccccc1 |Sg:n:1,2,4,5,6,7,8,9:n:ht|`, is drawn without the field. A unit joined to the chain by more or fewer than two bonds is refused.
+
+For a Fischer projection, list `centers` from top to bottom with `left` and `right` substituents as viewed; a side left out is H. For Haworth D-glucopyranose, choose `"anomer": "alpha"` or `"beta"`; for another sugar give `substituents` by position, each `{"up": label}`, `{"down": label}` or both, and `anomer` still sets the C1 hydroxyl when position 1 is left out. Substituents of a chair or Haworth ring look like plain lines, while the file stores their stereochemistry in narrow wedges. Chair positions run counter-clockwise with and without `flip`, so exchange `ax` and `eq` at every position to flip the ring of the same compound. Cage positions follow the IUPAC locants of the bridged ring system. For Newman, list three substituents on each carbon in the template's front and rear order and use `dihedral_deg` for rotation about the C–C axis. Check a saved projection against the intended stereoisomer using the [SMILES readback procedure](figure-validation.md#verify-the-smiles-from-a-drawing).
 
 ## <a id="rules-that-matter"></a>📝 Rules that matter
 
@@ -56,7 +62,7 @@ For a Fischer projection, list `centers` from top to bottom with `left` and `rig
 - **Markup.** `{i:x}` italic, `{b:x}` bold, `{bi:x}` bold italic, `{sub:x}`, `{sup:x}`. Use the true minus sign `−` in charges.
 - **Chinese text.** CJK characters and full-width punctuation are written in SimSun (font 5); Latin text, digits and symbols in the same string stay in Arial. Without the separate font entry ChemDraw renders boxes. In JSON specs, CJK text may be written directly or as `\uXXXX` escapes.
 - **Unknown-species codes.** Exam convention: codes such as A, B, X, L in bold Arial. Use `label_box` or `{b:...}`.
-- **Stereo.** Wedges come from the SMILES via RDKit; pass `displays` only to match a required depiction, then check readback.
+- **Stereo.** Wedges come from the SMILES via RDKit; pass `displays` only to match a required depiction. It changes the named bonds, the others keep their wedges, and a drawing whose stereochemistry differs from the SMILES is refused, also when it carries abbreviation labels. A wedge on a centre that the SMILES leaves open is drawn and reported as a warning.
 - **Special bonding.** For ylides or resonance forms that RDKit would normalize, use the library API with explicit `coords` and `label_text`, or write the fragment nodes directly, for example a phosphonium ylide drawn as the P⁺–CH⁻ ↔ P=CH resonance pair.
 - **Layout.** Leave at least about 25 pt between a molecule's bounding box and condition text. Long abbreviations widen the box. Check the PNG.
 

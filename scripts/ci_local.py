@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CDX = 'skill/chemdraw/scripts/cdx.py'
 MCP_VERSION = '2.0.0'
 RUNTIME_EXTRAS = ['office', 'publication', 'scientific', 'dev']
-TOOLKIT_EXTRAS = 'dev,windows,office,analysis,image,scientific'
+TOOLKIT_EXTRAS = 'dev,windows,office,publication,analysis,image,scientific'
 VERSION_CHECK = ("import cdxml_toolkit, importlib.metadata as m; "
                  "assert m.version('cdxml-toolkit-community') == cdxml_toolkit.__version__")
 # The example drawing is written here; a fixed path keeps the command, and so the cache key, the same.
@@ -126,8 +126,8 @@ STAGES = ('portable', 'skill', 'toolkit')
 
 def selected_runtime(host: str) -> str | None:
     """The interpreter `cdx.py` runs the toolkit in, or None when there is no runtime."""
-    done = subprocess.run([host, CDX, 'py', '-c', 'import sys; print(sys.executable)'], cwd=ROOT,
-                          capture_output=True, text=True)
+    done = subprocess.run([host, '-X', 'utf8', CDX, 'py', '-X', 'utf8', '-c', 'import sys; print(sys.executable)'], cwd=ROOT,
+                          capture_output=True, encoding='utf-8')
     lines = done.stdout.strip().splitlines()
     return lines[-1] if done.returncode == 0 and lines else None
 

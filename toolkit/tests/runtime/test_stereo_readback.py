@@ -194,7 +194,7 @@ def test_native_unspecified_label_with_failed_expansion_stays_a_named_query(tmp_
     assert bridge.get_info(str(path))["smiles"] == bridge.write_data(str(path), "smiles") == smi
     reaction = tmp_path / "scheme.cdxml"
     reaction.write_text(xml.replace("</page>", '<arrow id="9" Tail3D="30 0 0" Head3D="60 0 0"/></page>'))
-    species, warnings, _ = _extract_from_cdxml(str(reaction), use_network=False)
+    species, warnings, _, _ = _extract_from_cdxml(str(reaction), use_network=False)
     assert species[0].smiles == smi
     assert any("generic" in warning for warning in warnings)
 

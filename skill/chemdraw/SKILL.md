@@ -28,7 +28,7 @@ Add `--render` to a drawing command when native ChemDraw is available. Use `cdx.
 
 ## <a id="core-rules"></a>📏 Core rules
 
-1. Structures come from the user, a resolver, a parser, a checked visual transcription or a reviewed OCSR candidate. Never write a SMILES from memory: resolve the name (`cdx.py resolve`). A SMILES that parses is not thereby the right molecule.
+1. Structures come from the user, a resolver, a parser, a checked visual transcription or a reviewed OCSR candidate. Never write a SMILES from memory: resolve the name (`cdx.py resolve`), in English; if that fails, try the IUPAC name or the CAS number. A SMILES that parses is not thereby the right molecule.
 2. Change a structure with `modify_molecule` and read its diff; a comparison that did not complete is not "no change". Set stereo by atom index with `rdkit_workbench`.
 3. Never overwrite or move an existing file, even at a named path (except render's own PNG): save beside it as `result-2.cdxml` and state the new path.
 4. Before reading a structure image, run `cdx.py vision-route` and follow its route (`native` by default: read the image yourself; `assisted` OCSR only when the user set `CHEMDRAW_VISION=assisted`). On the assisted route, send a crop to a remote service only after the user approves it, with `--confirm-upload`; with `CHEMDRAW_OFFLINE=1` or a no-upload request, never upload ([image reconstruction](references/image-visual-review.md)).
