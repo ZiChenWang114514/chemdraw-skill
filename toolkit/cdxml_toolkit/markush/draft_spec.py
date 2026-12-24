@@ -33,13 +33,18 @@ _GROUP_RE = re.compile(r'^\((.+)\)_\{?([A-Za-z0-9]+)\}?$')
 def classify(text: str):
     """('element', symbol, h) | ('group', inner, count) | ('generic', label)."""
     t = text.strip().replace(' ', '')
-    m = _ELEMENT_RE.match(t)
+    charge = re.search(r'(?:\^\{?(\d*)([+-])\}?|([+-]))$', t)
+    m = _ELEMENT_RE.match(t[:charge.start()] if charge else t)
     if m:
         sym = m.group(1) or m.group(4)
         hs = m.group(2) if m.group(1) else m.group(3)
         has_h = 'H' in t.replace(sym, '', 1) if sym != 'H' else False
         if sym in ELEMENTS:
-            return ('element', sym, (int(hs) if hs else 1) if has_h else 0)
+            atom = ('element', sym, (int(hs) if hs else 1) if has_h else 0)
+            if charge:
+                sign = (charge[2] or charge[3])
+                return (*atom, int(charge[1] or 1) * (1 if sign == '+' else -1))
+            return atom
     m = _GROUP_RE.match(t)
     if m:
         return ('group', m.group(1), m.group(2))
@@ -185,6 +190,8 @@ def draft(graph: dict, texts: dict[str, str], bond_length_pt: float = 14.4) -> d
         k = kind[tid]
         if k[0] == 'element':
             atom = {'id': tid, 'element': k[1]}
+            if len(k) == 4:
+                atom['charge'] = k[3]
             if k[2] or k[1] != 'C':
                 atom['h'] = k[2]
             atoms.append(atom)
