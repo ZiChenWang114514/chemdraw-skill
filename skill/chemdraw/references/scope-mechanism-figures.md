@@ -1,6 +1,6 @@
 # 🔄 Scope panels, mechanisms and structure grids
 
-Choose a brief for a [substrate-scope panel](#substrate-scope-panel), a [mechanism with explicit electron moves](#mechanism) or a [grid of structures](#standalone-molecules-and-structure-grids). These `draw_figure` briefs share species definitions, checks and reports with [reaction schemes](scheme-drawing.md). See [figure styles](figure-styles.md) for styling keys and [accepted keys](scheme-drawing.md#accepted-keys) for what each kind takes.
+Choose a brief for a [substrate-scope panel](#substrate-scope-panel), a [mechanism with explicit electron moves](#mechanism), a [catalytic cycle](#catalytic-cycles) or a [grid of structures](#standalone-molecules-and-structure-grids). These `draw_figure` briefs share species definitions, checks and reports with [reaction schemes](scheme-drawing.md). See [figure styles](figure-styles.md) for styling keys and [accepted keys](scheme-drawing.md#accepted-keys) for what each kind takes.
 
 ## <a id="substrate-scope-panel"></a>📊 Substrate-scope panel
 
@@ -70,6 +70,54 @@ Choose a brief for a [substrate-scope panel](#substrate-scope-panel), a [mechani
 - Atoms are numbered from 0 in the order of the SMILES you gave. A hydrogen counts, and is drawn, only when it is written as an atom of its own: for a deprotonation or an E2 step write the proton that moves (`[H]CC(C)Br`) in the substrate and in the species that receives it, and point the arrow at it. An arrow to an atom that has no room for another bond is flagged with this hint. The report lists them per species (`species[].atoms`, for example `0 C, 1 C, 2 O`). Set `show_atom_numbers: true` to print them on a draft and check the moves by eye, then draw again without it.
 - The report adds `moves` (what each arrow connects and its `checks`) and `arrows` (`crossings`, the bonds, labels and other arrows an arrow runs through, and `relayout` when one automatic retry changed the gaps and loop height). A two-electron arrow that starts on an atom with no lone pair or negative charge is drawn and flagged in `moves[].checks` and `warnings`. The same holds for an arrow that leaves C, N, O, F or H with more than a full shell, for example an enolate whose C=C arrow is missing. A warning also says when the arrows would join the heavy atoms differently from the products drawn; one-electron arrows and arrows that can be read in several ways are not compared. These warnings do not change `checks_passed`. Atom and charge balance is checked per step as for schemes.
 - Limits: arrows are drawn as given; the electron count does not tell whether the mechanism is chemically right. An arrow that finds no free path fails `checks_passed`. Bonds between two wide labels, as in O-Mg-Br, are drawn longer so that they stay visible. Open the PNG before you use the figure.
+
+## <a id="catalytic-cycles"></a>🔄 Catalytic cycles
+
+A cycle is a [scheme brief](scheme-drawing.md) whose steps close a loop: the last step gives back the species the first one starts from, under the same id. `"layout": "catalytic-cycle"` asks for it; a loop of three or more steps is drawn as a cycle without it. The steps may be listed in any order. Two cycles that share a reaction:
+
+<!-- example: call draw_figure arg=brief output_path=coupled-cycles.cdxml -->
+```json
+{
+  "layout": "catalytic-cycle",
+  "species": [
+    {"id": "pd0", "smiles": "[Pd]", "label": "Pd(0)"},
+    {"id": "oa", "smiles": "I[Pd]c1ccccc1"},
+    {"id": "tm", "smiles": "CC(C)(C)C#C[Pd]c1ccccc1"},
+    {"id": "cui", "smiles": "[Cu]I"},
+    {"id": "cua", "smiles": "CC(C)(C)C#C[Cu]"},
+    {"id": "ari", "smiles": "Ic1ccccc1"},
+    {"id": "alkyne", "smiles": "CC(C)(C)C#C"},
+    {"id": "prod", "smiles": "CC(C)(C)C#Cc1ccccc1", "label": "3"},
+    {"id": "pre", "smiles": "CC(=O)O[Pd]OC(C)=O"}
+  ],
+  "steps": [
+    {"substrates": ["pd0", "ari"], "products": ["oa"], "above": ["oxidative addition"]},
+    {"substrates": ["oa", "cua"], "products": ["tm", "cui"], "above": ["transmetalation"]},
+    {"substrates": ["tm"], "products": ["pd0", "prod"], "above": ["reductive elimination"]},
+    {"substrates": ["cui", "alkyne"], "products": ["cua"], "above": ["Et3N"]},
+    {"substrates": ["pre"], "products": ["pd0"], "above": ["PPh3"]}
+  ]
+}
+```
+
+Write every reaction once, with all its species; which steps form circles, chains and shortcuts follows from the ids they share.
+
+| You write | It is drawn as |
+|---|---|
+| Other substrates and products of a step | Species outside its arc: a substrate comes in on a plain line, a product leaves on an arrow |
+| One step that turns over two catalysts (`oa + cua > tm + cui`; Ni(I) + Ir(II) > Ni(0) + Ir(III); Pd(0) + CuCl2 > PdCl2 + CuCl) | Two circles that touch at that reaction, their arcs running the same way. A third cycle can follow in the same manner (Pd, quinone, cobalt) |
+| Two loops through one species (Rh-H in two hydroformylation cycles) | Two circles that meet at that species, drawn once |
+| A product of one cycle that is a substrate in another | Two circles with that species between them, drawn once and joined to both; where there is no room it is drawn at each arc |
+| Steps that lead to or from a species of the cycle, one or several (`a > b`, `b > pd0`) | A row or column of straight arrows outside the circle, each in its own `arrow` style (`reversible` for an equilibrium) |
+| Steps that prepare a species that enters, or go on from one that leaves | A row that is joined to that species beside its arc |
+| A step between two species of the cycle | A chord, or a bow where the straight line would meet something |
+| Steps between two species of the cycle through others | A path outside the circle, or across it. The longest loop is the circle and the shorter way the path |
+
+- A proton, water, halide or ligand may enter or leave in any number of steps under one id; it is drawn at each arc. If two sets of species could stand on the circle, those that take part in the fewest steps do, then those listed first in `substrates` and `products`.
+- Steps that do not close are refused, and the message names the step where the loop breaks. So is a step that shares no id with the rest.
+- There is no radius option: a circle grows until its species, conditions and side species fit. A cycle wider than `max_width` is turned, coupled cycles are placed one above the other, and circles are stretched into upright ellipses. If that is not enough, ligands and end groups such as PPh3, Boc and Ph are written as labels, which `lint.relayout` states; `"abbreviate": []` on a species keeps its groups drawn out. A cycle that is still too wide fails `checks_passed`, and the warning gives the `max_width` it needs and its widest structures.
+- `readback.scheme.steps[].drawn_step` is read from the positions alone: each arrow must start and end at the species of its step, and each joining line must reach the right one. `unexpected_arrows` lists arrows that show a reaction the brief does not have. Either fails `checks_passed`.
+- `above` and `below` take text; a structure at an arc is a substrate or product of its step.
 
 ## <a id="standalone-molecules-and-structure-grids"></a>📊 Standalone molecules and structure grids
 

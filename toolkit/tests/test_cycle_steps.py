@@ -29,6 +29,7 @@ def _descriptors(*lines):
 
 
 def _draw(tmp_path, species, *lines, **extra):
+    tmp_path.mkdir(exist_ok=True)
     brief = {"species": [{"id": k, "smiles": v} for k, v in species.items()], "steps": _steps(*lines), **extra}
     return figure_draw.draw_figure(brief, str(tmp_path / "cycle.cdxml"))
 
@@ -87,10 +88,140 @@ def test_a_step_beside_the_cycle_is_a_straight_arrow_outside_it(tmp_path, line, 
     assert (head > tail) is outgoing
 
 
-@pytest.mark.parametrize("line, message", [("X > Y", "Step 4 does not touch"), ("A > C", "more than one species")])
-def test_a_step_that_cannot_be_attached_is_refused(line, message):
-    with pytest.raises(ValueError, match=message):
-        catalytic_cycle(_descriptors("A > B", "B > C", "C > A", line))
+def test_a_step_that_shares_nothing_with_the_cycle_is_refused():
+    with pytest.raises(ValueError, match="Step 4 does not touch"):
+        catalytic_cycle(_descriptors("A > B", "B > C", "C > A", "X > Y"))
+
+
+def _arrows(report):
+    return ET.parse(report["output_path"]).getroot().find("page").findall("arrow")
+
+
+def _centres(report):
+    return {a.get("Center3D") for a in _arrows(report) if a.get("AngularSize")}
+
+
+@pytest.mark.parametrize("extra", [
+    ["P1 > P2", "P2 > A"],                  # activation in two steps
+    ["P1 > P2", "P2 > P3", "P3 > A"],       # and in three
+    ["B > P1", "P1 > P2"],                  # deactivation
+    ["P1 > P2", "P2 > A", "B > P3", "P3 > P4"],
+    ["B > P1", "P1 > P2", "P1 > P3"],       # a chain that forks
+])
+def test_chains_outside_the_cycle_are_drawn(tmp_path, extra):
+    outside = {"P1": "Cl[Pd]Cl", "P2": "CO[Pd]Cl", "P3": "CO[Pd]OC", "P4": "C[Pd]OC"}
+    report = _draw(tmp_path, {**PD, **outside}, "A > B", "B > C", "C > A", *extra)
+    assert report["checks_passed"], report.get("errors") or report["warnings"]
+    assert sum(not a.get("AngularSize") for a in _arrows(report)) == len(extra)
+
+
+def test_a_chain_may_lead_to_a_species_that_enters(tmp_path):
+    report = _draw(tmp_path, {**PD, "x": "CC(=O)Cl", "x0": "CC(=O)O"}, "A + x > B", "B > C", "C > A", "x0 > x")
+    assert report["checks_passed"], report.get("errors") or report["warnings"]
+    assert report["readback"]["structures_drawn"] == 5  # the acid chloride once
+
+
+@pytest.mark.parametrize("extra", [["B > D"], ["B > A"], ["D > B"], ["B > X", "X > A"], ["A > X", "X > C"]])
+def test_steps_between_two_species_of_the_cycle_are_drawn(tmp_path, extra):
+    report = _draw(tmp_path, {**PD, "X": "CC(C)[Pd]"}, "A > B", "B > C", "C > D", "D > A", *extra)
+    assert report["checks_passed"], report.get("errors") or report["warnings"]
+    assert len(_arrows(report)) == 4 + len(extra)
+
+
+CU = {"M": "[Cu]Cl", "N": "Cl[Cu]Cl", "x": "CCO", "y": "CC=O"}
+
+
+def test_a_shared_reaction_joins_two_cycles_back_to_back(tmp_path):
+    report = _draw(tmp_path, {**PD, **CU}, "A > B", "B > C", "C + N > A + M", "M + x > N + y")
+    assert report["checks_passed"], report.get("errors") or report["warnings"]
+    assert report["readback"]["structures_drawn"] == 7 and len(_centres(report)) == 2
+    root = ET.parse(report["output_path"]).getroot()
+    (shared,) = [s for s in root.iter("step") if len(s.get("ReactionStepArrows").split()) == 2]
+    arcs = [a for a in _arrows(report) if a.get("id") in shared.get("ReactionStepArrows").split()]
+    assert float(arcs[0].get("AngularSize")) * float(arcs[1].get("AngularSize")) < 0  # like two gears
+    centres = [[float(v) for v in a.get("Center3D").split()[:2]] for a in arcs]
+    radii = [math.dist(c, [float(v) for v in a.get("Tail3D").split()[:2]]) for c, a in zip(centres, arcs)]
+    assert math.dist(*centres) == pytest.approx(sum(radii), abs=0.1)
+
+
+def test_a_radical_handed_over_does_not_make_one_ring_of_two_catalysts():
+    cycle = catalytic_cycle(_descriptors("Ni0 + ArBr > NiII", "NiII + R > NiIII", "NiIII > NiI + P",
+                                         "NiI + IrII > Ni0 + IrIII", "IrIII > IrX", "IrX + RB > IrII + R"))
+    assert [{name for _, name in ring} for ring in cycle.rings] == [
+        {"Ni0", "NiII", "NiIII", "NiI"}, {"IrII", "IrIII", "IrX"}]
+    assert not cycle.branches
+
+
+def test_a_mediator_between_two_cycles_turns_over_on_a_circle_of_its_own():
+    cycle = catalytic_cycle(_descriptors("Pd2 + d > al", "al > Pd0 + p", "Pd0 + BQ > Pd2 + HQ", "HQ + Mox > BQ + M",
+                                         "M + O2 > Mox + W"))
+    assert [{name for _, name in ring} for ring in cycle.rings] == [{"Pd2", "al", "Pd0"}, {"BQ", "HQ"}, {"Mox", "M"}]
+
+
+def test_two_cycles_meet_at_a_species_drawn_once(tmp_path):
+    report = _draw(tmp_path, {**PD, "E": "CC(C)[Pd]"}, "A > B", "B > C", "C > A", "A > D", "D > E", "E > A")
+    assert report["checks_passed"], report.get("errors") or report["warnings"]
+    assert report["readback"]["structures_drawn"] == 5 and len(_centres(report)) == 2
+
+
+def test_what_one_cycle_hands_to_another_is_drawn_once_between_them(tmp_path):
+    report = _draw(tmp_path, {**PD, **CU, "K": "CC[Cu]"}, "A > B", "B > C", "C > A + x", "M + x > N", "N > K", "K > M + y")
+    assert report["checks_passed"], report.get("errors") or report["warnings"]
+    assert report["readback"]["structures_drawn"] == 8 and len(_centres(report)) == 2
+
+
+def test_the_enamine_cycle_of_the_proline_aldol_is_drawn(tmp_path):
+    species = {"pro": "OC(=O)[C@@H]1CCCN1", "im": "CC(C)=[N+]1CCC[C@H]1C(=O)[O-]", "en": "C=C(C)N1CCC[C@H]1C(=O)O",
+               "ad": "CC(C)[C@@H](O)CC(C)=[N+]1CCC[C@H]1C(=O)[O-]", "acetone": "CC(C)=O", "ald": "CC(C)C=O", "w": "O",
+               "p": "CC(=O)C[C@H](O)C(C)C"}
+    report = _draw(tmp_path, species, "pro + acetone > im + w", "im > en", "en + ald > ad", "ad + w > pro + p")
+    assert report["checks_passed"], report.get("errors") or report["warnings"]
+
+
+LARGE = {"A": "O=C1c2ccccc2C(=O)N1Cc1ccccc1", "B": "COc1ccc(-c2ccccc2)cc1CC(=O)O", "C": "CC(C)(C)OC(=O)N1CCC(c2ccccc2)CC1",
+         "D": "O=C(NCc1ccccc1)c1ccc2ccccc2c1", "E": "COc1ccc(CNC(=O)c2ccccc2)cc1", "F": "CC(=O)Nc1ccc(OCc2ccccc2)cc1"}
+LARGE_STEPS = ["A > B", "B > C", "C > D", "D > E", "E > F", "F > A"]
+
+
+def _size(report):
+    box = [float(v) for v in ET.parse(report["output_path"]).getroot().get("BoundingBox").split()]
+    return box[2] - box[0], box[3] - box[1]
+
+
+def test_a_wide_cycle_is_stretched_upright(tmp_path):
+    report = _draw(tmp_path, LARGE, *LARGE_STEPS, max_width=320)
+    assert report["checks_passed"] and report["lint"]["relayout"] is None, report["warnings"]
+    width, height = _size(report)
+    assert width <= 320 and height > 1.2 * width
+
+
+def test_groups_become_labels_when_stretching_is_not_enough(tmp_path):
+    report = _draw(tmp_path, LARGE, *LARGE_STEPS, max_width=270)
+    assert report["checks_passed"], report["warnings"]
+    assert any("Boc" in change for change in report["lint"]["relayout"]["changed"])
+
+
+def test_an_arrow_at_the_wrong_species_fails_the_checks(tmp_path, monkeypatch):
+    """The step records stay right; only the page is wrong."""
+    real = renderer.render
+
+    def turned(*args, **kwargs):
+        text = real(*args, **kwargs)
+        root = ET.fromstring(text)
+        arrow = next(a for a in root.iter("arrow") if not a.get("AngularSize"))
+        tail, head = arrow.get("Tail3D"), arrow.get("Head3D")
+        arrow.set("Tail3D", head)
+        arrow.set("Head3D", tail)
+        out = renderer._ValidatedCDXML(ET.tostring(root, encoding="unicode"))
+        out.chemistry_validation = text.chemistry_validation
+        return out
+
+    monkeypatch.setattr(renderer, "render", turned)
+    report = _draw(tmp_path, {**PD, "Off": "Cl[Pd]Cl"}, "A > B", "B > C", "C > A", "B > Off")
+    rows = report["readback"]["scheme"]["steps"]
+    assert [row["saved_step"] for row in rows] == ["matched"] * 4
+    assert [row["drawn_step"] for row in rows] == ["matched"] * 3 + ["missing"]
+    assert not report["checks_passed"] and any("no step of the brief connects" in w for w in report["warnings"])
 
 
 @pytest.mark.parametrize("position", [0, 1, 2])
@@ -123,7 +254,10 @@ def test_a_cycle_that_is_too_wide_gets_advice_that_applies_to_cycles(tmp_path):
     report = _draw(tmp_path, RH, "A > B", "B > C", "C > A", max_width=100)
     assert not report["checks_passed"]
     assert report["lint"]["relayout"] is None
-    assert any("no rows to wrap" in w for w in report["warnings"])
+    needed = next(int(w.split("max_width to at least ")[1].split(",")[0]) for w in report["warnings"]
+                  if "max_width to at least" in w)
+    again = _draw(tmp_path / "again", RH, "A > B", "B > C", "C > A", max_width=needed)
+    assert again["checks_passed"], again["warnings"]
 
 
 STRUCTURES = """@layout catalytic-cycle

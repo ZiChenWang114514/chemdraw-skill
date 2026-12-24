@@ -8,7 +8,11 @@ from ..chemdraw.style_presets import STYLE_PRESETS
 from ..cdxml_utils import fragment_bbox
 from ..text_formatting import drawn_text, normalize_condition_text
 from . import figure_house, figure_lint
-from .reaction_cleanup_validation import condition_near_arrow, product_yield_binding, resolved_arrow
+from .reaction_cleanup_validation import condition_near_arrow, product_yield_binding, resolved_arrow_object
+
+
+FACING_REACH = 6.0  # pt past the end of an arrow at which its structure is looked for
+NUMBER_REACH = 12.0  # pt under a structure in which its number starts
 
 
 def _geometry(root, preset, house):
@@ -40,6 +44,69 @@ def _geometry(root, preset, house):
             "journal_compliance": "not_checked"}
 
 
+def _reactions_as_drawn(objects):
+    """What the arrows of a catalytic cycle say by their position: [arrow ids, species before, species after].
+
+    An arrow runs from the structure behind its tail to the one ahead of its head. A curve that joins it
+    brings in, or with an arrowhead takes out, the structure at its other end. Two arcs that touch show
+    one reaction. The step records of the file are not used.
+    """
+    boxes = {ident: figure_lint.drawn_fragment_bbox(obj) for ident, obj in objects.items() if obj.tag == "fragment"}
+    for obj in objects.values():  # an arrow stops short of the number under a structure too
+        box = figure_lint._measured_box(obj) if obj.tag == "t" else None
+        under = [i for i, (left, _, right, bottom) in boxes.items() if box
+                 and left < (box[0] + box[2]) / 2.0 < right and 0.0 < box[1] - bottom < NUMBER_REACH]
+        if under:
+            left, top, right, _ = boxes[under[0]]
+            boxes[under[0]] = (left, top, right, box[3])
+
+    def facing(tip, before):
+        length = math.dist(tip, before) or 1.0
+        ahead = tuple(t + (t - b) / length * FACING_REACH for t, b in zip(tip, before))
+        return min(boxes, key=lambda i: (figure_lint._box_distance(ahead, boxes[i]), i))
+
+    drawn = []
+    for ident, obj in objects.items():
+        ink = figure_lint._arrow_ink(obj) if obj.tag == "arrow" else None
+        if not ink or not boxes:
+            continue
+        path = [ink[0][0][0], *(end for _, end in ink[0])]
+        row = [[ident], [facing(path[0], path[1])], [facing(path[-1], path[-2])], ink[0]]
+        twin = next((r for r in drawn if len(r[3]) > 1 and len(ink[0]) > 1 and _touch(r[3], ink[0])), None)
+        if twin:
+            for mine, more in zip(twin, row):
+                mine.extend(more)
+        else:
+            drawn.append(row)
+    for obj in objects.values():
+        path = figure_lint._curve_path(obj) if obj.tag == "curve" else ()
+        if len(path) < 2 or not boxes:
+            continue
+        leaves = obj.get("ArrowheadHead", "None") != "None"
+        joint = path[0] if leaves else path[-1]
+        row = min(drawn, key=lambda r: _touch_distance([(joint, joint)], r[3]), default=None)
+        if row is None or _touch_distance([(joint, joint)], row[3]) > figure_lint.CURVE_JOIN:
+            continue
+        ends = path if joint == path[0] else path[::-1]
+        row[2 if leaves else 1].append(facing(ends[-1], ends[-2]))
+    return [row[:3] for row in drawn]
+
+
+def _first_arrow(objects, step):
+    """The arrow of a step; the first of two arcs that show one reaction on two circles."""
+    ids = step.get("ReactionStepArrows", "").split()
+    arrows = [resolved_arrow_object(objects, ident) for ident in ids]
+    return arrows[0] if arrows and all(arrow is not None for arrow in arrows) else None
+
+
+def _touch_distance(first, second):
+    return min(figure_lint._segment_distance(*a, *b) for a in first for b in second)
+
+
+def _touch(first, second):
+    return _touch_distance(first, second) < figure_lint.CURVE_JOIN
+
+
 def _linked_lines(step, attr, objects):
     lines = []
     for identifier in step.get(attr, "").split():
@@ -61,10 +128,12 @@ def _side_keys(identifiers, keys):
     return tuple(sorted(key for ident in identifiers for key in keys[ident]))
 
 
-def inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yields, preset, house):
+def inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yields, preset, house, cycle=False):
     """Match each brief step to one saved step by the chemistry of both sides.
 
     ``saved_step`` is missing when no saved step has the same species on the same sides.
+    In a ``cycle``, ``drawn_step`` says whether the arrows stand between those species on the page, and
+    ``unexpected_arrows`` lists the arrows that show a reaction the brief does not have.
     An unresolved or ambiguous association stays unverified even when the same
     text appears on another arrow or attached to a product elsewhere on the page.
     """
@@ -76,7 +145,7 @@ def inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yi
     saved = defaultdict(list)
     arrow_uses = Counter()
     for step in steps:
-        arrow = resolved_arrow(objects, step)
+        arrow = _first_arrow(objects, step)
         if arrow is not None:
             arrow_uses[arrow.get("id")] += 1
         sides = [step.get(attr, "").split() for attr in ("ReactionStepReactants", "ReactionStepProducts")]
@@ -86,6 +155,12 @@ def inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yi
     signatures = [(_side_keys(d.substrates, input_keys), _side_keys(d.products, input_keys))
                   for d in descriptors]
     counts = Counter(signatures)
+    shown, unexpected = Counter(), []
+    for ids, before, after in _reactions_as_drawn(objects) if cycle else ():
+        signature = _side_keys(before, fragment_keys), _side_keys(after, fragment_keys)
+        shown[signature] += 1
+        if signature not in counts:
+            unexpected += ids
     rows = []
     for number, (signature, desc, raw) in enumerate(zip(signatures, descriptors, brief["steps"]), 1):
         supplied_yield = raw.get("yield")
@@ -99,11 +174,13 @@ def inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yi
                "supplied_conditions": supplied, "above": None, "below": None,
                "conditions_status": "unverified",
                "yield": {"supplied": supplied_yield, "status": "unverified" if has_yield else "not_supplied"}}
+        if cycle:
+            row["drawn_step"] = "matched" if shown[signature] == counts[signature] else "missing"
         rows.append(row)
         if counts[signature] != 1 or len(saved[signature]) != 1:
             continue
         step = saved[signature][0]
-        arrow = resolved_arrow(objects, step)
+        arrow = _first_arrow(objects, step)
         if arrow is None or arrow_uses[arrow.get("id")] != 1:
             continue
         row["arrow_id"] = arrow.get("id")
@@ -164,4 +241,4 @@ def inspect_scheme(path, descriptors, brief, input_keys, fragment_keys, arrow_yi
         else:
             row["conditions_status"] = "mismatch"
     return {"compared_to": "supplied_brief", "source_image": "not_checked",
-            "geometry": _geometry(root, preset, house), "steps": rows}
+            "geometry": _geometry(root, preset, house), "steps": rows, "unexpected_arrows": unexpected}
