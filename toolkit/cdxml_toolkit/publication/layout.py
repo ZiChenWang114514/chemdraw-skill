@@ -19,6 +19,7 @@ from ..depiction_geometry import Skeleton
 from ..mcp_runtime.figure_tools import compose_chemical_figure, _move
 from ..postconditions import is_transition_metal
 from ..render import declash, renderer
+from ..render.group_labels import collapse_groups
 from ..render.depiction import UNEVEN, lay_out, positions
 from ..text_formatting import drawn_text, normalize_condition_text, styled_runs
 from .data import field_text, write_json
@@ -163,7 +164,16 @@ def formula_runs(value):
     return [{'text':chunk,**faces.get(face,{})} for chunk,face in styled_runs(value)] or [{'text':''}]
 
 
-def prepare(records,spec):
+def drawn_extent(mol, xy, groups, bond_length):
+    """The points that stay in sight when ``groups`` (of a contraction plan) are written as labels."""
+    if not groups: return xy
+    scale=float(bond_length)/ACS_BOND_LENGTH
+    atoms=[{'index':a.GetIdx(),'symbol':a.GetSymbol(),'x':x/scale,'y':y/scale} for a,(x,y) in zip(mol.GetAtoms(),xy)]
+    collapse_groups(atoms,[{'atom1':b.GetBeginAtomIdx(),'atom2':b.GetEndAtomIdx()} for b in mol.GetBonds()],groups)
+    return [(a['x']*scale,a['y']*scale) for a in atoms]
+
+
+def prepare(records,spec,contracted=None):
     style=style_settings(spec); size=style['font_size']
     usable=style['width_mm']*72/25.4-32
     # A narrow column still takes three small structures side by side.
@@ -184,7 +194,7 @@ def prepare(records,spec):
             refs.setdefault(group,mol)
         for message in (*filter(None,[warning]),*open_geometry_notes(record['smiles'])):
             warnings.append({'compound_id':record['compound_id'],'message':message})
-        xs,ys=zip(*xy); molecule_width=max(xs)-min(xs)+size*4
+        xs,ys=zip(*drawn_extent(mol,xy,(contracted or {}).get(record['compound_id']),style['bond_length'])); molecule_width=max(xs)-min(xs)+size*4
         if molecule_width>usable:
             raise ValueError(f"Structure {record['compound_id']} exceeds figure width at requested bond length")
         texts={'label':record['label'],**{f['column']:field_text(record,f) for f in spec.get('fields',[])}}
@@ -293,9 +303,13 @@ def drawing_box(page):
     return [min(b[0] for b in boxes),min(b[1] for b in boxes),max(b[2] for b in boxes),max(b[3] for b in boxes)]
 
 
-def create_pages(records,spec,stage,start_index=0,finish=None):
-    """Lay out ``records`` on new pages; ``finish(path, compound_ids)`` may restyle each saved page."""
-    style=style_settings(spec); prepared,warnings=prepare(records,spec)
+def create_pages(records,spec,stage,start_index=0,finish=None,contracted=None):
+    """Lay out ``records`` on new pages; ``finish(path, compound_ids)`` may restyle each saved page.
+
+    ``contracted`` maps compound IDs to the groups that ``finish`` writes as labels, so that each
+    structure gets the room it needs once they are.
+    """
+    style=style_settings(spec); prepared,warnings=prepare(records,spec,contracted)
     width=style['width_mm']*72/25.4; height=style['height_mm']*72/25.4
     margin=16; gap=GAP; size=style['font_size']; pages=[]; compounds={}
     # Keep first-occurrence group order, and preserve row order within each group.
@@ -420,8 +434,11 @@ def bounds(node, style):
         if n.get('p'): points.append(list(map(float,n.get('p').split()))[:2])
     if not points: return None
     pad=style['font_size']*1.2
-    return [min(p[0] for p in points)-pad,min(p[1] for p in points)-pad,
-            max(p[0] for p in points)+pad,max(p[1] for p in points)+pad]
+    # The label of a contracted group reaches further than half a letter from its atom.
+    labels=[list(map(float,t.get('BoundingBox').split())) for n in node.findall("n[@NodeType='Fragment']")
+            for t in n.findall('t') if t.get('BoundingBox')]
+    return [min([p[0]-pad for p in points]+[b[0] for b in labels]),min([p[1]-pad for p in points]+[b[1] for b in labels]),
+            max([p[0]+pad for p in points]+[b[2] for b in labels]),max([p[1]+pad for p in points]+[b[3] for b in labels])]
 
 
 def overlap(a,b):

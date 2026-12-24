@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from .route_graph import classify_route
+from .route_graph import arrange_route
 from .schema import (
     StructureRef,
     ArrowContent,
@@ -89,6 +89,7 @@ _ARROW_PATTERNS = [
     (re.compile(r"<=>"), "reversible"),  # equilibrium arrow
     (re.compile(r"<->"), "resonance"),   # double-headed resonance arrow
     (re.compile(r"==>"), "solid"),       # a plain solid arrow (no separate parallel layout)
+    (re.compile(r"=>"), "retrosynthetic"),  # open arrow, target to precursors
     (re.compile(r"\.\.>"), "dashed"),
     (re.compile(r"-->"), "solid"),
     (re.compile(r"[Xx]>"), "failed"),
@@ -598,16 +599,14 @@ def parse_compact(text: str) -> SchemeDescriptor:
     if len(chains) > 1 and not cyclic:
         # Separate reaction lines may form any route, so read its shape from the steps.
         try:
-            kind, order = classify_route(steps)
+            kind, steps, run_arrows = arrange_route(steps, run_arrows)
         except ValueError as exc:
             raise ParseError(str(exc)) from exc
-        kind = 'sequential' if kind == 'linear' else kind
-        if explicit_layout and layout != kind:
+        # A branched route holds forks, merges or both, so either name fits it.
+        if explicit_layout and layout != kind and not (kind == 'branched' and layout in ('convergent', 'divergent')):
             raise ParseError(f"These reaction lines form a {kind} route, not @layout {layout}; "
                              "leave the directive out or change the steps")
         layout = kind
-        steps = [steps[i] for i in order]
-        run_arrows = [StepRunArrows(step=order.index(r.step - 1) + 1, runs=r.runs) for r in run_arrows]
 
     wrap = directives.get('wrap', DEFAULT_WRAP)
     if wrap not in VALID_WRAPS:

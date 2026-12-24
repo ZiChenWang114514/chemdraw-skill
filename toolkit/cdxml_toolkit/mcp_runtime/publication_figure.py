@@ -20,7 +20,7 @@ from . import figure_house, metal_templates
 
 
 def _page_styler(spec, records):
-    """(function that applies the house and species styles to a saved page, record of what it did).
+    """(function that applies the house and species styles to a saved page, groups it writes as labels, record of what it did).
 
     ``house_style`` names a house style; ``species_style`` maps compound IDs to the colour and
     abbreviation keys of a figure brief; ``geometry`` maps them to the isomer of their metal.
@@ -44,16 +44,18 @@ def _page_styler(spec, records):
         if any(found.values()): record['complex']={k:v for k,v in found.items() if v}
         # The page is composed from the SMILES and the places of its atoms, so the SMILES names the isomer drawn.
         if not found['hapto']: record['smiles']=settled_smiles(record['smiles'],found['geometry'])
-    if house is None and not any('abbreviate' in e or keys.get(e['id']) for e in brief['species']): return None,done
+    if house is None and not any('abbreviate' in e or keys.get(e['id']) for e in brief['species']): return None,{},done
     by_id={g['id']:g for g in grounded}
+    plan=figure_house.contraction_plan(brief,grounded,house)
     def finish(path, compound_ids):
         # The compounds in the order of the page, so that two of one constitution keep their own styles.
         here={**brief,'species':[entries[cid] for cid in compound_ids]}
         text,*found=figure_house.apply_scope_conventions(path.read_text(encoding='utf-8'),here,
-                                                         [by_id[cid] for cid in compound_ids],house,slug)
+                                                         [by_id[cid] for cid in compound_ids],house,slug,
+                                                         {cid:plan[cid] for cid in compound_ids if cid in plan})
         path.write_text(str(text),encoding='utf-8')
         for key,items in zip(done,found): done[key]+=[i for i in items if i not in done[key]]
-    return finish,done
+    return finish,{cid:groups for cid,(groups,_) in plan.items()},done
 
 
 def _native_previews(stage, pages):
@@ -124,17 +126,17 @@ def publication_figure(operation: str, spec_path: str, output_dir: str) -> dict:
             template=metal_templates.template_to_draw(record['smiles'])
             if template: record.update(hapto=template.hapto,smiles=template.smiles,identity=semantic_key(Chem.MolFromSmiles(template.smiles)))
     target.parent.mkdir(parents=True,exist_ok=True)
-    finish,styling=_page_styler(spec,records)
+    finish,contracted,styling=_page_styler(spec,records)
     with tempfile.TemporaryDirectory(prefix='.publication-',dir=target.parent) as temporary:
         stage=Path(temporary)/'result';stage.mkdir()
         conflicts=[];changes=[]
         if operation=='create':
-            pages,compounds,warnings=create_pages(records,spec,stage,finish=finish)
+            pages,compounds,warnings=create_pages(records,spec,stage,finish=finish,contracted=contracted)
             project={'version':1,'mode':spec.get('mode','scope'),'pages':pages,'compounds':compounds,
                      'warnings':warnings,'revision':1}
             roots=[ET.parse(stage/p['file']).getroot() for p in pages]
         elif operation=='update':
-            project,roots,conflicts,changes,edited=update_pages(project,base_dir,records,spec,spec_file.parent,stage,finish)
+            project,roots,conflicts,changes,edited=update_pages(project,base_dir,records,spec,spec_file.parent,stage,finish,contracted)
             sources.update(edited);project['revision']+=1
         else:
             roots=[]

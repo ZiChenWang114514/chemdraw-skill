@@ -212,6 +212,7 @@ class SchemeDescription:
 
     def to_scheme_descriptor(self) -> "SchemeDescriptor":
         """Convert to a DSL SchemeDescriptor for round-trip rendering."""
+        from ..render.route_graph import arrange_route
         from ..render.schema import (SchemeDescriptor, StepDescriptor,
                                  ArrowContent, StructureRef)
 
@@ -249,19 +250,11 @@ class SchemeDescription:
             )
             dsl_steps.append(sd)
 
-        layout_map = {
-            "linear": "linear" if len(dsl_steps) <= 1 else "sequential",
-            "divergent": "divergent",
-            "convergent": "convergent",
-            "parallel": "stacked-rows",
-            "mixed": "sequential",
-        }
-
-        return SchemeDescriptor(
-            structures=structures,
-            steps=dsl_steps,
-            layout=layout_map.get(self.topology, "sequential"),
-        )
+        try:
+            layout, dsl_steps, _ = arrange_route(dsl_steps, [])
+        except ValueError:
+            layout = "sequential"
+        return SchemeDescriptor(structures=structures, steps=dsl_steps, layout=layout)
 
 
 # ---------------------------------------------------------------------------
@@ -1644,41 +1637,34 @@ def _link_repeated_species(steps: List[StepRecord],
     E.g., the product of step 2 (species_X, SMILES=AAA) appears as the
     reactant of step 3 (species_Y, SMILES=AAA) with a different ID.
 
-    Uses InChI comparison (stereo-invariant) as the primary matcher,
-    falling back to exact SMILES match.  This handles the case where
-    ChemScript produces different stereo-specific SMILES for two
-    drawings of the same intermediate.
+    A structure that a step makes is its own link: the arrow starts at that
+    drawing.  Any other reactant is linked by its SMILES, so that isomers stay
+    apart, and only then by InChI (stereo-invariant), for two drawings of one
+    intermediate that ChemScript reads with different stereo-specific SMILES.
+    Of several steps that make it, the last one before the step that uses it
+    is meant.
     """
-    # Build product species lookup keyed by InChI (primary) and SMILES (fallback)
-    product_by_inchi: Dict[str, str] = {}   # InChI → species_id
-    product_by_smiles: Dict[str, str] = {}  # SMILES → species_id
-    for step in steps:
+    by_smiles: Dict[str, List[Tuple[int, str]]] = defaultdict(list)  # SMILES -> (step, species id)
+    by_inchi: Dict[str, List[Tuple[int, str]]] = defaultdict(list)
+    for index, step in enumerate(steps):
         for pid in step.product_ids:
             sp = species.get(pid)
             if sp and sp.smiles:
-                product_by_smiles[sp.smiles] = pid
+                by_smiles[sp.smiles].append((index, pid))
                 inchi = _smiles_to_inchi(sp.smiles)
                 if inchi:
-                    product_by_inchi[inchi] = pid
+                    by_inchi[inchi].append((index, pid))
+    made = {pid for step in steps for pid in step.product_ids}
 
     # Check each step's reactants for matches
-    for step in steps:
+    for index, step in enumerate(steps):
         new_reactants = []
         for rid in step.reactant_ids:
             sp = species.get(rid)
-            if sp and sp.smiles:
-                # Try InChI match first (handles stereo differences)
-                matched_id = None
-                inchi = _smiles_to_inchi(sp.smiles)
-                if inchi and inchi in product_by_inchi:
-                    candidate = product_by_inchi[inchi]
-                    if candidate != rid:
-                        matched_id = candidate
-                # Fallback to exact SMILES match
-                if matched_id is None and sp.smiles in product_by_smiles:
-                    candidate = product_by_smiles[sp.smiles]
-                    if candidate != rid:
-                        matched_id = candidate
+            if sp and sp.smiles and rid not in made:
+                found = by_smiles.get(sp.smiles) or by_inchi.get(_smiles_to_inchi(sp.smiles) or "")
+                before = [pid for at, pid in found or () if at < index]
+                matched_id = before[-1] if before else found[-1][1] if found else None
 
                 if matched_id:
                     _log(f"Linking repeated species: {rid} -> {matched_id} "
@@ -1735,11 +1721,7 @@ def _detect_topology(steps: List[StepRecord]) -> str:
 
     # Check convergent: one product step consumes species from multiple
     # different source steps
-    convergent = False
-    for sp_id, step_indices in product_of.items():
-        if len(step_indices) > 1:
-            convergent = True
-            break
+    convergent = any(len(step_indices) > 1 for step_indices in product_of.values())
 
     # Check for disconnected components (parallel reactions)
     # Build adjacency: two steps are connected if they share any species
@@ -1778,6 +1760,12 @@ def _detect_topology(steps: List[StepRecord]) -> str:
                 continue
             if set(steps[i].product_ids) & set(steps[j].reactant_ids):
                 directed_adj[i].add(j)
+
+    # A step that joins what several steps made merges arms; one whose products go to
+    # several steps (a retrosynthetic tree) branches.
+    makers = [sum(j in later for later in directed_adj.values()) for j in range(len(steps))]
+    convergent = convergent or max(makers) > 1
+    divergent = divergent or any(len(later) > 1 for later in directed_adj.values())
 
     # DFS cycle detection
     WHITE, GRAY, BLACK = 0, 1, 2
