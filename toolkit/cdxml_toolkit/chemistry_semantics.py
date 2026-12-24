@@ -201,11 +201,17 @@ def semantic_key(mol):
     if any(b.GetBondType() == Chem.BondType.DATIVE for b in copy.GetBonds()):
         # A C=N or C=C closed into a small ring by a metal has one possible geometry.
         rings = _small_rings(copy, 7)
+        kept = set()
         for bond in copy.GetBonds():
-            if bond.GetStereo() != Chem.BondStereo.STEREONONE and _in_ring(bond, rings):
-                bond.SetStereo(Chem.BondStereo.STEREONONE)
-            if bond.GetBondDir() in (Chem.BondDir.ENDUPRIGHT, Chem.BondDir.ENDDOWNRIGHT):
-                bond.SetBondDir(Chem.BondDir.NONE)  # the slashes of the geometry just removed; kept ones are rewritten
+            if bond.GetStereo() != Chem.BondStereo.STEREONONE:
+                if _in_ring(bond, rings):
+                    bond.SetStereo(Chem.BondStereo.STEREONONE)
+                else:
+                    kept |= {bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()}
+        for bond in copy.GetBonds():
+            if (bond.GetBondDir() in (Chem.BondDir.ENDUPRIGHT, Chem.BondDir.ENDDOWNRIGHT)
+                    and not kept & {bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()}):
+                bond.SetBondDir(Chem.BondDir.NONE)  # a slash of the geometry just removed
     # Canonicalize groups, including the equivalent explicit/implicit ABS case.
     copy = Chem.CanonicalizeStereoGroups(copy)
     flags = (

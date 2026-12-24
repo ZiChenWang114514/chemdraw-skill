@@ -121,3 +121,8 @@ def test_a_hydride_is_drawn_and_read_as_a_ligand(tmp_path, smiles):
 @pytest.mark.parametrize("smiles", [f"[Pd+2].{COD}", "[Na+].[Cl-].C=C", "Cl[Zn]Cl.C=CC", "Cl[Pd]Cl.C=C"])
 def test_an_alkene_the_metal_would_not_bind_stays_free(smiles):
     assert metal_templates.find_template(smiles=smiles) is None
+
+
+def test_a_donor_bond_does_not_hide_the_geometry_of_another_double_bond():
+    keys = {semantic_key(Chem.MolFromSmiles(alkene + ".N->[Pt]")) for alkene in ("C/C=C/C", "C/C=C\\C", "CC=CC")}
+    assert len(keys) == 3
