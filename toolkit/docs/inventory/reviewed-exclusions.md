@@ -461,7 +461,7 @@
 - **function**, line 1074: `brief_style(brief: dict) -> tuple[str, float]` - The brief's preset slug (a house style's base preset) and the factor from ACS geometry to it.
 - **function**, line 1367: `cycle_width_advice(brief: dict, grounded: list[dict], issues: list[dict], cdxml: str) -> str` - What to do about a cycle that is too wide: the width it needs, and the structures that take it up.
 - **function**, line 825: `decoration_errors(brief: Mapping, grounded: list[dict]) -> list[str]` - Ring fills, halos and brackets that name something the drawn structure does not have.
-- **function**, line 1503: `draw_figure(brief: dict | str, output_path: str | None = None, render: bool = False) -> dict` - Draw a reaction scheme, scope panel, mechanism or molecule grid from a brief (its kind field), and check it, in one call.
+- **function**, line 1510: `draw_figure(brief: dict | str, output_path: str | None = None, render: bool = False) -> dict` - Draw a reaction scheme, scope panel, mechanism or molecule grid from a brief (its kind field), and check it, in one call.
 - **function**, line 120: `drawn_species_errors(entry: dict, ident: str) -> list[str]` - What a species drawn as a structure is checked for besides its id and source.
 - **function**, line 433: `finish_figure(report: dict, grounded: list[dict], artifacts: list[Path], drawn_species = None) -> dict` - Findings every kind of figure shares: loose metal complexes, rewritten bonds, name resolution.
 - **function**, line 1207: `fit_print_width(cdxml)` - Move a single-page drawing as a unit when a caption could wrap at the print edge.
