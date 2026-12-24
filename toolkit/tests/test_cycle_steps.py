@@ -408,3 +408,13 @@ def test_the_bond_to_a_terminal_metal_shows_between_its_labels(tmp_path):
 def test_a_charge_does_not_hide_the_bond_of_a_two_atom_species(smiles, longer):
     a, b = renderer._smiles_to_fragment_data(smiles)[0]
     assert (math.dist((a["x"], a["y"]), (b["x"], b["y"])) > 1.3 * renderer.ACS_BOND_LENGTH) is longer
+
+
+def test_nothing_stands_where_an_arrow_points(tmp_path):
+    """A small by-product next to an arrowhead would read as the species the arrow leads to."""
+    species = {**{f"a{k}": "C" * (k + 1) + "[Pd]" for k in range(3)}, **{f"b{k}": "C" * (k + 1) + "[Cu]" for k in range(3)},
+               "q": "CC(C)[Fe]", "m": "CC(C)[Zn]", "h": "Cl", "w": "O", "e": "C=C", "o": "CC=O"}
+    report = _draw(tmp_path, species, "b0 + m > b1", "b1 > b2 + o", "b2 + e > b0 + h", "a1 + h > a2 + m", "a2 > a0 + h",
+                   "a0 + h > a1 + w", "q > a1", layout="catalytic-cycle")
+    assert report["checks_passed"], report["warnings"]
+    assert all(row["drawn_step"] == "matched" for row in report["readback"]["scheme"]["steps"])

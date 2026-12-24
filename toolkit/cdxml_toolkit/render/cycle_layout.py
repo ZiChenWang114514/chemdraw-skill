@@ -50,6 +50,7 @@ TEXT_REACH = 60.0        # a condition further from its arc than this makes the 
 JOIN = 16.0              # how far a joining line follows the arc's direction, at most
 JOIN_GAP = 5.0           # white space between a joining line and the species it reaches
 JOIN_SPREAD = 14.0       # distance along the arc between lines that join it the same way
+TIP_REACH = 7.0          # around the ends of an arrow nothing but its species may stand
 MIN_BRANCH = 40.0        # shortest arrow of a step beside the circle
 BRANCH_HALF = 4.0        # half the width kept free along that arrow
 BRANCH_TURNS = (0, 20, -20, 40, -40, 60, -60, 80, -80)  # degrees from straight outwards
@@ -254,6 +255,15 @@ def _dots(path: Sequence[Point], half: float) -> List[Box]:
         count = max(int(math.dist(a, b) / 5.0), 1)
         out += [(a[0] + (b[0] - a[0]) * i / count, a[1] + (b[1] - a[1]) * i / count) for i in range(count)]
     return [(x - half, y - half, x + half, y + half) for x, y in (*out, path[-1])]
+
+
+def _tips(arrow: "_Arrow") -> Taken:
+    """The places an arrow points from and to: what stood there would read as its substrate or product."""
+    path, out = arrow.path, []
+    for tip, before, name in ((path[0], path[1], arrow.start), (path[-1], path[-2], arrow.end)):
+        x, y = _away(tip, _unit(before, tip), TIP_REACH)
+        out.append(((x - TIP_REACH, y - TIP_REACH, x + TIP_REACH, y + TIP_REACH), name))
+    return out
 
 
 def _straight(a: Point, b: Point) -> List[Point]:
@@ -623,12 +633,12 @@ class _Layout:
             return None
         taken: Taken = [(_padded(_around(self.frags[name], at), 2.0), name) for name, at in nodes.items()]
         for arrow in arrows:
-            taken += [(box, arrow.step) for box in _dots(arrow.path, 5.0)]
+            taken += [*((box, arrow.step) for box in _dots(arrow.path, 5.0)), *_tips(arrow)]
         plan = _Plan(nodes, arrows, [box for box, _ in taken], math.inf)
 
         def add(arrow: _Arrow) -> None:
             arrows.append(arrow)
-            taken.extend((box, arrow.step) for box in _dots(arrow.path, BRANCH_HALF))
+            taken.extend([*((box, arrow.step) for box in _dots(arrow.path, BRANCH_HALF)), *_tips(arrow)])
 
         for index, start, end in self.chords:
             if start in nodes and end in nodes and not self._link(index, start, end, rings, nodes, taken, add):

@@ -51,20 +51,28 @@ def _reactions_as_drawn(objects):
     brings in, or with an arrowhead takes out, the structure at its other end. Two arcs that touch show
     one reaction. The step records of the file are not used.
     """
-    bare = {ident: figure_lint.drawn_fragment_bbox(obj) for ident, obj in objects.items() if obj.tag == "fragment"}
-    boxes = dict(bare)
+    boxes = {ident: figure_lint.drawn_fragment_bbox(obj) for ident, obj in objects.items() if obj.tag == "fragment"}
+    numbers = {}
     for obj in objects.values():  # an arrow stops short of the number under a structure too
         box = figure_lint._measured_box(obj) if obj.tag == "t" else None
-        under = [i for i, (left, _, right, bottom) in bare.items() if box
+        under = [i for i, (left, _, right, bottom) in boxes.items() if box
                  and left < (box[0] + box[2]) / 2.0 < right and 0.0 < box[1] - bottom < NUMBER_REACH]
         if under:
-            left, top, right, _ = bare[under[0]]
-            boxes[under[0]] = (left, top, right, box[3])
+            numbers[under[0]] = box
 
     def facing(tip, before):
         length = math.dist(tip, before) or 1.0
         ahead = tuple(t + (t - b) / length * FACING_REACH for t, b in zip(tip, before))
-        return min(boxes, key=lambda i: (figure_lint._box_distance(ahead, boxes[i]), i))
+
+        def away(ident):
+            """How far a structure is with its number, and how far the nearer of the two: a small number leaves
+            the corners of their common box empty."""
+            own = [boxes[ident], numbers.get(ident, boxes[ident])]
+            common = min(b[0] for b in own), own[0][1], max(b[2] for b in own), own[1][3]
+            return (figure_lint._box_distance(ahead, common)
+                    + min(figure_lint._box_distance(ahead, box) for box in own))
+
+        return min(boxes, key=lambda ident: (away(ident), ident))
 
     drawn = []
     for ident, obj in objects.items():
