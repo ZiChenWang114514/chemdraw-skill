@@ -341,5 +341,17 @@ def test_a_name_that_starts_like_a_condition_stays_a_name(name):
     assert not name_check.is_condition(name)
 
 
+@pytest.mark.parametrize("name", ["Pd(PPh3)4 (5 mol%)", "K2CO3 (2 equiv)", "NaOH (2 M)", "37% formaldehyde"])
+def test_no_name_converter_is_started_for_a_name_with_an_amount(name, monkeypatch):
+    for converter in ("_resolve_chemscript", "_resolve_opsin"):
+        monkeypatch.setattr(mol_builder, converter, lambda *a, **k: pytest.fail("a converter was asked"))
+    assert not mol_builder.resolve_compound(name, use_network=False)["ok"]
+
+
+@pytest.mark.parametrize("name", ["(1M)-1,1'-binaphthyl-2,2'-diol", "2-(4-methylphenyl)ethan-1-ol"])
+def test_a_systematic_name_states_no_amount(name):
+    assert not name_check.states_an_amount(name)
+
+
 def test_nitrogen_written_at_an_arrow_still_has_a_structure():
     assert mol_builder.resolve_compound("N2", use_network=False)["smiles"] == "N#N"

@@ -397,12 +397,13 @@ def _candidates(db, name: str, online: bool, notes: List[str], doubtful: List):
         hit = _resolve_table(db, name, "secondary")
         return [(hit["smiles"], "reagent_db", "secondary")] if hit else []
 
-    smi = _resolve_chemscript(name, notes)
-    if smi:
-        yield smi, "chemscript", "chemscript"
-    smi = _resolve_opsin(name)
-    if smi:
-        yield smi, "opsin", "opsin"
+    if not name_check.states_an_amount(name):  # starting a converter takes a second
+        smi = _resolve_chemscript(name, notes)
+        if smi:
+            yield smi, "chemscript", "chemscript"
+        smi = _resolve_opsin(name)
+        if smi:
+            yield smi, "opsin", "opsin"
     is_formula = bool(name_check.formula_compositions(name))
     if is_formula:
         yield from condensed()

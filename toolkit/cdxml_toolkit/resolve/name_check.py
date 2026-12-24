@@ -263,6 +263,15 @@ def is_condition(text: str) -> bool:
     return any(pattern.match(text) for pattern in _CONDITION_PATTERNS)
 
 
+# The space keeps (1M)-, the descriptor of an axis, a part of the name.
+_AMOUNT = re.compile(r"\d\s*(?:(?:mol|wt)\s*)?%|\(\s*[\d.]+\s+(?:equiv|eq|M|N|mmol|mol|mg|g|mL)\.?\s*\)")
+
+
+def states_an_amount(text: str) -> bool:
+    """True for "Pd(PPh3)4 (5 mol%)" or "K2CO3 (2 equiv)", which is no name a converter can read."""
+    return bool(_AMOUNT.search(text))
+
+
 def failure_hint(name: str) -> str:
     """The next step after a failed lookup."""
     if any(ch.isalpha() and ord(ch) > 0x24F for ch in plain(name)):
