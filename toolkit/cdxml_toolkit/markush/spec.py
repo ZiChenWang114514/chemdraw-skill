@@ -37,7 +37,7 @@ def label_runs(label: str) -> list[tuple[str, str]]:
 def plain_label(label: str) -> str:
     """Label text safe for CXSMILES ``$...$`` fields."""
     text = ''.join(t for t, _ in label_runs(label))
-    return re.sub(r'[^A-Za-z0-9_]', '', text) or 'R'
+    return re.sub(r'[^A-Za-z0-9_+-]', '', text) or 'R'
 
 
 class SpecError(ValueError):
@@ -190,6 +190,8 @@ def validate_spec(spec) -> list[str]:
             errors.append(f'atoms[{i}] ({aid}): element {atom["element"]!r} is not one of {", ".join(ELEMENTS)}.')
         if has_label and not valid_label(atom['label']):
             errors.append(f'atoms[{i}] ({aid}): supply a non-empty label with balanced markup such as R^{{1}}.')
+        if 'charge' in atom and (not has_el or type(atom['charge']) is not int or not -128 <= atom['charge'] <= 127):
+            errors.append(f'atoms[{i}] ({aid}): give an integer formal charge on an element.')
         if 'h' in atom and (not has_el or type(atom['h']) is not int or not 0 <= atom['h'] <= 255):
             errors.append(f'atoms[{i}] ({aid}): h must be a nonnegative hydrogen count on an element.')
         if atom.get('kind') == 'variable_ring' and not has_label:
@@ -257,11 +259,18 @@ def validate_spec(spec) -> list[str]:
         if len({r.split(':')[0] for r in on if ':' in r}) > 1 or (
                 len(on) > 1 and any(refs.get(r) == 'ring' for r in on)):
             errors.append(f'variable_position[{i}]: use sites in one ring or a single variable ring.')
+    linked = set()
     for i, link in enumerate(spec.get('link_nodes', [])):
+        ref = link.get('atom')
+        if isinstance(ref, str):
+            if ref in linked or set(link) - {'atom', 'min', 'max'}:
+                errors.append(f'link_nodes[{i}]: use one flat atom/min/max entry per atom; nested repeats '
+                              'cannot be represented by LN. Expand the inner repeat explicitly.')
+            linked.add(ref)
         check_ref(link.get('atom'), f'link_nodes[{i}]')
         lo, hi = link.get('min'), link.get('max')
-        if not (isinstance(lo, int) and isinstance(hi, int) and 1 <= lo <= hi):
-            errors.append(f'link_nodes[{i}]: need integers 1 <= min <= max.')
+        if not (type(lo) is int and type(hi) is int and 1 <= lo <= hi <= 2147483647):
+            errors.append(f'link_nodes[{i}]: need integers 1 <= min <= max <= 2147483647.')
     for name, item in (spec.get('definitions') or {}).items():
         errors.extend(definition_errors(f'definitions[{name!r}]', item))
     return errors

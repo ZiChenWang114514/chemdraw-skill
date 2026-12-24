@@ -86,6 +86,7 @@ def build_graph(spec) -> Graph:
     for atom in spec.get('atoms', []):
         if 'element' in atom:
             idx = add(atom['id'], ELEMENTS[atom['element']])
+            mol.GetAtomWithIdx(idx).SetFormalCharge(atom.get('charge', 0))
             if 'h' in atom:
                 mol.GetAtomWithIdx(idx).SetNumExplicitHs(int(atom['h']))
                 mol.GetAtomWithIdx(idx).SetNoImplicit(True)
@@ -137,6 +138,14 @@ def build_graph(spec) -> Graph:
     if problems:
         raise SpecError(problems)
     graph = Graph(mol=mol, atoms=atoms, bonds=bonds, groups=groups, rings=rings, links=links, index=index)
+    for link in links:
+        ref = link['atom']
+        atom = mol.GetAtomWithIdx(index[ref])
+        if (not atom.GetAtomicNum() or atom.GetDegree() != 2 or atom.IsInRing()
+                or any(b.GetBondType() != Chem.BondType.SINGLE for b in atom.GetBonds())
+                or any(ref in g['on'] for g in groups)):
+            problems.append(f'link_nodes: use a fixed chain atom with two single bonds and no variable '
+                            f'attachments instead of {ref!r}.')
     defs = spec.get('definitions', {})
     failed = []
     for info, degree, element, location in attachment_sites(graph):
@@ -163,11 +172,23 @@ def attachment_sites(graph):
             yield info, atom.GetDegree(), element, sites.get(info['ref'], info['ref'])
 
 
-def to_cxsmiles(graph: Graph) -> str:
+def _smiles_order(graph):
     mol = Chem.Mol(graph.mol)
     smiles = Chem.MolToSmiles(mol, kekuleSmiles=True, canonical=True)
     order = list(mol.GetPropsAsDict(True, True)['_smilesAtomOutputOrder'])
     pos = {old: new for new, old in enumerate(order)}
+    return smiles, order, pos
+
+
+def _link_records(graph, pos):
+    for link in graph.links:
+        idx = graph.index[link['atom']]
+        a, b = (pos[n.GetIdx()] for n in graph.mol.GetAtomWithIdx(idx).GetNeighbors())
+        yield pos[idx], link['min'], link['max'], a, b
+
+
+def to_cxsmiles(graph: Graph) -> str:
+    smiles, order, pos = _smiles_order(graph)
     labels = []
     for old in order:
         info = graph.atoms[old]
@@ -178,13 +199,8 @@ def to_cxsmiles(graph: Graph) -> str:
                  for g in graph.groups]
         fields.append('m:' + ','.join(parts))
     if graph.links:
-        parts = []
-        for link in graph.links:
-            idx = graph.index[link['atom']]
-            nbrs = [n.GetIdx() for n in graph.mol.GetAtomWithIdx(idx).GetNeighbors()]
-            tail = '.' + '.'.join(str(pos[n]) for n in nbrs[:2]) if len(nbrs) == 2 else ''
-            parts.append(f"{pos[idx]}:{link['min']}.{link['max']}{tail}")
-        fields.append('LN:' + ','.join(parts))
+        fields.append('LN:' + ','.join(f'{i}:{lo}.{hi}.{a}.{b}'
+                                       for i, lo, hi, a, b in _link_records(graph, pos)))
     return f"{smiles} |{','.join(fields)}|"
 
 
@@ -198,14 +214,23 @@ def check_cxsmiles(graph: Graph, cxsmiles: str) -> list[str]:
     problems = []
     if mol.GetNumAtoms() != graph.mol.GetNumAtoms():
         problems.append('atom count changed in CXSMILES')
-    want = sorted(cx_label(a) for a in graph.atoms if a.get('label'))
-    got = sorted(a.GetProp('atomLabel') for a in mol.GetAtoms() if a.HasProp('atomLabel'))
+    _, _, pos = _smiles_order(graph)
+    want = {pos[i]: cx_label(a) for i, a in enumerate(graph.atoms) if a.get('label')}
+    got = {a.GetIdx(): a.GetProp('atomLabel') for a in mol.GetAtoms() if a.HasProp('atomLabel')}
     if want != got:
         problems.append(f'labels differ: {want} vs {got}')
-    endpoints = sorted(len(b.GetProp('_MolFileBondEndPts').strip('()').split()) - 1
-                       for b in mol.GetBonds() if b.HasProp('_MolFileBondEndPts'))
-    if endpoints != sorted(len(g['on']) for g in graph.groups):
+    endpoints = {}
+    for bond in mol.GetBonds():
+        if bond.HasProp('_MolFileBondEndPts'):
+            ids = bond.GetProp('_MolFileBondEndPts').strip('()').split()[1:]
+            endpoints[frozenset((bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()))] = sorted(int(i) - 1 for i in ids)
+    expected = {frozenset((pos[g['star']], pos[g['label_atom']])): sorted(pos[graph.index[r]] for r in g['on'])
+                for g in graph.groups}
+    if endpoints != expected:
         problems.append('variable attachment sets differ after readback')
+    links = [f'{lo} {hi} 2 {i+1} {a+1} {i+1} {b+1}' for i, lo, hi, a, b in _link_records(graph, pos)]
+    if (mol.GetProp('_molLinkNodes') if mol.HasProp('_molLinkNodes') else '') != '|'.join(links):
+        problems.append('link node ranges or neighbours differ after readback')
     return problems
 
 
@@ -213,6 +238,8 @@ def to_molblock(cxsmiles: str, coords: dict[int, tuple[float, float]] | None = N
     params = Chem.SmilesParserParams()
     params.sanitize = False
     mol = Chem.MolFromSmiles(cxsmiles, params)
+    if mol is None:
+        raise SpecError(['Cannot read CXSMILES; check labels, variable positions and link_nodes.'])
     mol.UpdatePropertyCache(strict=False)
     from rdkit.Chem import rdDepictor
     rdDepictor.Compute2DCoords(mol)
@@ -371,6 +398,21 @@ def _one_member(spec, graph, defs, rng):
     for idx in sorted(removal, reverse=True):
         mol.RemoveAtom(idx)
     mol = _expand_pseudo(mol, placed)
+    for link in graph.links:
+        target = next(a for a in mol.GetAtoms() if a.HasProp(_SPEC_REF) and a.GetProp(_SPEC_REF) == link['atom'])
+        repeat = rng.randint(link['min'], link['max'])
+        if repeat == 1:
+            continue
+        if repeat + mol.GetNumAtoms() > 10000:
+            raise MemberError(f"Atom {link['atom']!r}: sample a shorter chain (up to 10000 atoms).", [link['atom']])
+        start = target.GetIdx()
+        end = target.GetNeighbors()[0].GetIdx()
+        mol.RemoveBond(start, end)
+        for _ in range(repeat - 1):
+            nxt = mol.AddAtom(Chem.Atom(target))
+            mol.AddBond(start, nxt, Chem.BondType.SINGLE)
+            start = nxt
+        mol.AddBond(start, end, Chem.BondType.SINGLE)
     problems = Chem.DetectChemistryProblems(mol)
     if problems:
         raise _member_error(mol, problems, placed)

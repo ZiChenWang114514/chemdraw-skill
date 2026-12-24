@@ -281,6 +281,7 @@ def write_cdxml(graph: Graph, layout: dict | None = None) -> str:
         if a in ring_refs or b in ring_refs or bond.get('display') == 'arc':
             positioned_h.update((a, b))
 
+    links = {link['atom']: link for link in graph.links}
     # atoms
     for i, info in enumerate(graph.atoms):
         ref = info['ref']
@@ -294,11 +295,23 @@ def write_cdxml(graph: Graph, layout: dict | None = None) -> str:
                 toward = None
             node_of[ref] = doc.node(x, y, runs=label_runs(info['label']), generic=cx_label(info),
                                     display=display, toward=toward)
-        elif atom.GetAtomicNum() != 6:
+        elif ref in links:
+            link = links[ref]
+            lo, hi = link['min'], link['max']
+            count = str(lo) if lo == hi else f'{lo}-{hi}'
+            node_of[ref] = doc.node(x, y, element=atom.GetAtomicNum(),
+                                    extra=f'NodeType="LinkNode" LinkCountLow="{lo}" LinkCountHigh="{hi}"')
+            _, (vx, vy) = display_for(i, x, y)
+            length = math.hypot(vx, vy)
+            dx, dy = (-vx / length, -vy / length) if length > 0.01 * bl else (0, 1)
+            doc.text(x + dx * bl * 0.8, y + dy * bl * 0.8, [(count, 'normal')])
+        elif atom.GetAtomicNum() != 6 or atom.GetFormalCharge():
             sym = SYMBOL.get(atom.GetAtomicNum(), atom.GetSymbol())
             runs = [(sym, 'normal')] if ref in positioned_h and atom.GetTotalNumHs() else None
-            node_of[ref] = doc.node(x, y, element=atom.GetAtomicNum(), runs=runs,
-                                    extra=f'NumHydrogens="{atom.GetTotalNumHs()}"')
+            extra = f'NumHydrogens="{atom.GetTotalNumHs()}"'
+            if atom.GetFormalCharge():
+                extra += f' Charge="{atom.GetFormalCharge()}"'
+            node_of[ref] = doc.node(x, y, element=atom.GetAtomicNum(), runs=runs, extra=extra)
         else:
             node_of[ref] = doc.node(x, y)
     for ref in sorted(positioned_h):
