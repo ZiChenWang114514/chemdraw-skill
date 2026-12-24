@@ -36,6 +36,7 @@ from xml.etree import ElementTree as ET
 from ..chemistry_semantics import (
     STEREO_CX_FIELDS, centre_bond_warning, has_generic_atoms, mol_from_smiles, stereo_smiles, unresolved_node_label)
 from ..constants import MW_MATCH_TOLERANCE, MASS_TOLERANCE
+from ..resolve.name_check import is_condition as _is_condition_token
 
 # ---------------------------------------------------------------------------
 # Logging helper
@@ -337,43 +338,22 @@ def _lcms_role(sp: SpeciesDescriptor) -> str:
 # Condition text splitting
 # ---------------------------------------------------------------------------
 
-# Patterns that identify non-chemical condition tokens
-_CONDITION_PATTERNS = [
-    re.compile(r"^-?\d+\.?\d*\s+.{0,2}C.*$"),             # temperature: "80 °C", "105 C", encoding issues
-    re.compile(r"^-?\d+\.?\d*\s*[°\u00b0\ufffd].*$"),     # temperature: "80°C", degree prefix
-    re.compile(r"^r\.?t\.?$", re.IGNORECASE),       # room temperature
-    re.compile(r"^reflux$", re.IGNORECASE),
-    re.compile(r"^refl\.?$", re.IGNORECASE),
-    re.compile(r"^\d+\.?\d*\s*(h|hr|hrs|min|d|days?)$", re.IGNORECASE),  # time
-    re.compile(r"^\d+\.?\d*\s*mol\s*%$", re.IGNORECASE),   # catalyst loading
-    re.compile(r"^overnight$", re.IGNORECASE),
-    re.compile(r"^o\.?n\.?$", re.IGNORECASE),
-    re.compile(r"^\d+\.?\d*\s*bar$", re.IGNORECASE),       # pressure
-    re.compile(r"^N[2\u2082]\s*(atm)?$"),                   # N2 atmosphere
-    re.compile(r"^Ar\s*(atm)?$"),                           # argon atmosphere
-    re.compile(r"^MW$", re.IGNORECASE),                     # microwave
-    re.compile(r"^sealed\s+tube$", re.IGNORECASE),
-    re.compile(r"^-?\d+\s+to\s+-?\d+", re.IGNORECASE),     # temp range: "-78 to RT", "0 to 25"
-    re.compile(r"^-?\d+\s*(?:°|[\u00b0\ufffd])?\s*(?:C\s+)?to\s+(?:RT|r\.?t\.?|-?\d+)", re.IGNORECASE),
-    re.compile(r"^\d+\.?\d*\s*equiv?\.?$", re.IGNORECASE),  # equivalents
-    re.compile(r"^\d+\.?\d*\s*eq\.?$", re.IGNORECASE),
-    re.compile(r"^\d+\s*M$"),                               # molarity: "2 M"
-    re.compile(r"^\d+\.?\d*\s*mL$", re.IGNORECASE),         # volume
-    re.compile(r"^then$", re.IGNORECASE),
-]
-
-
-def _is_condition_token(token: str) -> bool:
-    """Return True if token is a reaction condition, not a chemical name."""
-    return any(p.match(token) for p in _CONDITION_PATTERNS)
-
-
 _AMOUNT = (r"(?:\d+(?:\.\d+)?\s*[-\u2013]\s*)?\d+(?:\.\d+)?\s*(?:eq(?:uiv(?:alents?)?)?\.?|mol\s*%|wt\s*%|"
            r"atm|bar|psi|[mk]Pa|m?M|m?mol|mg|g|mL)")
 # A comma inside a pair of brackets does not separate reagents: "NaH (1.2 equiv, 60%)".
 _SEPARATOR = re.compile(r"[;,]\s*(?![^()]*\))")
+# The number of a stage: "1. ", "ii) ", "(2) ".
+_STAGE = re.compile(r"(^|[;,])\s*\(?(?:\d|[ivx]+)[.)]\s+")
+# A comma between the locants of a name does not either: "1,4-dioxane", "N,N-DMF", "2,2'-bipyridine".
+_LOCANTS = re.compile(r"(?<![^\s,;/(\[])(?:\d+[a-z]?|[NOSP])'*(?:,(?:\d+[a-z]?|[NOSP])'*)+(?=-)")
 _QUALIFIER = r"cat\.?|catalytic|aq\.?|sat\.?|conc\.?|dil\.?|anhyd\.?|anhydrous|xs\.?|excess"
 _LOADING = re.compile(rf"\s*\(\s*(?:{_AMOUNT}|{_QUALIFIER})(?:\s*,\s*(?:{_AMOUNT}|{_QUALIFIER}))*\s*\)\s*$", re.IGNORECASE)
+
+
+def _separated(line: str) -> List[str]:
+    """The entries of a line that lists reagents and conditions, without the numbers of the stages."""
+    kept = _LOCANTS.sub(lambda found: found[0].replace(",", "\0"), _STAGE.sub(r"\1", line))
+    return [part.replace("\0", ",") for part in _SEPARATOR.split(kept)]
 
 
 def strip_loading(text: str) -> str:
@@ -417,7 +397,7 @@ def split_condition_text(text: str) -> List[str]:
         # Split on comma/semicolon, but protect names like "1,4-dioxane"
         # Strategy: try splitting, and if any resulting segment is a known
         # chemical, use the split; otherwise keep the line intact.
-        parts = [strip_loading(part) for part in _SEPARATOR.split(line)]
+        parts = [strip_loading(part) for part in _separated(line)]
         if len(parts) == 1:
             # No delimiter found
             token = parts[0]
@@ -447,7 +427,7 @@ def extract_conditions_from_text(text: str) -> List[str]:
         line = line.strip()
         if not line:
             continue
-        for part in _SEPARATOR.split(strip_loading(line)):
+        for part in _separated(strip_loading(line)):
             part = part.strip()
             if part and _is_condition_token(part):
                 conditions.append(part)
@@ -1815,7 +1795,7 @@ def parse_reaction(
     # --- Step 0: Auto-discover files if input_dir given ---
     if input_dir and experiment:
         try:
-            from discover_experiment_files import discover_experiment_files
+            from ..analysis.deterministic.discover_experiment_files import discover_experiment_files
             disc = discover_experiment_files(input_dir, experiment)
             if not cdxml and disc.cdx_files:
                 cdx = cdx or disc.cdx_files[0]
@@ -1959,33 +1939,13 @@ def _check_chemscript() -> bool:
 
 
 def _convert_cdx_to_cdxml(cdx_path: str) -> Optional[str]:
-    """Convert CDX to CDXML via cdx_converter.py subprocess."""
-    import subprocess
-    import tempfile
-
-    out_path = os.path.splitext(cdx_path)[0] + ".cdxml"
-    if os.path.isfile(out_path):
-        return out_path
-
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    converter = os.path.join(script_dir, "cdx_converter.py")
-
-    if not os.path.isfile(converter):
-        _log(f"  cdx_converter.py not found at {converter}")
-        return None
+    """The CDXML of a CDX file, or None when no converter can read it."""
+    from ..chemdraw.cdx_converter import cdxml_of
 
     try:
-        result = subprocess.run(
-            [sys.executable, converter, cdx_path, "-o", out_path],
-            capture_output=True, text=True, timeout=60)
-        if result.returncode == 0 and os.path.isfile(out_path):
-            _log(f"  Converted CDX → CDXML: {out_path}")
-            return out_path
-        else:
-            _log(f"  CDX conversion failed: {result.stderr}")
-            return None
+        return cdxml_of(cdx_path)
     except Exception as e:
-        _log(f"  CDX conversion error: {e}")
+        _log(f"  CDX conversion failed: {e}")
         return None
 
 

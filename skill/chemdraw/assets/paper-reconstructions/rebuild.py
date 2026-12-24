@@ -12,8 +12,8 @@ if len(sys.argv) != 2: raise SystemExit('Usage: rebuild.py NEW_OUTPUT_DIRECTORY'
 final=Path(sys.argv[1]).resolve()
 if final.exists(): raise FileExistsError(final)
 final.parent.mkdir(parents=True,exist_ok=True)
-cases=json.loads((b/'cases.json').read_text())
-reader_check=json.loads((b/'stereochemistry-check.json').read_text())['compounds']
+cases=json.loads((b/'cases.json').read_text(encoding='utf-8'))
+reader_check=json.loads((b/'stereochemistry-check.json').read_text(encoding='utf-8'))['compounds']
 opposing={key for key,record in reader_check.items()
           if any({d['rdkit_CIP'],d['native_CIP']} == {'R','S'} for d in record['differences'])}
 reference_attrs=('B','E','CrossingBonds','SupersededBy','AttachedObjects','BasisObjects','BondOrdering','object','BondCircularOrdering')

@@ -501,7 +501,7 @@ def main(argv=None) -> int:
     cas_list = list(args.cas_numbers) if args.cas_numbers else []
 
     if args.batch:
-        with open(args.batch, "r") as f:
+        with open(args.batch, encoding="utf-8-sig") as f:
             for line in f:
                 cas = line.strip()
                 if cas and not cas.startswith("#"):

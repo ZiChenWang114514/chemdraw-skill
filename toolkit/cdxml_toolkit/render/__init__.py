@@ -11,7 +11,19 @@ letter conditions.
 No ChemDraw COM needed — uses RDKit for 2D coordinate generation.
 """
 
-from .schema import SchemeDescriptor, StepDescriptor, StructureRef, ArrowContent
-from .renderer import render, render_to_file
-from .parser import parse_yaml
-from .compact_parser import parse_compact_file
+from .._lazy_exports import lazy_exports
+
+# Imported on first use: the schema alone needs neither RDKit nor numpy, and the server reads it at start.
+_EXPORTS = {
+    "SchemeDescriptor": ".schema",
+    "StepDescriptor": ".schema",
+    "StructureRef": ".schema",
+    "ArrowContent": ".schema",
+    "render": ".renderer",
+    "render_to_file": ".renderer",
+    "parse_yaml": ".parser",
+    "parse_compact_file": ".compact_parser",
+}
+
+__all__ = list(_EXPORTS)
+__getattr__, __dir__ = lazy_exports(__name__, _EXPORTS)

@@ -1,7 +1,5 @@
 """An existing Windows ChemDraw must never receive the default application-wide menu command."""
 from contextlib import nullcontext
-import sys
-from types import ModuleType
 from unittest.mock import MagicMock
 
 import pytest
@@ -76,11 +74,8 @@ def test_active_stage_is_not_enough_if_a_second_document_was_opened(tmp_path):
 
 
 def test_the_process_scan_includes_the_registered_server_and_processes_of_other_users(monkeypatch):
-    sessions = ModuleType('win32ts')
-    sessions.WTS_CURRENT_SERVER_HANDLE = 0
     names = {1: 'DrawingServer.exe', 2: 'ChemDraw.exe', 3: 'ChemDrawNotes.txt', 4: 'python.exe', 5: 'ChemDraw.exe'}
-    sessions.WTSEnumerateProcesses = lambda _server: [(1, pid, name, None) for pid, name in names.items()]
-    monkeypatch.setitem(sys.modules, 'win32ts', sessions)
+    monkeypatch.setattr(instances, '_process_list', lambda: [(1, pid, name, None) for pid, name in names.items()])
     server = '"C:\\Program Files\\ChemDraw\\DrawingServer.exe" /Automation'
     monkeypatch.setattr(instances.progid, 'local_server_command', lambda: server)
 

@@ -86,8 +86,7 @@ class WorkflowTests(unittest.TestCase):
         text = workflows()["validate.yml"]
         entries = len(re.findall(r"(?m)^          - os: ", text))
         plain = len(re.findall(r"(?m)^    runs-on: (?!\$)", text))
-        self.assertLessEqual(entries + plain + text.count("uses: ./.github/workflows/build.yml"), 4)
-        self.assertNotIn("macos-latest", text)
+        self.assertLessEqual(entries + plain + text.count("uses: ./.github/workflows/build.yml"), 5)
         # The wheel smoke test (the longest job) waits for the merge.
         self.assertIn("smoke: ${{ github.event_name != 'pull_request' }}", text)
         self.assertIn("if: ${{ inputs.smoke != false }}", workflows()["build.yml"])
@@ -97,7 +96,11 @@ class WorkflowTests(unittest.TestCase):
         text = workflows()["validate.yml"]
         commands = re.findall(r"(?m)^        run: (.+)$", text)
         self.assertEqual(commands, ["python scripts/ci_local.py portable skill --setup",
-                                    "python scripts/ci_local.py toolkit --setup"])
+                                    "python scripts/ci_local.py ${{ matrix.stages }} --setup"])
+        stages = dict(re.findall(r"- os: (\S+)\s+python-version: \S+\s+stages: (.+)", text))
+        self.assertEqual(stages, {"windows-latest": "toolkit",  # its other stages are the job above
+                                  "ubuntu-latest": "portable skill toolkit",
+                                  "macos-latest": "portable skill toolkit"})
         self.assertNotIn("run: |", text)
 
     def test_generated_files_are_checked_once(self) -> None:

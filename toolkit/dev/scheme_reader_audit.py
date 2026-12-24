@@ -188,7 +188,7 @@ def _render_cdxml_to_png(cdxml_path: str, output_path: str) -> bool:
         try:
             python = sys.executable
             result = subprocess.run(
-                [python, "-m", "cdxml_toolkit.cdxml_to_image",
+                [python, "-m", "cdxml_toolkit.chemdraw.cdxml_to_image",
                  cdxml_path, "-o", output_path],
                 capture_output=True, timeout=30,
             )

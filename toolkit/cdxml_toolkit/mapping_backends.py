@@ -100,7 +100,7 @@ def run(name: str, reactions: list, timeout: int = RUN_TIMEOUT) -> list:
         env['CUDA_VISIBLE_DEVICES'] = ''
     try:
         done = subprocess.run([str(python), '-W', 'ignore', str(WORKER)], input=json.dumps(
-            {'method': name, 'reactions': list(reactions)}), capture_output=True, text=True, encoding='utf-8',
+            {'method': name, 'reactions': list(reactions)}), capture_output=True, encoding='utf-8',
             timeout=timeout, env=env)
     except subprocess.TimeoutExpired as exc:
         raise BackendError(f'{BACKENDS[name]["title"]} did not finish within {timeout} s') from exc
@@ -119,8 +119,8 @@ def run(name: str, reactions: list, timeout: int = RUN_TIMEOUT) -> list:
 def _minor(python) -> int | None:
     """Minor version of a Python 3 interpreter, or None when it cannot be asked."""
     try:
-        done = subprocess.run([str(python), '-c', 'import sys; print(sys.version_info[0] * 100 + sys.version_info[1])'],
-                              capture_output=True, text=True, timeout=30)
+        done = subprocess.run([str(python), '-X', 'utf8', '-c', 'import sys; print(sys.version_info[0] * 100 + sys.version_info[1])'],
+                              capture_output=True, encoding='utf-8', timeout=30)
         value = int(done.stdout.strip())
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
@@ -134,8 +134,8 @@ def find_base(name: str) -> str | None:
     if os.name == 'nt' and shutil.which('py'):
         for m in range(high, low - 1, -1):
             try:
-                done = subprocess.run(['py', f'-3.{m}', '-c', 'import sys; print(sys.executable)'],
-                                      capture_output=True, text=True, timeout=30)
+                done = subprocess.run(['py', f'-3.{m}', '-X', 'utf8', '-c', 'import sys; print(sys.executable)'],
+                                      capture_output=True, encoding='utf-8', timeout=30)
             except (OSError, subprocess.SubprocessError):
                 continue
             if done.returncode == 0 and done.stdout.strip():

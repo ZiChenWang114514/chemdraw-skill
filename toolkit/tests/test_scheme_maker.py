@@ -114,7 +114,7 @@ class TestBuildScheme:
         for t in texts:
             for s in t.findall("s"):
                 all_text += (s.text or "")
-        assert "80" in all_text or "24" in all_text
+        assert "80" in all_text and "24" in all_text
 
     def test_no_product_exits(self, tmp_path):
         """JSON without any product should exit with error."""
@@ -243,7 +243,7 @@ class TestSpeciesPartitioning:
             for s in t.findall("s"):
                 all_text += (s.text or "")
         # Cs2CO3 should appear as text, not as a drawn structure
-        assert "Cs" in all_text or "2 eq" in all_text
+        assert "Cs" in all_text and "2 eq" in all_text
 
     def test_atom_contributing_above_arrow_is_structure(self, tmp_path):
         """Atom-contributing species repositioned above arrow → drawn structure."""

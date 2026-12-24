@@ -466,3 +466,17 @@ def test_registered_group_expansion_and_label_survive_eight_bond_directions(grou
         assert tuple(map(float, port.get('p').split())) == tuple(map(float, neighbor.get('p').split()))
         (_, mol), = read_fragments(ET.tostring(doc, encoding='unicode'))
         assert semantic_key(mol) == expected
+
+
+def test_a_card_is_read_again_only_when_its_file_changes(tmp_path, monkeypatch):
+    source = sorted(house_styles.DATA_DIR.glob("*.json"))[0]
+    card = tmp_path / source.name
+    card.write_bytes(source.read_bytes())
+    checked = []
+    monkeypatch.setattr(house_styles, "validate_card", lambda *a, **k: checked.append(1) or validate_card(*a, **k))
+    first = load_house_styles(tmp_path)[card.stem]
+    assert load_house_styles(tmp_path)[card.stem] is first
+    assert len(checked) == 1
+    card.write_text(json.dumps({**json.loads(card.read_text(encoding="utf-8-sig")), "display_name": "Another name"}),
+                    encoding="utf-8")
+    assert load_house_styles(tmp_path)[card.stem].display_name == "Another name"

@@ -33,7 +33,6 @@ import copy
 import json
 import math
 import os
-import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
@@ -809,25 +808,6 @@ def _parse_cdxml(path: str) -> ET.ElementTree:
 from cdxml_toolkit.cdxml_utils import write_cdxml as _write_cdxml  # noqa: E402
 
 
-def _convert_cdx_to_cdxml(cdx_path: str, verbose: bool = False) -> str:
-    """Convert CDX to CDXML using cdx_converter.py.
-
-    Returns path to the generated CDXML file.
-    """
-    cdxml_path = os.path.splitext(cdx_path)[0] + ".cdxml"
-    cmd = [sys.executable, "-m", "cdxml_toolkit.cdx_converter",
-           cdx_path, "-o", cdxml_path]
-    if verbose:
-        print(f"  Converting CDX → CDXML: {os.path.basename(cdx_path)}",
-              file=sys.stderr)
-    result = subprocess.run(cmd, capture_output=True, text=True)
-    if result.returncode != 0:
-        raise RuntimeError(f"CDX conversion failed: {result.stderr.strip()}")
-    if verbose:
-        print(f"  {result.stdout.strip()}", file=sys.stderr)
-    return cdxml_path
-
-
 # ---------------------------------------------------------------------------
 # Main pipeline
 # ---------------------------------------------------------------------------
@@ -895,7 +875,10 @@ def run_pipeline(
 
     # --- Step 1: CDX → CDXML conversion if needed ---
     if ext == ".cdx":
-        cdxml_path = _convert_cdx_to_cdxml(input_path, verbose)
+        from cdxml_toolkit.chemdraw.cdx_converter import cdxml_of
+        cdxml_path = cdxml_of(input_path)
+        if verbose:
+            print(f"  CDX read as {cdxml_path}", file=sys.stderr)
         owns_cdxml = False  # don't delete — user may want it
     elif ext == ".cdxml":
         cdxml_path = input_path

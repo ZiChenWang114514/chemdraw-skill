@@ -95,3 +95,11 @@ def test_macos_failure_logs_go_to_library_logs(tmp_path):
             mock.patch.object(tool_worker.Path, "home", return_value=tmp_path):
         # $HOME/chemdraw-skill is where the README clones the repository.
         assert tool_worker.worker_log_dir() == tmp_path / "Library" / "Logs" / "chemdraw-skill"
+
+
+def test_linux_failure_logs_stay_out_of_the_repository_folder(tmp_path):
+    env = {k: v for k, v in os.environ.items() if k not in ("LOCALAPPDATA", "TEMP", "XDG_DATA_HOME")}
+    with mock.patch.dict(os.environ, env, clear=True), \
+            mock.patch.object(tool_worker.sys, "platform", "linux"), \
+            mock.patch.object(tool_worker.Path, "home", return_value=tmp_path):
+        assert tool_worker.worker_log_dir() == tmp_path / ".local" / "share" / "chemdraw-skill" / "logs"

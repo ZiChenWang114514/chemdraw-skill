@@ -1577,8 +1577,8 @@ def cmd_markush(ns):
 def cmd_chemscript_info(ns):
     from cdxml_toolkit.runtime_support.resource_lock import native_resource_lock
     with native_resource_lock('chemdraw_com', ns.timeout):
-        proc = subprocess.run([sys.executable, '-m', 'cdxml_toolkit.chemdraw.chemscript_bridge', 'info', ns.source],
-                              capture_output=True, text=True, timeout=ns.timeout, env=_chemscript_env())
+        proc = subprocess.run([sys.executable, '-X', 'utf8', '-m', 'cdxml_toolkit.chemdraw.chemscript_bridge', 'info',
+                               ns.source], capture_output=True, encoding='utf-8', timeout=ns.timeout, env=_chemscript_env())
     sys.stdout.write(proc.stdout)
     sys.stderr.write(proc.stderr)
     return proc.returncode
@@ -1698,7 +1698,7 @@ def toolkit_commit(repo):
     """
     def git(*args):
         try:
-            done = subprocess.run(['git', *args], cwd=repo, capture_output=True, text=True, timeout=60)
+            done = subprocess.run(['git', *args], cwd=repo, capture_output=True, encoding='utf-8', timeout=60)
         except (OSError, subprocess.TimeoutExpired):
             return None
         return done.stdout.strip() if done.returncode == 0 else None
@@ -1716,6 +1716,7 @@ def runtime_hint():
 
 
 def _signatures_current():
+    _tools_only()
     from cdxml_toolkit.mcp_runtime import generate_reference
     return normalize_signatures(generate_reference.render_reference()) == \
         normalize_signatures(SIGNATURES.read_text(encoding='utf-8'))

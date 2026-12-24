@@ -327,3 +327,54 @@ def test_a_formula_is_drawn_without_a_warning(pubchem, tmp_path, name):
     report = figure_draw.draw_figure({"kind": "molecule", "species": [{"id": "a", "name": name}]},
                                      str(tmp_path / "a.cdxml"), render=False)
     assert report["checks_passed"] is True, report["warnings"]
+
+
+@pytest.mark.parametrize("text", ["80 \u00b0C", "-78 \u00b0C to rt", "105 C", "16 h", "2 hours", "reflux", "10 mol %", "2.0 equiv"])
+def test_a_reaction_condition_is_not_sent_to_a_name_converter(text, monkeypatch):
+    def asked(*_args):
+        pytest.fail("a converter was asked")
+
+    for converter in ("_resolve_chemscript", "_resolve_opsin", "_resolve_pubchem"):
+        monkeypatch.setattr(mol_builder, converter, asked)
+    found = mol_builder.resolve_compound(text)
+    assert not found["ok"] and "reaction condition" in found["error"]
+
+
+@pytest.mark.parametrize("name", ["4-chlorophenol", "4 -Chlorophenol", "2,4-D", "1 M CsF", "OAc", "C60", "12-crown-4"])
+def test_a_name_that_starts_like_a_condition_stays_a_name(name):
+    assert not name_check.is_condition(name)
+
+
+@pytest.mark.parametrize("name", ["Pd(PPh3)4 (5 mol%)", "K2CO3 (2 equiv)", "NaOH (2 M)", "37% formaldehyde"])
+def test_no_name_converter_is_started_for_a_name_with_an_amount(name, monkeypatch):
+    for converter in ("_resolve_chemscript", "_resolve_opsin"):
+        monkeypatch.setattr(mol_builder, converter, lambda *a, **k: pytest.fail("a converter was asked"))
+    assert not mol_builder.resolve_compound(name, use_network=False)["ok"]
+
+
+@pytest.mark.parametrize("name", ["(1M)-1,1'-binaphthyl-2,2'-diol", "2-(4-methylphenyl)ethan-1-ol"])
+def test_a_systematic_name_states_no_amount(name):
+    assert not name_check.states_an_amount(name)
+
+
+def test_nitrogen_written_at_an_arrow_still_has_a_structure():
+    assert mol_builder.resolve_compound("N2", use_network=False)["smiles"] == "N#N"
+
+
+@pytest.mark.parametrize("text", [
+    "\u221278 \u00b0C", "80 \u2103", "room temperature", "2-4 h", "2\u20134 h", "30 mins", "1 atm", "50 psi", "0.1 MPa", "10 wt %"])
+def test_conditions_as_they_are_typeset_are_recognised(text):
+    assert name_check.is_condition(text)
+
+
+def test_a_structure_is_found_without_asking_for_names(monkeypatch):
+    """Drawing PCC on an arrow needs its structure; a name for it would start ChemScript or OPSIN."""
+    from cdxml_toolkit.mcp_runtime.figure_draw import offline_structure
+
+    full = mol_builder.resolve_compound("CF3", use_network=False)
+    for converter in ("_name_to_smiles_cs", "_smiles_to_name_cs", "_try_validate"):
+        monkeypatch.setattr(mol_builder, converter, lambda *a, **k: pytest.fail("a name converter was asked"))
+    assert offline_structure("PCC") and mol_builder.resolve_to_smiles("PCC", use_network=False)["ok"]
+    short = mol_builder.resolve_compound("CF3", use_network=False, names=False)
+    left_out = dict.fromkeys(("iupac_name", "prefix_form", "display_text"))
+    assert full["prefix_form"] == "trifluoromethyl" and short == {**full, **left_out}

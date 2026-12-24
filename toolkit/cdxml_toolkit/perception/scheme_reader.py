@@ -14,8 +14,8 @@ Two parsing strategies (tried in order):
      to arrows.
 
 CLI:
-    python -m cdxml_toolkit.scheme_reader scheme.cdxml -o description.json
-    python -m cdxml_toolkit.scheme_reader scheme.cdxml --narrative-only
+    python -m cdxml_toolkit.perception.scheme_reader scheme.cdxml -o description.json
+    python -m cdxml_toolkit.perception.scheme_reader scheme.cdxml --narrative-only
 
 Python API:
     from cdxml_toolkit.perception.scheme_reader import read_scheme
@@ -2708,7 +2708,7 @@ def read_scheme(
         assignment_confidences=confidence_map,
         unresolved_labels=[sp.name for sp in species_dict.values()
                            if sp.text_category == "chemical" and not sp.smiles
-                           and sp.name and _names_a_chemical(sp.name)],
+                           and sp.name and _chemical_names(sp.name)],
         network_used=bool(sent),
         pubchem_lookups=sent,
         warnings=_centre_bond_warnings(species_dict, id_map),
@@ -2744,9 +2744,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""\
 examples:
-  python -m cdxml_toolkit.scheme_reader scheme.cdxml
-  python -m cdxml_toolkit.scheme_reader scheme.cdxml -o description.json
-  python -m cdxml_toolkit.scheme_reader scheme.cdxml --narrative-only
+  python -m cdxml_toolkit.perception.scheme_reader scheme.cdxml
+  python -m cdxml_toolkit.perception.scheme_reader scheme.cdxml -o description.json
+  python -m cdxml_toolkit.perception.scheme_reader scheme.cdxml --narrative-only
 """,
     )
     parser.add_argument("input", help="Input CDXML file with reaction scheme")

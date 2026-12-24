@@ -37,7 +37,6 @@ from ._compat import high_level_server
 FastMCP = high_level_server()
 import functools
 
-import asyncio
 import inspect
 
 def _json_safe_tool(fn):
@@ -901,6 +900,8 @@ async def extract_structures_from_image(
         # If --preload-decimer was used, the model is already warm and
         # this returns in ~2 s.  Otherwise, first call pays ~25 s cold
         # start, subsequent calls are fast.
+        import asyncio
+
         loop = asyncio.get_event_loop()
         return await loop.run_in_executor(
             None,

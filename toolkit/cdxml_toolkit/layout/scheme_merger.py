@@ -23,7 +23,6 @@ import argparse
 import copy
 import os
 import re
-import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
@@ -2226,7 +2225,7 @@ def main():
     parser.add_argument("-v", "--verbose", action="store_true",
                         help="Print progress to stderr")
     parser.add_argument("--render", action="store_true",
-                        help="Render output to PNG via cdxml_to_image.py")
+                        help="Render output to PNG with ChemDraw")
 
     args = parser.parse_args()
 
@@ -2329,14 +2328,8 @@ def main():
 
     # Optional render
     if args.render:
-        script_dir = os.path.dirname(os.path.abspath(__file__))
-        render_script = os.path.join(script_dir, "cdxml_to_image.py")
-        if os.path.isfile(render_script):
-            subprocess.run(
-                [sys.executable, render_script, out_path],
-                capture_output=True, text=True,
-            )
-            log(f"Rendered: {os.path.splitext(out_path)[0]}.png")
+        from ..chemdraw.cdxml_to_image import cdxml_to_image
+        log(f"Rendered: {cdxml_to_image(out_path)}")
 
 
 if __name__ == "__main__":

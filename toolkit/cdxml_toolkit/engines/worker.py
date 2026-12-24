@@ -56,7 +56,7 @@ def _fetch_aizynthfinder(data_dir, spec, attempts=3):
     config, missing, message = os.path.join(data_dir, 'config.yml'), None, ''
     for attempt in range(attempts):
         done = subprocess.run([sys.executable, '-m', 'aizynthfinder.tools.download_public_data', data_dir],
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, errors='replace')
         message = (done.stderr or done.stdout or '')[-300:]
         if os.path.isfile(config):
             missing = [name for name in _config_files(config) if not os.path.isfile(os.path.join(data_dir, name))]
@@ -385,7 +385,7 @@ BLOCKS_SMILES = 'building_blocks/mcule-molport-2026-08/building_blocks.smi'
 def _fetch_synplanner(data_dir, spec):
     """Download the preset, check every file against its pinned hash, and write the building blocks as SMILES."""
     done = subprocess.run([_synplan_cli(), 'download_preset', '--preset', 'synplanner-gps-mcule-molport',
-                           '--save_to', data_dir], capture_output=True, text=True)
+                           '--save_to', data_dir], capture_output=True, text=True, errors='replace')
     if done.returncode != 0:
         raise RuntimeError('synplan download_preset failed: ' + (done.stderr or done.stdout)[-300:])
     receipt = {}
@@ -788,7 +788,7 @@ def _synplanner(params, data_dir, spec):
         '--reaction_rules', os.path.join(data_dir, 'policy/supervised_gps/v1/reaction_rules.tsv'),
         '--building_blocks', os.path.join(data_dir, BLOCKS_SMILES),
         '--policy_network', os.path.join(data_dir, 'policy/supervised_gps/v1/v1/ranking_policy.ckpt'),
-        '--results_dir', results, '--export_routes'], capture_output=True, text=True,
+        '--results_dir', results, '--export_routes'], capture_output=True, text=True, errors='replace',
         **({'env': child_env} if child_env is not None else {}))
     if done.returncode != 0:
         combined = (done.stderr or '') + '\n' + (done.stdout or '')
@@ -835,7 +835,7 @@ def _available_gb():
             status = Status(length=ctypes.sizeof(Status))
             return status.avail / 1e9 if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)) else None
         if sys.platform == 'darwin':
-            return _vm_stat_gb(subprocess.run(['vm_stat'], capture_output=True, text=True, timeout=10).stdout)
+            return _vm_stat_gb(subprocess.run(['vm_stat'], capture_output=True, text=True, errors='replace', timeout=10).stdout)
         with open('/proc/meminfo', encoding='ascii') as handle:
             return next(int(line.split()[1]) / 1e6 for line in handle if line.startswith('MemAvailable:'))
     except Exception:
@@ -1194,7 +1194,7 @@ def _nmrnet_pp(params, data_dir, spec):
         for fold_idx, ckpt_path in folds_to_run:
             results = os.path.join(work, f'results-{element}-fold-{fold_idx}')
             command = _nmrnet_command(data_dir, data, results, element, used_device, checkpoint=ckpt_path)
-            done = subprocess.run(command, cwd=os.path.join(data_dir, 'code'), capture_output=True, text=True,
+            done = subprocess.run(command, cwd=os.path.join(data_dir, 'code'), capture_output=True, text=True, errors='replace',
                                   **({'env': child_env} if child_env is not None else {}))
             if done.returncode != 0:
                 combined = (done.stderr or '') + '\n' + (done.stdout or '')

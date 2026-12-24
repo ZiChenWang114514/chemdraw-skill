@@ -341,7 +341,7 @@ def find_application() -> Optional[Path]:
         try:
             found = subprocess.run(
                 ["mdfind", f"kMDItemCFBundleIdentifier == '{bundle_id}'"],
-                capture_output=True, text=True, timeout=10, check=False,
+                capture_output=True, encoding="utf-8", timeout=10, check=False,
             ).stdout.split("\n")
         except (OSError, subprocess.SubprocessError):
             continue
@@ -712,7 +712,7 @@ def run_applescript(script: str, args: Iterable[str] = (), *, timeout_seconds: f
     try:
         completed = subprocess.run(
             ["osascript", "-", *args],
-            input=script, capture_output=True, text=True,
+            input=script, capture_output=True, encoding="utf-8",
             timeout=timeout_seconds, check=False,
         )
     except subprocess.TimeoutExpired as exc:
@@ -740,7 +740,7 @@ def application_pid(bundle_id: str) -> Optional[int]:
     try:
         completed = subprocess.run(
             ["lsappinfo", "info", "-only", "pid", "-app", bundle_id],
-            capture_output=True, text=True, timeout=10, check=False,
+            capture_output=True, encoding="utf-8", timeout=10, check=False,
             stdin=subprocess.DEVNULL,
         )
     except (OSError, subprocess.TimeoutExpired):

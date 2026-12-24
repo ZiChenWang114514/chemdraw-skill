@@ -203,7 +203,7 @@ def offline_match(name: str) -> dict | None:
     from ..naming.mol_builder import resolve_compound
 
     try:
-        found = resolve_compound(str(name), use_network=False)
+        found = resolve_compound(str(name), use_network=False, names=False)
     except Exception:
         return None
     if found.get("ok") and found.get("smiles") and found.get("confidence", "normal") == "normal":
@@ -262,7 +262,7 @@ def _check_user_smiles(name: str, smiles: str) -> tuple[str | None, dict | None]
     if rule is False:
         return contradiction(match["smiles"] if match and agreement != "same" else "of the opposite configuration"), None
     if agreement in ("open", "stereo") and network_allowed():
-        online = resolve_compound(name, use_network=True)
+        online = resolve_compound(name, use_network=True, names=False)
         if online.get("ok") and online.get("confidence") == "normal":
             match, agreement = online, _agreement(name, online, smiles)
             if agreement == "same" and (online.get("stereo_check") or {}).get("status") == stereo_check.CONFLICT:
@@ -326,7 +326,7 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
             smiles, source = name_template.smiles, "metal_template"
             geometry = geometry or name_template.geometry
         else:
-            found = resolve_compound(str(entry["name"]), use_network=network_allowed())
+            found = resolve_compound(str(entry["name"]), use_network=network_allowed(), names=False)
             if not found.get("ok") or not found.get("smiles"):
                 errors.append(f"Species {ident}: {found.get('error', 'the name could not be resolved.')}")
                 continue
@@ -484,7 +484,6 @@ def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path], dra
     return artifact_safety.with_artifacts(report, artifacts)
 
 
-ARROW_REAGENT_SPLIT = re.compile(r"\s*[,;]\s*")
 MAX_ARROW_REAGENTS = 6
 
 
@@ -495,40 +494,46 @@ def _arrow_reagents(brief: dict, step: dict, smiles: dict[str, str]) -> list[tup
     that resolves offline with normal confidence; other text (temperatures, times,
     "cat.") is not a reagent.
     """
+    from ..perception.reaction_parser import split_condition_text
+
     drawn, lines = figure_house.arrow_content(brief, step, "above")
     drawn = drawn + figure_house.arrow_content(brief, step, "below")[0]
     found: list[tuple[str, str]] = [(ident, smiles[ident]) for ident in drawn]
     for line in lines:
-        for token in ARROW_REAGENT_SPLIT.split(figure_house.condition_text(line)):
-            token = token.strip()
-            if not token:
-                continue
+        for token in split_condition_text(figure_house.condition_text(line)):
             structure = smiles.get(token) or offline_structure(token)
             if structure and mol_from_smiles(structure) is not None:
                 found.append((token, structure))
     return found[:MAX_ARROW_REAGENTS]
 
 
-def _missing_atoms(result: dict) -> int:
-    total = 0
-    for key in ("missing_from_products", "missing_from_reactants"):
-        if result.get(key):
-            total += sum(int(n or 1) for n in re.findall(r"[A-Z][a-z]?(\d*)", result[key]["formula"]))
-    return total
+def _missing_atoms(result: dict) -> tuple[int, int]:
+    """Atoms of the products that come from nowhere, then atoms that leave in a by-product nobody drew."""
+    return tuple(sum(int(n or 1) for n in re.findall(r"[A-Z][a-z]?(\d*)", (result.get(key) or {}).get("formula") or ""))
+                 for key in ("missing_from_reactants", "missing_from_products"))
 
 
-def _balance_step(substrates: list[dict], products: list[dict], reagents: list[tuple[str, str]]) -> tuple[dict, list[str]]:
-    """Balance with the subset of arrow reagents that leaves the fewest atoms unaccounted for."""
-    best: tuple[int, int, dict, list[str]] | None = None
+def _balance_step(substrates: list[dict], products: list[dict], reagents: list[tuple[str, str]],
+                  mechanism: bool = False) -> tuple[dict, list[str]]:
+    """Balance with the arrow reagents that supply every product atom and leave the fewest over.
+
+    Boc2O counts for a carbamate although tert-butanol and CO2 are not drawn. A reagent that supplies
+    only some of the missing atoms, as a solvent may by chance, does not count. A mechanism draws what
+    leaves as well, so there the fewest atoms unaccounted for on either side decide.
+    """
+    best: tuple[tuple, int, dict, list[str]] | None = None
     for size in range(len(reagents) + 1):
         for subset in itertools.combinations(reagents, size):
             reaction = {"reactants": substrates + [{"smiles": s, "label": t} for t, s in subset],
                         "agents": [], "products": products}
             result = check_reaction_balance(reaction)["reactions"][0]
-            score = (0 if result["balanced"] else 1 + _missing_atoms(result), size)
+            unsupplied, left_over = _missing_atoms(result)
+            if mechanism:
+                unsupplied, left_over = 0, unsupplied + left_over
+            score = ((0,) if result["balanced"] else (2,) if unsupplied else (1, left_over), size)
             if best is None or score < best[:2]:
                 best = (*score, result, [t for t, _ in subset])
-        if best is not None and best[0] == 0:
+        if best is not None and best[0] == (0,):
             break
     assert best is not None
     return best[2], best[3]
@@ -563,7 +568,8 @@ def _check_balance(brief: dict, smiles: dict[str, str]) -> tuple[list[dict], lis
         if step.get("arrow") == "retrosynthetic":  # drawn from the target to its precursors
             substrates, products = products, substrates
         try:
-            result, counted = _balance_step(substrates, products, _arrow_reagents(brief, step, smiles))
+            result, counted = _balance_step(substrates, products, _arrow_reagents(brief, step, smiles),
+                                            brief.get("kind") == "mechanism")
         except Exception as exc:  # generic atoms, unsupported isotopes, ...
             reports.append({"step": number, "balanced": None, "missing": None, "error": str(exc)})
             unchecked.setdefault(str(exc), []).append(number)

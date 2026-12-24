@@ -303,6 +303,10 @@ def _resolve_by_tier(clean: str, use_network: bool = True,
     if symbol:
         return _tier_result(f"[{symbol}]", "element", "primary")
 
+    if name_check.is_condition(clean):
+        notes.append(f"{clean!r} is a reaction condition, not a compound.")
+        return None
+
     from ..resolve.cas_resolver import _validate_cas, resolve_cas
     if _validate_cas(clean):
         if online:
@@ -406,12 +410,13 @@ def _candidates(db, name: str, online: bool, notes: List[str], doubtful: List):
         hit = _resolve_table(db, name, "secondary")
         return [(hit["smiles"], "reagent_db", "secondary")] if hit else []
 
-    smi = _resolve_chemscript(name, notes)
-    if smi:
-        yield smi, "chemscript", "chemscript"
-    smi = _resolve_opsin(name)
-    if smi:
-        yield smi, "opsin", "opsin"
+    if not name_check.states_an_amount(name):  # starting a converter takes a second
+        smi = _resolve_chemscript(name, notes)
+        if smi:
+            yield smi, "chemscript", "chemscript"
+        smi = _resolve_opsin(name)
+        if smi:
+            yield smi, "opsin", "opsin"
     is_formula = bool(name_check.formula_compositions(name))
     if is_formula:
         yield from condensed()
@@ -680,7 +685,7 @@ def _rdkit_properties(smiles: str) -> Dict[str, Any]:
 # Tool 1: resolve_compound (rich resolver)
 # ---------------------------------------------------------------------------
 
-def resolve_compound(query: str, use_network: bool = True) -> Dict[str, Any]:
+def resolve_compound(query: str, use_network: bool = True, names: bool = True) -> Dict[str, Any]:
     """Resolve any chemical identifier to a rich molecule descriptor.
 
     Consolidates all resolution pathways (reagent DB, condensed formula,
@@ -693,6 +698,9 @@ def resolve_compound(query: str, use_network: bool = True) -> Dict[str, Any]:
                ``"aspirin"``, ``"PhB(OH)2"``, ``"2-chloropyridine"``,
                ``"534-17-8"``, ``"deucravacitinib"``.
         use_network: Allow PubChem lookup (requires internet).
+        names: Give ``iupac_name``, ``prefix_form`` and a ``display_text`` for a
+               compound outside the reagent table too. They need a name
+               converter, so a caller that wants the structure passes False.
 
     Returns:
         Dict with keys:
@@ -772,13 +780,8 @@ def resolve_compound(query: str, use_network: bool = True) -> Dict[str, Any]:
     props = _rdkit_properties(smiles)
 
     # --- Step 3: IUPAC name via ChemScript (best quality) ---
-    iupac_name: Optional[str] = None
-    if source == "chemscript":
-        # ChemScript already resolved this name — get the canonical IUPAC back
-        iupac_name = _smiles_to_name_cs(smiles)
-    elif source != "reagent_db":
-        # For formula/pubchem sources, try ChemScript name generation
-        iupac_name = _smiles_to_name_cs(smiles)
+    # A table entry has its own display name.
+    iupac_name = _smiles_to_name_cs(smiles) if names and source != "reagent_db" else None
 
     # --- Step 4: role and display_text from reagent_db ---
     role: Optional[str] = None
@@ -809,9 +812,8 @@ def resolve_compound(query: str, use_network: bool = True) -> Dict[str, Any]:
 
     # --- Step 5: IUPAC substituent prefix form ---
     prefix_form: Optional[str] = None
-    pf_result = get_prefix_form(query, use_network=False, smiles=smiles)
-    if pf_result.get("ok"):
-        prefix_form = pf_result["prefix"]
+    if names:
+        prefix_form = get_prefix_form(query, use_network=False, smiles=smiles).get("prefix")
 
     return {
         "ok": True,
@@ -864,7 +866,7 @@ def resolve_to_smiles(query: str, use_network: bool = True) -> Dict[str, Any]:
         >>> resolve_to_smiles("Et3N")
         {'ok': True, 'smiles': 'CCN(CC)CC', 'source': 'formula'}
     """
-    result = resolve_compound(query, use_network=use_network)
+    result = resolve_compound(query, use_network=use_network, names=False)
     if result["ok"]:
         return {"ok": True, "smiles": result["smiles"], "source": result["source"],
                 **{k: result[k] for k in ("source_tier", "confidence",
