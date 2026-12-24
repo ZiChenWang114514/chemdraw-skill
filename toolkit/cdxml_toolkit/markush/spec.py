@@ -83,7 +83,14 @@ def valid_label(text):
     if not isinstance(text, str) or not text.strip() or not label_runs(text):
         return False
     rest = _MARKUP_RE.sub('', text)
-    return not re.search(r'[{}^_\x00-\x1f]', rest) and '{}' not in text
+    if re.search(r'[{}^_]', rest) or re.search(r'[\x00-\x1f\ud800-\udfff\ufffe\uffff]', text):
+        return False
+    depth = 0
+    for char in text:
+        depth += (char == '(') - (char == ')')
+        if depth < 0:
+            return False
+    return depth == 0
 
 
 def definition_errors(name, item, need=None, *, allow_element=False):
@@ -100,20 +107,19 @@ def definition_errors(name, item, need=None, *, allow_element=False):
     values = item.get('values', [])
     if not isinstance(values, list):
         return errors + [f'{name}: give values as a list of SMILES strings or [] for a class.']
-    params = Chem.SmilesParserParams()
-    params.parseName = False
     if need is None:
         return errors  # check SMILES once the graph supplies the attachment count
+    params = Chem.SmilesParserParams()
+    params.parseName = False
     for text in values:
         if isinstance(text, str) and text in ELEMENTS and allow_element:
             continue
         mol = Chem.MolFromSmiles(text, params) if isinstance(text, str) and text.strip() else None
         stars = [a for a in mol.GetAtoms() if not a.GetAtomicNum()] if mol else []
-        count = need
         if (not mol or len(Chem.GetMolFrags(mol)) != 1
-                or sorted(a.GetAtomMapNum() for a in stars) != list(range(1, count + 1))
+                or sorted(a.GetAtomMapNum() for a in stars) != list(range(1, need + 1))
                 or any(a.GetDegree() != 1 or not a.GetNeighbors()[0].GetAtomicNum() for a in stars)):
-            points = ', '.join(f'[*:{i + 1}]' for i in range(count)) or 'no attachment points'
+            points = ', '.join(f'[*:{i + 1}]' for i in range(need)) or 'no attachment points'
             errors.append(f'{name}: replace {text!r} with one connected SMILES with {points} '
                           'as terminal attachments, or leave values empty for a class.')
     return errors

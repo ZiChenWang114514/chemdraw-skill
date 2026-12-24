@@ -253,3 +253,34 @@ def test_arc_outside_circle_cannot_erase_a_bond():
     spec = {'version': 1, 'atoms': [{'id': a, 'element': 'C'} for a in 'ab'],
             'bonds': [{'a': 'a', 'b': 'b', 'display': 'arc'}]}
     assert _drawing(spec).find('.//b') is not None
+
+
+def test_required_substitution_on_an_unspecified_ring_is_never_dropped():
+    spec = {'version': 1, 'atoms': [{'id': 'ring', 'kind': 'variable_ring', 'label': 'A'}],
+            'variable_position': [{'group': 'R', 'on': ['ring']}],
+            'definitions': {'A': _values('C1CCCCC1'), 'R': _values('[*:1]F')}}
+    out = enumerate_members(spec, 1)
+    assert not out['members'] and out['failed_groups'] == ['R']
+    assert 'ring' in out['failures'][0] and 'R' in out['failures'][0]
+
+
+@pytest.mark.parametrize('bad', ['R_{a\x01}', 'R^{}', 'R^{1})'])
+def test_label_markup_cannot_break_the_drawing(bad):
+    from cdxml_toolkit.markush.compile import SpecError
+
+    with pytest.raises(SpecError, match='label'):
+        _drawing({'version': 1, 'atoms': [{'id': 'x', 'label': bad}]})
+
+
+def test_bad_valence_reports_claim_id():
+    from cdxml_toolkit.markush.compile import SpecError
+
+    with pytest.raises(SpecError, match='centre'):
+        compile_spec({'version': 1, 'atoms': [{'id': 'centre', 'element': 'C', 'h': 5}]})
+
+
+def test_overlapping_count_ranges_warn_about_unattainable_upper_counts():
+    spec = _ring([1, 3], ['ph:1', 'ph:2'])
+    warning, = capacity_warnings(spec)
+    assert 'RB' in warning and '3' in warning and 'ph:2' in warning
+    assert enumerate_members(spec, 1)['members']

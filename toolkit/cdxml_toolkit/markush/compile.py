@@ -131,12 +131,12 @@ def build_graph(spec) -> Graph:
     problems = []
     for at in mol.GetAtoms():
         at.UpdatePropertyCache(strict=False)
-    try:
-        Chem.SanitizeMol(mol, flags)
-    except Exception as exc:  # valence problems name the atom for the caller
-        problems.append(f'Chemistry check failed: {exc}. Check bond orders and H counts near that atom.')
+    for problem in Chem.DetectChemistryProblems(mol, sanitizeOps=flags):
+        ref = atoms[problem.GetAtomIdx()]['ref'] if hasattr(problem, 'GetAtomIdx') else 'unknown'
+        problems.append(f"Atom {ref!r}: {problem.Message()}. Check bond orders, charge and H counts.")
     if problems:
         raise SpecError(problems)
+    Chem.SanitizeMol(mol, flags)
     graph = Graph(mol=mol, atoms=atoms, bonds=bonds, groups=groups, rings=rings, links=links, index=index)
     for link in links:
         ref = link['atom']
@@ -246,6 +246,10 @@ def to_molblock(cxsmiles: str, coords: dict[int, tuple[float, float]] | None = N
     return Chem.MolToV3KMolBlock(mol)
 
 
+def _count_range(defs, name):
+    return (defs.get(name) or {}).get('count_range') or [1, 1]
+
+
 def _placements(graph, defs, mol, rng=None):
     """Match each requested occurrence to a distinct site within its group.
 
@@ -257,7 +261,10 @@ def _placements(graph, defs, mol, rng=None):
     for g in graph.groups:
         name = g['group']
         if graph.atoms[graph.index[g['on'][0]]].get('kind') == 'ring':
-            continue  # sites inside a variable ring are not specified
+            if rng and _count_range(defs, name)[0]:
+                raise MemberError(f"{name} is required on variable ring {g['on'][0]!r}. "
+                                  'Specify its ring atoms and list the available sites in "on".', [name])
+            continue
         sites[name] = list(g['on'])
         if rng:
             rng.shuffle(sites[name])
@@ -284,8 +291,9 @@ def _placements(graph, defs, mol, rng=None):
         return False
 
     for name, refs in sites.items():
-        lo, hi = (defs.get(name) or {}).get('count_range') or [1, 1]
-        count = rng.randint(lo, max(lo, min(hi, len(refs)))) if rng else lo
+        lo, hi = _count_range(defs, name)
+        available = sum(capacity[ref] > 0 for ref in refs)
+        count = rng.randint(lo, max(lo, min(hi, available))) if rng else lo
         for _ in range(count):
             visited = set()
             if not place(name, visited):
@@ -305,7 +313,18 @@ def capacity_warnings(spec) -> list[str]:
         _placements(graph, spec.get('definitions') or {}, graph.mol)
     except MemberError as exc:
         return [str(exc)]
-    return []
+    warnings = []
+    for group in graph.groups:
+        name, refs = group['group'], group['on']
+        atoms = [graph.mol.GetAtomWithIdx(graph.index[r]) for r in refs]
+        if any(not atom.GetAtomicNum() for atom in atoms):
+            continue
+        high = _count_range(spec.get('definitions', {}), name)[1]
+        available = sum(atom.GetTotalNumHs() > 0 for atom in atoms)
+        if high > available:
+            warnings.append(f"{name} allows {high} substitutions but only {available} distinct sites are open "
+                            f"among {', '.join(refs)}. Check the upper count_range or add sites.")
+    return warnings
 
 
 class MemberError(ValueError):
@@ -341,7 +360,7 @@ def enumerate_members(spec, n: int = 5, seed: int = 0) -> dict:
         if len(results) >= n:
             break
         try:
-            smi = _one_member(spec, graph, defs, rng)
+            smi = _one_member(graph, defs, rng)
         except Exception as exc:  # noqa: BLE001 - report and keep sampling
             failed_attempts += 1
             failed_groups.update(getattr(exc, 'groups', ()))
@@ -363,7 +382,7 @@ def enumerate_members(spec, n: int = 5, seed: int = 0) -> dict:
 _SPEC_REF = '_spec_ref'
 
 
-def _one_member(spec, graph, defs, rng):
+def _one_member(graph, defs, rng):
     mol = Chem.RWMol(graph.mol)
     for i, info in enumerate(graph.atoms):
         mol.GetAtomWithIdx(i).SetProp(_SPEC_REF, str(info['ref']))
@@ -403,7 +422,7 @@ def _one_member(spec, graph, defs, rng):
         repeat = rng.randint(link['min'], link['max'])
         if repeat == 1:
             continue
-        if repeat + mol.GetNumAtoms() > 10000:
+        if repeat - 1 + mol.GetNumAtoms() > 10000:
             raise MemberError(f"Atom {link['atom']!r}: sample a shorter chain (up to 10000 atoms).", [link['atom']])
         start = target.GetIdx()
         end = target.GetNeighbors()[0].GetIdx()
