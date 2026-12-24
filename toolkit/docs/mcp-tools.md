@@ -243,10 +243,10 @@ the scheme and then its base preset; the report's style lists what was applied a
 Scope panels take the base preset, the compound-number face and colour, the house style's
 abbreviations and its measured geometry; mechanisms and catalytic cycles also
 take the house style's figure_types colours and arrow weights. The steps may
-form a linear route, a convergent route (arms that merge), one starting material with
-several products (divergent), or a closed catalytic-cycle (a loop of >= 3 steps or
-layout="catalytic-cycle", with single steps attached outside the circle), in any order; the report names the layout used, and steps
-that fit none of these are refused. A species may carry ring_fills ([{ring_index, color,
+form any route, linear or with arms that merge (convergent), forks (divergent) or both
+(branched), or a closed catalytic-cycle (a loop of >= 3 steps or
+layout="catalytic-cycle", with single steps attached outside the circle), in any order;
+the report names the layout used. A species may carry ring_fills ([{ring_index, color,
 style, inset}]), atom_halos ([{atoms, color, radius}]) and ts_bracket (true or
 {superscript, bracket_type, lip_size}), a [...] transition-state bracket with a double
 dagger; a step's ts_bracket names the bracketed species id (true is refused). Atom and

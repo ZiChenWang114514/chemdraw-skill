@@ -35,12 +35,12 @@
 
 ## `deterministic_pipeline.legacy.scheme_polisher_v2`
 
-- **function**, line 199: `apply_acs_settings(root: ET.Element)` - Apply ACS Document 1996 settings to the root CDXML element.
-- **function**, line 243: `fix_narrow_text(root: ET.Element, verbose: bool = False) -> int` - Fix degenerate narrow text labels from Findmolecule ELN exports.
-- **function**, line 150: `normalize_bond_lengths(root: ET.Element, target: float = TARGET_BOND_LENGTH, verbose: bool = False) -> int` - Normalize bond lengths in every fragment to the target length.
-- **function**, line 205: `normalize_fonts(root: ET.Element, verbose: bool = False) -> int` - Set all caption text to Arial 10pt Bold (face=96).
-- **function**, line 306: `resolve_orphan_reagent_text(root: ET.Element, verbose: bool = False) -> int` - Resolve orphan text labels to their reagent DB display names.
-- **function**, line 835: `run_pipeline(input_path: str, output_path: str, merge_conditions: bool = True, approach: str = 'chemdraw_mimic', chemscript_cleanup: bool = True, align_mode: str = 'rdkit', eln_csv: Optional[str] = None, ref_cdxml: Optional[str] = None, verbose: bool = False) -> str` - Run the full COM-free polishing pipeline.
+- **function**, line 198: `apply_acs_settings(root: ET.Element)` - Apply ACS Document 1996 settings to the root CDXML element.
+- **function**, line 242: `fix_narrow_text(root: ET.Element, verbose: bool = False) -> int` - Fix degenerate narrow text labels from Findmolecule ELN exports.
+- **function**, line 149: `normalize_bond_lengths(root: ET.Element, target: float = TARGET_BOND_LENGTH, verbose: bool = False) -> int` - Normalize bond lengths in every fragment to the target length.
+- **function**, line 204: `normalize_fonts(root: ET.Element, verbose: bool = False) -> int` - Set all caption text to Arial 10pt Bold (face=96).
+- **function**, line 305: `resolve_orphan_reagent_text(root: ET.Element, verbose: bool = False) -> int` - Resolve orphan text labels to their reagent DB display names.
+- **function**, line 815: `run_pipeline(input_path: str, output_path: str, merge_conditions: bool = True, approach: str = 'chemdraw_mimic', chemscript_cleanup: bool = True, align_mode: str = 'rdkit', eln_csv: Optional[str] = None, ref_cdxml: Optional[str] = None, verbose: bool = False) -> str` - Run the full COM-free polishing pipeline.
 
 ## `image.components`
 
@@ -67,14 +67,14 @@
 
 ## `image.structure_from_image`
 
-- **function**, line 635: `enrich_with_mass_data(results: List[Dict]) -> None` - Add formula, mw, exact_mass, and adducts to each extracted structure.
-- **function**, line 1078: `extract_structures_from_image(image_path: str, page: int = 0, segment: bool = True, hand_drawn: bool = False, verbose: bool = False, merge_gap: Optional[int] = None, detect_labels: bool = True) -> Dict` - Extract all chemical structures from an image using DECIMER.
-- **function**, line 291: `load_image(path: str, page: int = 0) -> 'np.ndarray'` - Load an image from a PNG/JPG file or from a specific page of a PDF.
-- **function**, line 589: `normalize_for_cdxml(atoms: List[Dict], bonds: List[Dict], center_x: float = 200.0, center_y: float = 300.0, unit: Optional[float] = None) -> Tuple[List[Dict], List[Dict]]` - Scale + flip-y + centre coordinates for CDXML output (ACS 1996, 14.40 pt bonds). RDKit coords are Angstroms, y-up. CDXML is points, y-down. ``unit`` is the length of a normal bond in the given coordinates (default: their average bond).
-- **function**, line 1271: `results_to_cdxml(results: List[Dict]) -> str` - Convert extracted structures to a CDXML document (multiple molecules on one page).
-- **function**, line 1387: `results_to_cdxml_chemscript(results: List[Dict], verbose: bool = False) -> str` - Convert extracted structures to CDXML using ChemScript for cleanup.
-- **function**, line 425: `segment_structures(bgr: 'np.ndarray', merge_gap: Optional[int] = None) -> List[Tuple['np.ndarray', Tuple[int, int, int, int]]]` - Detect chemical structure regions in a BGR image.
-- **function**, line 516: `smiles_to_coords(smiles: str, offset_index: int = 0) -> Optional[Dict]` - Convert a SMILES string to 2D atom/bond data using RDKit.
+- **function**, line 645: `enrich_with_mass_data(results: List[Dict]) -> None` - Add formula, mw, exact_mass, and adducts to each extracted structure.
+- **function**, line 1088: `extract_structures_from_image(image_path: str, page: int = 0, segment: bool = True, hand_drawn: bool = False, verbose: bool = False, merge_gap: Optional[int] = None, detect_labels: bool = True) -> Dict` - Extract all chemical structures from an image using DECIMER.
+- **function**, line 301: `load_image(path: str, page: int = 0) -> 'np.ndarray'` - Load an image from a PNG/JPG file or from a specific page of a PDF.
+- **function**, line 599: `normalize_for_cdxml(atoms: List[Dict], bonds: List[Dict], center_x: float = 200.0, center_y: float = 300.0, unit: Optional[float] = None) -> Tuple[List[Dict], List[Dict]]` - Scale + flip-y + centre coordinates for CDXML output (ACS 1996, 14.40 pt bonds). RDKit coords are Angstroms, y-up. CDXML is points, y-down. ``unit`` is the length of a normal bond in the given coordinates (default: their average bond).
+- **function**, line 1281: `results_to_cdxml(results: List[Dict]) -> str` - Convert extracted structures to a CDXML document (multiple molecules on one page).
+- **function**, line 1397: `results_to_cdxml_chemscript(results: List[Dict], verbose: bool = False) -> str` - Convert extracted structures to CDXML using ChemScript for cleanup.
+- **function**, line 435: `segment_structures(bgr: 'np.ndarray', merge_gap: Optional[int] = None) -> List[Tuple['np.ndarray', Tuple[int, int, int, int]]]` - Detect chemical structure regions in a BGR image.
+- **function**, line 526: `smiles_to_coords(smiles: str, offset_index: int = 0) -> Optional[Dict]` - Convert a SMILES string to 2D atom/bond data using RDKit.
 
 ## `perception.compound_search`
 
@@ -108,36 +108,36 @@
 
 ## `perception.reactant_heuristic`
 
-- **function**, line 972: `classify_from_cdxml(cdxml_path: str, mcs_threshold: float = 0.3, use_rxnmapper: bool = False, use_network: bool = False) -> Dict[str, Any]` - Parse a CDXML reaction file and classify all reagents.
-- **function**, line 1093: `classify_from_smiles(reagent_smiles: List[str], product_smiles: str, reagent_names: Optional[List[str]] = None, mcs_threshold: float = 0.3, use_rxnmapper: bool = True) -> Dict[str, Any]` - Classify reagents given as SMILES strings.
-- **function**, line 847: `classify_reagents(reagents: List[ReagentInfo], product_smiles: Union[str, List[str]], mcs_threshold: float = 0.3, use_rxnmapper: bool = True) -> List[ReagentInfo]` - Classify each reagent using a two-tier strategy.
+- **function**, line 1001: `classify_from_cdxml(cdxml_path: str, mcs_threshold: float = 0.3, use_rxnmapper: bool = False, use_network: bool = False) -> Dict[str, Any]` - Parse a CDXML reaction file and classify all reagents.
+- **function**, line 1122: `classify_from_smiles(reagent_smiles: List[str], product_smiles: str, reagent_names: Optional[List[str]] = None, mcs_threshold: float = 0.3, use_rxnmapper: bool = True) -> Dict[str, Any]` - Classify reagents given as SMILES strings.
+- **function**, line 966: `classify_reagents(reagents: List[ReagentInfo], product_smiles: Union[str, List[str]], mcs_threshold: float = 0.3, use_rxnmapper: bool = True) -> List[ReagentInfo]` - Classify each reagent using a two-tier strategy.
 - **function**, line 471: `mcs_ratio(reagent_smiles: str, product_smiles: str) -> Optional[float]` - Compute MCS heavy-atom ratio: MCS_atoms / reagent_heavy_atoms.
 - **class**, line 37: `ReagentInfo` - Information about a single reagent being classified.
 - **function**, line 399: `role_lookup(smiles: Optional[str], name: Optional[str]) -> Optional[Tuple[str, str]]` - Tier 1 classification.  Returns (role, method) or None.
 
 ## `perception.reaction_parser`
 
-- **function**, line 439: `extract_conditions_from_text(text: str) -> List[str]` - Extract condition tokens (temperature, time, atmosphere) from text.
-- **class**, line 665: `MultiStepSchemeError` - The file holds more than the one reaction this parser describes.
-- **function**, line 1775: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, experiment: Optional[str] = None, use_rxnmapper: bool = False, use_rxn_insight: bool = True, use_network: bool = False, verbose: bool = False) -> ReactionDescriptor` - Parse reaction from ELN files and return a ReactionDescriptor.
-- **function**, line 289: `reaction_summary(json_path: str, species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Load a reaction JSON and return a slim summary for LLM context.
-- **class**, line 113: `ReactionDescriptor` - Complete parsed reaction description.
-- **method**, line 147: `ReactionDescriptor.from_dict(d: dict) -> 'ReactionDescriptor'` - No public docstring in the audited version.
-- **method**, line 175: `ReactionDescriptor.from_json(path: str) -> 'ReactionDescriptor'` - No public docstring in the audited version.
-- **method**, line 186: `ReactionDescriptor.get_dp() -> Optional[SpeciesDescriptor]` - Return the desired product species, or None.
-- **method**, line 193: `ReactionDescriptor.get_expected_species() -> List[dict]` - Return ExpectedSpecies-compatible dicts for LCMS matching.
-- **method**, line 179: `ReactionDescriptor.get_sm() -> Optional[SpeciesDescriptor]` - Return the starting material species, or None.
-- **method**, line 232: `ReactionDescriptor.summary(species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Return a slim summary dict for LLM context.
-- **method**, line 129: `ReactionDescriptor.to_dict() -> dict` - No public docstring in the audited version.
-- **method**, line 169: `ReactionDescriptor.to_json(path: str, pretty: bool = True) -> None` - No public docstring in the audited version.
-- **class**, line 56: `SpeciesDescriptor` - A single chemical species in the reaction.
-- **method**, line 106: `SpeciesDescriptor.to_dict() -> dict` - No public docstring in the audited version.
-- **function**, line 389: `split_condition_text(text: str) -> List[str]` - Split a merged condition text block into individual chemical tokens.
-- **function**, line 379: `strip_loading(text: str) -> str` - The reagent without its amount or qualifier: "Pd(OAc)2 (5 mol %)" and "HCl (aq.)" as Pd(OAc)2 and HCl.
+- **function**, line 419: `extract_conditions_from_text(text: str) -> List[str]` - Extract condition tokens (temperature, time, atmosphere) from text.
+- **class**, line 645: `MultiStepSchemeError` - The file holds more than the one reaction this parser describes.
+- **function**, line 1755: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, experiment: Optional[str] = None, use_rxnmapper: bool = False, use_rxn_insight: bool = True, use_network: bool = False, verbose: bool = False) -> ReactionDescriptor` - Parse reaction from ELN files and return a ReactionDescriptor.
+- **function**, line 290: `reaction_summary(json_path: str, species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Load a reaction JSON and return a slim summary for LLM context.
+- **class**, line 114: `ReactionDescriptor` - Complete parsed reaction description.
+- **method**, line 148: `ReactionDescriptor.from_dict(d: dict) -> 'ReactionDescriptor'` - No public docstring in the audited version.
+- **method**, line 176: `ReactionDescriptor.from_json(path: str) -> 'ReactionDescriptor'` - No public docstring in the audited version.
+- **method**, line 187: `ReactionDescriptor.get_dp() -> Optional[SpeciesDescriptor]` - Return the desired product species, or None.
+- **method**, line 194: `ReactionDescriptor.get_expected_species() -> List[dict]` - Return ExpectedSpecies-compatible dicts for LCMS matching.
+- **method**, line 180: `ReactionDescriptor.get_sm() -> Optional[SpeciesDescriptor]` - Return the starting material species, or None.
+- **method**, line 233: `ReactionDescriptor.summary(species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Return a slim summary dict for LLM context.
+- **method**, line 130: `ReactionDescriptor.to_dict() -> dict` - No public docstring in the audited version.
+- **method**, line 170: `ReactionDescriptor.to_json(path: str, pretty: bool = True) -> None` - No public docstring in the audited version.
+- **class**, line 57: `SpeciesDescriptor` - A single chemical species in the reaction.
+- **method**, line 107: `SpeciesDescriptor.to_dict() -> dict` - No public docstring in the audited version.
+- **function**, line 369: `split_condition_text(text: str) -> List[str]` - Split a merged condition text block into individual chemical tokens.
+- **function**, line 359: `strip_loading(text: str) -> str` - The reagent without its amount or qualifier: "Pd(OAc)2 (5 mol %)" and "HCl (aq.)" as Pd(OAc)2 and HCl.
 
 ## `perception.scheme_reader`
 
-- **function**, line 2537: `read_scheme(cdxml_path: str, use_network: bool = False, use_chemscript: bool = False, verbose: bool = False, segment: bool = False, _scheme_filter: Optional[Set[str]] = None) -> SchemeDescription` - Read a CDXML reaction scheme and return a structured description.
+- **function**, line 2529: `read_scheme(cdxml_path: str, use_network: bool = False, use_chemscript: bool = False, verbose: bool = False, segment: bool = False, _scheme_filter: Optional[Set[str]] = None) -> SchemeDescription` - Read a CDXML reaction scheme and return a structured description.
 - **class**, line 116: `SchemeDescription` - Complete structured description of a reaction scheme.
 - **method**, line 180: `SchemeDescription.from_dict(d: dict) -> 'SchemeDescription'` - No public docstring in the audited version.
 - **method**, line 175: `SchemeDescription.from_json(path: str) -> 'SchemeDescription'` - No public docstring in the audited version.

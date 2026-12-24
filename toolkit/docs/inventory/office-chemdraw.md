@@ -25,6 +25,7 @@
 ## `chemdraw.cdx_converter`
 
 - **function**, line 377: `batch_convert_files(input_paths: list, method: str = 'auto') -> dict` - Convert multiple CDX/CDXML files in a single COM session.
+- **function**, line 470: `cdxml_of(cdx_path: str) -> str` - Path of ``cdx_path`` as CDXML, next to it; a CDXML of that name already there is not touched.
 - **function**, line 365: `convert_cdx_to_cdxml(cdx_data: bytes, method: str = 'auto') -> str` - Convert raw CDX bytes to CDXML string.
 - **function**, line 371: `convert_cdxml_to_cdx(cdxml_data: str, method: str = 'auto') -> bytes` - Convert CDXML string to raw CDX bytes.
 - **function**, line 450: `convert_file(input_path: str, output_path: Optional[str] = None, method: str = 'auto') -> str` - Convert a file between CDX and CDXML. Returns output path.
@@ -38,29 +39,29 @@
 
 ## `chemdraw.cdxml_to_image_rdkit`
 
-- **function**, line 160: `cdxml_to_image_rdkit(cdxml_path: str, output_path: Optional[str] = None, width: int = 600, height: int = 400) -> str` - Render a single-molecule CDXML to PNG or SVG using RDKit.
+- **function**, line 166: `cdxml_to_image_rdkit(cdxml_path: str, output_path: Optional[str] = None, width: int = 600, height: int = 400) -> str` - Render a single-molecule CDXML to PNG or SVG using RDKit.
 - **function**, line 56: `cdxml_to_rdkit_mol(path: str)` - Read a single-molecule CDXML into one RDKit Mol with its drawn 2D layout.
 
 ## `chemdraw.chemscript_bridge`
 
-- **class**, line 320: `ChemScriptBridge` - High-level Python interface to ChemScript via a 32-bit subprocess server.
-- **method**, line 561: `ChemScriptBridge.cleanup(input_path: str, output: str = None) -> str` - Clean up a structure file — normalize coordinates, bond lengths, etc.
-- **method**, line 451: `ChemScriptBridge.close()` - Shut down the server.
-- **method**, line 625: `ChemScriptBridge.contains_substructure(target: str, query: str) -> bool` - Check if target contains query as a substructure.
-- **method**, line 496: `ChemScriptBridge.convert_file(input_path: str, output_path: str) -> dict` - Convert a chemistry file between formats.
-- **method**, line 592: `ChemScriptBridge.get_formula(source: str) -> str` - Get molecular formula for a structure file or SMILES string.
-- **method**, line 602: `ChemScriptBridge.get_info(source: str) -> dict` - Get full chemical info: name, formula, SMILES, InChI, atom/bond count.
-- **method**, line 582: `ChemScriptBridge.get_name(source: str) -> str` - Get IUPAC name for a structure file or SMILES string.
-- **method**, line 680: `ChemScriptBridge.largest_common_substructure(mol1: str, mol2: str) -> dict` - Find the largest common substructure between two molecules.
-- **method**, line 659: `ChemScriptBridge.load_reaction(source: str, include_cdxml: bool = False) -> dict` - Load a reaction file and return component information.
-- **method**, line 861: `ChemScriptBridge.mimetypes() -> List[str]` - List all supported mimetypes.
-- **method**, line 521: `ChemScriptBridge.name_to_cdxml(name: str, output: str = None) -> str` - Convert a chemical name to CDXML string.
-- **method**, line 701: `ChemScriptBridge.overlay(source: str, target: str, source_format: str = None, target_format: str = None) -> Tuple[str, bool]` - Overlay (2D-align) a molecule onto a reference molecule.
-- **method**, line 541: `ChemScriptBridge.smiles_to_cdxml(smiles: str, output: str = None) -> str` - Convert a SMILES string to CDXML.
-- **method**, line 729: `ChemScriptBridge.substructure_align(query: str, target: str, query_format: str = None, target_format: str = None) -> Optional[List]` - Align a small molecule (query) to its substructure match in a larger molecule (target).
-- **method**, line 642: `ChemScriptBridge.substructure_search(target: str, query: str) -> dict` - Perform atom-by-atom substructure search.
-- **method**, line 826: `ChemScriptBridge.write_data(source: str, target_format: str, source_format: str = None) -> str` - Convert a structure to a specific format string.
-- **function**, line 1162: `shared_bridge()` - The one bridge the naming code shares in this process.
+- **class**, line 339: `ChemScriptBridge` - High-level Python interface to ChemScript via a 32-bit subprocess server.
+- **method**, line 580: `ChemScriptBridge.cleanup(input_path: str, output: str = None) -> str` - Clean up a structure file — normalize coordinates, bond lengths, etc.
+- **method**, line 470: `ChemScriptBridge.close()` - Shut down the server.
+- **method**, line 646: `ChemScriptBridge.contains_substructure(target: str, query: str) -> bool` - Check if target contains query as a substructure.
+- **method**, line 515: `ChemScriptBridge.convert_file(input_path: str, output_path: str) -> dict` - Convert a chemistry file between formats.
+- **method**, line 613: `ChemScriptBridge.get_formula(source: str) -> str` - Get molecular formula for a structure file or SMILES string.
+- **method**, line 623: `ChemScriptBridge.get_info(source: str) -> dict` - Get full chemical info: name, formula, SMILES, InChI, atom/bond count.
+- **method**, line 601: `ChemScriptBridge.get_name(source: str) -> str` - Get IUPAC name for a structure file or SMILES string.
+- **method**, line 701: `ChemScriptBridge.largest_common_substructure(mol1: str, mol2: str) -> dict` - Find the largest common substructure between two molecules.
+- **method**, line 680: `ChemScriptBridge.load_reaction(source: str, include_cdxml: bool = False) -> dict` - Load a reaction file and return component information.
+- **method**, line 882: `ChemScriptBridge.mimetypes() -> List[str]` - List all supported mimetypes.
+- **method**, line 540: `ChemScriptBridge.name_to_cdxml(name: str, output: str = None) -> str` - Convert a chemical name to CDXML string.
+- **method**, line 722: `ChemScriptBridge.overlay(source: str, target: str, source_format: str = None, target_format: str = None) -> Tuple[str, bool]` - Overlay (2D-align) a molecule onto a reference molecule.
+- **method**, line 560: `ChemScriptBridge.smiles_to_cdxml(smiles: str, output: str = None) -> str` - Convert a SMILES string to CDXML.
+- **method**, line 750: `ChemScriptBridge.substructure_align(query: str, target: str, query_format: str = None, target_format: str = None) -> Optional[List]` - Align a small molecule (query) to its substructure match in a larger molecule (target).
+- **method**, line 663: `ChemScriptBridge.substructure_search(target: str, query: str) -> dict` - Perform atom-by-atom substructure search.
+- **method**, line 847: `ChemScriptBridge.write_data(source: str, target_format: str, source_format: str = None) -> str` - Convert a structure to a specific format string.
+- **function**, line 1183: `shared_bridge()` - The one bridge the naming code shares in this process.
 
 ## `chemdraw.chemscript_mac`
 

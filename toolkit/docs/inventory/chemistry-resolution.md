@@ -25,19 +25,19 @@
 
 ## `naming.mol_builder`
 
-- **function**, line 2147: `apply_reaction(reaction_name: str, substrate: str, reagent: Optional[str] = None) -> Dict[str, Any]` - Apply a named reaction template to transform a substrate.
-- **function**, line 945: `assemble_name(parent: str, substituents: List[Dict[str, str]], validate: bool = True, use_network: bool = True) -> Dict[str, Any]` - Assemble an IUPAC name from a parent and substituent list.
-- **function**, line 2317: `deprotect(smiles: str) -> Dict[str, Any]` - Remove common protecting groups from a molecule.
-- **function**, line 2467: `draw_molecule(mol_json: Dict[str, Any], output_path: Optional[str] = None, layout_mol: Any = None) -> Dict[str, Any]` - Render a single molecule to a standalone CDXML document.
-- **function**, line 1479: `enumerate_names(identifier: str, use_network: bool = True) -> Dict[str, Any]` - Enumerate alternative IUPAC name forms for a molecule.
-- **function**, line 865: `get_prefix_form(group: str, use_network: bool = True, smiles: Optional[str] = None) -> Dict[str, Any]` - Get the IUPAC substituent prefix form for a chemical group.
-- **function**, line 2098: `list_reactions(category: Optional[str] = None) -> Dict[str, Any]` - List available named reaction templates.
-- **function**, line 2772: `modify_molecule(mol_json: Dict[str, Any], operation: str, **kwargs: Any) -> Dict[str, Any]` - Modify a molecule and verify the change with a structural diff.
-- **function**, line 1058: `modify_name(name: str, operation: str, target: Optional[str] = None, replacement: Optional[str] = None, locant: Optional[str] = None, validate: bool = True, use_network: bool = True) -> Dict[str, Any]` - Modify an IUPAC name by swapping, adding, or removing a substituent.
-- **function**, line 1402: `name_to_structure(name: str, output_format: str = 'cdxml') -> Dict[str, Any]` - Convert a chemical name to a structure in the requested format.
-- **function**, line 672: `resolve_compound(query: str, use_network: bool = True) -> Dict[str, Any]` - Resolve any chemical identifier to a rich molecule descriptor.
-- **function**, line 827: `resolve_to_smiles(query: str, use_network: bool = True) -> Dict[str, Any]` - Resolve a chemical identifier to its canonical SMILES string.
-- **function**, line 1364: `validate_name(name: str, use_network: bool = True) -> Dict[str, Any]` - Validate an IUPAC name and return its SMILES if valid.
+- **function**, line 2161: `apply_reaction(reaction_name: str, substrate: str, reagent: Optional[str] = None) -> Dict[str, Any]` - Apply a named reaction template to transform a substrate.
+- **function**, line 961: `assemble_name(parent: str, substituents: List[Dict[str, str]], validate: bool = True, use_network: bool = True) -> Dict[str, Any]` - Assemble an IUPAC name from a parent and substituent list.
+- **function**, line 2331: `deprotect(smiles: str) -> Dict[str, Any]` - Remove common protecting groups from a molecule.
+- **function**, line 2480: `draw_molecule(mol_json: Dict[str, Any], output_path: Optional[str] = None, layout_mol: Any = None) -> Dict[str, Any]` - Render a single molecule to a standalone CDXML document.
+- **function**, line 1494: `enumerate_names(identifier: str, use_network: bool = True) -> Dict[str, Any]` - Enumerate alternative IUPAC name forms for a molecule.
+- **function**, line 882: `get_prefix_form(group: str, use_network: bool = True, smiles: Optional[str] = None) -> Dict[str, Any]` - Get the IUPAC substituent prefix form for a chemical group.
+- **function**, line 2112: `list_reactions(category: Optional[str] = None) -> Dict[str, Any]` - List available named reaction templates.
+- **function**, line 2784: `modify_molecule(mol_json: Dict[str, Any], operation: str, **kwargs: Any) -> Dict[str, Any]` - Modify a molecule and verify the change with a structural diff.
+- **function**, line 1074: `modify_name(name: str, operation: str, target: Optional[str] = None, replacement: Optional[str] = None, locant: Optional[str] = None, validate: bool = True, use_network: bool = True) -> Dict[str, Any]` - Modify an IUPAC name by swapping, adding, or removing a substituent.
+- **function**, line 1418: `name_to_structure(name: str, output_format: str = 'cdxml') -> Dict[str, Any]` - Convert a chemical name to a structure in the requested format.
+- **function**, line 688: `resolve_compound(query: str, use_network: bool = True, names: bool = True) -> Dict[str, Any]` - Resolve any chemical identifier to a rich molecule descriptor.
+- **function**, line 844: `resolve_to_smiles(query: str, use_network: bool = True) -> Dict[str, Any]` - Resolve a chemical identifier to its canonical SMILES string.
+- **function**, line 1380: `validate_name(name: str, use_network: bool = True) -> Dict[str, Any]` - Validate an IUPAC name and return its SMILES if valid.
 
 ## `naming.name_decomposer`
 
@@ -66,7 +66,7 @@
 - **function**, line 707: `avg_bond_length_from_atoms(atoms_data: List[dict], mol) -> float` - Average bond length computed from CDXML atom coordinates.
 - **function**, line 517: `cleanup_fragment_rdkit(frag_elem: ET.Element, verbose: bool = False) -> bool` - Clean up a single fragment's 2D geometry using RDKit.
 - **function**, line 347: `frag_to_expanded_mol(frag_elem: ET.Element)` - The molecule of *frag_elem* with every abbreviation written out, or None.
-- **function**, line 119: `frag_to_mol(frag_elem: ET.Element)` - Convert a CDXML <fragment> to an RDKit Mol with atom metadata.
+- **function**, line 122: `frag_to_mol(frag_elem: ET.Element)` - Convert a CDXML <fragment> to an RDKit Mol with atom metadata.
 - **function**, line 491: `frag_to_molblock(frag_elem: ET.Element) -> Optional[str]` - Convert a CDXML <fragment> to a MOL block string (with CDXML coords).
 - **function**, line 471: `frag_to_mw(frag_elem: ET.Element) -> Optional[float]` - Molecular weight of a CDXML <fragment>, abbreviations written out.
 - **function**, line 281: `frag_to_smiles(frag_elem: ET.Element) -> Optional[str]` - Convert a CDXML <fragment> to a canonical SMILES string.
@@ -74,7 +74,7 @@
 - **function**, line 396: `frag_to_smiles_resolved(frag_elem: ET.Element) -> Optional[str]` - Convert a CDXML <fragment> to SMILES, writing abbreviation groups out.
 - **function**, line 261: `keep_stereo_or_restore(frag_elem: ET.Element, snapshot, mol, atoms_data: List[dict]) -> bool` - After atoms of *frag_elem* moved, redraw its wedges and compare the molecule with *mol* (read before the move).  If the chemistry changed, restore the attributes in *snapshot* (taken before the move) and return False: the re-layout is abandoned.
 - **function**, line 692: `rdkit_default_bond_length() -> float` - RDKit's default 2D depiction bond length (cached).
-- **function**, line 217: `rewrite_wedges(frag_elem: ET.Element, mol, atoms_data: List[dict]) -> None` - Redraw wedge and hash bonds of *frag_elem* from *mol*'s stereo.
+- **function**, line 220: `rewrite_wedges(frag_elem: ET.Element, mol, atoms_data: List[dict]) -> None` - Redraw wedge and hash bonds of *frag_elem* from *mol*'s stereo.
 - **function**, line 712: `set_cdxml_conformer(mol, atoms_data: List[dict], scale: float = 1.0)` - Set conformer from CDXML coordinates (y-flipped, scaled to RDKit space).
 - **function**, line 256: `snapshot_attributes(frag_elem: ET.Element) -> List[Tuple[ET.Element, Dict[str, str]]]` - Attributes of every element under *frag_elem*, for :func:`keep_stereo_or_restore`.
 
@@ -98,24 +98,26 @@
 
 ## `resolve.name_check`
 
-- **function**, line 332: `broken_complex(name: str, smiles: str) -> Optional[str]` - What is wrong with a record that stores a transition-metal compound as loose, reprotonated pieces.
-- **function**, line 267: `element_symbol(name: str) -> Optional[str]` - The metal a bare symbol names; non-metals are not single atoms, and Ac, Pr, Ts are also groups.
-- **function**, line 235: `failure_hint(name: str) -> str` - The next step after a failed lookup.
+- **function**, line 379: `broken_complex(name: str, smiles: str) -> Optional[str]` - What is wrong with a record that stores a transition-metal compound as loose, reprotonated pieces.
+- **function**, line 313: `element_symbol(name: str) -> Optional[str]` - The metal a bare symbol names; non-metals are not single atoms, and Ac, Pr, Ts are also groups.
+- **function**, line 281: `failure_hint(name: str) -> str` - The next step after a failed lookup.
 - **function**, line 165: `formula_compositions(name: str) -> tuple` - Compositions stated by a name that is written as a formula ("COCl2", "Pd(PPh3)4"), read by its capitals.
-- **function**, line 403: `formula_conflict(name: str, smiles: str) -> Optional[str]` - How a structure contradicts the composition that the capitals of a formula state, else None.
+- **function**, line 450: `formula_conflict(name: str, smiles: str) -> Optional[str]` - How a structure contradicts the composition that the capitals of a formula state, else None.
 - **function**, line 176: `formula_key(name: str) -> Optional[tuple]` - Equal for a metal complex written with its ligands in another order ("PdCl2(PPh3)2", "Pd(PPh3)2Cl2").
-- **function**, line 252: `is_abbreviation(name: str) -> bool` - Letters only and mostly capitals ("CSA", "m-CPBA"), or a short lower-case run without a vowel ("dppm").
-- **function**, line 262: `is_acronym(name: str) -> bool` - Three or more capitals that may be read as a formula but usually are not one ("BOP", "HFIP").
-- **function**, line 242: `is_smiles(text: str) -> bool` - True for text that can only be a SMILES, so it is not a name to look up.
-- **function**, line 423: `judge(name: str, smiles: str, tier: str) -> Verdict` - Decide whether a structure found for ``name`` can be what the name says.
+- **function**, line 298: `is_abbreviation(name: str) -> bool` - Letters only and mostly capitals ("CSA", "m-CPBA"), or a short lower-case run without a vowel ("dppm").
+- **function**, line 308: `is_acronym(name: str) -> bool` - Three or more capitals that may be read as a formula but usually are not one ("BOP", "HFIP").
+- **function**, line 266: `is_condition(text: str) -> bool` - True for a temperature, time, amount or atmosphere, which no converter has to be asked about.
+- **function**, line 288: `is_smiles(text: str) -> bool` - True for text that can only be a SMILES, so it is not a name to look up.
+- **function**, line 470: `judge(name: str, smiles: str, tier: str) -> Verdict` - Decide whether a structure found for ``name`` can be what the name says.
 - **function**, line 31: `plain(name: str) -> str` - The name as tables and converters spell it: Greek letters as words, plain dashes, primes and digits.
 - **function**, line 56: `plain_alkyl(text: str) -> str` - ``t-Bu``, ``tert-Bu`` and ``i-Pr`` as the groups ``tBu`` and ``iPr``.
 - **function**, line 170: `pubchem_spellings(name: str) -> list[str]` - The name, and an isotope label in front ("13C-methanol") moved behind it as PubChem writes it.
 - **function**, line 224: `refusal(name: str) -> Optional[str]` - Why a name cannot stand for one structure, before anything is looked up; None when it may.
 - **function**, line 190: `split_adduct(name: str) -> Optional[list[tuple[int, str]]]` - ``"CeCl3.7H2O"`` or ``"TBAF trihydrate"`` as (count, component) pairs, else None.
+- **function**, line 276: `states_an_amount(text: str) -> bool` - True for "Pd(PPh3)4 (5 mol%)" or "K2CO3 (2 equiv)", which is no name a converter can read.
 - **function**, line 96: `structure_composition(mol) -> Counter` - Atoms of a structure by symbol, deuterium as D and tritium as T; attachment points are not counted.
-- **function**, line 276: `substituent(name: str) -> Optional[str]` - SMILES of a common protecting or alkyl group ("Boc", "SEM", "CF3") closed with hydrogen, else None.
-- **class**, line 367: `Verdict` - ``ok`` uses the structure, ``doubt`` offers it as a low-confidence candidate, ``reject`` drops it.
+- **function**, line 322: `substituent(name: str) -> Optional[str]` - SMILES of a common protecting or alkyl group ("Boc", "SEM", "CF3") closed with hydrogen, else None.
+- **class**, line 414: `Verdict` - ``ok`` uses the structure, ``doubt`` offers it as a low-confidence candidate, ``reject`` drops it.
 
 ## `resolve.network_policy`
 
@@ -129,21 +131,21 @@
 
 ## `resolve.reagent_db`
 
-- **function**, line 492: `get_reagent_db() -> ReagentDB` - Return the shared ReagentDB singleton (loaded on first call).
-- **function**, line 439: `reagent_labels(smiles: str) -> List[Tuple[str, Optional[str]]]` - ``(SMILES, text)`` of each reagent in a dot-separated SMILES string.
-- **class**, line 61: `ReagentDB` - In-memory reagent database with two-tier lookup.
-- **method**, line 287: `ReagentDB.close_names(name: str, limit: int = 3) -> List[str]` - Known names spelled almost like ``name``, for the message after a failed lookup.
-- **method**, line 301: `ReagentDB.display_for_name(name: str) -> Optional[str]` - Return display string for a name/alias, or None if unknown.
+- **function**, line 497: `get_reagent_db() -> ReagentDB` - Return the shared ReagentDB singleton (loaded on first call).
+- **function**, line 441: `reagent_labels(smiles: str) -> List[Tuple[str, Optional[str]]]` - ``(SMILES, text)`` of each reagent in a dot-separated SMILES string.
+- **class**, line 62: `ReagentDB` - In-memory reagent database with two-tier lookup.
+- **method**, line 288: `ReagentDB.close_names(name: str, limit: int = 3) -> List[str]` - Known names spelled almost like ``name``, for the message after a failed lookup.
+- **method**, line 302: `ReagentDB.display_for_name(name: str) -> Optional[str]` - Return display string for a name/alias, or None if unknown.
 - **method**, line 347: `ReagentDB.display_for_smiles(smiles: str) -> Optional[str]` - Return display string for a SMILES, or None if unknown.
-- **method**, line 319: `ReagentDB.entry_for_name(name: str) -> Optional[dict]` - Return the full entry dict for a name/alias, or None.
-- **method**, line 366: `ReagentDB.entry_for_smiles(smiles: str) -> Optional[dict]` - Return the curated (tier-1) entry for a SMILES, or None.
-- **method**, line 222: `ReagentDB.entry_smiles(entry: dict) -> Optional[str]` - No public docstring in the audited version.
-- **method**, line 283: `ReagentDB.is_short_name(name: str, entry: dict) -> bool` - True when ``name`` is the entry's abbreviation and not one of its full names.
-- **method**, line 267: `ReagentDB.lookup_name(name: str, tiers: Tuple[str, ...] = ('primary', 'secondary')) -> Optional[Tuple[dict, str]]` - Return ``(entry, tier)`` for a name, or None.
-- **method**, line 376: `ReagentDB.resolve_display(name: str) -> str` - Return the display string for *name*, or *name* itself if unknown.
-- **method**, line 311: `ReagentDB.role_for_name(name: str) -> Optional[str]` - Return role string for a name/alias, or None.
+- **method**, line 320: `ReagentDB.entry_for_name(name: str) -> Optional[dict]` - Return the full entry dict for a name/alias, or None.
+- **method**, line 368: `ReagentDB.entry_for_smiles(smiles: str) -> Optional[dict]` - Return the curated (tier-1) entry for a SMILES, or None.
+- **method**, line 223: `ReagentDB.entry_smiles(entry: dict) -> Optional[str]` - No public docstring in the audited version.
+- **method**, line 284: `ReagentDB.is_short_name(name: str, entry: dict) -> bool` - True when ``name`` is the entry's abbreviation and not one of its full names.
+- **method**, line 268: `ReagentDB.lookup_name(name: str, tiers: Tuple[str, ...] = ('primary', 'secondary')) -> Optional[Tuple[dict, str]]` - Return ``(entry, tier)`` for a name, or None.
+- **method**, line 378: `ReagentDB.resolve_display(name: str) -> str` - Return the display string for *name*, or *name* itself if unknown.
+- **method**, line 312: `ReagentDB.role_for_name(name: str) -> Optional[str]` - Return role string for a name/alias, or None.
 - **method**, line 358: `ReagentDB.role_for_smiles(smiles: str) -> Optional[str]` - Return role string for a SMILES, or None.
-- **method**, line 385: `ReagentDB.smiles_role_display(smiles: str) -> Optional[Tuple[str, str]]` - Return (role, display) for a SMILES, matching the old ROLE_BY_SMILES dict interface.
+- **method**, line 387: `ReagentDB.smiles_role_display(smiles: str) -> Optional[Tuple[str, str]]` - Return (role, display) for a SMILES, matching the old ROLE_BY_SMILES dict interface.
 
 ## `resolve.reagent_quality`
 
@@ -156,14 +158,17 @@
 
 ## `resolve.stereo_check`
 
-- **function**, line 297: `check(name: str, smiles: str, second_source: Optional[Callable[[str], Optional[str]]]) -> tuple[Optional[str], Optional[dict]]` - Compare a converter's structure with ``second_source`` (None when it may not be asked).
-- **function**, line 111: `compare(ours: str, theirs: str) -> str` - same, tautomer, ring_chain, theirs_complete, ours_complete (one leaves stereo open), stereo or structure.
-- **function**, line 192: `follows_name(name: str, smiles: str) -> Optional[bool]` - Whether the structure has the configuration the name states, where one rule decides it; else None.
-- **function**, line 46: `has_descriptors(name: str) -> bool` - True for (R), (2S,3R), (E), ...: stereochemistry a converter reads by rule.
-- **function**, line 238: `missing_stereo(name: str, smiles: str) -> Optional[dict]` - A finding when the name asks for one stereoisomer and the structure shows less than the name states.
-- **function**, line 161: `names_a_racemate(name: str, smiles: str) -> bool` - True for rac-, racemic, DL-, (+/-), (RS), and (R,S) on a compound with one stereocentre.
-- **function**, line 51: `names_one_stereoisomer(name: str) -> bool` - True when the name asks for a single stereoisomer by descriptor, sign, cis/trans or D/L prefix.
-- **function**, line 175: `racemate(name: str, smiles: str) -> tuple[str, dict]` - The structure with its stereocentres open, as a racemate is drawn, and what that leaves unsaid.
+- **function**, line 447: `check(name: str, smiles: str, second_source: Optional[Callable[[str], Optional[str]]]) -> tuple[Optional[str], Optional[dict]]` - Compare a converter's structure with ``second_source`` (None when it may not be asked).
+- **function**, line 141: `compare(ours: str, theirs: str) -> str` - same, tautomer, ring_chain, theirs_complete, ours_complete (one leaves stereo open), stereo or structure.
+- **function**, line 348: `follows_name(name: str, smiles: str) -> Optional[bool]` - Whether the structure has the configuration the name states, where one rule decides it; else None.
+- **function**, line 62: `has_descriptors(name: str) -> bool` - True for (R), (2S,3R), (E), ...: stereochemistry a converter reads by rule.
+- **function**, line 393: `missing_stereo(name: str, smiles: str) -> Optional[dict]` - A finding when the name asks for one stereoisomer and the structure shows less than the name states.
+- **function**, line 319: `names_a_racemate(name: str, smiles: str) -> bool` - True for rac-, racemic, DL-, (+/-), (RS), and (R,S) on a compound with one stereocentre.
+- **function**, line 67: `names_one_stereoisomer(name: str) -> bool` - True when the name asks for a single stereoisomer by descriptor, sign, cis/trans or D/L prefix.
+- **function**, line 229: `open_axes(mol) -> list` - The axes of ``mol`` that have two configurations and state none.
+- **function**, line 331: `racemate(name: str, smiles: str) -> tuple[str, dict]` - The structure with its stereocentres open, as a racemate is drawn, and what that leaves unsaid.
+- **function**, line 289: `with_named_axes(name: str, smiles: str) -> Optional[str]` - The structure with its open axes set as the descriptors of the name say.
+- **function**, line 282: `without_leading_descriptor(name: str) -> Optional[str]` - ``BINAP`` of ``(R)-(+)-BINAP``; None for a name that does not begin with its descriptors.
 
 ## `resolve.superatom_table`
 
