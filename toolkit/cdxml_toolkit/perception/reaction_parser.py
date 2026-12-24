@@ -36,6 +36,7 @@ from xml.etree import ElementTree as ET
 from ..chemistry_semantics import (
     STEREO_CX_FIELDS, centre_bond_warning, has_generic_atoms, stereo_smiles, unresolved_node_label)
 from ..constants import MW_MATCH_TOLERANCE, MASS_TOLERANCE
+from ..resolve.name_check import is_condition as _is_condition_token
 
 # ---------------------------------------------------------------------------
 # Logging helper
@@ -336,37 +337,6 @@ def _lcms_role(sp: SpeciesDescriptor) -> str:
 # ---------------------------------------------------------------------------
 # Condition text splitting
 # ---------------------------------------------------------------------------
-
-# Patterns that identify non-chemical condition tokens
-_CONDITION_PATTERNS = [
-    re.compile(r"^-?\d+\.?\d*\s+.{0,2}C.*$"),             # temperature: "80 °C", "105 C", encoding issues
-    re.compile(r"^-?\d+\.?\d*\s*[°\u00b0\ufffd].*$"),     # temperature: "80°C", degree prefix
-    re.compile(r"^r\.?t\.?$", re.IGNORECASE),       # room temperature
-    re.compile(r"^reflux$", re.IGNORECASE),
-    re.compile(r"^refl\.?$", re.IGNORECASE),
-    re.compile(r"^\d+\.?\d*\s*(h|hr|hrs|min|d|days?)$", re.IGNORECASE),  # time
-    re.compile(r"^\d+\.?\d*\s*mol\s*%$", re.IGNORECASE),   # catalyst loading
-    re.compile(r"^overnight$", re.IGNORECASE),
-    re.compile(r"^o\.?n\.?$", re.IGNORECASE),
-    re.compile(r"^\d+\.?\d*\s*bar$", re.IGNORECASE),       # pressure
-    re.compile(r"^N[2\u2082]\s*(atm)?$"),                   # N2 atmosphere
-    re.compile(r"^Ar\s*(atm)?$"),                           # argon atmosphere
-    re.compile(r"^MW$", re.IGNORECASE),                     # microwave
-    re.compile(r"^sealed\s+tube$", re.IGNORECASE),
-    re.compile(r"^-?\d+\s+to\s+-?\d+", re.IGNORECASE),     # temp range: "-78 to RT", "0 to 25"
-    re.compile(r"^-?\d+\s*(?:°|[\u00b0\ufffd])?\s*(?:C\s+)?to\s+(?:RT|r\.?t\.?|-?\d+)", re.IGNORECASE),
-    re.compile(r"^\d+\.?\d*\s*equiv?\.?$", re.IGNORECASE),  # equivalents
-    re.compile(r"^\d+\.?\d*\s*eq\.?$", re.IGNORECASE),
-    re.compile(r"^\d+\s*M$"),                               # molarity: "2 M"
-    re.compile(r"^\d+\.?\d*\s*mL$", re.IGNORECASE),         # volume
-    re.compile(r"^then$", re.IGNORECASE),
-]
-
-
-def _is_condition_token(token: str) -> bool:
-    """Return True if token is a reaction condition, not a chemical name."""
-    return any(p.match(token) for p in _CONDITION_PATTERNS)
-
 
 _AMOUNT = (r"(?:\d+(?:\.\d+)?\s*[-\u2013]\s*)?\d+(?:\.\d+)?\s*(?:eq(?:uiv(?:alents?)?)?\.?|mol\s*%|wt\s*%|"
            r"atm|bar|psi|[mk]Pa|m?M|m?mol|mg|g|mL)")

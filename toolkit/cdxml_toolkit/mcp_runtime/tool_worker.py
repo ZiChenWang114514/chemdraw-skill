@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from contextlib import redirect_stdout
 import difflib
 import importlib.util
@@ -274,6 +273,8 @@ def main() -> int:
                 _bind_or_explain(tool_name, spec.function, call_args, call_kwargs)
                 result = spec.function(*call_args, **call_kwargs)
                 if inspect.isawaitable(result):
+                    import asyncio
+
                     result = asyncio.run(result)
             return _jsonable(result)
 

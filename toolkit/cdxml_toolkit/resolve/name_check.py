@@ -232,6 +232,37 @@ def refusal(name: str) -> Optional[str]:
     return None
 
 
+# Text at a reaction arrow that is a condition and not a chemical.
+_CONDITION_PATTERNS = [
+    re.compile(r"^-?\d+\.?\d*\s+.{0,2}C\b.*$"),             # temperature: "80 \u00b0C", "105 C", encoding issues
+    re.compile(r"^-?\d+\.?\d*\s*[\u00b0\ufffd].*$"),     # temperature: "80\u00b0C", degree prefix
+    re.compile(r"^r\.?t\.?$", re.IGNORECASE),       # room temperature
+    re.compile(r"^reflux$", re.IGNORECASE),
+    re.compile(r"^refl\.?$", re.IGNORECASE),
+    re.compile(r"^\d+\.?\d*\s*(h|hrs?|hours?|min|minutes?|d|days?)$", re.IGNORECASE),  # time
+    re.compile(r"^\d+\.?\d*\s*mol\s*%$", re.IGNORECASE),   # catalyst loading
+    re.compile(r"^overnight$", re.IGNORECASE),
+    re.compile(r"^o\.?n\.?$", re.IGNORECASE),
+    re.compile(r"^\d+\.?\d*\s*bar$", re.IGNORECASE),       # pressure
+    re.compile(r"^N[2\u2082]\s*(atm)?$"),                   # N2 atmosphere
+    re.compile(r"^Ar\s*(atm)?$"),                           # argon atmosphere
+    re.compile(r"^MW$", re.IGNORECASE),                     # microwave
+    re.compile(r"^sealed\s+tube$", re.IGNORECASE),
+    re.compile(r"^-?\d+\s+to\s+-?\d+", re.IGNORECASE),     # temp range: "-78 to RT", "0 to 25"
+    re.compile(r"^-?\d+\s*[\u00b0\ufffd]?\s*(?:C\s+)?to\s+(?:RT|r\.?t\.?|-?\d+)", re.IGNORECASE),
+    re.compile(r"^\d+\.?\d*\s*equiv?\.?$", re.IGNORECASE),  # equivalents
+    re.compile(r"^\d+\.?\d*\s*eq\.?$", re.IGNORECASE),
+    re.compile(r"^\d+\s*M$"),                               # molarity: "2 M"
+    re.compile(r"^\d+\.?\d*\s*mL$", re.IGNORECASE),         # volume
+    re.compile(r"^then$", re.IGNORECASE),
+]
+
+
+def is_condition(text: str) -> bool:
+    """True for a temperature, time, amount or atmosphere, which no converter has to be asked about."""
+    return any(pattern.match(text) for pattern in _CONDITION_PATTERNS)
+
+
 def failure_hint(name: str) -> str:
     """The next step after a failed lookup."""
     if any(ch.isalpha() and ord(ch) > 0x24F for ch in plain(name)):

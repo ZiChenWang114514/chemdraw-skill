@@ -64,6 +64,7 @@ Notes
 """
 
 import argparse
+import importlib
 import json
 import math
 import os
@@ -76,24 +77,32 @@ from typing import Dict, List, Optional, Tuple
 # Optional heavy imports (warn gracefully if missing)
 # ---------------------------------------------------------------------------
 
-try:
-    import cv2
-    import numpy as np
-    HAS_CV2 = True
-except ImportError:
-    HAS_CV2 = False
+import numpy as np
 
-try:
-    from PIL import Image
-    HAS_PIL = True
-except ImportError:
-    HAS_PIL = False
 
-try:
-    import pymupdf  # PyMuPDF — PDF rendering
-    HAS_PYMUPDF = True
-except ImportError:
-    HAS_PYMUPDF = False
+class _OptionalModule:
+    """An optional dependency, imported on first use; false when it cannot be imported.
+
+    Every drawing passes through this module for its coordinate helpers, and importing
+    PyMuPDF alone loads page-layout models for two seconds.
+    """
+
+    def __init__(self, name: str):
+        self._name = name
+
+    def __bool__(self) -> bool:
+        try:
+            importlib.import_module(self._name)
+        except ImportError:
+            return False
+        return True
+
+    def __getattr__(self, attribute: str):
+        return getattr(importlib.import_module(self._name), attribute)
+
+
+cv2 = _OptionalModule("cv2")
+pymupdf = _OptionalModule("pymupdf")  # PDF rendering
 
 try:
     from rdkit import Chem
@@ -154,7 +163,7 @@ def _load_decimer(hand_drawn: bool = False):
                                 {"images": [image_input], "hand_drawn": bool(hand_drawn)},
                             )
                         else:
-                            if not HAS_CV2:
+                            if not cv2:
                                 raise RuntimeError("opencv-python is required to write image crops")
                             with tempfile.TemporaryDirectory(prefix="cdxml-decimer-") as tmp_dir:
                                 crop_path = os.path.join(tmp_dir, "crop.png")
@@ -294,13 +303,13 @@ def load_image(path: str, page: int = 0) -> "np.ndarray":
 
     Returns an RGB numpy array (H x W x 3).
     """
-    if not HAS_CV2:
+    if not cv2:
         raise RuntimeError("opencv-python is required. Run: pip install opencv-python")
 
     ext = os.path.splitext(path)[1].lower()
 
     if ext == ".pdf":
-        if not HAS_PYMUPDF:
+        if not pymupdf:
             raise RuntimeError("PyMuPDF is required for PDF input. Run: pip install pymupdf")
         doc = pymupdf.open(path)
         if page >= len(doc):
@@ -441,7 +450,7 @@ def segment_structures(
     Strategy: threshold → morphological close to fill small gaps → find external
     contours → filter by area/size → merge nearby boxes → crop with padding.
     """
-    if not HAS_CV2:
+    if not cv2:
         raise RuntimeError("opencv-python is required.")
 
     h, w = bgr.shape[:2]
@@ -741,7 +750,7 @@ def _extract_structures_raw(
     results: List[Dict] = []
     atom_offset = 0
     batched_rows: Optional[List[Dict]] = None
-    if getattr(predict_fn, "_uses_engine", False) and regions and HAS_CV2:
+    if getattr(predict_fn, "_uses_engine", False) and regions and cv2:
         from ..engines import env as _engine_env
 
         with tempfile.TemporaryDirectory(prefix="cdxml-decimer-batch-") as tmp_dir:
@@ -928,7 +937,7 @@ def _detect_nearby_labels(
     List of str|None, one per structure.  Each entry is the detected label
     text (stripped) or None if no label was found or OCR is unavailable.
     """
-    if not HAS_CV2 or not structure_bboxes:
+    if not cv2 or not structure_bboxes:
         return [None] * len(structure_bboxes)
 
     import numpy as np
@@ -1156,7 +1165,7 @@ def extract_structures_from_image(
         }
 
     # Guard: OpenCV is required for segmentation and label detection
-    if not HAS_CV2:
+    if not cv2:
         return {
             "ok": False,
             "image_path": abs_path,
@@ -1193,7 +1202,7 @@ def extract_structures_from_image(
 
     # Detect nearby text labels (spatial proximity + optional OCR)
     labels: List[Optional[str]] = [None] * len(raw)
-    if detect_labels and HAS_CV2 and raw:
+    if detect_labels and cv2 and raw:
         try:
             bgr = load_image(image_path, page=page)
             bboxes = [tuple(entry["bbox"]) for entry in raw]
@@ -1574,7 +1583,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"ERROR: Input file not found: {args.input}", file=sys.stderr)
         return 1
 
-    if not HAS_CV2:
+    if not cv2:
         print("ERROR: opencv-python not installed. Run: pip install opencv-python",
               file=sys.stderr)
         return 1

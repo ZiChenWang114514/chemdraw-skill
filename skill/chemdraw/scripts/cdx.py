@@ -1716,6 +1716,7 @@ def runtime_hint():
 
 
 def _signatures_current():
+    _tools_only()
     from cdxml_toolkit.mcp_runtime import generate_reference
     return normalize_signatures(generate_reference.render_reference()) == \
         normalize_signatures(SIGNATURES.read_text(encoding='utf-8'))

@@ -289,6 +289,10 @@ def _resolve_by_tier(clean: str, use_network: bool = True,
     if symbol:
         return _tier_result(f"[{symbol}]", "element", "primary")
 
+    if name_check.is_condition(clean):
+        notes.append(f"{clean!r} is a reaction condition, not a compound.")
+        return None
+
     from ..resolve.cas_resolver import _validate_cas, resolve_cas
     if _validate_cas(clean):
         if online:

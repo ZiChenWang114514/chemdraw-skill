@@ -323,3 +323,23 @@ def test_a_formula_is_drawn_without_a_warning(pubchem, tmp_path, name):
     report = figure_draw.draw_figure({"kind": "molecule", "species": [{"id": "a", "name": name}]},
                                      str(tmp_path / "a.cdxml"), render=False)
     assert report["checks_passed"] is True, report["warnings"]
+
+
+@pytest.mark.parametrize("text", ["80 \u00b0C", "-78 \u00b0C to rt", "105 C", "16 h", "2 hours", "reflux", "10 mol %", "2.0 equiv"])
+def test_a_reaction_condition_is_not_sent_to_a_name_converter(text, monkeypatch):
+    def asked(*_args):
+        pytest.fail("a converter was asked")
+
+    for converter in ("_resolve_chemscript", "_resolve_opsin", "_resolve_pubchem"):
+        monkeypatch.setattr(mol_builder, converter, asked)
+    found = mol_builder.resolve_compound(text)
+    assert not found["ok"] and "reaction condition" in found["error"]
+
+
+@pytest.mark.parametrize("name", ["4-chlorophenol", "4 -Chlorophenol", "2,4-D", "1 M CsF", "OAc", "C60", "12-crown-4"])
+def test_a_name_that_starts_like_a_condition_stays_a_name(name):
+    assert not name_check.is_condition(name)
+
+
+def test_nitrogen_written_at_an_arrow_still_has_a_structure():
+    assert mol_builder.resolve_compound("N2", use_network=False)["smiles"] == "N#N"

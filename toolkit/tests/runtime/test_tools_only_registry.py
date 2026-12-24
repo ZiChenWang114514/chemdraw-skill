@@ -113,3 +113,25 @@ def test_importing_the_package_does_not_load_the_resolvers():
     )
     done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=300)
     assert done.returncode == 0, done.stderr[-2000:]
+
+
+def test_drawing_a_scheme_loads_neither_the_pdf_nor_the_image_libraries(tmp_path):
+    """PyMuPDF loads page-layout models at import, which took longer than drawing the scheme."""
+    script = (
+        "import sys\n"
+        "from cdxml_toolkit.mcp_server import _compat; _compat.tools_only()\n"
+        "from cdxml_toolkit.mcp_runtime import mcp_server\n"
+        "assert not {'rdkit', 'numpy'} & set(sys.modules), 'the launcher of a worker needs no chemistry'\n"
+        "from cdxml_toolkit.mcp_runtime.figure_draw import draw_figure\n"
+        "report = draw_figure({'species': [{'id': 'a', 'smiles': 'CO'}, {'id': 'b', 'smiles': 'C=O'}],\n"
+        "                      'steps': [{'substrates': ['a'], 'products': ['b']}]}, sys.argv[1])\n"
+        "assert report['ok'], report\n"
+        "loaded = {'pymupdf', 'fitz', 'cv2', 'matplotlib', 'scipy'} & set(sys.modules)\n"
+        "assert not loaded, loaded\n"
+        "from cdxml_toolkit.image import structure_from_image as image\n"
+        "assert not image._OptionalModule('no_such_module_here')\n"
+        "assert image._OptionalModule('json').loads('1') == 1\n"
+    )
+    done = subprocess.run([sys.executable, "-c", script, str(tmp_path / "scheme.cdxml")],
+                          capture_output=True, text=True, encoding="utf-8", timeout=300)
+    assert done.returncode == 0, done.stderr[-2000:]
