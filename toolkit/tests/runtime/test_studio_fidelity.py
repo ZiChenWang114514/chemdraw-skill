@@ -85,8 +85,9 @@ def _chrome_executable():
     path = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chrome")
     if path:
         return path
-    candidates = [Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")]
-    for variable in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
+    candidates = [Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+                  Path.home() / "AppData/Local/Google/Chrome/Application/chrome.exe"]
+    for variable in ("PROGRAMFILES", "PROGRAMFILES(X86)"):
         root = os.environ.get(variable)
         if root:
             candidates.append(Path(root) / "Google/Chrome/Application/chrome.exe")

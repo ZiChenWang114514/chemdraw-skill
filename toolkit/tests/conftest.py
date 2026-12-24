@@ -2,23 +2,19 @@
 
 import os
 import sys
+import tempfile
 
 import pytest
 
 # ---------------------------------------------------------------------------
-# Project root — used for test data path resolution.
-# The cdxml_toolkit package is installed via pip (no sys.path hack needed).
+# The user's own folders hold the PubChem cache, the logs of failed tool calls and
+# the list of ChemDraw processes the installed toolkit started. Tests, and the
+# workers they start, use an empty folder instead: a cached answer must not decide
+# a test, and a test must not leave files there. Set before the toolkit is imported.
 # ---------------------------------------------------------------------------
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-# ---------------------------------------------------------------------------
-# Test data lives outside the project tree to keep the code directory clean.
-# Override with CHEM_TEST_DATA env var if needed.
-# ---------------------------------------------------------------------------
-TEST_DATA_ROOT = os.environ.get(
-    "CHEM_TEST_DATA",
-    os.path.join(os.path.dirname(PROJECT_ROOT), "chem-test-data"),
-)
+USER_DATA = {name: os.environ.get(name) for name in ("LOCALAPPDATA", "XDG_DATA_HOME")}
+_private_data = tempfile.TemporaryDirectory(prefix="chemdraw-skill-tests-", ignore_cleanup_errors=True)
+os.environ.update(dict.fromkeys(USER_DATA, _private_data.name))
 
 
 # ---------------------------------------------------------------------------
@@ -77,14 +73,6 @@ if sys.platform == "win32" and os.environ.get("CDXML_LIVE_CHEMDRAW") != "1":
     _progid.unguarded_client = _progid._client
     _progid._client = _faked_client_only
 
-    # Tests neither record a ChemDraw for the installed toolkit nor close what it recorded.
-    import tempfile as _tempfile
-    from pathlib import Path as _Path
-
-    from cdxml_toolkit.runtime_support import chemdraw_instances as _instances
-
-    _instances.LAUNCH_REGISTRY = _Path(_tempfile.gettempdir()) / f"chemdraw-skill-tests-{os.getpid()}" / "launched"
-
 
 @pytest.fixture(autouse=True)
 def _no_installed_mappers(monkeypatch, tmp_path_factory):
@@ -102,35 +90,6 @@ def _no_installed_engines(request, monkeypatch, tmp_path_factory):
     if request.node.get_closest_marker("engine_live"):
         return  # live tests use the engines the user installed
     monkeypatch.setenv("CHEMDRAW_ENGINE_HOME", str(tmp_path_factory.getbasetemp() / "no-engines"))
-
-
-@pytest.fixture
-def project_root():
-    """Absolute path to the chem-tools project root."""
-    return PROJECT_ROOT
-
-
-@pytest.fixture
-def test_data():
-    """Absolute path to test data directory (external, sibling to project)."""
-    return TEST_DATA_ROOT
-
-
-@pytest.fixture
-def lcms_dir():
-    """Absolute path to the KL-7001 LCMS PDF directory."""
-    return os.path.join(
-        TEST_DATA_ROOT,
-        "procedurefilltest",
-        "KL-7001-incomplete",
-        "LCMS files",
-    )
-
-
-@pytest.fixture
-def python_exe():
-    """Path to the Python interpreter running the tests."""
-    return sys.executable
 
 
 @pytest.fixture(autouse=True)

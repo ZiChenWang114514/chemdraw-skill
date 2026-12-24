@@ -118,7 +118,19 @@ def test_business_failure_is_counted_as_error(monkeypatch):
     assert count(after) == count(before) + 1
 
 
-@pytest.mark.parametrize('profile', ['core', 'standard', 'full', 'codex', 'office', 'analysis', 'chemscript'])
+@pytest.mark.parametrize('profile', ['core', 'standard', 'full', 'office', 'analysis', 'chemscript'])
+def test_the_server_and_the_capability_report_list_the_tools_of_the_profile(profile, monkeypatch):
+    from cdxml_toolkit.mcp_runtime.capabilities import get_toolkit_capabilities
+    from cdxml_toolkit.mcp_runtime.tool_registry import build_registry
+    monkeypatch.setenv('CHEMDRAW_MCP_PROFILE', profile)
+    names = {tool.name for tool in asyncio.run(server.build_server(profile=profile).list_tools())}
+    value = get_toolkit_capabilities(detail='full')['outputs']
+    assert names == set(build_registry(profile)) == {t['name'] for t in value['tools']}
+    assert value['profile'] == profile
+    assert value['tool_count'] == value['capabilities']['tool_registry']['count'] == len(names)
+
+
+@pytest.mark.parametrize('profile', ['core', 'codex'])  # the smallest set, and the alias of the full one
 def test_stdio_capabilities_match_listed_tools_and_business_failure(profile):
     import os
     from mcp import ClientSession, StdioServerParameters
