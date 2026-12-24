@@ -25,9 +25,11 @@ SIDES = {
 def resolved_arrow(objects, step):
     """Resolve one explicit step arrow, including CDXML's legacy graphic reference."""
     ids = step.get("ReactionStepArrows", "").split()
-    if len(ids) != 1:
-        return None
-    obj = objects.get(ids[0])
+    return resolved_arrow_object(objects, ids[0]) if len(ids) == 1 else None
+
+
+def resolved_arrow_object(objects, identifier):
+    obj = objects.get(identifier)
     if obj is not None and obj.tag == "graphic":
         obj = objects.get(obj.get("SupersededBy"))
     return obj if obj is not None and obj.tag == "arrow" else None

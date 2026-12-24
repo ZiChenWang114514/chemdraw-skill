@@ -258,15 +258,22 @@ def _open_out(atoms: List[Dict], bonds: List[Dict]) -> None:
     """Lengthen the bonds to the end atoms around a centre with five or more neighbours (SbF6-).
 
     Their directions are too close together for a normal bond to come out from under the labels.
+    The same holds for the bond between two lettered atoms of which one is charged (CO, ClO-): the charge covers it.
     """
     at = {a["index"]: a for a in atoms}
     near: Dict[int, List[int]] = {}
     for b in bonds:
         near.setdefault(b["atom1"], []).append(b["atom2"])
         near.setdefault(b["atom2"], []).append(b["atom1"])
+
+    def charged_pair(centre: int, end: int) -> bool:
+        pair = at[centre], at[end]
+        return (len(near[centre]) == 1 and any(a.get("charge") for a in pair)
+                and all(a.get("charge") or a.get("symbol", "C") != "C" for a in pair))
+
     for centre, around in near.items():
         for end in around:
-            if len(around) >= 5 and len(near[end]) == 1:
+            if len(near[end]) == 1 and (len(around) >= 5 or charged_pair(centre, end)):
                 length = math.dist(*((at[i]["x"], at[i]["y"]) for i in (centre, end)))
                 longer = max(1.0, _CROWDED_CENTRE_BOND / max(length, 1e-6))
                 for axis in ("x", "y"):
@@ -470,7 +477,7 @@ def _long_metal_bonds(mol: Any, straighten: bool) -> List[Tuple[str, Callable[[A
     from .depiction import compute_coords
     from .ligand_labels import LIGAND_LABELS, lengthen_metal_bonds
 
-    if not any(is_metal(a) and a.GetDegree() > 1 for a in mol.GetAtoms()) or group_matches(
+    if not any(is_metal(a) and a.GetDegree() for a in mol.GetAtoms()) or group_matches(
             mol, LIGAND_LABELS):  # a bulky phosphine is written as a label instead
         return []
 

@@ -1341,6 +1341,40 @@ def labels_for_tangles(brief: dict, grounded: list[dict], found: Mapping[str, se
     return {ident: groups for ident, groups in labels.items() if new & {*groups}}
 
 
+# Ligands and end groups that every chemist reads as a label, for a cycle that is wider than the page.
+WIDTH_LABELS = (*LIGAND_LABELS, "NHBoc", "Boc", "CO2tBu", "Cbz", "CO2Bn", "Ts", "OTs", "Tf", "OTf", "OTBS", "TIPS",
+                "OTIPS", "Bn", "OBn", "Bz", "OBz", "Piv", "PhthN", "Bpin", "Ph")
+
+
+def labels_for_width(brief: dict, grounded: list[dict], card_groups=()) -> dict[str, list[str]]:
+    """Labels that make a catalytic cycle narrower, for the species whose brief has no ``abbreviate``."""
+    asked = {str(sp.get("id")) for sp in brief["species"] if "abbreviate" in sp}
+    found = {}
+    for item in grounded:
+        if item["id"] not in asked:
+            groups = {name for name, *_ in group_matches(Chem.MolFromSmiles(item["smiles"]), WIDTH_LABELS)}
+            if groups - {*card_groups, *ALWAYS_LABELS}:
+                found[item["id"]] = [*card_groups, *(g for g in WIDTH_LABELS if g in groups and g not in card_groups)]
+    return found
+
+
+def cycle_width_advice(brief: dict, grounded: list[dict], issues: list[dict], cdxml: str) -> str:
+    """What to do about a cycle that is too wide: the width it needs, and the structures that take it up."""
+    scale = brief_style(brief)[1]
+    needed = max(i["width"] for i in issues if i["kind"] == "too_wide") * scale
+    widths: dict[str, float] = {}
+    for ident, element, _ in figure_house._species_fragments(ET.fromstring(str(cdxml).split("?>", 1)[-1]), str(cdxml),
+                                                             grounded):
+        left, _, right, _ = drawn_fragment_bbox(element)
+        widths[ident] = max(widths.get(ident, 0.0), right - left)
+    widest = sorted(widths, key=lambda i: (-widths[i], i))[:3]
+    return (f"The catalytic cycle does not fit {float(brief.get('max_width') or DEFAULT_MAX_WIDTH):g} pt even stretched "
+            f"upright. Set max_width to at least {math.ceil(needed)}, or make its widest structures smaller: "
+            + ", ".join(f"{i} ({widths[i]:.0f} pt)" for i in widest)
+            + ". Contract groups in them with abbreviate, or write entering and leaving species as text in above or "
+              "below.")
+
+
 def with_labels(brief: dict, labels: dict[str, list[str]]) -> dict:
     """The brief with those species' ligands contracted."""
     return {**brief, "species": [{**sp, "abbreviate": labels[str(sp.get("id"))]} if str(sp.get("id")) in labels else sp
@@ -1425,7 +1459,8 @@ def _readback(target: Path, grounded: list[dict], used: set[str], fragments: dic
         input_keys = {ident: [key] for key, identifiers in wanted.items() for ident in identifiers}
         report["scheme"] = scheme_readback.inspect_scheme(
             target, descriptors, brief, input_keys, fragment_keys, preset=brief_style(brief)[0], house=house,
-            arrow_yields=layout == "catalytic-cycle" or not _layout_rules(brief).yield_under_product)
+            arrow_yields=layout == "catalytic-cycle" or not _layout_rules(brief).yield_under_product,
+            cycle=layout == "catalytic-cycle")
     return report
 
 
@@ -1637,6 +1672,13 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
             if labels:
                 drawn_brief = with_labels(drawn_brief, labels)
                 changed.append(labels_change(labels))
+            narrower = labels_for_width(drawn_brief, grounded, card_groups) \
+                if cycle and any(issue["kind"] == "too_wide" for issue in issues) else {}
+            if narrower:
+                drawn_brief = with_labels(drawn_brief, narrower)
+                names = sorted({g for groups in narrower.values() for g in groups} - {*card_groups})
+                changed.append(f"wrote {', '.join(names)} as labels in {', '.join(narrower)} to make the cycle narrower; "
+                               "abbreviate: [] on a species keeps its groups drawn out")
             if changed:
                 cdxml, issues, house_record = _draw(drawn_brief, grounded, new_width, new_gap, max_width, line_chars,
                                                     arrow_bonds)
@@ -1691,8 +1733,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     for issue in issues:
         warnings.append(f"Layout check: {issue['message']}")
     if cycle and any(issue["kind"] == "too_wide" for issue in issues):
-        warnings.append("A catalytic cycle has no rows to wrap. To make it narrower, abbreviate ligands and large "
-                        "groups, write entering and leaving species as text in above or below, or raise max_width.")
+        warnings.append(cycle_width_advice(brief, grounded, issues, cdxml))
     readback = read_saved_scheme(target)
     preset_comparison = readback["scheme"]["geometry"]["preset_comparison"]
     if preset_comparison["differences"]:
@@ -1702,10 +1743,14 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
                          if "mismatch" in (row["conditions_status"], row["yield"]["status"])]
     if annotation_errors:
         warnings.append(f"Saved step annotations differ from the brief for steps {annotation_errors}.")
-    missing_steps = [row["step"] for row in readback["scheme"]["steps"] if row["saved_step"] == "missing"]
+    missing_steps = [row["step"] for row in readback["scheme"]["steps"]
+                     if "missing" in (row["saved_step"], row.get("drawn_step"))]
     if missing_steps:
         warnings.append(f"The saved file has no arrow between the substrates and products of steps {missing_steps}: "
                         "the drawing shows a different reaction from the brief.")
+    stray_arrows = readback["scheme"]["unexpected_arrows"]
+    if stray_arrows:
+        warnings.append(f"Arrows {stray_arrows} run between species that no step of the brief connects.")
     unverified = [row["step"] for row in readback["scheme"]["steps"]
                   if row["yield"]["status"] == "unverified" or
                   (row["conditions_status"] == "unverified" and any(row["supplied_conditions"].values()))]
@@ -1762,6 +1807,7 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         "native": native,
         "balanced": balance_verdict(balance),
         "checks_passed": (not issues and not annotation_errors and not raw_smiles and not missing_steps
+                          and not stray_arrows
                           and not preset_comparison["differences"]
                           and readback["status"] == "matched" and not repeated
                           and not readback["labels_missing"]
