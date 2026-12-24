@@ -434,6 +434,7 @@ class _Layout:
     def __init__(self, steps: List[Any], cycle: CatalyticCycle, frags: Dict[str, Any], budget: float, scale: float):
         self.steps, self.cycle, self.frags = steps, cycle, frags
         self.budget, self.scale = budget, scale
+        self.reach = budget  # how wide a row beside the circle may make the drawing
         self.detours, self.branches, self.chords = _sorted_branches(cycle)
 
     # -- the circles ----------------------------------------------------------------------------
@@ -596,8 +597,16 @@ class _Layout:
             waiting = [b for b in self.branches if b.beside and b.step not in {a.step for a in arrows}]
             if not waiting:
                 break
-            if not self._branches(waiting, nodes, sides, rings, taken, add):
+            ready, known = [], {*nodes, *sides}
+            for branch in waiting:
+                if {branch.start, branch.end} - {branch.new} <= known:
+                    ready.append(branch)
+                    known.add(branch.new or branch.end)
+            if not ready or not self._branches([b for b in ready if b.new], nodes, sides, rings, taken, add):
                 return plan
+            for branch in ready:
+                if not branch.new and not self._link(branch.step, branch.start, branch.end, rings, nodes, taken, add):
+                    return plan
         for arrow in arrows:
             if not arrow.second:
                 strain += _conditions_beside(arrow, self.steps[arrow.step], taken)
@@ -705,7 +714,7 @@ class _Layout:
                 centre = _away(far, way, reach)
                 box = _padded(_around(frag, centre), 2.0)
                 reached = min(left, box[0]), max(right, box[2])
-                if narrow and reached[1] - reached[0] > self.budget:
+                if narrow and reached[1] - reached[0] > self.reach:
                     continue
                 shaft = _dots([near, far], BRANCH_HALF)
                 if any(R._boxes_overlap(box, b) for b, _ in here) or \
@@ -832,7 +841,12 @@ class _Layout:
             tries, grow = 0, 0.0
             pace = 1 if number == 0 else 3  # the other shapes in larger steps
             while tries < RADIUS_TRIES // pace and grow < 400.0:
+                self.reach = self.budget
                 plan = self.plan(shape, grow)
+                if plan and self.branches and not math.isinf(plan.strain) and plan.size[0] > self.budget:
+                    # What stands beside the rows made it too wide: turn the rows down earlier.
+                    self.reach = 2.0 * self.budget - plan.size[0]
+                    plan = min(plan, self.plan(shape, grow), key=lambda p: (math.isinf(p.strain), p.size[0]))
                 grow += RADIUS_STEP * pace
                 if plan is None:
                     continue

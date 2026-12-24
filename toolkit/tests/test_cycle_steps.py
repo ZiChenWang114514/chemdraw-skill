@@ -122,6 +122,22 @@ def test_a_chain_may_lead_to_a_species_that_enters(tmp_path):
     assert report["readback"]["structures_drawn"] == 5  # the acid chloride once
 
 
+def test_chains_beside_the_cycle_follow_each_other(tmp_path):
+    """One leads on from a species that leaves, the next from what leaves in that chain."""
+    species = {**PD, "x": "CC(=O)Cl", "y": "CC(=O)O", "z": "CC(=O)OC", "h": "CCO", "k": "CC=O", "m": "CC#N"}
+    report = _draw(tmp_path, species, "A > B + x", "B > C", "C > A", "x > y", "y > z + h", "h > k", "k > m")
+    assert report["checks_passed"], report.get("errors") or report["warnings"]
+    assert report["readback"]["structures_drawn"] == 9
+
+
+def test_rows_turn_down_before_they_make_the_drawing_too_wide(tmp_path):
+    chain = {f"P{k}": "[Pd]" + "C" * (k + 3) for k in range(1, 6)}
+    report = _draw(tmp_path, {**PD, **chain}, "A > B", "B > C", "C > A", "B > P1",
+                   *(f"P{k} > P{k + 1}" for k in range(1, 5)), max_width=330)
+    assert report["checks_passed"], report["warnings"]
+    assert _size(report)[0] <= 330
+
+
 @pytest.mark.parametrize("extra", [["B > D"], ["B > A"], ["D > B"], ["B > X", "X > A"], ["A > X", "X > C"]])
 def test_steps_between_two_species_of_the_cycle_are_drawn(tmp_path, extra):
     report = _draw(tmp_path, {**PD, "X": "CC(C)[Pd]"}, "A > B", "B > C", "C > D", "D > A", *extra)

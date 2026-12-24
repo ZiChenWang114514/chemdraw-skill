@@ -73,7 +73,7 @@ class OffRing:
     """A step that is not on a circle: an arrow from ``start`` to ``end``.
 
     ``new`` is the one of them that this step brings into the drawing; None when both stand there already.
-    ``beside`` marks a chain that starts from a species entering or leaving the cycle, not from one on it.
+    ``beside`` marks the steps of a chain that starts from a species entering or leaving the cycle, not from one on it.
     """
     step: int
     start: str
@@ -184,6 +184,7 @@ def _beside(steps: list[StepDescriptor], rings: list[Ring]) -> tuple[list[OffRin
     # What enters or leaves at an arrow already drawn: a chain may lead to it or go on from it.
     around = {s for index in on_ring for s in (*steps[index].substrates, *steps[index].products)}
     out: list[OffRing] = []
+    hung: set[str] = set()  # drawn in a chain beside the cycle
 
     def best(species: list[str], known: set[str]) -> str | None:
         return min((s for s in species if s in known), key=lambda s: uses[s], default=None)
@@ -207,6 +208,11 @@ def _beside(steps: list[StepDescriptor], rings: list[Ring]) -> tuple[list[OffRin
             start = new = far(step.substrates, "products")
         elif end is None:
             end = new = far(step.products, "substrates")
+        elif beside:
+            new = end  # it joins two species that are not on the cycle; the second is drawn again
+        beside = beside or bool({start, end} & hung)
+        if beside and new:
+            hung.add(new)
         out.append(OffRing(index, start, end, new, beside))
         drawn |= {start, end}
         around |= {*step.substrates, *step.products}
