@@ -179,19 +179,11 @@ def _resolve_smiles_input(query: str) -> tuple[str | None, str, str]:
     candidate = Chem.MolFromSmiles(clean)
     if candidate is not None:
         return Chem.MolToSmiles(candidate), clean, "smiles"
-    try:
-        from ..naming.mol_builder import name_to_smiles
-    except Exception:
-        name_to_smiles = None
-    if callable(name_to_smiles):
-        try:
-            resolved = name_to_smiles(clean)
-        except Exception:
-            resolved = None
-        if isinstance(resolved, str) and resolved.strip():
-            return resolved.strip(), clean, "resolved_name"
-        if isinstance(resolved, dict) and resolved.get("smiles"):
-            return str(resolved["smiles"]), clean, "resolved_name"
+    from ..naming.mol_builder import resolve_to_smiles
+
+    found = resolve_to_smiles(clean, use_network=network_allowed())
+    if found.get("ok") and found.get("confidence") != "low":
+        return found["smiles"], clean, "resolved_name"
     return None, clean, "unknown"
 
 

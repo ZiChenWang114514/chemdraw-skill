@@ -347,6 +347,15 @@ class TestSchemeMerger:
                        "-o", out, "--equiv-range")
         assert r.returncode == 0, f"stderr: {r.stderr}"
 
+    def test_render_draws_the_merged_scheme(self, tmp_path, monkeypatch):
+        from cdxml_toolkit.chemdraw import cdxml_to_image
+        drawn = []
+        monkeypatch.setattr(cdxml_to_image, "cdxml_to_image", lambda path: drawn.append(path) or path)
+        out = str(tmp_path / "merged.cdxml")
+        r = run_module("cdxml_toolkit.layout.scheme_merger", self.REF_FILE, self.REF_FILE, "-o", out, "--render")
+        assert r.returncode == 0, f"stderr: {r.stderr}"
+        assert drawn == [out]
+
     def test_deprecated_parallel_flag(self, tmp_path):
         """Legacy --parallel flag still works with deprecation warning."""
         out = str(tmp_path / "merged-legacy.cdxml")
@@ -428,7 +437,7 @@ class TestReactionParser:
         assert os.path.isfile(out)
         assert os.path.getsize(out) > 0
 
-        with open(out) as f:
+        with open(out, encoding="utf-8") as f:
             data = json.load(f)
         assert data["version"] == "1.3"
         assert isinstance(data["species"], list)
@@ -446,7 +455,7 @@ class TestReactionParser:
                        out, "--pretty", "--no-rxnmapper", "--no-rxn-insight")
         assert r.returncode == 0, f"stderr: {r.stderr}"
 
-        with open(out) as f:
+        with open(out, encoding="utf-8") as f:
             data = json.load(f)
         species = data["species"]
         assert len(species) >= 2, "Buchwald should have multiple species"
@@ -462,7 +471,7 @@ class TestReactionParser:
                        self.RXN_FILE, "-o", out, "--pretty", "--no-rxnmapper", "--no-rxn-insight")
         assert r.returncode == 0, f"stderr: {r.stderr}"
 
-        with open(out) as f:
+        with open(out, encoding="utf-8") as f:
             data = json.load(f)
         species = data["species"]
 
@@ -479,7 +488,7 @@ class TestReactionParser:
                        "--no-rxn-insight")
         assert r.returncode == 0, f"stderr: {r.stderr}"
 
-        with open(out) as f:
+        with open(out, encoding="utf-8") as f:
             data = json.load(f)
         # Metadata should be present
         assert "metadata" in data
@@ -496,6 +505,32 @@ class TestReactionParser:
         data = json.loads(r.stdout)
         assert data["version"] == "1.3"
 
+    @pytest.fixture
+    def converter(self, monkeypatch):
+        """ChemDraw's CDX conversion, answered with the sample drawing."""
+        from cdxml_toolkit.chemdraw import cdx_converter
+        monkeypatch.setattr(cdx_converter, "convert_file", lambda source, target: shutil.copy2(self.CDXML_FILE, target))
+
+    def test_a_cdx_file_is_converted_and_read(self, tmp_path, converter):
+        from cdxml_toolkit.perception.reaction_parser import parse_reaction
+        source = tmp_path / "scheme.cdx"
+        source.write_bytes(b"VjCD0100")
+        parsed = parse_reaction(cdx=str(source), use_rxnmapper=False, use_rxn_insight=False)
+        assert "morpholine" in [species.name for species in parsed.species]
+
+    def test_an_experiment_folder_is_searched_for_its_files(self, tmp_path, converter):
+        from cdxml_toolkit.perception.reaction_parser import parse_reaction
+        folder = tmp_path / "KL-CC-001"
+        folder.mkdir()
+        for name in (self.CSV_FILE, self.RXN_FILE):
+            shutil.copy2(name, folder)
+        (folder / "KL-CC-001.cdx").write_bytes(b"VjCD0100")
+        parsed = parse_reaction(input_dir=str(folder), experiment="KL-CC-001",
+                                use_rxnmapper=False, use_rxn_insight=False)
+        assert [os.path.basename(parsed.input_files[kind]) for kind in ("cdx", "csv", "rxn")] == \
+            ["KL-CC-001.cdx", "KL-CC-001.csv", "KL-CC-001.rxn"]
+        assert "morpholine" in [species.name for species in parsed.species]
+
     def test_missing_file_returns_error(self):
         """Nonexistent input file should fail gracefully."""
         r = run_module("cdxml_toolkit.perception.reaction_parser", "nonexistent_file.cdxml")
@@ -509,7 +544,7 @@ class TestReactionParser:
                        "--no-rxnmapper", "--no-rxn-insight")
         assert r.returncode == 0, f"stderr: {r.stderr}"
 
-        with open(out) as f:
+        with open(out, encoding="utf-8") as f:
             data = json.load(f)
         # Find species with SMILES — they should have masses
         with_smiles = [sp for sp in data["species"] if sp.get("smiles")]

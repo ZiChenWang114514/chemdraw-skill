@@ -301,7 +301,7 @@ def save_svg(mol, highlight_atoms, label, out_dir, stem):
     drawer.DrawMolecule(mol, highlightAtoms=highlight_atoms)
     drawer.FinishDrawing()
     svg_path = out_dir / f"{stem}-{label}.svg"
-    svg_path.write_text(drawer.GetDrawingText())
+    svg_path.write_text(drawer.GetDrawingText(), encoding="utf-8")
     print(f"      SVG: {svg_path}")
 
 

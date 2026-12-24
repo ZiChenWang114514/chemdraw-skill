@@ -27,18 +27,18 @@ def main():
     spec={'input':data.name,'x_column':'time_min','y_column':'fraction_remaining',
           'x_label':'Time / min','y_label':'Fraction remaining',
           'title':'Simulated first-order decay: k = 0.06 per min'}
-    plot_spec=out/'plot.json';plot_spec.write_text(json.dumps(spec,indent=2))
+    plot_spec=out/'plot.json';plot_spec.write_text(json.dumps(spec,indent=2),encoding='utf-8')
     results['plot']=run('plot',plot_spec,out/'plot')
     if args.nmr_input:
-        spec=json.loads((here/'nmr.json').read_text());spec['input']=str(args.nmr_input.resolve())
+        spec=json.loads((here/'nmr.json').read_text(encoding='utf-8'));spec['input']=str(args.nmr_input.resolve())
         # The bundled integration windows belong only to the documented example.
         spec['processing']={}
-        path=out/'nmr.json';path.write_text(json.dumps(spec,indent=2))
+        path=out/'nmr.json';path.write_text(json.dumps(spec,indent=2),encoding='utf-8')
         results['nmr']=run('nmr',path,out/'nmr')
     if args.glassware:
-        spec=json.loads((here/'apparatus.json').read_text())
+        spec=json.loads((here/'apparatus.json').read_text(encoding='utf-8'))
         spec['template_files']={'glassware':str(args.glassware.resolve()),'condensers':str(args.condensers.resolve())}
-        path=out/'apparatus.json';path.write_text(json.dumps(spec,indent=2))
+        path=out/'apparatus.json';path.write_text(json.dumps(spec,indent=2),encoding='utf-8')
         results['apparatus']=run('apparatus',path,out/'apparatus.cdxml')
     (out/'results.json').write_text(json.dumps(results,indent=2),encoding='utf-8')
     print(out/'results.json')

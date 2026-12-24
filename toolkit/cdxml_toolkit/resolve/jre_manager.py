@@ -38,7 +38,7 @@ def _macos_java_home() -> Optional[str]:
             ["/usr/libexec/java_home"],
             stdin=subprocess.DEVNULL,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
             timeout=10,
         )
     except (OSError, subprocess.TimeoutExpired):

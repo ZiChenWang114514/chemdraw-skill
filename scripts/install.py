@@ -270,7 +270,7 @@ def probe_python(command):
     """(major, minor, bits) for a runnable interpreter command, else None."""
     code = 'import struct,sys;print(sys.version_info[0],sys.version_info[1],struct.calcsize("P")*8)'
     try:
-        out = subprocess.run([*command, '-c', code], capture_output=True, text=True, timeout=60)
+        out = subprocess.run([*command, '-c', code], capture_output=True, encoding='utf-8', errors='replace', timeout=60)
     except (OSError, subprocess.TimeoutExpired):
         return None
     parts = out.stdout.split()
@@ -289,7 +289,7 @@ def uv_pythons():
     found = []
     for version in ('3.12', '3.13', '3.11', '3.10') if uv else ():
         try:
-            out = subprocess.run([uv, 'python', 'find', version], capture_output=True, text=True, timeout=60)
+            out = subprocess.run([uv, 'python', 'find', version], capture_output=True, encoding='utf-8', errors='replace', timeout=60)
         except (OSError, subprocess.TimeoutExpired):
             break
         path = out.stdout.strip().splitlines()[-1].strip() if out.returncode == 0 and out.stdout.strip() else ''

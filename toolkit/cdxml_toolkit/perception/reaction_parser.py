@@ -1785,7 +1785,7 @@ def parse_reaction(
     # --- Step 0: Auto-discover files if input_dir given ---
     if input_dir and experiment:
         try:
-            from discover_experiment_files import discover_experiment_files
+            from ..analysis.deterministic.discover_experiment_files import discover_experiment_files
             disc = discover_experiment_files(input_dir, experiment)
             if not cdxml and disc.cdx_files:
                 cdx = cdx or disc.cdx_files[0]
@@ -1929,34 +1929,18 @@ def _check_chemscript() -> bool:
 
 
 def _convert_cdx_to_cdxml(cdx_path: str) -> Optional[str]:
-    """Convert CDX to CDXML via cdx_converter.py subprocess."""
-    import subprocess
-    import tempfile
+    """Convert CDX to CDXML next to it (an existing CDXML of the same name is used as it is)."""
+    from ..chemdraw.cdx_converter import convert_file
 
     out_path = os.path.splitext(cdx_path)[0] + ".cdxml"
-    if os.path.isfile(out_path):
-        return out_path
-
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    converter = os.path.join(script_dir, "cdx_converter.py")
-
-    if not os.path.isfile(converter):
-        _log(f"  cdx_converter.py not found at {converter}")
-        return None
-
-    try:
-        result = subprocess.run(
-            [sys.executable, converter, cdx_path, "-o", out_path],
-            capture_output=True, text=True, timeout=60)
-        if result.returncode == 0 and os.path.isfile(out_path):
-            _log(f"  Converted CDX → CDXML: {out_path}")
-            return out_path
-        else:
-            _log(f"  CDX conversion failed: {result.stderr}")
+    if not os.path.isfile(out_path):
+        try:
+            convert_file(cdx_path, out_path)
+        except Exception as e:
+            _log(f"  CDX conversion failed: {e}")
             return None
-    except Exception as e:
-        _log(f"  CDX conversion error: {e}")
-        return None
+        _log(f"  Converted CDX to CDXML: {out_path}")
+    return out_path
 
 
 # ---------------------------------------------------------------------------

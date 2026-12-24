@@ -62,7 +62,7 @@ def load_manifest(manifest_path):
 
     Returns (text_slots, cdxml_slots, warnings).
     """
-    with open(manifest_path) as f:
+    with open(manifest_path, encoding="utf-8-sig") as f:
         data = json.load(f)
 
     base_dir = os.path.dirname(os.path.abspath(manifest_path))

@@ -14,8 +14,8 @@ Two parsing strategies (tried in order):
      to arrows.
 
 CLI:
-    python -m cdxml_toolkit.scheme_reader scheme.cdxml -o description.json
-    python -m cdxml_toolkit.scheme_reader scheme.cdxml --narrative-only
+    python -m cdxml_toolkit.perception.scheme_reader scheme.cdxml -o description.json
+    python -m cdxml_toolkit.perception.scheme_reader scheme.cdxml --narrative-only
 
 Python API:
     from cdxml_toolkit.perception.scheme_reader import read_scheme
@@ -2752,9 +2752,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""\
 examples:
-  python -m cdxml_toolkit.scheme_reader scheme.cdxml
-  python -m cdxml_toolkit.scheme_reader scheme.cdxml -o description.json
-  python -m cdxml_toolkit.scheme_reader scheme.cdxml --narrative-only
+  python -m cdxml_toolkit.perception.scheme_reader scheme.cdxml
+  python -m cdxml_toolkit.perception.scheme_reader scheme.cdxml -o description.json
+  python -m cdxml_toolkit.perception.scheme_reader scheme.cdxml --narrative-only
 """,
     )
     parser.add_argument("input", help="Input CDXML file with reaction scheme")

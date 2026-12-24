@@ -40,6 +40,12 @@ def test_named_structures_match_pubchem_stereoisomers():
         assert Chem.MolToInchiKey(Chem.MolFromSmiles(smiles)) == expected, name
 
 
+def test_a_name_outside_the_built_in_list_is_resolved():
+    smiles, title, origin = ui_apps._resolve_smiles_input("DIPEA")
+    assert (Chem.CanonSmiles(smiles), title, origin) == (Chem.CanonSmiles("CCN(C(C)C)C(C)C"), "DIPEA", "resolved_name")
+    assert ui_apps._resolve_smiles_input("no such compound")[0] is None
+
+
 def test_import_projection(tmp_path):
     source = tmp_path / "reaction.cdxml"
     source.write_text(SOURCE, encoding="utf-8")

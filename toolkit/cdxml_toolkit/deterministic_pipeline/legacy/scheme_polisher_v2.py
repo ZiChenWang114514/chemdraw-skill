@@ -33,7 +33,6 @@ import copy
 import json
 import math
 import os
-import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
@@ -810,21 +809,16 @@ from cdxml_toolkit.cdxml_utils import write_cdxml as _write_cdxml  # noqa: E402
 
 
 def _convert_cdx_to_cdxml(cdx_path: str, verbose: bool = False) -> str:
-    """Convert CDX to CDXML using cdx_converter.py.
+    """Convert CDX to CDXML next to it.
 
     Returns path to the generated CDXML file.
     """
     cdxml_path = os.path.splitext(cdx_path)[0] + ".cdxml"
-    cmd = [sys.executable, "-m", "cdxml_toolkit.cdx_converter",
-           cdx_path, "-o", cdxml_path]
     if verbose:
-        print(f"  Converting CDX → CDXML: {os.path.basename(cdx_path)}",
+        print(f"  Converting CDX to CDXML: {os.path.basename(cdx_path)}",
               file=sys.stderr)
-    result = subprocess.run(cmd, capture_output=True, text=True)
-    if result.returncode != 0:
-        raise RuntimeError(f"CDX conversion failed: {result.stderr.strip()}")
-    if verbose:
-        print(f"  {result.stdout.strip()}", file=sys.stderr)
+    from cdxml_toolkit.chemdraw.cdx_converter import convert_file
+    convert_file(cdx_path, cdxml_path)
     return cdxml_path
 
 

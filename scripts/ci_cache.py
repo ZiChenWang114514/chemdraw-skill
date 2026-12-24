@@ -409,7 +409,7 @@ def fingerprint(interpreters: list[str], env: dict[str, str]) -> str:
              'print(sys.version, h.hexdigest())')
     parts = []
     for exe in sorted(set(interpreters)):
-        done = subprocess.run([exe, '-I', '-c', probe], capture_output=True, text=True)
+        done = subprocess.run([exe, '-I', '-X', 'utf8', '-c', probe], capture_output=True, encoding='utf-8')
         parts.append(f'{exe}={done.stdout.strip()}')
     parts += sorted(f'{k}={v}' for k, v in env.items() if k.startswith(('CHEM', 'CDX', 'CDXML')))
     return hashlib.sha1('\n'.join(parts).encode()).hexdigest()

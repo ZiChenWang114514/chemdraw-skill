@@ -126,8 +126,8 @@ STAGES = ('portable', 'skill', 'toolkit')
 
 def selected_runtime(host: str) -> str | None:
     """The interpreter `cdx.py` runs the toolkit in, or None when there is no runtime."""
-    done = subprocess.run([host, CDX, 'py', '-c', 'import sys; print(sys.executable)'], cwd=ROOT,
-                          capture_output=True, text=True)
+    done = subprocess.run([host, '-X', 'utf8', CDX, 'py', '-X', 'utf8', '-c', 'import sys; print(sys.executable)'], cwd=ROOT,
+                          capture_output=True, encoding='utf-8')
     lines = done.stdout.strip().splitlines()
     return lines[-1] if done.returncode == 0 and lines else None
 

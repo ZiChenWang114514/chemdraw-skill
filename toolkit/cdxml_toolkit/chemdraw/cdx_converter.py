@@ -267,7 +267,7 @@ def _obabel_convert_file(input_path: str, output_path: str) -> None:
     """Convert using Open Babel CLI."""
     result = subprocess.run(
         ["obabel", os.path.abspath(input_path), "-O", os.path.abspath(output_path)],
-        capture_output=True, text=True, timeout=30
+        capture_output=True, text=True, errors="replace", timeout=30
     )
     if result.returncode != 0:
         raise RuntimeError(f"obabel failed: {result.stderr}")

@@ -88,14 +88,14 @@ class TestCoordNormalizer:
         }
         inp = os.path.join(tmp_path, "mol_in.json")
         out = os.path.join(tmp_path, "mol_out.json")
-        with open(inp, "w") as f:
+        with open(inp, "w", encoding="utf-8") as f:
             json.dump(mol, f)
 
         r = run_module("cdxml_toolkit.coord_normalizer", inp, "--output", out)
         assert r.returncode == 0, f"stderr: {r.stderr}"
         assert os.path.isfile(out)
 
-        with open(out) as f:
+        with open(out, encoding="utf-8") as f:
             result = json.load(f)
         assert "atoms" in result
         assert len(result["atoms"]) == 2
@@ -169,7 +169,7 @@ class TestRdfParser:
         assert r.returncode == 0, f"stderr: {r.stderr}"
         assert os.path.isfile(out)
 
-        with open(out) as f:
+        with open(out, encoding="utf-8") as f:
             data = json.load(f)
         reaction = data["reactions"][0] if "reactions" in data else data
         assert [m["cas"] for m in reaction["reactants"]] == ["67-56-1"]
@@ -205,7 +205,7 @@ class TestCdxmlBuilder:
         }
         inp = os.path.join(tmp_path, "mol.json")
         out = os.path.join(tmp_path, "mol.cdxml")
-        with open(inp, "w") as f:
+        with open(inp, "w", encoding="utf-8") as f:
             json.dump(mol, f)
 
         r = run_module("cdxml_toolkit.cdxml_builder", "--input", inp, "--output", out, "--mode", "molecule")
@@ -243,7 +243,7 @@ class TestCdxmlBuilder:
         }
         inp = os.path.join(tmp_path, "rxn.json")
         out = os.path.join(tmp_path, "rxn.cdxml")
-        with open(inp, "w") as f:
+        with open(inp, "w", encoding="utf-8") as f:
             json.dump(rxn, f)
 
         r = run_module("cdxml_toolkit.cdxml_builder", "--input", inp, "--output", out, "--mode", "reaction")
