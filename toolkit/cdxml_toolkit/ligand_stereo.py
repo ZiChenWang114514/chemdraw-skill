@@ -1,4 +1,5 @@
-"""Configurations RDKit has no tag for: allenes and longer cumulenes, and spiro-type centres with equal ligands.
+"""Configurations RDKit has no tag for: allenes, longer cumulenes, spiro-type centres with equal ligands, and
+biaryl axes whose rings are tied together by a short bridge.
 
 Each is one handedness of four ligands. In CC=[C@]=CC they are the two groups at either end of the
 cumulated chain, in O=C1CC[C@]2(C1)CCC(=O)C2 the four neighbours of the spiro atom, and in C/C=C=C=C/C the
@@ -7,6 +8,9 @@ these marks when it reads a SMILES or a drawing. Here they stay on the molecule 
 the ligands carry their place in the list and the holder (the spiro atom, or an inner atom of the chain) its
 handedness, so the mark survives copying, renumbering and the removal of hydrogens, and an edit that
 replaces one ligand.
+
+RDKit keeps the axis of BINOL but not that of its cyclic phosphate, where the bond between the rings lies in
+a ring of seven atoms. Its four ligands are the ortho atoms, two at either end, as in an allene.
 
 +1 is the @ of SMILES: seen from the first ligand the other three run counterclockwise. For a chain with an
 odd number of double bonds +1 means that the first and the third ligand are cis.
@@ -20,7 +24,7 @@ from itertools import permutations, product
 from typing import Any, NamedTuple, Optional
 
 import numpy as np
-from rdkit import Chem
+from rdkit import Chem, rdBase
 
 CENTRE, AXIS, PLANE = "centre", "axis", "plane"  # tetrahedral atom, even and odd cumulated chain
 _SIGN, _PLACE = "_ligand_sign", "_ligand_place_"
@@ -34,6 +38,10 @@ class Element(NamedTuple):
     holders: tuple[int, ...]            # atoms that may carry the mark
     anchors: tuple[int, int, int, int]  # the atom each ligand is bonded to
     ligands: tuple[Optional[int], ...]  # None: a hydrogen or lone pair that is not an atom of the graph
+
+    @property
+    def biaryl(self) -> bool:
+        return self.kind == AXIS and self.holders[0] in self.anchors
 
 
 # --- RDKit's two ways of finding stereocentres -----------------------------------------------------------
@@ -74,7 +82,8 @@ def perception_for(mol: Any):
 
 # --- elements of a molecule ----------------------------------------------------------------------------
 
-def _cumulated(atom: Any) -> bool:
+def cumulated(atom: Any) -> bool:
+    """Whether ``atom`` sits between two double bonds; it is drawn as C, because the bonds lie in one line."""
     return atom.GetDegree() == 2 and all(b.GetBondType() == _DOUBLE for b in atom.GetBonds())
 
 
@@ -83,7 +92,7 @@ def _chain(mol: Any, index: int) -> Optional[Element]:
     inner, ends = [index], []
     for step in mol.GetAtomWithIdx(index).GetNeighbors():
         previous, atom, side = index, step, []
-        while _cumulated(atom) and atom.GetIdx() != index:
+        while cumulated(atom) and atom.GetIdx() != index:
             side.append(atom.GetIdx())
             previous, atom = atom.GetIdx(), next(n for n in atom.GetNeighbors() if n.GetIdx() != previous)
         ends.append((atom.GetIdx(), previous))
@@ -100,12 +109,33 @@ def _chain(mol: Any, index: int) -> Optional[Element]:
     return Element(AXIS if odd else PLANE, tuple(middle), tuple(anchors), tuple(ligands))
 
 
+def _bridged_biaryl(mol: Any, index: int) -> Optional[Element]:
+    """The axis at ``index`` between two aromatic rings that a bridge of three or four atoms ties together."""
+    rings = mol.GetRingInfo()
+
+    def is_end(atom: Any, axis: Any) -> bool:
+        return (atom.GetDegree() == 3 and any(b.GetBondType() in (_DOUBLE, Chem.BondType.AROMATIC) for b in atom.GetBonds())
+                and any(len(ring) in (5, 6) and atom.GetIdx() in ring for ring in rings.AtomRings()
+                        if axis.GetOtherAtomIdx(atom.GetIdx()) not in ring))
+
+    for bond in mol.GetAtomWithIdx(index).GetBonds():
+        # The ring of a phosphoramidite counts as aromatic, and so does the axis in it.
+        if (bond.GetBondType() in (Chem.BondType.SINGLE, Chem.BondType.AROMATIC) and rings.MinBondRingSize(bond.GetIdx()) in (7, 8)
+                and is_end(bond.GetBeginAtom(), bond) and is_end(bond.GetEndAtom(), bond)):
+            a, b = sorted((bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()))
+            near = [[n.GetIdx() for n in mol.GetAtomWithIdx(i).GetNeighbors() if n.GetIdx() != j] for i, j in ((a, b), (b, a))]
+            return Element(AXIS, (a, b), (a, a, b, b), tuple(near[0] + near[1]))
+    return None
+
+
 def element_at(mol: Any, index: int) -> Optional[Element]:
     """The element whose mark atom ``index`` would carry; None when it has no four ligands."""
     atom = mol.GetAtomWithIdx(index)
-    if _cumulated(atom):
+    if cumulated(atom):
         found = _chain(mol, index)
         return found if found and index in found.holders else None
+    if atom.IsInRing() and (axis := _bridged_biaryl(mol, index)):
+        return axis
     near = [n.GetIdx() for n in atom.GetNeighbors()]
     if (atom.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED or atom.GetIsAromatic() or not 3 <= len(near) <= 4
             or any(b.GetBondType() != Chem.BondType.SINGLE for b in atom.GetBonds())
@@ -117,7 +147,7 @@ def element_at(mol: Any, index: int) -> Optional[Element]:
 def chain_holders(bond: Any) -> set[int]:
     """The atoms that carry the mark of the cumulated chain ``bond`` belongs to; empty for any other bond."""
     for atom in (bond.GetBeginAtom(), bond.GetEndAtom()):
-        if _cumulated(atom):
+        if cumulated(atom):
             found = _chain(bond.GetOwningMol(), atom.GetIdx())
             return set(found.holders) if found else set()
     return set()
@@ -127,7 +157,7 @@ def open_chains(mol: Any) -> list[Element]:
     """The odd chains (butatrienes) of ``mol`` that have two geometries and state none."""
     found = {}
     for atom in mol.GetAtoms():
-        element = element_at(mol, atom.GetIdx()) if _cumulated(atom) else None
+        element = element_at(mol, atom.GetIdx()) if cumulated(atom) else None
         if element and element.kind == PLANE and not any(mol.GetAtomWithIdx(i).HasProp(_SIGN) for i in element.holders):
             found[element.holders] = element
     return [element for element in found.values() if is_stereogenic(mol, element)]
@@ -302,6 +332,7 @@ class _Text:
         self.near: list[list[Optional[int]]] = []      # neighbours in written order; None where a hydrogen counts
         self.slashes: dict[tuple[int, int], str] = {}  # (from, to): the mark read in that direction
         self.gaps: dict[tuple[int, int], int] = {}     # (from, to): where the mark of that bond stands
+        self.bonds: list[frozenset[int]] = []          # in the order in which a CXSMILES numbers them
         last, branches, rings, bond = None, [], {}, ""
         for token in _TOKEN.finditer(smiles):
             kind, text = token.lastgroup, token.group()
@@ -338,6 +369,7 @@ class _Text:
 
     def _join(self, begin: int, end: int, bond: str, start: int) -> None:
         self.gaps[begin, end] = start
+        self.bonds.append(frozenset((begin, end)))
         if bond in ("/", "\\"):
             self.slashes[begin, end] = bond
 
@@ -384,7 +416,7 @@ def read_marks(mol: Any, smiles: str, number: dict[int, int]) -> None:
         if index is None or index >= mol.GetNumAtoms():
             continue
         tag = re.search(r"@+", smiles[start:stop])
-        if not tag and not _cumulated(mol.GetAtomWithIdx(index)):
+        if not tag and not cumulated(mol.GetAtomWithIdx(index)):
             continue
         element = element_at(mol, index)
         if element is None or index != element.holders[0]:
@@ -401,6 +433,42 @@ def read_marks(mol: Any, smiles: str, number: dict[int, int]) -> None:
             sign = (1 if tag.group() == "@" else -1) * _parity(_places(element, listed))
         if sign and is_stereogenic(mol, element):
             mark(mol, element, sign)
+
+
+def read_axes(mol: Any, smiles: str, number: dict[int, int]) -> None:
+    """Mark the bridged biaryl axes whose wedges the extension of ``smiles`` gives; ``number`` as in ``read_marks``."""
+    core, _, extension = smiles.partition(" ")
+    bonds = _Text(core).bonds
+    wedges = {}
+    for way, listed in re.findall(r"w([UD]):((?:\d+\.\d+,?)+)", extension):
+        for narrow, bond in re.findall(r"(\d+)\.(\d+)", listed):
+            ends = bonds[int(bond)] if int(bond) < len(bonds) else ()
+            if int(narrow) in ends:
+                begin, other = int(narrow), next(iter(ends - {int(narrow)}))
+                if begin in number and other in number:
+                    wedges[number[begin], number[other]] = 1 if way == "U" else -1
+    wedges = {pair: height for pair, height in wedges.items()
+              if (axis := element_at(mol, pair[0])) and axis.biaryl and pair in zip(axis.anchors, axis.ligands)}
+    if mol.GetNumConformers():
+        read_drawn(mol, wedges)
+        return
+    place = {atom: written for written, atom in number.items()}
+    for (narrow, ligand), height in wedges.items():
+        axis = element_at(mol, narrow)
+        if is_stereogenic(mol, axis):
+            mark(mol, axis, height * _wedge_sign(axis, narrow, ligand, place))
+
+
+def _wedge_sign(axis: Element, narrow: int, ligand: int, place: dict[int, int]) -> int:
+    """The handedness of a biaryl ``axis`` that a wedge from ``narrow`` to ``ligand`` states in a CXSMILES without coordinates.
+
+    RDKit takes the ligands of the other end in the order of their numbers and looks from the end written first.
+    """
+    far = [i for i, a in enumerate(axis.anchors) if a != narrow]
+    far.sort(key=lambda i: place[axis.ligands[i]])
+    near = axis.ligands.index(ligand)
+    other = next(a for a in axis.anchors if a != narrow)
+    return _parity((near, near ^ 1, *far)) * (-1 if place[narrow] < place[other] else 1)
 
 
 def _tie_breaks(mol: Any) -> list[dict[int, int]]:
@@ -425,8 +493,8 @@ def _without_labels(smiles: str) -> str:
     """``smiles`` without the numbers of ``_label`` and ``_tie_breaks`` that no @ has to replace."""
     def plain(token: Any) -> str:
         isotope, symbol, rest = int(token[1]) % _LABEL or "", token[2], token[3]
-        if symbol == "C" and not isotope and re.fullmatch(r"(H\d*)?", rest):
-            return "C"
+        if symbol in "Cc" and not isotope and re.fullmatch(r"(H\d*)?", rest):
+            return symbol
         return f"[{isotope}{symbol}{rest}]"
 
     return re.sub(r"\[(\d{4,})([A-Za-z][a-z]?)([^\]]*)\]", plain, smiles)
@@ -444,6 +512,8 @@ def write(mol: Any, flags: Optional[int]) -> str:
         return copy
 
     signs = canonical_signs(mol)
+    if flags is None:  # plain SMILES has no way to write the axis of a biaryl
+        signs = {i: sign for i, sign in signs.items() if not element_at(mol, i).biaryl}
     ties = _tie_breaks(mol)
     if not signs and ties == [{}]:
         return plain(mol)
@@ -462,11 +532,18 @@ def write(mol: Any, flags: Optional[int]) -> str:
     place = {atom: written for written, atom in number.items()}
     text = _Text(smiles)
     changes = []
+    axes = []
     for element, sign in marked(mol):
         if element.holders[0] not in signs:
             continue
         if element.kind == PLANE:
             _write_sides(text, mol, element, sign, place)
+        if element.biaryl:
+            narrow = min(element.holders, key=place.get)
+            ligand = min((n for a, n in zip(element.anchors, element.ligands) if a == narrow), key=place.get)
+            axes.append((place[narrow], text.bonds.index(frozenset((place[narrow], place[ligand]))),
+                         sign * _wedge_sign(element, narrow, ligand, place)))
+            continue  # its labels go with those of the tied atoms
         for i in element.holders:
             start, stop = text.atoms[place[i]]
             isotope, symbol, rest = re.fullmatch(r"\[(\d+)([A-Z][a-z]?)(.*)\]", smiles[start:stop]).groups()
@@ -482,7 +559,11 @@ def write(mol: Any, flags: Optional[int]) -> str:
         changes.append((start, start + (smiles[start] in "/\\"), slash))
     for start, stop, token in sorted(changes, reverse=True):
         smiles = smiles[:start] + token + smiles[stop:]
-    return _without_labels(smiles + space + extension)
+    for way, height in (("wU", 1), ("wD", -1)):
+        listed = ",".join(f"{atom}.{bond}" for atom, bond, own in sorted(axes) if own == height)
+        if listed:
+            extension = f"|{extension.strip('|')}{',' if extension else ''}{way}:{listed}|"
+    return _without_labels(f"{smiles} {extension}" if extension else smiles)
 
 
 def written_order(mol: Any, write_numbered: Any) -> list[int]:
@@ -582,7 +663,7 @@ def read_drawn(mol: Any, wedges: dict[tuple[int, int], int], undefined: Any = ()
     seen: set[int] = set()
     narrow = {begin for begin, _ in wedges}
     for atom in mol.GetAtoms():
-        if not (_cumulated(atom) or atom.GetIdx() in narrow) or atom.GetIdx() in seen:
+        if not (cumulated(atom) or atom.GetIdx() in narrow) or atom.GetIdx() in seen:
             continue
         element = element_at(mol, atom.GetIdx())
         if element is None:
@@ -590,7 +671,7 @@ def read_drawn(mol: Any, wedges: dict[tuple[int, int], int], undefined: Any = ()
         seen.update(element.holders)
         heights = {n: wedges[a, n] for a, n in zip(element.anchors, element.ligands) if (a, n) in wedges}
         if element.kind == PLANE:
-            chain = {i for i in range(mol.GetNumAtoms()) if _cumulated(mol.GetAtomWithIdx(i))}
+            chain = {i for i in range(mol.GetNumAtoms()) if cumulated(mol.GetAtomWithIdx(i))}
             if any({b.GetBeginAtomIdx(), b.GetEndAtomIdx()} & chain and b.GetIdx() in undefined for b in mol.GetBonds()):
                 continue
         elif not heights:
@@ -627,7 +708,7 @@ def read_model(mol: Any) -> None:
     """Mark the cumulated chains and spiro atoms of ``mol`` as its 3D coordinates show them."""
     for atom in mol.GetAtoms():
         spiro = atom.GetDegree() == 4 and all(b.IsInRing() for b in atom.GetBonds())
-        element = element_at(mol, atom.GetIdx()) if spiro or _cumulated(atom) else None
+        element = element_at(mol, atom.GetIdx()) if spiro or cumulated(atom) else None
         if element is None or element.holders[0] != atom.GetIdx():
             continue
         sign = model_sign(mol, element)
@@ -663,6 +744,12 @@ def turn_chains(mol: Any) -> None:
             break
 
 
+def _kekule(mol: Any) -> Any:
+    copy = Chem.Mol(mol)
+    Chem.KekulizeIfPossible(copy)
+    return copy
+
+
 def wedges_for(mol: Any, taken: Any = ()) -> dict[int, tuple[int, int]]:
     """``{bond: (atom at the narrow end, +1 wedge or -1 hash)}`` that show the marked elements of ``mol``.
 
@@ -670,6 +757,7 @@ def wedges_for(mol: Any, taken: Any = ()) -> dict[int, tuple[int, int]]:
     that already are wedges of another centre.
     """
     found: dict[int, tuple[int, int]] = {}
+    single = {b.GetIdx() for b in _kekule(mol).GetBonds() if b.GetBondType() == Chem.BondType.SINGLE}
     rings = [set(ring) for ring in mol.GetRingInfo().AtomRings()]
     for element, sign in marked(mol):
         if element.kind == PLANE:
@@ -685,13 +773,13 @@ def wedges_for(mol: Any, taken: Any = ()) -> dict[int, tuple[int, int]]:
             options.append(((0, min(shared, default=99)) if element.kind == CENTRE else (0, 0), {first: 1.0, second: -1.0}))
         for i in real:
             partner = [n for n, a in zip(element.ligands, element.anchors) if a == element.anchors[i]]
-            if None in partner:
+            if None in partner or element.biaryl:
                 options += [((0 if element.kind == CENTRE else 1, 0), {element.ligands[i]: h}) for h in (1.0, -1.0)]
         best = None
         for number, (rank, heights) in enumerate(options):
             anchor = {n: a for a, n in zip(element.anchors, element.ligands)}
             bonds = {mol.GetBondBetweenAtoms(anchor[n], n): (anchor[n], int(h), n) for n, h in heights.items()}
-            if any(b.GetBondType() != Chem.BondType.SINGLE or b.GetIdx() in taken or b.GetIdx() in found for b in bonds):
+            if any(b.GetIdx() not in single or b.GetIdx() in taken or b.GetIdx() in found for b in bonds):
                 continue
             if drawn_sign(mol, element, heights) != sign:
                 continue
@@ -750,7 +838,8 @@ def _cip_first(mol: Any, anchor: int, first: int, second: int) -> Optional[int]:
     work.UpdatePropertyCache(strict=False)
     order = [b.GetOtherAtomIdx(anchor) for b in centre.GetBonds()]
     centre.SetChiralTag(Chem.ChiralType.CHI_TETRAHEDRAL_CCW)  # @ for the order of its bonds
-    rdCIPLabeler.AssignCIPLabels(work, [anchor], [])
+    with rdBase.BlockLogs():  # an aromatic ring that was cut has no Kekule form, which is of no concern here
+        rdCIPLabeler.AssignCIPLabels(work, [anchor], [])
     if not centre.HasProp("_CIPCode"):
         return None
     # R: top, high, second, low run clockwise, which is @@ for that order.

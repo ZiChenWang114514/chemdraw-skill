@@ -306,7 +306,8 @@ def _adds_hydrogen(name: str, found: Counter) -> bool:
 
 _ISOTOPE = re.compile(r"(?<![A-Za-z0-9])(1[134]C|15N|1[78]O|18F|32P|35S|12[345]I|131I)(?![a-z])")
 _BRACKET_ISOTOPE = re.compile(r"\[(\d+)([A-Z][a-z]?)\d*\]")
-_DEUTERIUM = re.compile(r"-d(\d*)(?![A-Za-z0-9])|^d(\d+)-|\[D(\d*)\]")
+# The d of a fusion locant, thieno[3,2-d]pyrimidine, is a bond.
+_DEUTERIUM = re.compile(r"-d(\d+)(?![A-Za-z0-9])|-d()(?![A-Za-z0-9]|[^\[]*\])|^d(\d+)-|\[D(\d*)\]")
 _RADICAL_NAME = re.compile(r"radical|oxyl\b|TEMPO|PROXYL|nitroxide|picrylhydrazyl|^nitric oxide$|^nitrogen dioxide$", re.I)
 _ION_NAME = re.compile(r"[+-]\)?$|\b(?:an|cat)?ion\b|(?:ate|ide|ium|yl)(?:\(\d?[+-]\d?\))?$", re.I)
 _SALT_WORD = re.compile(r"hydrate|solvate|salt|hydro(?:chlor|brom|iod)ide|ate\b|complex|adduct|racem", re.I)

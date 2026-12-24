@@ -1,6 +1,7 @@
 """Output-derived chemical identity. Never infer success from drawing metadata."""
 from __future__ import annotations
 
+import re
 from collections import Counter
 from copy import deepcopy
 from functools import reduce
@@ -28,12 +29,16 @@ def mol_from_smiles(smiles, *, hydrogens=False):
     params = Chem.SmilesParserParams()
     params.removeHs = not hydrogens
     mol = Chem.MolFromSmiles(smiles, params)
-    if mol is None or not _drops_stereo(mol, smiles):
+    if mol is None:
         return mol
-    with ligand_stereo.dependent_stereo():
-        fuller = Chem.MolFromSmiles(smiles, params)
-    if ligand_stereo.count_stereo(fuller) > ligand_stereo.count_stereo(mol):
-        mol = fuller
+    drops, wedged = _drops_stereo(mol, smiles), re.search(r'\|.*w[UD]:', smiles)
+    if not drops and not wedged:
+        return mol
+    if drops:
+        with ligand_stereo.dependent_stereo():
+            fuller = Chem.MolFromSmiles(smiles, params)
+        if ligand_stereo.count_stereo(fuller) > ligand_stereo.count_stereo(mol):
+            mol = fuller
     params.removeHs = False
     full = Chem.MolFromSmiles(smiles, params)
     if full.GetNumAtoms() != mol.GetNumAtoms():
@@ -42,7 +47,10 @@ def mol_from_smiles(smiles, *, hydrogens=False):
         number = {a.GetIntProp('_written'): a.GetIdx() for a in Chem.RemoveHs(full).GetAtoms()}
     else:
         number = {i: i for i in range(mol.GetNumAtoms())}
-    ligand_stereo.read_marks(mol, smiles, number)
+    if drops:
+        ligand_stereo.read_marks(mol, smiles, number)
+    if wedged:
+        ligand_stereo.read_axes(mol, smiles, number)
     return mol
 
 

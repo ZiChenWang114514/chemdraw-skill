@@ -232,20 +232,24 @@ def open_axes(mol) -> list:
     A biaryl axis counts when at least three of the four ortho positions carry a substituent or a fused ring,
     so that it does not turn at room temperature.
     """
+    def hindered(ends) -> bool:
+        ortho = [near for end, far in (ends, ends[::-1]) for near in end.GetNeighbors() if near.GetIdx() != far.GetIdx()]
+        return sum(atom.GetDegree() == 3 for atom in ortho) >= 3
+
     found = []
     for bond in mol.GetBonds():
         ends = bond.GetBeginAtom(), bond.GetEndAtom()
         if (bond.GetBondType() != Chem.BondType.SINGLE or bond.IsInRing() or bond.GetStereo() in ATROPISOMERS
                 or not all(end.GetIsAromatic() and end.GetDegree() == 3 for end in ends)):
             continue
-        ortho = [near for end, far in (ends, ends[::-1]) for near in end.GetNeighbors() if near.GetIdx() != far.GetIdx()]
-        if sum(atom.GetDegree() == 3 for atom in ortho) >= 3 and _two_forms(mol, bond.GetIdx()):
+        if hindered(ends) and _two_forms(mol, bond.GetIdx()):
             found.append(bond.GetIdx())
     assigned = {i for element, _ in ligand_stereo.marked(mol) for i in element.holders}
     for atom in mol.GetAtoms():
         spiro = atom.GetDegree() == 4 and all(bond.IsInRing() for bond in atom.GetBonds())
-        element = ligand_stereo.element_at(mol, atom.GetIdx()) if spiro or atom.GetDegree() == 2 else None
+        element = ligand_stereo.element_at(mol, atom.GetIdx()) if spiro or atom.GetDegree() < 4 else None
         if (element is None or element.holders[0] != atom.GetIdx() or assigned & set(element.holders)
+                or element.biaryl and not hindered([mol.GetAtomWithIdx(i) for i in element.holders])
                 or spiro != (element.kind == ligand_stereo.CENTRE)):
             continue
         if ligand_stereo.is_stereogenic(mol, element) and not _ordinary_centre(mol, atom):

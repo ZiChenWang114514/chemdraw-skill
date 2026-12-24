@@ -46,6 +46,7 @@ Atom dict keys
     num_hydrogens int   explicit H count (omit or None for C to get implicit)
     cfg          int    stereo flag (1=wedge up, 6=wedge down, 4=either)
     charge       int    formal charge (0 = omit)
+    show_symbol  bool   write the C of a carbon that would be a bare corner
 
 Bond dict keys
     index        int    bond number (1-based, must be unique)
@@ -437,12 +438,13 @@ def _build_fragment(
         attrs = [f'id="{atom_xml_id}"', f'p="{ax:.2f} {ay:.2f}"', f'Z="{z}"']
 
         is_carbon = (sym == "C")
+        shown = a.get("isotope") or a.get("show_symbol")
 
         # Charge & Radical
         charge = a.get("charge", 0)
         rad_attr_val, unpaired = drawn_radical(a)
 
-        if not is_carbon or a.get("isotope"):
+        if not is_carbon or shown:
             el_num = element_number(sym)
             if el_num:
                 attrs.append(f'Element="{el_num}"')
@@ -450,7 +452,7 @@ def _build_fragment(
             attrs.append(f'NumHydrogens="{nh}"')
             attrs.append('NeedsClean="yes"')
             attrs.append('AS="N"')
-        elif (charge or rad_attr_val or a.get("isotope")) and "num_hydrogens" in a:
+        elif (charge or rad_attr_val) and "num_hydrogens" in a:
             attrs.append(f'NumHydrogens="{a["num_hydrogens"]}"')
 
         if charge:
@@ -472,7 +474,7 @@ def _build_fragment(
         if rad_attr_val and not external_ports:
             symbols += electron_symbols(atom_xml_id, electron_marks(
                 ax, ay, vectors[a["index"]], rad_attr_val, unpaired, sym, nh, charge), ids.next)
-        if external_ports or (is_carbon and not charge and not a.get("isotope") and not rad_attr_val):
+        if external_ports or (is_carbon and not charge and not shown and not rad_attr_val):
             # The expanded fragment derives labels from its atom properties.
             lines.append(f'<n {" ".join(attrs)}/>')
         else:
@@ -636,6 +638,7 @@ def mol_to_atom_bond_dicts(
     from .chemistry_semantics import (
         _elemental_metal, conventional_halogen_oxides, mol_from_smiles, open_double_bonds, radical_state,
         require_supported, semantic_key, wedge_marks)
+    from .ligand_stereo import cumulated
     from .render.depiction import lay_out
 
     if isinstance(mol_or_smiles, str):
@@ -704,6 +707,8 @@ def mol_to_atom_bond_dicts(
         nh = 0 if _elemental_metal(atom) else atom.GetTotalNumHs(includeNeighbors=False)
         if sym != "C" or charge or isotope or a.get("radical"):
             a["num_hydrogens"] = nh
+        elif cumulated(atom):
+            a["num_hydrogens"], a["show_symbol"] = nh, True
         if i in enhanced:
             a["enhanced_stereo_type"], a["enhanced_stereo_group"] = enhanced[i]
         if i == 0:

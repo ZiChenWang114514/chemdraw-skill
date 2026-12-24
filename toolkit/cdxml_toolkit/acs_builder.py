@@ -460,7 +460,7 @@ class Fig:
                     symbols += electron_symbols(ids[i], marks, self._id)
                     for _, first, second in marks:
                         self._bb(*first, 2); self._bb(*(second or first), 2)
-                if sym != 'C' or chg or isotope or i in radical_states or (label_text and i in label_text):
+                if sym != 'C' or chg or isotope or i in radical_states or ligand_stereo.cumulated(a) or (label_text and i in label_text):
                     attrs += f' Element="{ELEM.get(sym, a.GetAtomicNum())}" NumHydrogens="{nh}"'
                     if chg:
                         attrs += f' Charge="{chg}"'

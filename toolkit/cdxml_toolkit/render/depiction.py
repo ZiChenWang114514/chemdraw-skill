@@ -15,6 +15,7 @@ from rdkit.Chem import AllChem, rdCoordGen, rdDepictor
 from rdkit.Geometry import Point3D
 
 from ..depiction_geometry import Skeleton
+from ..chemistry_semantics import ATROPISOMERS
 from ..ligand_stereo import turn_chains
 from .declash import Candidate, choose
 
@@ -161,6 +162,14 @@ def _views_of_model(mol: Any, skeleton: Skeleton) -> list[np.ndarray]:
         return []
     try:
         model = Chem.AddHs(mol)
+        # Either way round an axis gives the same views, and the wedge is chosen for the view. The embedding of
+        # a given axis often fails.
+        for bond in model.GetBonds():
+            if bond.GetStereo() in ATROPISOMERS:
+                bond.SetStereo(Chem.BondStereo.STEREONONE)
+                for end in (bond.GetBeginAtom(), bond.GetEndAtom()):
+                    for near in end.GetBonds():
+                        near.SetBondDir(Chem.BondDir.NONE)
         settings = AllChem.ETKDGv3()
         settings.randomSeed, settings.maxIterations = 7, 20
         if AllChem.EmbedMolecule(model, settings) != 0:

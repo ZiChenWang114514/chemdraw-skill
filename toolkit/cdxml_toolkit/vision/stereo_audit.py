@@ -1097,7 +1097,7 @@ def _ligand_stereo_entries(cand: Chem.Mol, reading: Chem.Mol, s2t: dict[int, int
                   else "agreed" if sign == read_sign else "conflict")
         entries.append({"atom": atom, "yours": label, "candidate": label, "reading": read_label,
                         "same": sign == read_sign if sign and read_sign else None, "status": status,
-                        "note": "configuration of an allene, cumulene or spiro atom"})
+                        "note": "configuration of an allene, cumulene, spiro atom or bridged biaryl axis"})
     return entries
 
 

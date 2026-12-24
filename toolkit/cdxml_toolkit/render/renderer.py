@@ -651,7 +651,7 @@ def _build_fragment(
             f'Z="{z}"',
         ]
 
-        is_carbon = (sym == "C" and not charge and not isotope)
+        is_carbon = (sym == "C" and not charge and not isotope and not a.get("show_symbol"))
         is_variable = elem_num == 0
         if is_variable:
             # Element=0 is accepted by some parsers but cannot be opened by
