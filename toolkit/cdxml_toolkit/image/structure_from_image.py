@@ -79,6 +79,8 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
+from . import cv_io
+
 
 class _OptionalModule:
     """An optional dependency, imported on first use; false when it cannot be imported.
@@ -168,7 +170,7 @@ def _load_decimer(hand_drawn: bool = False):
                                 raise RuntimeError("opencv-python is required to write image crops")
                             with tempfile.TemporaryDirectory(prefix="cdxml-decimer-") as tmp_dir:
                                 crop_path = os.path.join(tmp_dir, "crop.png")
-                                cv2.imwrite(crop_path, image_input)
+                                cv_io.write_image(crop_path, image_input)
                                 rows = _engine_env.call(
                                     "decimer-local",
                                     "predict",
@@ -324,7 +326,7 @@ def load_image(path: str, page: int = 0) -> "np.ndarray":
         # PyMuPDF returns RGB; convert to BGR for OpenCV
         return cv2.cvtColor(arr, cv2.COLOR_RGB2BGR)
 
-    img = cv2.imread(path, cv2.IMREAD_COLOR)
+    img = cv_io.read_image(path, cv2.IMREAD_COLOR)
     if img is None:
         raise FileNotFoundError(f"Cannot read image: {path}")
     return img
@@ -758,7 +760,7 @@ def _extract_structures_raw(
             crop_paths = []
             for idx, (crop, _bbox) in enumerate(regions):
                 crop_path = os.path.join(tmp_dir, f"crop_{idx:03d}.png")
-                cv2.imwrite(crop_path, crop)
+                cv_io.write_image(crop_path, crop)
                 crop_paths.append(crop_path)
             batched_rows = _engine_env.call(
                 "decimer-local",
@@ -793,7 +795,7 @@ def _extract_structures_raw(
                 with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tf:
                     tmp_path = tf.name
                 try:
-                    cv2.imwrite(tmp_path, crop)
+                    cv_io.write_image(tmp_path, crop)
                     try:
                         result = predict_fn(tmp_path, confidence=True)
                         if isinstance(result, tuple):

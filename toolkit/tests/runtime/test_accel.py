@@ -133,6 +133,23 @@ def test_resident_daemon_lifecycle_warm_hit_lru_and_stop(tmp_path: Path, mock_wo
     assert accel.active_daemons(tmp_path) == []
 
 
+def test_a_worker_that_changed_replaces_the_resident_one(tmp_path: Path, mock_worker: Path, monkeypatch):
+    """After an update the resident worker would go on answering with the code it was started from."""
+    monkeypatch.setattr(accel, 'PING_TIMEOUT_SECONDS', 30)
+    first, mode = _call(tmp_path, mock_worker)
+    assert mode == 'daemon_warm'
+    again, mode = _call(tmp_path, mock_worker)
+    assert mode == 'daemon_hit' and again['result']['pid'] == first['result']['pid']
+
+    mock_worker.write_text(mock_worker.read_text(encoding='utf-8') + chr(10) + '# changed', encoding='utf-8')
+    after, mode = _call(tmp_path, mock_worker)
+
+    assert mode == 'daemon_warm'
+    assert after['result']['pid'] != first['result']['pid']
+    assert after['result']['calls'] == 1
+    assert len(accel.stop_all_daemons(tmp_path)) == 1
+
+
 def test_busy_daemon_is_neither_deleted_nor_duplicated(tmp_path: Path, mock_worker: Path, monkeypatch):
     monkeypatch.setattr(accel, 'PING_TIMEOUT_SECONDS', 0.3)
     first, _ = _call(tmp_path, mock_worker)

@@ -645,6 +645,35 @@ def _decimer_local(params, data_dir, spec):
     return out
 
 
+def _read_image(path):
+    """``cv2.imread`` for any path: it takes the path through the system's narrow character API, so on
+    Windows one with a Chinese or accented character is simply not found. ``image/cv_io.py`` holds the
+    same two functions for the package, which this script cannot import."""
+    import cv2
+    import numpy as np
+    try:
+        data = np.fromfile(path, dtype=np.uint8)
+    except OSError:
+        return None
+    return cv2.imdecode(data, cv2.IMREAD_COLOR) if data.size else None
+
+
+def _write_image(path, image):
+    """``cv2.imwrite`` for any path; RuntimeError when the image cannot be encoded or written."""
+    import cv2
+    try:
+        ok, buffer = cv2.imencode(os.path.splitext(path)[1] or '.png', image)
+    except cv2.error as exc:  # an empty or malformed array
+        raise RuntimeError(f'the image could not be encoded: {path} ({exc})') from exc
+    if not ok:
+        raise RuntimeError(f'the image could not be encoded: {path}')
+    os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
+    try:
+        buffer.tofile(path)
+    except OSError as exc:
+        raise RuntimeError(f'the image could not be written: {path} ({exc})') from exc
+
+
 def _segment(params, data_dir, spec):
     """Find structures with the mask network, then cut each one from the page with a margin.
 
@@ -655,7 +684,7 @@ def _segment(params, data_dir, spec):
     os.makedirs(params['out_dir'], exist_ok=True)
     out = []
     for page_index, path in enumerate(params['images']):
-        image = cv2.imread(path)
+        image = _read_image(path)
         if image is None:
             out.append({'source': path, 'segments': [], 'bboxes': []})
             continue
@@ -671,7 +700,7 @@ def _segment(params, data_dir, spec):
             crop = cv2.copyMakeBorder(image[top:bottom, left:right], 12, 12, 12, 12, cv2.BORDER_CONSTANT,
                                       value=(255, 255, 255))
             target = os.path.join(params['out_dir'], f'{params["stem"]}-p{page_index + 1}-s{number}.png')
-            cv2.imwrite(target, crop)
+            _write_image(target, crop)
             files.append(target)
             found.append([int(left), int(top), int(right), int(bottom)])
         out.append({'source': path, 'segments': files, 'bboxes': found})

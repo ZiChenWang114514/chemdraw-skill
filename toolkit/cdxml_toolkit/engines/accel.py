@@ -82,6 +82,28 @@ def daemon_state_path(engine_home: Path, engine: str, device: str) -> Path:
     return _daemons_dir(engine_home) / f'{engine}.{safe_dev}.json'
 
 
+def worker_stamp(worker_script: Path) -> str:
+    """What the resident worker was started from. The worker imports nothing from this package, so its own
+    file says which code it answers with."""
+    try:
+        stat = worker_script.stat()
+    except OSError:
+        return ''
+    return f'{stat.st_mtime_ns}.{stat.st_size}'
+
+
+def _stamp_file(state_file: Path) -> Path:
+    return state_file.with_suffix('.worker')
+
+
+def _recorded_stamp(state_file: Path) -> str:
+    """The stamp written when the resident worker was started; empty when there is none to read."""
+    try:
+        return _stamp_file(state_file).read_text(encoding='utf-8').strip()
+    except OSError:
+        return ''
+
+
 def idle_timeout_seconds() -> int:
     raw = os.environ.get('CHEMDRAW_ACCEL_IDLE', '').strip()
     if raw:
@@ -284,9 +306,14 @@ def call_via_daemon(
         return None
 
     state_file = daemon_state_path(engine_home, engine, device_key)
+    stamp = worker_stamp(worker_script)
     status, info = probe_daemon(state_file)
     if status == 'busy':
         return None
+    if info is not None and _recorded_stamp(state_file) != stamp:
+        # The toolkit was updated under a resident worker, which would go on answering with the old code.
+        stop_daemon_file(state_file)
+        info = None
     mode = 'daemon_hit'
 
     if info is None:
@@ -305,6 +332,10 @@ def call_via_daemon(
         creationflags = 0
         if os.name == 'nt':
             creationflags = getattr(subprocess, 'CREATE_NO_WINDOW', 0) | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)
+        try:
+            _stamp_file(state_file).write_text(stamp, encoding='utf-8')
+        except OSError:
+            pass
         try:
             proc = subprocess.Popen(
                 cmd,
