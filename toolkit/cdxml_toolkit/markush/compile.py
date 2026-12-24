@@ -200,37 +200,66 @@ def to_molblock(cxsmiles: str, coords: dict[int, tuple[float, float]] | None = N
     return Chem.MolToV3KMolBlock(mol)
 
 
-def capacity_warnings(spec) -> list[str]:
-    """Atoms that cannot carry every group the spec requires on them.
+def _placements(graph, defs, mol, rng=None):
+    """Match each requested occurrence to a distinct site within its group.
 
-    A group attaches by a single bond and uses one hydrogen of its atom.  A group
-    whose minimum count covers all of its sites must sit on each of them, so an
-    atom with fewer free hydrogens than such groups can never give a real member.
-    The drawing is still valid, which is why these are warnings and not errors.
+    A site can carry different groups up to its hydrogen count. Reroute
+    earlier assignments along augmenting paths when the last choice is full.
+    With no RNG, test just the mandatory counts for validation.
     """
+    sites, capacity, assigned = {}, {}, {}
+    for g in graph.groups:
+        name = g['group']
+        if graph.atoms[graph.index[g['on'][0]]].get('kind') == 'ring':
+            continue  # sites inside a variable ring are not specified
+        sites[name] = list(g['on'])
+        if rng:
+            rng.shuffle(sites[name])
+        for ref in sites[name]:
+            atom = mol.GetAtomWithIdx(graph.index[ref])
+            capacity[ref] = atom.GetTotalNumHs() if atom.GetAtomicNum() else len(graph.groups)
+            assigned.setdefault(ref, set())
+
+    def place(name, visited):
+        if name in visited:
+            return False
+        visited.add(name)
+        for ref in sites[name]:
+            taken = assigned[ref]
+            if name in taken:
+                continue
+            if len(taken) == capacity[ref]:
+                displaced = next((old for old in sorted(taken) if place(old, visited)), None)
+                if displaced is None:
+                    continue
+                taken.remove(displaced)
+            taken.add(name)
+            return True
+        return False
+
+    for name, refs in sites.items():
+        lo, hi = (defs.get(name) or {}).get('count_range') or [1, 1]
+        count = rng.randint(lo, max(lo, min(hi, len(refs)))) if rng else lo
+        for _ in range(count):
+            visited = set()
+            if not place(name, visited):
+                blocked = sorted({ref for key in visited for ref in sites[key]})
+                raise MemberError(
+                    f"Not enough open positions at {', '.join(map(repr, blocked))} for "
+                    f"{', '.join(sorted(visited))} ({name} needs {count} distinct sites). "
+                    'Add open sites to "on" or lower "count_range" if the claim permits.', visited)
+    return assigned
+
+
+def capacity_warnings(spec) -> list[str]:
+    """An overfull claim still draws, but its mandatory groups cannot all fit."""
     spec = load_spec(spec)
     graph = build_graph(spec)
-    defs = spec.get('definitions') or {}
-    required: dict[str, list[str]] = {}
-    for g in graph.groups:
-        sites = [r for r in g['on'] if graph.atoms[graph.index[r]].get('kind') != 'ring']
-        low = ((defs.get(g['group']) or {}).get('count_range') or [1, 1])[0]
-        if sites and low >= len(sites):
-            for ref in sites:
-                required.setdefault(ref, []).append(g['group'])
-    warnings = []
-    for ref, groups in required.items():
-        atom = graph.mol.GetAtomWithIdx(graph.index[ref])
-        if not atom.GetAtomicNum():
-            continue
-        free = atom.GetTotalNumHs()
-        if len(groups) > free:
-            names = ', '.join(sorted(groups))
-            warnings.append(
-                f'Atom {ref!r} ({atom.GetSymbol()}) has {free} open position(s) but {len(groups)} '
-                f'required group(s) attach there ({names}); no member can be enumerated. '
-                f'Move a group to another atom, or give it "count_range": [0, n] if it is optional.')
-    return warnings
+    try:
+        _placements(graph, spec.get('definitions') or {}, graph.mol)
+    except MemberError as exc:
+        return [str(exc)]
+    return []
 
 
 class MemberError(ValueError):
@@ -254,7 +283,7 @@ def enumerate_members(spec, n: int = 5, seed: int = 0) -> dict:
     defs = spec.get('definitions') or {}
     rng = random.Random(seed)
     missing = sorted({cx_label(a) for a in graph.atoms
-                      if a.get('kind') in ('generic', 'ring') and not _definition(defs, a)})
+                      if a.get('kind') in ('generic', 'ring') and not (_definition(defs, a) or {}).get('values')})
     results, failures, failed_groups, failed_attempts = [], [], set(), 0
     for k in range(n * 4):
         if len(results) >= n:
@@ -287,34 +316,36 @@ def _one_member(spec, graph, defs, rng):
     for i, info in enumerate(graph.atoms):
         mol.GetAtomWithIdx(i).SetProp(_SPEC_REF, str(info['ref']))
     placed: dict[str, list[str]] = {}  # spec atom id -> the groups attached to it in this sample
-    # variable-position groups: attach the group value at random allowed atoms
-    removal = []
-    for g in graph.groups:
-        removal += [g['star'], g['label_atom']]
-        item = defs.get(g['group'])
-        if not item or not item.get('values'):
-            raise MemberError(f"no values for {g['group']}", [g['group']])
-        lo, hi = (item.get('count_range') or [1, 1])
-        sites = [r for r in g['on'] if graph.atoms[graph.index[r]].get('kind') != 'ring']
-        if not sites:  # substituent on a variable ring: its atoms only exist after expansion
-            continue
-        k = rng.randint(lo, min(hi, len(sites)))
-        for ref in rng.sample(sites, k):
-            _attach(mol, graph.index[ref], rng.choice(item['values']))
-            placed.setdefault(ref, []).append(g['group'])
-    # pseudo atoms: replace by a value with matching attachment count
+    # Retain each original bond's rank when replacing either end of it.
+    for bond in mol.GetBonds():
+        bond.SetIntProp('_spec_order', bond.GetIdx())
+    removal = {i for g in graph.groups for i in (g['star'], g['label_atom'])}
     for i, info in enumerate(graph.atoms):
-        if info.get('kind') not in ('generic', 'ring') or info['ref'] in {g['group'] for g in graph.groups}:
+        if i in removal or not info.get('label'):
             continue
+        ref, name = info['ref'], cx_label(info)
         item = _definition(defs, info)
-        if info['ref'] in {g['group'] for g in graph.groups}:
-            continue
         if not item or not item.get('values'):
-            raise MemberError(f"no values for {cx_label(info)}", [info['ref']])
-        mol.GetAtomWithIdx(i).SetProp('_replace', rng.choice(item['values']))
+            raise MemberError(f"Atom {ref!r} ({name}): supply concrete definition values.", [name])
+        text = rng.choice(item['values'])
+        placed[ref] = [name]
+        target = mol.GetAtomWithIdx(i)
+        if text in ELEMENTS:
+            target.SetAtomicNum(ELEMENTS[text])
+            target.SetNoImplicit(False)
+            target.UpdatePropertyCache(strict=False)
+        else:
+            target.SetProp('_replace', text)
+    for ref, names in _placements(graph, defs, mol, rng).items():
+        for name in sorted(names):
+            item = defs.get(name)
+            if not item or not item.get('values'):
+                raise MemberError(f"Atom {ref!r}: supply concrete values for {name}.", [name])
+            _attach(mol, graph.index[ref], rng.choice(item['values']))
+            placed.setdefault(ref, []).append(name)
     for idx in sorted(removal, reverse=True):
         mol.RemoveAtom(idx)
-    mol = _expand_pseudo(mol)
+    mol = _expand_pseudo(mol, placed)
     problems = Chem.DetectChemistryProblems(mol)
     if problems:
         raise _member_error(mol, problems, placed)
@@ -362,32 +393,32 @@ def _attach(mol, idx, value):
     mol.__init__(combo)
 
 
-def _expand_pseudo(mol):
+def _expand_pseudo(mol, placed):
     while True:
         target = next((a for a in mol.GetAtoms() if a.HasProp('_replace')), None)
         if target is None:
             return mol
         text = target.GetProp('_replace')
         target.ClearProp('_replace')
-        if text in ELEMENTS:  # atom-list variable such as G = C or N
-            target.SetAtomicNum(ELEMENTS[text])
-            target.SetNoImplicit(False)
-            target.SetNumExplicitHs(0)
-            continue
+        ref = target.GetProp(_SPEC_REF)
         value = Chem.MolFromSmiles(text)
         if value is None:
             raise ValueError(f'bad value SMILES {text!r}')
         stars = sorted((a for a in value.GetAtoms() if a.GetAtomicNum() == 0),
                        key=lambda a: a.GetAtomMapNum())
-        nbrs = [(n.GetIdx(), mol.GetBondBetweenAtoms(target.GetIdx(), n.GetIdx()).GetBondType())
-                for n in target.GetNeighbors()]
-        if len(stars) != len(nbrs):
-            raise ValueError(f'value has {len(stars)} attachment points, atom needs {len(nbrs)}')
+        nbrs = sorted((b.GetIntProp('_spec_order'), b.GetOtherAtomIdx(target.GetIdx()), b.GetBondType())
+                      for b in target.GetBonds() if b.HasProp('_spec_order'))
+        if len(stars) != len(nbrs) or len(nbrs) != target.GetDegree():
+            raise MemberError(f"Atom {ref!r}: choose a value with {target.GetDegree()} attachment points "
+                              f"instead of {text!r}.", placed[ref])
+        for atom in value.GetAtoms():
+            atom.SetProp(_SPEC_REF, ref)
         combo = Chem.RWMol(Chem.CombineMols(mol, value))
         offset = mol.GetNumAtoms()
-        for (nbr, btype), star in zip(nbrs, stars):
+        for (rank, nbr, btype), star in zip(nbrs, stars):
             inner = star.GetNeighbors()[0].GetIdx() + offset
             combo.AddBond(nbr, inner, btype)
+            combo.GetBondBetweenAtoms(nbr, inner).SetIntProp('_spec_order', rank)
         for idx in sorted([s.GetIdx() + offset for s in stars] + [target.GetIdx()], reverse=True):
             combo.RemoveAtom(idx)
         mol = combo
