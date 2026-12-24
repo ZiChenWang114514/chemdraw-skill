@@ -10,7 +10,7 @@ import pytest
 from rdkit import Chem
 
 from cdxml_toolkit import acs_builder
-from cdxml_toolkit.chemistry_semantics import read_molecules, validate_fragment
+from cdxml_toolkit.chemistry_semantics import read_molecules, semantic_key, validate_fragment
 from cdxml_toolkit.mcp_runtime.figure_draw import draw_figure
 from cdxml_toolkit.render import metal_stereo
 from cdxml_toolkit.render.coordination_layout import settled_smiles
@@ -44,12 +44,14 @@ def donors(path):
     metal = next(i for i, z in number.items() if 20 < z < 31 or 38 < z < 49 or 70 < z < 81)
     place = {i: [float(v) for v in n.get("p").split()] for i, n in nodes.items()}
     out = []
+    signs = [SIGNS.get(display, 0) if from_metal else 0 for _, display, from_metal in links[metal]]
+    filled = sorted(signs) == [-1, 0, 0, 0, 0, 1]  # four donors in the plane: the other two are upright on it
     for i, display, from_metal in links[metal]:
         x, y = place[i][0] - place[metal][0], place[metal][1] - place[i][1]
         up = SIGNS.get(display, 0) if from_metal else 0
         flat = math.sqrt(0.5 if up else 1) / math.hypot(x, y)
         out.append((Chem.GetPeriodicTable().GetElementSymbol(number[i]),
-                    np.array([x * flat, y * flat, up * math.sqrt(0.5)])))
+                    np.array([0, 0, up]) if filled and up else np.array([x * flat, y * flat, up * math.sqrt(0.5)])))
     ids = [i for i, _, _ in links[metal]]
     joined = set()
     for a in ids:
@@ -120,13 +122,17 @@ def isomer(path):
     (RU_CL2_BPY2, "trans", ["Cl-Cl", "N-N", "N-N"], None),
     ("N->[Co](Cl)(Cl)(Cl)(<-N)<-N", "fac", ["Cl-N"] * 3, None),
     ("N->[Co](Cl)(Cl)(Cl)(<-N)<-N", "mer", ["Cl-Cl", "Cl-N", "N-N"], None),
-    (RU_TERPY, "trans-Cl,Cl", ["C-N", "Cl-Cl", "N-N"], None),
+    ("[Co+3]123(<-NCCN->1)(<-NCCN->2)<-N[C@@H](C)CN->3", "delta", ["N-N"] * 3, "delta"),
+    ("Cl[Ru]12(Cl)(<-P(c3ccccc3)(c3ccccc3)CCP->1(c1ccccc1)c1ccccc1)<-N[C@@H](c1ccccc1)[C@H](c1ccccc1)N->2",
+     "trans", ["Cl-Cl", "N-P", "N-P"], None),
 ])
 def test_the_places_and_wedges_show_the_isomer_asked_for(tmp_path, smiles, geometry, trans, screw):
     report, warnings = draw(tmp_path, smiles, geometry)
     assert report["checks_passed"] is True and not warnings, report["warnings"]
     assert isomer(tmp_path / "a.cdxml") == (trans, screw)
-    styles = [b.get("Display") for b in ET.parse(tmp_path / "a.cdxml").iter("b") if b.get("Display") in SIGNS]
+    page = ET.parse(tmp_path / "a.cdxml")
+    metal = next(n.get("id") for n in page.iter("n") if int(n.get("Element") or 6) > 20 and n.get("Element") != "35")
+    styles = [b.get("Display") for b in page.iter("b") if b.get("Display") in SIGNS and b.get("B") == metal]
     assert sorted(styles) == ["WedgeBegin"] * 2 + ["WedgedHashBegin"] * 2
 
 
@@ -272,3 +278,76 @@ def test_the_page_builder_draws_a_stereo_tag():
     page.add_smiles(SIX.format(5), at=(100, 100))
     fragment = next(ET.fromstring(page.to_cdxml().encode()).iter("fragment"))
     assert metal_stereo.shows_tags(Chem.MolFromSmiles(SIX.format(5)), metal_stereo.read_drawing(fragment))
+
+
+EDTA = "C1(=O)O[Co-]2345<-N(C1)(CC(=O)O2)CCN->3(CC(=O)O4)CC(=O)O5"
+TRIEN = "Cl[Co+]123(Cl)<-NCCN->1CCN->2CCN->3"
+SALEN = "Cl[Ti]123(Cl)Oc4ccccc4C=N->1CCN->2=Cc1ccccc1O3"
+
+
+def hand_of_the_rings(path):
+    """Delta or lambda by the pairs of chelate rings without a common donor: a right-handed screw is delta."""
+    atoms, joined = donors(path)
+    _, corners = octahedron([v for _, v in atoms])
+    balance = 0
+    for (a, b), (c, d) in itertools.combinations(sorted(joined), 2):
+        if len({a, b, c, d}) == 4:
+            first, second = corners[b] - corners[a], corners[d] - corners[c]
+            second = second if first @ second > 0 else -second
+            balance += int(np.sign(round((corners[c] + corners[d] - corners[a] - corners[b]) @ np.cross(first, second), 6)))
+    return {-1: "delta", 0: None, 1: "lambda"}[int(np.sign(balance))]
+
+
+@pytest.mark.parametrize("smiles, geometry, trans, screw", [
+    (EDTA, "delta", ["N-O", "N-O", "O-O"], "delta"),
+    (EDTA, "lambda", ["N-O", "N-O", "O-O"], "lambda"),
+    (TRIEN, "trans", ["Cl-Cl", "N-N", "N-N"], None),
+    (SALEN, "trans", ["Cl-Cl", "N-O", "N-O"], None),
+    ("Cl[Co]12(Cl)(Cl)<-NCCN->1CCN->2", "fac", ["Cl-N"] * 3, None),
+    ("Cl[Co]12(Cl)(Cl)<-NCCN->1CCN->2", "mer", ["Cl-Cl", "Cl-N", "N-N"], None),
+    ("[Co+3]1234(<-NCCN->1CCN->2)<-NCCN->3CCN->4", "mer", ["N-N"] * 3, None),
+    ("Cl[Co+]123(Cl)<-N4CCCN->1CCN->2CCCN->3CC4", "trans", ["Cl-Cl", "N-N", "N-N"], None),
+    (RU_TERPY, "trans-Cl,Cl", ["C-N", "Cl-Cl", "N-N"], None),
+])
+def test_ligands_with_three_or_more_donors(tmp_path, smiles, geometry, trans, screw):
+    report, warnings = draw(tmp_path, smiles, geometry)
+    assert report["checks_passed"] is True and not warnings, report["warnings"]
+    assert isomer(tmp_path / "a.cdxml")[0] == trans
+    if screw or geometry == "trans":
+        assert hand_of_the_rings(tmp_path / "a.cdxml") == screw
+
+
+def test_two_terpyridines_are_drawn_without_being_asked_for_an_isomer(tmp_path):
+    report, warnings = draw(tmp_path, "[Ru+2]1234(<-n5ccccc5-c5cccc(n->15)-c1ccccn->21)<-n1ccccc1-c1cccc(n->31)-c1ccccn->41")
+    assert report["checks_passed"] is True and not warnings, report["warnings"]
+    assert isomer(tmp_path / "a.cdxml")[0] == ["N-N"] * 3
+
+
+@pytest.mark.parametrize("name, geometry, trans, screw", [
+    ("mer-Ir(ppy)3", "rac", ["C-C", "C-N", "N-N"], None),
+    ("fac-Ir(ppy)3", "lambda", ["C-N"] * 3, "lambda"),
+    ("\u0394-[Ru(bpy)3]Cl2", None, ["N-N"] * 3, "delta"),
+])
+def test_the_name_of_a_complex_states_its_isomer(tmp_path, name, geometry, trans, screw):
+    entry = {"id": "a", "name": name, **({"geometry": geometry} if geometry else {})}
+    report = draw_figure({"kind": "molecule", "species": [entry]}, str(tmp_path / "a.cdxml"), render=False)
+    assert report["checks_passed"] is True and not report["warnings"], report
+    found = isomer(tmp_path / "a.cdxml")
+    assert found[0] == trans and screw in (None, found[1])
+
+
+def test_a_name_and_a_geometry_that_disagree_are_refused(tmp_path):
+    entry = {"id": "a", "name": "fac-Ir(ppy)3", "geometry": "mer"}
+    report = draw_figure({"kind": "molecule", "species": [entry]}, str(tmp_path / "a.cdxml"), render=False)
+    assert report["ok"] is False and "different isomers" in report["errors"][0]
+
+
+def test_a_dimer_has_one_key_however_it_is_written():
+    dimer = Chem.MolFromSmiles("c1ccc2-c3ccccn3->[Ir]34(-c2c1)(-c1ccccc1-c1ccccn->31)Cl->[Ir]13(-c5ccccc5-c5ccccn->15)"
+                               "(-c1ccccc1-c1ccccn->31)Cl->4")
+    keys, shuffle = set(), random.Random(3)
+    for _ in range(12):
+        order = list(range(dimer.GetNumAtoms()))
+        shuffle.shuffle(order)
+        keys.add(semantic_key(Chem.RenumberAtoms(dimer, order)))
+    assert len(keys) == 1

@@ -203,6 +203,38 @@ def has_metal_stereo(mol):
     return any(a.GetChiralTag() in METAL_SHAPES for a in mol.GetAtoms())
 
 
+def wedge_bonds(mol):
+    """Wedge ``mol`` as RDKit does, with the rings that a metal closes counted as rings.
+
+    A stereocentre in a chelate ring then has its wedge on the group outside the ring, not on the bond to the donor.
+    """
+    chelated = any(b.GetBondType() == Chem.BondType.DATIVE for b in mol.GetBonds())
+    if chelated:
+        Chem.GetSSSR(mol, includeDativeBonds=True)
+    Chem.WedgeMolBonds(mol, mol.GetConformer())
+    if chelated:
+        Chem.GetSSSR(mol)
+
+
+def _with_bridges_settled(mol):
+    """``mol`` with its atoms in an order that depends on which bond of a bridging donor (M-Cl->M) is the donor bond.
+
+    RDKit does not look at the direction of a donor bond when it orders atoms, so equal dimers could get two keys.
+    """
+    donors = [b for b in mol.GetBonds() if b.GetBondType() == Chem.BondType.DATIVE]
+    if not any(is_metal(n) and n.GetIdx() != b.GetEndAtomIdx() for b in donors for n in b.GetBeginAtom().GetNeighbors()):
+        return None
+    marked = Chem.RWMol(mol)
+    for bond in donors:
+        middle = marked.AddAtom(Chem.Atom(0))
+        marked.RemoveBond(bond.GetBeginAtomIdx(), bond.GetEndAtomIdx())
+        marked.AddBond(bond.GetBeginAtomIdx(), middle, Chem.BondType.SINGLE)
+        marked.AddBond(middle, bond.GetEndAtomIdx(), Chem.BondType.DOUBLE)
+    marked.UpdatePropertyCache(strict=False)
+    ranks = list(Chem.CanonicalRankAtoms(marked, breakTies=True))[:mol.GetNumAtoms()]
+    return Chem.RenumberAtoms(mol, sorted(range(mol.GetNumAtoms()), key=ranks.__getitem__))
+
+
 def semantic_key(mol):
     """A canonical SMILES that is equal for equal molecules.
 
@@ -222,7 +254,11 @@ def semantic_key(mol):
         | Chem.CXSmilesFields.CX_COORDINATE_BONDS
         | Chem.CXSmilesFields.CX_BOND_ATROPISOMER
     )
-    key = Chem.MolToCXSmiles(copy, Chem.SmilesWriteParams(), flags)
+    bridged = _with_bridges_settled(copy)
+    params = Chem.SmilesWriteParams()
+    if bridged is not None:
+        copy, params.canonical = bridged, False
+    key = Chem.MolToCXSmiles(copy, params, flags)
     if has_stereo_axis(copy):
         # The mark of an axis can stand on any of its four ring bonds; which one is settled by the SMILES order.
         again = Chem.MolFromSmiles(key)

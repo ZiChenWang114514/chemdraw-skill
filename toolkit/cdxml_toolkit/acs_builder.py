@@ -30,7 +30,7 @@ from . import drawing_objects
 from .cdxml_utils import atom_label, electron_marks, electron_symbols, literal_label_display
 from .chemistry_semantics import (
     conventional_halogen_oxides, is_metal, radical_state, read_molecules, semantic_key, smiles_error,
-    validate_fragment,
+    validate_fragment, wedge_bonds,
 )
 from .option_errors import unknown_keys_error
 from .render.coordination_layout import coordination_coordinates, settle_isomer
@@ -355,7 +355,7 @@ class Fig:
                 conf.SetAtomPosition(i, (x, -y, 0))
             m.RemoveAllConformers()
             m.AddConformer(conf, assignId=True)
-            Chem.WedgeMolBonds(m, m.GetConformer())
+            wedge_bonds(m)
             self._make_way_for_displays(m, displays, ends)
             metal_bonds = {k: b for k, b in drawn_bonds(m).items() if k not in displays}
             for k, shown in metal_bonds.items():

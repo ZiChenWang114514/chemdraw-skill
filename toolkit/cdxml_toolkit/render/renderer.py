@@ -315,7 +315,8 @@ def _improve(mol: Any, **options: Any) -> Any:
 def _lay_out(mol: Any, adjust: Optional[Callable[[Any], None]] = None, *, straighten: bool = False,
              geometry: Optional[str] = None) -> Any:
     """Give ``mol`` its 2D coordinates, every layout passed through ``adjust``; returns the molecule to draw."""
-    from .coordination_layout import coordination_coordinates, other_layouts, settle_isomer
+    from .coordination_layout import (
+        coordination_coordinates, crossing_layouts, other_layouts, settle_isomer)
     from .depiction import compute_coords, conventional
 
     metal = settle_isomer(mol, geometry)  # without a view of its own, any layout that can show the isomer will do
@@ -324,7 +325,7 @@ def _lay_out(mol: Any, adjust: Optional[Callable[[Any], None]] = None, *, straig
         return _improve(mol, layouts=other_layouts(mol, metal, geometry), orient=lambda trial: None)
     compute_coords(mol, straighten)
     if adjust is None:
-        return _improve(mol, extra=_long_metal_bonds(mol, straighten))
+        return _improve(mol, extra=[*crossing_layouts(mol, geometry), *_long_metal_bonds(mol, straighten)])
     adjust(mol)
 
     def orient(trial: Any) -> None:

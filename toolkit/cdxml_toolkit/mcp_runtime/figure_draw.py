@@ -343,6 +343,7 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
             record["template"] = template.id
             smiles = template.smiles
         try:
+            geometry = _stated_geometry(entry, smiles, geometry)
             coordination_layout.settle_isomer(metal_stereo.with_hydrides(Chem.MolFromSmiles(smiles)), geometry)
         except ValueError as exc:
             errors.append(f"Species {ident}: {exc}.")
@@ -353,12 +354,35 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
     return grounded, errors
 
 
+def _stated_geometry(entry: dict, smiles: str, geometry: str | None) -> str | None:
+    """``geometry`` together with the isomer that the name of a complex starts with (fac-, trans-, \u0394-).
+
+    ValueError when the two contradict each other.
+    """
+    in_name, _ = metal_templates.isomer_in_name(entry.get("name"))
+    mol = Chem.MolFromSmiles(smiles)
+    if not in_name or not any(is_metal(a) for a in mol.GetAtoms()):
+        return geometry
+    asked = str(entry.get("geometry") or "")
+    try:
+        both = " ".join(metal_stereo.Request.of(f"{in_name} {asked}").text.split())
+    except ValueError:
+        raise ValueError(f"the name {entry['name']!r} and geometry {asked!r} state different isomers") from None
+    try:
+        coordination_layout.settle_isomer(metal_stereo.with_hydrides(mol), both)
+    except ValueError:
+        if has_metal_stereo(mol) and not asked:
+            raise
+        return geometry  # the word belongs to a ligand
+    return both
+
+
 def _isomer_remark(kind: str, text: str, asked: str | None, stated: str) -> str:
     """The rest of a warning on an isomer nobody asked for; ``kind`` and ``text`` as in ``metal_stereo.findings``."""
     if kind == "name":
         both = " It shows one hand; add rac when it stands for both." if metal_stereo.Request.of(text).screw else ""
         return (f"as the {metal_stereo.shown_name(text)} isomer, which {stated}. Check it against the source and give "
-                f"the species a geometry (this one is {' '.join(filter(None, (asked, text)))!r}).{both}")
+                f"the species a geometry (this one is {' '.join(dict.fromkeys(f'{asked or str()} {text}'.split()))!r}).{both}")
     if kind == "trans":
         return (f"with {text}. Its SMILES allows other isomers. Check it against the source; the stereo tag of the "
                 "metal in the SMILES (@OH1 to @OH30, @SP1 to @SP3) states one.")

@@ -635,7 +635,7 @@ def mol_to_atom_bond_dicts(
     from rdkit import Chem
     from .chemistry_semantics import (
         _elemental_metal, conventional_halogen_oxides, open_double_bonds, radical_state, require_supported,
-        semantic_key)
+        semantic_key, wedge_bonds)
     from .render.depiction import lay_out
     from .render.metal_stereo import drawn_bonds, with_hydrides
 
@@ -663,7 +663,7 @@ def mol_to_atom_bond_dicts(
     except Exception:
         pass
 
-    Chem.WedgeMolBonds(mol, mol.GetConformer())
+    wedge_bonds(mol)
 
     enhanced = {}
     group_names = {

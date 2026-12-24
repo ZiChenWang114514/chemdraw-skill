@@ -277,18 +277,24 @@ class Sphere:
     # Names ---------------------------------------------------------------------------------------------------
 
     def _telling(self) -> List[List[int]]:
-        """The three donors that fac and mer speak about and the two that cis and trans do, as far as there are any."""
+        """The three donors that fac and mer speak about and the two that cis and trans do, as far as there are any.
+
+        The three are like donors, or else those of a tridentate ligand (of the first of two alike ones).
+        """
         counts = Counter(self.classes.values())
         alike = {n: [[d for d, c in self.classes.items() if c == kind] for kind in sorted(counts) if counts[kind] == n]
                  for n in (1, 2, 3, 4)}
         if self.shape == "TB":
             return []
-        found = alike[3][:1] if self.shape == "OH" else []
+        three = [ligand for ligand in self.ligands if len(ligand) == 3]
+        same = len({smiles for ligand, (smiles, _) in zip(self.ligands, self._forms) if len(ligand) == 3}) == 1
+        found = (alike[3][:1] or (three[:1] if same else [])) if self.shape == "OH" else []
         if self.shape == "SP" or alike[4]:
             pairs = alike[2] or ([sum(alike[1], [])] if len(alike[1]) == 2 else [])
-        else:  # the words are clear only for a single pair on two ligands
+        else:  # the words are clear only for a single pair on two ligands, or the two beside a tetradentate one
             pairs = [list(pair) for pair in self._free_pairs()]
-            pairs = pairs if len(pairs) == 1 else []
+            pairs = pairs if len(pairs) == 1 else [
+                [d for d in self.donors if d not in ligand] for ligand in self.ligands if len(ligand) == 4]
         return found + pairs[:1]
 
     def _free_pairs(self) -> List[Tuple[int, int]]:
@@ -306,24 +312,24 @@ class Sphere:
         return self.mol.GetAtomWithIdx(donor).GetSymbol()
 
     def screw(self, order: Sequence[int]) -> Optional[str]:
-        """delta or lambda of a complex with two or three bidentate ligands, or None.
+        """delta or lambda of a complex with chelate rings, or None.
 
-        Two chelates that are not parallel are two skew lines, and the sense of their screw is the
-        descriptor. With three chelates every pair has the same one.
+        Two rings that share no donor are two skew lines (from donor to donor), and the sense of their screw is
+        the descriptor. Where a ligand has more than two donors the pairs of rings may differ; most of them decide.
         """
         if self.shape != "OH":
             return None
         at = {d: np.array(SITES["OH"][k]) for k, d in enumerate(order)}
-        lines = [[at[d] for d in ligand] for ligand in self.ligands if len(ligand) == 2]
-        senses = set()
-        for (a, b), (c, d) in combinations(lines, 2):
-            first, second = b - a, d - c
+        balance = 0
+        for (a, b), (c, d) in combinations([tuple(sorted(pair)) for pair in self.chelated], 2):
+            if {a, b} & {c, d}:
+                continue
+            first, second = at[b] - at[a], at[d] - at[c]
             if first @ second < 0:
                 second = -second
-            sense = float(((c + d) - (a + b)) @ np.cross(first, second))
-            if abs(sense) > 1e-6:
-                senses.add("delta" if sense < 0 else "lambda")
-        return senses.pop() if len(senses) == 1 else None
+            sense = float(((at[c] + at[d]) - (at[a] + at[b])) @ np.cross(first, second))
+            balance += (sense > 1e-6) - (sense < -1e-6)
+        return None if not balance else "lambda" if balance > 0 else "delta"
 
     def _kinds(self) -> Dict[int, str]:
         """Donor class -> its element, with the ligand's formula where two kinds of donor share the element."""
@@ -353,7 +359,9 @@ class Sphere:
 
     def name(self, order: Sequence[int]) -> Optional[str]:
         """The shortest ``geometry`` that asks for this isomer, mirror images set aside; None when there is none."""
-        terms = list(self.words(order))
+        said = [self.words(o) for o in self.orders()]
+        # A word that every isomer has says nothing.
+        terms = [word for k, word in enumerate(self.words(order)) if len({words[k] for words in said}) > 1]
         pairs = sorted({"{}-{e},{e}".format("trans" if self.trans(order, *pair) else "cis", e=self.element(pair[0]))
                         for pair in self._free_pairs()}, key=lambda text: (text[0] != "t", text))
         for k in range(len(pairs) + 1):
@@ -479,11 +487,15 @@ def shown_name(geometry: str) -> str:
 # Drawing -----------------------------------------------------------------------------------------------------
 
 def _directions(points: Sequence[Sequence[float]], styles: Sequence[int]) -> np.ndarray:
-    """Directions in space of bonds drawn from the origin to ``points`` (y up)."""
+    """Directions in space of bonds drawn from the origin to ``points`` (y up).
+
+    Four of six bonds in the plane fill it, so the other two stand upright on it.
+    """
     flat = np.asarray(points, dtype=float)
     flat = flat / np.maximum(np.linalg.norm(flat, axis=1, keepdims=True), 1e-9)
     out_of_plane = np.asarray(styles, dtype=float)[:, None]
-    return np.hstack([flat * np.where(out_of_plane == 0, 1.0, math.cos(DEPTH)), out_of_plane * math.sin(DEPTH)])
+    depth = math.pi / 2 if sorted(styles) == [-1, 0, 0, 0, 0, 1] else DEPTH
+    return np.hstack([flat * np.where(out_of_plane == 0, 1.0, math.cos(depth)), out_of_plane * math.sin(depth)])
 
 
 @lru_cache(maxsize=None)
@@ -564,7 +576,10 @@ def drawn_bonds(mol: Any) -> Dict[int, DrawnBond]:
         flat = [not _takes_wedge(b, atom) for b in bonds]
         own = _all_orders(shape).index(_canonical(shape, range(len(order))))
         best = None
-        for view in _VIEWS[shape]:
+        sphere = Sphere(mol, atom.GetIdx())
+        # A ligand that reaches across the metal is drawn in the plane, where it can be.
+        across = any(sphere.trans(order, *pair) for ligand in sphere.ligands for pair in combinations(ligand, 2))
+        for view in _VIEWS[shape][::-1] if across and shape == "OH" else _VIEWS[shape]:
             for styles in sorted({tuple(view[k] for k in turn) for turn in _rotations(shape)}):
                 if any(style and wide for style, wide in zip(styles, flat)):
                     continue

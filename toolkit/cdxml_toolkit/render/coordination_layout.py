@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import math
 from functools import partial
-from itertools import product
-from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
+from itertools import combinations, product
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple, Union
 
 from rdkit import Chem
 
 from ..chemistry_semantics import has_metal_stereo, is_metal
 from .metal_stereo import SQUARE_PLANAR, Order, Sphere, choose_order, set_tag, shape_of, tagged_order, with_hydrides
+from .polydentate_layout import INSIDE, ChainView, chain_view, crossing_view, even_out, place_chains, view_rank
 from .sandwich_layout import BOND, LIGAND_BOND, Point, branch_atoms, depict, hang, set_coordinates
 
 CHARGED_BOND = 3.3  # metal to donor where the metal label carries a charge
@@ -61,7 +62,33 @@ def _pincer_view(mol: Any, metal: int, order: Order) -> Optional[View]:
     middle = Chem.GetShortestPath(_free(mol, metal, ligands[-1]), order[1], order[4])
     others = [[order.index(d) for d in ligand] for ligand in ligands[:-1] if len(ligand) == 2]
     double = any(mol.GetBondBetweenAtoms(metal, order[k]).GetBondTypeAsDouble() > 1.5 for k in (2, 5))
-    return PINCER_VIEW if order[0] in middle and not double and all(3 in pair for pair in others) else None
+    return PINCER_VIEW if (order[0] in middle and not double and all(3 in pair for pair in others)
+                           and _free_pincer(mol, metal, order)[1]) else None
+
+
+def _free_pincer(mol: Any, metal: int, order: Order) -> Tuple[Dict[int, Point], Optional[Point]]:
+    """The tridentate ligand on its own, folded round a metal, and the place at the same distance from its donors.
+
+    There is no such place when the donors lie on one line, as those of an open chain do.
+    """
+    middle, *ends = (order[k] for k in (0, 1, 4))
+    at = _folded(_free(mol, metal, (middle, *ends)), branch_atoms(mol, middle, metal), middle, ends)
+    (x, y), (ax, ay), (bx, by) = at[middle], at[ends[0]], at[ends[1]]
+    ax, ay, bx, by = ax - x, ay - y, bx - x, by - y
+    area = 2 * (ax * by - ay * bx)
+    if abs(area) < 1e-3:
+        return at, None
+    a, b = ax * ax + ay * ay, bx * bx + by * by
+    centre = x + (by * a - ay * b) / area, y + (ax * b - bx * a) / area
+    free = _free(mol, metal, (middle, *ends))
+    for end in ends:  # the group on a donor of an open chain (N-aryl) goes to the side away from the metal
+        inner = Chem.GetShortestPath(free, end, middle)[1]
+        for group in [n.GetIdx() for n in free.GetAtomWithIdx(end).GetNeighbors() if n.GetIdx() != inner]:
+            if free.GetAtomWithIdx(end).GetDegree() == 2 and not free.GetBondBetweenAtoms(end, inner).IsInRing():
+                turned = dict(at)
+                _mirror(turned, at[inner], at[end], branch_atoms(free, group, end))
+                at = max(at, turned, key=lambda trial: round(math.dist(trial[group], centre), 3))
+    return at, centre
 
 
 def _free(mol: Any, metal: int, donors: Sequence[int]) -> Any:
@@ -80,19 +107,13 @@ def _place_pincer(mol: Any, metal: int, order: Order, xy: Dict[int, Point], reac
     the metal stands at the same distance from all three.
     """
     middle, *ends = (order[k] for k in (0, 1, 4))
-    at = _folded(_free(mol, metal, (middle, *ends)), branch_atoms(mol, middle, metal), middle, ends)
+    at, (mx, my) = _free_pincer(mol, metal, order)
     (x, y), (ax, ay), (bx, by) = at[middle], at[ends[0]], at[ends[1]]
-    ax, ay, bx, by = ax - x, ay - y, bx - x, by - y
-    area = 2 * (ax * by - ay * bx)
-    if abs(area) < 1e-3:
-        raise ValueError("the donors of a tridentate ligand lie on one line")
-    a, b = ax * ax + ay * ay, bx * bx + by * by
-    mx, my = (by * a - ay * b) / area, (ax * b - bx * a) / area
-    turn = math.pi / 2 - math.atan2(-my, -mx)
+    turn = math.pi / 2 - math.atan2(y - my, x - mx)
     cos, sin = math.cos(turn), math.sin(turn)
     flip = 1 if ((ax - bx) * cos - (ay - by) * sin) > 0 else -1  # the first end goes to the right
     for i, (px, py) in at.items():
-        dx, dy = px - x - mx, py - y - my
+        dx, dy = px - mx, py - my
         xy[i] = (flip * (dx * cos - dy * sin), dx * sin + dy * cos)
     for donor, outside in _outside_chelate(mol, metal, (middle, *ends)):
         _fan_out(mol, metal, donor, outside, xy, reach_out)
@@ -132,16 +153,21 @@ def _side_by_side(view: View, a: int, b: int) -> bool:
     return abs(round_.index(a) - round_.index(b)) in (1, len(round_) - 1)
 
 
-def _arrangement(mol: Any, metal: int, geometry: Optional[str]) -> Tuple[Optional[View], Order]:
+def _arrangement(mol: Any, metal: int, geometry: Optional[str]) -> Tuple[Union[View, ChainView, None], Order]:
     """The view that shows the complex best, and the donors in the order of its sites.
 
-    There is no view for a ligand with four or more donors, nor for one with three in a fac arrangement.
+    There is no view for a ligand whose chelate rings cannot all lie side by side.
     """
     sphere = Sphere(mol, metal)
     size, half = len(sphere.donors), len(sphere.donors) // 2
     if max(map(len, sphere.ligands)) > 2:
-        order = choose_order(sphere, geometry, lambda order: _pincer_view(mol, metal, order) is None)
-        return _pincer_view(mol, metal, order), order
+        def chain_cost(order: Order) -> tuple:
+            """Unasked, a ligand with four or more donors lies in one plane as far as it can."""
+            flat = sum(sphere.trans(order, *pair) for ligand in sphere.ligands if len(ligand) > 3 for pair in combinations(ligand, 2))
+            return _pincer_view(mol, metal, order) is None, chain_view(sphere, order) is None, -flat, view_rank(sphere, order)
+
+        order = choose_order(sphere, geometry, chain_cost)
+        return _pincer_view(mol, metal, order) or chain_view(sphere, order), order
     bulk = {d: len(branch_atoms(mol, d, metal)) for d in sphere.donors}
     carbon = {d for d in sphere.donors if mol.GetAtomWithIdx(d).GetAtomicNum() == 6}
     double = {d for d in sphere.donors if mol.GetBondBetweenAtoms(metal, d).GetBondTypeAsDouble() > 1.5}
@@ -244,7 +270,7 @@ def _needs_places(mol: Any, metal: int) -> bool:
     """An octahedron or a stated isomer needs its places, and so does a chelate whose donors carry two groups each."""
     atom = mol.GetAtomWithIdx(metal)
     if max(map(len, _ligands(mol, metal))) > 2:
-        return shape_of(atom) is not None
+        return shape_of(atom) is not None or atom.GetDegree() == 6
     return (atom.GetDegree() == 6 or shape_of(atom) is not None
             or any(_outside_chelate(mol, metal, ligand) for ligand in _ligands(mol, metal) if len(ligand) == 2))
 
@@ -271,7 +297,8 @@ def settle_isomer(mol: Any, geometry: Optional[str] = None) -> Optional[int]:
     if metal is None:
         return None
     view, order = _arrangement(mol, metal, geometry)
-    set_tag(mol.GetAtomWithIdx(metal), order)
+    if view or geometry or shape_of(mol.GetAtomWithIdx(metal)):
+        set_tag(mol.GetAtomWithIdx(metal), order)
     return metal if view else None
 
 
@@ -291,27 +318,52 @@ def stated_isomer(smiles: str, geometry: Optional[str] = None) -> Optional[tuple
     return tuple(sorted(Sphere(mol, a.GetIdx()).key(tagged_order(a)) for a in mol.GetAtoms() if shape_of(a)))
 
 
+def crossing_layouts(mol: Any, geometry: Optional[str] = None) -> List[Tuple[str, Callable[[Any], None]]]:
+    """Layouts for a six-coordinate metal whose chelate rings cannot all lie side by side: a few cross."""
+    metals = [a.GetIdx() for a in mol.GetAtoms() if is_metal(a) and a.GetDegree() == 6]
+    if len(metals) != 1 or max(map(len, _ligands(mol, metals[0]))) < 3:
+        return []
+    return [(f"crossing chelate rings, metal bonds x{stretch}",
+             partial(_with_crossings, metal=metals[0], geometry=geometry, stretch=stretch)) for stretch in STRETCHES]
+
+
+def _with_crossings(mol: Any, metal: int, geometry: Optional[str], stretch: float) -> None:
+    sphere = Sphere(mol, metal)
+    order = choose_order(sphere, geometry, lambda order: crossing_view(sphere, order)[0])
+    _place(mol, metal, order, crossing_view(sphere, order)[1], stretch)
+
+
 def other_layouts(mol: Any, metal: int, geometry: Optional[str] = None) -> List[Tuple[str, Callable[[Any], None]]]:
     """More layouts to choose from when the first one is not clear, each a function that gives coordinates."""
     chelates = [ligand for ligand in _ligands(mol, metal) if len(ligand) in (2, 3)]
     grouped = any(_outside_chelate(mol, metal, ligand) for ligand in chelates)
     fused = any(_fused_backbone(mol, metal, ligand) for ligand in chelates if len(ligand) == 2)
+    evened = [(f"metal bonds x{stretch}, ligands evened out",
+               partial(coordination_coordinates, metal=metal, geometry=geometry, stretch=stretch, even=True))
+              for stretch in STRETCHES] if chelates and mol.GetAtomWithIdx(metal).GetDegree() == 6 else []
     return [(f"metal bonds x{stretch}, groups on the donors x{reach_out}{', rigid ligand' * rigid}",
              partial(coordination_coordinates, metal=metal, geometry=geometry, stretch=stretch, reach_out=reach_out,
                      rigid=rigid))
             for rigid in ((False, True) if fused else (False,)) for reach_out in (REACHES if grouped else (1.0,))
-            for stretch in STRETCHES if (rigid, reach_out, stretch) != (False, 1.0, 1.0)]
+            for stretch in STRETCHES if (rigid, reach_out, stretch) != (False, 1.0, 1.0)] + evened
 
 
 def coordination_coordinates(mol: Any, metal: int, geometry: Optional[str] = None, stretch: float = 1.0,
-                             reach_out: float = 1.0, rigid: bool = False) -> None:
+                             reach_out: float = 1.0, rigid: bool = False, even: bool = False) -> None:
     """Give ``mol`` 2D coordinates with ``metal`` in the middle, its bonds ``stretch`` times their usual length.
 
     The groups on the donors of a chelate stand off by ``reach_out`` times a usual bond, clear of its backbone.
     ``rigid`` draws a chelate whose donors are joined by fused rings in the shape of the free ligand.
+    ``even`` lets springs move the parts of all chelates out of each other's way.
     """
     view, order = _arrangement(mol, metal, geometry)
     set_tag(mol.GetAtomWithIdx(metal), order)
+    _place(mol, metal, order, view, stretch, reach_out, rigid, even)
+
+
+def _place(mol: Any, metal: int, order: Order, view: Union[View, ChainView], stretch: float, reach_out: float = 1.0,
+           rigid: bool = False, even: bool = False) -> None:
+    """Give ``mol`` the coordinates of ``order`` in ``view``; the options are those of :func:`coordination_coordinates`."""
     places, length = view.angles, LIGAND_BOND
     if mol.GetAtomWithIdx(metal).GetFormalCharge():  # the charge fills the metal's upper right corner
         places, length = tuple(angle + 45 * (len(order) == 4) for angle in places), CHARGED_BOND
@@ -325,17 +377,22 @@ def coordination_coordinates(mol: Any, metal: int, geometry: Optional[str] = Non
     if view is PINCER_VIEW:
         _place_pincer(mol, metal, order, xy, reach_out)
     for donor, angle in zip(order, places):
-        if donor in xy:
-            continue
         ligand = next(ligand for ligand in ligands if donor in ligand)
+        if donor in xy or len(ligand) > 2:
+            continue
         if len(ligand) == 1:
-            hang(mol, metal, donor, math.radians(angle), xy, length)
+            inside = isinstance(view, ChainView) and order.index(donor) in view.inside
+            hang(mol, metal, donor, math.radians(angle), xy, length * (INSIDE if inside else 1))
         else:
             other = next(d for d in ligand if d != donor)
             _place_chelate(mol, metal, (donor, other), (angle, places[order.index(other)]), xy, length,
                            reach_out, rigid)
+    if isinstance(view, ChainView):
+        place_chains(mol, metal, order, view, xy, length)
+    if even:
+        even_out(mol, metal, xy)
     set_coordinates(mol, xy)
 
 
-__all__ = ["coordination_coordinates", "coordination_metal", "other_layouts", "settle_isomer",
+__all__ = ["coordination_coordinates", "coordination_metal", "crossing_layouts", "other_layouts", "settle_isomer",
            "settled_smiles", "stated_isomer"]

@@ -18,6 +18,7 @@ reagent table entries by adding those bonds; no atom was invented.
 """
 from __future__ import annotations
 
+import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -321,10 +322,21 @@ def _norm(name: str) -> str:
     return "".join(str(name).lower().replace("’", "'").split())
 
 
+_ISOMER = re.compile(r"\s*\(?(cis|trans|fac|mer|delta|lambda|rac|\u0394|\u039b)\)?[-\s]+(?=\S)", re.IGNORECASE)
+
+
+def isomer_in_name(name: str | None) -> tuple[str, str]:
+    """The isomer that a complex's name starts with, as a ``geometry``, and the rest (fac-Ir(ppy)3: fac, Ir(ppy)3)."""
+    terms, rest = [], str(name or "")
+    while found := _ISOMER.match(rest):
+        terms.append(found[1])
+        rest = rest[found.end():]
+    return " ".join(terms), rest
+
+
 def find_template(name: str | None = None, smiles: str | None = None) -> MetalTemplate | None:
     """The template a species name or SMILES describes, else None."""
-    if name:
-        wanted = _norm(name)
+    for wanted in dict.fromkeys((_norm(name), _norm(isomer_in_name(name)[1]))) if name else ():
         for template in TEMPLATES:
             if wanted in {_norm(n) for n in template.names}:
                 return template
