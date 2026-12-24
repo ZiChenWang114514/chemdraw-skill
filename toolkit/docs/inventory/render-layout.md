@@ -173,15 +173,15 @@
 
 ## `render.depiction`
 
-- **function**, line 125: `compute_coords(mol: Any, straighten: bool = False) -> None` - RDKit's layout with ring templates; ``straighten`` as in ``LayoutRules``.
-- **function**, line 97: `conventional(mol: Any) -> None` - Turn a skeleton of ``CONVENTIONAL`` or a square-planar metal the usual way round; leave any other molecule as it is.
-- **function**, line 228: `declare_crossings(mol: Any) -> None` - Name every crossing of a finished drawing on its two bonds, as ``_over`` and ``_under``.
-- **function**, line 249: `display_hydrogens(mol: Any, written: Sequence[int] = (), fusion: bool = True) -> Any` - A copy of a molecule with 2D coordinates that shows the hydrogens a chemist would draw.
-- **function**, line 208: `improve(mol: Any, draw: Optional[Callable[[Any], str]] = None, orient: Callable[[Any], None] = conventional, tolerance: float = UNEVEN, extra: Layouts = (), layouts: Optional[Layouts] = None) -> Optional[str]` - Replace the coordinates of ``mol`` when its skeleton is uneven or its labels clash.
-- **function**, line 241: `lay_out(mol: Any, draw: Optional[Callable[[Any], str]] = None, straighten: bool = False) -> Optional[str]` - Give ``mol`` its final 2D coordinates; see :func:`improve`.
-- **function**, line 55: `orient_like(mol: Any, atoms: Sequence[int], target: Any, step: float = 0.0) -> None` - Turn, and mirror if that fits better, so that ``atoms`` point the way ``target`` does.
-- **function**, line 45: `place(mol: Any, xy: Any) -> None` - Give ``mol`` these 2D coordinates and no others.
-- **function**, line 41: `positions(mol: Any) -> np.ndarray` - No public docstring in the audited version.
+- **function**, line 126: `compute_coords(mol: Any, straighten: bool = False) -> None` - RDKit's layout with ring templates; ``straighten`` as in ``LayoutRules``.
+- **function**, line 98: `conventional(mol: Any) -> None` - Turn a skeleton of ``CONVENTIONAL`` or a square-planar metal the usual way round; leave any other molecule as it is.
+- **function**, line 238: `declare_crossings(mol: Any) -> None` - Name every crossing of a finished drawing on its two bonds, as ``_over`` and ``_under``.
+- **function**, line 259: `display_hydrogens(mol: Any, written: Sequence[int] = (), fusion: bool = True) -> Any` - A copy of a molecule with 2D coordinates that shows the hydrogens a chemist would draw.
+- **function**, line 218: `improve(mol: Any, draw: Optional[Callable[[Any], str]] = None, orient: Callable[[Any], None] = conventional, tolerance: float = UNEVEN, extra: Layouts = (), layouts: Optional[Layouts] = None) -> Optional[str]` - Replace the coordinates of ``mol`` when its skeleton is uneven or its labels clash.
+- **function**, line 251: `lay_out(mol: Any, draw: Optional[Callable[[Any], str]] = None, straighten: bool = False) -> Optional[str]` - Give ``mol`` its final 2D coordinates; see :func:`improve`.
+- **function**, line 56: `orient_like(mol: Any, atoms: Sequence[int], target: Any, step: float = 0.0) -> None` - Turn, and mirror if that fits better, so that ``atoms`` point the way ``target`` does.
+- **function**, line 46: `place(mol: Any, xy: Any) -> None` - Give ``mol`` these 2D coordinates and no others.
+- **function**, line 42: `positions(mol: Any) -> np.ndarray` - No public docstring in the audited version.
 
 ## `render.group_labels`
 

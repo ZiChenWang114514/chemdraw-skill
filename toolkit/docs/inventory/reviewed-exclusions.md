@@ -156,15 +156,15 @@
 
 ## `depiction_geometry`
 
-- **function**, line 269: `crossing_table(views: np.ndarray, pairs: np.ndarray) -> np.ndarray` - For a stack of drawings, which bond crosses which: (drawing, bond, later bond).
-- **class**, line 208: `Measure` - What is wrong with one set of coordinates.
-- **function**, line 51: `ring_systems(pairs: Sequence[tuple]) -> list[set[int]]` - Bond numbers of every fused or bridged ring system (biconnected components with a cycle).
-- **class**, line 95: `Skeleton` - Atoms 0..count-1 and the bonds between them; ``measure`` rates coordinates for them.
-- **method**, line 135: `Skeleton.measure(points) -> 'Measure'` - No public docstring in the audited version.
-- **method**, line 129: `Skeleton.of(mol) -> 'Skeleton'` - The skeleton of an RDKit molecule.
-- **method**, line 154: `Skeleton.relaxed(points, steps: int = 300, disturb: bool = True) -> np.ndarray` - ``points`` evened out: bonds to one length, small rings to regular ones, other atoms apart.
-- **method**, line 138: `Skeleton.touching(points) -> int` - How often an atom comes close to a bond of another ring system or chain without lying on it.
-- **function**, line 27: `small_rings(count: int, pairs: Sequence[tuple[int, int]]) -> list[tuple[int, ...]]` - A shortest ring through every bond, up to ``SMALL_RING`` atoms, each as an ordered path.
+- **function**, line 271: `crossing_table(views: np.ndarray, pairs: np.ndarray) -> np.ndarray` - For a stack of drawings, which bond crosses which: (drawing, bond, later bond).
+- **class**, line 209: `Measure` - What is wrong with one set of coordinates.
+- **function**, line 52: `ring_systems(pairs: Sequence[tuple]) -> list[set[int]]` - Bond numbers of every fused or bridged ring system (biconnected components with a cycle).
+- **class**, line 96: `Skeleton` - Atoms 0..count-1 and the bonds between them; ``measure`` rates coordinates for them.
+- **method**, line 136: `Skeleton.measure(points) -> 'Measure'` - No public docstring in the audited version.
+- **method**, line 130: `Skeleton.of(mol) -> 'Skeleton'` - The skeleton of an RDKit molecule.
+- **method**, line 155: `Skeleton.relaxed(points, steps: int = 300, disturb: bool = True) -> np.ndarray` - ``points`` evened out: bonds to one length, small rings to regular ones, other atoms apart.
+- **method**, line 139: `Skeleton.touching(points) -> int` - How often an atom comes close to a bond of another ring system or chain without lying on it.
+- **function**, line 28: `small_rings(count: int, pairs: Sequence[tuple[int, int]]) -> list[tuple[int, ...]]` - A shortest ring through every bond, up to ``SMALL_RING`` atoms, each as an ordered path.
 
 ## `drawing_objects`
 
