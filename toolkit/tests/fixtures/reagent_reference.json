@@ -141,6 +141,111 @@
    "formula": "C38H32O2P2",
    "charge": 0
   },
+  "tol-binap": {
+   "status": "verified",
+   "query": "Tol-BINAP",
+   "cid": 4189906,
+   "formula": "C48H40P2",
+   "charge": 0
+  },
+  "dm-binap": {
+   "status": "verified",
+   "query": "DM-BINAP",
+   "cid": 4189905,
+   "formula": "C52H48P2",
+   "charge": 0
+  },
+  "binapo": {
+   "status": "verified",
+   "query": "BINAPO",
+   "cid": 10985169,
+   "formula": "C44H32O2P2",
+   "charge": 0
+  },
+  "dm-segphos": {
+   "status": "verified",
+   "query": "(R)-DM-SEGPHOS",
+   "cid": 11297101,
+   "formula": "C46H44O4P2",
+   "charge": 0
+  },
+  "difluorphos": {
+   "status": "verified",
+   "query": "Difluorphos",
+   "cid": 11332069,
+   "formula": "C38H24F4O4P2",
+   "charge": 0
+  },
+  "synphos": {
+   "status": "verified",
+   "query": "Synphos",
+   "cid": 11193918,
+   "formula": "C40H32O4P2",
+   "charge": 0
+  },
+  "p-phos": {
+   "status": "verified",
+   "query": "P-Phos",
+   "cid": 11158950,
+   "formula": "C38H34N2O4P2",
+   "charge": 0
+  },
+  "quinap": {
+   "status": "verified",
+   "query": "QUINAP",
+   "cid": 4379935,
+   "formula": "C31H22NP",
+   "charge": 0
+  },
+  "meo-mop": {
+   "status": "verified",
+   "query": "(R)-MOP",
+   "cid": 4190002,
+   "formula": "C33H25OP",
+   "charge": 0
+  },
+  "monophos": {
+   "status": "verified",
+   "query": "(R)-MonoPhos",
+   "cid": 10893715,
+   "formula": "C22H18NO2P",
+   "charge": 0
+  },
+  "siphos": {
+   "status": "verified",
+   "query": "(R)-SIPHOS",
+   "cid": 11438749,
+   "formula": "C19H20NO2P",
+   "charge": 0
+  },
+  "nobin": {
+   "status": "verified",
+   "query": "NOBIN",
+   "cid": 3617797,
+   "formula": "C20H15NO",
+   "charge": 0
+  },
+  "vanol": {
+   "status": "verified",
+   "query": "VANOL",
+   "cid": 5251124,
+   "formula": "C32H22O2",
+   "charge": 0
+  },
+  "vapol": {
+   "status": "verified",
+   "query": "VAPOL",
+   "cid": 10918556,
+   "formula": "C40H26O2",
+   "charge": 0
+  },
+  "trip": {
+   "status": "verified",
+   "query": "(R)-TRIP",
+   "cid": 11498681,
+   "formula": "C50H57O4P",
+   "charge": 0
+  },
   "spinol": {
    "status": "verified",
    "query": "SPINOL",

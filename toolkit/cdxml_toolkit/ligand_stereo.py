@@ -19,8 +19,9 @@ from __future__ import annotations
 
 import re
 import threading
+from collections import Counter
 from contextlib import contextmanager
-from itertools import permutations, product
+from itertools import combinations, permutations, product
 from typing import Any, NamedTuple, Optional
 
 import numpy as np
@@ -29,6 +30,7 @@ from rdkit import Chem, rdBase
 CENTRE, AXIS, PLANE = "centre", "axis", "plane"  # tetrahedral atom, even and odd cumulated chain
 _SIGN, _PLACE = "_ligand_sign", "_ligand_place_"
 _LABEL = 1000  # added to an isotope number while a canonical order is worked out
+MAX_TOGETHER = 3  # elements that may depend on each other
 _DOUBLE = Chem.BondType.DOUBLE
 _lock = threading.RLock()
 
@@ -253,29 +255,50 @@ def _graph(mol: Any) -> tuple[Any, dict[int, int]]:
     return plain, {a.GetIntProp("_from"): a.GetIdx() for a in plain.GetAtoms()}
 
 
-def _reference_order(graph: Any, element: Element) -> Optional[tuple[int, ...]]:
-    """The order of the ligands that depends on the structure alone; None when no order is better than its mirror image."""
+def _joint_signs(graph: Any, wanted: list[tuple[Element, int]]) -> Optional[list[int]]:
+    """The signs of ``wanted`` relative to an order of their ligands that depends on the structure alone.
+
+    None when the sign of one of them does not matter: exchanging two of its ligands gives the same molecule.
+    Several elements are taken together because one can depend on the other: neither the allene nor C4 of
+    CC=[C@]=C1CC[C@H](C)CC1 is a stereogenic unit without the other.
+    """
     work = Chem.RWMol(graph)
-    ligands = list(element.ligands)
-    for i, anchor in enumerate(element.anchors):
-        if ligands[i] is None:  # a placeholder that can be labelled like the others
-            ligands[i] = work.AddAtom(Chem.Atom(0))
-            work.AddBond(anchor, ligands[i], Chem.BondType.SINGLE)
+    ligands = []
+    for element, _ in wanted:
+        ligands.append(list(element.ligands))
+        for i, anchor in enumerate(element.anchors):
+            if element.ligands[i] is None:  # a placeholder that can be labelled like the others
+                ligands[-1][i] = work.AddAtom(Chem.Atom(0))
+                work.AddBond(anchor, ligands[-1][i], Chem.BondType.SINGLE)
     work.UpdatePropertyCache(strict=False)
     Chem.FastFindRings(work)
     work.SetIntProp("_StereochemDone", 1)
     ranks = list(Chem.CanonicalRankAtoms(work, breakTies=False, includeAtomMaps=False))
-    isotopes = [work.GetAtomWithIdx(i).GetIsotope() for i in ligands]
-    best = {}
-    wanted = sorted(ranks[i] for i in ligands)
-    for order in permutations(range(4)):
-        if [ranks[ligands[i]] for i in order] != wanted:
-            continue
-        for label, i in enumerate(order, 1):
-            work.GetAtomWithIdx(ligands[i]).SetIsotope(isotopes[i] + 10 * _LABEL * label)
-        best.setdefault(Chem.MolToSmiles(work), []).append(order)
-    first = best[min(best)]
-    return first[0] if len({_parity(order) for order in first}) == 1 else None
+    orders = [[order for order in permutations(range(4))
+               if [ranks[own[i]] for i in order] == sorted(ranks[i] for i in own)] for own in ligands]
+    isotopes = {i: work.GetAtomWithIdx(i).GetIsotope() for own in ligands for i in own}
+    best: dict[str, list] = {}
+    for turn in permutations(range(len(wanted))):  # which element is called the first
+        for choice in product(*orders):
+            labels = dict.fromkeys(isotopes, 0)
+            for place, k in enumerate(turn):
+                for label, i in enumerate(choice[k], 1):
+                    labels[ligands[k][i]] += 10 * _LABEL * label * 5 ** place
+            for i, label in labels.items():
+                work.GetAtomWithIdx(i).SetIsotope(isotopes[i] + label)
+            best.setdefault(Chem.MolToSmiles(work), []).append((turn, tuple(map(_parity, choice))))
+    alike = set(best[min(best)])
+
+    def canonical(signs) -> tuple[list[int], list[int]]:
+        return max(([signs[k] * parities[k] for k in turn], [s * p for s, p in zip(signs, parities)])
+                   for turn, parities in alike)
+
+    signs = [sign for _, sign in wanted]
+    own = canonical(signs)
+    for k in range(len(signs)):
+        if canonical([-s if i == k else s for i, s in enumerate(signs)])[0] == own[0]:
+            return None
+    return own[1]
 
 
 def canonical_signs(mol: Any) -> dict[int, int]:
@@ -291,26 +314,34 @@ def canonical_signs(mol: Any) -> dict[int, int]:
     Chem.RemoveStereochemistry(flat)
     signs: dict[int, int] = {}
 
-    def settle(stage: Any) -> bool:
-        """Work out what ``stage`` tells apart, and write it into ``graph`` for the elements that depend on it."""
-        found = {}
-        for element, sign in wanted:
-            if element.holders[0] in signs:
-                continue
-            order = _reference_order(stage, Element(element.kind, tuple(new[i] for i in element.holders),
-                                                    tuple(new[i] for i in element.anchors),
-                                                    tuple(new.get(i) for i in element.ligands)))
-            if order is not None:
-                found.update({i: sign * _parity(order) for i in element.holders})
+    def settle(stage: Any, size: int = 1) -> bool:
+        """Work out the marks that ``size`` elements of ``stage`` have together, and write them into ``graph``."""
+        open_ = [(element, sign) for element, sign in wanted if element.holders[0] not in signs]
+        groups = []
+        for group in combinations(open_, size):
+            own = _joint_signs(stage, [(_renumbered(element, new), sign) for element, sign in group])
+            if own:
+                groups.append({element.holders: sign for (element, _), sign in zip(group, own)})
+        shared = Counter(holders for group in groups for holders in group)
+        # Of groups that overlap none comes first; they are settled as one larger group.
+        found = {i: sign for group in groups if max(map(shared.get, group)) == 1
+                 for holders, sign in group.items() for i in holders}
         for i, sign in found.items():
             _label(graph.GetAtomWithIdx(new[i]), sign)
         signs.update(found)
         return bool(found)
 
     settle(flat)  # by the constitution alone
-    while settle(graph):  # and by the configuration of the ligands
-        pass
+    # Then by the configuration of the ligands, and last those that have a meaning only together.
+    while len(signs) < sum(len(element.holders) for element, _ in wanted):
+        if not any(settle(graph, size) for size in range(1, min(len(wanted), MAX_TOGETHER) + 1)):
+            break
     return signs
+
+
+def _renumbered(element: Element, new: dict[int, int]) -> Element:
+    return Element(element.kind, tuple(new[i] for i in element.holders), tuple(new[i] for i in element.anchors),
+                   tuple(new.get(i) for i in element.ligands))
 
 
 def _number(sign: int) -> int:
@@ -319,6 +350,14 @@ def _number(sign: int) -> int:
 
 def _label(atom: Any, sign: int) -> None:
     atom.SetIsotope(atom.GetIsotope() + _LABEL * _number(sign))
+
+
+def drop_meaningless(mol: Any) -> None:
+    """Remove the marks of ``mol`` that do not tell two molecules apart."""
+    signs = canonical_signs(mol)
+    for element, _ in marked(mol):
+        if element.holders[0] not in signs:
+            clear(mol, element)
 
 
 def is_stereogenic(mol: Any, element: Element) -> bool:
@@ -399,7 +438,7 @@ class _Text:
         place = {atom: written for written, atom in number.items()}
         holder = next(i for i in element.holders if i in place)
         if element.kind == CENTRE:
-            ends = [(holder, None)]
+            ends = [(holder, -1)]
         else:
             ends = []
             for step in self.near[place[holder]]:
@@ -418,13 +457,11 @@ class _Text:
         return pairs
 
 
-def read_marks(mol: Any, smiles: str, number: dict[int, int]) -> None:
-    """Mark in ``mol`` what ``smiles`` states about these elements; ``number`` maps written atoms to its atoms."""
+def read_marks(mol: Any, smiles: str) -> None:
+    """Mark in ``mol`` what ``smiles`` states about these elements; its atoms are those written, in that order."""
     text = _Text(smiles.split()[0])
-    for written, (start, stop) in enumerate(text.atoms):
-        index = number.get(written)
-        if index is None or index >= mol.GetNumAtoms():
-            continue
+    number = {i: i for i in range(mol.GetNumAtoms())}
+    for index, (start, stop) in enumerate(text.atoms):
         tag = re.search(r"@+", smiles[start:stop])
         if not tag and not cumulated(mol.GetAtomWithIdx(index)):
             continue
@@ -432,8 +469,7 @@ def read_marks(mol: Any, smiles: str, number: dict[int, int]) -> None:
         if element is None or index != element.holders[0]:
             continue
         if element.kind == PLANE:
-            back = {atom: w for w, atom in number.items()}
-            sides = [0 if n is None else text.side(back[end], back[n]) * (-1) ** (place % 2)
+            sides = [0 if n is None else text.side(end, n) * (-1) ** (place % 2)
                      for place, (end, n) in enumerate(zip(element.anchors, element.ligands))]
             sign = (sides[0] or sides[1]) * (sides[2] or sides[3])
         else:
@@ -441,12 +477,13 @@ def read_marks(mol: Any, smiles: str, number: dict[int, int]) -> None:
             if len(listed) != 4:
                 continue
             sign = (1 if tag.group() == "@" else -1) * _parity(_places(element, listed))
-        if sign and is_stereogenic(mol, element):
+        if sign:
             mark(mol, element, sign)
+    drop_meaningless(mol)
 
 
-def read_axes(mol: Any, smiles: str, number: dict[int, int]) -> None:
-    """Mark the bridged biaryl axes whose wedges the extension of ``smiles`` gives; ``number`` as in ``read_marks``."""
+def read_axes(mol: Any, smiles: str) -> None:
+    """Mark the bridged biaryl axes whose wedges the extension of ``smiles`` gives; atoms as in ``read_marks``."""
     core, _, extension = smiles.partition(" ")
     bonds = _Text(core).bonds
     wedges = {}
@@ -455,14 +492,13 @@ def read_axes(mol: Any, smiles: str, number: dict[int, int]) -> None:
             ends = bonds[int(bond)] if int(bond) < len(bonds) else ()
             if int(narrow) in ends:
                 begin, other = int(narrow), next(iter(ends - {int(narrow)}))
-                if begin in number and other in number:
-                    wedges[number[begin], number[other]] = 1 if way == "U" else -1
+                wedges[begin, other] = 1 if way == "U" else -1
     wedges = {pair: height for pair, height in wedges.items()
               if (axis := element_at(mol, pair[0])) and axis.biaryl and pair in zip(axis.anchors, axis.ligands)}
     if mol.GetNumConformers():
         read_drawn(mol, wedges)
         return
-    place = {atom: written for written, atom in number.items()}
+    place = {i: i for i in range(mol.GetNumAtoms())}
     for (narrow, ligand), height in wedges.items():
         axis = element_at(mol, narrow)
         if is_stereogenic(mol, axis):
@@ -482,10 +518,10 @@ def _wedge_sign(axis: Element, narrow: int, ligand: int, place: dict[int, int]) 
 
 
 def _tie_breaks(mol: Any) -> list[dict[int, int]]:
-    """Labels ``{atom: number}`` that each tell apart the equal neighbours of the double bonds with a geometry.
+    """Labels ``{atom: number}`` that each tell apart the equal neighbours that a configuration is written with.
 
     The / before the ring of 4-methylcyclohexylideneacetic acid is written relative to one of two equal
-    ring atoms, so RDKit has two spellings for one molecule.
+    ring atoms, so RDKit has two spellings for one molecule. The @ of CC=[C@]=C1CC[C@H](C)CC1 are alike.
     """
     ranks = list(Chem.CanonicalRankAtoms(mol, breakTies=False, includeChirality=False, includeAtomMaps=False))
     pairs = []
@@ -496,6 +532,10 @@ def _tie_breaks(mol: Any) -> list[dict[int, int]]:
             near = [n.GetIdx() for n in end.GetNeighbors() if n.GetIdx() != bond.GetOtherAtomIdx(end.GetIdx())]
             if len(near) == 2 and ranks[near[0]] == ranks[near[1]]:
                 pairs.append(near)
+    for element, _ in marked(mol):
+        for (a, one), (b, other) in combinations(zip(element.anchors, element.ligands), 2):
+            if a == b and None not in (one, other) and ranks[one] == ranks[other]:
+                pairs.append([one, other])
     return [{atom: 3 + k for k, atom in enumerate(choice)} for choice in product(*pairs[:6])]
 
 
@@ -512,33 +552,35 @@ def _without_labels(smiles: str) -> str:
 
 def write(mol: Any, flags: Optional[int]) -> str:
     """CXSMILES of ``mol`` with these ``CXSmilesFields``, or plain SMILES when None, with its marks added."""
-    def plain(m: Any, extra: int = 0) -> str:
-        return Chem.MolToSmiles(m) if flags is None else Chem.MolToCXSmiles(m, Chem.SmilesWriteParams(), flags | extra)
-
-    def labelled(labels: dict[int, int]) -> Any:
-        copy = Chem.Mol(mol)
-        for i, number in labels.items():
-            copy.GetAtomWithIdx(i).SetIsotope(copy.GetAtomWithIdx(i).GetIsotope() + _LABEL * number)
-        return copy
-
     signs = canonical_signs(mol)
     if flags is None:  # plain SMILES has no way to write the axis of a biaryl
         signs = {i: sign for i, sign in signs.items() if not element_at(mol, i).biaryl}
     ties = _tie_breaks(mol)
     if not signs and ties == [{}]:
-        return plain(mol)
-    # The canonical atom order depends on the configuration.
-    own = {i: _number(sign) for i, sign in signs.items()}
-    whole, chosen = min(((_without_labels(plain(copy)), copy) for copy in
-                         (labelled({**own, **choice}) for choice in ties)), key=lambda found: found[0])
+        return _plain(mol, flags)
+    # The canonical atom order depends on the configuration. Atom properties hold atom numbers, which do not count.
+    return min((_spelled(mol, flags, signs, choice) for choice in ties),
+               key=lambda text: (re.sub(r"atomProp:[^,|]*", "", text), text))
+
+
+def _plain(mol: Any, flags: Optional[int]) -> str:
+    return Chem.MolToSmiles(mol) if flags is None else Chem.MolToCXSmiles(mol, Chem.SmilesWriteParams(), flags)
+
+
+def _spelled(mol: Any, flags: Optional[int], signs: dict[int, int], choice: dict[int, int]) -> str:
+    """The text of ``write`` with one choice between equal neighbours."""
+    labelled = Chem.Mol(mol)
+    for i, number in {**{i: _number(sign) for i, sign in signs.items()}, **choice}.items():
+        atom = labelled.GetAtomWithIdx(i)
+        atom.SetIsotope(atom.GetIsotope() + _LABEL * number)
+    whole = _plain(labelled, flags)
     if not signs:
-        return whole
-    whole = plain(chosen)
+        return _without_labels(whole)
     smiles, space, extension = whole.partition(" ")
     if flags is None:
-        number = dict(enumerate(chosen.GetPropsAsDict(True, True)["_smilesAtomOutputOrder"]))
+        number = dict(enumerate(labelled.GetPropsAsDict(True, True)["_smilesAtomOutputOrder"]))
     else:
-        number = dict(enumerate(written_order(chosen, lambda m: plain(m, Chem.CXSmilesFields.CX_ATOM_PROPS))))
+        number = dict(enumerate(written_order(labelled, lambda m: _plain(m, flags | Chem.CXSmilesFields.CX_ATOM_PROPS))))
     place = {atom: written for written, atom in number.items()}
     text = _Text(smiles)
     changes = []
@@ -687,8 +729,9 @@ def read_drawn(mol: Any, wedges: dict[tuple[int, int], int], undefined: Any = ()
         elif not heights:
             continue
         sign = drawn_sign(mol, element, heights)
-        if sign and is_stereogenic(mol, element):
+        if sign:
             mark(mol, element, sign)
+    drop_meaningless(mol)
 
 
 def model_sign(mol: Any, element: Element) -> int:
@@ -722,8 +765,9 @@ def read_model(mol: Any) -> None:
         if element is None or element.holders[0] != atom.GetIdx():
             continue
         sign = model_sign(mol, element)
-        if sign and is_stereogenic(mol, element):
+        if sign:
             mark(mol, element, sign)
+    drop_meaningless(mol)
 
 
 def turn_chains(mol: Any) -> None:
@@ -794,7 +838,7 @@ def wedges_for(mol: Any, taken: Any = ()) -> dict[int, tuple[int, int]]:
             if drawn_sign(mol, element, heights) != sign:
                 continue
             shared = sum(mol.GetAtomWithIdx(n).GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED for n in heights)
-            size = sum(b.IsInRing() for b in bonds) if element.kind == AXIS else 0
+            size = sum(b.IsInRing() for b in bonds) if element.kind == AXIS or None in element.ligands else 0
             score = (rank[0], shared, size, rank[1], number)
             if best is None or score < best[0]:
                 best = (score, {b.GetIdx(): (a, h) for b, (a, h, _) in bonds.items()})

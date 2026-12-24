@@ -156,6 +156,92 @@
         "smiles": "C1CC2(CCC3=C2C(=CC=C3)P(C4=CC=CC=C4)C5=CC=CC=C5)C6=C1C=CC=C6P(C7=CC=CC=C7)C8=CC=CC=C8",
         "canonical_smiles": "c1ccc(P(c2ccccc2)c2cccc3c2C2(CC3)CCc3cccc(P(c4ccccc4)c4ccccc4)c32)cc1"
     },
+    "tol-binap": {
+        "display": "Tol-BINAP",
+        "role": "ligand",
+        "smiles": "CC1=CC=C(C=C1)P(C2=CC=C(C=C2)C)C3=C(C4=CC=CC=C4C=C3)C5=C(C=CC6=CC=CC=C65)P(C7=CC=C(C=C7)C)C8=CC=C(C=C8)C",
+        "canonical_smiles": "Cc1ccc(P(c2ccc(C)cc2)c2ccc3ccccc3c2-c2c(P(c3ccc(C)cc3)c3ccc(C)cc3)ccc3ccccc23)cc1"
+    },
+    "dm-binap": {
+        "display": "DM-BINAP",
+        "role": "ligand",
+        "smiles": "CC1=CC(=CC(=C1)P(C2=C(C3=CC=CC=C3C=C2)C4=C(C=CC5=CC=CC=C54)P(C6=CC(=CC(=C6)C)C)C7=CC(=CC(=C7)C)C)C8=CC(=CC(=C8)C)C)C",
+        "canonical_smiles": "Cc1cc(C)cc(P(c2cc(C)cc(C)c2)c2ccc3ccccc3c2-c2c(P(c3cc(C)cc(C)c3)c3cc(C)cc(C)c3)ccc3ccccc23)c1"
+    },
+    "binapo": {
+        "display": "BINAPO",
+        "role": "ligand",
+        "smiles": "C1=CC=C(C=C1)P(=O)(C2=CC=CC=C2)C3=C(C4=CC=CC=C4C=C3)C5=C(C=CC6=CC=CC=C65)P(=O)(C7=CC=CC=C7)C8=CC=CC=C8",
+        "canonical_smiles": "O=P(c1ccccc1)(c1ccccc1)c1ccc2ccccc2c1-c1c(P(=O)(c2ccccc2)c2ccccc2)ccc2ccccc12"
+    },
+    "dm-segphos": {
+        "display": "DM-SEGPHOS",
+        "role": "ligand",
+        "smiles": "CC1=CC(=CC(=C1)P(C2=C(C3=C(C=C2)OCO3)C4=C(C=CC5=C4OCO5)P(C6=CC(=CC(=C6)C)C)C7=CC(=CC(=C7)C)C)C8=CC(=CC(=C8)C)C)C",
+        "canonical_smiles": "Cc1cc(C)cc(P(c2cc(C)cc(C)c2)c2ccc3c(c2-c2c(P(c4cc(C)cc(C)c4)c4cc(C)cc(C)c4)ccc4c2OCO4)OCO3)c1"
+    },
+    "difluorphos": {
+        "display": "DIFLUORPHOS",
+        "role": "ligand",
+        "smiles": "C1=CC=C(C=C1)P(C2=CC=CC=C2)C3=C(C4=C(C=C3)OC(O4)(F)F)C5=C(C=CC6=C5OC(O6)(F)F)P(C7=CC=CC=C7)C8=CC=CC=C8",
+        "canonical_smiles": "FC1(F)Oc2ccc(P(c3ccccc3)c3ccccc3)c(-c3c(P(c4ccccc4)c4ccccc4)ccc4c3OC(F)(F)O4)c2O1"
+    },
+    "synphos": {
+        "display": "SYNPHOS",
+        "role": "ligand",
+        "smiles": "C1COC2=C(O1)C=CC(=C2C3=C(C=CC4=C3OCCO4)P(C5=CC=CC=C5)C6=CC=CC=C6)P(C7=CC=CC=C7)C8=CC=CC=C8",
+        "canonical_smiles": "c1ccc(P(c2ccccc2)c2ccc3c(c2-c2c(P(c4ccccc4)c4ccccc4)ccc4c2OCCO4)OCCO3)cc1"
+    },
+    "p-phos": {
+        "display": "P-Phos",
+        "role": "ligand",
+        "smiles": "COC1=NC(=C(C(=C1)P(C2=CC=CC=C2)C3=CC=CC=C3)C4=C(N=C(C=C4P(C5=CC=CC=C5)C6=CC=CC=C6)OC)OC)OC",
+        "canonical_smiles": "COc1cc(P(c2ccccc2)c2ccccc2)c(-c2c(P(c3ccccc3)c3ccccc3)cc(OC)nc2OC)c(OC)n1"
+    },
+    "quinap": {
+        "display": "QUINAP",
+        "role": "ligand",
+        "smiles": "C1=CC=C(C=C1)P(C2=CC=CC=C2)C3=C(C4=CC=CC=C4C=C3)C5=NC=CC6=CC=CC=C65",
+        "canonical_smiles": "c1ccc(P(c2ccccc2)c2ccc3ccccc3c2-c2nccc3ccccc23)cc1"
+    },
+    "meo-mop": {
+        "display": "MeO-MOP",
+        "role": "ligand",
+        "smiles": "COC1=C(C2=CC=CC=C2C=C1)C3=C(C=CC4=CC=CC=C43)P(C5=CC=CC=C5)C6=CC=CC=C6",
+        "canonical_smiles": "COc1ccc2ccccc2c1-c1c(P(c2ccccc2)c2ccccc2)ccc2ccccc12"
+    },
+    "monophos": {
+        "display": "MonoPhos",
+        "role": "ligand",
+        "smiles": "CN(C)P1OC2=C(C3=CC=CC=C3C=C2)C4=C(O1)C=CC5=CC=CC=C54",
+        "canonical_smiles": "CN(C)p1oc2ccc3ccccc3c2c2c(ccc3ccccc32)o1"
+    },
+    "siphos": {
+        "display": "SIPHOS",
+        "role": "ligand",
+        "smiles": "CN(C)P1OC2=CC=CC3=C2C4(CC3)CCC5=C4C(=CC=C5)O1",
+        "canonical_smiles": "CN(C)P1Oc2cccc3c2C2(CC3)CCc3cccc(c32)O1"
+    },
+    "nobin": {
+        "display": "NOBIN",
+        "smiles": "C1=CC=C2C(=C1)C=CC(=C2C3=C(C=CC4=CC=CC=C43)O)N",
+        "canonical_smiles": "Nc1ccc2ccccc2c1-c1c(O)ccc2ccccc12"
+    },
+    "vanol": {
+        "display": "VANOL",
+        "smiles": "C1=CC=C(C=C1)C2=CC3=CC=CC=C3C(=C2C4=C(C5=CC=CC=C5C=C4C6=CC=CC=C6)O)O",
+        "canonical_smiles": "Oc1c(-c2c(-c3ccccc3)cc3ccccc3c2O)c(-c2ccccc2)cc2ccccc12"
+    },
+    "vapol": {
+        "display": "VAPOL",
+        "smiles": "C1=CC=C(C=C1)C2=C(C(=C3C(=C2)C=CC4=CC=CC=C43)O)C5=C(C=C6C=CC7=CC=CC=C7C6=C5O)C8=CC=CC=C8",
+        "canonical_smiles": "Oc1c(-c2c(-c3ccccc3)cc3ccc4ccccc4c3c2O)c(-c2ccccc2)cc2ccc3ccccc3c12"
+    },
+    "trip": {
+        "display": "TRIP",
+        "smiles": "CC(C)C1=CC(=C(C(=C1)C(C)C)C2=CC3=CC=CC=C3C4=C2OP(=O)(OC5=C4C6=CC=CC=C6C=C5C7=C(C=C(C=C7C(C)C)C(C)C)C(C)C)O)C(C)C",
+        "canonical_smiles": "CC(C)c1cc(C(C)C)c(-c2cc3ccccc3c3c2OP(=O)(O)Oc2c(-c4c(C(C)C)cc(C(C)C)cc4C(C)C)cc4ccccc4c2-3)c(C(C)C)c1"
+    },
     "xantphos": {
         "display": "XantPhos",
         "role": "ligand",

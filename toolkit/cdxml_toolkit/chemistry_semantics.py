@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from contextlib import nullcontext
 from copy import deepcopy
 from functools import reduce
 from pathlib import Path
@@ -34,24 +35,37 @@ def mol_from_smiles(smiles, *, hydrogens=False):
     drops, wedged = _drops_stereo(mol, smiles), re.search(r'\|.*w[UD]:', smiles)
     if not drops and not wedged:
         return mol
+    reading = nullcontext
     if drops:
         with ligand_stereo.dependent_stereo():
-            fuller = Chem.MolFromSmiles(smiles, params)
-        if ligand_stereo.count_stereo(fuller) > ligand_stereo.count_stereo(mol):
-            mol = fuller
+            again = Chem.MolFromSmiles(smiles, params)
+        if ligand_stereo.count_stereo(again) > ligand_stereo.count_stereo(mol):
+            mol, reading = again, ligand_stereo.dependent_stereo
     params.removeHs = False
-    full = Chem.MolFromSmiles(smiles, params)
-    if full.GetNumAtoms() != mol.GetNumAtoms():
-        for atom in full.GetAtoms():
-            atom.SetIntProp('_written', atom.GetIdx())
-        number = {a.GetIntProp('_written'): a.GetIdx() for a in Chem.RemoveHs(full).GetAtoms()}
-    else:
-        number = {i: i for i in range(mol.GetNumAtoms())}
+    with reading():
+        full = Chem.MolFromSmiles(smiles, params)  # each written neighbour, hydrogens too, has its place
     if drops:
-        ligand_stereo.read_marks(mol, smiles, number)
+        ligand_stereo.read_marks(full, smiles)
     if wedged:
-        ligand_stereo.read_axes(mol, smiles, number)
+        ligand_stereo.read_axes(full, smiles)
+    _refuse_relative_marks(full, smiles)
+    if hydrogens or not ligand_stereo.marked(full):
+        return full if hydrogens else mol
+    for atom in full.GetAtoms():
+        atom.SetIntProp('_written', atom.GetIdx())
+    number = {a.GetIntProp('_written'): a.GetIdx() for a in without_hydrogens(full).GetAtoms()}
+    ligand_stereo.carry(full, mol, number)
     return mol
+
+
+def _refuse_relative_marks(mol, smiles):
+    """An AND/OR group cannot hold an allene or such a spiro atom; without it a racemate would become one enantiomer."""
+    holders = {i for element, _ in ligand_stereo.marked(mol) for i in element.holders}
+    for listed in re.findall(r'[|,][&o]\d+:(\d+(?:,\d+)*)', smiles.partition(' ')[2]):
+        if holders & set(map(int, listed.split(','))):
+            raise ValueError(f'{smiles!r} puts an allene, a cumulene, a spiro atom or a bridged axis in an AND/OR stereo '
+                             'group, which cannot be drawn. For a racemate leave its @ or wedge out and write "rac" or '
+                             '"(+/-)" beside the structure; for one enantiomer leave the group out.')
 
 
 def _drops_stereo(mol, smiles):
@@ -382,7 +396,10 @@ def smiles_error(smiles):
         if bond.GetBondType() == Chem.BondType.DATIVE and bond.GetEndAtom().GetAtomicNum() in NONMETALS:
             return (f'{smiles!r} has a donor bond (->) to {bond.GetEndAtom().GetSymbol()}. Donor bonds are drawn to '
                     'metals; write an adduct of a main-group acid with charges, e.g. [NH3+][BH3-] or C1CC[O+](C1)[B-](F)(F)F.')
-    return None if raw is not None and Chem.MolFromSmiles(smiles) is not None else f'{smiles!r} is not a valid SMILES.'
+    try:
+        return None if raw is not None and mol_from_smiles(smiles) is not None else f'{smiles!r} is not a valid SMILES.'
+    except ValueError as exc:
+        return str(exc)
 
 
 def require_supported(
@@ -613,6 +630,16 @@ def _read_ligand_stereo(mol, full):
         numbers = dict(enumerate(range(mol.GetNumAtoms()))) if full.GetNumAtoms() == mol.GetNumAtoms() else dict(
             zip(heavy, kept))
         ligand_stereo.carry(full, mol, numbers)
+        _drop_false_axes(mol)
+
+
+def _drop_false_axes(mol):
+    """Remove the axis RDKit sees beside an allene: in CCOC(=O)C(C)=[C@]=CC the wedge stands for the allene alone."""
+    narrow = {begin for begin, _ in _drawn_wedges(mol)}
+    ends = {i for element, _ in ligand_stereo.marked(mol) if not element.biaryl for i in element.anchors}
+    for bond in mol.GetBonds():
+        if bond.GetStereo() in ATROPISOMERS and narrow & {bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()} <= ends:
+            bond.SetStereo(Chem.BondStereo.STEREONONE)
 
 
 def read_fragments(value):

@@ -26,7 +26,9 @@ from ..chemistry_semantics import is_metal
 
 ANGLES = (0, 60, 120, 180, 240, 300)
 SWINGS = (-12, 12, -24, 24)
+TURNS = (-30, 30, -60, 60)
 CLASH = 4.0  # penalty of one label drawn into another label or a bond
+CROSSED = 2.5  # a drawing with a larger penalty has bonds or labels across each other
 
 
 @dataclass
@@ -130,17 +132,27 @@ def _flipped(mol, a: int, b: int, atoms: list[int]):
     return trial
 
 
+def _bent(mol):
+    """Copies of ``mol`` with one side chain turned about the atom that bears it, as an aryl group on P in BINAP is."""
+    for a, _, atoms in _side_chains(mol):
+        for angle in TURNS:
+            yield _turned(mol, angle, False, atoms, _xy(mol)[a])
+
+
 def _untangled(mol, clashes: int, count: Callable[[object], Optional[int]],
-               penalty: Callable[[object], float], rounds: int = 3):
+               penalty: Callable[[object], float], bend: bool = False):
     """``mol`` with side chains flipped or ligands swung, one at a time, while that makes the drawing clearer.
+
+    With ``bend`` side chains are also turned away from their usual angle.
 
     Returns the molecule, the number of moves and what they took off the penalty of the skeleton.
     """
     current, moves, first = mol, 0, penalty(mol)
     skeleton, score = first, first + CLASH * clashes
-    for _ in range(rounds):
+    for _ in range(6 if bend else 3):
         best = None
-        for trial in chain((_flipped(current, *found) for found in _side_chains(current)), _swung(current)):
+        for trial in chain((_flipped(current, *found) for found in _side_chains(current)), _swung(current),
+                           _bent(current) if bend else ()):
             rated = penalty(trial)
             if rated >= (score if best is None else best[0]) - 0.5:  # not better even without a clash
                 continue
@@ -186,14 +198,14 @@ def choose(mol, draw: Callable[[object], Optional[str]], penalty: Callable[[obje
         _, width, height = _measure(draw(mol))
         best, best_score = mol, (own + CLASH * own_clashes, 0, 0)
 
-    def consider(depiction: Candidate) -> None:
+    def consider(depiction: Candidate, bend: bool = False) -> None:
         nonlocal best, best_score, best_name, order, width, height
         start = count(depiction.mol)
         if start is None:
             return
         variants = [(depiction.mol, 0, depiction.penalty)]
         if start or depiction.penalty > tolerance:
-            untangled, flips, gain = _untangled(depiction.mol, start, count, penalty)
+            untangled, flips, gain = _untangled(depiction.mol, start, count, penalty, bend)
             if flips:
                 variants.append((untangled, flips, depiction.penalty - gain))
         for base, flips, skeleton in sorted(variants, key=lambda v: v[2]):
@@ -224,10 +236,15 @@ def choose(mol, draw: Callable[[object], Optional[str]], penalty: Callable[[obje
     if own_clashes is not None:
         consider(Candidate("", mol, own))
     if best_score is None or (best_score[0] > tolerance if uneven else best_score[0] >= own + CLASH):
-        for depiction in sorted(more(uneven), key=lambda c: c.penalty):
+        others = sorted(more(uneven), key=lambda c: c.penalty)
+        for depiction in others:
             if best_score is not None and depiction.penalty >= best_score[0]:
                 break
             consider(depiction)
+        for depiction in others:
+            if best_score is not None and best_score[0] <= CROSSED:
+                break
+            consider(depiction, bend=True)
     if best is None:
         raise first_error
     if best is mol:

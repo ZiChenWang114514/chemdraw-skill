@@ -236,13 +236,19 @@ def open_axes(mol) -> list:
         ortho = [near for end, far in (ends, ends[::-1]) for near in end.GetNeighbors() if near.GetIdx() != far.GetIdx()]
         return sum(atom.GetDegree() == 3 for atom in ortho) >= 3
 
+    ranks = list(Chem.CanonicalRankAtoms(mol, breakTies=False, includeAtomMaps=False))
+
+    def lopsided(end, far) -> bool:
+        """Whether the two sides of an aromatic ring differ, unlike those of a 2,4,6-triisopropylphenyl group."""
+        return len({ranks[near.GetIdx()] for near in end.GetNeighbors() if near.GetIdx() != far.GetIdx()}) == 2
+
     found = []
     for bond in mol.GetBonds():
         ends = bond.GetBeginAtom(), bond.GetEndAtom()
         if (bond.GetBondType() != Chem.BondType.SINGLE or bond.IsInRing() or bond.GetStereo() in ATROPISOMERS
                 or not all(end.GetIsAromatic() and end.GetDegree() == 3 for end in ends)):
             continue
-        if hindered(ends) and _two_forms(mol, bond.GetIdx()):
+        if hindered(ends) and lopsided(*ends) and lopsided(*ends[::-1]) and _two_forms(mol, bond.GetIdx()):
             found.append(bond.GetIdx())
     assigned = {i for element, _ in ligand_stereo.marked(mol) for i in element.holders}
     for atom in mol.GetAtoms():
