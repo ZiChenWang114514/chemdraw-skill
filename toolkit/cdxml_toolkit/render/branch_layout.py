@@ -28,11 +28,13 @@ START_X, START_Y = 80.0, 300.0   # left edge and first row, as in the other layo
 BRANCH_GAP = 1.25 * ACS_BOND_LENGTH  # white space between two rows of one fork
 STEM_GAP = 8.0                   # from a structure's text to an arrow that starts below it
 SHAFT = 40.0                     # least length of a vertical arrow below its row
-SIDE_GAP = 12.0                  # from a vertical arrow to what stands beside it
+SIDE_GAP = 12.0                  # from a vertical arrow or line to what stands beside it
+TWO_HEADED = 14.0                # from the line of a fork to an arrow that also points back at it
 TURN_COST = 30.0                 # height that a turn has to save
 EARLY = 0.1                      # part of a turn's cost for every arrow below it, so rows fill from the top
+UNUSUAL = 1                      # so does one in which a "+" is read downwards or from right to left
 AWKWARD = 3                      # a drawing that is harder to read counts as this many turns more
-PLUS_ROOM = 20.0                 # height of the "+" between two stacked pieces
+PLUS_ROOM = 26.0                 # height of the "+" between two stacked pieces
 TREE_GAP = 14.0                  # white space between two pieces side by side
 KEEP = 24                        # shapes kept for one species
 
@@ -112,14 +114,15 @@ class _Row:
     draw: Callable             # (canvas, x, y, direction, y of the floor)
     hang: Optional[_Hang] = None
 
-    def closed(self) -> _Block:
+    def closed(self, clear: float = 0.0) -> _Block:
+        """The finished row; ``clear`` is the white space from its start to what hangs beside it."""
         hang = self.hang
         if hang is None:
             return _Block(0.0, self.fwd, self.up, self.down, self.turns, self.run,
                           lambda canvas, x, y, s: self.draw(canvas, x, y, s, y))
         floor = max(hang.start, self.down) + STEM_GAP
         near, far = (hang.block.fwd, hang.block.back) if hang.turned else (hang.block.back, hang.block.fwd)
-        return _Block(max(0.0, near - hang.at), max(self.fwd, hang.at + far), self.up, floor + hang.block.down,
+        return _Block(max(0.0, near - hang.at + clear), max(self.fwd, hang.at + far), self.up, floor + hang.block.down,
                       self.turns + hang.block.turns + 1, max(self.run, hang.block.run),
                       lambda canvas, x, y, s: self.draw(canvas, x, y, s, y + floor), False)
 
@@ -298,7 +301,8 @@ class _Planner:
             lead = self.after(self.leaves([arrow.products[k] for k in order[:-1]]), self.plus())
             rows = [self.after(lead, row) for row in rows]
             if not any(later):
-                rows += self.column([[self.alone(i).closed()] for i in arrow.products], arrow.products)
+                rows += [replace(row, turns=row.turns + UNUSUAL) for row in
+                         self.column([[self.alone(i).closed()] for i in arrow.products], arrow.products)]
         self.made[id(node)] = self.best(rows)
         return self.made[id(node)]
 
@@ -365,10 +369,11 @@ class _Planner:
         arrows = [self.arrow(node, start) for node in steps]
         length = R._arrow_length(max(self.content_width(a, a.others) for a in arrows), self.rules)
         choices = []
-        for arrow in arrows:
-            shaft = self.shaft(arrow, arrow.others, length, 0.0)
-            choices.append([self.after(shaft, row).closed() for row in self.products(arrow)])
-        lead = 0.0 if stem else self.gap * 0.3
+        tails = [TWO_HEADED if node.step.arrow_style in ("reversible", "resonance") else 0.0 for node in steps]
+        for arrow, tail in zip(arrows, tails):
+            shaft = self.shaft(arrow, arrow.others, length, tail)
+            choices.append([self.after(shaft, row).closed(SIDE_GAP) for row in self.products(arrow)])
+        lead = 0.0 if stem else SIDE_GAP
         out = []
         for blocks, shifts in self.stackings(choices, [0.0] * len(steps)):
             axes = [blocks[0].up]
@@ -379,10 +384,10 @@ class _Planner:
 
             def draw(canvas, x, y, s, floor, blocks=blocks, shifts=shifts, axes=axes, middle=middle):
                 x += s * lead
-                for block, axis, shift in zip(blocks, axes, shifts):
+                for block, axis, shift, tail in zip(blocks, axes, shifts, tails):
                     block.draw(canvas, x + s * shift, y + axis - middle, s)
-                    if shift:
-                        canvas.line(x, y + axis - middle, x + s * shift, y + axis - middle)
+                    if reach := shift + tail * 2.0 / 3.0:
+                        canvas.line(x, y + axis - middle, x + s * reach, y + axis - middle)
                 canvas.line(x, floor if stem else y + axes[0] - middle, x, y + axes[-1] - middle)
 
             out.append(_Row(lead + max(b.fwd + i for b, i in zip(blocks, shifts)), middle, height - middle,
@@ -403,8 +408,9 @@ class _Planner:
                                  lambda canvas, x, start, floor, s, row=row: row.draw(
                                      canvas, x, floor + BRANCH_GAP / 2.0, s, start + STEM_GAP)))
         early = EARLY * sum(1 for step in steps for _ in step.walk())
+        mirrored = UNUSUAL if len(steps) == 1 and self.beside(steps[0]) else 0
         return [_Hang(at if turned or at == middle else item.width - at, item.down,
-                      replace(block, turns=block.turns + early), turned, draw)
+                      replace(block, turns=block.turns + early + mirrored * turned), turned, draw)
                 for at, block, draw in made
                 for turned in ((False, True) if self.wraps else (False,))]
 
@@ -453,9 +459,13 @@ class _Planner:
                                landing.turns + strain, max(landing.run, 1), None), draw))
         return out
 
+    def beside(self, node: RouteStep) -> bool:
+        """Whether the products under a vertical arrow stand side by side, with what follows below each."""
+        return self.stacks(node) or len(node.step.products) > 1 and not any(node.next.values())
+
     def below(self, node: RouteStep, arrow: _Arrow) -> List[_Block]:
         """The products of a step under the head of its vertical arrow, the arrow at their zero."""
-        if self.stacks(node):
+        if self.beside(node):
             sides = [self.side_by_side(node, arrow, piled) for piled in (False, True)]
             return [replace(side, turns=side.turns + k) for k, side in enumerate(sides) if side]
         products = node.step.products
@@ -539,7 +549,7 @@ class _Planner:
             arrow = self.arrow(first, start)
             lead = self.after(self.leaves([start, *arrow.others], True), self.shaft(arrow, []))
             column = [self.after(lead, row) for row in self.products(arrow)]
-            rows = column if self.stacked else rows + column
+            rows = column if self.stacked else rows + [replace(row, turns=row.turns + UNUSUAL) for row in column]
         return min((row.closed() for row in self.best(rows)), key=lambda b: (b.cost, b.width))
 
 

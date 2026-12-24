@@ -1637,41 +1637,34 @@ def _link_repeated_species(steps: List[StepRecord],
     E.g., the product of step 2 (species_X, SMILES=AAA) appears as the
     reactant of step 3 (species_Y, SMILES=AAA) with a different ID.
 
-    Uses InChI comparison (stereo-invariant) as the primary matcher,
-    falling back to exact SMILES match.  This handles the case where
-    ChemScript produces different stereo-specific SMILES for two
-    drawings of the same intermediate.
+    A structure that a step makes is its own link: the arrow starts at that
+    drawing.  Any other reactant is linked by its SMILES, so that isomers stay
+    apart, and only then by InChI (stereo-invariant), for two drawings of one
+    intermediate that ChemScript reads with different stereo-specific SMILES.
+    Of several steps that make it, the last one before the step that uses it
+    is meant.
     """
-    # Build product species lookup keyed by InChI (primary) and SMILES (fallback)
-    product_by_inchi: Dict[str, str] = {}   # InChI → species_id
-    product_by_smiles: Dict[str, str] = {}  # SMILES → species_id
-    for step in steps:
+    by_smiles: Dict[str, List[Tuple[int, str]]] = defaultdict(list)  # SMILES -> (step, species id)
+    by_inchi: Dict[str, List[Tuple[int, str]]] = defaultdict(list)
+    for index, step in enumerate(steps):
         for pid in step.product_ids:
             sp = species.get(pid)
             if sp and sp.smiles:
-                product_by_smiles[sp.smiles] = pid
+                by_smiles[sp.smiles].append((index, pid))
                 inchi = _smiles_to_inchi(sp.smiles)
                 if inchi:
-                    product_by_inchi[inchi] = pid
+                    by_inchi[inchi].append((index, pid))
+    made = {pid for step in steps for pid in step.product_ids}
 
     # Check each step's reactants for matches
-    for step in steps:
+    for index, step in enumerate(steps):
         new_reactants = []
         for rid in step.reactant_ids:
             sp = species.get(rid)
-            if sp and sp.smiles:
-                # Try InChI match first (handles stereo differences)
-                matched_id = None
-                inchi = _smiles_to_inchi(sp.smiles)
-                if inchi and inchi in product_by_inchi:
-                    candidate = product_by_inchi[inchi]
-                    if candidate != rid:
-                        matched_id = candidate
-                # Fallback to exact SMILES match
-                if matched_id is None and sp.smiles in product_by_smiles:
-                    candidate = product_by_smiles[sp.smiles]
-                    if candidate != rid:
-                        matched_id = candidate
+            if sp and sp.smiles and rid not in made:
+                found = by_smiles.get(sp.smiles) or by_inchi.get(_smiles_to_inchi(sp.smiles) or "")
+                before = [pid for at, pid in found or () if at < index]
+                matched_id = before[-1] if before else found[-1][1] if found else None
 
                 if matched_id:
                     _log(f"Linking repeated species: {rid} -> {matched_id} "

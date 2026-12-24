@@ -52,6 +52,7 @@ DEFAULT_MAX_WIDTH = 504.0  # a double-column ACS page, 7 in
 RELAYOUT_GAP_SCALE = 1.4
 RELAYOUT_WIDTH_FACTOR = 0.75
 RELAYOUT_MIN_LINE_CHARS = 16
+RELAYOUT_ROUNDS = 3  # a drawing that is still too wide is narrowed again
 ARROWS = ("solid", "dashed", "failed", "reversible", "resonance", "retrosynthetic")
 BRIEF_KEYS = {"kind", "species", "steps", "max_width", "title", "panel_label", "style", "layout",
               "cleanup_reaction", "wrap", "steps_per_row"}
@@ -571,7 +572,7 @@ def balance_verdict(steps: list[dict]) -> bool | None:
 
 def _scheme(brief: dict, grounded: list[dict], max_width: float | None, gap_scale: float,
             line_chars: int | None = None, house: HouseStyle | None = None,
-            arrow_bonds: float | None = None, plan: Mapping | None = None) -> SchemeDescriptor:
+            arrow_bonds: float | None = None, plan: Mapping | None = None, fold: bool = False) -> SchemeDescriptor:
     orientation = {str(sp.get("id")): sp.get("orientation") for sp in brief.get("species") or []
                    if isinstance(sp, dict) and sp.get("orientation")}
     labels = {str(sp.get("id")): species_ligand_labels(sp) for sp in brief.get("species") or [] if isinstance(sp, dict)}
@@ -588,6 +589,8 @@ def _scheme(brief: dict, grounded: list[dict], max_width: float | None, gap_scal
     _reserve_text(structures, brief, house)
     steps = _step_descriptors(brief, line_chars, house)
     layout, order = _route_layout(steps, brief.get("layout"))
+    if fold:
+        layout = "branched"  # the one layout whose arrows may all point down
     stacked = house is not None and house.convention("substrate_layout") == "stacked_plus"
     return SchemeDescriptor(
         structures=structures, steps=[steps[i] for i in order], layout=layout,
@@ -634,13 +637,19 @@ def _reserve_text(structures: dict[str, StructureRef], brief: dict, house: House
 
 
 def _broken_lines(lines: list[str], line_chars: int | None) -> list[str]:
-    """Break each condition line longer than ``line_chars`` after a comma or semicolon or before "("; the text is unchanged."""
+    """Break each condition line longer than ``line_chars``; the text is unchanged.
+
+    A line breaks after a comma or semicolon or before "(", and a part that is still too long between
+    two words, but not between a number and its unit.
+    """
     if not line_chars:
         return lines
     out: list[str] = []
     for line in lines:
         current = ""
-        for part in re.split(r"(?:(?<=[,;]) | (?=\())(?![^{]*\})", line):
+        parts = re.split(r"(?:(?<=[,;]) | (?=\())(?![^{]*\})", line)
+        for part in [word for part in parts for word in
+                     (re.split(r"(?<=[A-Za-z]) (?=[A-Za-z])(?![^{]*\})", part) if len(part) > line_chars else [part])]:
             candidate = f"{current} {part}" if current else part
             if current and len(candidate) > line_chars:
                 out.append(current)
@@ -1099,8 +1108,10 @@ def bold_compound_numbers(cdxml: Any, grounded: list[dict], house: HouseStyle | 
 
 
 def _draw(brief: dict, grounded: list[dict], layout_width: float, gap_scale: float, budget: float,
-          line_chars: int | None = None, arrow_bonds: float | None = None):
+          line_chars: int | None = None, arrow_bonds: float | None = None, fold: bool = False):
     """Lay out with ``layout_width`` but always measure against the requested ``budget``.
+
+    ``fold`` lets the arrows of a linear route point down.
 
     The layout is made at ACS geometry, so both widths are converted to ACS points
     first and the brief's style preset is applied (with rescaling) afterwards.
@@ -1112,7 +1123,7 @@ def _draw(brief: dict, grounded: list[dict], layout_width: float, gap_scale: flo
     if house is not None and house.convention("new_bond_color"):
         formed = figure_house.formed_bonds(brief, {g["id"]: g["smiles"] for g in grounded}, record["warnings"])
     plan = figure_house.contraction_plan(brief, grounded, house, formed)
-    scheme = _scheme(brief, grounded, layout_width / scale, gap_scale, line_chars, house, arrow_bonds, plan)
+    scheme = _scheme(brief, grounded, layout_width / scale, gap_scale, line_chars, house, arrow_bonds, plan, fold)
     # Styling may replace mapped nodes. Check the native pairs against the brief after styling.
     cdxml = renderer.render(scheme, _defer_atom_maps=True)
     cdxml = metal_templates.apply_hapto_templates(cdxml, _hapto_templates(grounded))
@@ -1178,6 +1189,17 @@ def fit_print_width(cdxml):
     return figure_house._wrap(root, cdxml)
 
 
+def _line_change(line_chars: int) -> str:
+    return f"broke condition lines longer than {line_chars} characters after a comma, before a bracket or between words"
+
+
+def _excess(issues: list[dict]) -> float:
+    """How far a drawing is over its width; infinite when it has another problem as well."""
+    if any(issue["kind"] != "too_wide" for issue in issues):
+        return math.inf
+    return max((issue.get("width", 0) - issue.get("budget", 0) for issue in issues), default=0.0)
+
+
 def _relayout(issues: list[dict], max_width: float, gap_scale: float, longest_line: int = 0,
               card_arrow: float | None = None,
               rows: bool = True) -> tuple[float, float, list[str], int | None, float | None]:
@@ -1210,7 +1232,7 @@ def _relayout(issues: list[dict], max_width: float, gap_scale: float, longest_li
             wanted = longest_line - math.ceil((over + 12.0) / renderer._CHAR_WIDTH)
             if longest_line > RELAYOUT_MIN_LINE_CHARS and wanted < longest_line:
                 line_chars = max(RELAYOUT_MIN_LINE_CHARS, wanted)
-                changed.append(f"broke condition lines longer than {line_chars} characters after a comma or before a bracket")
+                changed.append(_line_change(line_chars))
                 if arrow_bonds:  # the text no longer sets the arrow length
                     arrow_bonds = max(line_chars * renderer._CHAR_WIDTH / bond + 1.0, LayoutRules().min_arrow_bonds)
                     arrow_bonds = round(min(arrow_bonds, card_arrow), 2)
@@ -1423,10 +1445,10 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     Scope panels take the base preset, the compound-number face and colour, the house style's
     abbreviations and its measured geometry; mechanisms and catalytic cycles also
     take the house style's figure_types colours and arrow weights. The steps may
-    form a linear route, a convergent route (arms that merge), one starting material with
-    several products (divergent), or a closed catalytic-cycle (a loop of >= 3 steps or
-    layout="catalytic-cycle", with single steps attached outside the circle), in any order; the report names the layout used, and steps
-    that fit none of these are refused. A species may carry ring_fills ([{ring_index, color,
+    form any route, linear or with arms that merge (convergent), forks (divergent) or both
+    (branched), or a closed catalytic-cycle (a loop of >= 3 steps or
+    layout="catalytic-cycle", with single steps attached outside the circle), in any order;
+    the report names the layout used. A species may carry ring_fills ([{ring_index, color,
     style, inset}]), atom_halos ([{atoms, color, radius}]) and ts_bracket (true or
     {superscript, bracket_type, lip_size}), a [...] transition-state bracket with a double
     dagger; a step's ts_bracket names the bracketed species id (true is refused). Atom and
@@ -1528,6 +1550,11 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     if wanted and asked.get(wanted, wanted) != asked.get(layout, layout):
         notes.append(f"The steps form a {layout} scheme and were drawn as one; layout {wanted!r} does not fit them. "
                      "The layout follows from the steps.")
+    makers = Counter(i for step in brief["steps"] for i in dict.fromkeys(_as_list(step["products"])))
+    carried = {i for step in brief["steps"] for i in _as_list(step["substrates"])}
+    if layout != "catalytic-cycle" and (twice := [i for i, times in makers.items() if times > 1 and i in carried]):
+        notes.append(f"{', '.join(twice)} is made by more than one step. The route goes on from one of them, and the "
+                     "others end with a copy of it under the same number.")
     if layout == "branched" and (parts := separate_routes(_step_descriptors(brief))) > 1:
         notes.append(f"The steps form {parts} routes that share no species; each is drawn on rows of its own. If they "
                      "belong together, a step between them is missing or one compound has two ids.")
@@ -1562,9 +1589,9 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         cycle = _route_layout(_step_descriptors(brief), brief.get("layout"))[0] == "catalytic-cycle"
         if issues:
             first_issues = issues
+            card_arrow = figure_house.measured_arrow_bonds(house)
             new_width, new_gap, changed, line_chars, arrow_bonds = _relayout(
-                issues, max_width, gap_scale, _longest_line(brief), figure_house.measured_arrow_bonds(house),
-                rows=not cycle)
+                issues, max_width, gap_scale, _longest_line(brief), card_arrow, rows=not cycle)
             labels = groups_as_labels(brief, grounded, issues, cdxml, card_groups)
             if labels:
                 drawn_brief = with_labels(drawn_brief, labels)
@@ -1573,6 +1600,26 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
                 cdxml, issues, house_record = _draw(drawn_brief, grounded, new_width, new_gap, max_width, line_chars,
                                                     arrow_bonds)
                 relayout = {"changed": changed, "first_issues": first_issues}
+            for _ in range(2, RELAYOUT_ROUNDS):
+                # Rows that turned may leave another line as the widest part.
+                if not changed or cycle or {issue["kind"] for issue in issues} != {"too_wide"}:
+                    break
+                again = _relayout(issues, new_width, new_gap, line_chars or _longest_line(brief))
+                shorter = again[3]
+                if not shorter:
+                    break
+                attempt = _draw(drawn_brief, grounded, new_width, new_gap, max_width, shorter, arrow_bonds)
+                if _excess(attempt[1]) >= _excess(issues):
+                    break
+                (cdxml, issues, house_record), line_chars = attempt, shorter
+                changed.append(_line_change(shorter))
+            if (changed and layout == "sequential" and {issue["kind"] for issue in issues} == {"too_wide"}
+                    and brief.get("wrap", DEFAULT_WRAP) == "serpentine" and not brief.get("steps_per_row")):
+                # Not even one step fits across the page.
+                attempt = _draw(drawn_brief, grounded, max_width, new_gap, max_width, line_chars, arrow_bonds, True)
+                if _excess(attempt[1]) < _excess(issues):
+                    cdxml, issues, house_record = attempt
+                    changed.append("let the arrows of the route point down")
     except Exception as exc:
         return _failure([f"The layout failed: {exc}"], warnings=warnings)
 

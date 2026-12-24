@@ -61,11 +61,17 @@ def test_one_starting_material_giving_several_products_is_divergent():
     assert classify_route(steps)[0] == "divergent"
 
 
+def test_a_species_that_two_steps_make_is_carried_on_from_one_that_does_not_need_it():
+    steps = _steps(("C", "B"), ("A", "B"), ("B", "C"))
+    assert classify_route(steps) == ("linear", [1, 2, 0])
+    trees = route_trees(steps)
+    assert [[node.step.products for node in tree.walk()] for tree in trees] == [[["B"], ["C"], ["B"]]]
+
+
 @pytest.mark.parametrize(
     "pairs, fragment",
     [
         ((("A", "B"), ("B", "A")), "cycle"),
-        ((("A", "B"), ("C", "B"), ("B", "D")), "its own id"),
     ],
 )
 def test_routes_that_are_none_of_these_are_refused(pairs, fragment):

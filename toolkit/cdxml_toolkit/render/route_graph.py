@@ -20,19 +20,33 @@ _CYCLE = (
 )
 
 
+def _later_steps(species: str, steps: list[StepDescriptor], consumers: dict[str, list[int]]) -> set[int]:
+    """Every step that uses ``species`` or anything made from it."""
+    found: set[int] = set()
+    ahead = [species]
+    while ahead:
+        for index in consumers.get(ahead.pop(), ()):
+            if index not in found:
+                found.add(index)
+                ahead += steps[index].products
+    return found
+
+
 def _graph(steps: list[StepDescriptor]):
-    used = {species for step in steps for species in step.substrates}
-    producer: dict[str, int] = {}
+    """(species -> step it is carried on from, species -> steps that use it, step -> steps it needs)."""
+    makers: dict[str, list[int]] = {}
     for index, step in enumerate(steps):
-        for species in step.products:
-            if species in producer and species in used:
-                raise ValueError(f"Species {species} is produced by more than one step and used by another. If it "
-                                 "is meant as a separate copy, give the second one its own id with the same smiles.")
-            producer[species] = index
+        for species in dict.fromkeys(step.products):
+            makers.setdefault(species, []).append(index)
     consumers: dict[str, list[int]] = {}
     for index, step in enumerate(steps):
         for species in step.substrates:
             consumers.setdefault(species, []).append(index)
+    # Later steps continue from the last maker of a species that does not need it itself; every
+    # other one ends with a copy of it.
+    producer = {species: found[0] if len(found) == 1 else
+                next((i for i in reversed(found) if i not in _later_steps(species, steps, consumers)), found[0])
+                for species, found in makers.items()}
     feeders = [
         list(dict.fromkeys(producer[s] for s in step.substrates if s in producer and producer[s] != i))
         for i, step in enumerate(steps)

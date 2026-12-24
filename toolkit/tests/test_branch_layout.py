@@ -32,6 +32,8 @@ ROUTES = {
     "retrosynthetic tree": ["i=>c+g", "c=>b", "g=>h"],
     "retrosynthetic tree, one side": ["i=>c+g", "g=>h"],
     "separate reactions": ["a>b", "h>g"],
+    "two ways to one intermediate": ["d>e", "h>e", "e>c", "e>g"],
+    "two branches to one intermediate": ["b>c", "b>d", "d>e", "c>e", "e>g"],
 }
 
 
@@ -93,7 +95,8 @@ def test_yaml_and_compact_text_give_the_same_steps(route, tmp_path):
         assert again == found
 
 
-@pytest.mark.parametrize("route, copies", [("fork on a later row", 0), ("fork inside a fork", 0), ("merge then fork", 2)])
+@pytest.mark.parametrize("route, copies", [("fork on a later row", 0), ("fork inside a fork", 0), ("merge then fork", 2),
+                                           ("two ways to one intermediate", 1), ("two branches to one intermediate", 1)])
 def test_an_intermediate_is_drawn_once_unless_two_arms_meet(route, copies, tmp_path):
     draw_figure(_brief(route), output_path=str(tmp_path / "x.cdxml"))
 
@@ -140,3 +143,61 @@ def test_a_plus_far_from_the_products_of_its_step_passes_and_a_loose_one_does_no
     kinds = lambda text: [issue["kind"] for issue in figure_lint.lint_cdxml(text)]
     assert "stray_plus" in kinds(page(""))
     assert "stray_plus" not in kinds(page('<scheme id="40"><step id="41" ReactionStepProducts="10 20"/></scheme>'))
+
+
+def test_a_step_is_read_from_the_drawing_its_arrow_starts_at(tmp_path):
+    draw_figure(_brief("two branches to one intermediate"), output_path=str(tmp_path / "x.cdxml"))
+
+    description = read_scheme(str(tmp_path / "x.cdxml"))
+    made = {i for step in description.steps for i in step.product_ids}
+    drawn = {i for step in ET.parse(tmp_path / "x.cdxml").getroot().iter("step")
+             for i in step.get("ReactionStepReactants").split()}
+    last = next(step for step in description.steps if CanonSmiles(description.species[step.product_ids[0]].smiles)
+                == CanonSmiles(SMILES["g"]))
+    assert set(last.reactant_ids) <= made
+    assert {description.species[i].cdxml_element_id for i in last.reactant_ids} <= drawn
+
+
+def test_a_plain_route_runs_downwards_when_no_step_fits_across(tmp_path):
+    brief = {"species": [{"id": s, "smiles": SMILES[s], "label": s} for s in "abcj"], "max_width": 240,
+             "steps": [{"substrates": [x], "products": [y], "above": ["Pd(PPh3)4, K2CO3, 1,4-dioxane, H2O"]}
+                       for x, y in ("ab", "bc", "cj")]}
+    report = draw_figure(brief, output_path=str(tmp_path / "x.cdxml"))
+
+    assert report["checks_passed"], report["warnings"]
+    found, _ = _read((tmp_path / "x.cdxml").read_text(encoding="utf-8"), tmp_path)
+    assert found == _edges([([x], [y], "solid") for x, y in ("ab", "bc", "cj")], SMILES.get)
+
+
+def test_a_long_condition_without_commas_breaks_between_words_but_not_before_a_unit(tmp_path):
+    brief = _brief("one step then two branches", max_width=240)
+    brief["steps"][1]["above"] = ["flash chromatography on silica gel after stirring at 25 degrees overnight"]
+    report = draw_figure(brief, output_path=str(tmp_path / "x.cdxml"))
+
+    assert report["checks_passed"], report["warnings"]
+    lines = next("".join(t.itertext()) for t in ET.parse(tmp_path / "x.cdxml").getroot().iter("t")
+                 if "flash" in "".join(t.itertext())).split("\n")
+    assert len(lines) > 2 and any("25 degrees" in line for line in lines)
+
+
+def test_precursors_read_from_left_to_right(tmp_path):
+    draw_figure(_brief("retrosynthetic tree"), output_path=str(tmp_path / "x.cdxml"))
+
+    root = ET.parse(tmp_path / "x.cdxml").getroot()
+    box = {f.get("id"): [float(v) for v in f.get("BoundingBox").split()] for f in root.iter("fragment")}
+    first, second = next(s.get("ReactionStepProducts") for s in root.iter("step")).split()
+    assert box[first][0] < box[second][0] or box[first][1] < box[second][1]
+
+
+def test_an_equilibrium_arrow_of_a_fork_keeps_clear_of_the_line_it_leaves(tmp_path):
+    brief = _brief("one step then two branches")
+    brief["steps"][2]["arrow"] = "reversible"
+    report = draw_figure(brief, output_path=str(tmp_path / "x.cdxml"))
+
+    assert report["checks_passed"], report["warnings"]
+    root = ET.parse(tmp_path / "x.cdxml").getroot()
+    lines = [[float(v) for v in g.get("BoundingBox").split()] for g in root.iter("graphic")
+             if g.get("GraphicType") == "Line"]
+    stem = next(line[0] for line in lines if line[0] == line[2])
+    tails = [float(a.get("Tail3D").split()[0]) for a in root.iter("arrow") if a.get("ArrowheadTail") not in (None, "None")]
+    assert tails and all(abs(tail - stem) > 10 for tail in tails)
