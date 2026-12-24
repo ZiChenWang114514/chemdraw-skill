@@ -857,7 +857,7 @@ def _legibility(built: Model, at: dict, bonds: list, sides: list, groups: list, 
                 shortest = 1.25
             cost += (30.0 if ends else 6.0) * max(0.0, shortest - length)
             continue
-        need = 0.75 if i in lettered and j in lettered else 0.6 if {i, j} & lettered else 0.42
+        need = 0.95 if i in lettered and j in lettered else 0.6 if {i, j} & lettered else 0.42
         close = min(math.dist(p, q) for p in spots[i] for q in spots[j])
         cost += 8.0 * max(0.0, need - close)
     for i in atoms:
