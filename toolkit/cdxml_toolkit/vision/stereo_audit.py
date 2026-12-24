@@ -2106,6 +2106,55 @@ def _cut_bond(rw: Chem.RWMol, i: int, j: int, instead: tuple[int, Any] | None = 
         b.SetStereo(stereo)
 
 
+def _restore_replaced_ligands(source: Chem.Mol, rw: Chem.RWMol, removed: set[int]) -> None:
+    """A single incoming ligand occupies the outgoing ligand's position, in either edit order.
+
+    All cuts and attachments are complete. Atom numbers still refer to the input.
+    """
+    def neighbours(atom):
+        return [a.GetIdx() for a in atom.GetNeighbors()]
+
+    replacements = {}
+    for atom in source.GetAtoms():
+        i = atom.GetIdx()
+        if i in removed:
+            continue
+        target = rw.GetAtomWithIdx(i)
+        old, new = neighbours(atom), neighbours(target)
+        gone, incoming = set(old) - set(new), set(new) - set(old)
+        if len(gone) != 1 or len(incoming) != 1:
+            continue
+        leaving, arriving = gone.pop(), incoming.pop()
+        replacements[i, leaving] = arriving
+        if atom.GetChiralTag() in _TETRAHEDRAL:
+            old[old.index(leaving)] = arriving
+            target.SetChiralTag(atom.GetChiralTag())
+            if _parity([old.index(n) for n in new]):
+                target.InvertChirality()
+
+    for bond in source.GetBonds():
+        stereo = _CIS_TRANS.get(bond.GetStereo())
+        ends = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+        refs = list(bond.GetStereoAtoms())
+        if stereo is None or len(refs) != 2 or not any(pair in replacements for pair in zip(ends, refs)):
+            continue
+        target = rw.GetBondBetweenAtoms(*ends)
+        if target is None or target.GetBondType() != Chem.BondType.DOUBLE:
+            continue
+        for side, end in enumerate(ends):
+            refs[side] = replacements.get((end, refs[side]), refs[side])
+            if not rw.GetBondBetweenAtoms(end, refs[side]):
+                rest = set(neighbours(rw.GetAtomWithIdx(end))) - set(ends)
+                if not rest:
+                    break
+                refs[side] = rest.pop()
+                stereo = (Chem.BondStereo.STEREOCIS if stereo == Chem.BondStereo.STEREOTRANS
+                          else Chem.BondStereo.STEREOTRANS)
+        else:
+            target.SetStereoAtoms(*refs)
+            target.SetStereo(stereo)
+
+
 def stereo_labels(mol: Chem.Mol) -> dict:
     """CIP labels of the atoms (by index) and double bonds (by the set of their two indices)."""
     mol = Chem.Mol(mol)
@@ -2361,8 +2410,9 @@ def edit_structure(
             b = rw.GetBondBetweenAtoms(i, j)
             old = int(b.GetBondTypeAsDouble()) if b is not None else 0
             if order == 0:
-                if b is not None:
-                    _cut_bond(rw, i, j)
+                if b is None:
+                    raise ValueError(f"atoms {i} and {j} are not bonded; check the indices before cutting")
+                _cut_bond(rw, i, j)
             elif b is None:
                 rw.AddBond(i, j, _ORDER[order])
             else:
@@ -2399,6 +2449,9 @@ def edit_structure(
     for i in sorted(removed, reverse=True):
         for n in [n.GetIdx() for n in rw.GetAtomWithIdx(i).GetNeighbors()]:
             _cut_bond(rw, n, i)
+    if skeleton:
+        _restore_replaced_ligands(mol, rw, removed)
+    for i in sorted(removed, reverse=True):
         rw.RemoveAtom(i)
     if not rw.GetNumAtoms():
         raise ValueError("the edit leaves no atoms; keep at least one atom")

@@ -360,3 +360,23 @@ def test_adding_a_group_and_reducing_a_bond_does_not_replace_oxygen():
     diff = modify_molecule({"smiles": "CC=O"}, "set_smiles", new_smiles="CC(O)C")["diff"]
     assert diff["atoms_added"] == ["methyl"] and diff["atoms_removed"] == []
     assert {c["kind"] for c in diff["bond_changes"]} == {"order", "added"}
+
+
+@pytest.mark.parametrize("source,site,leaving", [
+    ("C[C@H](F)Cl", 1, 2),
+    ("C[C@](F)(I)Cl", 1, 2),
+    ("F/C=C/Cl", 1, 0),
+    ("F/C(Cl)=C(/C)I", 1, 0),
+])
+@pytest.mark.parametrize("cut_first", [False, True])
+def test_ligand_replacement_keeps_its_spatial_position(source, site, leaving, cut_first):
+    expected = edit_structure(source, set_atom=[{"atom": leaving, "element": "Br"}])
+    cuts = [{"atoms": [site, leaving], "order": 0}] if cut_first else []
+    edited = edit_structure(source, set_bond=cuts, remove_atoms=[leaving],
+                            add_group=[{"atom": site, "smiles": "*Br"}])
+    assert edited == expected and not edited["warnings"]
+
+
+def test_an_absent_bond_cannot_be_cut():
+    with pytest.raises(ValueError, match="not bonded"):
+        edit_structure("CCO", set_bond=[{"atoms": [0, 2], "order": 0}])
