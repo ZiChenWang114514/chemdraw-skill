@@ -872,10 +872,8 @@ class CaptionProtectionTests(unittest.TestCase):
             return ""
 
         with mock.patch.object(mac_automation, "run_applescript", side_effect=chemdraw):
-            try:
+            with self.assertRaises(mac_automation.MacAutomationError):  # ChemDraw saved nothing
                 session.name_to_structure("ethanol", Path(self.temp.name) / "n.cdxml")
-            except mac_automation.MacAutomationError:
-                pass
         self.assertNotIn('InterpretChemically="no"', seen[0])
 
 

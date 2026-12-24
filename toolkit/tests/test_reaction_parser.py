@@ -327,7 +327,7 @@ class TestTextLabelResolution:
         """reagent_db should resolve Cs2CO3 to SMILES."""
         smi = _resolve_text_label("Cs2CO3", use_network=False)
         assert smi is not None
-        assert "Cs" in smi or "[Cs" in smi
+        assert smi.count("[Cs+]") == 2
 
     def test_known_reagent_thf(self):
         smi = _resolve_text_label("THF", use_network=False)

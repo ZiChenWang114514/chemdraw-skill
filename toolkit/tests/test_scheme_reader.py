@@ -573,11 +573,6 @@ THREE_PANELS = "20_stacked_rows_different_routes.cdxml"
 class TestSegmenter:
     """Tests for scheme_segmenter module."""
 
-    def test_import(self):
-        from cdxml_toolkit.perception.scheme_segmenter import (
-            segment_scheme, classify_scheme_complexity, SchemeSegment,
-        )
-
     def test_three_panels_segment_into_three(self):
         from cdxml_toolkit.perception.scheme_segmenter import segment_scheme
         r = segment_scheme(_showcase(THREE_PANELS))

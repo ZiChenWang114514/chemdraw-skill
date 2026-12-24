@@ -10,7 +10,6 @@ from cdxml_toolkit.image.components import split_components
 
 def test_salt_lists_counter_ion():
     split = split_components("[Cl-].C[NH3+]")
-    assert split["main"] == "C[NH3+]" or split["main"] == "[Cl-]"
     assert split["main"] == "C[NH3+]"
     assert split["dropped_components"] == ["[Cl-]"]
     assert split["smiles"] == "[Cl-].C[NH3+]"

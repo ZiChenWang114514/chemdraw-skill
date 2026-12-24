@@ -269,7 +269,7 @@ class TestReactantHeuristic:
         assert isinstance(reagents, list)
         assert len(reagents) == 2
         for entry in reagents:
-            assert "name" in entry or "smiles" in entry
+            assert entry["name"] and entry["smiles"]
             assert "classification" in entry
 
     def test_cdxml_mode_with_real_file(self):

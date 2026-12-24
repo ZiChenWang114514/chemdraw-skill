@@ -200,7 +200,9 @@ def test_max_width_applies_to_the_styled_figure(tmp_path):
     assert report["ok"], report
     root = ET.parse(report["output_path"]).getroot()
     assert root.get("BondLength") == "30"
-    assert _width(root) <= 504 or any(i["kind"] == "too_wide" for i in report["lint"]["issues"])
+    # One step cannot wrap, so the figure stays wider than asked and the checks say so.
+    assert _width(root) > 504 and not report["checks_passed"]
+    assert "too_wide" in {i["kind"] for i in report["lint"]["issues"]}
 
 
 def test_an_unknown_brief_style_is_refused_with_the_choices(tmp_path):

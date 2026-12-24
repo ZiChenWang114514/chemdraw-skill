@@ -182,7 +182,8 @@ class TestRdfParser:
         r = run_module("cdxml_toolkit.perception.rdf_parser", self.rdf)
         assert r.returncode == 0, f"stderr: {r.stderr}"
         data = json.loads(r.stdout)
-        assert "reactants" in data or "reactions" in data
+        reaction = data["reactions"][0] if "reactions" in data else data
+        assert [m["cas"] for m in reaction["reactants"]] == ["67-56-1"]
 
 
 # =========================================================================

@@ -558,8 +558,7 @@ class TestEnumerateNamesThenSwap:
         mol = Chem.MolFromSmiles(smi)
         assert mol is not None
         # Should contain ester (C(=O)O) and Br and benzene
-        assert Chem.MolFromSmarts("[CX3](=O)[OX2]").HasSubstructMatch(mol) or \
-               mol.HasSubstructMatch(Chem.MolFromSmarts("[CX3](=O)[OX2]"))
+        assert mol.HasSubstructMatch(Chem.MolFromSmarts("[CX3](=O)[OX2]"))
 
 
 # ===========================================================================

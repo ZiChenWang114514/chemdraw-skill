@@ -346,14 +346,9 @@ class TestGracefulDegradation:
         assert db.role_for_name("cs2co3") == "base"
 
     def test_tier2_miss_returns_none(self):
-        # Without tier-2, ChemScanner-only names should return None
         db = ReagentDB(json_path=JSON_PATH,
                        secondary_path="/nonexistent/path.json")
-        # HATU is only in ChemScanner, not in curated (probably)
-        # This test just confirms no crash
-        result = db.display_for_name("hatu")
-        # result may be None or not depending on curated file content — just no crash
-        assert result is None or isinstance(result, str)
+        assert db.display_for_name("no such reagent") is None
 
 
 # =========================================================================

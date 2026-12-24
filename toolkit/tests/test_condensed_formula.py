@@ -283,11 +283,8 @@ class TestCaseInsensitivity:
     """Condensed formulae should work regardless of case quirks."""
 
     def test_lowercase_et3n(self):
-        # "et3n" — lowercase version
-        result = resolve_condensed_formula("et3n")
-        # Tokenizer uses case-insensitive abbreviation matching
-        # but requires uppercase for element symbols; this may fail
-        # which is acceptable (chemists always write Et3N, not et3n)
+        # Abbreviations match in any case, element symbols do not: "n" is no nitrogen.
+        assert resolve_condensed_formula("et3n") is None
 
     def test_phb_oh_2(self):
         """Standard case: PhB(OH)2."""
