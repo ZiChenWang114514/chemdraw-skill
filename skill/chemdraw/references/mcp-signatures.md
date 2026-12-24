@@ -254,7 +254,8 @@ ring indices are RDKit indices of the species SMILES. color (hex) paints the who
 structure, atom_colors [{atoms [i...], color}] atoms and
 the bonds between them, bond_colors [{bonds [[i, j]...], color}] bonds;
 abbreviate lists groups to contract (e.g. ["OTf", "Bpin"]; it replaces the house style's
-list for that species, and [] keeps it unabbreviated); orientation flip_horizontal,
+list for that species, and [] keeps it unabbreviated, also the PPh3, PCy3 and CO on a
+metal, which are labels otherwise); orientation flip_horizontal,
 flip_vertical or rotate_180 mirrors or turns the structure about its centre, wedges kept
 correct. A condition line may be text, a run {text, color?, bold?, italic?, superscript?,
 subscript?, plain?} or a list of

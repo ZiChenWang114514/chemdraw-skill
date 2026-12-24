@@ -14,43 +14,43 @@
 
 ## `cdxml_utils`
 
-- **function**, line 955: `arc_points(arc: Tuple[float, float, float, float], tail: Tuple[float, float], count: int = 24) -> List[Tuple[float, float]]` - Points along a clockwise arc (centre x, centre y, radius, degrees) from its tail.
-- **function**, line 964: `arrow_endpoints(arrow: ET.Element) -> Tuple[float, float, float, float]` - Return ``(tail_x, tail_y, head_x, head_y)`` from an arrow element.
-- **function**, line 932: `arrow_style(arrow: ET.Element) -> str` - What an ``<arrow>`` (or an old ``<graphic>`` arrow) says, in the words the renderer accepts: ``solid``, ``dashed``, ``failed``, ``reversible``, ``resonance`` or ``retrosynthetic``.  The inverse of the renderer's ``_build_arrow``.
+- **function**, line 957: `arc_points(arc: Tuple[float, float, float, float], tail: Tuple[float, float], count: int = 24) -> List[Tuple[float, float]]` - Points along a clockwise arc (centre x, centre y, radius, degrees) from its tail.
+- **function**, line 966: `arrow_endpoints(arrow: ET.Element) -> Tuple[float, float, float, float]` - Return ``(tail_x, tail_y, head_x, head_y)`` from an arrow element.
+- **function**, line 934: `arrow_style(arrow: ET.Element) -> str` - What an ``<arrow>`` (or an old ``<graphic>`` arrow) says, in the words the renderer accepts: ``solid``, ``dashed``, ``failed``, ``reversible``, ``resonance`` or ``retrosynthetic``.  The inverse of the renderer's ``_build_arrow``.
 - **function**, line 78: `atom_label(symbol, hydrogens = 0, isotope = 0, charge = 0, vectors = (), tail = '')` - ``(runs, display)`` of an element label for the bonds ``vectors`` (dx, dy, y down).
 - **function**, line 53: `atom_label_runs(symbol: str, hydrogens: int = 0, isotope: int = 0, charge: int = 0, tail: str = '') -> str` - Store the attachment element first. ChemDraw positions H from the incident bonds.
-- **function**, line 622: `back_to_front(bonds: list) -> list` - The order in which to draw bond dicts: a bond comes after those it is ``in_front_of``.
-- **function**, line 898: `build_id_map(parent: ET.Element) -> Dict[str, ET.Element]` - Build ``{id_string: element}`` map for all descendants with an ``id`` attribute.
-- **function**, line 662: `crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None, disks = ()) -> list` - What makes the skeleton of one structure read as another (see :mod:`.depiction_geometry`).
-- **function**, line 645: `declare_crossing_bonds(lines: list, bonds: list, written: dict) -> None` - Write ``CrossingBonds`` on both bonds of every crossing; ChemDraw then leaves a gap in the one drawn first.
-- **function**, line 735: `drawn_fragment_bbox(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Box around what a <fragment> draws: its atoms and their labels.
-- **function**, line 763: `electron_dots(frag: ET.Element) -> list` - Corners of the electron symbols drawn inside a <fragment>.
+- **function**, line 624: `back_to_front(bonds: list) -> list` - The order in which to draw bond dicts: a bond comes after those it is ``in_front_of``.
+- **function**, line 900: `build_id_map(parent: ET.Element) -> Dict[str, ET.Element]` - Build ``{id_string: element}`` map for all descendants with an ``id`` attribute.
+- **function**, line 664: `crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None, disks = ()) -> list` - What makes the skeleton of one structure read as another (see :mod:`.depiction_geometry`).
+- **function**, line 647: `declare_crossing_bonds(lines: list, bonds: list, written: dict) -> None` - Write ``CrossingBonds`` on both bonds of every crossing; ChemDraw then leaves a gap in the one drawn first.
+- **function**, line 737: `drawn_fragment_bbox(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Box around what a <fragment> draws: its atoms and their labels.
+- **function**, line 765: `electron_dots(frag: ET.Element) -> list` - Corners of the electron symbols drawn inside a <fragment>.
 - **function**, line 96: `electron_marks(x, y, vectors, state, count = 1, symbol = 'C', hydrogens = 0, charge = 0, labelled = True)` - Centres of the dots that show an atom's unshared electrons: ``[(symbol type, dot, dot or None)]``.
 - **function**, line 136: `electron_symbols(node_id, marks, next_id)` - The ``<graphic>`` elements of :func:`electron_marks`, tied to atom ``node_id``.
-- **function**, line 481: `eta_attachment(node_id: Any, bond_id: Any, ligand_atoms: Any, metal_id: Any, order: Optional[str] = None, display: Optional[str] = None) -> Tuple[ET.Element, ET.Element]` - The multi-attachment node and the bond of an eta-n ligand; ``ligand_atoms`` holds (atom id, x, y).
+- **function**, line 483: `eta_attachment(node_id: Any, bond_id: Any, ligand_atoms: Any, metal_id: Any, order: Optional[str] = None, display: Optional[str] = None) -> Tuple[ET.Element, ET.Element]` - The multi-attachment node and the bond of an eta-n ligand; ``ligand_atoms`` holds (atom id, x, y).
 - **function**, line 176: `fragment_bbox(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Atom-only bounding box for a <fragment> element.
-- **function**, line 824: `fragment_bbox_with_label_extension(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Atom-only bounding box with hanging-label extension.
-- **function**, line 781: `fragment_bottom_has_hanging_label(frag: ET.Element) -> bool` - True if the bottommost atom has a label that hangs below it.
-- **function**, line 770: `fragment_centroid(frag: ET.Element) -> Optional[Tuple[float, float]]` - Center point of :func:`fragment_bbox`.
-- **function**, line 991: `get_text_content(t_elem: ET.Element) -> str` - Extract concatenated text from all <s> children of a <t> element.
+- **function**, line 826: `fragment_bbox_with_label_extension(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Atom-only bounding box with hanging-label extension.
+- **function**, line 783: `fragment_bottom_has_hanging_label(frag: ET.Element) -> bool` - True if the bottommost atom has a label that hangs below it.
+- **function**, line 772: `fragment_centroid(frag: ET.Element) -> Optional[Tuple[float, float]]` - Center point of :func:`fragment_bbox`.
+- **function**, line 993: `get_text_content(t_elem: ET.Element) -> str` - Extract concatenated text from all <s> children of a <t> element.
 - **function**, line 291: `hydrogen_side(symbol, hydrogens, bonds) -> str` - Where ChemDraw draws an "Auto" label's hydrogens: right, left, above or below.
 - **function**, line 274: `hydrogens_lead(symbol, hydrogens) -> bool` - Whether ChemDraw writes a lone atom's hydrogens first (H2O, HCl, not OH or NH3).
 - **function**, line 27: `incident_vectors(atoms, bonds)` - Vectors from each atom to the neighbours bonded to it, in drawing coordinates.
 - **function**, line 330: `label_boxes(frag: ET.Element, glyph: bool = False) -> list` - ``(atom, box)`` for every atom label of a <fragment>, as drawn.
-- **function**, line 500: `label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list` - Atom labels of one structure that run into each other or into its bonds.
+- **function**, line 502: `label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list` - Atom labels of one structure that run into each other or into its bonds.
 - **function**, line 231: `label_letter_width(letter: str) -> float` - Advance of one full-size letter of an atom or group label.
 - **function**, line 236: `label_text_width(text: str) -> float` - Width of a formula label such as CO2Me, its counts written as subscripts.
 - **function**, line 246: `line_pitch(faces, size: float = 10.0) -> float` - Distance between the lines of one text block, as ChemDraw sets it for LineHeight="auto".
 - **function**, line 39: `literal_label_display(vectors)` - Anchor a fixed-order label by its end, or its middle for a vertical or bridging bond.
-- **function**, line 453: `pad_box(box, by: float)` - No public docstring in the audited version.
-- **function**, line 917: `page_objects(parent: ET.Element) -> Iterator[ET.Element]` - The objects drawn on a page in document order, taken out of their ``<group>`` elements.  Grouping (Object > Group) is an editing convenience; nested ``<fragment>`` elements stay inside their molecule.
-- **function**, line 1000: `parse_cdxml(path: str) -> ET.ElementTree` - Parse a CDXML file, returning an :class:`~xml.etree.ElementTree.ElementTree`.
+- **function**, line 455: `pad_box(box, by: float)` - No public docstring in the audited version.
+- **function**, line 919: `page_objects(parent: ET.Element) -> Iterator[ET.Element]` - The objects drawn on a page in document order, taken out of their ``<group>`` elements.  Grouping (Object > Group) is an editing convenience; nested ``<fragment>`` elements stay inside their molecule.
+- **function**, line 1002: `parse_cdxml(path: str) -> ET.ElementTree` - Parse a CDXML file, returning an :class:`~xml.etree.ElementTree.ElementTree`.
 - **function**, line 241: `plain_line_width(line: str, size: float) -> float` - Approximate the advance of a single line in points.
-- **function**, line 849: `recompute_text_bbox(t_elem: ET.Element) -> None` - Recompute and set BoundingBox on a ``<t>`` element.
-- **function**, line 457: `segment_hits_box(a, b, box) -> bool` - Whether the segment a-b passes through ``box``.
+- **function**, line 851: `recompute_text_bbox(t_elem: ET.Element) -> None` - Recompute and set BoundingBox on a ``<t>`` element.
+- **function**, line 459: `segment_hits_box(a, b, box) -> bool` - Whether the segment a-b passes through ``box``.
 - **function**, line 256: `text_line_widths(t: ET.Element, size: float = 10.0) -> list` - Drawn width of each line of a <t>; ``size`` is for runs that give none.
 - **function**, line 150: `unmarked_radicals(root: ET.Element) -> list` - Atoms stored as radicals with no dot beside them: a reader takes them for closed-shell atoms.
-- **function**, line 1005: `write_cdxml(tree: ET.ElementTree, path: str) -> None` - Write *tree* to *path*, re-inserting the DOCTYPE declaration.
+- **function**, line 1007: `write_cdxml(tree: ET.ElementTree, path: str) -> None` - Write *tree* to *path*, re-inserting the DOCTYPE declaration.
 
 ## `coord_normalizer`
 
@@ -120,19 +120,19 @@
 
 ## `render.cage_layout`
 
-- **function**, line 294: `arranged(mol: Any, skeleton: Skeleton, starts: Sequence[np.ndarray], uneven: float, look_again: bool, seed: int = MODELS[0]) -> list[tuple[float, np.ndarray]]` - (penalty, drawing) of ``mol`` with its hard ring systems laid out anew and the groups on them turned to a free side, the best first.
-- **function**, line 391: `bonds_in_front(mol: Any, xy: np.ndarray, skeleton: Skeleton) -> list[tuple[int, int]]` - (nearer, farther) for every two bonds that cross in ``xy``, as the 3D model has them when it is looked at from the side that the drawing shows; a crossing whose depth the model does not settle is left out.
-- **class**, line 447: `Dressing` - The groups on one ring system of ``mol``, shaped as in the drawing ``xy`` (bond lengths).
-- **method**, line 471: `Dressing.clashes(core: np.ndarray) -> float` - The cost of the letters of the ring system that stand on each other or on its bonds in ``core``.
-- **method**, line 564: `Dressing.crowding(whole: np.ndarray) -> float` - How much the groups stand in each other's way in the drawing ``whole``.
-- **method**, line 484: `Dressing.near_ring(atom: int) -> list[int]` - The neighbours of a ring atom in its ring system.
-- **method**, line 534: `Dressing.on(core: np.ndarray, rounds: int = 2) -> tuple[np.ndarray, float]` - The drawing with the ring system at ``core``, and how much the groups stand in each other's way.
-- **function**, line 237: `model_of(mol: Any, inside: Sequence[int], seed: int = MODELS[0]) -> Optional[tuple[np.ndarray, frozenset]]` - A 3D model of the ring system with the atoms ``inside`` and the atoms on it: the positions of the atoms of ``mol``, in bond lengths (not a number for the others), and the stereocentres that are not as given. None when no model can be made.
-- **function**, line 275: `model_shapes(ring: Skeleton, points: np.ndarray) -> list[np.ndarray]` - The clearest flat views of the 3D ``points`` of a ring system, as they are and evened out.
-- **function**, line 367: `penalty(mol: Any, xy: np.ndarray, skeleton: Skeleton) -> float` - The penalty of the skeleton, less what the crossings of groups with their own cage count for when it is known which bond is in front.
-- **function**, line 362: `ring_penalty(xy: np.ndarray, skeleton: Skeleton) -> float` - The penalty of the worst ring system by itself.
-- **function**, line 116: `symmetric_shapes(ring: Skeleton, elements: Sequence[int], steps: int = 200) -> list[np.ndarray]` - Drawings of a ring system of equal units joined in a circle, with that symmetry.
-- **function**, line 436: `upright(xy: np.ndarray, pairs: np.ndarray) -> np.ndarray` - Turned so that as many bonds as possible stand at multiples of 30 degrees, wider than high.
+- **function**, line 295: `arranged(mol: Any, skeleton: Skeleton, starts: Sequence[np.ndarray], uneven: float, look_again: bool, seed: int = MODELS[0]) -> list[tuple[float, np.ndarray]]` - (penalty, drawing) of ``mol`` with its hard ring systems laid out anew and the groups on them turned to a free side, the best first.
+- **function**, line 395: `bonds_in_front(mol: Any, xy: np.ndarray, skeleton: Skeleton) -> list[tuple[int, int]]` - (nearer, farther) for every two bonds that cross in ``xy``, as the 3D model has them when it is looked at from the side that the drawing shows; a crossing whose depth the model does not settle is left out.
+- **class**, line 451: `Dressing` - The groups on one ring system of ``mol``, shaped as in the drawing ``xy`` (bond lengths).
+- **method**, line 475: `Dressing.clashes(core: np.ndarray) -> float` - The cost of the letters of the ring system that stand on each other or on its bonds in ``core``.
+- **method**, line 568: `Dressing.crowding(whole: np.ndarray) -> float` - How much the groups stand in each other's way in the drawing ``whole``.
+- **method**, line 488: `Dressing.near_ring(atom: int) -> list[int]` - The neighbours of a ring atom in its ring system.
+- **method**, line 538: `Dressing.on(core: np.ndarray, rounds: int = 2) -> tuple[np.ndarray, float]` - The drawing with the ring system at ``core``, and how much the groups stand in each other's way.
+- **function**, line 238: `model_of(mol: Any, inside: Sequence[int], seed: int = MODELS[0]) -> Optional[tuple[np.ndarray, frozenset]]` - A 3D model of the ring system with the atoms ``inside`` and the atoms on it: the positions of the atoms of ``mol``, in bond lengths (not a number for the others), and the stereocentres that are not as given. None when no model can be made.
+- **function**, line 276: `model_shapes(ring: Skeleton, points: np.ndarray) -> list[np.ndarray]` - The clearest flat views of the 3D ``points`` of a ring system, as they are and evened out.
+- **function**, line 371: `penalty(mol: Any, xy: np.ndarray, skeleton: Skeleton) -> float` - The penalty of the skeleton, less what the crossings of groups with their own cage count for when it is known which bond is in front.
+- **function**, line 366: `ring_penalty(xy: np.ndarray, skeleton: Skeleton) -> float` - The penalty of the worst ring system by itself.
+- **function**, line 117: `symmetric_shapes(ring: Skeleton, elements: Sequence[int], steps: int = 200) -> list[np.ndarray]` - Drawings of a ring system of equal units joined in a circle, with that symmetry.
+- **function**, line 440: `upright(xy: np.ndarray, pairs: np.ndarray) -> np.ndarray` - Turned so that as many bonds as possible stand at multiples of 30 degrees, wider than high.
 
 ## `render.chain_layout`
 
@@ -152,18 +152,19 @@
 
 ## `render.coordination_layout`
 
-- **function**, line 351: `coordination_coordinates(mol: Any, metal: int, geometry: Optional[str] = None, stretch: float = 1.0, reach_out: float = 1.0, rigid: bool = False, even: bool = False) -> None` - Give ``mol`` 2D coordinates with ``metal`` in the middle, its bonds ``stretch`` times their usual length.
-- **function**, line 278: `coordination_metal(mol: Any, geometry: Optional[str] = None) -> Optional[int]` - The metal this layout is for: the one ``geometry`` is about, or one with chelates RDKit tangles.
-- **function**, line 321: `crossing_layouts(mol: Any, geometry: Optional[str] = None) -> List[Tuple[str, Callable[[Any], None]]]` - Layouts for a six-coordinate metal whose chelate rings cannot all lie side by side: a few cross.
-- **function**, line 336: `other_layouts(mol: Any, metal: int, geometry: Optional[str] = None) -> List[Tuple[str, Callable[[Any], None]]]` - More layouts to choose from when the first one is not clear, each a function that gives coordinates.
-- **function**, line 289: `settle_isomer(mol: Any, geometry: Optional[str] = None) -> Optional[int]` - Give the metal that ``geometry`` is about its stereo tag; returns the metal when this layout has a view for it.
-- **function**, line 305: `settled_smiles(smiles: str, geometry: Optional[str] = None) -> str` - ``smiles`` with the stereo tag of the isomer that is drawn; unchanged when no layout here is for it.
-- **function**, line 312: `stated_isomer(smiles: str, geometry: Optional[str] = None) -> Optional[tuple]` - What tells the isomer of a complex from its others, when its stereo tag or ``geometry`` states one.
+- **function**, line 398: `coordination_coordinates(mol: Any, metal: int, geometry: Optional[str] = None, stretch: float = 1.0, reach_out: float = 1.0, rigid: bool = False, even: bool = False) -> None` - Give ``mol`` 2D coordinates with ``metal`` in the middle, its bonds ``stretch`` times their usual length.
+- **function**, line 303: `coordination_metal(mol: Any, geometry: Optional[str] = None) -> Optional[int]` - The metal this layout is for: the one ``geometry`` is about, or one with chelates RDKit tangles.
+- **function**, line 346: `crossing_layouts(mol: Any, geometry: Optional[str] = None) -> List[Tuple[str, Callable[[Any], None]]]` - Layouts for a six-coordinate metal whose chelate rings cannot all lie side by side: a few cross.
+- **function**, line 355: `five_ligand_layouts(mol: Any) -> List[Tuple[str, Callable[[Any], None]]]` - Layouts for a metal with five separate ligands and no stated isomer, such as Grubbs' catalysts.
+- **function**, line 383: `other_layouts(mol: Any, metal: int, geometry: Optional[str] = None) -> List[Tuple[str, Callable[[Any], None]]]` - More layouts to choose from when the first one is not clear, each a function that gives coordinates.
+- **function**, line 314: `settle_isomer(mol: Any, geometry: Optional[str] = None) -> Optional[int]` - Give the metal that ``geometry`` is about its stereo tag; returns the metal when this layout has a view for it.
+- **function**, line 330: `settled_smiles(smiles: str, geometry: Optional[str] = None) -> str` - ``smiles`` with the stereo tag of the isomer that is drawn; unchanged when no layout here is for it.
+- **function**, line 337: `stated_isomer(smiles: str, geometry: Optional[str] = None) -> Optional[tuple]` - What tells the isomer of a complex from its others, when its stereo tag or ``geometry`` states one.
 - **class**, line 29: `View` - A way to draw a polyhedron: the angle of each site, and the sites whose bonds lie in the plane.
 
 ## `render.cycle_layout`
 
-- **function**, line 945: `layout_catalytic_cycle(scheme: Any, ids: Any, source_data: Optional[Dict[str, Dict]] = None, reference_mol: Optional[Any] = None) -> Tuple[str, float]` - Page XML of a catalytic cycle and the y coordinate of its lowest content.
+- **function**, line 961: `layout_catalytic_cycle(scheme: Any, ids: Any, source_data: Optional[Dict[str, Dict]] = None, reference_mol: Optional[Any] = None) -> Tuple[str, float]` - Page XML of a catalytic cycle and the y coordinate of its lowest content.
 
 ## `render.declash`
 
@@ -172,15 +173,15 @@
 
 ## `render.depiction`
 
-- **function**, line 103: `compute_coords(mol: Any, straighten: bool = False) -> None` - RDKit's layout with ring templates; ``straighten`` as in ``LayoutRules``.
-- **function**, line 77: `conventional(mol: Any) -> None` - Turn a skeleton of ``CONVENTIONAL`` the usual way round; leave any other molecule as it is.
-- **function**, line 206: `declare_crossings(mol: Any) -> None` - Name every crossing of a finished drawing on its two bonds, as ``_over`` and ``_under``.
-- **function**, line 227: `display_hydrogens(mol: Any, written: Sequence[int] = (), fusion: bool = True) -> Any` - A copy of a molecule with 2D coordinates that shows the hydrogens a chemist would draw.
-- **function**, line 186: `improve(mol: Any, draw: Optional[Callable[[Any], str]] = None, orient: Callable[[Any], None] = conventional, tolerance: float = UNEVEN, extra: Layouts = (), layouts: Optional[Layouts] = None) -> Optional[str]` - Replace the coordinates of ``mol`` when its skeleton is uneven or its labels clash.
-- **function**, line 219: `lay_out(mol: Any, draw: Optional[Callable[[Any], str]] = None, straighten: bool = False) -> Optional[str]` - Give ``mol`` its final 2D coordinates; see :func:`improve`.
-- **function**, line 53: `orient_like(mol: Any, atoms: Sequence[int], target: Any, step: float = 0.0) -> None` - Turn, and mirror if that fits better, so that ``atoms`` point the way ``target`` does.
-- **function**, line 43: `place(mol: Any, xy: Any) -> None` - Give ``mol`` these 2D coordinates and no others.
-- **function**, line 39: `positions(mol: Any) -> np.ndarray` - No public docstring in the audited version.
+- **function**, line 125: `compute_coords(mol: Any, straighten: bool = False) -> None` - RDKit's layout with ring templates; ``straighten`` as in ``LayoutRules``.
+- **function**, line 97: `conventional(mol: Any) -> None` - Turn a skeleton of ``CONVENTIONAL`` or a square-planar metal the usual way round; leave any other molecule as it is.
+- **function**, line 228: `declare_crossings(mol: Any) -> None` - Name every crossing of a finished drawing on its two bonds, as ``_over`` and ``_under``.
+- **function**, line 249: `display_hydrogens(mol: Any, written: Sequence[int] = (), fusion: bool = True) -> Any` - A copy of a molecule with 2D coordinates that shows the hydrogens a chemist would draw.
+- **function**, line 208: `improve(mol: Any, draw: Optional[Callable[[Any], str]] = None, orient: Callable[[Any], None] = conventional, tolerance: float = UNEVEN, extra: Layouts = (), layouts: Optional[Layouts] = None) -> Optional[str]` - Replace the coordinates of ``mol`` when its skeleton is uneven or its labels clash.
+- **function**, line 241: `lay_out(mol: Any, draw: Optional[Callable[[Any], str]] = None, straighten: bool = False) -> Optional[str]` - Give ``mol`` its final 2D coordinates; see :func:`improve`.
+- **function**, line 55: `orient_like(mol: Any, atoms: Sequence[int], target: Any, step: float = 0.0) -> None` - Turn, and mirror if that fits better, so that ``atoms`` point the way ``target`` does.
+- **function**, line 45: `place(mol: Any, xy: Any) -> None` - Give ``mol`` these 2D coordinates and no others.
+- **function**, line 41: `positions(mol: Any) -> np.ndarray` - No public docstring in the audited version.
 
 ## `render.group_labels`
 
@@ -246,16 +247,18 @@
 
 ## `render.renderer`
 
-- **function**, line 1017: `above_arrow_baseline(arrow_y: float, lines: List[str]) -> float` - First-line baseline of an above-arrow text block whose lines stack upward.
-- **function**, line 1026: `below_arrow_baseline(arrow_y: float) -> float` - First-line baseline of a below-arrow text block (its top LAYOUT_BELOW_GAP under the shaft).
-- **function**, line 2945: `content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]]` - ``(x1, y1, x2, y2)`` over every point and bounding box in *inner_xml*, or None.
-- **function**, line 216: `placed_atoms(mol: Any, exactly: bool = False) -> Tuple[List[Dict], List[Dict]]` - Atom/bond dicts in CDXML points for a molecule that has 2D coordinates, its origin kept in place.
-- **function**, line 2998: `render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None, *, _defer_atom_maps = False) -> str` - Render a scheme with per-fragment validation and native reaction atom pairs.
-- **function**, line 3040: `render_to_file(scheme: SchemeDescriptor, output_path: str, yaml_dir: Optional[str] = None) -> None` - Render and write to a file.
-- **function**, line 2986: `render_with(build) -> str` - Build page content with ``build(ids) -> inner_xml`` and wrap it like a rendered scheme.
-- **class**, line 145: `ResolvedFragment` - A structure that has been resolved to atom/bond data + XML.
-- **class**, line 160: `ResolvedStep` - A step with all structures resolved and laid out.
-- **function**, line 2961: `wrap_page(inner_xml: str, page_id: int) -> str` - A complete ACS-style CDXML document whose page fits *inner_xml* plus PAGE_MARGIN.
+- **function**, line 1027: `above_arrow_baseline(arrow_y: float, lines: List[str]) -> float` - First-line baseline of an above-arrow text block whose lines stack upward.
+- **function**, line 1036: `below_arrow_baseline(arrow_y: float) -> float` - First-line baseline of a below-arrow text block (its top LAYOUT_BELOW_GAP under the shaft).
+- **function**, line 3002: `content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]]` - ``(x1, y1, x2, y2)`` over every point and bounding box in *inner_xml*, or None.
+- **function**, line 217: `placed_atoms(mol: Any, exactly: bool = False) -> Tuple[List[Dict], List[Dict]]` - Atom/bond dicts in CDXML points for a molecule that has 2D coordinates, its origin kept in place.
+- **function**, line 3055: `render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None, *, _defer_atom_maps = False) -> str` - Render a scheme with per-fragment validation and native reaction atom pairs.
+- **function**, line 3097: `render_to_file(scheme: SchemeDescriptor, output_path: str, yaml_dir: Optional[str] = None) -> None` - Render and write to a file.
+- **function**, line 3043: `render_with(build) -> str` - Build page content with ``build(ids) -> inner_xml`` and wrap it like a rendered scheme.
+- **class**, line 146: `ResolvedFragment` - A structure that has been resolved to atom/bond data + XML.
+- **class**, line 161: `ResolvedStep` - A step with all structures resolved and laid out.
+- **function**, line 1714: `show_metal_bonds(atoms: List[Dict], bonds: List[Dict]) -> bool` - Lengthen the metal bonds that two labels cover, such as Pd-Br; whether any changed.
+- **function**, line 1505: `text_baseline(element: ET.Element, bottom: float, middle: float, lines: Sequence[Any]) -> float` - First baseline of the text ``lines`` centred at ``middle`` under a ``<fragment>`` whose box ends at ``bottom``: clear of the labels of the atoms above it, such as OH at the foot of a ring.
+- **function**, line 3018: `wrap_page(inner_xml: str, page_id: int) -> str` - A complete ACS-style CDXML document whose page fits *inner_xml* plus PAGE_MARGIN.
 
 ## `render.route_graph`
 
@@ -313,9 +316,17 @@
 - **function**, line 1358: `write_merged_scheme_yaml(json_paths: List[str], output_path: str, layout: str = 'auto', include_run_arrows: bool = True, use_eln_labels: bool = False) -> str` - Read multiple reaction JSONs, detect relationships, write merged YAML.
 - **function**, line 80: `write_scheme_yaml(json_path: str, output_path: str, layout: str = 'auto', include_run_arrows: bool = True, use_eln_labels: bool = False) -> str` - Read reaction JSON, make layout decisions, write YAML file.
 
+## `render.visible_bonds`
+
+- **class**, line 18: `Ink` - What one placed structure draws: atom positions, label boxes and the visible part of each bond.
+- **function**, line 34: `ink(atoms: List[Dict], element: ET.Element, nodes: List[str]) -> Ink` - The ink of the ``<fragment>`` written for ``atoms``; ``nodes`` holds the node id of each atom.
+- **function**, line 25: `leaves(box: Any, point: Any, direction: Any) -> float` - How far from ``point`` a ray leaves ``box``; 0 when it starts outside.
+- **function**, line 54: `lengthen_hidden_bonds(atoms: List[Dict], build: Callable[[], Tuple[ET.Element, List[str]]], at_metals_only: bool = False) -> bool` - Pull apart atoms whose labels cover most of the bond between them, as in O-Mg-Br; whether any moved.
+
 ## `text_formatting`
 
 - **function**, line 441: `ambiguous_charge_warnings(texts: Iterable[str]) -> list[str]` - One warning for each charge whose digits can be split in more than one way, such as "B12H122-".
+- **function**, line 506: `broken_lines(lines: list[str], line_chars: int | None) -> list[str]` - Break each condition line longer than ``line_chars``; the text is unchanged.
 - **function**, line 478: `build_formatted_s_xml(text: str, font: str = '3', size: str = '10', color: str = '0', italic_font: str | None = None) -> str` - The CDXML ``<s>`` elements of *text*, one for each run of :func:`styled_runs`.
 - **function**, line 436: `drawn_text(text: str) -> str` - The characters :func:`build_formatted_s_xml` writes for *text* (markup removed).
 - **function**, line 448: `needs_subscript(text: str) -> bool` - Whether *text* contains digits that are drawn as subscripts, such as atom counts.

@@ -105,54 +105,54 @@
 
 ## `chemistry_semantics`
 
-- **function**, line 257: `carried_axis(bond, kept, new)` - The atropisomer label that ``bond`` has on ``kept``, the same bond in another molecule.
-- **function**, line 270: `carry_stereo(source, product)` - ``product`` of a one-reactant reaction on ``source`` with its AND/OR groups and stereo axes restored.
-- **function**, line 770: `centre_bond_warning(fragment)` - What the SMILES of ``fragment`` leaves out because a bond ends at the centre of several atoms, or None.
-- **function**, line 368: `clear_ring_geometry(mol)` - ``mol`` with what a metal settles taken out of its geometry; the molecule itself when there is no metal bond.
-- **function**, line 1034: `component_inventory(mols)` - Count of each connected component, so a salt is the same whether it is one fragment or two.
-- **function**, line 1045: `components(mol)` - The connected components of ``mol`` as molecules, each with its whole configuration.
-- **function**, line 344: `conventional_halogen_oxides(mol)` - ``mol`` with Cl(3+) and four O(-) of a perchlorate written with double bonds, as chemists draw it.
-- **function**, line 1051: `document_inventory(path)` - No public docstring in the audited version.
-- **function**, line 313: `drawing_smiles(mol)` - CXSMILES that keeps what a new layout must still draw: enhanced and axial stereo and wavy bonds.
-- **function**, line 723: `eta_charges(fragment)` - Node id -> charge that SMILES needs, for eta-n ligands drawn with one carbon a valence short (Cp, allyl).
-- **function**, line 908: `full_cxsmiles(mol)` - CXSMILES with every field RDKit has, coordinates included, and every configuration.
-- **function**, line 300: `has_generic_atoms(mol)` - No public docstring in the audited version.
-- **function**, line 411: `has_metal_stereo(mol)` - No public docstring in the audited version.
+- **function**, line 268: `carried_axis(bond, kept, new)` - The atropisomer label that ``bond`` has on ``kept``, the same bond in another molecule.
+- **function**, line 281: `carry_stereo(source, product)` - ``product`` of a one-reactant reaction on ``source`` with its AND/OR groups and stereo axes restored.
+- **function**, line 781: `centre_bond_warning(fragment)` - What the SMILES of ``fragment`` leaves out because a bond ends at the centre of several atoms, or None.
+- **function**, line 379: `clear_ring_geometry(mol)` - ``mol`` with what a metal settles taken out of its geometry; the molecule itself when there is no metal bond.
+- **function**, line 1045: `component_inventory(mols)` - Count of each connected component, so a salt is the same whether it is one fragment or two.
+- **function**, line 1056: `components(mol)` - The connected components of ``mol`` as molecules, each with its whole configuration.
+- **function**, line 355: `conventional_halogen_oxides(mol)` - ``mol`` with Cl(3+) and four O(-) of a perchlorate written with double bonds, as chemists draw it.
+- **function**, line 1062: `document_inventory(path)` - No public docstring in the audited version.
+- **function**, line 324: `drawing_smiles(mol)` - CXSMILES that keeps what a new layout must still draw: enhanced and axial stereo and wavy bonds.
+- **function**, line 734: `eta_charges(fragment)` - Node id -> charge that SMILES needs, for eta-n ligands drawn with one carbon a valence short (Cp, allyl).
+- **function**, line 919: `full_cxsmiles(mol)` - CXSMILES with every field RDKit has, coordinates included, and every configuration.
+- **function**, line 311: `has_generic_atoms(mol)` - No public docstring in the audited version.
+- **function**, line 422: `has_metal_stereo(mol)` - No public docstring in the audited version.
 - **function**, line 128: `has_relative_stereo(mol)` - No public docstring in the audited version.
 - **function**, line 169: `has_stereo_axis(mol)` - No public docstring in the audited version.
-- **function**, line 988: `identity_sensitive_drawing(source)` - Return a drawing's molecular graph when native SMILES could lose groups or queries.
+- **function**, line 999: `identity_sensitive_drawing(source)` - Return a drawing's molecular graph when native SMILES could lose groups or queries.
 - **function**, line 173: `inchi_gap(mol)` - What the standard InChI of ``mol`` would leave out, so that it is not reported; None when nothing.
-- **function**, line 483: `is_metal(atom)` - No public docstring in the audited version.
-- **function**, line 207: `lost_stereo(before, after, *, mapping = None, cleared = ())` - Report lost assignments, ignoring explicit clears in output numbering.
-- **function**, line 319: `mark_written_hydrogens(mol, smiles)` - Mark the stereocentres of ``mol`` (parsed from ``smiles``) whose hydrogen was written as [H].
-- **function**, line 685: `metal_labels_spelled_out(fragment)` - ``fragment`` with each label at a metal (Ph3P->Pd) replaced by the atoms it stands for.
+- **function**, line 494: `is_metal(atom)` - No public docstring in the audited version.
+- **function**, line 208: `lost_stereo(before, after, *, mapping = None, cleared = ())` - Report lost assignments, ignoring explicit clears in output numbering.
+- **function**, line 330: `mark_written_hydrogens(mol, smiles)` - Mark the stereocentres of ``mol`` (parsed from ``smiles``) whose hydrogen was written as [H].
+- **function**, line 696: `metal_labels_spelled_out(fragment)` - ``fragment`` with each label at a metal (Ph3P->Pd) replaced by the atoms it stands for.
 - **function**, line 149: `mol_for_picture(mol)` - ``mol`` prepared for an RDKit picture, with the wedges of allenes, spiro atoms and bridged axes too.
-- **function**, line 893: `mol_from_molblock(block)` - ``Chem.MolFromMolBlock`` with its hydrogens and every configuration its coordinates and wedges show.
+- **function**, line 904: `mol_from_molblock(block)` - ``Chem.MolFromMolBlock`` with its hydrogens and every configuration its coordinates and wedges show.
 - **function**, line 24: `mol_from_smiles(smiles, *, hydrogens = False)` - ``Chem.MolFromSmiles`` that keeps every configuration the SMILES states.
-- **function**, line 304: `mol_with_written_hydrogens(smiles)` - The molecule of ``smiles`` keeping every hydrogen written as its own atom, in SMILES order.
-- **function**, line 901: `mols_from_sdf(path)` - The records of an SD file as :func:`mol_from_molblock` reads them, None for an unreadable one.
-- **function**, line 528: `open_double_bonds(mol)` - Indices of the double bonds whose geometry ``mol`` leaves open.
-- **function**, line 549: `open_geometry_notes(smiles)` - A note on the double bonds of ``smiles`` that have two geometries and state none, as a list.
-- **function**, line 640: `overfull_donor(number, charge, valence)` - Whether an atom with a plain bond to a metal has one bond too many, so that the bond is a donor bond.
-- **function**, line 494: `radical_state(atom)` - "Doublet", "Singlet" or "Triplet" for an atom drawn with unshared single electrons, else None.
-- **function**, line 787: `read_fragment_element(fragment, *, sanitize = True, remove_hs = True)` - Molecules RDKit reads from one ``<fragment>`` element (a list; may be empty).
-- **function**, line 937: `read_fragments(value)` - Top-level CDXML fragments as ``(fragment_id, mol)`` pairs, in document order.
-- **function**, line 984: `read_molecules(value)` - No public docstring in the audited version.
-- **function**, line 581: `require_supported(mol, *, allow_radicals: bool = False, allow_dative: bool = True, allow_atropisomers: bool = True)` - No public docstring in the audited version.
-- **function**, line 447: `semantic_key(mol)` - A canonical SMILES that is equal for equal molecules.
+- **function**, line 315: `mol_with_written_hydrogens(smiles)` - The molecule of ``smiles`` keeping every hydrogen written as its own atom, in SMILES order.
+- **function**, line 912: `mols_from_sdf(path)` - The records of an SD file as :func:`mol_from_molblock` reads them, None for an unreadable one.
+- **function**, line 539: `open_double_bonds(mol)` - Indices of the double bonds whose geometry ``mol`` leaves open.
+- **function**, line 560: `open_geometry_notes(smiles)` - A note on the double bonds of ``smiles`` that have two geometries and state none, as a list.
+- **function**, line 651: `overfull_donor(number, charge, valence)` - Whether an atom with a plain bond to a metal has one bond too many, so that the bond is a donor bond.
+- **function**, line 505: `radical_state(atom)` - "Doublet", "Singlet" or "Triplet" for an atom drawn with unshared single electrons, else None.
+- **function**, line 798: `read_fragment_element(fragment, *, sanitize = True, remove_hs = True)` - Molecules RDKit reads from one ``<fragment>`` element (a list; may be empty).
+- **function**, line 948: `read_fragments(value)` - Top-level CDXML fragments as ``(fragment_id, mol)`` pairs, in document order.
+- **function**, line 995: `read_molecules(value)` - No public docstring in the audited version.
+- **function**, line 592: `require_supported(mol, *, allow_radicals: bool = False, allow_dative: bool = True, allow_atropisomers: bool = True)` - No public docstring in the audited version.
+- **function**, line 458: `semantic_key(mol)` - A canonical SMILES that is equal for equal molecules.
 - **function**, line 115: `settle_stereo(mol)` - Drop, in place, the configurations that ``mol`` no longer has after an edit.
-- **function**, line 333: `show_hydrides(mol, bound = ())` - ``mol`` with the hydrides of its metal complexes as atoms of their own, after the other atoms.
+- **function**, line 344: `show_hydrides(mol, bound = ())` - ``mol`` with the hydrides of its metal complexes as atoms of their own, after the other atoms.
 - **function**, line 109: `smiles_atom_order(mol)` - The atom indices of ``mol`` in the order :func:`stereo_smiles` writes them.
-- **function**, line 568: `smiles_error(smiles)` - Why ``smiles`` cannot be drawn, or None.
+- **function**, line 579: `smiles_error(smiles)` - Why ``smiles`` cannot be drawn, or None.
 - **function**, line 94: `stereo_smiles(mol)` - No public docstring in the audited version.
-- **function**, line 514: `unpaired_electrons(atom)` - No public docstring in the audited version.
-- **function**, line 613: `unresolved_node_label(node)` - Return the authored query label, including ChemDraw's Unspecified save-back form.
-- **function**, line 1055: `validate_document_preserved(source, output)` - No public docstring in the audited version.
-- **function**, line 1010: `validate_fragment(smiles, xml, *, allow_radicals: bool = True)` - No public docstring in the audited version.
-- **function**, line 415: `wedge_bonds(mol)` - Wedge ``mol`` as RDKit does, with the rings that a metal closes counted as rings.
+- **function**, line 525: `unpaired_electrons(atom)` - No public docstring in the audited version.
+- **function**, line 624: `unresolved_node_label(node)` - Return the authored query label, including ChemDraw's Unspecified save-back form.
+- **function**, line 1066: `validate_document_preserved(source, output)` - No public docstring in the audited version.
+- **function**, line 1021: `validate_fragment(smiles, xml, *, allow_radicals: bool = True)` - No public docstring in the audited version.
+- **function**, line 426: `wedge_bonds(mol)` - Wedge ``mol`` as RDKit does, with the rings that a metal closes counted as rings.
 - **function**, line 133: `wedge_marks(mol, narrow_ends = None)` - ``{bond: (atom at the narrow end, 1 wedge or -1 hash)}`` that show the configuration of ``mol``.
-- **function**, line 748: `without_centre_bonds(fragment)` - ``fragment`` without its multi-centre nodes (eta-n bonds) and their bonds, which a reader takes for carbons.
-- **function**, line 1039: `without_hydrogens(mol)` - ``Chem.RemoveHs`` that keeps the whole configuration.
+- **function**, line 759: `without_centre_bonds(fragment)` - ``fragment`` without its multi-centre nodes (eta-n bonds) and their bonds, which a reader takes for carbons.
+- **function**, line 1050: `without_hydrogens(mol)` - ``Chem.RemoveHs`` that keeps the whole configuration.
 
 ## `depiction_geometry`
 
@@ -455,29 +455,29 @@
 
 ## `mcp_runtime.figure_draw`
 
-- **function**, line 606: `balance_verdict(steps: list[dict]) -> bool | None` - True when every step balances, False when one does not, None when one could not be checked.
-- **function**, line 1112: `bold_arrows(cdxml: Any, slug: str) -> Any` - Arrows at 1.5 times the document's line width (the preset's unless a house style measured it).
-- **function**, line 1124: `bold_compound_numbers(cdxml: Any, grounded: list[dict], house: HouseStyle | None) -> tuple[Any, list[str]]` - Compound numbers in bold, as the journal style sheets set them.
-- **function**, line 1066: `brief_house(brief: dict) -> HouseStyle | None` - The brief's house style, or None when ``style`` is a measurement preset or absent.
-- **function**, line 1074: `brief_style(brief: dict) -> tuple[str, float]` - The brief's preset slug (a house style's base preset) and the factor from ACS geometry to it.
-- **function**, line 1367: `cycle_width_advice(brief: dict, grounded: list[dict], issues: list[dict], cdxml: str) -> str` - What to do about a cycle that is too wide: the width it needs, and the structures that take it up.
-- **function**, line 825: `decoration_errors(brief: Mapping, grounded: list[dict]) -> list[str]` - Ring fills, halos and brackets that name something the drawn structure does not have.
-- **function**, line 1510: `draw_figure(brief: dict | str, output_path: str | None = None, render: bool = False) -> dict` - Draw a reaction scheme, scope panel, mechanism or molecule grid from a brief (its kind field), and check it, in one call.
-- **function**, line 120: `drawn_species_errors(entry: dict, ident: str) -> list[str]` - What a species drawn as a structure is checked for besides its id and source.
-- **function**, line 433: `finish_figure(report: dict, grounded: list[dict], artifacts: list[Path], drawn_species = None) -> dict` - Findings every kind of figure shares: loose metal complexes, rewritten bonds, name resolution.
-- **function**, line 1207: `fit_print_width(cdxml)` - Move a single-page drawing as a unit when a caption could wrap at the print edge.
-- **function**, line 1308: `groups_as_labels(brief: dict, grounded: list[dict], issues: list[dict], cdxml: str, card_groups = ()) -> dict[str, list[str]]` - Labels for the phosphines and CF3 groups of ``cdxml`` that have no clear drawing when drawn out.
-- **function**, line 1390: `labels_change(labels: dict[str, list[str]]) -> str` - No public docstring in the audited version.
-- **function**, line 1326: `labels_for_tangles(brief: dict, grounded: list[dict], found: Mapping[str, set[str]], card_groups = ()) -> dict[str, list[str]]` - Labels that can clear the kinds of findings each species has (``found``: species id -> kinds).
-- **function**, line 1355: `labels_for_width(brief: dict, grounded: list[dict], card_groups = ()) -> dict[str, list[str]]` - Labels that make a catalytic cycle narrower, for the species whose brief has no ``abbreviate``.
-- **function**, line 201: `offline_match(name: str) -> dict | None` - What a chemical name resolves to offline with normal confidence, else None.
-- **function**, line 214: `offline_structure(name: str) -> str | None` - The SMILES of :func:`offline_match`, so free text gives None rather than a guess.
-- **function**, line 1397: `species_ligand_labels(species: dict) -> tuple[str, ...]` - No public docstring in the audited version.
-- **function**, line 1102: `style_report(slug: str, house: HouseStyle | None = None, applied: list[str] | None = None, skipped: list[str] | None = None) -> dict` - No public docstring in the audited version.
-- **function**, line 1093: `styled(cdxml: Any, slug: str) -> Any` - Apply a preset to a document laid out at ACS geometry; ACS documents are unchanged.
-- **function**, line 1384: `with_labels(brief: dict, labels: dict[str, list[str]]) -> dict` - The brief with those species' ligands contracted.
-- **function**, line 644: `with_uses(brief: dict, grounded: list[dict], house: HouseStyle | None) -> list[dict]` - The species with their ``uses``: (step, side, rank) in the steps as the layout writes them to the file.
-- **function**, line 1298: `with_usual_labels(brief: dict, grounded: list[dict], card_groups = ()) -> dict` - The brief with the ligands contracted that are written as a label in every drawing.
+- **function**, line 607: `balance_verdict(steps: list[dict]) -> bool | None` - True when every step balances, False when one does not, None when one could not be checked.
+- **function**, line 1089: `bold_arrows(cdxml: Any, slug: str) -> Any` - Arrows at 1.5 times the document's line width (the preset's unless a house style measured it).
+- **function**, line 1101: `bold_compound_numbers(cdxml: Any, grounded: list[dict], house: HouseStyle | None) -> tuple[Any, list[str]]` - Compound numbers in bold, as the journal style sheets set them.
+- **function**, line 1043: `brief_house(brief: dict) -> HouseStyle | None` - The brief's house style, or None when ``style`` is a measurement preset or absent.
+- **function**, line 1051: `brief_style(brief: dict) -> tuple[str, float]` - The brief's preset slug (a house style's base preset) and the factor from ACS geometry to it.
+- **function**, line 1347: `cycle_width_advice(brief: dict, grounded: list[dict], issues: list[dict], cdxml: str) -> str` - What to do about a cycle that is too wide: the width it needs, and the structures that take it up.
+- **function**, line 802: `decoration_errors(brief: Mapping, grounded: list[dict]) -> list[str]` - Ring fills, halos and brackets that name something the drawn structure does not have.
+- **function**, line 1490: `draw_figure(brief: dict | str, output_path: str | None = None, render: bool = False) -> dict` - Draw a reaction scheme, scope panel, mechanism or molecule grid from a brief (its kind field), and check it, in one call.
+- **function**, line 121: `drawn_species_errors(entry: dict, ident: str) -> list[str]` - What a species drawn as a structure is checked for besides its id and source.
+- **function**, line 434: `finish_figure(report: dict, grounded: list[dict], artifacts: list[Path], drawn_species = None) -> dict` - Findings every kind of figure shares: loose metal complexes, rewritten bonds, name resolution.
+- **function**, line 1184: `fit_print_width(cdxml)` - Move a single-page drawing as a unit when a caption could wrap at the print edge.
+- **function**, line 1288: `groups_as_labels(brief: dict, grounded: list[dict], issues: list[dict], cdxml: str, card_groups = ()) -> dict[str, list[str]]` - Labels for the phosphines and CF3 groups of ``cdxml`` that have no clear drawing when drawn out.
+- **function**, line 1370: `labels_change(labels: dict[str, list[str]]) -> str` - No public docstring in the audited version.
+- **function**, line 1306: `labels_for_tangles(brief: dict, grounded: list[dict], found: Mapping[str, set[str]], card_groups = ()) -> dict[str, list[str]]` - Labels that can clear the kinds of findings each species has (``found``: species id -> kinds).
+- **function**, line 1335: `labels_for_width(brief: dict, grounded: list[dict], card_groups = ()) -> dict[str, list[str]]` - Labels that make a catalytic cycle narrower, for the species whose brief has no ``abbreviate``.
+- **function**, line 202: `offline_match(name: str) -> dict | None` - What a chemical name resolves to offline with normal confidence, else None.
+- **function**, line 215: `offline_structure(name: str) -> str | None` - The SMILES of :func:`offline_match`, so free text gives None rather than a guess.
+- **function**, line 1377: `species_ligand_labels(species: dict) -> tuple[str, ...]` - No public docstring in the audited version.
+- **function**, line 1079: `style_report(slug: str, house: HouseStyle | None = None, applied: list[str] | None = None, skipped: list[str] | None = None) -> dict` - No public docstring in the audited version.
+- **function**, line 1070: `styled(cdxml: Any, slug: str) -> Any` - Apply a preset to a document laid out at ACS geometry; ACS documents are unchanged.
+- **function**, line 1364: `with_labels(brief: dict, labels: dict[str, list[str]]) -> dict` - The brief with those species' ligands contracted.
+- **function**, line 645: `with_uses(brief: dict, grounded: list[dict], house: HouseStyle | None) -> list[dict]` - The species with their ``uses``: (step, side, rank) in the steps as the layout writes them to the file.
+- **function**, line 1275: `with_usual_labels(brief: dict, grounded: list[dict], card_groups = ()) -> dict` - The brief with the ligands contracted that papers write as a label: CO, PPh3, PCy3 and the like.
 
 ## `mcp_runtime.figure_editing`
 
@@ -493,34 +493,35 @@
 ## `mcp_runtime.figure_house`
 
 - **function**, line 127: `add_highlight_fills(brief: dict, grounded: list[dict], house: HouseStyle | None) -> str | None` - Ask the ring_fills decoration for the largest ring of each final product.
-- **function**, line 1030: `apply_captions_and_title(cdxml: Any, brief: Mapping, grounded: list[dict]) -> tuple[Any, list[str], list[str]]` - Captions under species, then the panel label and title above the whole figure.
-- **function**, line 462: `apply_figure_type_conventions(cdxml: Any, house: HouseStyle, figure_type: str, slug: str) -> tuple[Any, list[str], list[str]]` - Apply a card's ``figure_types`` section to a styled drawing; (cdxml, applied, skipped).
-- **function**, line 513: `apply_house_conventions(cdxml: Any, brief: Mapping, grounded: list[dict], house: HouseStyle, formed: Mapping[str, list], plan: Mapping) -> tuple[Any, list[str], list[str], list[str]]` - Edit the drawn scheme; returns (cdxml, applied, skipped reasons, warnings).
-- **function**, line 418: `apply_measured_geometry(cdxml: Any, house: HouseStyle, slug: str, arrow_bonds: float | None = None) -> tuple[Any, list[str], list[str]]` - Apply measured widths and label size to the document and its inherited object styles.
-- **function**, line 1109: `apply_scope_conventions(cdxml: Any, brief: Mapping, grounded: list[dict], house: HouseStyle | None, slug: str, plan: Mapping | None = None) -> tuple[Any, list[str], list[str], list[str]]` - A scope page already in its preset: compound-number face and colour, the brief's species colours and abbreviations (the card's abbreviate_groups too), then the measured geometry. ``plan`` is the :func:`contraction_plan` the layout used.
-- **function**, line 1070: `apply_species_boxes(cdxml: Any, brief: Mapping, grounded: list[dict]) -> tuple[Any, list[str]]` - A frame (solid, dashed or rounded) and/or a fill behind each species that asks for one.
-- **function**, line 819: `apply_species_styling(cdxml: Any, brief: Mapping, grounded: list[dict], house: HouseStyle | None = None, plan: Mapping | None = None) -> tuple[Any, list[str], list[str]]` - The brief's own colours, abbreviations and condition-text runs; returns (cdxml, applied, warnings).
+- **function**, line 1034: `apply_captions_and_title(cdxml: Any, brief: Mapping, grounded: list[dict]) -> tuple[Any, list[str], list[str]]` - Captions under species, then the panel label and title above the whole figure.
+- **function**, line 468: `apply_figure_type_conventions(cdxml: Any, house: HouseStyle, figure_type: str, slug: str) -> tuple[Any, list[str], list[str]]` - Apply a card's ``figure_types`` section to a styled drawing; (cdxml, applied, skipped).
+- **function**, line 519: `apply_house_conventions(cdxml: Any, brief: Mapping, grounded: list[dict], house: HouseStyle, formed: Mapping[str, list], plan: Mapping) -> tuple[Any, list[str], list[str], list[str]]` - Edit the drawn scheme; returns (cdxml, applied, skipped reasons, warnings).
+- **function**, line 424: `apply_measured_geometry(cdxml: Any, house: HouseStyle, slug: str, arrow_bonds: float | None = None) -> tuple[Any, list[str], list[str]]` - Apply measured widths and label size to the document and its inherited object styles.
+- **function**, line 1115: `apply_scope_conventions(cdxml: Any, brief: Mapping, grounded: list[dict], house: HouseStyle | None, slug: str, plan: Mapping | None = None) -> tuple[Any, list[str], list[str], list[str]]` - A scope page already in its preset: compound-number face and colour, the brief's species colours and abbreviations (the card's abbreviate_groups too), then the measured geometry. ``plan`` is the :func:`contraction_plan` the layout used.
+- **function**, line 1076: `apply_species_boxes(cdxml: Any, brief: Mapping, grounded: list[dict]) -> tuple[Any, list[str]]` - A frame (solid, dashed or rounded) and/or a fill behind each species that asks for one.
+- **function**, line 823: `apply_species_styling(cdxml: Any, brief: Mapping, grounded: list[dict], house: HouseStyle | None = None, plan: Mapping | None = None) -> tuple[Any, list[str], list[str]]` - The brief's own colours, abbreviations and condition-text runs; returns (cdxml, applied, warnings).
 - **function**, line 98: `arrow_content(brief: Mapping, step: Mapping, side: str) -> tuple[list[str], list[Any]]` - (species drawn as structures, text lines) on one side of a step's arrow.
 - **function**, line 87: `arrow_structure(brief: Mapping, line: Any) -> str | None` - The species an arrow line draws as a structure: ``{"structure": id}``, or a bare id that is used nowhere else in the steps (an id such as "Ac2O" can also be ordinary condition text).
-- **function**, line 996: `caption_lines(line: Any) -> list[str]` - The plain text of a caption, broken between words so that no line is wider than CAPTION_WIDTH.
+- **function**, line 1000: `caption_lines(line: Any) -> list[str]` - The plain text of a caption, broken between words so that no line is wider than CAPTION_WIDTH.
 - **function**, line 76: `carried_product(brief: Mapping, step: Mapping) -> str | None` - The first product of a step that another step starts from, or None.
-- **function**, line 702: `condition_line_errors(line: Any, where: str) -> list[str]` - A condition line is text, a run {text, color?, bold?, italic?, superscript|subscript|plain?} or a list of runs.
-- **function**, line 724: `condition_text(line: Any) -> str` - The text of a condition line; superscript, subscript and plain runs become markup.
+- **function**, line 706: `condition_line_errors(line: Any, where: str) -> list[str]` - A condition line is text, a run {text, color?, bold?, italic?, superscript|subscript|plain?} or a list of runs.
+- **function**, line 728: `condition_text(line: Any) -> str` - The text of a condition line; superscript, subscript and plain runs become markup.
 - **function**, line 162: `contraction_plan(brief: Mapping, grounded: list[dict], house: HouseStyle | None, formed: Mapping[str, list] | None = None) -> dict[str, tuple[tuple, list[str]]]` - Species id -> (groups that become labels, what those labels hide).
 - **function**, line 114: `final_products(brief: Mapping) -> list[str]` - No public docstring in the audited version.
 - **function**, line 42: `format_yield(text: str, template: str | None) -> str` - ``template`` filled with the number of a yield such as "85%"; other text is kept.
-- **function**, line 1175: `formed_bonds(brief: Mapping, smiles: Mapping[str, str], warnings: list[str]) -> dict[str, list[tuple[int, int]]]` - Species id -> atom pairs (SMILES order) of the bonds each step forms in its products.
+- **function**, line 1181: `formed_bonds(brief: Mapping, smiles: Mapping[str, str], warnings: list[str]) -> dict[str, list[tuple[int, int]]]` - Species id -> atom pairs (SMILES order) of the bonds each step forms in its products.
 - **function**, line 151: `largest_ring(smiles: str, groups: list[str]) -> int | None` - Index of the largest ring that stays drawn when ``groups`` become labels.
-- **function**, line 390: `measured_arrow_bonds(house: HouseStyle | None) -> float | None` - The shortest arrow in bond lengths from the card's measurements, or None.
-- **function**, line 398: `measured_geometry_settings(house: HouseStyle, bond: float) -> dict[str, str]` - Document attributes set by a house card's measured ratios at a given bond length.
-- **function**, line 933: `panel_errors(brief: Mapping) -> list[str]` - Problems with the title, panel label, captions and boxes of a brief.
-- **function**, line 752: `smiles_in_text(text: str) -> list[str]` - Tokens of a condition line that are SMILES rather than a name or formula, such as ``[Na+]`` or ``CC(=O)O``.
+- **function**, line 396: `measured_arrow_bonds(house: HouseStyle | None) -> float | None` - The shortest arrow in bond lengths from the card's measurements, or None.
+- **function**, line 404: `measured_geometry_settings(house: HouseStyle, bond: float) -> dict[str, str]` - Document attributes set by a house card's measured ratios at a given bond length.
+- **function**, line 350: `number_on_the_atom(frag_el: ET.Element, label: str) -> bool` - Whether a one-atom structure carries its number as its own label: Pd(0) written on a lone Pd.
+- **function**, line 937: `panel_errors(brief: Mapping) -> list[str]` - Problems with the title, panel label, captions and boxes of a brief.
+- **function**, line 756: `smiles_in_text(text: str) -> list[str]` - Tokens of a condition line that are SMILES rather than a name or formula, such as ``[Na+]`` or ``CC(=O)O``.
 - **function**, line 144: `species_groups(entry: Mapping, house: HouseStyle | None) -> list[str]` - The groups to write as labels: the species' own ``abbreviate`` list, else the card's.
-- **function**, line 667: `species_style_errors(entry: Mapping) -> list[str]` - Problems with a species' colour and abbreviation keys, for the brief check.
+- **function**, line 671: `species_style_errors(entry: Mapping) -> list[str]` - Problems with a species' colour and abbreviation keys, for the brief check.
 - **function**, line 105: `split_conditions(above: list[str], below: list[str], house: HouseStyle | None) -> tuple[list, list]` - No public docstring in the audited version.
 - **function**, line 50: `step_yield(step: Mapping, house: HouseStyle | None) -> str | None` - The yield text the layout places, or None when the house style places it.
-- **function**, line 732: `text_warnings(brief: Mapping) -> list[str]` - Findings about the free text of a brief: charges that can be read in more than one way.
-- **function**, line 350: `unlabelled_species(cdxml: str, grounded: list[dict]) -> list[str]` - Drawn species whose compound number is not directly under their structure.
+- **function**, line 736: `text_warnings(brief: Mapping) -> list[str]` - Findings about the free text of a brief: charges that can be read in more than one way.
+- **function**, line 356: `unlabelled_species(cdxml: str, grounded: list[dict]) -> list[str]` - Drawn species whose compound number is not directly under their structure.
 - **function**, line 82: `yield_product(brief: Mapping, step: Mapping) -> str` - The product that takes the step's yield.
 - **function**, line 62: `yield_suffix(text: str, house: HouseStyle | None) -> str | None` - What a house style writes after the product's number for its yield, or None when it writes nothing there.
 
@@ -531,7 +532,7 @@
 
 ## `mcp_runtime.figure_mechanism`
 
-- **function**, line 966: `draw_mechanism(brief: dict, output_path: str | None, render: bool) -> dict` - Draw a mechanism; called by draw_figure for ``kind: mechanism``.
+- **function**, line 933: `draw_mechanism(brief: dict, output_path: str | None, render: bool) -> dict` - Draw a mechanism; called by draw_figure for ``kind: mechanism``.
 
 ## `mcp_runtime.figure_molecule`
 
@@ -556,14 +557,14 @@
 
 ## `mcp_runtime.figure_transition_state`
 
-- **function**, line 129: `build(step: dict, smiles: Mapping[str, str]) -> TransitionState` - The substrates of a step in the shape its ``transition_state`` asks for; raises ``ShapeError``.
-- **function**, line 315: `fragment_element(frag: Any, ids: Any) -> tuple[ET.Element, list[str]]` - The structure as it is written, and the node id of every atom.
-- **function**, line 407: `report(state: TransitionState, number: int, root: ET.Element) -> tuple[dict, list[str], bool]` - (what the drawing of step ``number`` shows, warnings, whether it agrees with the products).
-- **function**, line 350: `ring_lines(state: TransitionState, inks: Mapping[str, Any], reach: Any) -> list[tuple[tuple, tuple]]` - The dashed lines of the bonds being made: along a new bond, and beside a bond that becomes double.
-- **class**, line 43: `Shape` - What a substrate in a transition state needs besides its atoms and bonds. Atoms are numbered from 0.
-- **class**, line 55: `ShapedFragment` - No public docstring in the audited version.
-- **function**, line 76: `spec_errors(where: str, spec: Any) -> list[str]` - No public docstring in the audited version.
-- **class**, line 60: `TransitionState` - No public docstring in the audited version.
+- **function**, line 132: `build(step: dict, smiles: Mapping[str, str]) -> TransitionState` - The substrates of a step in the shape its ``transition_state`` asks for; raises ``ShapeError``.
+- **function**, line 342: `fragment_element(frag: Any, ids: Any) -> tuple[ET.Element, list[str]]` - The structure as it is written, and the node id of every atom.
+- **function**, line 434: `report(state: TransitionState, number: int, root: ET.Element) -> tuple[dict, list[str], bool]` - (what the drawing of step ``number`` shows, warnings, whether it agrees with the products).
+- **function**, line 377: `ring_lines(state: TransitionState, inks: Mapping[str, Any], reach: Any) -> list[tuple[tuple, tuple]]` - The dashed lines of the bonds being made: along a new bond, and beside a bond that becomes double.
+- **class**, line 46: `Shape` - What a substrate in a transition state needs besides its atoms and bonds. Atoms are numbered from 0.
+- **class**, line 58: `ShapedFragment` - No public docstring in the audited version.
+- **function**, line 79: `spec_errors(where: str, spec: Any) -> list[str]` - No public docstring in the audited version.
+- **class**, line 63: `TransitionState` - No public docstring in the audited version.
 
 ## `mcp_runtime.figure_validation`
 
@@ -652,7 +653,7 @@
 
 ## `mcp_runtime.publication_figure`
 
-- **function**, line 76: `publication_figure(operation: str, spec_path: str, output_dir: str) -> dict` - Create, update, or check editable substrate-scope and SAR figure projects.
+- **function**, line 98: `publication_figure(operation: str, spec_path: str, output_dir: str) -> dict` - Create, update, or check editable substrate-scope and SAR figure projects.
 
 ## `mcp_runtime.reaction_cleanup`
 
@@ -819,23 +820,24 @@
 
 ## `publication.layout`
 
-- **function**, line 428: `bounds(node, style)` - No public docstring in the audited version.
-- **function**, line 462: `check_pages(project, roots, spec)` - No public docstring in the audited version.
-- **function**, line 158: `complex_coordinates(mol, record, bond_length)` - A metal complex as schemes and structure grids draw it: its isomer, eta-n rings and ligand labels kept.
-- **function**, line 311: `create_pages(records, spec, stage, start_index = 0, finish = None, contracted = None)` - Lay out ``records`` on new pages; ``finish(path, compound_ids)`` may restyle each saved page.
-- **function**, line 303: `drawing_box(page)` - Extent of what is drawn on a page, as the scheme's own width check measures it.
-- **function**, line 172: `drawn_extent(mol, xy, groups, bond_length)` - The points that stay in sight when ``groups`` (of a contraction plan) are written as labels.
+- **function**, line 449: `bounds(node, style)` - No public docstring in the audited version.
+- **function**, line 483: `check_pages(project, roots, spec)` - No public docstring in the audited version.
+- **function**, line 153: `common_core(mols, share = 1.0, seconds = 3)` - The skeleton that at least ``share`` of the structures have, as a query, or None when it has no ring.
+- **function**, line 172: `complex_coordinates(mol, record, bond_length)` - A metal complex as schemes and structure grids draw it: its isomer, eta-n rings and ligand labels kept.
+- **function**, line 332: `create_pages(records, spec, stage, start_index = 0, finish = None, contracted = None)` - Lay out ``records`` on new pages; ``finish(path, compound_ids)`` may restyle each saved page.
+- **function**, line 324: `drawing_box(page)` - Extent of what is drawn on a page, as the scheme's own width check measures it.
+- **function**, line 187: `drawn_extent(mol, xy, groups, bond_length)` - The points that stay in sight when ``groups`` (of a contraction plan) are written as labels.
 - **function**, line 39: `font_for(style, size = None)` - No public docstring in the audited version.
-- **function**, line 166: `formula_runs(value)` - Text as composer runs, styled by the shared rules of text_formatting.
+- **function**, line 181: `formula_runs(value)` - Text as composer runs, styled by the shared rules of text_formatting.
 - **function**, line 79: `fragment_mol(fragment)` - No public docstring in the audited version.
-- **function**, line 221: `grid_rows(groups, usable)` - Rows of [(item, first column, columns taken)] on the grid that needs the fewest rows.
-- **function**, line 270: `header_scale(header, usable, margins)` - Factor that fits the general reaction to the page width; ValueError names the width it needs.
-- **function**, line 124: `molecule_coordinates(mol, bond_length, reference = None)` - No public docstring in the audited version.
+- **function**, line 242: `grid_rows(groups, usable)` - Rows of [(item, first column, columns taken)] on the grid that needs the fewest rows.
+- **function**, line 291: `header_scale(header, usable, margins)` - Factor that fits the general reaction to the page width; ValueError names the width it needs.
+- **function**, line 124: `molecule_coordinates(mol, bond_length, reference = None, core = None)` - ``mol`` laid on ``reference`` by their common skeleton: ``core`` when it is known, or else searched for.
 - **function**, line 86: `node_text(node)` - No public docstring in the audited version.
-- **function**, line 449: `overlap(a, b)` - No public docstring in the audited version.
-- **function**, line 283: `place_header(root, page, header, width, top, scale = 1.0)` - Copy the drawing ``header`` (CDXML text) onto ``page``, centred, its top edge at ``top``.
-- **function**, line 246: `placed_rows(groups, usable)` - Per group, rows of (item, centre x): on the common grid, or by actual widths when a grid would leave one column although neighbours fit side by side.
-- **function**, line 181: `prepare(records, spec, contracted = None)` - No public docstring in the audited version.
+- **function**, line 470: `overlap(a, b)` - No public docstring in the audited version.
+- **function**, line 304: `place_header(root, page, header, width, top, scale = 1.0)` - Copy the drawing ``header`` (CDXML text) onto ``page``, centred, its top edge at ``top``.
+- **function**, line 267: `placed_rows(groups, usable)` - Per group, rows of (item, centre x): on the common grid, or by actual widths when a grid would leave one column although neighbours fit side by side.
+- **function**, line 196: `prepare(records, spec, contracted = None)` - No public docstring in the audited version.
 - **function**, line 29: `style_settings(spec)` - No public docstring in the audited version.
 - **function**, line 54: `text_width(value, style, size = None)` - No public docstring in the audited version.
 - **function**, line 59: `wrap(value, width, style)` - Break lines at spaces; only a single word wider than the line is broken inside.
