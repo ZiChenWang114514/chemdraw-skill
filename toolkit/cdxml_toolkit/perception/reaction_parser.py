@@ -342,15 +342,17 @@ _AMOUNT = (r"(?:\d+(?:\.\d+)?\s*[-\u2013]\s*)?\d+(?:\.\d+)?\s*(?:eq(?:uiv(?:alen
            r"atm|bar|psi|[mk]Pa|m?M|m?mol|mg|g|mL)")
 # A comma inside a pair of brackets does not separate reagents: "NaH (1.2 equiv, 60%)".
 _SEPARATOR = re.compile(r"[;,]\s*(?![^()]*\))")
-# Nor does one between the locants of a name: "1,4-dioxane", "N,N-DMF", "2,2'-bipyridine".
+# The number of a stage: "1. ", "ii) ", "(2) ".
+_STAGE = re.compile(r"(^|[;,])\s*\(?(?:\d|[ivx]+)[.)]\s+")
+# A comma between the locants of a name does not either: "1,4-dioxane", "N,N-DMF", "2,2'-bipyridine".
 _LOCANTS = re.compile(r"(?<![^\s,;/(\[])(?:\d+[a-z]?|[NOSP])'*(?:,(?:\d+[a-z]?|[NOSP])'*)+(?=-)")
 _QUALIFIER = r"cat\.?|catalytic|aq\.?|sat\.?|conc\.?|dil\.?|anhyd\.?|anhydrous|xs\.?|excess"
 _LOADING = re.compile(rf"\s*\(\s*(?:{_AMOUNT}|{_QUALIFIER})(?:\s*,\s*(?:{_AMOUNT}|{_QUALIFIER}))*\s*\)\s*$", re.IGNORECASE)
 
 
 def _separated(line: str) -> List[str]:
-    """The entries of a line that lists reagents and conditions."""
-    kept = _LOCANTS.sub(lambda found: found[0].replace(",", "\0"), line)
+    """The entries of a line that lists reagents and conditions, without the numbers of the stages."""
+    kept = _LOCANTS.sub(lambda found: found[0].replace(",", "\0"), _STAGE.sub(r"\1", line))
     return [part.replace("\0", ",") for part in _SEPARATOR.split(kept)]
 
 

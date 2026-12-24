@@ -901,3 +901,16 @@ def test_a_lost_allene_mark_fails_the_checks(tmp_path):
                          output_path=str(tmp_path / "out.cdxml"))
     assert report["ok"] and not report["checks_passed"]
     assert "allene" in report["warnings"][0] and "stereochemistry" in report["review_required"]
+
+
+@pytest.mark.parametrize("above, counted", [
+    (["Boc2O (1.1 equiv), 1,4-dioxane, rt"], ["Boc2O"]),
+    (["Boc2O, Et3N (2 equiv)", "CH2Cl2, 0 \u00b0C, 2-4 h"], ["Boc2O"]),
+    (["1,4-dioxane, 80 \u00b0C"], []),  # C4H8O2 is only a part of the Boc group
+])
+def test_a_reagent_with_its_amount_counts_in_the_balance(tmp_path, above, counted):
+    report = figure_draw.draw_figure(
+        {"species": [{"id": "a", "smiles": "NCc1ccccc1"}, {"id": "b", "smiles": "CC(C)(C)OC(=O)NCc1ccccc1"}],
+         "steps": [{"substrates": ["a"], "products": ["b"], "above": above}]}, str(tmp_path / "boc.cdxml"))
+    assert report["steps"][0]["arrow_reagents_counted"] == counted
+    assert any("no drawn reactant supplies" in w for w in report["warnings"]) == (not counted)

@@ -966,6 +966,8 @@ class TestReactionSummary:
     ("1,1,1-trichloroethane, 50 psi", ["1,1,1-trichloroethane"], ["50 psi"]),
     ("0 \u00b0C,2-MeTHF,2 h", ["2-MeTHF"], ["0 \u00b0C", "2 h"]),
     ("NaH,THF,\u221278 \u00b0C", ["NaH", "THF"], ["\u221278 \u00b0C"]),
+    ("1. 9-BBN, THF; 2. H2O2, rt", ["9-BBN", "THF", "H2O2"], ["rt"]),
+    ("i) LDA; ii) MeI, 2 h", ["LDA", "MeI"], ["2 h"]),
 ])
 def test_the_locants_of_a_name_are_not_separate_reagents(text, reagents, conditions):
     from cdxml_toolkit.perception.reaction_parser import extract_conditions_from_text, split_condition_text
