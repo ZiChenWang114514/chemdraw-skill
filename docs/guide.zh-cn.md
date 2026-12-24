@@ -653,7 +653,7 @@ ChemDraw、Microsoft Office、ChemScript 和 DECIMER 模型权重都不随本项
 
 ## <a id="测试与安全"></a>🔒 测试与安全
 
-- **持续检查。** 每个 pull request、合并和发版都会运行 `validate.yml`：分发规则，Windows（Python 3.13）和 Linux（Python 3.12）上的 toolkit 测试，Windows 上的 Skill 测试，以及对安装后 wheel 的冒烟测试。原生 ChemDraw、ChemScript 和 Office 自动化在一台有许可的 Windows 工作站和 macOS 26.6（Apple 芯片，ChemDraw 26.0）上检查，不在 CI 里。
+- **持续检查。** 每个 pull request、合并和发版都会运行 `validate.yml`：Windows、Linux 和 macOS 上的分发规则、Skill 测试和 toolkit 测试（toolkit 在 Windows 上用 Python 3.13，其余用 3.12），以及对安装后 wheel 的冒烟测试。原生 ChemDraw、ChemScript 和 Office 自动化在一台有许可的 Windows 工作站和 macOS 26.6（Apple 芯片，ChemDraw 26.0）上检查，不在 CI 里。
 - **不覆盖文件。** 工具写到新路径；除非你明确要求，否则遇到已有文件就拒绝。
 - **联网都是明示的。** `cdx.py decimer` 仅在辅助识别路径下，经授权并指定 `--confirm-upload` 后才会上传选定的裁片。化学计量、报告和原子映射都在本地运行，`CHEMDRAW_OFFLINE=1` 会关闭名称解析对 PubChem 的回退查询。
 - **引擎相互隔离。** 可选引擎装在各自的环境里离线运行，下载内容按哈希固定，每条输出都标明是预测。

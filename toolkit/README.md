@@ -88,7 +88,7 @@ Remote binding requires a bearer key and an explicit host list. `/health` contai
 Requires 64-bit Python 3.10–3.13. From this folder:
 
 ```powershell
-python -m pip install -e ".[dev,windows,office,analysis,image,scientific]"
+python -m pip install -e ".[dev,windows,office,publication,analysis,image,scientific]"
 python -m pytest -m "not network" -q
 python -m cdxml_toolkit.mcp_runtime.generate_reference --markdown docs/mcp-tools.md --json docs/mcp-schema.json
 python -m build

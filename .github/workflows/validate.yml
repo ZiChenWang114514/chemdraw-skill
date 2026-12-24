@@ -52,15 +52,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The newest supported Python on Windows and 3.12 on Ubuntu.
+        # The newest supported Python on Windows, 3.12 on Ubuntu and macOS. The other two also run the
+        # checks skill-tests does on Windows; ChemDraw and Office are on no runner.
         include:
           - os: windows-latest
             python-version: "3.13"
+            stages: toolkit
           - os: ubuntu-latest
             python-version: "3.12"
+            stages: portable skill toolkit
+          - os: macos-latest
+            python-version: "3.12"
+            stages: portable skill toolkit
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0  # as above
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -69,8 +77,8 @@ jobs:
           cache: pip
           cache-dependency-path: toolkit/pyproject.toml
 
-      - name: Run the toolkit stage
-        run: python scripts/ci_local.py toolkit --setup
+      - name: Run the stages
+        run: python scripts/ci_local.py ${{ matrix.stages }} --setup
 
   toolkit-package:
     uses: ./.github/workflows/build.yml

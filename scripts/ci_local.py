@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CDX = 'skill/chemdraw/scripts/cdx.py'
 MCP_VERSION = '2.0.0'
 RUNTIME_EXTRAS = ['office', 'publication', 'scientific', 'dev']
-TOOLKIT_EXTRAS = 'dev,windows,office,analysis,image,scientific'
+TOOLKIT_EXTRAS = 'dev,windows,office,publication,analysis,image,scientific'
 VERSION_CHECK = ("import cdxml_toolkit, importlib.metadata as m; "
                  "assert m.version('cdxml-toolkit-community') == cdxml_toolkit.__version__")
 # The example drawing is written here; a fixed path keeps the command, and so the cache key, the same.
