@@ -10,7 +10,9 @@ drawn at each of them and does not change the shape.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
+from types import MappingProxyType
 
 from .schema import StepDescriptor
 
@@ -58,7 +60,9 @@ def linked_steps(steps: list[StepDescriptor]) -> list[StepDescriptor]:
         if carried is None:
             continue
         out[i - 1] = replace(out[i - 1], carried=carried)
-        out[i] = replace(out[i], substrates=[carried, *(s for s in out[i].substrates if s != carried)])
+        others = list(out[i].substrates)
+        others.remove(carried)  # one copy: a step that takes two molecules of it shows both
+        out[i] = replace(out[i], substrates=[carried, *others])
     return out
 
 
@@ -155,7 +159,8 @@ def _contact(steps: list[StepDescriptor], rings: list[Ring], ring: Ring) -> Cont
     """Where ``ring`` meets one of ``rings``; None when it does not, or could not be drawn beside them."""
     names = [name for _, name in ring]
     numbers = [index for index, _ in ring]
-    met: list[tuple[int, Contact]] = []
+    uses = _uses(steps)
+    met: list[tuple[tuple[int, int], Contact]] = []
     for k, other in enumerate(rings):
         other_names = [name for _, name in other]
         other_numbers = [index for index, _ in other]
@@ -164,14 +169,15 @@ def _contact(steps: list[StepDescriptor], rings: list[Ring], ring: Ring) -> Cont
         if len(species) > 1 or species and shared:
             return None  # these two are one circle with a shortcut, not two circles
         if shared:
-            met.append((0, Contact(k, "step", numbers.index(shared[0]), other_numbers.index(shared[0]))))
+            met.append(((0, 0), Contact(k, "step", numbers.index(shared[0]), other_numbers.index(shared[0]))))
         elif species:
-            met.append((1, Contact(k, "species", names.index(species[0]), other_names.index(species[0]), species[0])))
+            met.append(((1, 0), Contact(k, "species", names.index(species[0]), other_names.index(species[0]), species[0])))
         else:
             for there, i in enumerate(other_numbers):
                 for here, j in enumerate(numbers):
                     handed = [s for a, b in ((i, j), (j, i)) for s in steps[a].products if s in steps[b].substrates]
-                    met += [(2, Contact(k, "exchange", here, there, s)) for s in handed]
+                    # Water or a base that many steps use says less about where the circles meet.
+                    met += [((2, uses[s]), Contact(k, "exchange", here, there, s)) for s in handed]
     return min(met, key=lambda item: item[0])[1] if met else None
 
 
@@ -238,32 +244,53 @@ def _hanging(steps: list[StepDescriptor], rings: list[Ring], contacts: list[Cont
     return len(left), loose
 
 
-def _best_rings(steps: list[StepDescriptor], walks: list[Ring]) -> tuple[list[Ring], list[Contact]]:
-    """The fewest circles that leave no step hanging in the air, or as few steps as can be."""
+def _loses_catalyst(ring: Ring, metals: Mapping[str, frozenset[str]]) -> bool:
+    """Whether a circle starts on a metal and goes on through species without it, such as a reagent it passes on."""
+    held = [metals.get(name, frozenset()) for _, name in ring]
+    return any(held) and not frozenset.intersection(*held)
+
+
+def _best_rings(steps: list[StepDescriptor], walks: list[Ring],
+                metals: Mapping[str, frozenset[str]]) -> tuple[list[Ring], list[Contact]]:
+    """The circles that follow one catalyst each, leave no step hanging in the air and hold the most steps.
+
+    Of those that do so equally well, the fewest circles, then the walks that come first.
+    """
     order = {id(ring): k for k, ring in enumerate(walks)}
+    strays = {id(ring): _loses_catalyst(ring, metals) for ring in walks}
+    uses = _uses(steps)
     best: tuple[tuple, list[Ring], list[Contact]] | None = None
 
     def extend(rings: list[Ring], contacts: list[Contact]) -> None:
         nonlocal best
         left, loose = _hanging(steps, rings, contacts)
-        rank = (left, len(loose), len(rings), [order[id(ring)] for ring in rings])
+        off = {*range(len(steps))} - {index for ring in rings for index, _ in ring}
+        rank = (left, sum(strays[id(ring)] for ring in rings), len(loose), len(off), len(rings),
+                sum(uses[c.name] for c in contacts if c.kind == "exchange"), [order[id(ring)] for ring in rings])
         if best is None or rank < best[0]:
             best = (rank, rings, contacts)
-        if not loose or len(rings) == MAX_RINGS:
+        if not off or len(rings) == MAX_RINGS:
             return
-        nexts = [(ring, _contact(steps, rings, ring)) for ring in walks if loose & {index for index, _ in ring}]
-        for ring, contact in [pair for pair in nexts if pair[1]][:MAX_NEXT_RINGS]:
+        nexts = [(ring, _contact(steps, rings, ring), {index for index, _ in ring}) for ring in walks]
+        # A step that has its place beside the circles goes on a further one only where that one touches them.
+        nexts = [(ring, contact) for ring, contact, on in nexts
+                 if contact and (on & loose or on & off and contact.kind != "exchange")]
+        for ring, contact in nexts[:MAX_NEXT_RINGS]:
             extend([*rings, ring], [*contacts, contact])
 
     for ring in walks[:MAX_RING_CHOICES]:
         extend([ring], [])
-        if best and best[0][:3] == (0, 0, 1):
+        if best and best[0][:4] == (0, 0, 0, 0):
             break
     return best[1], best[2]
 
 
-def catalytic_cycle(steps: list[StepDescriptor]) -> CatalyticCycle:
-    """Split the steps into circles that touch and the steps beside them; ValueError if they do not fit."""
+def catalytic_cycle(steps: list[StepDescriptor],
+                    metals: Mapping[str, frozenset[str]] = MappingProxyType({})) -> CatalyticCycle:
+    """Split the steps into circles that touch and the steps beside them; ValueError if they do not fit.
+
+    ``metals`` gives the metals in each species, so that a circle follows its catalyst.
+    """
     if not steps:
         raise ValueError("The route has no steps.")
     walks = _closed_walks(steps)
@@ -277,7 +304,7 @@ def catalytic_cycle(steps: list[StepDescriptor]) -> CatalyticCycle:
         raise ValueError("The steps do not form a closed catalytic cycle: " + ("; ".join(breaks) or "they do not "
                          "join up one after another") + ". The last step has to give back the species the first "
                          "one starts from, under the same id; for an open route leave out layout catalytic-cycle.")
-    rings, contacts = _best_rings(steps, walks)
+    rings, contacts = _best_rings(steps, walks, metals)
     branches, left = _beside(steps, rings)
     if left:
         numbers = ", ".join(str(index + 1) for index in left)

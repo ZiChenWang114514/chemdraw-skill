@@ -21,8 +21,11 @@ import math
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
+import numpy as np
+
+from ..cdxml_builder import ELEMENT_NUMBERS
 from ..cdxml_utils import arc_points, drawn_fragment_bbox, label_boxes, segment_hits_box
-from ..constants import ACS_LINE_WIDTH
+from ..constants import ACS_LINE_WIDTH, NONMETALS
 from ..text_formatting import normalize_condition_text
 from . import renderer as R
 from .route_graph import CatalyticCycle, Contact, OffRing, catalytic_cycle, linked_steps
@@ -35,6 +38,7 @@ Texts = List[Tuple[str, List[str], float, float]]
 CENTRE = (280.0, 240.0)  # page position of a cycle that fits there
 PAGE_EDGE = 36.0
 ARC_PAD = 8.0            # white space between a structure and an arc's end
+ARCS_APART = 12.0        # between the ends of arcs of two circles that meet at a species
 MIN_RADIUS = 90.0
 MIN_RADIUS_OF_TWO = 60.0  # of a circle with two species that touches another
 MIN_ARC = 28.0
@@ -53,7 +57,7 @@ BRANCH_TRIES = 400       # places tried for all the steps beside the circles tog
 HANDOVER_GAP = 24.0      # between two circles that one species passes between
 HANDOVER_TURN = 0.45     # how far its arcs are from the narrowest place, per half step: it stands in the notch
 HANDOVER_REACH = 130.0   # how far that species may stand from either arc
-BOWS = (0.0, 0.12, 0.25, 0.38, 0.5)  # height of a bowed arrow over the line between its ends, per length
+BOWS = (0.0, 0.12, 0.25, 0.38, 0.5, 0.65, 0.8, 1.0)  # height of a bowed arrow over the line between its ends, per length
 TEXT_SLACK = 6.0         # how much wider lettering may turn out than the layout reckons
 PAGE_HEIGHT = 720.0      # printed height of a page
 OVERWIDE, OVERTALL = 4.0, 1.0  # what a point beyond the page counts for against a point of strain
@@ -63,6 +67,7 @@ OVERWIDE, OVERTALL = 4.0, 1.0  # what a point beyond the page counts for against
 _OFFSETS = sorted((math.hypot(outward, 1.5 * along if along < 0 else along), outward, along,
                    math.degrees(math.atan2(outward, along)))
                   for outward in range(12, 260, 6) for along in range(-80, 200, 6))
+_OUTWARDS, _ALONG = np.array([(outward, along) for _, outward, along, _ in _OFFSETS], dtype=float).T
 
 
 @dataclass
@@ -171,6 +176,9 @@ class _Shape:
     """One arrangement to try: height to width of the circles, and how far round the first one is turned."""
     ratio: float
     phase: float
+    mirrored: bool = False  # circles that share a species run in opposite senses
+    growth: str = "all"     # what grows where there is no room: "all" circles, more slowly the ones that touch only
+    #                         the "hub", or only the "gap" that a species stands in between two circles
 
 
 def _measured(frag: Any) -> Any:
@@ -181,6 +189,12 @@ def _measured(frag: Any) -> Any:
                  max(b[2] for b in boxes) + 1.0, max(b[3] for b in boxes) + 1.0)
     frag.cx, frag.cy = R._bbox_center(frag.bbox)
     return frag
+
+
+def _heavy_metals(frag: Any) -> frozenset:
+    """The metals in a structure that can carry a catalytic cycle; the cation of a base cannot."""
+    symbols = {atom.get("symbol", "C") for atom in frag.atoms}
+    return frozenset(s for s in symbols if ELEMENT_NUMBERS.get(s, 0) > 20 and ELEMENT_NUMBERS[s] not in NONMETALS)
 
 
 def _around(frag: Any, centre: Point) -> Box:
@@ -261,9 +275,13 @@ def _bow(a: Point, b: Point, height: float) -> Tuple[List[Point], Optional[Tuple
 
 
 def _through(a: Point, middle: Point, b: Point) -> Tuple[List[Point], Optional[Tuple[float, float, float, float]]]:
-    """The arc from ``a`` to ``b`` that rises as far as ``middle`` does."""
+    """The arc of a circle from ``a`` through ``middle`` to ``b``."""
     ux, uy = _unit(a, b)
-    return _bow(a, b, (middle[0] - a[0]) * uy - (middle[1] - a[1]) * ux)
+    chord, along, rise = math.dist(a, b), _ahead(a, (ux, uy), middle), _ahead(a, (uy, -ux), middle)
+    if abs(rise) < 0.004 * chord:
+        return _bow(a, b, 0.0)
+    centre = (along * along + rise * rise - chord * along) / (2.0 * rise)  # how far it lies to the left of the chord
+    return _bow(a, b, centre + math.copysign(math.hypot(chord / 2.0, centre), rise))
 
 
 def _joined(a: Point, box_a: Box, b: Point, box_b: Box,
@@ -288,6 +306,18 @@ def _hits(path: Sequence[Point], taken: Taken, own: Sequence[Any], pad: float) -
     return any(segment_hits_box(a, b, box) for a, b in zip(path, path[1:]) for box in blocks)
 
 
+def _free(frag: Any, x: np.ndarray, y: np.ndarray, taken: Taken) -> np.ndarray:
+    """At which of the places (x, y) a structure would touch nothing that is drawn already."""
+    left, top, right, bottom = _padded(_around(frag, (0.0, 0.0)), 4.0)
+    x1, y1, x2, y2 = x.min() + left, y.min() + top, x.max() + right, y.max() + bottom
+    blocks = np.array([b for b, _ in taken if b[0] < x2 and b[2] > x1 and b[1] < y2 and b[3] > y1])
+    if not len(blocks):
+        return np.ones(len(x), dtype=bool)
+    x, y = x[:, None], y[:, None]
+    return ~((blocks[:, 0] < x + right) & (blocks[:, 2] > x + left)
+             & (blocks[:, 1] < y + bottom) & (blocks[:, 3] > y + top)).any(axis=1)
+
+
 def _place_side(side: _Side, frag: Any, mid: Point, outs: List[Point], along: Point, rings: List[_Ring],
                 taken: Taken, own: Sequence[Any], steepest: float) -> float:
     """Put one species at the closest free place beside an arrow; returns its distance, inf when there is none.
@@ -296,10 +326,14 @@ def _place_side(side: _Side, frag: Any, mid: Point, outs: List[Point], along: Po
     The species stands outside ``rings`` and no further than ``steepest`` degrees from the way it travels.
     """
     travel = (along[0] * side.way, along[1] * side.way)
-    for distance, outward, sideways, angle in _OFFSETS:
+    free = [_free(frag, mid[0] + out[0] * _OUTWARDS + travel[0] * _ALONG,
+                  mid[1] + out[1] * _OUTWARDS + travel[1] * _ALONG, taken) for out in outs]
+    for k, (distance, outward, sideways, angle) in enumerate(_OFFSETS):
         if angle > steepest:
             continue
-        for out in outs:
+        for out, clear in zip(outs, free):
+            if not clear[k]:
+                continue
             centre = (mid[0] + out[0] * outward + travel[0] * sideways,
                       mid[1] + out[1] * outward + travel[1] * sideways)
             if _reach(side, frag, mid, travel, centre, rings, taken, own):
@@ -309,12 +343,9 @@ def _place_side(side: _Side, frag: Any, mid: Point, outs: List[Point], along: Po
 
 def _reach(side: _Side, frag: Any, mid: Point, travel: Point, centre: Point, rings: List[_Ring],
            taken: Taken, own: Sequence[Any]) -> bool:
-    """Join a species at ``centre`` to its arrow if the place and the way there are free."""
+    """Join a species at ``centre``, where nothing else stands, to its arrow if the way there is free."""
     box = _around(frag, centre)
     if not all(ring.outside(box) for ring in rings):
-        return False
-    left, top, right, bottom = _padded(box, 4.0)
-    if any(b[0] < right and b[2] > left and b[1] < bottom and b[3] > top for b, _ in taken):
         return False
     curve = _join(mid, travel, box, centre)
     way = _bezier(curve)[2:]
@@ -374,13 +405,21 @@ def _leave(at: Point, way: Point, box: Box) -> Point:
     return _away(at, way, by)
 
 
-def _arc_between(ring: _Ring, k: int, first: Box, last: Box) -> Tuple[float, float]:
-    """Where the circle leaves species ``k`` and reaches the next one, as places on it."""
+def _arc_between(ring: _Ring, k: int, first: Box, last: Box, shared: Sequence[str] = ()) -> Tuple[float, float]:
+    """Where the circle leaves species ``k`` and reaches the next one, as places on it.
+
+    Arcs of two circles that meet at one of the ``shared`` species end where they are clearly apart.
+    """
+    def held(u: float, end: float, name: str, box: Box) -> bool:
+        return _inside(ring.at(u), _padded(box, ARC_PAD)) or (
+            name in shared and _ahead(ring.at(u), ring.out(end), ring.at(end)) < ARCS_APART / 2.0)
+
     a, b = ring.place(k), ring.place(k + 1)
     step, end, start = 1.0 / ring.rx, b, a
-    while a < end and _inside(ring.at(a), _padded(first, ARC_PAD)):
+    names = ring.names[k], ring.names[(k + 1) % len(ring.names)]
+    while a < end and held(a, start, names[0], first):
         a += step
-    while b > start and _inside(ring.at(b), _padded(last, ARC_PAD)):
+    while b > start and held(b, end, names[1], last):
         b -= step
     return a, b
 
@@ -443,18 +482,31 @@ class _Layout:
         """The usual arrangement first, then those that make the drawing narrower."""
         count = len(self.cycle.ring)
         if self.cycle.contacts:
-            for ratio in RATIOS[:3]:
-                for toward in (0.0, math.pi / 2.0):  # the second circle on the right, or underneath
-                    first = self.cycle.contacts[0]
-                    place = first.there + (0.0 if first.kind == "species" else 0.5)
-                    turned = self._notch(first, 1) / count
-                    yield _Shape(ratio, toward + turned - 2.0 * math.pi * place / count)
+            first = self.cycle.contacts[0]
+            place = first.there + (0.0 if first.kind == "species" else 0.5)
+            turned = self._notch(first, 1) / count
+            # The second circle on the right, or underneath; a third one may fit better on a slant.
+            slants = (45, 135, 65, 115, 155) if len(self.cycle.rings) > 2 else ()
+            growths = ["all"] + ["gap"] * any(c.kind == "exchange" for c in self.cycle.contacts) + (
+                ["hub"] * (len(self.cycle.rings) > 2))
+            for ratio in RATIOS:
+                for toward in map(math.radians, (0, 90, *slants)):
+                    # The ends of an arrow from one circle to the other stand side by side in mirrored circles.
+                    for mirrored in (True, False) if self._bridged() else (False,):
+                        for growth in growths:
+                            yield _Shape(ratio, toward + turned - 2.0 * math.pi * place / count, mirrored, growth)
             return
         anchors = {b.end if b.new == b.start else b.start for b in self.branches}
         tops = [k for k, (_, name) in enumerate(self.cycle.ring) if k and name in anchors]
         for ratio in RATIOS:
             for k in (0.0, *tops, 0.5):
                 yield _Shape(ratio, -math.pi / 2.0 - 2.0 * math.pi * k / count)
+
+    def _bridged(self) -> bool:
+        """Whether an arrow joins two circles that already share a species."""
+        homes = [{name for _, name in ring} for ring in self.cycle.rings]
+        return any(c.kind == "species" for c in self.cycle.contacts) and any(
+            not any({start, end} <= home for home in homes) for _, start, end in self.chords)
 
     def rings(self, shape: _Shape, grow: float) -> Optional[List[_Ring]]:
         """The circles, each as small as its own species allow plus ``grow``, moved to where they touch."""
@@ -467,7 +519,8 @@ class _Layout:
                 half = 0.0 if contact.kind == "species" else 0.5
                 there, here = before.place(contact.there + half), ring.place(contact.here + half)
                 # Arcs of one reaction run the same way where they touch, so the circles turn like two gears.
-                ring.turn = -before.turn if contact.kind == "step" else before.turn
+                opposite = contact.kind == "step" or contact.kind == "species" and shape.mirrored
+                ring.turn = -before.turn if opposite else before.turn
                 toward = before.phase + before.turn * there
                 turned = self._notch(contact, before.turn)
                 toward -= turned / len(before.names)
@@ -476,15 +529,19 @@ class _Layout:
             least = (MIN_RADIUS_OF_TWO if small else MIN_RADIUS) * self.scale
             if shape.ratio > 1.0:
                 least /= math.sqrt(shape.ratio)
+            meets = sum(k in (n, c.ring) for n, c in enumerate(self.cycle.contacts, 1))
+            more = 0.0 if shape.growth == "gap" else grow / 3.0 if shape.growth == "hub" and meets < 2 else grow
             while True:
-                ring.rx, ring.ry = least + grow, (least + grow) * shape.ratio
+                ring.rx, ring.ry = least + more, (least + more) * shape.ratio
                 if self.arcs(ring) is not None:
                     break
                 if least > 2000.0:
                     return None
                 least += RADIUS_STEP
             if contact:
-                gap = HANDOVER_GAP * self.scale if contact.kind == "exchange" else 0.0
+                gap = 0.0
+                if contact.kind == "exchange":
+                    gap = HANDOVER_GAP * self.scale + (grow if shape.growth == "gap" else 0.0)
                 way = before.turn * (toward - before.phase)
                 touch = _away(before.at(way), before.out(way), gap)
                 at = ring.at(ring.turn * (toward + math.pi - ring.phase))
@@ -506,13 +563,18 @@ class _Layout:
         if any(R._boxes_overlap(_padded(boxes[i], ARC_PAD), _padded(boxes[j], ARC_PAD))
                for i in range(count) for j in range(i + 1, count)):
             return None
+        numbers = [index for steps in self.cycle.rings for index, _ in steps]
+        touching = {index for index in numbers if numbers.count(index) > 1}
+        shared = [c.name for c in self.cycle.contacts if c.kind == "species"]
         out = []
         for k, index in enumerate(ring.steps):
-            a, b = _arc_between(ring, k, boxes[k], boxes[(k + 1) % count])
+            a, b = _arc_between(ring, k, boxes[k], boxes[(k + 1) % count], shared)
             end = ring.names[(k + 1) % count]
             step = self.steps[index]
             beside = len(step.substrates) + len(step.products) > 2
-            path, circle = _through(ring.at(a), ring.at((a + b) / 2.0), ring.at(b))
+            # An arc of a shared reaction runs through the point where the circles touch.
+            path, circle = _through(ring.at(a), ring.at(ring.place(k + 0.5) if index in touching else (a + b) / 2.0),
+                                    ring.at(b))
             arrow = _Arrow(index, ring.names[k], end, path, circle, ring)
             if b <= a or arrow.length < (MIN_ARC_WITH_SPECIES if beside else MIN_ARC):
                 return None
@@ -789,10 +851,14 @@ class _Layout:
                     a, b = giver.middle, taker.middle
                     grid = [((a[0] + b[0]) / 2.0 + 6.0 * i, (a[1] + b[1]) / 2.0 + 6.0 * j)
                             for i in range(-24, 25) for j in range(-24, 25)]
-                    back = (-taker.along[0], -taker.along[1])
+                    ahead, back = giver.along, (-taker.along[0], -taker.along[1])
+                    grid = [p for p in grid if max(math.dist(p, a), math.dist(p, b)) < HANDOVER_REACH
+                            and _ahead(a, ahead, p) > 0 and _ahead(b, back, p) > 0]
+                    if not grid:
+                        continue
                     frag = self.frags[given.name]
-                    for at in sorted((p for p in grid if max(math.dist(p, a), math.dist(p, b)) < HANDOVER_REACH
-                                      and _ahead(a, giver.along, p) > 0 and _ahead(b, back, p) > 0),
+                    free = _free(frag, *np.array(grid).T, taken)
+                    for at in sorted((p for p, clear in zip(grid, free) if clear),
                                      key=lambda p: (round(math.dist(p, a) + math.dist(p, b), 3), p)):
                         if _reach(given, frag, a, giver.along, at, rings, taken, (giver.step,)) and \
                                 _reach(used, frag, b, back, at, rings, taken, (taker.step,)):
@@ -872,6 +938,7 @@ def layout_catalytic_cycle(scheme: Any, ids: Any, source_data: Optional[Dict[str
     if not scheme.steps:
         return "", CENTRE[1]
     frags: Dict[str, Any] = {}
+    metals: Dict[str, frozenset] = {}
     for number, step in enumerate(scheme.steps, 1):
         at_arrow = [s for content in (step.above_arrow, step.below_arrow) if content for s in content.structures]
         for species in (*step.substrates, *step.products, *at_arrow):
@@ -881,7 +948,9 @@ def layout_catalytic_cycle(scheme: Any, ids: Any, source_data: Optional[Dict[str
                 frags[species] = _measured(R._resolve_structure(
                     scheme.structures[species], source_data=source_data, reference_mol=reference_mol,
                     straighten=scheme.rules.straighten))
-    plan = _Layout(scheme.steps, catalytic_cycle(scheme.steps), frags, (scheme.max_row_width or math.inf) - TEXT_SLACK,
+                metals[species] = _heavy_metals(frags[species])
+    plan = _Layout(scheme.steps, catalytic_cycle(scheme.steps, metals), frags,
+                   (scheme.max_row_width or math.inf) - TEXT_SLACK,
                    max(float(getattr(scheme, "gap_scale", 1.0) or 1.0), 0.5)).best()
 
     left, top = min(b[0] for b in plan.boxes), min(b[1] for b in plan.boxes)

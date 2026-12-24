@@ -1411,7 +1411,9 @@ def _expected_drawings(steps: list[StepDescriptor], layout: str) -> Counter:
         drawn.update(step.products)
         for content in (step.above_arrow, step.below_arrow):
             drawn.update(content.structures if content else ())
-        drawn.update(s for s in step.substrates if not k or s != steps[k - 1].carried)
+        drawn.update(step.substrates)
+        if k and steps[k - 1].carried in step.substrates:
+            drawn[steps[k - 1].carried] -= 1
     if layout == "divergent":
         uses = Counter(s for step in steps for s in step.substrates)
         shared, times = uses.most_common(1)[0]

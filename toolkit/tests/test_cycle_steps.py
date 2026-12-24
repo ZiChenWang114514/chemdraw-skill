@@ -349,3 +349,62 @@ def test_the_same_structure_may_be_written_twice():
     scheme = parse_compact("A{CCO} --> B{CC=O}\nA{OCC} --> C{CC(=O)O}\n  above: A{C(O)C}")
     assert scheme.structures["A"].smiles == "CCO"
     assert [step.substrates for step in scheme.steps] == [["A"], ["A"]]
+
+
+MONSANTO = {"A": "I[Rh-](I)(C=O)C=O", "B": "C[Rh-](I)(I)(I)(C=O)C=O", "C": "CC(=O)[Rh-](I)(I)(I)C=O",
+            "D": "CC(=O)[Rh-](I)(I)(I)(C=O)C=O", "MeI": "CI", "AcI": "CC(=O)I", "CO": "[C-]#[O+]", "MeOH": "CO",
+            "W": "O", "HI": "I", "AcOH": "CC(=O)O"}
+MONSANTO_STEPS = ("A + MeI > B", "B > C", "C + CO > D", "D > A + AcI", "HI + MeOH > MeI + W", "AcI + W > AcOH + HI")
+
+
+def test_a_circle_follows_the_metal_and_not_a_reagent_it_passes_on(tmp_path):
+    metals = {name: frozenset({"Rh"} if name in "ABCD" else ()) for name in MONSANTO}
+    cycle = catalytic_cycle(_descriptors(*MONSANTO_STEPS), metals)
+    assert [{name for _, name in ring} for ring in cycle.rings] == [{*"ABCD"}, {"HI", "W"}]
+    report = _draw(tmp_path, MONSANTO, *MONSANTO_STEPS, layout="catalytic-cycle")
+    assert report["checks_passed"], report["warnings"]
+
+
+def test_two_cycles_at_one_species_with_an_arrow_between_them(tmp_path):
+    lines = ("A > B", "B > C", "C > A", "A > X", "X > Y", "Y > A", "B > X")
+    rings = catalytic_cycle(_descriptors(*lines)).rings
+    assert [{name for _, name in ring} for ring in rings] == [{*"ABC"}, {*"AXY"}]
+    species = {"A": "[Rh]", "B": "C[Rh]", "C": "CC[Rh]", "X": "CCC[Rh]", "Y": "CCCC[Rh]"}
+    report = _draw(tmp_path, species, *lines, layout="catalytic-cycle")
+    assert report["checks_passed"], report["warnings"]
+
+
+def test_two_shortcuts_that_would_cross_run_inside_and_outside(tmp_path):
+    report = _draw(tmp_path, PD, "A > B", "B > C", "C > D", "D > A", "A > C", "B > D", layout="catalytic-cycle")
+    assert report["checks_passed"], report["warnings"]
+
+
+def test_circles_move_apart_for_a_species_between_them_instead_of_growing(tmp_path):
+    species = {f"{ring}{k}": "C" * k + metal for ring, metal in (("a", "[Pd]"), ("b", "[Cu]")) for k in range(1, 6)}
+    lines = [f"{ring}{k} > {ring}{k % 5 + 1}" for ring in "ab" for k in range(1, 6)]
+    lines[2] = "a3 + w > a4 + m + h"
+    lines[5] = "b1 + m + h > b2 + w"
+    report = _draw(tmp_path, {**species, "m": "CC(C)[Zn]", "w": "O", "h": "Cl"}, *lines, layout="catalytic-cycle")
+    assert report["checks_passed"], report["warnings"]
+
+
+@pytest.mark.parametrize("lines", [
+    ("a > b", "b + b > c"),
+    ("a + e > b", "b + x + x > a + y + y", "y + y + e > x + x")])
+def test_a_step_that_takes_two_molecules_of_a_species_shows_both(tmp_path, lines):
+    species = {"a": "[Pd]", "b": "CC[Pd]", "c": "CCC[Pd]", "e": "C=C", "x": "Cl[Cu]Cl", "y": "[Cu]Cl"}
+    used = {name for line in lines for name in line.replace(">", "+").replace(" ", "").split("+")}
+    report = _draw(tmp_path, {k: v for k, v in species.items() if k in used}, *lines,
+                   layout="linear" if "c" in used else "catalytic-cycle")
+    assert report["checks_passed"], report["warnings"]
+
+
+def test_the_bond_to_a_terminal_metal_shows_between_its_labels(tmp_path):
+    report = _draw(tmp_path, {"a": "CP(C)C", "b": "CP(C)(C)->[Cu]"}, "a > b")
+    assert report["checks_passed"], report["warnings"]
+
+
+@pytest.mark.parametrize("smiles, longer", [("[C-]#[O+]", True), ("[O-]Cl", True), ("C[O-]", False), ("CO", False)])
+def test_a_charge_does_not_hide_the_bond_of_a_two_atom_species(smiles, longer):
+    a, b = renderer._smiles_to_fragment_data(smiles)[0]
+    assert (math.dist((a["x"], a["y"]), (b["x"], b["y"])) > 1.3 * renderer.ACS_BOND_LENGTH) is longer

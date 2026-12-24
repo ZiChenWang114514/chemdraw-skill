@@ -51,13 +51,14 @@ def _reactions_as_drawn(objects):
     brings in, or with an arrowhead takes out, the structure at its other end. Two arcs that touch show
     one reaction. The step records of the file are not used.
     """
-    boxes = {ident: figure_lint.drawn_fragment_bbox(obj) for ident, obj in objects.items() if obj.tag == "fragment"}
+    bare = {ident: figure_lint.drawn_fragment_bbox(obj) for ident, obj in objects.items() if obj.tag == "fragment"}
+    boxes = dict(bare)
     for obj in objects.values():  # an arrow stops short of the number under a structure too
         box = figure_lint._measured_box(obj) if obj.tag == "t" else None
-        under = [i for i, (left, _, right, bottom) in boxes.items() if box
+        under = [i for i, (left, _, right, bottom) in bare.items() if box
                  and left < (box[0] + box[2]) / 2.0 < right and 0.0 < box[1] - bottom < NUMBER_REACH]
         if under:
-            left, top, right, _ = boxes[under[0]]
+            left, top, right, _ = bare[under[0]]
             boxes[under[0]] = (left, top, right, box[3])
 
     def facing(tip, before):
