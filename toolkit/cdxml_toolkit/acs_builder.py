@@ -41,6 +41,19 @@ from .render.depiction import improve
 from .text_formatting import SUBSCRIPT, SUPERSCRIPT, styled_runs
 
 BL = 14.4
+
+
+def _clear_layout(m):
+    """Improve the coordinates of ``m``, with its labels in view unless it has atoms the renderer cannot draw."""
+    from .render.renderer import _trial_fragment
+    try:
+        _trial_fragment(m)
+        draw = _trial_fragment
+    except Exception:
+        draw = None
+    improve(m, draw)
+
+
 _ENHANCED_STEREO_NAMES = {
     Chem.StereoGroupType.STEREO_AND: 'And',
     Chem.StereoGroupType.STEREO_OR: 'Or',
@@ -327,7 +340,7 @@ class Fig:
                     rdDepictor.Compute2DCoords(m)
                 finally:
                     rdDepictor.SetPreferCoordGen(False)
-                improve(m)
+                _clear_layout(m)
             conf = m.GetConformer()
             pts = [(conf.GetAtomPosition(i).x, -conf.GetAtomPosition(i).y) for i in range(m.GetNumAtoms())]
             ds = [math.dist(pts[b.GetBeginAtomIdx()], pts[b.GetEndAtomIdx()]) for b in m.GetBonds()]

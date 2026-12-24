@@ -11,7 +11,7 @@ import numpy as np  # noqa: E402
 from rdkit import Chem  # noqa: E402
 
 from cdxml_toolkit.acs_builder import Fig  # noqa: E402
-from cdxml_toolkit.cdxml_utils import crossing_issues  # noqa: E402
+from cdxml_toolkit.cdxml_utils import crossing_issues, label_issues  # noqa: E402
 from cdxml_toolkit.chemistry_semantics import read_molecules, semantic_key  # noqa: E402
 from cdxml_toolkit.depiction_geometry import Skeleton  # noqa: E402
 from cdxml_toolkit.mcp_runtime.figure_draw import draw_figure  # noqa: E402
@@ -142,6 +142,13 @@ def test_the_acs_builder_declares_the_rear_bonds_as_well():
     fragment = ET.fromstring(fig.to_cdxml()).find(".//fragment")
     assert any(b.get("CrossingBonds") for b in fragment.findall("b"))
     assert not crossing_issues(fragment)
+
+
+def test_the_acs_builder_keeps_the_labels_of_a_cyclodextrin_apart():
+    fig = Fig()
+    fig.mol(CASES["beta-cyclodextrin"], (200, 200))
+    fragment = ET.fromstring(fig.to_cdxml()).find(".//fragment")
+    assert not label_issues(fragment) and not crossing_issues(fragment)
 
 
 def _drawn(smiles):
