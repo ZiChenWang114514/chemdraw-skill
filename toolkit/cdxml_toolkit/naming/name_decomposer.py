@@ -320,6 +320,25 @@ _SIMPLE_SUB_MAP = {
 }
 
 
+@lru_cache(maxsize=1)
+def _everyday_substituents() -> dict:
+    """``{canonical fragment SMILES: IUPAC prefix}`` for the groups both tables of the toolkit already name.
+
+    The abbreviations with a drawn structure meet the abbreviations with a prefix form here, so that a
+    common substituent is named the same on every platform, with no call to ChemScript.
+    """
+    from ..resolve.condensed_formula import _GROUP_SMILES
+    from .mol_builder import _PREFIX_TABLE
+
+    found = {}
+    for label, smiles in _GROUP_SMILES.items():
+        prefix = _PREFIX_TABLE.get(str(label).lower())
+        mol = Chem.MolFromSmiles(smiles) if prefix else None
+        if mol is not None and sum(a.GetAtomicNum() == 0 for a in mol.GetAtoms()) == 1:
+            found.setdefault(Chem.MolToSmiles(mol), prefix)
+    return found
+
+
 def _name_via_naphthalene_probe(mol: Chem.Mol, attach_idx: int,
                                 verbose: bool = False) -> Optional[str]:
     """Fallback naming: attach fragment to naphthalene, extract substituent.
@@ -397,15 +416,21 @@ def _name_fragment_cached(canonical_frag_smiles: str,
     heavy_neighbors_of_attach = [
         n for n in attach_atom.GetNeighbors() if n.GetAtomicNum() != 0
     ]
-    if (mol.GetNumHeavyAtoms() == 2   # [*] + one heavy atom
+    # Whether a dummy counts as a heavy atom has changed between RDKit versions; count the rest.
+    heavy_atoms = sum(1 for a in mol.GetAtoms() if a.GetAtomicNum() not in (0, 1))
+    if (heavy_atoms == 1   # [*] + one heavy atom
             and attach_atom.GetAtomicNum() in _SIMPLE_SUB_MAP
             and not heavy_neighbors_of_attach):
         return _SIMPLE_SUB_MAP[attach_atom.GetAtomicNum()]
 
+    everyday = _everyday_substituents().get(canonical_frag_smiles)
+    if everyday:
+        return everyday
+
     # Check for heteroatom directly bonded to dummy with further structure:
     # [*]O (hydroxy), [*]N (amino), [*]S (sulfanyl) — only when no other
     # heavy neighbors of the heteroatom (otherwise it's part of a bigger fragment)
-    if (mol.GetNumHeavyAtoms() == 2
+    if (heavy_atoms == 1
             and not heavy_neighbors_of_attach):
         z = attach_atom.GetAtomicNum()
         if z == 8:

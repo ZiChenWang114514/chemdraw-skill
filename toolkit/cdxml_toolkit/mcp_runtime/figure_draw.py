@@ -1477,7 +1477,14 @@ def _expected_drawings(steps: list[StepDescriptor], layout: str, wrap: str = DEF
         drawn.update(step.products)
         for content in (step.above_arrow, step.below_arrow):
             drawn.update(content.structures if content else ())
-        drawn.update(s for s in step.substrates if s != already)
+        # The step before it drew the intermediate once, so one use of it needs no drawing of its own:
+        # a step that takes two molecules of the same species still draws the second.
+        carried = [already] if already else []
+        for substrate in step.substrates:
+            if substrate in carried:
+                carried.remove(substrate)
+            else:
+                drawn[substrate] += 1
     return drawn
 
 

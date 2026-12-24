@@ -184,12 +184,29 @@ def test_a_wedge_in_the_extension_means_the_same_for_a_bridged_axis(smiles):
         assert len(set(rows)) == 2 and len({sign for sign, _ in rows}) == 2
 
 
-def test_comparison_and_diff_see_the_enantiomers():
+def _chemscript_available():
+    try:
+        from cdxml_toolkit.chemdraw.chemscript_bridge import ChemScriptBridge
+        ChemScriptBridge()
+        return True
+    except Exception:
+        return False
+
+
+needs_chemscript = pytest.mark.skipif(not _chemscript_available(),
+                                      reason="compare_molecules reads the identities from ChemScript")
+
+
+def test_the_diff_sees_the_enantiomers():
     for one, other in (PAIRS[0], PAIRS[5], PAIRS[11]):
-        result = compare_molecules(one, other)
-        assert result["ok"]
         assert structural_diff(one, other)["stereo_changes"]
         assert not structural_diff(one, one)["stereo_changes"]
+
+
+@needs_chemscript
+def test_the_comparison_sees_the_enantiomers():
+    for one, other in (PAIRS[0], PAIRS[5], PAIRS[11]):
+        assert compare_molecules(one, other)["ok"]
 
 
 @pytest.mark.parametrize("name, flat, expected", [

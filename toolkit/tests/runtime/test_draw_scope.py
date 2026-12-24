@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import copy
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -532,16 +533,45 @@ def test_isomers_are_checked_per_compound_on_every_page(tmp_path):
 def test_the_wrong_isomer_on_a_later_page_fails(tmp_path, monkeypatch):
     from cdxml_toolkit.publication import layout
 
+    # The places themselves carry the mistake: one amine takes the site across from the other, which stands the
+    # two of them trans. A page whose coordinates do not show the isomer asked for is not written at all.
     real = layout.complex_coordinates
-    monkeypatch.setattr(layout, "complex_coordinates", lambda mol, record, bond: real(
-        mol, {**record, "complex": {"geometry": "trans"}}, bond))
+
+    def swapped(mol, record, bond):
+        points = real(mol, record, bond)
+        amine = [a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() == "N"]
+        chloride = [a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() == "Cl"]
+        if len(amine) == 2 and len(chloride) == 2:
+            across = max(chloride, key=lambda i: math.dist(points[i], points[amine[1]]))
+            points[amine[0]], points[across] = points[across], points[amine[0]]
+        return points
+
+    monkeypatch.setattr(layout, "complex_coordinates", swapped)
     report = draw_figure({"kind": "scope", "height_mm": 60, "species": [
         {"id": "x", "smiles": "Cc1ccccc1", "group": "A"}, {"id": "c", "smiles": CISPLATIN, "geometry": "cis", "group": "B"}]},
         output_path=str(tmp_path / "scope"))
 
-    assert len(report["pages"]) == 2
+    assert report["ok"] is False
+    assert any("isomer asked for at Pt" in e for e in report["errors"]), report["errors"]
+
+
+def test_a_saved_page_that_shows_another_isomer_is_read_back(tmp_path):
+    """The second guard, for a page that was written before its isomer was looked at."""
+    from cdxml_toolkit.mcp_runtime import figure_draw
+
+    saved = tmp_path / "trans.cdxml"
+    trans = draw_figure({"kind": "molecule", "species": [
+        {"id": "c", "smiles": CISPLATIN, "geometry": "trans"}]}, output_path=str(saved))
+    assert trans["ok"], trans.get("errors")
+    fragment = next(f for f in ET.parse(str(saved)).getroot().iter("fragment")
+                    if any(n.get("Element") == "78" for n in f.findall("n")))
+
+    report = {"warnings": [], "checks_passed": True}
+    grounded = [{"id": "c", "smiles": CISPLATIN, "geometry": "cis", "uses": True, "open_geometry": []}]
+    figure_draw._check_isomers(report, grounded, [saved], [("c", fragment)])
+
     assert report["checks_passed"] is False
-    assert any("c is not drawn as the cis isomer" in w for w in report["warnings"])
+    assert any("c is not drawn as the cis isomer that was asked for" in w for w in report["warnings"]), report["warnings"]
 
 
 def test_a_geometry_that_does_not_fit_is_refused(tmp_path):
