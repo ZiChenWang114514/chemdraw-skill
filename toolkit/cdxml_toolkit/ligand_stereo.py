@@ -550,37 +550,43 @@ def _without_labels(smiles: str) -> str:
     return re.sub(r"\[(\d{4,})([A-Za-z][a-z]?)([^\]]*)\]", plain, smiles)
 
 
-def write(mol: Any, flags: Optional[int]) -> str:
-    """CXSMILES of ``mol`` with these ``CXSmilesFields``, or plain SMILES when None, with its marks added."""
+def write(mol: Any, flags: Optional[int], params: Any = None) -> str:
+    """CXSMILES of ``mol`` with these ``CXSmilesFields``, or plain SMILES when None, with its marks added.
+
+    ``params`` are the writer's own parameters, for a caller that has settled the atom order itself.
+    """
     signs = canonical_signs(mol)
     if flags is None:  # plain SMILES has no way to write the axis of a biaryl
         signs = {i: sign for i, sign in signs.items() if not element_at(mol, i).biaryl}
     ties = _tie_breaks(mol)
     if not signs and ties == [{}]:
-        return _plain(mol, flags)
+        return _plain(mol, flags, params)
     # The canonical atom order depends on the configuration. Atom properties hold atom numbers, which do not count.
-    return min((_spelled(mol, flags, signs, choice) for choice in ties),
+    return min((_spelled(mol, flags, signs, choice, params) for choice in ties),
                key=lambda text: (re.sub(r"atomProp:[^,|]*", "", text), text))
 
 
-def _plain(mol: Any, flags: Optional[int]) -> str:
-    return Chem.MolToSmiles(mol) if flags is None else Chem.MolToCXSmiles(mol, Chem.SmilesWriteParams(), flags)
+def _plain(mol: Any, flags: Optional[int], params: Any = None) -> str:
+    params = Chem.SmilesWriteParams() if params is None else params
+    return Chem.MolToSmiles(mol, params) if flags is None else Chem.MolToCXSmiles(mol, params, flags)
 
 
-def _spelled(mol: Any, flags: Optional[int], signs: dict[int, int], choice: dict[int, int]) -> str:
+def _spelled(mol: Any, flags: Optional[int], signs: dict[int, int], choice: dict[int, int],
+             params: Any = None) -> str:
     """The text of ``write`` with one choice between equal neighbours."""
     labelled = Chem.Mol(mol)
     for i, number in {**{i: _number(sign) for i, sign in signs.items()}, **choice}.items():
         atom = labelled.GetAtomWithIdx(i)
         atom.SetIsotope(atom.GetIsotope() + _LABEL * number)
-    whole = _plain(labelled, flags)
+    whole = _plain(labelled, flags, params)
     if not signs:
         return _without_labels(whole)
     smiles, space, extension = whole.partition(" ")
     if flags is None:
         number = dict(enumerate(labelled.GetPropsAsDict(True, True)["_smilesAtomOutputOrder"]))
     else:
-        number = dict(enumerate(written_order(labelled, lambda m: _plain(m, flags | Chem.CXSmilesFields.CX_ATOM_PROPS))))
+        number = dict(enumerate(written_order(
+            labelled, lambda m: _plain(m, flags | Chem.CXSmilesFields.CX_ATOM_PROPS, params))))
     place = {atom: written for written, atom in number.items()}
     text = _Text(smiles)
     changes = []

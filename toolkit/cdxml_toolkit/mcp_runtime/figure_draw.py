@@ -27,11 +27,12 @@ from .. import drawing_objects
 from ..cdxml_utils import drawn_fragment_bbox
 from ..chemdraw import mac_automation
 from ..chemistry_semantics import (
-    is_metal, mol_from_smiles, open_geometry_notes, read_fragments, semantic_key, smiles_error,
+    has_metal_stereo, is_metal, mol_from_smiles, open_geometry_notes, read_fragments, semantic_key,
+    smiles_error,
 )
 from ..postconditions import check_connected_metal
 from ..render import renderer
-from ..render import coordination_layout
+from ..render import coordination_layout, metal_stereo
 from ..render.ligand_labels import ALWAYS_LABELS, LIGAND_LABELS, ligand_groups
 from ..render.route_graph import classify_route, convergent_sections, linked_steps
 from ..render.schema import (
@@ -118,8 +119,11 @@ def drawn_species_errors(entry: dict, ident: str) -> list[str]:
     errors = []
     if entry.get("orientation") not in (None, *renderer.ORIENTATIONS):
         errors.append(f"Species {ident}: orientation must be one of {list(renderer.ORIENTATIONS)}.")
-    if entry.get("geometry") not in (None, *coordination_layout.GEOMETRIES):
-        errors.append(f"Species {ident}: geometry must be one of {list(coordination_layout.GEOMETRIES)}.")
+    if entry.get("geometry") is not None:
+        try:
+            metal_stereo.Request.of(entry["geometry"])
+        except ValueError as exc:
+            errors.append(f"Species {ident}: {exc}.")
     return errors + figure_house.species_style_errors(entry)
 
 
@@ -292,17 +296,6 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
         record = {"id": ident, "label": entry.get("label"), "name": entry.get("name")}
         smiles = entry.get("smiles")
         geometry = entry.get("geometry")
-        if smiles:
-            try:
-                smiles, tagged = coordination_layout.read_geometry_tag(str(smiles))
-            except ValueError as exc:
-                errors.append(f"Species {ident}: {exc}.")
-                continue
-            if geometry and tagged and geometry != tagged:
-                errors.append(f"Species {ident}: geometry is {geometry!r}, but the stereo tag in the SMILES says "
-                              f"{tagged!r}. Give one of them.")
-                continue
-            geometry = geometry or tagged
         name_template = metal_templates.find_template(name=entry.get("name"))
         if smiles:
             source = "user"
@@ -346,64 +339,97 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
         if problem:
             errors.append(f"Species {ident}: {problem}")
             continue
-        template = name_template or metal_templates.find_template(smiles=smiles)
+        template = metal_templates.template_to_draw(smiles)
         if template is not None:
             # Draw the complex with its metal-ligand bonds instead of a lone metal atom.
             record["template"] = template.id
             smiles = template.smiles
+        try:
+            geometry = _stated_geometry(entry, smiles, geometry)
+            coordination_layout.settle_isomer(metal_stereo.with_hydrides(Chem.MolFromSmiles(smiles)), geometry)
+        except ValueError as exc:
+            errors.append(f"Species {ident}: {exc}.")
+            continue
         if geometry:
-            try:
-                coordination_layout.check_geometry(mol_from_smiles(smiles), geometry)
-            except ValueError as exc:
-                errors.append(f"Species {ident}: {exc}.")
-                continue
             record["geometry"] = geometry
         grounded.append({**record, "smiles": smiles, "source": source, "open_geometry": open_geometry_notes(smiles)})
     return grounded, errors
 
 
+def _stated_geometry(entry: dict, smiles: str, geometry: str | None) -> str | None:
+    """``geometry`` together with the isomer that the name of a complex starts with (fac-, trans-, \u0394-).
+
+    ValueError when the two contradict each other.
+    """
+    in_name, _ = metal_templates.isomer_in_name(entry.get("name"))
+    mol = Chem.MolFromSmiles(smiles)
+    if not in_name or not any(is_metal(a) for a in mol.GetAtoms()):
+        return geometry
+    asked = str(entry.get("geometry") or "")
+    try:
+        both = " ".join(metal_stereo.Request.of(f"{in_name} {asked}").text.split())
+    except ValueError:
+        raise ValueError(f"the name {entry['name']!r} and geometry {asked!r} state different isomers") from None
+    try:
+        coordination_layout.settle_isomer(metal_stereo.with_hydrides(mol), both)
+    except ValueError:
+        if has_metal_stereo(mol) and not asked:
+            raise
+        return geometry  # the word belongs to a ligand
+    return both
+
+
+def _isomer_remark(kind: str, text: str, asked: str | None, stated: str) -> str:
+    """The rest of a warning on an isomer nobody asked for; ``kind`` and ``text`` as in ``metal_stereo.findings``."""
+    if kind == "name":
+        both = " It shows one hand; add rac when it stands for both." if metal_stereo.Request.of(text).screw else ""
+        return (f"as the {metal_stereo.shown_name(text)} isomer, which {stated}. Check it against the source and give "
+                f"the species a geometry (this one is {' '.join(dict.fromkeys(f'{asked or str()} {text}'.split()))!r}).{both}")
+    if kind == "trans":
+        return (f"with {text}. Its SMILES allows other isomers. Check it against the source; the stereo tag of the "
+                "metal in the SMILES (@OH1 to @OH30, @SP1 to @SP3) states one.")
+    if kind == "mirror":
+        return ("as one of two mirror images, without a word which. The stereo tag of the metal in the SMILES (@OH1 to "
+                "@OH30) states one; add rac to the geometry when the drawing stands for both.")
+    return (f"without showing which of the possible isomers of {text} it is. Give the species a geometry: "
+            f"{metal_stereo.GEOMETRY_HELP}.")
+
+
 def _check_isomers(report: dict, grounded: list[dict], artifacts: list[Path], drawn_species=None) -> None:
-    """Compare the cis/trans or fac/mer isomer of each metal in the saved file with the one asked for."""
-    # A species that no step uses is not drawn, so it has no isomer to compare.
-    asked = {entry["id"]: entry.get("geometry") if entry.get("uses", True) else None for entry in grounded}
+    """Compare the isomer that each metal of the saved file shows with the one asked for, and name an open one."""
+    molecules = {g["id"]: Chem.MolFromSmiles(g["smiles"]) for g in grounded}
     saved = next((path for path in artifacts if Path(path).suffix.lower() == ".cdxml"), None)
-    if saved is None or not any(is_metal(a) for g in grounded for a in mol_from_smiles(g["smiles"]).GetAtoms()):
+    if saved is None or not any(is_metal(a) for mol in molecules.values() for a in mol.GetAtoms()):
         return
     if drawn_species is None:
         text = Path(saved).read_text(encoding="utf-8")
-        drawn_species = [(ident, mol) for ident, _, mol in
+        drawn_species = [(ident, element) for ident, element, _ in
                          figure_house._species_fragments(ET.parse(str(saved)).getroot(), text, grounded)]
+    asked = {g["id"]: g.get("geometry") for g in grounded}
+    # A species that no step uses is not drawn, so it has no isomer to compare.
+    wrong = {g["id"] for g in grounded if g.get("uses", True)
+             and (g.get("geometry") or has_metal_stereo(molecules[g["id"]]))}
+    # The chelate of a sandwich leaves no choice.
     sandwiches = {g["id"] for g in grounded if metal_templates.hapto_rings(g["smiles"])}
-    wrong = set(asked) - {ident for ident, geometry in asked.items() if not geometry}
-    assumed = {}
-    for ident, mol in drawn_species:
-        drawn = [name for _, name in coordination_layout.drawn_isomers(mol, bool(asked[ident]))]
-        if asked[ident]:
-            if drawn == [asked[ident]]:
-                wrong.discard(ident)
-        elif drawn and ident not in sandwiches:  # their chelate leaves no choice
-            assumed[ident] = drawn
+    remarks: list[str] = []
+    for ident, element in drawn_species:
+        right, open_ = metal_stereo.findings(molecules[ident], asked[ident], metal_stereo.read_drawing(element))
+        if right:
+            wrong.discard(ident)
+        stated = "its SMILES does not state" if not asked[ident] else "neither its SMILES nor its geometry states"
+        for kind, text in open_ if ident not in sandwiches else ():
+            remarks.append(f"Metal complex: {ident} is drawn {_isomer_remark(kind, text, asked[ident], stated)}")
     for ident in sorted(wrong):
         report["checks_passed"] = False
-        report["warnings"].append(f"Metal complex: {ident} is not drawn as the {asked[ident]} isomer that was asked for.")
-    for ident, drawn in assumed.items():
-        names = [name for name in drawn if name in coordination_layout.GEOMETRIES]
-        if names:
-            report["warnings"].append(
-                f"Metal complex: {ident} is drawn as the {', '.join(names)} isomer, which its SMILES does not state. "
-                "Check it against the source and give the species a geometry "
-                f"({', '.join(coordination_layout.GEOMETRIES)}).")
-        for text in drawn:
-            if text not in names:
-                report["warnings"].append(
-                    f"Metal complex: {ident} is drawn with {text}. Its SMILES allows other isomers, and no geometry "
-                    "names this one. Check it against the source.")
+        what = f"the {asked[ident]} isomer that was asked for" if asked[ident] else "the isomer that its stereo tag names"
+        report["warnings"].append(f"Metal complex: {ident} is not drawn as {what}.")
+    report["warnings"] += dict.fromkeys(remarks)
 
 
 def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path], drawn_species=None) -> dict:
     """Findings every kind of figure shares: loose metal complexes, rewritten bonds, name resolution.
 
-    ``drawn_species`` are (species id, molecule read back) pairs of a figure whose first file does not hold them all.
+    ``drawn_species`` are (species id, fragment element) pairs of a figure whose first file does not hold them all.
     """
     problems = report.get("readback", {}).get("metal_connectivity")
     if problems is None:  # a panel of loose parts is read back by its parts, so ask the species themselves
@@ -503,6 +529,13 @@ def _balance_step(substrates: list[dict], products: list[dict], reagents: list[t
     return best[2], best[3]
 
 
+def _other_isomer(brief: dict, first: dict, second: dict) -> bool:
+    """Whether the brief states two different isomers of one metal complex."""
+    geometry = {str(sp.get("id")): sp.get("geometry") for sp in brief["species"]}
+    a, b = (coordination_layout.stated_isomer(s["smiles"], geometry.get(str(s["label"]))) for s in (first, second))
+    return None not in (a, b) and a != b
+
+
 def _check_balance(brief: dict, smiles: dict[str, str]) -> tuple[list[dict], list[str], list[str]]:
     """Atom balance of every step; reagents above the arrow that have structures are counted.
 
@@ -520,7 +553,8 @@ def _check_balance(brief: dict, smiles: dict[str, str]) -> tuple[list[dict], lis
         products = [{"smiles": smiles[i], "label": i} for i in _as_list(step["products"])]
         if step.get("arrow") != "resonance":
             unchanged += [f"step {number}: {a['label']} and {b['label']}" for a in substrates for b in products
-                          if _same_structure(a["smiles"], b["smiles"])]
+                          if _same_structure(a["smiles"], b["smiles"])
+                          and not _other_isomer(brief, a, b)]
         if step.get("arrow") == "retrosynthetic":  # drawn from the target to its precursors
             substrates, products = products, substrates
         try:

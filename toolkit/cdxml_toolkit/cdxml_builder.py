@@ -682,9 +682,10 @@ def mol_to_atom_bond_dicts(
     from rdkit import Chem
     from .chemistry_semantics import (
         _elemental_metal, conventional_halogen_oxides, mol_from_smiles, open_double_bonds, radical_state,
-        require_supported, semantic_key, wedge_marks)
+        require_supported, semantic_key, wedge_bonds, wedge_marks)
     from .ligand_stereo import cumulated
     from .render.depiction import lay_out
+    from .render.metal_stereo import drawn_bonds, with_hydrides
 
     if isinstance(mol_or_smiles, str):
         mol = mol_from_smiles(mol_or_smiles)
@@ -697,7 +698,9 @@ def mol_to_atom_bond_dicts(
     source_cx = semantic_key(mol)
 
     if mol.GetNumConformers() == 0:
+        mol = with_hydrides(mol)
         lay_out(mol)
+    metal_bonds = drawn_bonds(mol)
     open_geometry = open_double_bonds(mol)
     mol = conventional_halogen_oxides(mol)
 
@@ -708,7 +711,7 @@ def mol_to_atom_bond_dicts(
     except Exception:
         pass
 
-    Chem.WedgeMolBonds(mol, mol.GetConformer())
+    wedge_bonds(mol)
     marks = wedge_marks(mol, _clear_wedges(mol))
 
     enhanced = {}
@@ -788,7 +791,15 @@ def mol_to_atom_bond_dicts(
             order = order_map.get(bt, 1)
         cfg = 0
         bd = bond.GetBondDir()
-        if bi in marks:
+        if bi in metal_bonds:
+            shown = metal_bonds[bi]
+            if order == "dative" and not shown.arrow:
+                order = 1
+            if shown.display:
+                bd = Chem.BondDir.BEGINWEDGE if shown.display == "WedgeBegin" else Chem.BondDir.BEGINDASH
+                a1, a2 = rdkit_to_local[shown.metal], rdkit_to_local[shown.donor]
+            cfg = 1 if bd == Chem.BondDir.BEGINWEDGE else 6 if bd == Chem.BondDir.BEGINDASH else 0
+        elif bi in marks:
             narrow, height = marks[bi]
             cfg = 1 if height > 0 else 6
             if rdkit_to_local[narrow] != a1:

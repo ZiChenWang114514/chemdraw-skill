@@ -177,17 +177,16 @@ def _inventory(root: ET.Element) -> Counter:
 
 
 def _drawn_compounds(target: Path, project: dict) -> tuple[list[tuple], list[str]]:
-    """(species id, molecule) of every compound of the saved pages, and what is wrong with their metals."""
+    """(species id, fragment element) of every compound of the saved pages, and what is wrong with their metals."""
     drawn, problems = [], []
     for index, page in enumerate(project["pages"]):
         root = ET.parse(target / page["file"]).getroot()
         elements = {f.get("id"): f for f in root.iter("fragment")}
-        mols = dict(read_fragments(ET.tostring(root, encoding="unicode")))
         for ident, compound in project["compounds"].items():
             if compound["page"] == index:
-                fragment = compound["objects"]["fragment"]
-                drawn.append((ident, mols[fragment]))
-                result = check_connected_metal(metal_templates.fragment_graph(elements[fragment]))
+                fragment = elements[compound["objects"]["fragment"]]
+                drawn.append((ident, fragment))
+                result = check_connected_metal(metal_templates.fragment_graph(fragment))
                 if not result.ok:
                     problems.append(result.message)
     return drawn, list(dict.fromkeys(problems))

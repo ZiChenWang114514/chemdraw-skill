@@ -18,6 +18,7 @@ reagent table entries by adding those bonds; no atom was invented.
 """
 from __future__ import annotations
 
+import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -25,7 +26,7 @@ from functools import lru_cache
 from rdkit import Chem
 
 from ..cdxml_utils import eta_attachment
-from ..chemistry_semantics import read_fragment_element, semantic_key
+from ..chemistry_semantics import has_metal_stereo, overfull_donor, read_fragment_element, semantic_key
 from ..postconditions import free_ligand, is_carbon_monoxide, is_transition_metal
 from ..render.sandwich_layout import sandwich_coordinates
 
@@ -132,9 +133,6 @@ def _keys() -> dict[str, MetalTemplate]:
     return keys
 
 
-_DONORS = {7: 3, 15: 3, 33: 3, 8: 2, 16: 2, 34: 2}  # neutral valence; one bond more is a donor bond
-
-
 def _with_bonds(mol: Chem.Mol, changed: dict[int, tuple[int, int, Chem.BondType]]) -> Chem.RWMol:
     """A copy of ``mol`` with some bonds retyped or turned round (bond index -> begin, end, type).
 
@@ -183,10 +181,9 @@ def donor_bonds(smiles: str) -> str:
             changed[mol.GetBondBetweenAtoms(atom.GetIdx(), oxygen).GetIdx()] = (atom.GetIdx(), oxygen, Chem.BondType.TRIPLE)
             charges.update({atom.GetIdx(): -1, oxygen: 1})
             continue
-        room = _DONORS.get(atom.GetAtomicNum())
         # A pyridine nitrogen has no valence left for a plain bond; pyrrole's (five-ring) may have one.
         pyridine = atom.GetAtomicNum() == 7 and atom.GetIsAromatic() and atom.IsInRingSize(6) and atom.GetDegree() == 3
-        overfull = room is not None and atom.GetValence(Chem.ValenceType.EXPLICIT) == room + 1
+        overfull = overfull_donor(atom.GetAtomicNum(), 0, atom.GetValence(Chem.ValenceType.EXPLICIT))
         if not atom.GetFormalCharge() and (pyridine or overfull) and bond.GetBondType() == Chem.BondType.SINGLE:
             changed[bond.GetIdx()] = (atom.GetIdx(), metal, Chem.BondType.DATIVE)
     if not changed:
@@ -325,10 +322,21 @@ def _norm(name: str) -> str:
     return "".join(str(name).lower().replace("’", "'").split())
 
 
+_ISOMER = re.compile(r"\s*\(?(cis|trans|fac|mer|delta|lambda|rac|\u0394|\u039b)\)?[-\s]+(?=\S)", re.IGNORECASE)
+
+
+def isomer_in_name(name: str | None) -> tuple[str, str]:
+    """The isomer that a complex's name starts with, as a ``geometry``, and the rest (fac-Ir(ppy)3: fac, Ir(ppy)3)."""
+    terms, rest = [], str(name or "")
+    while found := _ISOMER.match(rest):
+        terms.append(found[1])
+        rest = rest[found.end():]
+    return " ".join(terms), rest
+
+
 def find_template(name: str | None = None, smiles: str | None = None) -> MetalTemplate | None:
     """The template a species name or SMILES describes, else None."""
-    if name:
-        wanted = _norm(name)
+    for wanted in dict.fromkeys((_norm(name), _norm(isomer_in_name(name)[1]))) if name else ():
         for template in TEMPLATES:
             if wanted in {_norm(n) for n in template.names}:
                 return template
@@ -337,6 +345,13 @@ def find_template(name: str | None = None, smiles: str | None = None) -> MetalTe
         if mol is not None:
             return _keys().get(semantic_key(mol)) or _sandwich(smiles)
     return None
+
+
+def template_to_draw(smiles: str) -> MetalTemplate | None:
+    """The template to draw instead of ``smiles``; None when it states an isomer that a template would lose."""
+    template = find_template(smiles=smiles)
+    tagged = template is not None and not template.hapto and has_metal_stereo(Chem.MolFromSmiles(smiles))
+    return None if tagged else template
 
 
 _BOND_ORDERS = {"2": Chem.BondType.DOUBLE, "3": Chem.BondType.TRIPLE, "dative": Chem.BondType.DATIVE}
