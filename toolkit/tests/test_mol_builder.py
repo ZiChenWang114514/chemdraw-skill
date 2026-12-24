@@ -711,8 +711,8 @@ class TestApplyReaction:
 
     def test_substrate_name_resolution(self):
         # Accepts names, not just SMILES
-        result = apply_reaction("nitro_reduction", "nitrobenzene")
-        assert result["ok"] and [p["smiles"] for p in result["products"]] == ["Nc1ccccc1"]
+        result = apply_reaction("nitro_reduction", "4-nitrophenol")
+        assert result["ok"] and [p["smiles"] for p in result["products"]] == ["Nc1ccc(O)cc1"]
 
     # --- Ring-forming heterocyclic reactions ---
 
