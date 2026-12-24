@@ -1598,9 +1598,9 @@ def enumerate_names(identifier: str,
 _CLASSIC_TEMPLATES: Dict[str, Dict[str, Any]] = {
     "suzuki_coupling": {
         "description": "Suzuki coupling: aryl halide + boronic acid to biaryl",
-        "smarts": "[c:1][Br,I].[#6:2][B]([OH])[OH]>>[c:1]-[#6:2]",
+        "smarts": "[c:1][Cl,Br,I].[#6:2][B]([OH])[OH]>>[c:1]-[#6:2]",
         "n_reactants": 2,
-        "substrate_hint": "aryl bromide or iodide",
+        "substrate_hint": "aryl chloride, bromide or iodide",
         "reagent_hint": "boronic acid",
         "conditions": ["Pd(dppf)Cl2", "K2CO3", "dioxane/H2O", "80 °C"],
         "category": "coupling",
@@ -1620,6 +1620,7 @@ _CLASSIC_TEMPLATES: Dict[str, Dict[str, Any]] = {
             "Nucleophilic aromatic substitution: activated aryl halide + "
             "nucleophile",
         "smarts": "[c:1][F,Cl].[NX3;H2,H1:2]>>[c:1]-[N:2]",
+        "leaving_groups": ("F", "Cl"),
         "n_reactants": 2,
         "substrate_hint": "electron-poor aryl fluoride or chloride",
         "reagent_hint": "amine nucleophile",
@@ -2169,8 +2170,7 @@ def apply_reaction(reaction_name: str,
          'conditions': ['SnCl2·2H2O', 'EtOH', '80 °C']}
     """
     from rdkit import Chem
-    from rdkit.Chem import AllChem
-    from ..chemistry_semantics import carry_stereo, stereo_smiles
+    from ..reaction_edits import product_report, reaction_products
 
     # Look up template
     templates = _get_reaction_templates()
@@ -2210,12 +2210,6 @@ def apply_reaction(reaction_name: str,
             "error": f"Unknown reaction '{reaction_name}'. {hint}",
         }
 
-    # Parse reaction SMARTS
-    try:
-        rxn = AllChem.ReactionFromSmarts(tmpl["smarts"])
-    except Exception as exc:
-        return {"ok": False, "error": f"Invalid reaction SMARTS: {exc}"}
-
     # Parse substrate
     sub_mol = Chem.MolFromSmiles(substrate)
     if sub_mol is None:
@@ -2247,47 +2241,20 @@ def apply_reaction(reaction_name: str,
     else:
         reactants = (sub_mol,)
 
-    # Run reaction
     try:
-        product_sets = rxn.RunReactants(reactants)
-    except Exception as exc:
-        return {"ok": False, "error": f"Reaction failed: {exc}"}
-
-    if not product_sets:
-        # Try swapped reactant order for bimolecular reactions
-        if tmpl["n_reactants"] == 2:
-            try:
-                product_sets = rxn.RunReactants((reactants[1], reactants[0]))
-            except Exception:
-                pass
-        if not product_sets:
-            return {
-                "ok": False,
-                "error": "No products formed. Check that the substrate "
-                         f"matches: {tmpl['substrate_hint']}.",
-            }
-
-    # Collect unique products
-    seen = set()
-    products = []
-    for prod_tuple in product_sets:
-        for prod in prod_tuple:
-            try:
-                Chem.SanitizeMol(prod)
-                smi = stereo_smiles(carry_stereo(sub_mol, prod) if len(reactants) == 1 else prod)
-                if smi not in seen:
-                    seen.add(smi)
-                    name = _smiles_to_name_cs(smi)
-                    products.append({"smiles": smi, "name": name})
-            except Exception:
-                continue
-
+        priority = tmpl.get("leaving_groups", ("I", "Br", "Cl") if len(reactants) == 2 else ())
+        products = reaction_products(tmpl["smarts"], reactants, priority=priority)
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc)}
     if not products:
-        return {"ok": False, "error": "Products could not be sanitised."}
-
+        return {"ok": False, "error": "No products formed. Check that the substrate "
+                f"matches: {tmpl['substrate_hint']}."}
+    for product in products:
+        product["name"] = _smiles_to_name_cs(product["smiles"])
     return {
         "ok": True,
         "products": products,
+        **product_report(products),
         "conditions": tmpl["conditions"],
         "reaction": reaction_name,
     }
@@ -2939,7 +2906,8 @@ def modify_molecule(mol_json: Dict[str, Any],
         )
     """
     from rdkit import Chem
-    from ..chemistry_semantics import carry_stereo, lost_stereo, stereo_smiles
+    from ..chemistry_semantics import lost_stereo, stereo_smiles
+    from ..reaction_edits import product_report, reaction_products
     from ..postconditions import check_changed, failure_payload
 
     # ---- Validate input ----
@@ -2954,8 +2922,9 @@ def modify_molecule(mol_json: Dict[str, Any],
     input_smiles = stereo_smiles(in_mol)
 
     output_smiles: Optional[str] = None
-    alternative_products: List[Dict[str, Any]] = []
-    smarts_product_count: Optional[int] = None
+    products = []
+    if operation == "smarts" and kwargs.get("reaction_name") and not kwargs.get("smarts"):
+        operation = "reaction"
 
     # ---- Dispatch operation ----
     if operation == "set_smiles":
@@ -2970,32 +2939,13 @@ def modify_molecule(mol_json: Dict[str, Any],
 
     elif operation == "smarts":
         smarts_str = kwargs.get("smarts", "")
-        reaction_name = kwargs.get("reaction_name", "")
-
-        if reaction_name and not smarts_str:
-            templates = _get_reaction_templates()
-            tmpl = templates.get(reaction_name)
-            if tmpl is None:
-                return {"ok": False,
-                        "error": f"Unknown reaction_name '{reaction_name}'."}
-            smarts_str = tmpl["smarts"]
-
         if not smarts_str:
-            return {"ok": False,
-                    "error": "'smarts' or 'reaction_name' is required for smarts."}
-
+            return {"ok": False, "error": "'smarts' or 'reaction_name' is required for smarts."}
         try:
-            from rdkit.Chem import AllChem
-            rxn = AllChem.ReactionFromSmarts(smarts_str)
-        except Exception as exc:
-            return {"ok": False, "error": f"Invalid reaction SMARTS: {exc}"}
-
-        try:
-            product_sets = rxn.RunReactants((in_mol,))
-        except Exception as exc:
-            return {"ok": False, "error": f"SMARTS reaction failed: {exc}"}
-
-        if not product_sets:
+            products = reaction_products(smarts_str, (in_mol,))
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        if not products:
             # Detect common patterns and suggest named reactions
             hints = []
             s = smarts_str
@@ -3019,24 +2969,7 @@ def modify_molecule(mol_json: Dict[str, Any],
                 "input_smiles": input_smiles,
             }
 
-        distinct: List[str] = []
-        for prod_tuple in product_sets:
-            for prod in prod_tuple:
-                try:
-                    Chem.SanitizeMol(prod)
-                    candidate = stereo_smiles(carry_stereo(in_mol, prod))
-                except Exception:
-                    continue
-                if candidate not in distinct:
-                    distinct.append(candidate)
-        if distinct:
-            output_smiles = distinct[0]
-            smarts_product_count = len(distinct)
-            alternative_products = [{"smiles": other} for other in distinct[1:]]
-
-        if not output_smiles:
-            return {"ok": False,
-                    "error": "SMARTS reaction produced no valid products."}
+        output_smiles = products[0]["smiles"]
 
     elif operation == "name_surgery":
         iupac_name = (mol_json.get("iupac_name")
@@ -3178,7 +3111,6 @@ def modify_molecule(mol_json: Dict[str, Any],
 
         # Primary product is first; store remaining as alternatives
         output_smiles = products[0]["smiles"]
-        alternative_products = products[1:] if len(products) > 1 else []
 
     elif operation == "analyze":
         # ---- Analyze: reason about a molecule without modifying it ----
@@ -3349,15 +3281,8 @@ def modify_molecule(mol_json: Dict[str, Any],
         "diff": diff,
         **_rdkit_properties(output_smiles),
     }
-    if alternative_products:
-        result["alternative_products"] = alternative_products
-    if smarts_product_count is not None:
-        result["product_count"] = smarts_product_count
-        if smarts_product_count > 1:
-            result["warnings"] = [
-                f"The pattern matches at several sites and gives {smarts_product_count} different products; "
-                "output_smiles is the first, the others are in alternative_products."
-            ]
+    if products:
+        result.update(product_report(products))
     warning = lost_stereo(Chem.MolFromSmiles(input_smiles), Chem.MolFromSmiles(output_smiles),
                           mapping=dict(diff["atom_mapping"]) if diff.get("atom_mapping") else None)
     if warning:

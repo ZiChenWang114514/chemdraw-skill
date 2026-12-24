@@ -254,3 +254,72 @@ def test_drawing_tools_keep_relative_groups(operation):
                 "positions": {0: (-1, 0), 1: (0, 0), 2: (0, -1), 3: (1, 0.5)}})
     result = rdkit_workbench(["C[C@H](O)F |o1:1|"], operation, options)
     assert "|o1:" in result["results"][0]["smiles"]
+
+
+@pytest.mark.parametrize("name,substrate,partner,main,other", [
+    ("suzuki_coupling", "Clc1ccc(Br)cc1", "OB(O)c1ccccc1", "Clc1ccc(-c2ccccc2)cc1", "Brc1ccc(-c2ccccc2)cc1"),
+    ("suzuki", "Clc1ccc(Br)cc1", "OB(O)c1ccccc1", "Clc1ccc(-c2ccccc2)cc1", "Brc1ccc(-c2ccccc2)cc1"),
+    ("suzuki_coupling", "Brc1ccc(I)cc1", "OB(O)c1ccccc1", "Brc1ccc(-c2ccccc2)cc1", "Ic1ccc(-c2ccccc2)cc1"),
+    ("buchwald_amination", "Clc1ccc(Br)cc1", "CN", "CNc1ccc(Cl)cc1", "CNc1ccc(Br)cc1"),
+    ("snar", "Clc1ccnc(F)c1", "CN", "CNc1cc(Cl)ccn1", "CNc1ccnc(F)c1"),
+])
+def test_named_site_preference_and_alternatives(name, substrate, partner, main, other):
+    result = modify_molecule({"smiles": substrate}, "reaction", reaction_name=name, reagent={"smiles": partner})
+    assert result["ok"], result
+    assert result["output_smiles"] == canonical(main)
+    assert [p["smiles"] for p in result["alternative_products"]] == [canonical(other)]
+    assert result["product_count"] == 2 and "alternative_products" in str(result["warnings"])
+
+
+@pytest.mark.parametrize("operation", ["smarts", "edit_smarts", "edit_structure"])
+@pytest.mark.parametrize("source,smarts,main,others,fragments", [
+    ("Cc1cc(F)ccc1F", "[c:1][F]>>[c:1][Cl]", "Cc1cc(Cl)ccc1F", ["Cc1cc(F)ccc1Cl"], []),
+    ("CC(=O)OCC", "[C:1](=[O:2])[O:3][C:4]>>[C:1](=[O:2])[OH].[OH:3][C:4]", "CC(=O)O", [], ["CCO"]),
+    ("COC", "[C:1][O:2][C:3]>>[C:1][OH:2].[C:3]O", "CO", [], ["CO"]),
+    ("Fc1ccc(F)cc1", "[c:1][F]>>[c:1][Cl]", "Fc1ccc(Cl)cc1", [], []),
+    ("FC[O-].[Na+]", "[C:1]F>>[C:1]Cl", "ClC[O-].[Na+]", [], []),
+])
+def test_smarts_outcomes_keep_fragments_together(operation, source, smarts, main, others, fragments):
+    if operation == "smarts":
+        result = modify_molecule({"smiles": source}, operation, smarts=smarts)
+    else:
+        result = rdkit_workbench([source], operation, {"smarts": smarts})
+    assert result["ok"], result
+    assert result.get("output_smiles", result.get("smiles")) == canonical(main)
+    assert result["product_count"] == 1 + len(others)
+    assert [p["smiles"] for p in result.get("alternative_products", [])] == list(map(canonical, others))
+    assert result.get("coproducts", []) == fragments
+    warnings = str(result.get("warnings", []))
+    assert ("several sites" in warnings) == bool(others)
+    assert ("coproducts" in warnings) == bool(fragments)
+
+
+def test_named_smarts_uses_the_reagent_and_the_same_site_preference():
+    result = modify_molecule({"smiles": "Clc1ccc(Br)cc1"}, "smarts", reaction_name="suzuki",
+                             reagent={"smiles": "OB(O)c1ccccc1"})
+    assert result["ok"] and result["output_smiles"] == canonical("Clc1ccc(-c2ccccc2)cc1")
+
+
+def test_binary_reaction_preserves_relative_stereo_of_both_partners():
+    result = modify_molecule({"smiles": "C[C@H](F)C(=O)O |o1:1|"}, "reaction",
+                             reaction_name="amide_coupling", reagent={"smiles": "NC[C@H](O)C |&1:2|"})
+    assert result["ok"] and len(Chem.MolFromSmiles(result["output_smiles"]).GetStereoGroups()) == 2
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_named_coupling_retains_the_counterion(reverse):
+    pair = ["[Na+].[O-]C(=O)c1ccc(Br)cc1", "OB(O)c1ccccc1"]
+    substrate, reagent = pair[::-1] if reverse else pair
+    result = modify_molecule({"smiles": substrate}, "reaction", reaction_name="suzuki_coupling",
+                             reagent={"smiles": reagent})
+    assert result["output_smiles"] == canonical("[Na+].[O-]C(=O)c1ccc(-c2ccccc2)cc1")
+
+
+def test_smarts_rejects_an_unchanged_product_in_the_workbench():
+    with pytest.raises(ValueError, match="unchanged"):
+        rdkit_workbench(["CCO"], "edit_smarts", {"smarts": "[C:1]>>[C:1]"})
+
+
+def test_smarts_rejects_an_invalid_coproduct_instead_of_silently_discarding_it():
+    result = modify_molecule({"smiles": "CO"}, "smarts", smarts="[C:1][O:2]>>[C:1].[OH5:2]")
+    assert not result["ok"] and "valence" in result["error"]
