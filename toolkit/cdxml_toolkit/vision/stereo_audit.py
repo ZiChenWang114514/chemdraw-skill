@@ -2247,6 +2247,10 @@ def apply_stereo_ops(rw: Chem.RWMol, ops: list[dict], index=int) -> dict:
             if label not in ("R", "S"):
                 raise ValueError(f"atom {op['atom']}: {label!r} is not a label; use R, S, invert or unspecified")
             i = at(op["atom"])
+            element = ligand_stereo.element_at(rw, i)
+            if element is not None and element.biaryl:  # either end names the axis; its label is kept at the first
+                names[element.holders[0]] = names[i]
+                i = element.holders[0]
             if any(i == a.GetIdx() for g in rw.GetStereoGroups() for a in g.GetAtoms()
                    if g.GetGroupType() != Chem.StereoGroupType.STEREO_ABSOLUTE):
                 raise ValueError(f"atom {names[i]} belongs to an AND/OR stereo group, where R and S are relative; "

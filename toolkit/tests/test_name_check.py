@@ -96,6 +96,7 @@ def test_a_record_that_contradicts_the_name_is_rejected(name, smiles, why):
     ("P2O5", "O=P12OP3(=O)OP(=O)(O1)OP(=O)(O2)O3"),
     ("methanol-13C", "[13CH3]O"),
     ("CD3I", "[2H]C([2H])([2H])I"),
+    ("thieno[3,2-d]pyrimidine", "c1ncc2sccc2n1"),
     ("tetrabutylammonium fluoride hydrate", "CCCC[N+](CCCC)(CCCC)CCCC.[F-].O"),
 ])
 def test_a_valid_record_is_kept(name, smiles):

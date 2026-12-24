@@ -896,8 +896,9 @@ def test_isomers_of_a_double_bond_can_stand_side_by_side(tmp_path, before, after
     assert report["ok"] and report["checks_passed"], report
 
 
-def test_a_lost_allene_mark_fails_the_checks(tmp_path):
+def test_an_allene_drawn_without_its_wedge_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr("cdxml_toolkit.ligand_stereo.wedges_for", lambda *args, **kwargs: {})
     report = draw_figure({"kind": "molecule", "species": [{"id": "a", "smiles": "OC(=O)C=[C@@]=CCl"}]},
                          output_path=str(tmp_path / "out.cdxml"))
-    assert report["ok"] and not report["checks_passed"]
-    assert "allene" in report["warnings"][0] and "stereochemistry" in report["review_required"]
+    assert not report["ok"]
+    assert "stereochemistry" in report["errors"][0]

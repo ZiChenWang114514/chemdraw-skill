@@ -110,17 +110,27 @@ def _chain(mol: Any, index: int) -> Optional[Element]:
 
 
 def _bridged_biaryl(mol: Any, index: int) -> Optional[Element]:
-    """The axis at ``index`` between two aromatic rings that a bridge of three or four atoms ties together."""
+    """The axis at ``index`` between two aromatic rings that a bridge of two to four atoms ties together."""
     rings = mol.GetRingInfo()
 
+    def flat(atom: Any) -> bool:
+        return any(b.GetBondType() in (_DOUBLE, Chem.BondType.AROMATIC) for b in atom.GetBonds())
+
+    def twisted(axis: Any) -> bool:
+        """Whether the smallest ring with ``axis`` in it is not a flat one, as in phenanthrene."""
+        size = rings.MinBondRingSize(axis.GetIdx())
+        return size in (7, 8) or size == 6 and not any(
+            axis.GetIdx() in bonds and all(flat(mol.GetAtomWithIdx(i)) for i in atoms)
+            for atoms, bonds in zip(rings.AtomRings(), rings.BondRings()) if len(bonds) == 6)
+
     def is_end(atom: Any, axis: Any) -> bool:
-        return (atom.GetDegree() == 3 and any(b.GetBondType() in (_DOUBLE, Chem.BondType.AROMATIC) for b in atom.GetBonds())
+        return (atom.GetDegree() == 3 and flat(atom)
                 and any(len(ring) in (5, 6) and atom.GetIdx() in ring for ring in rings.AtomRings()
                         if axis.GetOtherAtomIdx(atom.GetIdx()) not in ring))
 
     for bond in mol.GetAtomWithIdx(index).GetBonds():
         # The ring of a phosphoramidite counts as aromatic, and so does the axis in it.
-        if (bond.GetBondType() in (Chem.BondType.SINGLE, Chem.BondType.AROMATIC) and rings.MinBondRingSize(bond.GetIdx()) in (7, 8)
+        if (bond.GetBondType() in (Chem.BondType.SINGLE, Chem.BondType.AROMATIC) and twisted(bond)
                 and is_end(bond.GetBeginAtom(), bond) and is_end(bond.GetEndAtom(), bond)):
             a, b = sorted((bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()))
             near = [[n.GetIdx() for n in mol.GetAtomWithIdx(i).GetNeighbors() if n.GetIdx() != j] for i, j in ((a, b), (b, a))]
