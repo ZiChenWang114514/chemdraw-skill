@@ -469,3 +469,55 @@ def test_reaction_from_image_supports_transition_metals_and_main_group_elements(
     node_el = frag_el.find("n")
     assert node_el is not None
     assert node_el.attrib.get("Element") == str(expected_z)
+
+
+def test_a_cdx_never_replaces_the_cdxml_beside_it(tmp_path, monkeypatch):
+    import os
+
+    from cdxml_toolkit.chemdraw import cdx_converter
+
+    monkeypatch.setattr(cdx_converter, "convert_file",
+                        lambda source, target: Path(target).write_text("converted", encoding="utf-8") and target)
+    cdx, beside = tmp_path / "a.cdx", tmp_path / "a.cdxml"
+    cdx.write_bytes(b"VjCD0100")
+    assert cdx_converter.cdxml_of(str(cdx)) == str(beside) and beside.read_text(encoding="utf-8") == "converted"
+    beside.write_text("edited by hand", encoding="utf-8")
+    os.utime(cdx, (1_000, 1_000))
+    assert cdx_converter.cdxml_of(str(cdx)) == str(beside)
+    os.utime(beside, (500, 500))  # the CDX was saved later, so the CDXML shows an older drawing
+    fresh = Path(cdx_converter.cdxml_of(str(cdx)))
+    assert fresh != beside and fresh.read_text(encoding="utf-8") == "converted"
+    assert beside.read_text(encoding="utf-8") == "edited by hand"
+
+
+def test_atom_maps_of_an_installed_rxnmapper_align_the_reactant(monkeypatch):
+    from cdxml_toolkit import mapping_backends
+    from cdxml_toolkit.layout.alignment import rxnmapper_align_to_product
+
+    def scheme():
+        # Propanol lies flat, propanal stands upright: the alcohol has to follow the product.
+        return ET.fromstring("""<CDXML><page id="1">
+<fragment id="10"><n id="11" p="0 0"/><n id="12" p="12 7"/><n id="13" p="24 0"/><n id="14" p="36 7" Element="8" NumHydrogens="1"/>
+<b id="15" B="11" E="12"/><b id="16" B="12" E="13"/><b id="17" B="13" E="14"/></fragment>
+<fragment id="20"><n id="21" p="100 0"/><n id="22" p="107 12"/><n id="23" p="100 24"/><n id="24" p="107 36" Element="8" NumHydrogens="0"/>
+<b id="25" B="21" E="22"/><b id="26" B="22" E="23"/><b id="27" B="23" E="24" Order="2"/></fragment>
+<scheme id="30"><step id="31" ReactionStepReactants="10" ReactionStepProducts="20"/></scheme></page></CDXML>""")
+
+    asked = []
+
+    def run(name, reactions, timeout):
+        asked.append((name, reactions))
+        return [{"mapped_rxn": "[CH3:1][CH2:2][CH2:3][OH:4]>>[CH3:1][CH2:2][CH:3]=[O:4]", "confidence": 0.99}]
+
+    monkeypatch.setattr(mapping_backends, "run", run)
+    root = scheme()
+    assert rxnmapper_align_to_product(root) == 1
+    assert asked == [("rxnmapper", ["CCCO>>CCC=O"])]
+    x, y = zip(*(map(float, n.get("p").split()) for n in root.findall(".//fragment[@id='10']/n")))
+    assert max(y) - min(y) > 2 * (max(x) - min(x))
+
+    def missing(*_args, **_kwargs):
+        raise mapping_backends.BackendError("RXNMapper is not installed")
+
+    monkeypatch.setattr(mapping_backends, "run", missing)
+    assert rxnmapper_align_to_product(scheme()) == 1  # the common substructure instead

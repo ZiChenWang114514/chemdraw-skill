@@ -10,10 +10,11 @@ def lazy_exports(package: str, names: dict[str, str]):
     """The ``__getattr__`` and ``__dir__`` of ``package`` for ``names``, each mapped to its submodule."""
 
     def __getattr__(name):
-        module = names.get(name)
-        if module is None:
+        if f".{name}" in names.values():  # a submodule used as an attribute: package.submodule.function
+            return import_module(f".{name}", package)
+        if name not in names:
             raise AttributeError(f"module {package!r} has no attribute {name!r}")
-        value = getattr(import_module(module, package), name)
+        value = getattr(import_module(names[name], package), name)
         setattr(sys.modules[package], name, value)
         return value
 

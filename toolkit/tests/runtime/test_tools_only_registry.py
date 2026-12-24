@@ -135,3 +135,11 @@ def test_drawing_a_scheme_loads_neither_the_pdf_nor_the_image_libraries(tmp_path
     done = subprocess.run([sys.executable, "-c", script, str(tmp_path / "scheme.cdxml")],
                           capture_output=True, text=True, encoding="utf-8", timeout=300)
     assert done.returncode == 0, done.stderr[-2000:]
+
+
+def test_a_submodule_can_still_be_used_as_an_attribute_of_its_package():
+    script = ("import cdxml_toolkit.perception as p, cdxml_toolkit.render as r\n"
+              "assert p.scheme_reader.read_scheme is p.read_scheme and r.renderer.render is r.render\n"
+              "assert not hasattr(p, 'no_such_name')\n")
+    done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, encoding="utf-8", timeout=300)
+    assert done.returncode == 0, done.stderr[-2000:]

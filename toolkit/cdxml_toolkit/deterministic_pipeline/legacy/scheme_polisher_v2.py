@@ -808,20 +808,6 @@ def _parse_cdxml(path: str) -> ET.ElementTree:
 from cdxml_toolkit.cdxml_utils import write_cdxml as _write_cdxml  # noqa: E402
 
 
-def _convert_cdx_to_cdxml(cdx_path: str, verbose: bool = False) -> str:
-    """Convert CDX to CDXML next to it.
-
-    Returns path to the generated CDXML file.
-    """
-    cdxml_path = os.path.splitext(cdx_path)[0] + ".cdxml"
-    if verbose:
-        print(f"  Converting CDX to CDXML: {os.path.basename(cdx_path)}",
-              file=sys.stderr)
-    from cdxml_toolkit.chemdraw.cdx_converter import convert_file
-    convert_file(cdx_path, cdxml_path)
-    return cdxml_path
-
-
 # ---------------------------------------------------------------------------
 # Main pipeline
 # ---------------------------------------------------------------------------
@@ -889,7 +875,10 @@ def run_pipeline(
 
     # --- Step 1: CDX → CDXML conversion if needed ---
     if ext == ".cdx":
-        cdxml_path = _convert_cdx_to_cdxml(input_path, verbose)
+        from cdxml_toolkit.chemdraw.cdx_converter import cdxml_of
+        cdxml_path = cdxml_of(input_path)
+        if verbose:
+            print(f"  CDX read as {cdxml_path}", file=sys.stderr)
         owns_cdxml = False  # don't delete — user may want it
     elif ext == ".cdxml":
         cdxml_path = input_path

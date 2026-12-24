@@ -1,6 +1,7 @@
 """Shared pytest fixtures for chem-tools test suite."""
 
 import os
+import site
 import sys
 import tempfile
 
@@ -12,9 +13,12 @@ import pytest
 # workers they start, use an empty folder instead: a cached answer must not decide
 # a test, and a test must not leave files there. Set before the toolkit is imported.
 # ---------------------------------------------------------------------------
-USER_DATA = {name: os.environ.get(name) for name in ("LOCALAPPDATA", "XDG_DATA_HOME")}
 _private_data = tempfile.TemporaryDirectory(prefix="chemdraw-skill-tests-", ignore_cleanup_errors=True)
-os.environ.update(dict.fromkeys(USER_DATA, _private_data.name))
+os.environ.update(dict.fromkeys(("LOCALAPPDATA", "XDG_DATA_HOME"), _private_data.name))
+if os.name == "posix" and os.environ.get("CDXML_LIVE_CHEMDRAW") != "1":
+    # On a Mac the logs, the lock and the list of processes are under ~/Library.
+    os.environ["PYTHONUSERBASE"] = site.getuserbase()  # packages of a --user installation stay importable
+    os.environ["HOME"] = _private_data.name
 
 
 # ---------------------------------------------------------------------------

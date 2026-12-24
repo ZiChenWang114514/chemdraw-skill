@@ -239,7 +239,7 @@ class Measure:
         for k, (a, b) in enumerate(pairs.tolist()):
             rest = slice(k + 1, None)
             near = ((low[rest] <= high[k]) & (high[rest] >= low[k])).all(axis=1)
-            near &= ~np.isin(pairs[rest], (a, b)).any(axis=1)
+            near &= ((pairs[rest] != a) & (pairs[rest] != b)).all(axis=1)
             for j in (np.nonzero(near)[0] + k + 1).tolist():
                 c, d = pairs[j].tolist()
                 if (_side(xy[a], xy[b], xy[c]) * _side(xy[a], xy[b], xy[d]) < 0

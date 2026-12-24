@@ -194,7 +194,7 @@ def offline_match(name: str) -> dict | None:
     from ..naming.mol_builder import resolve_compound
 
     try:
-        found = resolve_compound(str(name), use_network=False)
+        found = resolve_compound(str(name), use_network=False, names=False)
     except Exception:
         return None
     if found.get("ok") and found.get("smiles") and found.get("confidence", "normal") == "normal":
@@ -253,7 +253,7 @@ def _check_user_smiles(name: str, smiles: str) -> tuple[str | None, dict | None]
     if rule is False:
         return contradiction(match["smiles"] if match and agreement != "same" else "of the opposite configuration"), None
     if agreement in ("open", "stereo") and network_allowed():
-        online = resolve_compound(name, use_network=True)
+        online = resolve_compound(name, use_network=True, names=False)
         if online.get("ok") and online.get("confidence") == "normal":
             match, agreement = online, _agreement(name, online, smiles)
             if agreement == "same" and (online.get("stereo_check") or {}).get("status") == stereo_check.CONFLICT:
@@ -328,7 +328,7 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
             smiles, source = name_template.smiles, "metal_template"
             geometry = geometry or name_template.geometry
         else:
-            found = resolve_compound(str(entry["name"]), use_network=network_allowed())
+            found = resolve_compound(str(entry["name"]), use_network=network_allowed(), names=False)
             if not found.get("ok") or not found.get("smiles"):
                 errors.append(f"Species {ident}: {found.get('error', 'the name could not be resolved.')}")
                 continue

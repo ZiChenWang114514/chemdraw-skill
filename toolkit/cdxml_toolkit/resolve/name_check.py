@@ -236,14 +236,15 @@ def refusal(name: str) -> Optional[str]:
 _CONDITION_PATTERNS = [
     re.compile(r"^-?\d+\.?\d*\s+.{0,2}C\b.*$"),             # temperature: "80 \u00b0C", "105 C", encoding issues
     re.compile(r"^-?\d+\.?\d*\s*[\u00b0\ufffd].*$"),     # temperature: "80\u00b0C", degree prefix
-    re.compile(r"^r\.?t\.?$", re.IGNORECASE),       # room temperature
+    re.compile(r"^(?:r\.?t\.?|room temperature)$", re.IGNORECASE),
     re.compile(r"^reflux$", re.IGNORECASE),
     re.compile(r"^refl\.?$", re.IGNORECASE),
-    re.compile(r"^\d+\.?\d*\s*(h|hrs?|hours?|min|minutes?|d|days?)$", re.IGNORECASE),  # time
-    re.compile(r"^\d+\.?\d*\s*mol\s*%$", re.IGNORECASE),   # catalyst loading
+    re.compile(r"^\d+\.?\d*(?:\s*(?:-|to)\s*\d+\.?\d*)?\s*(h|hrs?|hours?|mins?|minutes?|d|days?)$",
+               re.IGNORECASE),  # time: "16 h", "2-4 h"
+    re.compile(r"^\d+\.?\d*\s*(mol|wt)\s*%$", re.IGNORECASE),   # catalyst loading
     re.compile(r"^overnight$", re.IGNORECASE),
     re.compile(r"^o\.?n\.?$", re.IGNORECASE),
-    re.compile(r"^\d+\.?\d*\s*bar$", re.IGNORECASE),       # pressure
+    re.compile(r"^\d+\.?\d*\s*(bar|atm|psi|torr|[kM]?Pa)$", re.IGNORECASE),  # pressure
     re.compile(r"^N[2\u2082]\s*(atm)?$"),                   # N2 atmosphere
     re.compile(r"^Ar\s*(atm)?$"),                           # argon atmosphere
     re.compile(r"^MW$", re.IGNORECASE),                     # microwave
@@ -258,8 +259,13 @@ _CONDITION_PATTERNS = [
 ]
 
 
+# The minus sign, the en dash and the one-character degree Celsius, as they are often typeset.
+_TYPESET = str.maketrans({"\u2212": "-", "\u2013": "-", "\u2103": "\u00b0C"})
+
+
 def is_condition(text: str) -> bool:
     """True for a temperature, time, amount or atmosphere, which no converter has to be asked about."""
+    text = text.translate(_TYPESET)
     return any(pattern.match(text) for pattern in _CONDITION_PATTERNS)
 
 

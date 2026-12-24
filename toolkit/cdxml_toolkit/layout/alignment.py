@@ -1158,7 +1158,7 @@ def rdkit_align_to_product(
 
 
 # ============================================================================
-# LAYER 4 -- RXNMapper-based alignment  (RDKit + rxn-experiments subprocess)
+# LAYER 4 -- RXNMapper-based alignment  (RDKit + the environment of mapping_backends)
 # ============================================================================
 
 def rxnmapper_align_to_product(
@@ -1281,18 +1281,13 @@ def rxnmapper_align_to_product(
         log(f"  RXN SMILES: {rxn_smi[:100]}...")
 
         # Call RXNMapper
+        from ..mapping_backends import BackendError, run
         try:
-            from experiments.atom_mapping.rxn_atom_mapper import map_reaction
-            map_result = map_reaction(rxn_smi, timeout=timeout)
-        except ImportError:
-            log("  rxn_atom_mapper not importable, falling back to MCS")
-            return rdkit_align_to_product(root, verbose=verbose)
-        except Exception as exc:
-            log(f"  RXNMapper error: {exc}, falling back to MCS")
-            return rdkit_align_to_product(root, verbose=verbose)
-
-        if map_result is None:
-            log("  RXNMapper returned no results, falling back to MCS")
+            map_result = run("rxnmapper", [rxn_smi], timeout=timeout)[0]
+        except BackendError as exc:
+            map_result = {"error": exc}
+        if "mapped_rxn" not in map_result:
+            log(f"  {map_result.get('error')}; falling back to MCS")
             return rdkit_align_to_product(root, verbose=verbose)
 
         mapped_rxn = map_result["mapped_rxn"]

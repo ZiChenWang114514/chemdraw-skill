@@ -708,3 +708,14 @@ def test_only_a_line_that_reports_a_yield_counts_under_a_product(line, is_yield)
     from cdxml_toolkit.perception.scheme_reader import _YIELD_LINE_RE
 
     assert bool(_YIELD_LINE_RE.match(line)) is is_yield
+
+
+def test_a_line_of_conditions_is_no_unresolved_label(tmp_path):
+    from cdxml_toolkit.mcp_runtime.figure_draw import draw_figure
+
+    target = tmp_path / "scheme.cdxml"
+    report = draw_figure({"species": [{"id": "a", "smiles": "CCO"}, {"id": "b", "smiles": "CC=O"}],
+                          "steps": [{"substrates": ["a"], "products": ["b"], "above": ["PCC, unknownium"],
+                                     "below": ["reflux, 4 h"]}]}, str(target))
+    assert report["ok"], report
+    assert read_scheme(str(target), use_network=False).unresolved_labels == ["unknownium"]

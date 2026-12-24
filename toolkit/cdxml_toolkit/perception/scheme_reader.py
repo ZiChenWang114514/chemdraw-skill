@@ -2716,7 +2716,7 @@ def read_scheme(
         assignment_confidences=confidence_map,
         unresolved_labels=[sp.name for sp in species_dict.values()
                            if sp.text_category == "chemical" and not sp.smiles
-                           and sp.name and _names_a_chemical(sp.name)],
+                           and sp.name and _chemical_names(sp.name)],
         network_used=bool(sent),
         pubchem_lookups=sent,
         warnings=_centre_bond_warnings(species_dict, id_map),

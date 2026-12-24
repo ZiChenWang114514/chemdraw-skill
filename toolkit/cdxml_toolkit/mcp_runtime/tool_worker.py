@@ -31,9 +31,10 @@ def worker_log_dir() -> Path:
     """Folder of ``worker-<id>.log`` files (``cdx.py doctor --paths`` prints it)."""
     base = os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP")
     if not base and sys.platform == "darwin":
-        # Not $HOME/chemdraw-skill: that is where the repository is usually cloned.
         return Path.home() / "Library" / "Logs" / "chemdraw-skill"
-    return Path(base or Path.home()) / "chemdraw-skill" / "logs"
+    # Not $HOME/chemdraw-skill: that is where the repository is usually cloned.
+    base = base or os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"
+    return Path(base) / "chemdraw-skill" / "logs"
 
 
 def _failure_log(exc: BaseException) -> str:

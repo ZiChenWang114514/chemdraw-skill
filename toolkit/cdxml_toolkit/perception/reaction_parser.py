@@ -1929,18 +1929,14 @@ def _check_chemscript() -> bool:
 
 
 def _convert_cdx_to_cdxml(cdx_path: str) -> Optional[str]:
-    """Convert CDX to CDXML next to it (an existing CDXML of the same name is used as it is)."""
-    from ..chemdraw.cdx_converter import convert_file
+    """The CDXML of a CDX file, or None when no converter can read it."""
+    from ..chemdraw.cdx_converter import cdxml_of
 
-    out_path = os.path.splitext(cdx_path)[0] + ".cdxml"
-    if not os.path.isfile(out_path):
-        try:
-            convert_file(cdx_path, out_path)
-        except Exception as e:
-            _log(f"  CDX conversion failed: {e}")
-            return None
-        _log(f"  Converted CDX to CDXML: {out_path}")
-    return out_path
+    try:
+        return cdxml_of(cdx_path)
+    except Exception as e:
+        _log(f"  CDX conversion failed: {e}")
+        return None
 
 
 # ---------------------------------------------------------------------------

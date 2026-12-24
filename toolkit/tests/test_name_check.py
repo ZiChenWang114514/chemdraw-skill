@@ -355,3 +355,22 @@ def test_a_systematic_name_states_no_amount(name):
 
 def test_nitrogen_written_at_an_arrow_still_has_a_structure():
     assert mol_builder.resolve_compound("N2", use_network=False)["smiles"] == "N#N"
+
+
+@pytest.mark.parametrize("text", [
+    "\u221278 \u00b0C", "80 \u2103", "room temperature", "2-4 h", "2\u20134 h", "30 mins", "1 atm", "50 psi", "0.1 MPa", "10 wt %"])
+def test_conditions_as_they_are_typeset_are_recognised(text):
+    assert name_check.is_condition(text)
+
+
+def test_a_structure_is_found_without_asking_for_names(monkeypatch):
+    """Drawing PCC on an arrow needs its structure; a name for it would start ChemScript or OPSIN."""
+    from cdxml_toolkit.mcp_runtime.figure_draw import offline_structure
+
+    full = mol_builder.resolve_compound("CF3", use_network=False)
+    for converter in ("_name_to_smiles_cs", "_smiles_to_name_cs", "_try_validate"):
+        monkeypatch.setattr(mol_builder, converter, lambda *a, **k: pytest.fail("a name converter was asked"))
+    assert offline_structure("PCC") and mol_builder.resolve_to_smiles("PCC", use_network=False)["ok"]
+    short = mol_builder.resolve_compound("CF3", use_network=False, names=False)
+    left_out = dict.fromkeys(("iupac_name", "prefix_form", "display_text"))
+    assert full["prefix_form"] == "trifluoromethyl" and short == {**full, **left_out}

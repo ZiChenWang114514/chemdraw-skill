@@ -466,6 +466,20 @@ def convert_file(
     fn(input_path, output_path)
     return output_path
 
+
+def cdxml_of(cdx_path: str) -> str:
+    """Path of ``cdx_path`` as CDXML, next to it; a CDXML of that name already there is not touched.
+
+    That file is the answer when it is not older than the CDX. Otherwise the CDX is converted into a
+    temporary folder.
+    """
+    beside = os.path.splitext(cdx_path)[0] + ".cdxml"
+    if os.path.isfile(beside):
+        if os.path.getmtime(beside) >= os.path.getmtime(cdx_path):
+            return beside
+        beside = os.path.join(tempfile.mkdtemp(prefix="cdx-converted-"), os.path.basename(beside))
+    return convert_file(cdx_path, beside)
+
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
