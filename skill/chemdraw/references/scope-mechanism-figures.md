@@ -42,7 +42,7 @@ Choose a brief for a [substrate-scope panel](#substrate-scope-panel), a [mechani
 
 ## <a id="mechanism"></a>🔄 Mechanism
 
-`"kind": "mechanism"` draws the structures of a mechanism and one curved arrow for every electron move you list. You decide which electrons move; the tool places the structures, turns each move into an arrow from the drawn coordinates and checks the result. It never works out a mechanism: a step without `moves` is refused.
+`"kind": "mechanism"` draws the structures of a mechanism and one curved arrow for every electron move you list. You decide which electrons move; the tool places the structures, turns each move into an arrow from the drawn coordinates and checks the result. It never works out a mechanism: a step without `moves` is refused, unless its `transition_state` names the ring.
 
 <!-- example: call draw_figure arg=brief output_path=mechanism.cdxml -->
 ```json
@@ -66,10 +66,58 @@ Choose a brief for a [substrate-scope panel](#substrate-scope-panel), a [mechani
 - Steps are drawn in the order given. A step with one substrate and one product continues the same row, the intermediate drawn once; any other step starts a new row and draws its substrates again (the report notes it). A row that would pass `max_width` wraps the same way.
 - A move goes `from` / `to` an `atom` (a lone pair, a charge, a radical) or a `bond` `[i, j]` (a pi or sigma bond), in species that are substrates of that step. `electrons` is 2 (full head, the default) or 1 (half head). The step `arrow` may be `solid`, `reversible` or `resonance`; `above`, `below` and `yield` work as in schemes.
 - When two molecules of one compound react (radical coupling, self-aldol, Claisen condensation), give the second its own id with the same `smiles` and list both ids. A move that names a species listed twice in the substrates is refused, because it could mean either copy.
-- Pericyclic steps (cycloaddition, sigmatropic shift, ene reaction, cyclic proton transfer): when the listed two-electron moves close one ring of five to eight atoms through a bond that is being made, those atoms are drawn as that ring. A diene is then s-cis and faces its partner, a [3,3] system is folded, and partners stand without a plus sign. A ring compound keeps its shape, and a substrate whose tether does not fit round that ring is drawn unfolded. The drawing is flat; for a chair or an endo/exo view, or to set every position yourself, use the [mechanism operation with coordinates](scientific-workflows.md#mechanisms).
+- Pericyclic steps (cycloaddition, sigmatropic shift, ene reaction, cyclic proton transfer): when the listed two-electron moves close one ring of five to eight atoms through a bond that is being made, those atoms are drawn as that ring. A diene is then s-cis and faces its partner, a [3,3] system is folded, and partners stand without a plus sign. A ring compound keeps its shape, and a substrate whose tether does not fit round that ring is drawn unfolded, which a warning states. This drawing is flat; for a chair, a boat or an endo/exo view add a [transition state](#transition-states), and to set every position yourself use the [mechanism operation with coordinates](scientific-workflows.md#mechanisms).
 - Atoms are numbered from 0 in the order of the SMILES you gave. A hydrogen counts, and is drawn, only when it is written as an atom of its own: for a deprotonation or an E2 step write the proton that moves (`[H]CC(C)Br`) in the substrate and in the species that receives it, and point the arrow at it. An arrow to an atom that has no room for another bond is flagged with this hint. The report lists them per species (`species[].atoms`, for example `0 C, 1 C, 2 O`). Set `show_atom_numbers: true` to print them on a draft and check the moves by eye, then draw again without it.
 - The report adds `moves` (what each arrow connects and its `checks`) and `arrows` (`crossings`, the bonds, labels and other arrows an arrow runs through, and `relayout` when one automatic retry changed the gaps and loop height). A two-electron arrow that starts on an atom with no lone pair or negative charge is drawn and flagged in `moves[].checks` and `warnings`. The same holds for an arrow that leaves C, N, O, F or H with more than a full shell, for example an enolate whose C=C arrow is missing. A warning also says when the arrows would join the heavy atoms differently from the products drawn; one-electron arrows and arrows that can be read in several ways are not compared. These warnings do not change `checks_passed`. Atom and charge balance is checked per step as for schemes.
 - Limits: arrows are drawn as given; the electron count does not tell whether the mechanism is chemically right. An arrow that finds no free path fails `checks_passed`. Bonds between two wide labels, as in O-Mg-Br, are drawn longer so that they stay visible. Open the PNG before you use the figure.
+
+### <a id="transition-states"></a>Chair, boat and endo/exo transition states
+
+A step with `transition_state` is drawn as substrates, six-membered transition state in a double-dagger bracket, products. It covers Zimmerman-Traxler aldols, allylation and crotylation, Claisen, Ireland-Claisen, Johnson, Cope and ene reactions (`"shape": "chair"` or `"boat"`) and Diels-Alder reactions (`"endo"` or `"exo"`).
+
+<!-- example: call draw_figure arg=brief output_path=aldol-chair.cdxml -->
+```json
+{
+  "kind": "mechanism",
+  "species": [
+    {"id": "enolate", "smiles": "CB(C)O/C(CC)=C\\C"},
+    {"id": "ald", "smiles": "O=Cc1ccccc1"},
+    {"id": "syn", "smiles": "CCC(=O)[C@H](C)[C@@H](OB(C)C)c1ccccc1"}
+  ],
+  "steps": [
+    {"substrates": ["enolate", "ald"], "products": ["syn"],
+     "transition_state": {
+       "shape": "chair",
+       "ring": [["enolate", 1], ["enolate", 3], ["enolate", 4], ["enolate", 7], ["ald", 1], ["ald", 0]]
+     }}
+  ]
+}
+```
+
+<!-- example: call draw_figure arg=brief output_path=endo.cdxml -->
+```json
+{
+  "kind": "mechanism",
+  "species": [
+    {"id": "d", "smiles": "C1[CH:1]=[CH:2][CH:3]=[CH:4]1"},
+    {"id": "e", "smiles": "O=C1[CH:5]=[CH:6]C(=O)O1"},
+    {"id": "p", "smiles": "C1[C@@H]2C=C[C@H]1[C@@H]3[C@H]2C(=O)OC3=O"}
+  ],
+  "steps": [
+    {"substrates": ["d", "e"], "products": ["p"],
+     "transition_state": {"shape": "endo", "ring": [1, 2, 3, 4, 5, 6], "label": "endo"}}
+  ]
+}
+```
+
+- `ring` lists the six reacting atoms in the order in which they are joined, as `[species, atom number]` or as map numbers from the SMILES. A side of the ring that is no bond in the substrates is a bond being made; the bonds that break follow from it. A metal, boron or silicon in the ring counts as one of the six; an ene reaction needs the hydrogen that moves written out (`[H]CC=C`). Leave `ring` out when the step has `moves` that close the ring.
+- With `moves`, the curved arrows are drawn in the transition state; `"arrows": false` leaves them out. Bonds being made and broken are dashed. `"bracket": false` drops the bracket, `label` writes a line under it, and `"show_substrates": false` starts the row with the transition state.
+- The substituents go axial or equatorial (in a Diels-Alder reaction endo or exo) as the double bonds of the substrates and the configuration of the product require; what is still free is placed with the fewest groups axial. To fix a place yourself, list atoms under `axial`, `equatorial`, `endo` or `exo`: the first atom of the substituent, or the ring atom that carries only one. `endo` and `exo` as a shape refer to the strongest acceptor of the dienophile.
+- Write the enolate or alkene geometry in the SMILES (`/C=C/`); without it one is picked, a warning says so and `checks_passed` is false. Write the product with its configuration to have it checked. Without configuration the drawing is made and a warning gives the stereoisomer it leads to.
+- The report entry `transition_states` lists `positions`, `product_drawn` (the product computed from the positions of the atoms in the saved file and their depth), `product_check` and, for two new neighbouring centres on an open chain, `relation` (`syn` or `anti` in the zigzag form). A product that this shape cannot give is refused with the reason; one that is only possible with the larger groups axial is drawn with a warning. A Z enolate gives syn and an E enolate anti through the chair, the boat the reverse.
+- The product may be drawn before or after work-up: a metal, boron or silicon on oxygen or nitrogen is not compared. A tautomer, such as the phenol after an aromatic Claisen rearrangement, is accepted. Any other compound than the one the ring gives makes `checks_passed` false.
+- Ph, Me, *t*Bu, CO2Me and other small groups are written as labels; write large ones as `[1*]`, `[2*]`. A drawing that stays crowded from every side is reported in `warnings`; a tether that does not reach round the shape is refused.
+- Only six-membered rings take a shape. Which conformation is preferred is your decision; the tool does not compute energies.
 
 ## <a id="standalone-molecules-and-structure-grids"></a>📊 Standalone molecules and structure grids
 

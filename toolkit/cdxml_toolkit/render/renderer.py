@@ -218,13 +218,17 @@ def _mol_fragment_data(mol: Any, center_x: float, center_y: float,
     return atoms, bonds
 
 
-def placed_atoms(mol: Any) -> Tuple[List[Dict], List[Dict]]:
-    """Atom/bond dicts in CDXML points for a molecule that has 2D coordinates, its origin kept in place."""
+def placed_atoms(mol: Any, exactly: bool = False) -> Tuple[List[Dict], List[Dict]]:
+    """Atom/bond dicts in CDXML points for a molecule that has 2D coordinates, its origin kept in place.
+
+    ``exactly`` keeps every atom in place; otherwise crowded labels and parts are moved apart.
+    """
     atoms, bonds = _kekulized_dicts(mol)
     scale = ACS_BOND_LENGTH / _BOND_UNIT
     for a in atoms:
         a["x"], a["y"] = a["x"] * scale, -a["y"] * scale
-    _make_room(atoms, bonds)
+    if not exactly:
+        _make_room(atoms, bonds)
     return atoms, bonds
 
 
@@ -3042,7 +3046,9 @@ def _validated(produce, expected_maps=None) -> str:
         result = _ValidatedCDXML(produce())
         from xml.etree import ElementTree as ET
         root = ET.fromstring(result)
+        # The expansion inside a group label is not a structure of its own.
         fragment_ids = {node.get('id') for node in root.iter('fragment')}
+        fragment_ids -= {inner.get('id') for node in root.iter('n') for inner in node.iter('fragment')}
         validated_ids = {str(receipt['fragment_id']) for receipt in receipts}
         result.chemistry_validation = {
             'status': 'preserved' if fragment_ids and fragment_ids == validated_ids else 'unverified',

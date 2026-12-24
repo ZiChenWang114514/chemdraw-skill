@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter
+from dataclasses import dataclass, field, replace
 from itertools import product
 from typing import Any
 
@@ -215,8 +216,16 @@ def _drawn(ring: list[Atom], made: set[frozenset], species: list[str], smiles: d
     return structures
 
 
-def folded_substrates(step: dict, smiles: dict[str, str]) -> dict | None:
-    """``{"ring": [(species, atom)], "structures": {species: (atoms, bonds)}}`` for a pericyclic step, else None."""
+@dataclass
+class ReactingRing:
+    ring: list[Atom]
+    made: set[frozenset]
+    species: list[str]
+    structures: dict = field(default_factory=dict)   # species -> (atoms, bonds), once it is folded
+
+
+def reacting_ring(step: dict, smiles: dict[str, str]) -> ReactingRing | None:
+    """The ring that the arrows of a step close over all its substrates, else None."""
     substrates = [str(s) for s in figure_draw._as_list(step["substrates"])]
     found = ring_of_moves(step["moves"], {s: mol_with_written_hydrogens(smiles[s]) for s in substrates})
     if found is None:
@@ -226,11 +235,16 @@ def folded_substrates(step: dict, smiles: dict[str, str]) -> dict | None:
     crossings = sum(a[0] != b[0] for a, b in zip(ring, ring[1:] + ring[:1]))
     if len(species) != len(substrates) or crossings != (2 if len(species) == 2 else 0):
         return None
+    return ReactingRing(ring, made, species)
+
+
+def folded_substrates(found: ReactingRing, smiles: dict[str, str]) -> ReactingRing | None:
+    """``found`` with its substrates drawn round the ring; None when no flat drawing does that."""
     for open_side in OPEN_SIDES:
-        structures = _drawn(ring, made, species, smiles, open_side)
+        structures = _drawn(found.ring, found.made, found.species, smiles, open_side)
         if structures:
-            return {"ring": ring, "structures": structures}
+            return replace(found, structures=structures)
     return None
 
 
-__all__ = ["folded_substrates", "ring_of_moves"]
+__all__ = ["ReactingRing", "folded_substrates", "reacting_ring", "ring_of_moves"]
