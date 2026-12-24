@@ -80,7 +80,7 @@ def test_gap_scale_applies_to_every_row(tmp_path):
     assert width("gap_scale: 1.6") > width("") + 20
 
 
-def test_a_route_that_is_not_convergent_is_refused(tmp_path):
+def test_a_route_that_is_not_convergent_is_drawn_in_the_shape_of_its_steps(tmp_path):
     source = tmp_path / "scheme.yaml"
     source.write_text(
         'layout: convergent\nstructures:\n  A: {smiles: "CC"}\n  B: {smiles: "CCC"}\n  C: {smiles: "CCCC"}\n'
@@ -88,5 +88,7 @@ def test_a_route_that_is_not_convergent_is_refused(tmp_path):
         encoding="utf-8",
     )
 
-    with pytest.raises(ValueError, match="divergent"):
-        renderer.render(parse_yaml(str(source)))
+    scheme = parse_yaml(str(source))
+
+    assert scheme.layout == "divergent"
+    assert renderer.render(scheme).count("<fragment ") == 3

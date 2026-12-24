@@ -31,7 +31,7 @@ from ..postconditions import check_connected_metal
 from ..render import renderer
 from ..render import coordination_layout
 from ..render.ligand_labels import ALWAYS_LABELS, LIGAND_LABELS, ligand_groups
-from ..render.route_graph import classify_route, convergent_sections, linked_steps
+from ..render.route_graph import classify_route, drawn_steps, separate_routes
 from ..render.schema import (
     ACS_LAYOUT_RULES, DEFAULT_WRAP, VALID_WRAPS, ArrowContent, LayoutRules, SchemeDescriptor,
     StepDescriptor, StructureRef,
@@ -67,7 +67,7 @@ DECORATION_KEYS = {
 }
 TS_BRACKET_KEYS = set(drawing_objects.TS_BRACKET_FIELDS)
 # A brief may state the layout; the steps decide it, so these are the names a route can have.
-LAYOUTS = ("linear", "sequential", "convergent", "divergent", "catalytic-cycle", "cycle")
+LAYOUTS = ("linear", "sequential", "convergent", "divergent", "branched", "catalytic-cycle", "cycle")
 
 JACS_PALETTE = {
     "pastel_blue": "#D6EAF8",
@@ -603,15 +603,12 @@ def with_uses(brief: dict, grounded: list[dict], house: HouseStyle | None) -> li
     layout, order = _route_layout(steps, brief.get("layout"))
     steps = [steps[i] for i in order]
     uses: dict[str, list[tuple[int, str, int]]] = {}
-    number = 0
-    for row in convergent_sections(steps) if layout == "convergent" else [steps]:
-        for step in linked_steps(row):
-            at_arrow = [i for content in (step.above_arrow, step.below_arrow) if content for i in content.structures]
-            sides = {"in": step.substrates, "out": step.products, "at": at_arrow}
-            for side, idents in sides.items():
-                for rank, ident in enumerate(idents):
-                    uses.setdefault(ident, []).append((number, side, rank))
-            number += 1
+    for number, (step, _) in enumerate(drawn_steps(steps, layout, brief.get("wrap", DEFAULT_WRAP))):
+        at_arrow = [i for content in (step.above_arrow, step.below_arrow) if content for i in content.structures]
+        sides = {"in": step.substrates, "out": step.products, "at": at_arrow}
+        for side, idents in sides.items():
+            for rank, ident in enumerate(idents):
+                uses.setdefault(ident, []).append((number, side, rank))
     return [{**item, "uses": uses.get(item["id"], [])} for item in grounded]
 
 
@@ -637,13 +634,13 @@ def _reserve_text(structures: dict[str, StructureRef], brief: dict, house: House
 
 
 def _broken_lines(lines: list[str], line_chars: int | None) -> list[str]:
-    """Break each condition line longer than ``line_chars`` after a comma or before "("; the text is unchanged."""
+    """Break each condition line longer than ``line_chars`` after a comma or semicolon or before "("; the text is unchanged."""
     if not line_chars:
         return lines
     out: list[str] = []
     for line in lines:
         current = ""
-        for part in re.split(r"(?:(?<=,) | (?=\())(?![^{]*\})", line):
+        for part in re.split(r"(?:(?<=[,;]) | (?=\())(?![^{]*\})", line):
             candidate = f"{current} {part}" if current else part
             if current and len(candidate) > line_chars:
                 out.append(current)
@@ -1348,11 +1345,11 @@ def _readback(target: Path, grounded: list[dict], used: set[str], fragments: dic
         house = brief_house(brief)
         descriptors = _step_descriptors(brief, house=house)
         layout, order = _route_layout(descriptors, brief.get("layout"))
-        if layout in ("linear", "sequential", "divergent"):
-            expected = _expected_drawings([descriptors[i] for i in order], layout)
+        if layout != "catalytic-cycle":
+            wrap = brief.get("wrap", DEFAULT_WRAP)
+            expected = _expected_drawings([descriptors[i] for i in order], layout, wrap)
             copies = {key: sum(expected[i] for i in ids) for key, ids in wanted.items()}
-            again = {i for d in descriptors for i in d.products if d.carried == i} \
-                if brief.get("wrap", DEFAULT_WRAP) == "repeat" else set()
+            again = {i for d in descriptors for i in d.products if d.carried == i} if wrap == "repeat" else set()
             # A wrapped "repeat" row starts by drawing the carried intermediate again.
             report["extra_copies"] = [i for key, ids in wanted.items() for i in ids
                                       if found.get(key, 0) > copies[key] + len(again.intersection(ids))]
@@ -1369,18 +1366,14 @@ def _readback(target: Path, grounded: list[dict], used: set[str], fragments: dic
     return report
 
 
-def _expected_drawings(steps: list[StepDescriptor], layout: str) -> Counter:
+def _expected_drawings(steps: list[StepDescriptor], layout: str, wrap: str = DEFAULT_WRAP) -> Counter:
     """How often each species is drawn: once per use, but an intermediate or shared starting material once."""
     drawn: Counter = Counter()
-    for k, step in enumerate(steps):
+    for step, already in drawn_steps(steps, layout, wrap):
         drawn.update(step.products)
         for content in (step.above_arrow, step.below_arrow):
             drawn.update(content.structures if content else ())
-        drawn.update(s for s in step.substrates if not k or s != steps[k - 1].carried)
-    if layout == "divergent":
-        uses = Counter(s for step in steps for s in step.substrates)
-        shared, times = uses.most_common(1)[0]
-        drawn[shared] -= times - 1
+        drawn.update(s for s in step.substrates if s != already)
     return drawn
 
 
@@ -1535,6 +1528,9 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     if wanted and asked.get(wanted, wanted) != asked.get(layout, layout):
         notes.append(f"The steps form a {layout} scheme and were drawn as one; layout {wanted!r} does not fit them. "
                      "The layout follows from the steps.")
+    if layout == "branched" and (parts := separate_routes(_step_descriptors(brief))) > 1:
+        notes.append(f"The steps form {parts} routes that share no species; each is drawn on rows of its own. If they "
+                     "belong together, a step between them is missing or one compound has two ids.")
     raw_smiles = sorted({token for step in brief["steps"] for side in ("above", "below")
                          for text in _condition_texts(brief, step, side)
                          for token in figure_house.smiles_in_text(text)})

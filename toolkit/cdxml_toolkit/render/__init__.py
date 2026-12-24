@@ -4,7 +4,7 @@ Build publication-ready CDXML reaction schemes from YAML or compact text.
 The LLM specifies semantic content (structures, roles, conditions);
 the deterministic renderer handles all spatial layout.
 
-Supported layouts: linear, sequential, serpentine, divergent, stacked-rows.
+Supported layouts: linear, sequential, serpentine, convergent, divergent, branched, stacked-rows, catalytic-cycle.
 Supported annotations: run arrows, dashed/failed arrows, compound labels,
 letter conditions.
 

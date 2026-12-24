@@ -367,8 +367,17 @@ def _text_of(node: ET.Element) -> str:
     return "".join("".join(node.itertext()).split())
 
 
-def _plus_issues(objects: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """A "+" must sit on the line of two species, one either side, close to both."""
+def _partners(root: ET.Element) -> List[set]:
+    """The ids on each side of every saved reaction step."""
+    return [set((step.get(side) or "").split()) for step in root.iter("step")
+            for side in ("ReactionStepReactants", "ReactionStepProducts")]
+
+
+def _plus_issues(objects: List[Dict[str, Any]], partners: List[set]) -> List[Dict[str, Any]]:
+    """A "+" must sit on the line of two species, one either side, close to both.
+
+    Two structures that one step has on one side may stand further from it.
+    """
     species = []
     for obj in objects:
         if obj["tag"] == "arrow" or (obj["tag"] == "t" and _text_of(obj["node"]) in ("", "+")):
@@ -394,7 +403,13 @@ def _plus_issues(objects: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         below = min((box[1] for box in column if (box[1] + box[3]) / 2.0 > cy), default=None)
         stacked = (above is not None and below is not None
                    and y1 - above <= PLUS_MAX_GAP and below - y2 <= PLUS_MAX_GAP)
-        if not inline and not stacked:
+        row = sorted((box[0], obj["id"]) for obj, box in level if obj["tag"] == "fragment")
+        pile = sorted((box[1], obj["id"]) for obj, box in species
+                      if obj["tag"] == "fragment" and box[0] <= cx <= box[2])
+        joined = any({before, after} <= side for line, at in ((row, cx), (pile, cy))
+                     for (start, before), (end, after) in zip(line, line[1:]) if start < at < end
+                     for side in partners)
+        if not inline and not stacked and not joined:
             issues.append({
                 "kind": "stray_plus",
                 "ids": [plus["id"]],
@@ -489,7 +504,7 @@ def lint_cdxml(cdxml_text: str, max_width: Optional[float] = None) -> List[Dict[
             issues.extend(label_issues(obj["node"], obj["id"]))
             issues.extend(crossing_issues(obj["node"], obj["id"], disks))
 
-    issues.extend(_plus_issues(objects))
+    issues.extend(_plus_issues(objects, _partners(root)))
     issues.extend(_curve_issues(page, objects))
     issues.extend(_bracket_issues(page, objects))
 

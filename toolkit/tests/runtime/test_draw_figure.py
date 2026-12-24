@@ -265,15 +265,14 @@ def test_steps_given_out_of_order_are_drawn_in_route_order(tmp_path):
     assert text.index("MeOH, H2SO4") < text.index("H2, Pd/C")
 
 
-def test_a_route_that_fits_no_layout_is_refused_not_approximated(tmp_path):
+def test_steps_that_share_nothing_are_drawn_apart_and_said_so(tmp_path):
     brief = _brief(ROUTE)
     brief["steps"] = [brief["steps"][0], brief["steps"][2]]  # A->B and C->D are unconnected
 
     report = draw_figure(brief, output_path=str(tmp_path / "x.cdxml"))
 
-    assert report["ok"] is False
-    assert "not a linear route" in " ".join(report["errors"])
-    assert not (tmp_path / "x.cdxml").exists()
+    assert report["layout"] == "branched" and report["checks_passed"]
+    assert any("form 2 routes that share no species" in note for note in report["notes"])
 
 
 @pytest.mark.parametrize("arrow, head", [("reversible", "HalfLeft"), ("resonance", "Full")])

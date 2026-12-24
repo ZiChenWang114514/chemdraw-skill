@@ -76,7 +76,7 @@ class StepRunArrows:
 # Layout names; each has one renderer in ``renderer.LAYOUT_RENDERERS``.
 VALID_LAYOUTS = frozenset({
     "linear", "sequential", "divergent", "stacked-rows",
-    "convergent", "catalytic-cycle",
+    "convergent", "branched", "catalytic-cycle",
 })
 
 VALID_WRAPS = frozenset({"repeat", "serpentine", "none"})

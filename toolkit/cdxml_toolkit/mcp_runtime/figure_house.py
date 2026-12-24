@@ -1107,9 +1107,10 @@ def apply_species_boxes(cdxml: Any, brief: Mapping, grounded: list[dict]) -> tup
 
 
 def apply_scope_conventions(cdxml: Any, brief: Mapping, grounded: list[dict], house: HouseStyle | None,
-                            slug: str) -> tuple[Any, list[str], list[str], list[str]]:
+                            slug: str, plan: Mapping | None = None) -> tuple[Any, list[str], list[str], list[str]]:
     """A scope page already in its preset: compound-number face and colour, the brief's species
-    colours and abbreviations (the card's abbreviate_groups too), then the measured geometry."""
+    colours and abbreviations (the card's abbreviate_groups too), then the measured geometry.
+    ``plan`` is the :func:`contraction_plan` the layout used."""
     applied: list[str] = []
     skipped: list[str] = []
     warnings: list[str] = []
@@ -1145,7 +1146,7 @@ def apply_scope_conventions(cdxml: Any, brief: Mapping, grounded: list[dict], ho
         for key, value in (section.get("conventions") or {}).items():
             if value is not None:
                 skipped.append(f"substrate_scope.{key}: guidance for finishing the panel, not drawn by the tool")
-    cdxml, more, warned = apply_species_styling(cdxml, brief, grounded, house)
+    cdxml, more, warned = apply_species_styling(cdxml, brief, grounded, house, plan)
     applied += more
     warnings += warned
     # Abbreviation labels are made at ACS size; on a styled page they take the page's label size.

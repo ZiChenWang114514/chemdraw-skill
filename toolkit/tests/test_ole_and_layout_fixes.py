@@ -281,7 +281,7 @@ def test_layout_divergent_stacked_branches_have_distinct_y_coordinates():
         ],
     )
     ids = renderer._IDGen(1000)
-    xml_body, lowest_y = renderer._layout_divergent_stacked(scheme, ids)
+    xml_body, lowest_y = renderer.LAYOUT_RENDERERS["divergent"](scheme, ids)
     root = ET.fromstring(f"<page>{xml_body}</page>")
 
     # Extract y-centers of arrows across the 3 stacked branches

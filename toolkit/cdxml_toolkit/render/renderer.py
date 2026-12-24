@@ -54,7 +54,7 @@ from ..text_formatting import build_formatted_s_xml, drawn_text, normalize_condi
 
 from . import atom_maps
 from .group_labels import collapse_groups
-from .route_graph import convergent_sections, linked_steps
+from .route_graph import draws_once, linked_steps, route_rows
 from .schema import (
     ArrowContent,
     LayoutRules,
@@ -1719,6 +1719,19 @@ def _split_serpentine_rows(
 _ROW_START_X = 80.0
 
 
+def _row_fits(scheme: SchemeDescriptor, row: List[StepDescriptor], budget: float,
+              source_data: Optional[Dict[str, Dict]], reference_mol: Optional[Any]) -> bool:
+    """Whether a row fits, measured by laying it out on a throwaway id counter."""
+    token = _fragment_receipts.set(None)  # trial rows are not part of the drawing
+    try:
+        _, _, edge_x, _ = _layout_steps_row(
+            scheme, row, _IDGen(1), start_x=_ROW_START_X, arrow_y=300.0,
+            source_data=source_data, reference_mol=reference_mol)
+    finally:
+        _fragment_receipts.reset(token)
+    return edge_x - _ROW_START_X <= budget
+
+
 def _auto_steps_per_row(
     scheme: SchemeDescriptor,
     budget: float,
@@ -1727,29 +1740,16 @@ def _auto_steps_per_row(
 ) -> int:
     """Largest steps-per-row whose widest row still fits in ``budget`` pt.
 
-    Rows are measured by laying them out on a throwaway id counter, so the
-    result matches what the real layout will produce. When even one step per
+    When even one step per
     row is wider than the budget, one step per row is returned and the caller's
     geometry check has to flag the overflow.
     """
     steps = scheme.steps
-    token = _fragment_receipts.set(None)  # trial rows are not part of the drawing
-    try:
-        for per_row in range(len(steps), 0, -1):
-            rows = (_split_serpentine_rows(steps, per_row)[0]
-                    if scheme.wrap == "serpentine"
-                    else _split_into_rows(steps, per_row))
-            widest = 0.0
-            for row in rows:
-                _, _, edge_x, _ = _layout_steps_row(
-                    scheme, row, _IDGen(1), start_x=_ROW_START_X, arrow_y=300.0,
-                    source_data=source_data, reference_mol=reference_mol)
-                widest = max(widest, edge_x - _ROW_START_X)
-            if widest <= budget:
-                return per_row
-        return 1
-    finally:
-        _fragment_receipts.reset(token)
+    for per_row in range(len(steps), 0, -1):
+        rows = _split_serpentine_rows(steps, per_row)[0] if scheme.wrap == "serpentine" else _split_into_rows(steps, per_row)
+        if all(_row_fits(scheme, row, budget, source_data, reference_mol) for row in rows):
+            return per_row
+    return 1
 
 
 def _layout_sequential(
@@ -1784,7 +1784,8 @@ def _layout_sequential(
             source_data=source_data, reference_mol=reference_mol)
         return xml, lowest_y
 
-    if wrap == "serpentine":
+    # Run arrows are read under a row that starts with its own substrate.
+    if wrap == "serpentine" and not scheme.run_arrows:
         return _layout_serpentine(scheme, ids, steps_per_row, source_data=source_data,
                                   reference_mol=reference_mol)
 
@@ -2049,202 +2050,6 @@ def _layout_serpentine(
 
 
 # ---------------------------------------------------------------------------
-# Layout engine: divergent (one SM → multiple products on branch rows)
-# ---------------------------------------------------------------------------
-
-# Gap between the bottom of one branch row and the top of the next (halved
-# between rows: branch rows have no run arrows, so they can sit closer).
-_DIVERGENT_BRANCH_GAP = 2.5 * ACS_BOND_LENGTH
-
-
-def _layout_divergent(
-    scheme: SchemeDescriptor,
-    ids: _IDGen,
-    source_data: Optional[Dict[str, Dict]] = None,
-    reference_mol: Optional[Any] = None,
-) -> Tuple[str, float]:
-    """
-    Layout a divergent scheme: one SM gives multiple products.
-
-    Detects the shared substrate (appears in multiple steps) and renders it
-    once on the left.  Each step is a row with its own horizontal arrow; the
-    arrow tails share one column joined by a vertical line.
-
-    Returns (inner_xml, lowest_y).
-    """
-    steps = scheme.steps
-    if not steps:
-        return "", 300.0
-
-    # --- Identify shared substrate ---
-    # Count how many steps each substrate ID appears in
-    from collections import Counter
-    sub_counts: Counter = Counter()
-    for step in steps:
-        for sid in step.substrates:
-            sub_counts[sid] += 1
-
-    # The shared substrate is the one appearing in the most steps
-    shared_id = sub_counts.most_common(1)[0][0] if sub_counts else None
-
-    # If no substrate appears more than once, just stack steps vertically
-    if shared_id is None or sub_counts[shared_id] < 2:
-        # Fall back to stacking as independent rows
-        return _layout_divergent_stacked(scheme, ids, source_data,
-                                        reference_mol=reference_mol)
-
-    shared_steps = [s for s in steps if shared_id in s.substrates]
-    if len(shared_steps) < len(steps):
-        raise ValueError(f"The divergent layout draws branches from one starting material ('{shared_id}'); "
-                         "steps that do not start from it need a figure of their own.")
-
-    # --- Resolve shared substrate once ---
-    def _get_ref(sid: str) -> StructureRef:
-        if sid in scheme.structures:
-            return scheme.structures[sid]
-        return StructureRef(id=sid)
-
-    bond_len = ACS_BOND_LENGTH
-    frag_gap = bond_len * LAYOUT_FRAG_GAP_BONDS * scheme.gap_scale
-    inter_gap = max(bond_len * LAYOUT_INTER_GAP_BONDS, LAYOUT_PLUS_GAP) * scheme.gap_scale
-
-    start_x = 100.0
-    arrow_y = 300.0
-
-    sm_ref = _get_ref(shared_id)
-    sm_frag = _resolve_structure(sm_ref, center_x=200.0, center_y=arrow_y,
-                                 source_data=source_data,
-                                 reference_mol=reference_mol, straighten=scheme.rules.straighten)
-    xml_parts: List[str] = []
-    step_metadata: List[Dict] = []
-    sm_half = _slot_width(sm_frag) / 2.0
-    lowest_y = max(arrow_y + 60.0,
-                   _draw_structure(sm_frag, start_x + sm_half, arrow_y, ids, xml_parts))
-    sm_frag_id = sm_frag.frag_id
-    sm_right_x = sm_frag.cx + sm_half
-
-    # Every branch is a row with its own horizontal arrow.  The arrows share one
-    # tail column right of the starting material, joined by a vertical connector,
-    # so each product reads as made from the starting material (a column of
-    # stacked vertical arrows reads as a chain, 1 -> 3 -> 4).
-    branches = []
-    def _resolved(species: List[str]) -> List[ResolvedFragment]:
-        return [_resolve_structure(_get_ref(sid), source_data=source_data,
-                                   reference_mol=reference_mol, straighten=scheme.rules.straighten)
-                for sid in species]
-
-    for step in shared_steps:
-        above_text = [normalize_condition_text(t) for t in step.above_arrow.text] if step.above_arrow else []
-        below_text = [normalize_condition_text(t) for t in step.below_arrow.text] if step.below_arrow else []
-        letters, below_text = _split_letters(below_text, scheme.condition_key)
-        if step.yield_ and not _yield_under_product(step, scheme.rules):
-            below_text.append(step.yield_)
-        # The branch's other substrates stand over its arrow.
-        reactants = _resolved([sid for sid in step.substrates if sid != shared_id])
-        above = reactants + _resolved(step.above_arrow.structures if step.above_arrow else [])
-        below = _resolved(step.below_arrow.structures if step.below_arrow else [])
-        branches.append((step, letters, len(reactants), above, above_text, below, below_text,
-                         _resolved(step.products)))
-
-    content_w = max((max(_condition_width(above_text, scheme.rules), _condition_width(below_text, scheme.rules),
-                         _structures_width(above, inter_gap), _structures_width(below, inter_gap))
-                     for _, _, _, above, above_text, below, below_text, _ in branches), default=0)
-    arrow_len = _arrow_length(content_w, scheme.rules)
-    tail_x = sm_right_x + frag_gap * 0.3
-    head_x = tail_x + arrow_len
-    arrow_mid_x = (tail_x + head_x) / 2.0
-    tail_ys: List[float] = []
-    previous_bottom: Optional[float] = None
-
-    for step, letters, reactants, above, above_text, below, below_text, products in branches:
-        # Extent of the row above and below its arrow line.
-        above_h = _above_arrow_height(above, above_text, letters)
-        below_h = _below_arrow_height(below, below_text)
-        product_yield = _yield_under_product(step, scheme.rules)
-        for pid, frag in zip(step.products, products):
-            above_h = max(above_h, frag.cy - frag.bbox[1] + _slot_rise(frag))
-            below_h = max(below_h, frag.bbox[3] - frag.cy
-                          + _slot_depth(frag, product_yield if pid == step.main_product else None))
-        if previous_bottom is None:
-            branch_y = arrow_y
-        else:
-            branch_y = previous_bottom + _DIVERGENT_BRANCH_GAP / 2.0 + above_h
-        tail_ys.append(branch_y)
-
-        step_meta: Dict[str, Any] = {
-            "reactant_ids": [sm_frag_id],
-            "product_ids": [],
-            "arrow_id": 0,
-            "above_ids": [],
-            "below_ids": [],
-        }
-        arrow_xml, arrow_id = _build_arrow(
-            tail_x, branch_y, head_x, branch_y, ids,
-            dashed=(step.arrow_style == "dashed"),
-            nogo=(step.arrow_style == "failed"),
-            kind=_arrow_kind(step.arrow_style))
-        xml_parts.append(arrow_xml)
-        step_meta["arrow_id"] = arrow_id
-
-        _draw_arrow_content(arrow_mid_x, branch_y, above, above_text, below, below_text, inter_gap,
-                            ids, xml_parts, step_meta, letters, reactants)
-
-        cursor_x = head_x + frag_gap * 1.0
-        for k, (pid, prod_frag) in enumerate(zip(step.products, products)):
-            if k:
-                plus_xml, _ = _build_text_element(['+'], cursor_x - inter_gap / 2.0, branch_y + 3.5, ids)
-                xml_parts.append(plus_xml)
-            yield_text = product_yield if pid == step.main_product else None
-            pw = _slot_width(prod_frag, yield_text)
-            _draw_structure(prod_frag, cursor_x + pw / 2.0, branch_y, ids, xml_parts, yield_text)
-            step_meta["product_ids"].append(prod_frag.frag_id)
-            cursor_x += pw + inter_gap
-
-        previous_bottom = branch_y + below_h
-        lowest_y = max(lowest_y, previous_bottom)
-        step_metadata.append(step_meta)
-
-    if len(tail_ys) > 1:
-        line_id, line_z = ids.next(), ids.next()
-        xml_parts.append(
-            f'<graphic id="{line_id}" Z="{line_z}" GraphicType="Line" '
-            f'BoundingBox="{tail_x:.2f} {tail_ys[0]:.2f} {tail_x:.2f} {tail_ys[-1]:.2f}"/>')
-
-    # --- Build <scheme> ---
-    xml_parts.append(_scheme_xml(step_metadata, ids))
-
-    return "\n".join(xml_parts), lowest_y
-
-
-def _layout_divergent_stacked(
-    scheme: SchemeDescriptor,
-    ids: _IDGen,
-    source_data: Optional[Dict[str, Dict]] = None,
-    reference_mol: Optional[Any] = None,
-) -> Tuple[str, float]:
-    """Fallback: stack divergent steps vertically when no shared substrate."""
-    xml_parts: List[str] = []
-    arrow_y = 300.0
-    lowest_y = arrow_y
-
-    for step in scheme.steps:
-        sub_scheme = SchemeDescriptor(
-            structures=scheme.structures,
-            steps=[step],
-            layout="linear",
-            rules=scheme.rules,
-        )
-        row_xml, row_lowest = _layout_linear(sub_scheme, ids, arrow_y=arrow_y,
-                                             source_data=source_data,
-                                             reference_mol=reference_mol)
-        xml_parts.append(row_xml)
-        lowest_y = row_lowest
-        arrow_y = row_lowest + _DIVERGENT_BRANCH_GAP
-
-    return "\n".join(xml_parts), lowest_y
-
-
-# ---------------------------------------------------------------------------
 # Layout engine: stacked-rows (multiple independent sub-schemes)
 # ---------------------------------------------------------------------------
 
@@ -2305,6 +2110,7 @@ def _layout_stacked_rows(
             gap_scale=scheme.gap_scale,
             rules=scheme.rules,
             condition_key=scheme.condition_key,
+            substrate_layout=scheme.substrate_layout,
         )
         sec_ref_mol = _product_mol_for_steps(
             sec.steps, scheme.structures, source_data, straighten=scheme.rules.straighten,
@@ -2316,6 +2122,9 @@ def _layout_stacked_rows(
         # A section wider than the budget wraps like a sequential scheme; run
         # arrows are numbered within the section, so they keep it on one row.
         section_rows = [sec.steps]
+        if (scheme.max_row_width and len(sec.steps[0].substrates) > 1
+                and not _row_fits(sub_scheme, sec.steps[:1], scheme.max_row_width, source_data, sec_ref_mol)):
+            sub_scheme.substrate_layout = "stacked_plus"  # a merge too wide for one row even on its own
         if scheme.max_row_width and len(sec.steps) > 1 and not section_ra:
             per_row = _auto_steps_per_row(
                 sub_scheme, scheme.max_row_width, source_data, sec_ref_mol)
@@ -2812,31 +2621,30 @@ def _identify_product_mol(
         )
 
 
-def _layout_convergent(
+def _layout_route(
     scheme: SchemeDescriptor,
     ids: _IDGen,
     source_data: Optional[Dict[str, Dict]] = None,
     reference_mol: Optional[Any] = None,
 ) -> Tuple[str, float]:
-    """Layout a convergent multi-branch route as stacked arm rows merging into the final row."""
-    rows = SchemeDescriptor(
-        structures=scheme.structures,
-        layout="stacked-rows",
-        wrap=scheme.wrap,
-        max_row_width=scheme.max_row_width,
-        gap_scale=scheme.gap_scale,
-        rules=scheme.rules,
-        condition_key=scheme.condition_key,
-        run_arrows=scheme.run_arrows,
-        sections=[SectionDescriptor(steps=steps) for steps in convergent_sections(scheme.steps)],
-    )
+    """A route that forks or merges: every intermediate once (see :mod:`.branch_layout`).
+
+    With wrap ``repeat``, and with run arrows, which are read under a row of their own, each
+    arm and branch is a row that starts by drawing its substrates again.
+    """
+    if draws_once(scheme.layout, scheme.wrap, bool(scheme.run_arrows)):
+        from .branch_layout import layout_trees
+
+        return layout_trees(scheme, ids, source_data, reference_mol)
+    # Run arrows name a step by its place, which the rows may change.
+    rows = route_rows([dataclass_replace(step, number=n) for n, step in enumerate(scheme.steps, 1)], scheme.layout)
+    order = [step.number for row in rows for step in row]
     return _layout_stacked_rows(
-        rows,
-        ids,
-        source_data=source_data,
-        reference_mol=reference_mol,
-        section_gap=LAYOUT_ROW_GAP,
-    )
+        dataclass_replace(
+            scheme, layout="stacked-rows", sections=[SectionDescriptor(steps=steps) for steps in rows],
+            run_arrows=[StepRunArrows(step=order.index(r.step) + 1, runs=r.runs) for r in scheme.run_arrows
+                        if r.step in order]),
+        ids, source_data=source_data, reference_mol=reference_mol, section_gap=LAYOUT_ROW_GAP)
 
 
 def _boxes_overlap(a: Tuple[float, float, float, float], b: Tuple[float, float, float, float]) -> bool:
@@ -2892,9 +2700,10 @@ def _layout_catalytic_cycle(
 LAYOUT_RENDERERS = {
     "linear": _layout_linear,
     "sequential": _layout_sequential,
-    "divergent": _layout_divergent,
     "stacked-rows": _layout_stacked_rows,
-    "convergent": _layout_convergent,
+    "convergent": _layout_route,
+    "divergent": _layout_route,
+    "branched": _layout_route,
     "catalytic-cycle": _layout_catalytic_cycle,
 }
 

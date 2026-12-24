@@ -212,6 +212,7 @@ class SchemeDescription:
 
     def to_scheme_descriptor(self) -> "SchemeDescriptor":
         """Convert to a DSL SchemeDescriptor for round-trip rendering."""
+        from ..render.route_graph import arrange_route
         from ..render.schema import (SchemeDescriptor, StepDescriptor,
                                  ArrowContent, StructureRef)
 
@@ -249,19 +250,11 @@ class SchemeDescription:
             )
             dsl_steps.append(sd)
 
-        layout_map = {
-            "linear": "linear" if len(dsl_steps) <= 1 else "sequential",
-            "divergent": "divergent",
-            "convergent": "convergent",
-            "parallel": "stacked-rows",
-            "mixed": "sequential",
-        }
-
-        return SchemeDescriptor(
-            structures=structures,
-            steps=dsl_steps,
-            layout=layout_map.get(self.topology, "sequential"),
-        )
+        try:
+            layout, dsl_steps, _ = arrange_route(dsl_steps, [])
+        except ValueError:
+            layout = "sequential"
+        return SchemeDescriptor(structures=structures, steps=dsl_steps, layout=layout)
 
 
 # ---------------------------------------------------------------------------
@@ -1735,11 +1728,7 @@ def _detect_topology(steps: List[StepRecord]) -> str:
 
     # Check convergent: one product step consumes species from multiple
     # different source steps
-    convergent = False
-    for sp_id, step_indices in product_of.items():
-        if len(step_indices) > 1:
-            convergent = True
-            break
+    convergent = any(len(step_indices) > 1 for step_indices in product_of.values())
 
     # Check for disconnected components (parallel reactions)
     # Build adjacency: two steps are connected if they share any species
@@ -1778,6 +1767,12 @@ def _detect_topology(steps: List[StepRecord]) -> str:
                 continue
             if set(steps[i].product_ids) & set(steps[j].reactant_ids):
                 directed_adj[i].add(j)
+
+    # A step that joins what several steps made merges arms; one whose products go to
+    # several steps (a retrosynthetic tree) branches.
+    makers = [sum(j in later for later in directed_adj.values()) for j in range(len(steps))]
+    convergent = convergent or max(makers) > 1
+    divergent = divergent or any(len(later) > 1 for later in directed_adj.values())
 
     # DFS cycle detection
     WHITE, GRAY, BLACK = 0, 1, 2

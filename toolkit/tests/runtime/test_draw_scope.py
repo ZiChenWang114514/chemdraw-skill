@@ -615,3 +615,23 @@ def test_replacing_a_compound_by_a_sandwich_asks_for_a_new_layout(tmp_path):
     changed = publication_figure("update", str(spec), str(tmp_path / "changed"))
     assert changed["ok"] is False
     assert "sandwich_complex" in (tmp_path / "changed" / "conflicts.json").read_text(encoding="utf-8")
+
+
+def test_a_contracted_group_takes_only_the_room_of_its_label(tmp_path):
+    species = [{"id": f"s{i}", "smiles": f"CC(C)(C)[Si](C)(C)OCc1ccc({r})cc1", "label": f"3{r[0].lower()}",
+                "values": {"yield": "80%"}} for i, r in enumerate(("F", "C", "Br", "OC"))]
+    drawn = draw_figure(_brief(species=species), output_path=str(tmp_path / "drawn"))
+    short = draw_figure(_brief(species=[{**s, "abbreviate": ["OTBS"]} for s in species]), output_path=str(tmp_path / "short"))
+
+    assert short["checks_passed"] is True
+    groups = [g for root in _pages(short) for g in root.iter("group")]
+    assert len(groups) == len(species)
+    for group in groups:
+        left, _, right, bottom = (float(v) for v in group.find("fragment").get("BoundingBox").split())
+        x, baseline = (float(v) for v in group.find("t").get("p").split())
+        assert abs((left + right) / 2 - x) < 6  # the number is centred below what is drawn
+        assert baseline - bottom < 30
+
+    def height(report):
+        return sum(float(root.find("page").get("BoundingBox").split()[3]) for root in _pages(report))
+    assert height(short) < height(drawn)

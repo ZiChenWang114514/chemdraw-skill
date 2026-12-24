@@ -120,7 +120,7 @@ def replacement_fragment(old_fragment,new_smiles,atom_map,stage,root,cid):
     return fragment, {'atom_map':pairs,'old_identity':semantic_key(old),'new_identity':semantic_key(new)}
 
 
-def update_pages(base_project,base_dir,records,spec,spec_dir,stage,finish=None):
+def update_pages(base_project,base_dir,records,spec,spec_dir,stage,finish=None,contracted=None):
     project=deepcopy(base_project);style=style_settings(spec)
     roots=[];sources={};conflicts=[];changes=[]
     from .data import sha256
@@ -194,7 +194,7 @@ def update_pages(base_project,base_dir,records,spec,spec_dir,stage,finish=None):
         if all_bounds:record['bbox']=[min(b[0] for b in all_bounds),min(b[1] for b in all_bounds),max(b[2] for b in all_bounds),max(b[3] for b in all_bounds)]
     additions=[r for r in records if r['compound_id'] not in base_project['compounds']]
     if additions:
-        pages,compounds,warnings=create_pages(additions,spec,stage,start_index=len(roots),finish=finish)
+        pages,compounds,warnings=create_pages(additions,spec,stage,start_index=len(roots),finish=finish,contracted=contracted)
         project['pages'].extend(pages);project['compounds'].update(compounds)
         roots.extend(ET.parse(Path(stage)/p['file']).getroot() for p in pages)
         changes.extend({'compound_id':r['compound_id'],'change':'added_on_new_page'} for r in additions)

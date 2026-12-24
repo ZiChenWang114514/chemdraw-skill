@@ -18,6 +18,7 @@ from typing import Any, Dict, List, Optional, Union
 
 import yaml
 
+from .route_graph import arrange_route
 from .schema import (
     ArrowContent,
     RunArrowEntry,
@@ -555,6 +556,9 @@ def _parse_scheme(data: Dict[str, Any]) -> SchemeDescriptor:
     if condition_key is not None and not isinstance(condition_key, dict):
         raise SchemeParseError("'condition_key' must be a mapping")
 
+    if not sections and layout != "stacked-rows":
+        layout, steps, run_arrows = _route_layout(layout if "layout" in data else None, steps, run_arrows)
+
     return SchemeDescriptor(
         source=source,
         structures=structures,
@@ -569,6 +573,22 @@ def _parse_scheme(data: Dict[str, Any]) -> SchemeDescriptor:
         condition_key=condition_key,
         sections=sections,
     )
+
+
+def _route_layout(asked: Optional[str], steps: List[StepDescriptor], run_arrows: List[StepRunArrows]):
+    """``(layout, steps, run arrows)`` as the steps need them; a layout name that does not fit gives way."""
+    if len(steps) == 1 or asked == "catalytic-cycle":
+        return asked or "linear", steps, run_arrows
+    in_row = asked in ("linear", "sequential")
+    try:
+        kind, ordered, runs = arrange_route(steps, run_arrows)
+    except ValueError as exc:
+        if in_row:  # drawn as listed, each step with all its substrates
+            return asked, steps, run_arrows
+        raise SchemeParseError(str(exc)) from exc
+    if in_row and kind in ("sequential", "catalytic-cycle"):
+        return asked, steps, run_arrows
+    return kind, ordered, runs
 
 
 def _parse_section(index: int, data: Any) -> SectionDescriptor:
