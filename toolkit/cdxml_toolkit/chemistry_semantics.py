@@ -204,7 +204,7 @@ def semantic_key(mol):
     )
     key = Chem.MolToCXSmiles(copy, Chem.SmilesWriteParams(), flags)
     aromatic = {b.GetIdx() for b in copy.GetBonds() if b.GetIsAromatic()}
-    porphyrin = any(len(ring) > 8 and aromatic.intersection(ring) for ring in copy.GetRingInfo().BondRings())
+    porphyrin = any(len(ring) > 8 and aromatic.issuperset(ring) for ring in copy.GetRingInfo().BondRings())
     if porphyrin or has_stereo_axis(copy):
         # The mark of an axis can stand on any of its four ring bonds; which one is settled by the SMILES order.
         # The SMILES of a porphyrin likewise starts at one ring or another, depending on where its double bonds were.

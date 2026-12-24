@@ -60,7 +60,7 @@ import json
 import math
 import sys
 from copy import deepcopy
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 from xml.sax.saxutils import escape as xml_escape, quoteattr
 
 
@@ -566,9 +566,9 @@ def ring_double_bond_side(
     bond line should be drawn to the Right or Left (relative to bond direction
     begin→end).  Returns None for non-ring double bonds.
 
-    Strategy: find the ring neighbour of the begin atom that is NOT the end
-    atom; the cross-product of (end-begin) × (neighbour-begin) gives the
-    side.  Positive z → neighbour is to the left → double bond offset Right,
+    Strategy: the side of the bond on which the atoms of its smallest ring lie;
+    for a ring of more than 8 atoms, the ring neighbour of the begin atom. The
+    cross-product of (end-begin) × (neighbour-begin) gives the side.  Positive z → neighbour is to the left → double bond offset Right,
     and vice-versa.  This matches ChemDraw's DoublePosition convention.
     """
     if not bond.IsInRing():
@@ -590,8 +590,16 @@ def ring_double_bond_side(
                         if bi in ring and ei in ring]
     if not containing_rings:
         return None
-    smallest_ring = min(containing_rings, key=len)
-    ring_atoms = set(smallest_ring)
+    # A ring of a cage may be seen from its edge; then the next one shows where the inside is.
+    def lean(ring: Sequence[int]) -> float:
+        points = [conf.GetAtomPosition(i) for i in ring]
+        return sum(dx * (p.y - by) - dy * (p.x - bx) for p in points) / (len(ring) * max(dx * dx + dy * dy, 1e-9))
+
+    small = sorted((ring for ring in containing_rings if len(ring) <= SMALL_RING), key=len)
+    side = next(filter(lambda s: abs(s) > 0.1, map(lean, small)), None)
+    if side is not None:
+        return "Right" if side > 0 else "Left"
+    ring_atoms = set(min(containing_rings, key=len))
 
     for nb in mol.GetAtomWithIdx(bi).GetNeighbors():
         ni = nb.GetIdx()

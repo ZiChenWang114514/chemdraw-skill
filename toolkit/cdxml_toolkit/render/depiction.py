@@ -7,7 +7,8 @@ layout without templates, CoordGen, and the layouts of :mod:`.cage_layout`; the 
 from __future__ import annotations
 
 import math
-from typing import Any, Callable, Optional, Sequence
+from functools import partial
+from typing import Any, Callable, Iterator, Optional, Sequence
 
 import numpy as np
 from rdkit import Chem
@@ -20,6 +21,8 @@ from .cage_layout import BOND
 from .declash import Candidate, choose
 
 UNEVEN = 1.0          # a skeleton with a larger penalty is worth trying to improve
+MANY_RINGS = 200      # more rings than this are the same macrocycle taken in different ways
+REPEATS = 4           # times a layout of CoordGen has to come out the same
 HYDROGEN_BOND = 1.0  # length of a bond to a hydrogen that is only shown, in bond lengths
 
 # Skeletons that readers expect one way round: SMARTS and where its atoms go, in bond lengths.
@@ -80,9 +83,25 @@ def conventional(mol: Any) -> None:
             return
 
 
+def _rdkit(mol: Any, templates: bool) -> None:
+    """RDKit's layout, or CoordGen's where RDKit would take minutes.
+
+    A macrocycle through n para-phenylenes counts as 2^n equal rings, on either side of each. Only a smallest
+    set of rings is kept of these.
+    """
+    if mol.GetRingInfo().NumRings() > MANY_RINGS:
+        Chem.GetSSSR(mol)
+        mol.SetBoolProp("_many_rings", True)
+    if mol.HasProp("_many_rings"):
+        _coordgen(mol)
+        place(mol, cage_layout.arranged(mol, Skeleton.of(mol), [positions(mol) / BOND], -1.0, False)[0][1] * BOND)
+    else:
+        rdDepictor.Compute2DCoords(mol, useRingTemplates=templates)
+
+
 def compute_coords(mol: Any, straighten: bool = False) -> None:
     """RDKit's layout with ring templates; ``straighten`` as in ``LayoutRules``."""
-    rdDepictor.Compute2DCoords(mol, useRingTemplates=True)
+    _rdkit(mol, True)
     if straighten:
         rdDepictor.StraightenDepiction(mol)
     conventional(mol)
@@ -97,21 +116,32 @@ def _coordgen(mol: Any) -> None:
         place(mol, xy * BOND / lengths[len(lengths) // 2])
 
 
+def _steady_coordgen(mol: Any) -> None:
+    """CoordGen's coordinates; ValueError when they differ from run to run, as they do for some strained rings."""
+    _coordgen(mol)
+    first = positions(mol)
+    for _ in range(REPEATS):
+        again = Chem.Mol(mol)
+        _coordgen(again)
+        if np.abs(positions(again) - first).max() > 0.01:
+            raise ValueError("CoordGen gives this molecule another layout every time")
+
+
 Layouts = Sequence[tuple[str, Callable[[Any], Any]]]
 LAYOUTS: Layouts = (
-    ("templates", lambda m: rdDepictor.Compute2DCoords(m, useRingTemplates=True)),
-    ("no templates", rdDepictor.Compute2DCoords),
-    ("coordgen", _coordgen))
+    ("templates", partial(_rdkit, templates=True)),
+    ("no templates", partial(_rdkit, templates=False)),
+    ("coordgen", _steady_coordgen))
 
 
 def _candidates(mol: Any, skeleton: Skeleton, rate: Callable[[Any], float], orient: Callable[[Any], None], extra: Layouts,
-                layouts: Optional[Layouts]) -> Callable[[bool], list[Candidate]]:
-    """``more(uneven)`` lists other layouts of ``mol``; the costly ones only when its skeleton is uneven."""
+                layouts: Optional[Layouts]) -> Callable[[bool], Iterator[list[Candidate]]]:
+    """``more(uneven)`` yields other layouts of ``mol``: those of the programs, then those of :mod:`.cage_layout`."""
 
     def rated(name: str, trial: Any, handicap: float) -> Candidate:
-        return Candidate(name, trial, rate(trial) + handicap)
+        return Candidate(name, trial, rate(trial) + handicap, cage_layout.ring_penalty(positions(trial) / BOND, skeleton))
 
-    def more(uneven: bool) -> list[Candidate]:
+    def more(uneven: bool) -> Iterator[list[Candidate]]:
         found, start = [], [positions(mol) / BOND]
         for name, layout in (*extra, *LAYOUTS) if layouts is None else layouts:
             trial = Chem.Mol(mol)
@@ -132,13 +162,16 @@ def _candidates(mol: Any, skeleton: Skeleton, rate: Callable[[Any], float], orie
                 rdDepictor.StraightenDepiction(trial)
                 orient(trial)
                 found.append(rated("evened out", trial, 0.5))
+        yield found
         if layouts is None:
+            found = []
             for penalty, xy in cage_layout.arranged(mol, skeleton, start, UNEVEN, uneven):
                 trial = Chem.Mol(mol)
                 place(trial, xy * BOND)
                 orient(trial)
-                found.append(Candidate("rearranged", trial, penalty + 0.3))
-        return found
+                # The crowding of the groups, which is not counted in the other layouts, only half.
+                found.append(Candidate("rearranged", trial, (penalty + rate(trial)) / 2 + 0.3))
+            yield found
 
     return more
 
