@@ -103,12 +103,7 @@ def _validate(brief: dict) -> list[str]:
 
 
 def _free_directory() -> Path:
-    base = Path(tempfile.gettempdir()) / "scope-figure"
-    candidate, index = base, 2
-    while candidate.exists():
-        candidate = base.with_name(f"{base.name}_{index}")
-        index += 1
-    return candidate
+    return Path(tempfile.gettempdir()) / artifact_safety.fresh_name("scope-figure")
 
 
 def _text(value: Any) -> str:

@@ -1167,8 +1167,9 @@ def open_drawing_studio(
         writer = directory / _STUDIO_WRITER
         code = _studio_writer_js().encode()
         if not writer.is_file() or writer.read_bytes() != code:
-            writer = artifact_safety.resolve_destination(source=None, output_path=None, tag=writer.stem,
-                                                         suffix=".js", base_dir=directory)
+            if writer.exists():  # another version, which older pages still use
+                writer = directory / artifact_safety.fresh_name(writer.stem, ".js")
+            directory.mkdir(parents=True, exist_ok=True)
             try:
                 artifact_safety.stage_validate_publish(writer, lambda staged: staged.write_bytes(code))
             except artifact_safety.OutputExistsError:
