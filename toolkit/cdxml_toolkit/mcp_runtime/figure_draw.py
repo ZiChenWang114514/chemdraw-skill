@@ -30,7 +30,7 @@ from ..chemistry_semantics import is_metal, read_fragments, semantic_key, smiles
 from ..postconditions import check_connected_metal
 from ..render import renderer
 from ..render import coordination_layout
-from ..render.ligand_labels import ALWAYS_LABELS, LIGAND_LABELS, ligand_groups
+from ..render.ligand_labels import ALWAYS_LABELS, LIGAND_LABELS, has_bulky_donor, ligand_groups
 from ..render.route_graph import classify_route, convergent_sections, linked_steps
 from ..render.schema import (
     ACS_LAYOUT_RULES, DEFAULT_WRAP, VALID_WRAPS, ArrowContent, LayoutRules, SchemeDescriptor,
@@ -348,6 +348,7 @@ def _ground(species: list[dict]) -> tuple[list[dict], list[str]]:
         if template is not None:
             # Draw the complex with its metal-ligand bonds instead of a lone metal atom.
             record["template"] = template.id
+            record["hapto"] = template.hapto
             smiles = template.smiles
         if geometry:
             try:
@@ -371,7 +372,7 @@ def _check_isomers(report: dict, grounded: list[dict], artifacts: list[Path], dr
         text = Path(saved).read_text(encoding="utf-8")
         drawn_species = [(ident, mol) for ident, _, mol in
                          figure_house._species_fragments(ET.parse(str(saved)).getroot(), text, grounded)]
-    sandwiches = {g["id"] for g in grounded if metal_templates.hapto_rings(g["smiles"])}
+    sandwiches = {g["id"] for g in grounded if g.get("hapto")}
     wrong = set(asked) - {ident for ident, geometry in asked.items() if not geometry}
     assumed = {}
     for ident, mol in drawn_species:
@@ -580,7 +581,7 @@ def _scheme(brief: dict, grounded: list[dict], max_width: float | None, gap_scal
     structures = {
         g["id"]: StructureRef(id=g["id"], smiles=g["smiles"], label=(str(g["label"]) if g["label"] else None),
                               orientation=orientation.get(g["id"]), ligand_labels=labels.get(g["id"], ()),
-                              hapto=metal_templates.hapto_rings(g["smiles"]), geometry=g.get("geometry"),
+                              hapto=g.get("hapto", ()), geometry=g.get("geometry"),
                               chain=chains.get(g["id"], ()),
                               contract=(plan or {}).get(g["id"], ((),))[0])
         for g in grounded
@@ -1118,7 +1119,6 @@ def _draw(brief: dict, grounded: list[dict], layout_width: float, gap_scale: flo
     scheme = _scheme(brief, grounded, layout_width / scale, gap_scale, line_chars, house, arrow_bonds, plan)
     # Styling may replace mapped nodes. Check the native pairs against the brief after styling.
     cdxml = renderer.render(scheme, _defer_atom_maps=True)
-    cdxml = metal_templates.apply_hapto_templates(cdxml, _hapto_templates(grounded))
     cdxml = _apply_decorations(cdxml, brief, grounded)
     if house is not None:
         cdxml, record["applied"], record["skipped"], warnings = figure_house.apply_house_conventions(
@@ -1226,10 +1226,12 @@ def _relayout(issues: list[dict], max_width: float, gap_scale: float, longest_li
 def _ligand_labels(brief: dict, grounded: list[dict], card_groups, wanted) -> dict[str, list[str]]:
     """Species id -> labels to contract, for the ligands ``wanted(id, label)`` accepts.
 
+    Two tert-butyl groups on one donor atom (PtBu2) always become labels.
     A species whose brief has an ``abbreviate`` list, even an empty one, is left as asked.
     """
     asked = {str(sp.get("id")) for sp in brief["species"] if "abbreviate" in sp}
-    found = {g["id"]: [name for name in ligand_groups(g["smiles"]) if wanted(g["id"], name)]
+    found = {g["id"]: [*(name for name in ligand_groups(g["smiles"]) if wanted(g["id"], name)),
+                       *(["tBu"] if has_bulky_donor(g["smiles"]) else [])]
              for g in grounded if g["id"] not in asked}
     return {ident: list(dict.fromkeys([*card_groups, *groups])) for ident, groups in found.items() if groups}
 
@@ -1295,17 +1297,7 @@ def labels_change(labels: dict[str, list[str]]) -> str:
 
 
 def species_ligand_labels(species: dict) -> tuple[str, ...]:
-    return tuple(g for g in species.get("abbreviate") or () if g in LIGAND_LABELS)
-
-
-def _hapto_templates(grounded: list[dict]) -> dict:
-    """Structure key -> eta-n metal template, for the grounded species drawn from one."""
-    out = {}
-    for item in grounded:
-        template = metal_templates.find_template(smiles=item["smiles"]) if item.get("template") else None
-        if template is not None and template.hapto:
-            out[semantic_key(Chem.MolFromSmiles(item["smiles"]))] = template
-    return out
+    return tuple(g for g in species.get("abbreviate") or () if g in (*LIGAND_LABELS, "tBu"))
 
 
 def _drawn_inventory(target: Path) -> tuple[dict[str, list[str]], list[str]]:

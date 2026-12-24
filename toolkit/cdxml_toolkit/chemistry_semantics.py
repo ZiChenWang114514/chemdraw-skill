@@ -158,6 +158,17 @@ def mark_written_hydrogens(mol, smiles):
             atom.SetBoolProp('_written_hydrogen', True)
 
 
+def show_hydrides(mol, bound=()):
+    """``mol`` with the hydrides of its metal complexes as atoms of their own, after the other atoms.
+
+    A hydride is a ligand with a place at the metal; in the label (RuH) it would stand on another ligand.
+    ``bound`` are metals that have ligands without a bond in ``mol`` (eta-n).
+    """
+    metals = [a.GetIdx() for a in mol.GetAtoms() if is_metal(a) and a.GetTotalNumHs()
+              and (a.GetDegree() > 1 or a.GetIdx() in bound)]
+    return Chem.AddHs(mol, onlyOnAtoms=metals) if metals else mol
+
+
 def conventional_halogen_oxides(mol):
     """``mol`` with Cl(3+) and four O(-) of a perchlorate written with double bonds, as chemists draw it.
 
@@ -421,13 +432,45 @@ def _centre_nodes(fragment):
     return {n.get('id') for n in fragment.findall('n') if n.get('NodeType') in CENTRE_NODETYPES}
 
 
+def eta_charges(fragment):
+    """Node id -> charge that SMILES needs, for eta-n ligands drawn with one carbon a valence short (Cp, allyl).
+
+    The carbon becomes the anion and its metal the cation again.
+    """
+    found = {}
+    nodes = {n.get('id'): n for n in fragment.findall('n')}
+    order, metal_of = {}, {}
+    for bond in fragment.findall('b'):
+        ends = (bond.get('B'), bond.get('E'))
+        for end, other in (ends, ends[::-1]):
+            order[end] = order.get(end, 0) + int(bond.get('Order', '1') if bond.get('Order', '1').isdigit() else 0)
+            if end in nodes and nodes[end].get('NodeType') == 'MultiAttachment':
+                metal_of[end] = other
+    for centre, metal in metal_of.items():
+        for member in (nodes[centre].get('Attachments') or '').split():
+            node = nodes.get(member)
+            if (node is not None and metal in nodes and node.get('Element', '6') == '6' and not node.get('Charge')
+                    and not node.get('Radical') and member not in found
+                    and order.get(member, 0) + int(node.get('NumHydrogens') or 9) == 3):
+                found[member] = -1
+                found[metal] = found.get(metal, int(nodes[metal].get('Charge') or 0)) + 1
+    return found
+
+
 def without_centre_bonds(fragment):
-    """``fragment`` without its multi-centre nodes (eta-n bonds) and their bonds, which a reader takes for carbons."""
+    """``fragment`` without its multi-centre nodes (eta-n bonds) and their bonds, which a reader takes for carbons.
+
+    A cyclopentadienyl or allyl ligand drawn without charges becomes the anion again, its metal the cation.
+    """
     centres = _centre_nodes(fragment)
     if not centres:
         return fragment
     fragment = deepcopy(fragment)
+    charges = eta_charges(fragment)
     for node in fragment.findall('n'):
+        if node.get('id') in charges:
+            node.set('Element', node.get('Element', '6'))
+            node.set('Charge', str(charges[node.get('id')]))
         if node.get('id') in centres:
             fragment.remove(node)
     for bond in fragment.findall('b'):
@@ -444,10 +487,25 @@ def centre_bond_warning(fragment):
             "variable-position bond). SMILES cannot express it, so the bonded parts are given as separate components.")
 
 
+def _metals_with_hydrides(fragment):
+    """Node ids of the metals with a drawn hydrogen, which RDKit's CDXML reader loses beside donor bonds."""
+    kind = {n.get('id'): int(n.get('Element') or 6) for n in fragment.findall('n')
+            if n.get('NodeType') in (None, 'Element')}
+    pairs = [(b.get('B'), b.get('E')) for b in fragment.findall('b')]
+    return {metal for pair in pairs for metal, other in (pair, pair[::-1])
+            if kind.get(metal, 6) not in NONMETALS and kind.get(other) == 1}
+
+
 def read_fragment_element(fragment, *, sanitize=True, remove_hs=True):
     """Molecules RDKit reads from one ``<fragment>`` element (a list; may be empty)."""
     labels = {}
     fragment = _donor_labels_spelled_out(without_centre_bonds(fragment))
+    hydrides = _metals_with_hydrides(fragment)
+    if hydrides:
+        fragment = deepcopy(fragment)
+        for node in fragment.findall('n'):
+            if node.get('id') in hydrides and node.get('NumHydrogens') is None:
+                node.set('NumHydrogens', '0')
     if any(b.get('BS') == 'U' for b in fragment.iter('b')):
         fragment = deepcopy(fragment)
         for bond in fragment.iter('b'):
@@ -477,7 +535,11 @@ def read_fragment_element(fragment, *, sanitize=True, remove_hs=True):
                     node.remove(caption)
             node.set('Element', '0')
     block = '<CDXML><page id="90000000">' + ET.tostring(fragment, encoding='unicode') + '</page></CDXML>'
-    molecules = list(Chem.MolsFromCDXML(block, sanitize=sanitize, removeHs=remove_hs))
+    molecules = list(Chem.MolsFromCDXML(block, sanitize=sanitize, removeHs=remove_hs and not hydrides))
+    if hydrides and remove_hs:
+        for atom in (a for mol in molecules for a in mol.GetAtoms() if is_metal(a)):
+            atom.SetNoImplicit(True)  # keeps the count of the hydrogens taken off
+        molecules = [Chem.RemoveHs(mol, sanitize=sanitize) for mol in molecules]
     mapped = any(n.get('AtomMap') for n in fragment.iter('n'))
     for mol in molecules:
         for atom in mol.GetAtoms():

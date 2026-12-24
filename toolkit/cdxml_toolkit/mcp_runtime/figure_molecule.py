@@ -20,7 +20,7 @@ from ..constants import ACS_BOND_LENGTH
 from ..publication.house_styles import APPLIED_FIGURE_CONVENTIONS, HouseStyle
 from ..render import renderer
 from ..render.schema import StructureRef
-from . import figure_brief, figure_house, figure_lint, metal_templates
+from . import figure_brief, figure_house, figure_lint
 from ..runtime_support import artifact_safety
 
 MOLECULE_KEYS = {"kind", "species", "max_width", "columns", "title", "panel_label", "style", "numbering", "properties"}
@@ -336,7 +336,7 @@ def _layout_fragments(
                 label=label,
                 orientation=sp.get("orientation"),
                 ligand_labels=species_ligand_labels(sp),
-                hapto=metal_templates.hapto_rings(item["smiles"]),
+                hapto=item.get("hapto", ()),
                 geometry=item.get("geometry"),
                 contract=plan.get(item["id"], ((),))[0],
                 under_lines=tuple(figure_house.caption_lines(sp["caption"])) if sp.get("caption") else (),
@@ -451,7 +451,6 @@ def _draw_once(
         return "\n".join(parts)
 
     cdxml = renderer.render_with(build)
-    cdxml = metal_templates.apply_hapto_templates(cdxml, figure_draw._hapto_templates(grounded))
     cdxml = figure_draw._apply_decorations(cdxml, brief, grounded)
     record: dict[str, list[str]] = {"applied": list(pre_applied or ()), "skipped": [], "warnings": []}
     if True:

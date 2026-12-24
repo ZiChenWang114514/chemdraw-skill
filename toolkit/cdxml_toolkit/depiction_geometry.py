@@ -14,6 +14,7 @@ from .constants import NONMETALS
 STACKED = 0.12         # unbonded atoms closer than this are printed on one spot
 CROWDED = 0.5          # unbonded atoms closer than this are hard to tell apart
 ON_BOND = 0.06         # an atom this close to a bond that is not its own seems to be part of it
+TOUCHING = 0.4         # an atom this close to a bond of another part seems to touch it
 SQUEEZED = 0.36        # a bond shorter than this disappears under a label or a line join
 STRETCHED = 2.6        # a bond longer than this does not read as one bond
 STRETCHED_ELASTIC = 3.0  # the same for a bond of a metal, which has to get out from between bulky ligands
@@ -131,6 +132,22 @@ class Skeleton:
 
     def measure(self, points) -> "Measure":
         return Measure(self, np.asarray(points, dtype=float).reshape(-1, np.shape(points)[-1])[:, :2])
+
+    def touching(self, points) -> int:
+        """How often an atom comes close to a bond of another ring system or chain without lying on it."""
+        xy, pairs = np.asarray(points, dtype=float)[:, :2], self.pairs
+        if not len(pairs):
+            return 0
+        xy = xy / _unit(xy, pairs)
+        start, along = xy[pairs[:, 0]], xy[pairs[:, 1]] - xy[pairs[:, 0]]
+        part = np.clip(((xy[None] - start[:, None]) * along[:, None]).sum(axis=2)
+                       / np.maximum((along ** 2).sum(axis=1), 1e-9)[:, None], 0.0, 1.0)
+        near = np.linalg.norm(xy[None] - start[:, None] - part[..., None] * along[:, None], axis=2) < TOUCHING
+        near[np.arange(len(pairs)), pairs[:, 0]] = near[np.arange(len(pairs)), pairs[:, 1]] = False
+        for number in set(self.system.tolist()) - {-1}:  # a bridge may pass its own ring system
+            own = self.system == number
+            near[np.ix_(own, np.unique(pairs[own]))] = False
+        return int(near.sum())
 
     def relaxed(self, points, steps: int = 300) -> np.ndarray:
         """``points`` evened out: bonds to one length, small rings to regular ones, other atoms apart.

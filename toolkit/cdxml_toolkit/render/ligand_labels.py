@@ -7,6 +7,7 @@ were the size of its label; ``figure_house`` replaces the ligand's atoms by the 
 """
 from __future__ import annotations
 
+import json
 import math
 from typing import Any, Callable, Iterable
 
@@ -25,6 +26,20 @@ def ligand_groups(smiles: str) -> list[str]:
     """The ligand labels that apply to a structure, in table order."""
     mol = Chem.MolFromSmiles(smiles)
     return [name for name in LIGAND_LABELS if mol is not None and group_matches(mol, [name])]
+
+
+def _label_matches(mol: Any, groups: Iterable[str]) -> list[tuple[str, tuple[int, ...], int]]:
+    """The ligands that ``groups`` write as labels, and the tert-butyl groups on the other donor atoms."""
+    return [(name, match, outside)
+            for name, match, outside in group_matches(mol, [g for g in groups if g in (*LIGAND_LABELS, "tBu")])
+            if name != "tBu" or any(is_metal(n) for n in mol.GetAtomWithIdx(outside).GetNeighbors())]
+
+
+def has_bulky_donor(smiles: str) -> bool:
+    """Whether a donor atom of a complex carries two tert-butyl groups, which are usually written as tBu."""
+    mol = Chem.MolFromSmiles(smiles)
+    donors = [outside for name, _, outside in _label_matches(mol, ["PtBu3", "tBu"]) if name == "tBu"]
+    return any(donors.count(donor) == 2 for donor in donors)
 
 
 def lengthen_metal_bonds(mol: Any) -> None:
@@ -55,29 +70,32 @@ def compute_contracted(mol: Any, groups: Iterable[str], compute: Callable[[Any, 
     ``compute(reduced, adjust)`` gives the reduced molecule clear coordinates, passing every depiction
     it tries through ``adjust``. A normal bond is ``BOND`` long in the result.
     """
-    matches = [match for _, match, _ in group_matches(mol, [g for g in groups if g in LIGAND_LABELS])]
+    found = _label_matches(mol, groups)
+    matches = [match for _, match, _ in found]
     if not matches:
         return False
     small = Chem.RWMol(mol)
     gone = sorted({i for match in matches for i in match[1:]}, reverse=True)
-    for match in matches:
-        donor = small.GetAtomWithIdx(match[0])
-        donor.SetNumExplicitHs(3)
-        donor.SetNoImplicit(True)
+    for name, match, _ in found:
+        first = small.GetAtomWithIdx(match[0])
+        if name == "tBu":
+            first.SetAtomicNum(7)  # its label (NH2) takes the room that tBu will
+        first.SetNumExplicitHs(2 if name == "tBu" else 3)
+        first.SetNoImplicit(True)
     for i in gone:
         small.RemoveAtom(i)
     reduced = small.GetMol()
     Chem.SanitizeMol(reduced)
-    compute(reduced, lengthen_metal_bonds)
     kept = [i for i in range(mol.GetNumAtoms()) if i not in set(gone)]
+    reduced.SetProp("_reduced_from", json.dumps(kept))
+    compute(reduced, lengthen_metal_bonds)
     source, target = reduced.GetConformer(), Chem.Conformer(mol.GetNumAtoms())
     target.Set3D(False)
     for new, old in enumerate(kept):
         target.SetAtomPosition(old, source.GetAtomPosition(new))
-    for match in matches:
+    for _, match, outside in found:
         at = target.GetAtomPosition(match[0])
-        metal = next(n.GetIdx() for n in mol.GetAtomWithIdx(match[0]).GetNeighbors() if n.GetIdx() not in match)
-        way = 1.0 if target.GetAtomPosition(metal).x <= at.x else -1.0
+        way = 1.0 if target.GetAtomPosition(outside).x <= at.x else -1.0
         for k, i in enumerate(match[1:], 1):
             # Placeholders reserve the label's room, each at a spot of its own: atoms are later found by place.
             target.SetAtomPosition(i, (at.x + way * BOND, at.y + 0.005 * k, 0.0))
@@ -86,4 +104,5 @@ def compute_contracted(mol: Any, groups: Iterable[str], compute: Callable[[Any, 
     return True
 
 
-__all__ = ["ALWAYS_LABELS", "LIGAND_LABELS", "compute_contracted", "lengthen_metal_bonds", "ligand_groups"]
+__all__ = ["ALWAYS_LABELS", "LIGAND_LABELS", "compute_contracted", "has_bulky_donor", "lengthen_metal_bonds",
+           "ligand_groups"]

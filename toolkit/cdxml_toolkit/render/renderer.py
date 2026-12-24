@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET
 from copy import deepcopy
 from functools import partial
 from dataclasses import dataclass, field, replace as dataclass_replace
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 from xml.sax.saxutils import escape as xml_escape
 
 from ..constants import (
@@ -48,7 +48,8 @@ from ..constants import (
     LAYOUT_PLUS_GAP,
     LAYOUT_ROW_GAP,
 )
-from ..cdxml_utils import ELECTRON_CLEARANCE, LABEL_H_WIDTH, arc_points, atom_label, drawn_fragment_bbox, electron_marks, electron_symbols, hydrogens_lead, incident_vectors, label_issues, line_pitch, plain_line_width, text_line_widths
+from ..cdxml_utils import ELECTRON_CLEARANCE, LABEL_H_WIDTH, arc_points, atom_label, crossing_issues, drawn_fragment_bbox, electron_marks, electron_symbols
+from ..cdxml_utils import eta_attachment, hydrogens_lead, incident_vectors, label_issues, line_pitch, plain_line_width, text_line_widths
 from ..depiction_geometry import Skeleton
 from ..text_formatting import build_formatted_s_xml, drawn_text, normalize_condition_text
 
@@ -274,9 +275,13 @@ def _open_out(atoms: List[Dict], bonds: List[Dict]) -> None:
 
 def _trial_fragment(mol: Any) -> str:
     """Fragment XML of a candidate layout; raises when it does not read back as the molecule."""
+    return _trial_xml(*_mol_fragment_data(mol, 0.0, 0.0, _depiction_unit(mol)))
+
+
+def _trial_xml(atoms: List[Dict], bonds: List[Dict]) -> str:
     token = _fragment_receipts.set(None)  # trial drawings are not part of the drawing
     try:
-        return _build_fragment(*_mol_fragment_data(mol, 0.0, 0.0, _depiction_unit(mol)), _IDGen(1000))[0]
+        return _build_fragment(atoms, bonds, _IDGen(1000))[0]
     finally:
         _fragment_receipts.reset(token)
 
@@ -288,9 +293,11 @@ def _improve(mol: Any, **options: Any) -> Any:
     stereocentre; its other atoms keep their numbers.
     """
     from . import depiction
+    from ..chemistry_semantics import is_metal
 
     written = [a.GetIdx() for a in mol.GetAtoms() if a.HasProp("_written_hydrogen")]
-    plain = any(a.GetAtomicNum() == 1 for a in mol.GetAtoms())  # every hydrogen is already an atom
+    # Every hydrogen is already an atom, those on a metal set aside.
+    plain = any(a.GetAtomicNum() == 1 and not any(map(is_metal, a.GetNeighbors())) for a in mol.GetAtoms())
 
     def shown(trial: Any, fusion: bool = True) -> Any:
         return trial if plain else depiction.display_hydrogens(trial, written, fusion)
@@ -315,13 +322,31 @@ def _improve(mol: Any, **options: Any) -> Any:
 def _lay_out(mol: Any, adjust: Optional[Callable[[Any], None]] = None, *, straighten: bool = False,
              geometry: Optional[str] = None) -> Any:
     """Give ``mol`` its 2D coordinates, every layout passed through ``adjust``; returns the molecule to draw."""
+    from rdkit import Chem
+
+    from .chelate_layout import chelate_layouts, chelate_metals
     from .coordination_layout import coordination_coordinates, coordination_metal, other_layouts
-    from .depiction import compute_coords, conventional
+    from .depiction import compute_coords, conventional, place, positions
 
     metal = coordination_metal(mol, geometry)
     if metal is not None:
+        if geometry is None and mol.GetAtomWithIdx(metal).GetDegree() == 4 and chelate_metals(mol):
+            trial = Chem.Mol(mol)
+            if _first_clear(trial, chelate_layouts(), _trial_fragment, apart=True):
+                place(mol, positions(trial))
+                return _improve(mol, layouts=[], orient=lambda trial: None, tolerance=math.inf)
         coordination_coordinates(mol, metal, geometry)
         return _improve(mol, layouts=other_layouts(mol, metal, geometry), orient=lambda trial: None)
+    if chelate_metals(mol):
+        layouts = chelate_layouts()
+        try:
+            clear = (_first_clear(mol, layouts, _trial_fragment)
+                     or _first_clear(mol, chelate_layouts(longest=True), _trial_fragment))
+        except ValueError:  # some other kind of ring through a metal
+            pass
+        else:
+            tolerance = {"tolerance": math.inf} if clear else {}  # a clear one stands as it is
+            return _improve(mol, layouts=layouts[1:], orient=lambda trial: None, **tolerance)
     compute_coords(mol, straighten)
     if adjust is None:
         return _improve(mol, extra=_long_metal_bonds(mol, straighten))
@@ -332,6 +357,90 @@ def _lay_out(mol: Any, adjust: Optional[Callable[[Any], None]] = None, *, straig
         adjust(trial)
 
     return _improve(mol, orient=orient)
+
+
+def _eta_fragment_data(mol: Any, hapto: Sequence, center_x: float, center_y: float) -> Tuple[List[Dict], List[Dict]]:
+    """Atom/bond dicts of a complex with eta-n ligands; ``hapto`` lists (metal, ligand atoms).
+
+    A cyclopentadienyl or allyl ligand and its metal are drawn without the charges that SMILES needs.
+    """
+    # A metal has no bond to its eta-n ligands here, but it stands where it belongs.
+    atoms, bonds = _mol_fragment_data(mol, center_x, center_y, _BOND_UNIT, part_ions=False)
+    at = {a["index"]: a for a in atoms}
+    atoms[0]["_hapto"] = [(metal + 1, [i + 1 for i in ligand]) for metal, ligand in hapto]
+    for metal, ligand in atoms[0]["_hapto"]:
+        anions = [i for i in ligand if at[i].get("charge") == -1 and at[i].get("num_hydrogens") is not None]
+        if len(anions) == 1 and (at[metal].get("charge") or 0) > 0:
+            at[anions[0]].update(charge=0, eta_anion=True)
+            at[metal]["charge"] -= 1
+    return atoms, bonds
+
+
+def _lay_out_eta(mol: Any, adjust: Optional[Callable[[Any], None]] = None, *, hapto: Sequence) -> None:
+    """Coordinates for a complex with eta-n ligands. ``mol`` may lack the atoms of contracted ligands."""
+    from rdkit import Chem
+
+    from . import depiction
+    from .chelate_layout import chelate_layouts, chelate_metals
+    from .sandwich_layout import sandwich_coordinates
+
+    if mol.HasProp("_reduced_from"):
+        number = {old: new for new, old in enumerate(json.loads(mol.GetProp("_reduced_from")))}
+        hapto = [(number[metal], [number[i] for i in ligand]) for metal, ligand in hapto]
+    metal = hapto[0][0]
+    if (len({m for m, _ in hapto}) == 1 and len(hapto) < 3 and metal not in chelate_metals(mol)
+            and all(len(ligand) > 4 for _, ligand in hapto)):
+        sandwich_coordinates(mol, hapto)
+        return
+
+    def draw(trial: Any) -> str:
+        return _trial_xml(*_eta_fragment_data(trial, hapto, 0.0, 0.0))
+
+    def moved(trial: Any, layout: Optional[Callable[[Any], None]] = None) -> Any:
+        """The molecule itself with the coordinates of ``trial``, or those that ``layout`` gives it."""
+        shown = Chem.Mol(mol)
+        depiction.place(shown, depiction.positions(trial))
+        if layout is not None:
+            layout(shown)
+        return shown
+
+    def on_linked(trial: Any, layout: Callable[[Any], None]) -> None:
+        depiction.place(trial, depiction.positions(moved(trial, layout)))
+
+    layouts = chelate_layouts(hapto)
+    if _first_clear(mol, layouts, draw) or _first_clear(mol, chelate_layouts(hapto, longest=True), draw):
+        return
+    linked = Chem.RWMol(mol)  # groups are moved about bonds, so each ligand needs one to its metal
+    for metal, ligand in hapto:
+        linked.AddBond(int(metal), int(ligand[0]), Chem.BondType.ZERO)
+    depiction.improve(linked, lambda trial: draw(moved(trial)), orient=lambda trial: None,
+                      layouts=[(name, partial(on_linked, layout=layout)) for name, layout in layouts[1:]])
+    depiction.place(mol, depiction.positions(linked))
+
+
+def _first_clear(mol: Any, layouts: Sequence, draw: Callable[[Any], str], apart: bool = False) -> bool:
+    """Give ``mol`` the first of the ``layouts`` that has no findings, else the first one; say whether it is clear.
+
+    One in which no part comes close to another goes first; with ``apart`` only such a one counts as clear.
+    The order of the layouts is their rank and none is turned: they all stand the usual way round.
+    """
+    from rdkit import Chem
+
+    skeleton, close = Skeleton.of(mol), None
+    for _, layout in layouts:
+        trial = Chem.Mol(mol)
+        layout(trial)
+        try:
+            fragment = ET.fromstring(draw(trial))
+        except ValueError:
+            continue
+        if not label_issues(fragment) and not crossing_issues(fragment):
+            if not skeleton.touching(trial.GetConformer().GetPositions()):
+                layout(mol)
+                return True
+            close = close or (None if apart else layout)
+    (close or layouts[0][1])(mol)
+    return close is not None
 
 
 def _long_metal_bonds(mol: Any, straighten: bool) -> List[Tuple[str, Callable[[Any], None]]]:
@@ -381,32 +490,35 @@ def _smiles_to_fragment_data(
     except ImportError:
         raise RuntimeError("RDKit is required for SMILES→structure conversion")
 
-    from ..chemistry_semantics import mark_written_hydrogens, mol_with_written_hydrogens
+    from ..chemistry_semantics import mark_written_hydrogens, mol_with_written_hydrogens, show_hydrides
 
     mol = mol_with_written_hydrogens(smiles) if written_hydrogens else Chem.MolFromSmiles(smiles)
     if mol is None:
         return None
 
-    if hapto or chain:
-        if hapto:
-            from .sandwich_layout import sandwich_coordinates
+    from .ligand_labels import compute_contracted
 
-            sandwich_coordinates(mol, hapto)
-        else:
-            from .chain_layout import chain_coordinates
+    if hapto:
+        mol = show_hydrides(mol, {metal for metal, _ in hapto})
+        lay_out = partial(_lay_out_eta, hapto=hapto)
+        if not (ligand_labels and compute_contracted(mol, ligand_labels, lay_out)):
+            lay_out(mol)
+        atoms, bonds = _eta_fragment_data(mol, hapto, center_x, center_y)
+        _cache_put(cache_key, atoms, bonds)
+        return atoms, bonds
+    if chain:
+        from .chain_layout import chain_coordinates
 
-            chain_coordinates(mol, *chain)
-        # The metal of a sandwich has no bond to its rings here, but it stands where it belongs.
-        atoms, bonds = _mol_fragment_data(mol, center_x, center_y, _BOND_UNIT, part_ions=not hapto)
+        chain_coordinates(mol, *chain)
+        atoms, bonds = _mol_fragment_data(mol, center_x, center_y, _BOND_UNIT)
         _cache_put(cache_key, atoms, bonds)
         return atoms, bonds
 
-    from .ligand_labels import compute_contracted
-
+    if not written_hydrogens:
+        mark_written_hydrogens(mol, smiles)
+        mol = show_hydrides(mol)
     lay_out = partial(_lay_out, straighten=straighten, geometry=geometry)
     if not (ligand_labels and compute_contracted(mol, ligand_labels, lay_out)):
-        if not written_hydrogens:
-            mark_written_hydrogens(mol, smiles)
         mol = lay_out(mol)
     atoms, bonds = _mol_fragment_data(mol, center_x, center_y, _depiction_unit(mol))
     _cache_put(cache_key, atoms, bonds)
@@ -490,13 +602,14 @@ def _align_mol_to_reference(
         from rdkit import Chem
         from rdkit.Chem import rdFMCS
         from ..chemistry_diff import depict_on
+        from .chelate_layout import chelate_metals
         from .coordination_layout import coordination_metal
     except ImportError:
         return None
 
     if target_mol is None or ref_mol is None:
         return None
-    if coordination_metal(target_mol) is not None:
+    if coordination_metal(target_mol) is not None or chelate_metals(target_mol):
         return None  # its donors have fixed places round the metal
 
     cache_key: Optional[Tuple[Any, ...]] = None
@@ -668,7 +781,7 @@ def _build_fragment(
             attrs.append('NeedsClean="yes"')
             if charge:
                 attrs.append(f'Charge="{charge}"')
-        elif rad_attr_val and nh is not None:
+        elif (rad_attr_val or a.get("eta_anion")) and nh is not None:
             attrs.append(f'NumHydrogens="{nh}"')
 
         if rad_attr_val:
@@ -752,6 +865,10 @@ def _build_fragment(
         lines.append(f'<b {" ".join(attrs)}/>')
 
     lines += symbols
+    place = {a["index"]: (a["x"], a["y"]) for a in atoms}
+    for metal, ligand in (atoms[0].get("_hapto") or ()) if atoms else ():
+        lines += [ET.tostring(element, encoding="unicode") for element in eta_attachment(
+            ids.next(), ids.next(), [(atom_id_map[k], *place[k]) for k in ligand], atom_id_map[metal])]
     lines.append('</fragment>')
     fragment_xml = "\n".join(lines)
     source_cx = atoms[0].get('_source_cxsmiles') if atoms else None
