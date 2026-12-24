@@ -1,0 +1,175 @@
+# reactants | other species | product
+OB(O)c1ccccc1 Clc1ccncc1 | CC(=O)[O-].CC(=O)[O-].[Pd+2] [O-]P(=O)([O-])[O-].[K+].[K+].[K+] CCCCO | c1ccc(-c2ccncc2)cc1
+Nc1ccccc1 Brc1ccccc1 | CC(C)(C)[O-].[Na+] Cc1ccccc1 | c1ccc(Nc2ccccc2)cc1
+C1COCCN1 Clc1ccccn1 | CC(C)(C)[O-].[K+] C1COCCO1 | c1ccc(N2CCOCC2)nc1
+C=CCBr Oc1ccccc1 | O=C([O-])[O-].[K+].[K+] CC(C)=O | C=CCOc1ccccc1
+CCBr O=C1NC(=O)c2ccccc21 | O=C([O-])[O-].[K+].[K+] CN(C)C=O | CCN1C(=O)c2ccccc2C1=O
+CCN1C(=O)c2ccccc2C1=O | NN CCO | CCN
+CC(=O)c1ccccc1 | [Na+].[BH4-] CO | CC(O)c1ccccc1
+CC(=O)c1ccccc1 C[Mg]I | C1CCOC1 [Cl-].[NH4+] | CC(C)(O)c1ccccc1
+CC(=O)OCC | [Li+].[AlH4-] CCOCC | CCO
+C=Cc1ccccc1 | B C1CCOC1 OO [Na+].[OH-] | OCCc1ccccc1
+C#Cc1ccccc1 | O OS(=O)(=O)O [Hg+2].[O-]S(=O)(=O)[O-] | CC(=O)c1ccccc1
+C=C(C)C | O OS(=O)(=O)O | CC(C)(C)O
+C1=CCCCC1 BrBr | ClC(Cl)(Cl)Cl | BrC1CCCCC1Br
+C1=CCCCC1 | O=[Os](=O)(=O)=O C[N+]1([O-])CCOCC1 CC(C)=O O | OC1CCCCC1O
+C1=CCCCC1 | O=[O+][O-] CSC ClCCl | O=CCCCCC=O
+CCCCBr [K+].[I-] | CC(C)=O | CCCCI
+CCCCO Br |  | CCCCBr
+CC(C)(C)O Cl |  | CC(C)(C)Cl
+OCc1ccccc1 ClC(Cl)(Cl)C(=N)OCc1ccccc1 | OS(=O)(=O)C(F)(F)F ClCCl | c1ccc(COCc2ccccc2)cc1
+Oc1ccccc1 CC(=O)OC(C)=O | c1ccncc1 | CC(=O)Oc1ccccc1
+O=C(O)c1ccccc1O CC(=O)OC(C)=O | OS(=O)(=O)O | CC(=O)Oc1ccccc1C(=O)O
+Nc1ccc(O)cc1 CC(=O)OC(C)=O | O | CC(=O)Nc1ccc(O)cc1
+CCO | OS(=O)(=O)O | CCOCC
+CCOC(C)=O | CC[O-].[Na+] CCO | CCOC(=O)CC(C)=O
+CCOC(=O)CC(C)=O CCBr | CC[O-].[Na+] CCO | CCOC(=O)C(CC)C(C)=O
+CCOC(=O)CC(C)=O O=Cc1ccccc1 NC(N)=O | Cl CCO | CCOC(=O)C1=C(C)NC(=O)NC1c1ccccc1
+CCOC(=O)CC(C)=O Oc1cccc(O)c1 | OS(=O)(=O)O | Cc1cc(=O)oc2cc(O)ccc12
+O=Cc1ccccc1 CC(=O)OC(C)=O | CC(=O)[O-].[Na+] | O=C(O)C=Cc1ccccc1
+O=Cc1ccccc1 C[N+](=O)[O-] | [NH4+].CC(=O)[O-] CC(=O)O | O=[N+]([O-])C=Cc1ccccc1
+O=Cc1ccccc1 | [K+].[C-]#N CCO | O=C(c1ccccc1)C(O)c1ccccc1
+O=Cc1ccccc1 NO | Cl CC(=O)[O-].[Na+] CCO | ON=Cc1ccccc1
+O=C1CCCCC1 NO | c1ccncc1 CCO | ON=C1CCCCC1
+ON=C1CCCCC1 | OS(=O)(=O)O | O=C1CCCCCN1
+O=C1CCCCC1 C1CCNC1 | Cc1ccc(S(=O)(=O)O)cc1 Cc1ccccc1 | C1=C(N2CCCC2)CCCC1
+O=C1CCCCC1 C[Si](C)(C)Cl | CC(C)[N-]C(C)C.[Li+] C1CCOC1 | C[Si](C)(C)OC1=CCCCC1
+O=C1CCCCC1 | O=C(OO)c1cccc(Cl)c1 ClCCl | O=C1CCCCCO1
+O=C1CCCCC1 [C-]#N.[Na+] | OS(=O)(=O)O | N#CC1(O)CCCCC1
+CC(=O)Cl CNC | Cl CCN(CC)CC ClCCl | CC(=O)N(C)C
+CCOC(=O)Cl NCc1ccccc1 | O=C([O-])O.[Na+] O CCOC(C)=O | CCOC(=O)NCc1ccccc1
+O=C(Cl)OCc1ccccc1 NCC(=O)O | [Na+].[OH-] O | O=C(O)CNC(=O)OCc1ccccc1
+O=C(O)CNC(=O)OCc1ccccc1 | [H][H] [Pd] CO | NCC(=O)O
+CC(C)(C)OC(=O)NCC(=O)O COC(=O)C(N)C | CCN=C=NCCCN(C)C.Cl On1nnc2ccccc21 CCN(C(C)C)C(C)C CN(C)C=O | COC(=O)C(C)NC(=O)CNC(=O)OC(C)(C)C
+COC(=O)c1ccccc1 N | CO | NC(=O)c1ccccc1
+COC(=O)c1ccccc1 NN | CCO | NNC(=O)c1ccccc1
+COC(=O)c1ccccc1 CCO | CC[O-].[Na+] | CCOC(=O)c1ccccc1
+CCOC(=O)c1ccccc1 CO | C[O-].[Na+] | COC(=O)c1ccccc1
+NC(=O)c1ccccc1 | O=P(Cl)(Cl)Cl | N#Cc1ccccc1
+N#Cc1ccccc1 | OO O=C([O-])[O-].[K+].[K+] CS(C)=O | NC(=O)c1ccccc1
+N#Cc1ccccc1 CCO Cl |  | CCOC(=N)c1ccccc1.Cl
+O=C(O)c1ccccc1 ClC(=O)C(=O)Cl | CN(C)C=O ClCCl | O=C(Cl)c1ccccc1
+Nc1ccccc1 Cl[Cu] | O=N[O-].[Na+] | Clc1ccccc1
+Nc1ccccc1 CN(C)c1ccccc1 O=N[O-].[Na+] | Cl O | CN(C)c1ccc(N=Nc2ccccc2)cc1
+Nc1ccccc1 O=S(=O)(Cl)c1ccc(C)cc1 | c1ccncc1 | Cc1ccc(S(=O)(=O)Nc2ccccc2)cc1
+Nc1ccccc1 S=C=Nc1ccccc1 | CCO | S=C(Nc1ccccc1)Nc1ccccc1
+Nc1ccccc1 CC(=O)CC(C)=O | OS(=O)(=O)O | Cc1cc(C)c2ccccc2n1
+Nc1ccccc1 OCC(O)CO | OS(=O)(=O)O O=[N+]([O-])c1ccccc1 | c1ccc2ncccc2c1
+Nc1ccccc1N OC=O |  | c1ccc2[nH]cnc2c1
+Nc1ccccc1N CC(=O)O | Cl | Cc1nc2ccccc2[nH]1
+Nc1ccccc1O O=C(O)c1ccccc1 | O=P(O)(O)O | c1ccc(-c2nc3ccccc3o2)cc1
+O=C(NN)c1ccccc1 O=C(O)c1ccccc1 | O=P(Cl)(Cl)Cl | c1ccc(-c2nnc(-c3ccccc3)o2)cc1
+O=C(CBr)c1ccccc1 CC(N)=S | CCO | Cc1nc(-c2ccccc2)cs1
+CC(=O)CC(C)=O NN | CCO | Cc1cc(C)[nH]n1
+CC(=O)CC(C)=O NNc1ccccc1 | CC(=O)O | Cc1cc(C)n(-c2ccccc2)n1
+CC(=O)CCC(C)=O | Cc1ccc(S(=O)(=O)O)cc1 Cc1ccccc1 | Cc1ccc(C)o1
+CC(=O)CCC(C)=O NCc1ccccc1 | CC(=O)O | Cc1ccc(C)n1Cc1ccccc1
+c1ccccc1 CC(C)Cl | Cl[Al](Cl)Cl | CC(C)c1ccccc1
+c1ccccc1 BrBr | Br[Fe](Br)Br | Brc1ccccc1
+c1ccccc1 O=C1CCC(=O)O1 | Cl[Al](Cl)Cl | O=C(O)CCC(=O)c1ccccc1
+COc1ccccc1 CC(=O)OC(C)=O | Cl[Zn]Cl | COc1ccc(C(C)=O)cc1
+COc1ccccc1 O=C1CCC(=O)N1Br | CC#N | COc1ccc(Br)cc1
+Cc1ccccc1 | O=[Mn](=O)(=O)[O-].[K+] O | O=C(O)c1ccccc1
+Brc1ccccc1 C[Sn](C)(C)c1ccccn1 | c1ccc(P(c2ccccc2)c2ccccc2)cc1 CN(C)C=O | c1ccc(-c2ccccn2)cc1
+Brc1ccccc1 N#C[Cu] | CN(C)C=O | N#Cc1ccccc1
+Brc1ccccc1 O=C=O | [Mg] C1CCOC1 Cl | O=C(O)c1ccccc1
+Brc1ccccc1 CN(C)C=O | [Li]CCCC C1CCOC1 | O=Cc1ccccc1
+Brc1ccccc1 COB(OC)OC | [Li]CCCC C1CCOC1 Cl | OB(O)c1ccccc1
+Ic1ccccc1 C=Cc1ccccc1 | CC(=O)[O-].CC(=O)[O-].[Pd+2] CCN(CC)CC CC#N | C(=Cc1ccccc1)c1ccccc1
+C#C[Si](C)(C)C Ic1ccccc1 | [Cu]I CCN(CC)CC C1CCOC1 | C[Si](C)(C)C#Cc1ccccc1
+C[Si](C)(C)C#Cc1ccccc1 | O=C([O-])[O-].[K+].[K+] CO | C#Cc1ccccc1
+C#Cc1ccccc1 | [Cu]Cl CN(C)CCN(C)C CC(C)=O | C(C#Cc1ccccc1)#Cc1ccccc1
+C[P+](c1ccccc1)(c1ccccc1)c1ccccc1.[Br-] O=C1CCCCC1 | [Li]CCCC C1CCOC1 | C=C1CCCCC1
+CCOC(=O)C=P(c1ccccc1)(c1ccccc1)c1ccccc1 O=Cc1ccccc1 | ClCCl | CCOC(=O)C=Cc1ccccc1
+C=CC(=O)OC C1CCNCC1 | CO | COC(=O)CCN1CCCCC1
+C=CC(C)=O CC1C(=O)CCCC1=O | CCN(CC)CC | CC(=O)CCC1(C)C(=O)CCCC1=O
+C1=CCC=C1 C=CC(=O)OC | ClCCl | COC(=O)C1CC2C=CC1C2
+OCc1ccccc1 | CC(=O)OI1(OC(C)=O)(OC(C)=O)OC(=O)c2ccccc21 ClCCl | O=Cc1ccccc1
+OCc1ccccc1 | O=[Cr](=O)([O-])Cl.c1cc[nH+]cc1 ClCCl | O=Cc1ccccc1
+OCc1ccccc1 CI | [H-].[Na+] CN(C)C=O | COCc1ccccc1
+OCCc1ccccc1 Cc1ccc(S(=O)(=O)Cl)cc1 | c1ccncc1 ClCCl | Cc1ccc(S(=O)(=O)OCCc2ccccc2)cc1
+Cc1ccc(S(=O)(=O)OCCc2ccccc2)cc1 [Na+].[N-]=[N+]=[N-] | CN(C)C=O | [N-]=[N+]=NCCc1ccccc1
+Cc1ccc(S(=O)(=O)OCCc2ccccc2)cc1 CNC |  | CN(C)CCc1ccccc1
+[N-]=[N+]=NCCc1ccccc1 | c1ccc(P(c2ccccc2)c2ccccc2)cc1 O C1CCOC1 | NCCc1ccccc1
+OCCc1ccccc1 BrC(Br)(Br)Br | c1ccc(P(c2ccccc2)c2ccccc2)cc1 ClCCl | BrCCc1ccccc1
+OCCc1ccccc1 II | c1ccc(P(c2ccccc2)c2ccccc2)cc1 c1c[nH]cn1 | ICCc1ccccc1
+OC(C)c1ccccc1 O=C(O)c1ccc([N+](=O)[O-])cc1 | c1ccc(P(c2ccccc2)c2ccccc2)cc1 CC(C)OC(=O)N=NC(=O)OC(C)C C1CCOC1 | CC(OC(=O)c1ccc([N+](=O)[O-])cc1)c1ccccc1
+OCC1OC(O)C(O)C(O)C1O CC(=O)OC(C)=O | c1ccncc1 | CC(=O)OCC1OC(OC(C)=O)C(OC(C)=O)C(OC(C)=O)C1OC(C)=O
+CO OCC1OC(O)C(O)C(O)C1O | Cl | COC1OC(CO)C(O)C(O)C1O
+CC(C)=O OCC1OC(O)C(O)C(O)C1O | OS(=O)(=O)O | CC1(C)OCC(C2OC3OC(C)(C)OC3C2O)O1
+O=C(O)c1ccc(C(=O)O)cc1 CO | OS(=O)(=O)O | COC(=O)c1ccc(C(=O)OC)cc1
+O=C(Cl)c1ccc(C(=O)Cl)cc1 CO | CCN(CC)CC | COC(=O)c1ccc(C(=O)OC)cc1
+NCCN O=Cc1ccccc1O | CCO | Oc1ccccc1C=NCCN=Cc1ccccc1O
+NCCN CC(=O)Cl | CCN(CC)CC ClCCl | CC(=O)NCCNC(C)=O
+C1CNCCN1 CC(C)(C)OC(=O)OC(=O)OC(C)(C)C | CO | CC(C)(C)OC(=O)N1CCNCC1
+OCC(CO)(CO)CO CC(=O)Cl | CCN(CC)CC | CC(=O)OCC(COC(C)=O)(COC(C)=O)COC(C)=O
+CS(C)=O CI | C1CCOC1 | C[S+](C)(C)=O.[I-]
+O=Cc1ccccc1 C[S+](C)(C)=O.[I-] | [H-].[Na+] CS(C)=O | c1ccc(C2CO2)cc1
+C1CO1 N | O | NCCO
+C1CO1 OCCO | [Na+].[OH-] | OCCOCCO
+CC1CO1 CO | C[O-].[Na+] | COCC(C)O
+CCS CCBr | [Na+].[OH-] O | CCSCC
+CCSCC | OO CC(=O)O | CCS(=O)(=O)CC
+CN(C)c1ccccc1 O=Cc1ccccc1 | Cl | CN(C)c1ccc(C(c2ccccc2)c2ccc(N(C)C)cc2)cc1
+Oc1ccccc1 CC(C)=O | Cl | CC(C)(c1ccc(O)cc1)c1ccc(O)cc1
+Oc1ccccc1 O=C1OC(=O)c2ccccc21 | OS(=O)(=O)O | O=C1OC(c2ccc(O)cc2)(c2ccc(O)cc2)c2ccccc21
+Oc1ccccc1 O=C=O | [Na+].[OH-] | O=C(O)c1ccccc1O
+CCCCCC=O CC(=O)CP(=O)(OC)OC | [H-].[Na+] C1CCOC1 | CCCCCC=CC(C)=O
+O=Cc1ccccc1 COP(=O)(OC)C(=[N+]=[N-])C(C)=O | O=C([O-])[O-].[K+].[K+] CO | C#Cc1ccccc1
+O=Cc1ccco1 CC(=O)C | [Na+].[OH-] O | CC(=O)C=Cc1ccco1
+O=Cc1ccccc1 NCc1ccccc1 | [Mg+2].[O-]S(=O)(=O)[O-] ClCCl | C(=NCc1ccccc1)c1ccccc1
+N#CCC#N O=C1CCCCC1 | CCNCC CCO | N#CC(C#N)=C1CCCCC1
+CCOC(=O)CC#N O=C1CCCCC1 [S] | C1COCCN1 CCO | CCOC(=O)c1c(N)sc2c1CCCC2
+O=Cc1ccccc1 Nc1ccccc1 CCOP(=O)OCC | CC#N | CCOP(=O)(OCC)C(Nc1ccccc1)c1ccccc1
+O=Cc1ccccc1 NCc1ccccc1 [C-]#[N+]C(C)(C)C CC(=O)O | CO | CC(=O)N(Cc1ccccc1)C(c1ccccc1)C(=O)NC(C)(C)C
+OB(O)c1ccccc1 Oc1ccccc1 | CC(=O)[O-].CC(=O)[O-].[Cu+2] CCN(CC)CC ClCCl | c1ccc(Oc2ccccc2)cc1
+Clc1ncnc2[nH]cnc12 NCc1ccccc1 | CCN(CC)CC CCCCO | c1ccc(CNc2ncnc3[nH]cnc23)cc1
+O=C(O)c1cccnc1 CO | OS(=O)(=O)O | COC(=O)c1cccnc1
+COC(=O)c1cccnc1 | [Na+].[BH4-] CO | OCc1cccnc1
+OCc1cccnc1 O=S(Cl)Cl | ClCCl | ClCc1cccnc1
+ClCc1cccnc1 N#C[S-].[K+] | CC(C)=O | N#CSCc1cccnc1
+CC(=O)c1ccccc1 BrBr | CC(=O)O | O=C(CBr)c1ccccc1
+O=C(CBr)c1ccccc1 O=C([O-])c1ccccc1.[Na+] | CN(C)C=O | O=C(COC(=O)c1ccccc1)c1ccccc1
+O=C(CBr)c1ccccc1 Nc1ccccn1 | CCO O=C([O-])O.[Na+] | c1ccc(-c2cn3ccccc3n2)cc1
+CC(=O)c1ccccc1 COC(OC)N(C)C | Cc1ccccc1 | CN(C)C=CC(=O)c1ccccc1
+CN(C)C=CC(=O)c1ccccc1 NN | CCO | c1ccc(-c2cc[nH]n2)cc1
+CC(=O)c1ccccc1 COC(=O)OC | [H-].[Na+] C1CCOC1 | COC(=O)CC(=O)c1ccccc1
+O=C(C=Cc1ccccc1)c1ccccc1 | [H][H] [Pd] CCOC(C)=O | O=C(CCc1ccccc1)c1ccccc1
+O=C(C=Cc1ccccc1)c1ccccc1 NN | CCO | c1ccc(C2=NNC(c3ccccc3)C2)cc1
+C=CCN(CC=C)S(=O)(=O)c1ccc(C)cc1 | ClCCl | Cc1ccc(S(=O)(=O)N2CC=CC2)cc1
+C=CCOc1ccccc1 | CCN(CC)c1ccccc1 | C=CCc1ccccc1O
+CC(C)(C)OC(=O)N1CCC(=O)CC1 C1COCCN1 | CC(=O)O[BH-](OC(C)=O)OC(C)=O.[Na+] ClCCCl | CC(C)(C)OC(=O)N1CCC(N2CCOCC2)CC1
+CC(C)(C)OC(=O)N1CCC(N2CCOCC2)CC1 | Cl C1COCCO1 | C1CC(N2CCOCC2)CCN1
+CC(C)(C)OC(=O)N1CCC(O)CC1 CS(=O)(=O)Cl | CCN(CC)CC ClCCl | CC(C)(C)OC(=O)N1CCC(OS(C)(=O)=O)CC1
+CC(C)(C)OC(=O)N1CCC(OS(C)(=O)=O)CC1 Oc1ccc(F)cc1 | O=C([O-])[O-].[Cs+].[Cs+] CN(C)C=O | CC(C)(C)OC(=O)N1CCC(Oc2ccc(F)cc2)CC1
+O=[N+]([O-])c1ccc(F)cc1 CC(C)(C)OC(=O)N1CCNCC1 | O=C([O-])[O-].[K+].[K+] CS(C)=O | CC(C)(C)OC(=O)N1CCN(c2ccc([N+](=O)[O-])cc2)CC1
+CC(C)(C)OC(=O)N1CCN(c2ccc([N+](=O)[O-])cc2)CC1 | [Fe] [NH4+].[Cl-] CCO O | CC(C)(C)OC(=O)N1CCN(c2ccc(N)cc2)CC1
+Nc1ccc(F)cc1 O=C=Nc1ccc(Cl)cc1 | ClCCl | O=C(Nc1ccc(F)cc1)Nc1ccc(Cl)cc1
+Nc1ccc(F)cc1 ClC(Cl)=O C1COCCN1 | CCN(CC)CC Cc1ccccc1 | O=C(Nc1ccc(F)cc1)N1CCOCC1
+Cc1ccc(S(=O)(=O)Cl)cc1 N | O | Cc1ccc(S(N)(=O)=O)cc1
+Cn1cc(B2OC(C)(C)C(C)(C)O2)cn1 Brc1cccnc1 | O=C([O-])[O-].[Na+].[Na+] C1COCCO1 O | Cn1cc(-c2cccnc2)cn1
+Brc1cccnc1 C[Zn]C | C1CCOC1 | Cc1cccnc1
+Cc1cccnc1 | O=C(OO)c1cccc(Cl)c1 ClCCl | Cc1ccc[n+]([O-])c1
+c1ccncc1 CI | CC(C)=O | C[n+]1ccccc1.[I-]
+CC1(C)C2CCC1(C)C(=O)C2 | [Na+].[BH4-] CO | CC1(C)C2CCC1(C)C(O)C2
+CC(=O)OC1CCCCC1 | O=C([O-])[O-].[K+].[K+] CO | OC1CCCCC1
+OC1CCCCC1 | OS(=O)(=O)O | C1=CCCCC1
+OC1CCCCC1 C1=COCCC1 | Cc1ccc(S(=O)(=O)[O-])cc1.c1cc[nH+]cc1 ClCCl | C1CCC(OC2CCCCO2)CC1
+OC1CCCCC1 COCCl | CCN(C(C)C)C(C)C ClCCl | COCOC1CCCCC1
+OC1CCCCC1 CC[Si](CC)(CC)Cl | c1c[nH]cn1 CN(C)C=O | CC[Si](CC)(CC)OC1CCCCC1
+CC(C)CC(N)C(=O)O CO | O=S(Cl)Cl | COC(=O)C(N)CC(C)C
+CC(C)CC(N)C(=O)O O=C(Cl)OCC1c2ccccc2-c2ccccc21 | O=C([O-])[O-].[Na+].[Na+] C1COCCO1 O | CC(C)CC(NC(=O)OCC1c2ccccc2-c2ccccc21)C(=O)O
+O=C(O)CCC(=O)O | CC(=O)OC(C)=O | O=C1CCC(=O)O1
+O=C1CCC(=O)O1 Nc1ccccc1 | C1CCOC1 | O=C(O)CCC(=O)Nc1ccccc1
+O=C1OC(=O)c2ccccc21 Nc1ccccc1 | CC(=O)O | O=C1c2ccccc2C(=O)N1c1ccccc1
+CCOC(=O)c1ccccc1 C[Mg]Br | C1CCOC1 | CC(C)(O)c1ccccc1
+N#Cc1ccccc1 C[Mg]Br | C1CCOC1 Cl O | CC(=O)c1ccccc1
+CON(C)C(=O)c1ccccc1 C[Mg]Br | C1CCOC1 | CC(=O)c1ccccc1
+O=C(Cl)c1ccccc1 CNOC | Cl CCN(CC)CC ClCCl | CON(C)C(=O)c1ccccc1
+O=C(O)c1ccccc1 | B C1CCOC1 | OCc1ccccc1
+COC(=O)C=CC(=O)OC C1=CCC=C1 | ClCCl | COC(=O)C1C2C=CC(C2)C1C(=O)OC
+C=CC#N CCNCC |  | CCN(CC)CCC#N
+C=CC(=O)OCC CC(C)=O | C1CCNC1 | CCOC(=O)CCCC(C)=O
+CCCCBr [Na+].[C-]#N | CS(C)=O | CCCCC#N
+CCCCBr c1ccc(P(c2ccccc2)c2ccccc2)cc1 | CC#N | CCCC[P+](c1ccccc1)(c1ccccc1)c1ccccc1.[Br-]
+CCCCBr C#C | [NH2-].[Na+] N | C#CCCCC

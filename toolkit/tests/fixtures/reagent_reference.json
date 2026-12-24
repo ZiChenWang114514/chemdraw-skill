@@ -1524,6 +1524,13 @@
    "formula": "C12H13NO3S",
    "charge": 0
   },
+  "oxalyl chloride": {
+   "status": "verified",
+   "query": "oxalyl chloride",
+   "cid": 65578,
+   "formula": "C2Cl2O2",
+   "charge": 0
+  },
   "dppa": {
    "status": "verified",
    "query": "diphenylphosphoryl azide",
