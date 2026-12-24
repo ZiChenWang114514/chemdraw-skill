@@ -25,19 +25,19 @@
 
 ## `naming.mol_builder`
 
-- **function**, line 2119: `apply_reaction(reaction_name: str, substrate: str, reagent: Optional[str] = None) -> Dict[str, Any]` - Apply a named reaction template to transform a substrate.
+- **function**, line 2147: `apply_reaction(reaction_name: str, substrate: str, reagent: Optional[str] = None) -> Dict[str, Any]` - Apply a named reaction template to transform a substrate.
 - **function**, line 945: `assemble_name(parent: str, substituents: List[Dict[str, str]], validate: bool = True, use_network: bool = True) -> Dict[str, Any]` - Assemble an IUPAC name from a parent and substituent list.
-- **function**, line 2323: `deprotect(smiles: str) -> Dict[str, Any]` - Remove common protecting groups from a molecule.
-- **function**, line 2473: `draw_molecule(mol_json: Dict[str, Any], output_path: Optional[str] = None, layout_mol: Any = None) -> Dict[str, Any]` - Render a single molecule to a standalone CDXML document.
-- **function**, line 1452: `enumerate_names(identifier: str, use_network: bool = True) -> Dict[str, Any]` - Enumerate alternative IUPAC name forms for a molecule.
+- **function**, line 2317: `deprotect(smiles: str) -> Dict[str, Any]` - Remove common protecting groups from a molecule.
+- **function**, line 2467: `draw_molecule(mol_json: Dict[str, Any], output_path: Optional[str] = None, layout_mol: Any = None) -> Dict[str, Any]` - Render a single molecule to a standalone CDXML document.
+- **function**, line 1479: `enumerate_names(identifier: str, use_network: bool = True) -> Dict[str, Any]` - Enumerate alternative IUPAC name forms for a molecule.
 - **function**, line 865: `get_prefix_form(group: str, use_network: bool = True, smiles: Optional[str] = None) -> Dict[str, Any]` - Get the IUPAC substituent prefix form for a chemical group.
-- **function**, line 2070: `list_reactions(category: Optional[str] = None) -> Dict[str, Any]` - List available named reaction templates.
-- **function**, line 2799: `modify_molecule(mol_json: Dict[str, Any], operation: str, **kwargs: Any) -> Dict[str, Any]` - Modify a molecule and verify the change with a structural diff.
+- **function**, line 2098: `list_reactions(category: Optional[str] = None) -> Dict[str, Any]` - List available named reaction templates.
+- **function**, line 2772: `modify_molecule(mol_json: Dict[str, Any], operation: str, **kwargs: Any) -> Dict[str, Any]` - Modify a molecule and verify the change with a structural diff.
 - **function**, line 1058: `modify_name(name: str, operation: str, target: Optional[str] = None, replacement: Optional[str] = None, locant: Optional[str] = None, validate: bool = True, use_network: bool = True) -> Dict[str, Any]` - Modify an IUPAC name by swapping, adding, or removing a substituent.
-- **function**, line 1375: `name_to_structure(name: str, output_format: str = 'cdxml') -> Dict[str, Any]` - Convert a chemical name to a structure in the requested format.
+- **function**, line 1402: `name_to_structure(name: str, output_format: str = 'cdxml') -> Dict[str, Any]` - Convert a chemical name to a structure in the requested format.
 - **function**, line 672: `resolve_compound(query: str, use_network: bool = True) -> Dict[str, Any]` - Resolve any chemical identifier to a rich molecule descriptor.
 - **function**, line 827: `resolve_to_smiles(query: str, use_network: bool = True) -> Dict[str, Any]` - Resolve a chemical identifier to its canonical SMILES string.
-- **function**, line 1337: `validate_name(name: str, use_network: bool = True) -> Dict[str, Any]` - Validate an IUPAC name and return its SMILES if valid.
+- **function**, line 1364: `validate_name(name: str, use_network: bool = True) -> Dict[str, Any]` - Validate an IUPAC name and return its SMILES if valid.
 
 ## `naming.name_decomposer`
 

@@ -11,7 +11,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from rdkit import Chem
-from rdkit.Chem import AllChem, rdCIPLabeler, rdDepictor
+from rdkit.Chem import rdCIPLabeler, rdDepictor
 
 from .. import ligand_stereo
 from ..chemistry_diff import depict_on
@@ -20,6 +20,7 @@ from ..chemistry_semantics import (
     lost_stereo, mol_from_molblock, mol_from_smiles, mols_from_sdf, open_geometry_notes, read_molecules,
     semantic_key, stereo_smiles, validate_fragment,
 )
+from ..reaction_edits import product_report, reaction_products
 from ..vision import stereo_audit
 from ..render.depiction import lay_out
 from ..runtime_support import artifact_safety
@@ -76,7 +77,7 @@ def _publish(data, output_path):
         'checkpoints': data.get('checkpoints', []),
     }
     for extra_key in ('smiles', 'canonical_smiles', 'cip_labels', 'atom_map', 'index_convention', 'products',
-                      'diagnosis', 'error'):
+                      'diagnosis', 'error', 'product_count', 'alternative_products', 'coproducts'):
         if extra_key in data:
             out[extra_key] = data[extra_key]
     return artifact_safety.with_artifacts(out, [target])
@@ -379,15 +380,23 @@ def rdkit_workbench(
             for info in Chem.FindPotentialStereo(source)
             if str(info.type) == 'Atom_Tetrahedral'
         }
-        targets = {int(raw_index): target for raw_index, target in options['configurations'].items()}
-        for index, target in targets.items():
-            if index not in range(source.GetNumAtoms()) or target not in ('R', 'S', 'unspecified'):
-                raise ValueError('Specify a valid zero-based atom index and R, S, or unspecified')
-            if target != 'unspecified' and index not in potential_centers:
+        if not isinstance(options['configurations'], dict):
+            raise ValueError('configurations requires a mapping of atom indices to labels')
+        ops = stereo_audit._normalize_edit_ops(set_stereo=options['configurations'])
+        targets = []
+        for op in ops:
+            index = op['atom']
+            if index == 'all':
+                targets.extend(a.GetIdx() for a in source.GetAtoms() if a.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED)
+                continue
+            if index not in range(source.GetNumAtoms()):
+                raise ValueError('Specify a valid zero-based atom index')
+            if op['op'] == 'set_stereo' and index not in potential_centers:
                 raise ValueError('Atom is not a potential tetrahedral stereocenter')
+            targets.append(index)
+        targets = list(dict.fromkeys(targets))
         changed = Chem.RWMol(source)
-        stereo_audit.apply_stereo_ops(
-            changed, [{'op': 'set_rs', 'atom': index, 'label': target} for index, target in targets.items()])
+        stereo_audit.apply_stereo_ops(changed, ops)
         changed = changed.GetMol()
         old, new = stereo_audit.stereo_labels(source), stereo_audit.stereo_labels(changed)
         # Centres that changed along with the requested ones are listed after them.
@@ -400,26 +409,31 @@ def rdkit_workbench(
         if semantic_key(a) != semantic_key(b):
             raise ValueError('Unexpected connectivity change')
         results = [{**_descriptor(changed), 'diff': diff, 'connectivity_preserved': True}]
-    elif operation in ('edit_structure', 'set_stereo'):
+    elif operation in ('edit_structure', 'set_stereo', 'edit_smarts'):
         if len(mols) != 1:
             raise ValueError('edit_structure requires one molecule')
         # The structure as given: its atom numbers are the ones the caller counted.
         raw_smi = molecules[0].get('smiles') or mols[0]
-        if options.get('edit_smarts') or options.get('smarts'):
-            rxn_smarts = str(options.get('edit_smarts') or options.get('smarts'))
-            rxn = AllChem.ReactionFromSmarts(rxn_smarts)
-            if rxn is None:
-                raise ValueError(f'Invalid reaction SMARTS: {rxn_smarts}')
-            prods = rxn.RunReactants((mols[0],))
-            if not prods or not prods[0]:
+        smarts = options.get('edit_smarts') or options.get('smarts')
+        if operation == 'edit_smarts' and not smarts:
+            raise ValueError('edit_smarts requires a reaction SMARTS string')
+        if smarts:
+            products = reaction_products(smarts, (mols[0],))
+            if not products:
                 raise ValueError('edit_smarts did not match the input molecule')
-            edited_mol = Chem.Mol(prods[0][0])
-            Chem.SanitizeMol(edited_mol)
-            raw_smi = stereo_smiles(carry_stereo(mols[0], edited_mol))
+            raw_smi = products[0]['smiles']
+            if raw_smi == stereo_smiles(mols[0]) and not products[0].get('coproducts'):
+                raise ValueError('Reaction left the structure unchanged. Check the product SMARTS.')
+            report = product_report(products)
+            warnings.extend(report.pop('warnings', []))
+            extra_top.update(report)
+            warnings += filter(None, [lost_stereo(mols[0], Chem.MolFromSmiles(raw_smi))])
         has_struct_ops = any(
             options.get(k) is not None
             for k in ('ops', 'set_atom', 'set_bond', 'add_group', 'remove_atoms', 'set_ez', 'set_stereo', 'configurations')
         )
+        if not any(options.get(k) for k in (*edit_keys, 'set_stereo', 'configurations', 'smarts', 'edit_smarts')):
+            raise ValueError(f'{operation} requires edit operations or explicit configurations')
         if has_struct_ops:
             stereo_arg = options.get('set_stereo')
             if stereo_arg is None and options.get('configurations'):
@@ -434,6 +448,7 @@ def rdkit_workbench(
                 set_ez=options.get('set_ez'),
                 set_stereo=stereo_arg,
             )
+            warnings.extend(edited_smi['warnings'])
             raw_smi = str(edited_smi)
         if not isinstance(raw_smi, str):
             raw_smi = stereo_smiles(raw_smi)
@@ -443,33 +458,8 @@ def rdkit_workbench(
         desc['canonical_smiles'] = str(raw_smi)
         index_convention = OUTPUT_ORDER
         results = [desc]
-        # Taking atoms or a configuration away is the caller's own request.
-        if not any(options.get(k) for k in ('ops', 'remove_atoms', 'set_stereo', 'configurations')):
-            warnings += filter(None, [lost_stereo(mols[0], edited_mol)])
         extra_top['smiles'] = str(raw_smi)
         extra_top['canonical_smiles'] = str(raw_smi)
-    elif operation == 'edit_smarts':
-        if len(mols) != 1:
-            raise ValueError('edit_smarts requires one molecule')
-        rxn_smarts = str(options.get('edit_smarts') or options.get('smarts') or '')
-        if not rxn_smarts:
-            raise ValueError('edit_smarts requires a reaction SMARTS string')
-        rxn = AllChem.ReactionFromSmarts(rxn_smarts)
-        if rxn is None:
-            raise ValueError(f'Invalid reaction SMARTS: {rxn_smarts}')
-        prods = rxn.RunReactants((mols[0],))
-        if not prods or not prods[0]:
-            raise ValueError('edit_smarts did not match the input molecule')
-        edited_mol = Chem.Mol(prods[0][0])
-        Chem.SanitizeMol(edited_mol)
-        edited_mol = carry_stereo(mols[0], edited_mol)
-        canon = stereo_smiles(edited_mol)
-        desc = _descriptor(mol_from_smiles(canon))
-        desc['smiles'] = canon
-        index_convention = OUTPUT_ORDER
-        warnings += filter(None, [lost_stereo(mols[0], edited_mol)])
-        results = [desc]
-        extra_top['smiles'] = canon
     elif operation == 'read_wedges':
         if len(mols) != 1:
             raise ValueError('read_wedges requires one molecule')

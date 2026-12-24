@@ -508,9 +508,10 @@ def _smiles_to_fragment_data(
                  tuple(chain))
 
     def placed(mol: Any) -> Tuple[List[Dict], List[Dict]]:
-        # The metal of a sandwich has no bond to its rings here, but it stands where it belongs.
-        unit = _BOND_UNIT if hapto or chain else _depiction_unit(mol)
-        return _mol_fragment_data(mol, center_x, center_y, unit, part_ions=not hapto)
+        # An eta-n ligand is written with its attachment to the metal, not with a bond to each ring atom.
+        if hapto:
+            return _eta_fragment_data(mol, hapto, center_x, center_y)
+        return _mol_fragment_data(mol, center_x, center_y, _BOND_UNIT if chain else _depiction_unit(mol))
 
     if cache_key in _depiction_cache:
         return placed(_depiction_cache[cache_key])
@@ -529,18 +530,6 @@ def _smiles_to_fragment_data(
         return None
     mol = with_hydrides(mol)
 
-    if hapto or chain:
-        if hapto:
-            from .sandwich_layout import sandwich_coordinates
-
-            sandwich_coordinates(mol, hapto)
-        else:
-            from .chain_layout import chain_coordinates
-
-            chain_coordinates(mol, *chain)
-        _cache_put(cache_key, mol)
-        return placed(mol)
-
     from .ligand_labels import compute_contracted
 
     if hapto:
@@ -548,16 +537,14 @@ def _smiles_to_fragment_data(
         lay_out = partial(_lay_out_eta, hapto=hapto)
         if not (ligand_labels and compute_contracted(mol, ligand_labels, lay_out)):
             lay_out(mol)
-        atoms, bonds = _eta_fragment_data(mol, hapto, center_x, center_y)
-        _cache_put(cache_key, atoms, bonds)
-        return atoms, bonds
+        _cache_put(cache_key, mol)
+        return placed(mol)
     if chain:
         from .chain_layout import chain_coordinates
 
         chain_coordinates(mol, *chain)
-        atoms, bonds = _mol_fragment_data(mol, center_x, center_y, _BOND_UNIT)
-        _cache_put(cache_key, atoms, bonds)
-        return atoms, bonds
+        _cache_put(cache_key, mol)
+        return placed(mol)
 
     if not written_hydrogens:
         mark_written_hydrogens(mol, smiles)

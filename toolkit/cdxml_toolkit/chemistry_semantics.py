@@ -177,19 +177,40 @@ def inchi_gap(mol):
     return 'the configuration of its stereo axis' if has_stereo_axis(mol) or ligand_stereo.marked(mol) else None
 
 
-def lost_stereo(before, after):
-    """A warning when an edit of ``before`` left ``after`` with fewer AND/OR centres or stereo axes, or None."""
-    def grouped(mol):
-        return sum(len(g.GetAtoms()) for g in mol.GetStereoGroups()
-                   if g.GetGroupType() != Chem.StereoGroupType.STEREO_ABSOLUTE)
+def lost_stereo(before, after, *, mapping=None, cleared=()):
+    """Report lost assignments, ignoring explicit clears in output numbering."""
+    def sites(mol):
+        tetra = (Chem.ChiralType.CHI_TETRAHEDRAL_CW, Chem.ChiralType.CHI_TETRAHEDRAL_CCW)
+        geometry = (Chem.BondStereo.STEREOE, Chem.BondStereo.STEREOZ,
+                    Chem.BondStereo.STEREOCIS, Chem.BondStereo.STEREOTRANS)
+        yield "tetrahedral configuration", {a.GetIdx() for a in mol.GetAtoms() if a.GetChiralTag() in tetra}
+        yield "AND/OR stereo group membership", {a.GetIdx() for g in mol.GetStereoGroups()
+                                                 if g.GetGroupType() != Chem.StereoGroupType.STEREO_ABSOLUTE
+                                                 for a in g.GetAtoms()}
+        for name, types in (("E/Z geometry", geometry), ("the configuration of a stereo axis", ATROPISOMERS)):
+            yield name, {frozenset((b.GetBeginAtomIdx(), b.GetEndAtomIdx())) for b in mol.GetBonds()
+                         if b.GetStereo() in types}
+        # An allene, a spiro atom or a bridged axis: RDKit holds no configuration of its own for these.
+        yield "the configuration of an allene, spiro atom or bridged axis", set(ligand_stereo.canonical_signs(mol))
 
-    def axes(mol):
-        return sum(b.GetStereo() in ATROPISOMERS for b in mol.GetBonds()) + len(ligand_stereo.canonical_signs(mol))
-
-    lost = [text for text, fewer in (('AND/OR stereo group membership', grouped(after) < grouped(before)),
-                                     ('the configuration of a stereo axis', axes(after) < axes(before)))
-            if fewer]
-    return f"The edit did not keep {' or '.join(lost)} of the input." if lost else None
+    lost = []
+    for (name, old), (_, new) in zip(sites(before), sites(after)):
+        if not old:
+            continue
+        if mapping is None:
+            if len(old) > len(new):
+                lost.append(name)
+            continue
+        for site in old:
+            if isinstance(site, int):
+                target = mapping.get(site)
+                location = f"atom {site}"
+            else:
+                target = frozenset(mapping.get(i) for i in site)
+                location = "bond " + "-".join(map(str, sorted(site)))
+            if target not in new and target not in cleared:
+                lost.append(f"{name} at {location}")
+    return f"The edit did not keep {', '.join(lost)} of the input." if lost else None
 
 
 def _lowest_neighbour(bond, end):

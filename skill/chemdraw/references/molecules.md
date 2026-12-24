@@ -15,6 +15,16 @@ When using explicit lower-level steps:
 5. Call `draw_molecule` and require `metadata.chemistry_validation.status=preserved`. A fresh drawing uses the clearest of several layouts, judged by even bonds and rings, crossings and atoms that come too close, and is turned, mirrored or has a side chain flipped until no atom label runs into another label or a bond. A macrocycle of equal units keeps its symmetry; a cage that no flat layout shows evenly is drawn as a view of its 3D model, with `CrossingBonds` that interrupt the rear bond. Such a drawing takes a few seconds. To redraw a changed structure in the orientation of an earlier drawing, pass that file as `layout_from`: shared atoms keep their places and only the changed part is laid out anew (`layout_atom_map` settles a core that maps more than one way). Compare source/roundtrip structure signatures and enhanced stereo groups, in addition to E/Z, isotopes and charges.
 6. Render with `cdx.py render FILE.cdxml`; a PNG does not prove identity.
 
+### Structure edits
+
+Use `set_name` for a display label. It keeps the structure even when the label is a sample code. Use `set_smiles` to replace a structure. Check `warnings` for lost tetrahedral configurations, E/Z geometry, stereo groups or axes.
+
+In `rdkit_workbench(operation="edit_structure")`, count atoms from zero in the input. Graph edits run before stereo assignments. For `set_atom`, supply `atom` and `element`. Optional `charge`, `isotope` (mass number, zero to clear) and `h` specify the final atom. Changing the element resets its isotope unless supplied.
+
+Use `set_stereo: [{"atom": "all", "stereo": "invert"}]` to invert every specified tetrahedral centre. Open centres and E/Z geometry stay as drawn. Use an atom index for a single inversion, R, S or clear. Clearing all also removes bond geometry. To clear one double bond, use `set_ez: [{"atoms": [1, 2], "geometry": "clear"}]`.
+
+Both `modify_molecule` and `rdkit_workbench` report distinct SMARTS outcomes in `product_count` and `alternative_products`. Each outcome keeps the first product as its structure. Other fragments formed in that same match appear in `coproducts`, including repeated fragments. Named halide couplings use I, Br, Cl as a default preference and the aromatic nucleophilic substitution template prefers F over Cl. Check the alternatives against the actual reaction conditions. Template order alone cannot establish selectivity.
+
 ### Axial chirality
 
 An ordinary SMILES cannot state the configuration of a biaryl axis. Write it as CXSMILES with a wedge mark `|wU:atom.bond|` or `|wD:atom.bond|` (counted from 0) on a ring bond next to the axis:

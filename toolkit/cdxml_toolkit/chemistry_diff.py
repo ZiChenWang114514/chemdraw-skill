@@ -134,6 +134,27 @@ def _signature(a, b, outcome):
     return tuple(tuple(sorted(classes(e) for e in group)) for group in outcome)
 
 
+def _include_unchanged_fragments(a, b, mapping):
+    """An MCS is connected. Pair matching disconnected components once each."""
+    if len(Chem.GetMolFrags(a)) == 1 or len(Chem.GetMolFrags(b)) == 1:
+        return
+    def leftovers(mol, used):
+        indices = []
+        fragments = Chem.GetMolFrags(mol, asMols=True, fragsMolAtomMapping=indices)
+        for frag, atoms in zip(fragments, indices):
+            if used.isdisjoint(atoms):
+                yield Chem.MolToCXSmiles(frag), frag, atoms
+
+    available = {}
+    for key, frag, atoms in leftovers(b, set(mapping.values())):
+        available.setdefault(key, []).append((frag, atoms))
+    for key, frag, atoms in leftovers(a, set(mapping)):
+        if available.get(key):
+            other, indices = available[key].pop()
+            match = other.GetSubstructMatch(frag, useChirality=True)
+            mapping.update(zip(atoms, (indices[i] for i in match)))
+
+
 def structural_diff(before: str, after: str, timeout: int = 5) -> dict:
     if type(timeout) is not int or not 1 <= timeout <= 30:
         raise ValueError('timeout must be an integer in 1..30')
@@ -149,8 +170,8 @@ def structural_diff(before: str, after: str, timeout: int = 5) -> dict:
                       atom_changes=[], bond_changes=[], stereo_changes=[])
         return result
     try:
-        mcs = rdFMCS.FindMCS([a, b], timeout=timeout, ringMatchesRingOnly=True,
-                            completeRingsOnly=True)
+        # An opened ring or changed bond order can still map every atom.
+        mcs = rdFMCS.FindMCS([a, b], timeout=timeout, bondCompare=rdFMCS.BondCompare.CompareAny)
         if mcs.canceled:
             result['reason'] = 'mcs_timeout'
             return result
@@ -163,7 +184,15 @@ def structural_diff(before: str, after: str, timeout: int = 5) -> dict:
         if mappings is None:
             result.update(status='partial', reason='too_many_atom_mappings')
             return result
+        for mapping in mappings:
+            _include_unchanged_fragments(a, b, mapping)
         outcomes = [_changes(a, b, mapping) for mapping in mappings]
+        if len(outcomes) > 1:
+            # Among topology matches prefer those preserving the most bond orders.
+            costs = [sum(c['kind'] == 'order' for c in bonds) for _, bonds, _ in outcomes]
+            best = min(costs)
+            mappings = [m for m, cost in zip(mappings, costs) if cost == best]
+            outcomes = [o for o, cost in zip(outcomes, costs) if cost == best]
         signatures = {_signature(a, b, outcome) for outcome in outcomes}
         result['atom_mappings_considered'] = len(mappings)
         if len(signatures) != 1:
