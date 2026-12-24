@@ -119,10 +119,19 @@ def _candidates(mol: Any, skeleton: Skeleton, rate: Callable[[Any], float], orie
                 layout(trial)
             except Exception:
                 continue
-            start.append(positions(trial) / BOND)
+            if all(np.abs(positions(trial) / BOND - xy).max() > 0.05 for xy in start):
+                start.append(positions(trial) / BOND)
             turned = Chem.Mol(trial)
             orient(turned)
             found.append(rated(name, turned, 0.2))
+        if uneven and layouts is None:
+            start += [skeleton.relaxed(xy) for xy in start]
+            for xy in start[len(start) // 2:]:
+                trial = Chem.Mol(mol)
+                place(trial, xy * BOND)
+                rdDepictor.StraightenDepiction(trial)
+                orient(trial)
+                found.append(rated("evened out", trial, 0.5))
         if layouts is None:
             for penalty, xy in cage_layout.arranged(mol, skeleton, start, UNEVEN, uneven):
                 trial = Chem.Mol(mol)
@@ -187,36 +196,44 @@ def display_hydrogens(mol: Any, written: Sequence[int] = (), fusion: bool = True
         return Chem.Mol(mol)
     xy = positions(mol)
     unit = float(np.median(np.linalg.norm(xy[skeleton.pairs[:, 0]] - xy[skeleton.pairs[:, 1]], axis=1)))
-    spots: dict[int, np.ndarray] = {}
+    wanted: list[int] = []
     in_ring = {frozenset(edge) for ring in skeleton.rings for edge in zip(ring, ring[1:] + ring[:1])}
     for atom in mol.GetAtoms():
         index = atom.GetIdx()
         inner = (fusion and atom.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED and atom.GetDegree() == 3
                  and all(frozenset((index, n.GetIdx())) in in_ring for n in atom.GetNeighbors()))
-        if atom.GetTotalNumHs() != 1 or not (inner or index in written):
+        if atom.GetTotalNumHs() == 1 and (inner or index in written):
+            wanted.append(index)
+    placed: dict[int, np.ndarray] = {}
+    spots = {index: _free_spots(skeleton, xy, index, unit) for index in wanted}
+    while spots:
+        # The atom with the fewest clear spots chooses first, so that none takes the only one another has.
+        index = min(spots, key=lambda i: (sum(clear for clear, _ in spots[i]), i))
+        clear, spot = spots.pop(index)[0]
+        if not clear and index not in written:
             continue
-        spot, clear = _free_spot(skeleton, xy, index, unit)
-        if clear or index in written:
-            spots[index] = spot
-            xy = np.vstack([xy, spot])
-            skeleton = Skeleton(len(xy), [*map(tuple, skeleton.pairs.tolist()), (index, len(xy) - 1)])
-    if not spots:
+        placed[index] = spot
+        xy = np.vstack([xy, spot])
+        skeleton = Skeleton(len(xy), [*map(tuple, skeleton.pairs.tolist()), (index, len(xy) - 1)])
+        for other in spots:
+            if np.linalg.norm(xy[other] - spot) < 3 * unit:
+                spots[other] = _free_spots(skeleton, xy, other, unit)
+    if not placed:
         return Chem.Mol(mol)
-    shown = Chem.AddHs(mol, onlyOnAtoms=list(spots))
-    place(shown, xy)
-    # AddHs appends in atom order, as the spots were found.
+    shown = Chem.AddHs(mol, onlyOnAtoms=sorted(placed))
+    place(shown, np.vstack([positions(mol), *(placed[index] for index in sorted(placed))]))  # AddHs appends in atom order
     return shown
 
 
-def _free_spot(skeleton: Skeleton, xy: np.ndarray, index: int, unit: float) -> tuple[np.ndarray, bool]:
-    """Where a hydrogen of atom ``index`` stands best, and whether that spot is clear."""
+def _free_spots(skeleton: Skeleton, xy: np.ndarray, index: int, unit: float) -> list[tuple[bool, np.ndarray]]:
+    """Where a hydrogen of atom ``index`` can stand, the best place first, and whether that place is clear."""
     near = [b if a == index else a for a, b in skeleton.pairs.tolist() if index in (a, b)]
-    angles = sorted(math.atan2(*(xy[n] - xy[index])[::-1]) for n in near) or [0.0]
+    angles = [math.atan2(*(xy[n] - xy[index])[::-1]) for n in near] or [0.0]
     others = np.array([i for i in range(len(xy)) if i != index])
     bonds = [p for p in skeleton.pairs.tolist() if index not in p]
-    best = None
-    for k, start in enumerate(angles):
-        gap = (angles[(k + 1) % len(angles)] - start) % (2 * math.pi) or 2 * math.pi
+    found = []
+    for start in angles:
+        gap = min(((other - start) % (2 * math.pi) for other in angles if other != start), default=2 * math.pi)
         way = start + gap / 2
         spot = xy[index] + HYDROGEN_BOND * unit * np.array([math.cos(way), math.sin(way)])
         room = min(float(np.linalg.norm(xy[others] - spot, axis=1).min()) / unit if len(others) else 9.0,
@@ -224,10 +241,9 @@ def _free_spot(skeleton: Skeleton, xy: np.ndarray, index: int, unit: float) -> t
         inside = [len(ring) for ring in skeleton.rings if _encloses(xy[list(ring)], (spot + xy[index]) / 2)]
         crosses = any(_meet(xy[index], spot, xy[a], xy[b]) for a, b in bonds)
         clear = room >= 0.6 and gap >= math.radians(75) and min(inside, default=6) >= 6 and not crosses
-        score = (clear, -crosses, -len(inside), min(room, 1.0), gap)
-        if best is None or score > best[0]:
-            best = (score, spot)
-    return best[1], best[0][0]
+        # Rounded: among equal places the first bond of the atom decides, not the last digits.
+        found.append(((not clear, crosses, len(inside), -round(min(room, 1.0), 2), -round(gap, 2)), clear, spot))
+    return [(clear, spot) for _, clear, spot in sorted(found, key=lambda f: f[0])]
 
 
 def _distance(p: np.ndarray, a: np.ndarray, b: np.ndarray) -> float:

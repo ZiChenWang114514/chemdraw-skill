@@ -150,13 +150,14 @@ class Skeleton:
             # Atoms on one spot have no direction to part in; a small fixed disturbance gives them one.
             xy = xy + np.random.default_rng(3).normal(scale=0.02, size=xy.shape[-2:])
         rest, strength, free = self._springs
+        limit = np.where(free, 0.0, np.inf)
         speed = np.zeros_like(xy)
         for _ in range(steps):
-            along = xy[..., :, None, :] - xy[..., None, :, :]
-            size = np.maximum(np.sqrt((along * along).sum(axis=-1)), 1e-6)
-            pull = size - rest
-            pull = strength * np.where(free, np.minimum(pull, 0.0), pull) / size
-            speed = 0.8 * speed - 0.12 * (pull[..., None] * along).sum(axis=-2)
+            square = (xy * xy).sum(axis=-1)
+            gap = square[..., :, None] + square[..., None, :] - 2.0 * (xy @ xy.swapaxes(-1, -2))
+            size = np.sqrt(np.maximum(gap, 1e-12))
+            pull = strength * np.minimum(size - rest, limit) / size  # an atom moves along the lines to the others
+            speed = 0.8 * speed - 0.12 * (pull.sum(axis=-1)[..., None] * xy - pull @ xy)
             xy = xy + speed
         return xy
 
@@ -236,10 +237,11 @@ class Measure:
                        + self.stretched + self.flat_rings)
         off = np.log(np.maximum(self.lengths, 0.05))
         spread = np.maximum(0.0, np.where(skeleton.elastic, -off, np.abs(off)) - 0.1).sum()
-        self.penalty = float(FAULT * self.faults + 6.0 * tightness + 2.0 * self.crowded
+        # Rounded, so that equal drawings are equal whatever the last digits of the platform's arithmetic.
+        self.penalty = round(float(FAULT * self.faults + 6.0 * tightness + 2.0 * self.crowded
                              + 1.5 * self.bridge_crossings + 2.0 * spread
                              + 2.0 * sum(max(0.0, 0.85 - q) for q in shapes)
-                             + np.maximum(0.0, 40.0 - degrees).sum() / 10.0)
+                             + np.maximum(0.0, 40.0 - degrees).sum() / 10.0), 3)
 
     @staticmethod
     def _crossed_bonds(skeleton: Skeleton, xy: np.ndarray) -> list[tuple[int, int]]:

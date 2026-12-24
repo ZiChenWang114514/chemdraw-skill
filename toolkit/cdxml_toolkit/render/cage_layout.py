@@ -34,8 +34,10 @@ OVER_CAGE = 3.0        # penalty of a group that passes over or under a bond of 
 MARGIN = 0.1           # more room between a letter and a bond than between two letters
 NEAR, ACROSS = 0.68, 0.27  # a letter this close to an atom or a bond clashes with it
 LABEL_REACH = 0.45     # radius of the hydrogen of OH beside its letter
-IRREGULAR = 1.0        # penalty of a ring of equal units that is not drawn with its symmetry
+REGULAR = 8.0          # a ring of equal units with a smaller penalty needs no view of a model
+IRREGULAR = 2.5        # penalty of a ring of equal units that is not drawn with its symmetry
 KEPT = 8               # drawings of the molecule that are kept
+CLEAN, ENOUGH = 1.5, 3  # with this many drawings under this penalty no more are looked for
 SAME_VIEW = 0.6        # a drawing this far (bond lengths) from every view of the 3D model shows no depth
 SAME_DEPTH = 0.2       # bonds closer than this (bond lengths) where they cross are neither in front
 
@@ -211,38 +213,45 @@ def arranged(mol: Any, skeleton: Skeleton, starts: Sequence[np.ndarray], uneven:
     ``look_again`` such a system is evened out and seen from other sides as well; without, all are taken as they
     are and only their groups arranged.
     """
-    base = min(starts, key=lambda xy: round(penalty(mol, xy, skeleton), 6))
+    starts = sorted(starts, key=lambda xy: penalty(mol, xy, skeleton))
     systems = []
     for edges in sorted(ring_systems(skeleton.pairs.tolist()), key=lambda e: (-len(e), min(e))):
         inside = sorted({int(a) for k in edges for a in skeleton.pairs[k]})
         number = {a: i for i, a in enumerate(inside)}
         ring = Skeleton(len(inside), [(number[a], number[b]) for a, b in skeleton.pairs[sorted(edges)].tolist()],
                         elastic=[i for i, k in enumerate(sorted(edges)) if skeleton.elastic[k]])
-        systems.append((ring.measure(base[inside]).penalty > uneven, inside, ring))
+        systems.append((ring.measure(starts[0][inside]).penalty > uneven, inside, ring))
     if any(hard for hard, _, _ in systems):
         systems = [system for system in systems if system[0]]
-    beam = [(0.0, base)]
+    beam = [(0.0, starts[0])]
+    beam += [(0.0, xy) for xy in starts[1:] if np.abs(xy - starts[0]).max() > SAME_VIEW][:1]
     for hard, inside, ring in systems:
         shapes, regular = [xy[inside] for xy in starts], []
         if len(ring.pairs) > 2 * SMALL_RING:
             regular = _distinct(ring, [upright(xy, ring.pairs) for xy in symmetric_shapes(
                 ring, [mol.GetAtomWithIdx(a).GetAtomicNum() for a in inside])])
-        if hard and look_again and not (regular and ring.measure(regular[0]).penalty <= uneven):
+        if hard and look_again and not (regular and ring.measure(regular[0]).penalty <= REGULAR):
             shapes += [upright(ring.relaxed(xy), ring.pairs) for xy in list(shapes)]
             model = model_of(mol)
             if model is not None:
                 shapes += [upright(xy, ring.pairs) for xy in model_shapes(ring, model[0][inside])]
-        rated = [(0.0, xy) for xy in regular]
-        rated += [(IRREGULAR if regular else 0.0, xy) for xy in _distinct(ring, shapes)]
-        dressings = [Dressing(mol, xy, inside) for _, xy in beam]
+        dressings = [Dressing(mol, xy, inside) for _, xy in beam[:2]]
 
         def drawn(k: int, extra: float, shape: np.ndarray, rounds: int) -> tuple[float, np.ndarray, tuple]:
             whole, crowding = dressings[k].on(shape, rounds)
             return round(penalty(mol, whole, skeleton) + crowding + extra, 6), whole, (k, extra, shape)
 
-        quick = sorted((drawn(k, extra, shape, 0) for extra, shape in rated for k in range(len(beam))),
-                       key=lambda f: f[0])
-        beam = [f[:2] for f in sorted((drawn(*how, 2) for _, _, how in quick[:2 * KEPT]), key=lambda f: f[0])[:KEPT]]
+        quick = [drawn(k, 0.0, shape, 0) for shape in regular for k in range(len(dressings))]
+        if not quick or min(f[0] for f in quick) > IRREGULAR:
+            quick += [drawn(k, IRREGULAR if regular else 0.0, shape, 0)
+                      for shape in _distinct(ring, shapes) for k in range(len(dressings))]
+        quick.sort(key=lambda f: f[0])
+        refined: list[tuple] = []
+        for _, _, how in quick[:2 * KEPT]:
+            refined.append(drawn(*how, 2))
+            if sum(f[0] <= CLEAN for f in refined) >= ENOUGH:
+                break
+        beam = [f[:2] for f in sorted(refined, key=lambda f: f[0])[:KEPT]]
     return beam
 
 

@@ -27,6 +27,7 @@ from ..chemistry_semantics import is_metal
 ANGLES = (0, 60, 120, 180, 240, 300)
 SWINGS = (-12, 12, -24, 24)
 CLASH = 4.0  # penalty of one label drawn into another label or a bond
+GAIN = 0.5   # a move has to take this much off the penalty
 
 
 @dataclass
@@ -142,10 +143,10 @@ def _untangled(mol, clashes: int, count: Callable[[object], Optional[int]],
         best = None
         for trial in chain((_flipped(current, *found) for found in _side_chains(current)), _swung(current)):
             rated = penalty(trial)
-            if rated >= (score if best is None else best[0]) - 0.5:  # not better even without a clash
+            if rated >= (score if best is None else best[0]) - GAIN:  # not better even without a clash
                 continue
             found = count(trial)
-            if found is not None and rated + CLASH * found < (score if best is None else best[0]) - 0.5:
+            if found is not None and rated + CLASH * found < (score if best is None else best[0]) - GAIN:
                 best = (rated + CLASH * found, rated, trial)
         if best is None:
             break
@@ -186,11 +187,8 @@ def choose(mol, draw: Callable[[object], Optional[str]], penalty: Callable[[obje
         _, width, height = _measure(draw(mol))
         best, best_score = mol, (own + CLASH * own_clashes, 0, 0)
 
-    def consider(depiction: Candidate) -> None:
+    def consider(depiction: Candidate, start: int) -> None:
         nonlocal best, best_score, best_name, order, width, height
-        start = count(depiction.mol)
-        if start is None:
-            return
         variants = [(depiction.mol, 0, depiction.penalty)]
         if start or depiction.penalty > tolerance:
             untangled, flips, gain = _untangled(depiction.mol, start, count, penalty)
@@ -221,14 +219,17 @@ def choose(mol, draw: Callable[[object], Optional[str]], penalty: Callable[[obje
             if best_score is not None and best_score[0] <= skeleton:
                 return
 
-    itself = [Candidate("", mol, own)] if own_clashes is not None else []
+    itself = [(Candidate("", mol, own), own_clashes)] if own_clashes is not None else []
     if not uneven:
-        consider(itself.pop())
+        consider(*itself.pop())
     if uneven or best_score[0] >= own + CLASH:
-        for depiction in sorted([*itself, *more(uneven)], key=lambda c: round(c.penalty, 6)):
-            if best_score is not None and depiction.penalty >= best_score[0]:
-                break
-            consider(depiction)
+        known = math.inf if best_score is None else best_score[0]
+        others = [(c, count(c.mol)) for c in more(uneven) if c.penalty < known]
+        # Those without clashes come first; one whose labels have to be moved is then seldom worth the search.
+        for depiction, clashes in sorted((c for c in itself + others if c[1] is not None),
+                                         key=lambda c: round(c[0].penalty + CLASH * c[1], 3)):
+            if best_score is None or depiction.penalty < best_score[0] - (GAIN if clashes else 0.0):
+                consider(depiction, clashes)
     if best is None:
         raise first_error
     if best is mol:
