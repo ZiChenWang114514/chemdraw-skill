@@ -28,7 +28,7 @@ ANGLES = (0, 60, 120, 180, 240, 300)
 SWINGS = (-12, 12, -24, 24)
 CLASH = 4.0  # penalty of one label drawn into another label or a bond
 GAIN = 0.5   # a move has to take this much off the penalty
-GOOD = 4.5   # a drawing without clashes and with a smaller penalty is not worth a costlier search
+GOOD = 3.0   # a drawing without clashes and with a smaller penalty is not worth a costlier search
 MOVES = 3    # side chains moved in one drawing
 
 
