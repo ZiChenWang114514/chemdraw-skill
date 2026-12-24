@@ -16,8 +16,8 @@ from rdkit.Chem import Draw, rdCIPLabeler, rdDepictor, rdFMCS, rdMolDescriptors
 
 from .. import ligand_stereo
 from ..chemistry_semantics import (
-    has_relative_stereo, mol_from_molblock, mol_from_smiles, settle_stereo, smiles_atom_order, stereo_smiles,
-    without_hydrogens,
+    has_relative_stereo, mol_for_picture, mol_from_molblock, mol_from_smiles, settle_stereo, smiles_atom_order,
+    stereo_smiles, without_hydrogens,
 )
 
 RDLogger.DisableLog("rdApp.*")
@@ -1683,12 +1683,14 @@ def _draw_acs(mol: Chem.Mol, w: int, h: int) -> Image.Image:
     from rdkit.Chem.Draw import rdMolDraw2D
 
     bond = Draw.MeanBondLength(mol) or 1.0
+    ready = mol_for_picture(mol)
 
     def render(f):
         d = rdMolDraw2D.MolDraw2DCairo(-1, -1)
         rdMolDraw2D.SetACS1996Mode(d.drawOptions(), bond / f)
         d.drawOptions().annotationFontScale = 0.9
-        rdMolDraw2D.PrepareAndDrawMolecule(d, mol)
+        d.drawOptions().prepareMolsBeforeDrawing = False
+        d.DrawMolecule(ready)
         d.FinishDrawing()
         return Image.open(io.BytesIO(d.GetDrawingText())).convert("RGB")
 

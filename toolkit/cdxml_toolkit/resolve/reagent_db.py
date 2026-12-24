@@ -48,7 +48,7 @@ _COMPONENT_SEPARATOR = re.compile(r"\s*[·•⋅.]\s*")
 _COMPONENT_COUNT = re.compile(r"^(\d+)\s*(?=[A-Za-z(\[])")
 
 # Racemic/stereochemical prefixes to strip
-_RAC_PREFIX = re.compile(r"^(?:rac-|\(±\)-)", re.IGNORECASE)
+_RAC_PREFIX = re.compile(r"^(?:rac(?:emic[- ]|-)|\((?:±|\+/-|rac|RS)\)-)", re.IGNORECASE)
 
 
 def _normalize_name(name: str) -> str:

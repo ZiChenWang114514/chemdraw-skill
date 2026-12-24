@@ -14,10 +14,13 @@ from rdkit.Chem import rdCIPLabeler  # noqa: E402
 from cdxml_toolkit import ligand_stereo  # noqa: E402
 from cdxml_toolkit.cdxml_builder import mol_to_cdxml  # noqa: E402
 from cdxml_toolkit.chemistry_diff import structural_diff  # noqa: E402
-from cdxml_toolkit.chemistry_semantics import full_cxsmiles, mol_from_smiles, read_molecules, semantic_key  # noqa: E402
+from cdxml_toolkit.chemistry_semantics import (  # noqa: E402
+    full_cxsmiles, mol_for_picture, mol_from_smiles, read_molecules, semantic_key,
+)
 from cdxml_toolkit.mcp_runtime import figure_draw  # noqa: E402
 from cdxml_toolkit.mcp_runtime.chemistry_compare import compare_molecules  # noqa: E402
 from cdxml_toolkit.naming import mol_builder  # noqa: E402
+from cdxml_toolkit.render.depiction import compute_coords  # noqa: E402
 from cdxml_toolkit.resolve.stereo_check import with_named_axes  # noqa: E402
 from cdxml_toolkit.vision.stereo_audit import apply_stereo_ops  # noqa: E402
 
@@ -36,6 +39,10 @@ PAIRS = [
     ("C/C=C=C=C/C", "C/C=C=C=C\\C"),
     ("C/C=C1/CC[C@H](C)CC1", "C/C=C1/CC[C@@H](C)CC1"),
     ("C[C@H]1CC[C@]2(CC1)CC[C@@H](C)CC2", "C[C@H]1CC[C@@]2(CC1)CC[C@@H](C)CC2"),
+    ("CCOC(=O)C(C)=[C@]=CC(C)(C)C", "CCOC(=O)C(C)=[C@@]=CC(C)(C)C"),
+    ("CC=[C@]=C1CC[C@H](C)CC1", "CC=[C@@]=C1CC[C@H](C)CC1"),
+    ("CC=[C@]=C1CCC(=[C@]=CC)CC1", "CC=[C@]=C1CCC(=[C@@]=CC)CC1"),
+    ("C[C@H]1CCC(=[C@]=C2CC[C@H](C)CC2)CC1", "C[C@H]1CCC(=[C@@]=C2CC[C@H](C)CC2)CC1"),
     (f"{BINOL} |wU:10.10|", f"{BINOL} |wU:10.11|"),
     (f"{PHOSPHATE} |wU:13.13|", f"{PHOSPHATE} |wD:13.13|"),
     (f"{AMIDITE} |wU:14.14|", f"{AMIDITE} |wD:14.14|"),
@@ -112,6 +119,44 @@ def test_the_sides_of_a_butatriene_are_those_of_the_smiles():
         assert (side(xy[first], xy[begin]) * side(xy[last], xy[end]) < 0) == opposite
 
 
+@pytest.mark.parametrize("one, other, same", [
+    ("[H]C(C)=[C@]=C([H])CO", "CC=[C@@]=CCO", True),  # the hydrogen is written first, the methyl group second
+    ("CC=[C@]=C1CC[C@H](C)CC1", "CC=[C@@]=C1CC[C@@H](C)CC1", True),  # two marks that depend on each other
+    ("CC=[C@]=C1CC[C@H](C)CC1", "CC=[C@@]=C1CC[C@H](C)CC1", False),
+    ("CC=[C@]=C1CCC(C)CC1", "CC=C=C1CCC(C)CC1", True),  # one of them alone means nothing
+    ("CC=[C@]=C1CCCCC1", "CC=C=C1CCCCC1", True),
+])
+def test_marks_that_say_the_same(one, other, same):
+    assert (semantic_key(mol_from_smiles(one)) == semantic_key(mol_from_smiles(other))) == same
+
+
+@pytest.mark.parametrize("smiles, label", [
+    ("CC=[C@]=C1CC[C@H](C)CC1", None),  # C4 has two equal ring arms, so neither R nor S
+    ("C1CCO[C@]2(C1)CCCCO2", "S"),
+])
+def test_descriptors_do_not_depend_on_the_atom_order(smiles, label):
+    mol = mol_from_smiles(smiles)
+    for seed in range(4):
+        order = list(range(mol.GetNumAtoms()))
+        random.Random(seed).shuffle(order)
+        found = ligand_stereo.descriptors(Chem.RenumberAtoms(mol, order))
+        assert {own for _, own in found} == {label}
+
+
+@pytest.mark.parametrize("smiles", ["CC=[C@]=CCO |&1:2|", "O=C1CC[C@]2(C1)CCC(=O)C2 |o1:4|"])
+def test_an_and_or_group_that_cannot_be_drawn_is_refused(tmp_path, smiles):
+    result = figure_draw.draw_figure({"kind": "molecule", "species": [{"id": "a", "smiles": smiles}]},
+                                     str(tmp_path / "f.cdxml"))
+    assert not result["ok"] and "AND/OR" in str(result["errors"])
+
+
+def test_pictures_show_the_wedge_of_an_allene():
+    mol = mol_from_smiles("CC=[C@]=CCO")
+    compute_coords(mol)
+    ways = [bond.GetBondDir() for bond in mol_for_picture(mol).GetBonds()]
+    assert sum(way in (Chem.BondDir.BEGINWEDGE, Chem.BondDir.BEGINDASH) for way in ways) == 1
+
+
 def test_the_inner_carbons_of_a_chain_are_written():
     assert mol_to_cdxml(mol_from_smiles("CC=C=CC")).count(">C<") == 1
     assert mol_to_cdxml(mol_from_smiles("CC=CC")).count(">C<") == 0
@@ -161,7 +206,7 @@ def test_a_name_sets_its_axis(name, flat, expected):
     assert semantic_key(mol_from_smiles(found)) == semantic_key(mol_from_smiles(expected))
 
 
-@pytest.mark.parametrize("base", ["BINAP", "BINOL", "SEGPHOS", "H8-BINOL", "SPINOL"])
+@pytest.mark.parametrize("base", ["BINAP", "BINOL", "SEGPHOS", "H8-BINOL", "SPINOL", "MonoPhos", "TRIP", "SIPHOS"])
 def test_named_ligands_have_the_axis_of_their_descriptor(monkeypatch, base):
     monkeypatch.setenv("CHEMDRAW_OFFLINE", "1")
     monkeypatch.setattr(mol_builder, "_get_cs", lambda: None)
@@ -186,6 +231,14 @@ def test_edits_reach_these_elements(smiles, op, expected):
     work = Chem.RWMol(mol_from_smiles(smiles))
     apply_stereo_ops(work, [op])
     assert semantic_key(work) == semantic_key(mol_from_smiles(expected))
+
+
+@pytest.mark.parametrize("name", ["(R)-DTBM-SEGPHOS", "(S)-Tol-BINAP"])
+def test_crowded_diphosphines_are_laid_out_without_crossings(tmp_path, monkeypatch, name):
+    monkeypatch.setenv("CHEMDRAW_OFFLINE", "1")
+    monkeypatch.setattr(mol_builder, "_get_cs", lambda: None)
+    result = figure_draw.draw_figure({"kind": "molecule", "species": [{"id": "a", "name": name}]}, str(tmp_path / "f.cdxml"))
+    assert result["checks_passed"], result["warnings"]
 
 
 def test_both_enantiomers_of_binap_are_laid_out_without_crossings(tmp_path):

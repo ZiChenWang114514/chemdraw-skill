@@ -141,6 +141,26 @@ def wedge_marks(mol):
     return {**marks, **ligand_stereo.wedges_for(mol, marks)}
 
 
+def mol_for_picture(mol):
+    """``mol`` prepared for an RDKit picture, with the wedges of allenes, spiro atoms and bridged axes too.
+
+    Draw it with ``prepareMolsBeforeDrawing`` off, which would remove them.
+    """
+    from rdkit.Chem.Draw import rdMolDraw2D
+
+    ready = Chem.RWMol(rdMolDraw2D.PrepareMolForDrawing(mol))
+    if not ligand_stereo.marked(mol):
+        return ready.GetMol()
+    for index, (narrow, height) in wedge_marks(Chem.Mol(mol)).items():
+        bond = mol.GetBondWithIdx(index)
+        a, b = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+        ready.RemoveBond(a, b)
+        ready.AddBond(narrow, b if narrow == a else a, Chem.BondType.SINGLE)  # a wedge starts at the first atom
+        ready.GetBondBetweenAtoms(a, b).SetBondDir(Chem.BondDir.BEGINWEDGE if height > 0 else Chem.BondDir.BEGINDASH)
+    Chem.FastFindRings(ready)
+    return ready.GetMol()
+
+
 def has_stereo_axis(mol):
     return any(bond.GetStereo() in ATROPISOMERS for bond in mol.GetBonds())
 

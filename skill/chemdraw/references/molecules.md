@@ -36,9 +36,9 @@ Other elements that depend on the arrangement of four groups are written in ordi
 | Spiro atom, also with two equal rings | `@` on the spiro atom: (S)-SPINOL is `Oc1cccc2CC[C@]3(CCc4cccc(O)c34)c12` | wedge and hash in one ring |
 | 4-Substituted alkylidenecyclohexane | `/` beside the exocyclic bond and `@` on C4: `C/C=C1/CC[C@H](C)CC1` | wedge on C4 |
 
-`inspect` lists them under `ligand_stereo` with R, S, E or Z, `compare_molecules` tells the enantiomers apart, and the edit operations `set_rs`, `invert` and `clear_stereo` accept the atom that carries the mark; `set_ez` takes the two middle atoms of a butatriene.
+`inspect` lists them under `ligand_stereo` with R, S, E or Z, `compare_molecules` tells the enantiomers apart, and the edit operations `set_rs`, `invert` and `clear_stereo` accept the atom that carries the mark; `set_ez` takes the two middle atoms of a butatriene. Marks that only have a meaning together, as in `CC=[C@]=C1CC[C@H](C)CC1`, are kept together; write both. An AND/OR group (`|&1:2|`) on one of these elements is refused: for a racemate leave the mark out and write rac beside the structure.
 
-A name with its descriptor is enough where the structure without it is known: `(R)-BINAP`, `(S)-SEGPHOS`, `(R)-H8-BINOL`, `(S)-SPINOL`, `(R)-penta-2,3-diene`; Ra, aR and M mean the same as R for an axis. The descriptor sets the axis by the CIP rules. A sign of rotation alone, `(+)-BINOL`, does not say which enantiomer is meant and is not resolved.
+A name with its descriptor is enough where the structure without it is known: `(R)-BINAP`, `(S)-SEGPHOS`, `(R)-H8-BINOL`, `(S)-SPINOL`, `(R)-MonoPhos`, `(R)-TRIP`, `(S)-Tol-BINAP`, `(R)-VANOL`, `(R)-penta-2,3-diene`; Ra, aR and M mean the same as R for an axis. The descriptor sets the axis by the CIP rules. A sign of rotation alone, `(+)-BINOL`, does not say which enantiomer is meant and is not resolved. rac- and (+/-) give the structure without its axis.
 
 ## <a id="compare-molecules-or-use-chemscript"></a>✅ Compare molecules or use ChemScript
 

@@ -107,12 +107,16 @@ def _render(mol, output_path: str, width: int, height: int) -> str:
     except ImportError:
         raise RuntimeError("RDKit is not installed in this environment.")
 
+    from ..chemistry_semantics import mol_for_picture
+
+    mol = mol_for_picture(mol)
     out = Path(output_path)
     ext = out.suffix.lower()
 
     if ext == ".svg":
         drawer = rdMolDraw2D.MolDraw2DSVG(width, height)
         drawer.drawOptions().addStereoAnnotation = False
+        drawer.drawOptions().prepareMolsBeforeDrawing = False
         drawer.DrawMolecule(mol)
         drawer.FinishDrawing()
         out.write_text(drawer.GetDrawingText(), encoding="utf-8")
@@ -122,6 +126,7 @@ def _render(mol, output_path: str, width: int, height: int) -> str:
     if hasattr(rdMolDraw2D, "MolDraw2DCairo"):
         drawer = rdMolDraw2D.MolDraw2DCairo(width, height)
         drawer.drawOptions().addStereoAnnotation = False
+        drawer.drawOptions().prepareMolsBeforeDrawing = False
         drawer.DrawMolecule(mol)
         drawer.FinishDrawing()
         out.write_bytes(drawer.GetDrawingText())
@@ -130,6 +135,7 @@ def _render(mol, output_path: str, width: int, height: int) -> str:
     # Try cairosvg via intermediate SVG
     svg_drawer = rdMolDraw2D.MolDraw2DSVG(width, height)
     svg_drawer.drawOptions().addStereoAnnotation = False
+    svg_drawer.drawOptions().prepareMolsBeforeDrawing = False
     svg_drawer.DrawMolecule(mol)
     svg_drawer.FinishDrawing()
     svg_text = svg_drawer.GetDrawingText()

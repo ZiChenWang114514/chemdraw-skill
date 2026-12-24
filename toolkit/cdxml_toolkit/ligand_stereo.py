@@ -930,14 +930,19 @@ def descriptors(mol: Any) -> list[tuple[Element, Optional[str]]]:
 def _centre_descriptor(mol: Any, element: Element, sign: int) -> Optional[str]:
     """R or S of a tetrahedral atom whose ligands are equal in pairs.
 
-    One ligand is made heavier, which only decides between equal ones; naming either ring first gives the same letter.
+    One ligand is made heavier, which only decides between equal ones. Naming either ring of a spiro atom first
+    gives the same letter; where the choice matters, as at C4 of CC=[C@]=C1CC[C@H](C)CC1, there is no descriptor.
     """
     from rdkit.Chem import rdCIPLabeler
 
-    work = Chem.Mol(mol)
-    centre = work.GetAtomWithIdx(element.holders[0])
-    first = centre.GetNeighbors()[0]
-    first.SetIsotope((first.GetIsotope() or round(first.GetMass())) + 1)
-    centre.SetChiralTag(Chem.ChiralType.CHI_TETRAHEDRAL_CCW if sign > 0 else Chem.ChiralType.CHI_TETRAHEDRAL_CW)
-    rdCIPLabeler.AssignCIPLabels(work, [centre.GetIdx()], [])
-    return centre.GetProp("_CIPCode") if centre.HasProp("_CIPCode") else None
+    found = set()
+    for i in element.ligands:
+        if i is None:
+            continue
+        work = Chem.Mol(mol)
+        centre, ligand = work.GetAtomWithIdx(element.holders[0]), work.GetAtomWithIdx(i)
+        ligand.SetIsotope((ligand.GetIsotope() or round(ligand.GetMass())) + 1)
+        centre.SetChiralTag(Chem.ChiralType.CHI_TETRAHEDRAL_CCW if sign > 0 else Chem.ChiralType.CHI_TETRAHEDRAL_CW)
+        rdCIPLabeler.AssignCIPLabels(work, [centre.GetIdx()], [])
+        found.add(centre.GetProp("_CIPCode") if centre.HasProp("_CIPCode") else None)
+    return found.pop() if len(found) == 1 else None
