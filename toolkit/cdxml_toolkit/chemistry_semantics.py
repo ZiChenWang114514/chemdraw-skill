@@ -212,6 +212,20 @@ def semantic_key(mol):
             if (bond.GetBondDir() in (Chem.BondDir.ENDUPRIGHT, Chem.BondDir.ENDDOWNRIGHT)
                     and not kept & {bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()}):
                 bond.SetBondDir(Chem.BondDir.NONE)  # a slash of the geometry just removed
+        # A ligand that bridges two metals has one plain and one donor bond; which is which means nothing.
+        plain = []
+        for atom in copy.GetAtoms():
+            bridge = {b.GetOtherAtomIdx(atom.GetIdx()): b.GetBondType() for b in atom.GetBonds()
+                      if is_metal(b.GetOtherAtom(atom)) and not is_metal(atom)}
+            if set(bridge.values()) == {Chem.BondType.SINGLE, Chem.BondType.DATIVE}:
+                atom.SetNoImplicit(True)
+                plain += [(atom.GetIdx(), metal) for metal, kind in bridge.items() if kind == Chem.BondType.SINGLE]
+        if plain:
+            copy = Chem.RWMol(copy)
+            for atom, metal in plain:
+                copy.RemoveBond(atom, metal)
+                copy.AddBond(atom, metal, Chem.BondType.DATIVE)
+            copy = copy.GetMol()
     # Canonicalize groups, including the equivalent explicit/implicit ABS case.
     copy = Chem.CanonicalizeStereoGroups(copy)
     flags = (

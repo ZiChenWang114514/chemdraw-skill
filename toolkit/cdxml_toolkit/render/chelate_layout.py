@@ -38,7 +38,7 @@ RING_SHARE, SHARE = 1.6, 1.0  # room that a ring seen at an angle, or any other 
 TRANS_INFLUENCE = {1: 5, 6: 5, 14: 5, 5: 5, 15: 3, 33: 3, 16: 2, 7: 1, 8: 0}
 STRETCHES = (1.0, 1.15, 1.3, 1.5)  # lengths of the metal bonds to choose from
 LONGEST = 1.9  # and one for when none of these is clear
-REACHES = (1.0, 1.3)  # and of the bonds from a donor to its groups outside the core
+REACHES = (1.0, 1.3, 1.6)  # and of the bonds from a donor to its groups outside the core
 APART = 1.6 * BOND  # atoms of the core that are not bonded keep this distance
 LEANS = (108.0, 95.0, 70.0, 125.0)  # least angles between a donor's bond to the metal and its groups outside the core
 # A ring diene, the metal at the origin and the line between its double bonds along x: the ends of the upper
@@ -256,25 +256,43 @@ class _Layout:
         return {node: tuple(best[1][k]) for node, k in number.items()}
 
     def _side_by_side(self, core: List[int], number: Dict[int, int]) -> List[np.ndarray]:
-        """The core with its separate ligands, each shaped by itself, set round the one metal in turn."""
+        """The core with its separate ligands, each shaped by itself, set round their metal in turn.
+
+        Several metals come first, with the ligands that bridge them.
+        """
         centres = [n for n in core if n in self.metals]
-        if len(centres) != 1:
+        left, ligands = set(core) - self.metals, []
+        while left:
+            ligand, todo = set(), [min(left)]
+            while todo:
+                node = todo.pop()
+                if node in left and node not in ligand:
+                    ligand.add(node)
+                    todo += self.near[node]
+            ligands.append(ligand)
+            left -= ligand
+        held = {m: [ligand for ligand in ligands if [c for c in centres if ligand & set(self.near[c])] == [m]]
+                for m in centres}
+        count = sum(map(len, held.values()))
+        if not count or len(ligands) < 2:
             return []
-        ligands: List[Set[int]] = []
-        for node in core:
-            if node != centres[0] and not any(node in ligand for ligand in ligands):
-                ligands.append(self._branch(node, centres[0]) & set(core))
-        if len(ligands) < 2:
-            return []
-        out = np.zeros((len(core), 2))
-        for k, ligand in enumerate(ligands):
-            shape = self._core_shape(sorted([*ligand, centres[0]]))
-            points = np.array([shape[n] for n in sorted(ligand)]) - shape[centres[0]]
-            x, y = points.mean(axis=0)
-            turn = 2 * math.pi * k / len(ligands) - math.atan2(y, x)
-            cos, sin = math.cos(turn), math.sin(turn)
-            out[[number[n] for n in sorted(ligand)]] = points @ np.array([[cos, sin], [-sin, cos]])
-        return [out]
+        at: Dict[int, Point] = {centres[0]: (0.0, 0.0)}
+        if len(centres) > 1:
+            at = self._core_shape(sorted(set(core) - {n for own in held.values() for ligand in own for n in ligand}))
+        cx, cy = (sum(p[k] for p in at.values()) / len(at) for k in (0, 1))
+        for metal, own in held.items():
+            x, y = at[metal]
+            room, middle = (270.0, math.atan2(y - cy, x - cx)) if len(centres) > 1 else (360.0, 0.0)
+            for k, ligand in enumerate(own):
+                shape = self._core_shape(sorted([*ligand, metal]))
+                nodes = sorted(ligand)
+                points = np.array([shape[n] for n in nodes]) - shape[metal]
+                u, v = points.mean(axis=0)
+                turn = middle + math.radians(room) * (k - (len(own) - 1) / 2) / len(own) - math.atan2(v, u)
+                cos, sin = math.cos(turn), math.sin(turn)
+                moved = points @ np.array([[cos, sin], [-sin, cos]]) + (x, y)
+                at.update({n: tuple(p) for n, p in zip(nodes, moved.tolist())})
+        return [np.array([at[n] for n in core])]
 
     @staticmethod
     def _bite(i: int, k: int, rings, bites: Dict[int, float]) -> float:
@@ -304,9 +322,10 @@ class _Layout:
         while owner[order[0]] == owner[order[-1]]:
             order = order[1:] + order[:1]
         single = len([n for n in self.near[core[i]] if n not in core])
-        gap = max(GAP, (360.0 - sum(bite for _, _, bite in arcs)) / (len(chains) + single))
+        shared = single % len(chains) == 0  # as many other ligands between each two chelates
+        gap = max(GAP, (360.0 - sum(bite for _, _, bite in arcs)) / (len(chains) + (0 if shared else single)))
         seams = [(a, b) for a, b in zip(order, order[1:] + order[:1]) if owner[a] != owner[b]]
-        for a, b in seams[1:] if single else seams:
+        for a, b in seams if shared else seams[1:]:
             angle(a, i, b, gap, 1.0)
 
     # Round the metal -----------------------------------------------------------------------------------
@@ -416,6 +435,7 @@ class _Layout:
             self.xy[atom] = (x + u * cos - v * sin, y + u * sin + v * cos)
         for m in item:
             self.xy[m] = self._mean(self.members[m])
+        self._finish(*ring)
 
     def _mean(self, atoms: Iterable[int]) -> Point:
         points = [self.xy[a] for a in atoms]
@@ -477,7 +497,9 @@ class _Layout:
             length = BOND * (self.reach if self._crowded_donor(parent) else 1.0)
         x, y = self.xy[parent]
         spot = (x + length * math.cos(direction), y + length * math.sin(direction))
-        if node in self.members:
+        if node in self.members and self._ring_block(node) != set(self.members[node]):
+            self._place_block(node, spot, direction)
+        elif node in self.members:
             self.xy[node] = spot
             cos, sin = math.cos(direction), math.sin(direction)
             for atom, (u, v) in self._eta_shape(node).items():
@@ -521,21 +543,32 @@ class _Layout:
                 piece = mirrored
         self.xy.update({a: (spot[0] + x, spot[1] + y) for a, (x, y) in zip(atoms, piece.tolist())})
 
+    def _ring_block(self, node: int) -> Set[int]:
+        """The atoms of the fused rings that an atom is in, or that hold an open eta-n ligand; itself at least."""
+        block = set(self.members.get(node, [node]))
+        rings = [set(r) for r in self.mol.GetRingInfo().AtomRings() if not set(r) & self.metals]
+        block |= next((r for r in rings if block <= r), set())
+        while True:
+            more = next((r for r in rings if len(r & block) > 1 and not r <= block), None)
+            if more is None:
+                return block
+            block |= more
+
     def _place_block(self, node: int, spot: Point, direction: float) -> None:
         """Place the core or ring system of ``node``, or ``node`` alone, then what hangs from it."""
         core = next((c for c in self.cores if node in c), None)
         if core:
             at = self._core_shape(core)
         else:
-            ring = {node}
-            for r in self.mol.GetRingInfo().AtomRings():
-                if ring & set(r) and node in r or len(ring & set(r)) > 1:
-                    ring |= set(r)
-            middle = next((m for m in self.near[node] if m in self.members), None)
-            if middle is not None:
+            middle = node if node in self.members else next((m for m in self.near[node] if m in self.members), None)
+            ring = self._ring_block(node if middle is None else middle)
+            if middle is not None and ring == set(self.members[middle]):
                 at = {middle: (0.0, 0.0), **self._eta_shape(middle)}
             else:
                 at = depict(self.mol, sorted(ring)) if len(ring) > 1 else {node: (0.0, 0.0)}
+                if middle is not None:
+                    held = [at[a] for a in self.members[middle]]
+                    at[middle] = (sum(p[0] for p in held) / len(held), sum(p[1] for p in held) / len(held))
         self._attach(None, at, node, spot, direction)
         self._finish(*sorted(at, key=lambda n: (n not in self.metals, n)))
 
@@ -551,6 +584,10 @@ class _Layout:
             if node in self.members:
                 self._hang(node, todo[0], self._open_face(node))
                 continue
+            placed = [n for n in self.near[node] if n in self.xy and n not in self.members]
+            if len(placed) == 1 and len(todo) < 3 and len(placed) < len(self.near[node]) - len(todo):
+                self._hang_from_eta(node, placed[0], todo)
+                continue
             x, y = self.xy[node]
             taken = sorted(math.atan2(self.xy[n][1] - y, self.xy[n][0] - x) for n in self.near[node] if n in self.xy)
             gaps = [((taken[(k + 1) % len(taken)] - t) % (2 * math.pi) or 2 * math.pi, t) for k, t in enumerate(taken)]
@@ -561,6 +598,30 @@ class _Layout:
             directions = [start + math.radians(120)] if bent else self._shared(node, taken, start, width, len(todo))
             for n, direction in sorted(zip(todo, directions), key=lambda pair: len(self._branch(pair[0], node))):
                 self._hang(node, n, direction)
+
+    def _hang_from_eta(self, node: int, partner: int, todo: List[int]) -> None:
+        """Hang groups on an end of an eta-n ligand at 120 degrees, a single one away from the metal.
+
+        A double bond to ``partner`` that has a stated geometry decides the side.
+        """
+        x, y = self.xy[node]
+        along = math.atan2(self.xy[partner][1] - y, self.xy[partner][0] - x)
+        middle = next(m for m in self.near[node] if m in self.members)
+        metal = self.xy.get(self.near[middle][0], self._mean(self.xy))
+        ways = [along + math.radians(120), along - math.radians(120)]
+        ways.sort(key=lambda way: -math.dist(metal, (x + math.cos(way), y + math.sin(way))))
+        bond = self.mol.GetBondBetweenAtoms(node, partner)
+        across = [n for n in self.near[partner] if n in self.xy and n != node and n not in self.members]
+        stated = {Chem.BondStereo.STEREOZ: True, Chem.BondStereo.STEREOCIS: True,
+                  Chem.BondStereo.STEREOE: False, Chem.BondStereo.STEREOTRANS: False}
+        if across and bond is not None and bond.GetStereo() in stated:
+            ends = set(bond.GetStereoAtoms())
+            same = stated[bond.GetStereo()] ^ (todo[0] not in ends) ^ (across[0] not in ends)
+            px, py = self.xy[partner]
+            side = math.sin(math.atan2(self.xy[across[0]][1] - py, self.xy[across[0]][0] - px) - along)
+            ways.sort(key=lambda way: (math.sin(way - along) * side > 0) != same)
+        for n, way in zip(todo, ways):
+            self._hang(node, n, way)
 
     def _open_face(self, middle: int) -> float:
         """Which way the metal of an alkene or allyl stands: square to it, away from what is already drawn."""
@@ -587,7 +648,37 @@ class _Layout:
         first = abs((way - start + math.pi) % (2 * math.pi) - math.pi) < 1e-6
         return [start + (lean + step * k if first else step * (k + 1)) for k in range(count)]
 
-    def draw(self) -> None:
+    def _turn_groups(self) -> None:
+        """Turn all but the biggest group of each donor outside the cores to where they are farthest from the rest."""
+        fixed = {n for core in self.cores for n in core} | self.metals | set(self.members)
+        bonds = [{b.GetBeginAtomIdx(), b.GetEndAtomIdx()} for b in self.mol.GetBonds()]
+        for donor in [n for n in sorted(self.near) if n not in fixed and self._crowded_donor(n)]:
+            branches = sorted((sorted(self._branch(n, donor)) for n in self.near[donor] if n not in self.metals),
+                              key=lambda branch: (len(branch), branch))
+            if any(donor in branch or fixed & set(branch) for branch in branches):
+                continue
+            x, y = self.xy[donor]
+            for branch in branches[:-1] * 2:
+                own = set(branch)
+                first = next(n for n in self.near[donor] if n in own)
+                points = np.array([self.xy[a] for a in branch]) - (x, y)
+                others = np.array([p for i, p in self.xy.items() if i not in own and i != donor]
+                                  + [self._mean(bond) for bond in bonds if not bond & own]) - (x, y)
+                start = math.atan2(self.xy[first][1] - y, self.xy[first][0] - x)
+                taken = [math.atan2(self.xy[n][1] - y, self.xy[n][0] - x) for n in self.near[donor] if n != first]
+                best = None
+                for turn in (math.radians(step) for step in range(0, 360, 10)):
+                    if max(math.cos(start + turn - way) for way in taken) > math.cos(math.radians(45)):
+                        continue
+                    cos, sin = math.cos(turn), math.sin(turn)
+                    moved = points @ np.array([[cos, sin], [-sin, cos]])
+                    room = float(np.linalg.norm(moved[:, None] - others[None], axis=2).min())
+                    if best is None or room > best[0] + 1e-6:
+                        best = (room, moved)
+                if best is not None:
+                    self.xy.update({a: (x + u, y + v) for a, (u, v) in zip(branch, best[1].tolist())})
+
+    def draw(self, turned: bool = False) -> None:
         """Give the molecule its coordinates."""
         start = max((m for m in self.metals if any(m in core for core in self.cores) or
                      any(n in self.members for n in self.near[m])),
@@ -601,6 +692,8 @@ class _Layout:
         else:
             self.xy[start] = (0.0, 0.0)
             self._finish(start)
+        if turned:
+            self._turn_groups()
         self._stand_up(start, core)
         set_coordinates(self.mol, {i: p for i, p in self.xy.items() if i < self.size})
 
@@ -700,16 +793,17 @@ def _evened_out(xy: np.ndarray, goal: Dict[Tuple[int, int], Tuple[float, float]]
 
 
 def chelate_coordinates(mol: Any, hapto: Hapto = (), stretch: float = 1.0, lean: float = LEANS[0],
-                        reach: float = 1.0) -> None:
+                        reach: float = 1.0, turned: bool = False) -> None:
     """Give ``mol`` 2D coordinates, the core of its complex first; metal bonds ``stretch`` times their usual length.
 
     ``lean`` is the least angle in degrees between a donor's bond to the metal and its groups outside the core,
     whose bonds are ``reach`` times the usual length where they are crowded.
+    With ``turned`` the smaller groups of a donor that closes no ring stand where they have most room.
     ``hapto`` lists (metal, atoms of an eta-n ligand). ValueError when the complex has no such drawing.
     """
     if not chelate_metals(mol, hapto):
         raise ValueError("no metal has a chelate or an eta-n ligand")
-    _Layout(mol, hapto, stretch, lean, reach).draw()
+    _Layout(mol, hapto, stretch, lean, reach).draw(turned)
 
 
 def chelate_layouts(hapto: Hapto = (), longest: bool = False) -> List[Tuple[str, Callable[[Any], None]]]:
@@ -717,9 +811,12 @@ def chelate_layouts(hapto: Hapto = (), longest: bool = False) -> List[Tuple[str,
 
     ``longest`` gives those with metal bonds longer than chemists like to draw them.
     """
+    stretches = (LONGEST,) if longest else STRETCHES
     return [(f"metal bonds x{stretch}, groups on the donors x{reach} and {lean:g} degrees from them",
              partial(chelate_coordinates, hapto=hapto, stretch=stretch, lean=lean, reach=reach))
-            for reach in REACHES for stretch in ((LONGEST,) if longest else STRETCHES) for lean in LEANS]
+            for reach in REACHES for stretch in stretches for lean in LEANS] + [
+        (f"metal bonds x{stretch}, small groups on the donors turned to where there is room",
+         partial(chelate_coordinates, hapto=hapto, stretch=stretch, turned=True)) for stretch in stretches]
 
 
 __all__ = ["chelate_layouts", "chelate_coordinates", "chelate_metals"]

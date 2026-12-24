@@ -336,7 +336,12 @@ def _lay_out(mol: Any, adjust: Optional[Callable[[Any], None]] = None, *, straig
                 place(mol, positions(trial))
                 return _improve(mol, layouts=[], orient=lambda trial: None, tolerance=math.inf)
         coordination_coordinates(mol, metal, geometry)
-        return _improve(mol, layouts=other_layouts(mol, metal, geometry), orient=lambda trial: None)
+        flat = Chem.Mol(mol)
+        drawn = _improve(mol, layouts=other_layouts(mol, metal, geometry), orient=lambda trial: None)
+        if (geometry is None and chelate_metals(flat) and not _is_clear(drawn, _trial_fragment)
+                and _first_clear(flat, chelate_layouts(), _trial_fragment)):
+            return _improve(flat, layouts=[], orient=lambda trial: None, tolerance=math.inf)
+        return drawn
     if chelate_metals(mol):
         layouts = chelate_layouts()
         try:
@@ -418,6 +423,15 @@ def _lay_out_eta(mol: Any, adjust: Optional[Callable[[Any], None]] = None, *, ha
     depiction.place(mol, depiction.positions(linked))
 
 
+def _is_clear(mol: Any, draw: Callable[[Any], str]) -> bool:
+    """Whether the drawing of ``mol`` reads back as the molecule and has no findings."""
+    try:
+        fragment = ET.fromstring(draw(mol))
+    except ValueError:
+        return False
+    return not label_issues(fragment) and not crossing_issues(fragment)
+
+
 def _first_clear(mol: Any, layouts: Sequence, draw: Callable[[Any], str], apart: bool = False) -> bool:
     """Give ``mol`` the first of the ``layouts`` that has no findings, else the first one; say whether it is clear.
 
@@ -430,11 +444,7 @@ def _first_clear(mol: Any, layouts: Sequence, draw: Callable[[Any], str], apart:
     for _, layout in layouts:
         trial = Chem.Mol(mol)
         layout(trial)
-        try:
-            fragment = ET.fromstring(draw(trial))
-        except ValueError:
-            continue
-        if not label_issues(fragment) and not crossing_issues(fragment):
+        if _is_clear(trial, draw):
             if not skeleton.touching(trial.GetConformer().GetPositions()):
                 layout(mol)
                 return True

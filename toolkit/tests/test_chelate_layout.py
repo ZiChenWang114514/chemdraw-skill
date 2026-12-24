@@ -126,3 +126,56 @@ def test_an_alkene_the_metal_would_not_bind_stays_free(smiles):
 def test_a_donor_bond_does_not_hide_the_geometry_of_another_double_bond():
     keys = {semantic_key(Chem.MolFromSmiles(alkene + ".N->[Pt]")) for alkene in ("C/C=C/C", "C/C=C\\C", "CC=CC")}
     assert len(keys) == 3
+
+
+@pytest.mark.parametrize("smiles, members", [
+    ("OCc1ccccc1.[O+]#[C-]->[Cr](<-[C-]#[O+])<-[C-]#[O+]", [6]),
+    ("C1=CCCC=C1.[O+]#[C-]->[Fe](<-[C-]#[O+])<-[C-]#[O+]", [4]),
+    ("C1=CCCCCCC1.C1=CCCCCCC1.C1=CCCCCCC1.C1=CCCCCCC1.Cl1->[Rh]Cl->[Rh]1", [2, 2, 2, 2]),
+    (f"{COD}.CC1=C(C)C(=O)C(C)=C(C)C1=O.[Ni]", [2, 2, 2, 2]),
+])
+def test_a_ligand_with_other_rings_or_groups_is_bonded_at_its_middle(tmp_path, smiles, members):
+    report, root = draw(tmp_path, smiles)
+    assert report["checks_passed"] is True, report["warnings"]
+    centres = [n for n in root.iter("n") if n.get("NodeType") == "MultiAttachment"]
+    assert sorted(len(n.get("Attachments").split()) for n in centres) == members
+
+
+@pytest.mark.parametrize("smiles", ["Cl[Zn]Cl.Ic1ccccc1", "[Pd].Brc1ccccc1"])
+def test_a_substrate_beside_a_metal_stays_free(smiles):
+    assert metal_templates.find_template(smiles=smiles) is None
+
+
+@pytest.mark.parametrize("alkene", ["C(=C/c1ccccc1)\\c1ccccc1", "C(=C\\c1ccccc1)\\c1ccccc1"])
+def test_a_bound_alkene_keeps_its_geometry(tmp_path, alkene):
+    report, root = draw(tmp_path, f"{alkene}.CP(C)(C)->[Pt]<-P(C)(C)C")
+    assert report["checks_passed"] is True, report["warnings"]
+    fragments = [f for f in root.iter("fragment") if f.find("n") is not None]
+    read = Chem.MolToSmiles(frag_to_mol(fragments[0])[0]).split(".")
+    assert Chem.CanonSmiles(alkene) in read
+
+
+def test_a_ligand_left_beside_a_complex_is_reported(tmp_path):
+    report, _ = draw(tmp_path, "c1ccc2ccccc2c1.[O+]#[C-]->[Cr](<-[C-]#[O+])<-[C-]#[O+]")
+    assert report["checks_passed"] is False
+    assert any(text.startswith("Metal complex:") for text in report["warnings"])
+
+
+def test_alkyl_groups_of_a_crowded_complex_become_labels(tmp_path):
+    report, root = draw(tmp_path, f"CS(=O)(=O)O[Pd]1(<-Nc2ccccc2-c2ccccc12)<-P({TBU})({TBU})"
+                                  "c1ccccc1-c1c(C(C)C)cc(C(C)C)cc1C(C)C")
+    assert report["checks_passed"] is True, report["warnings"]
+    labels = ["".join(n.itertext()).strip() for n in root.iter("n")]
+    assert {"tBu", "iPr"} <= set(labels)
+
+
+def test_the_bridging_atom_may_have_its_donor_bond_on_either_side():
+    first, second = "Cl1->[Rh](Br)Cl->[Rh]1", "Cl1[Rh](Br)<-Cl[Rh]<-1"
+    assert semantic_key(Chem.MolFromSmiles(first)) == semantic_key(Chem.MolFromSmiles(second))
+
+
+def test_chelates_on_two_bridged_metals_do_not_meet(tmp_path):
+    smiles = ("[Ir]123(<-n4ccccc4-c4ccccc14)(<-n1ccccc1-c1ccccc12)Cl->[Ir]12(<-n4ccccc4-c4ccccc14)"
+              "(<-n1ccccc1-c1ccccc12)Cl->3")
+    report, _ = draw(tmp_path, smiles)
+    assert report["checks_passed"] is True, report["warnings"]

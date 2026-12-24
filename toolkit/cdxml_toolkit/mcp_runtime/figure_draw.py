@@ -30,7 +30,9 @@ from ..chemistry_semantics import is_metal, read_fragments, semantic_key, smiles
 from ..postconditions import check_connected_metal
 from ..render import renderer
 from ..render import coordination_layout
-from ..render.ligand_labels import ALWAYS_LABELS, LIGAND_LABELS, has_bulky_donor, ligand_groups
+from ..render.ligand_labels import (
+    ALKYL_LABELS, ALWAYS_LABELS, LIGAND_LABELS, crowding_groups, has_bulky_donor, ligand_groups,
+)
 from ..render.route_graph import classify_route, convergent_sections, linked_steps
 from ..render.schema import (
     ACS_LAYOUT_RULES, DEFAULT_WRAP, VALID_WRAPS, ArrowContent, LayoutRules, SchemeDescriptor,
@@ -405,8 +407,9 @@ def finish_figure(report: dict, grounded: list[dict], artifacts: list[Path], dra
     ``drawn_species`` are (species id, molecule read back) pairs of a figure whose first file does not hold them all.
     """
     problems = report.get("readback", {}).get("metal_connectivity")
-    if problems is None:  # a panel of loose parts is read back by its parts, so ask the species themselves
-        problems = [result.message for result in (check_connected_metal(g["smiles"]) for g in grounded) if not result.ok]
+    if not problems:  # loose parts can be separate fragments of the file, so ask the species themselves
+        problems = [result.message for result in (check_connected_metal(g["smiles"]) for g in grounded
+                                                  if not g.get("hapto")) if not result.ok]
     for problem in problems:
         report["checks_passed"] = False
         report["warnings"].append(f"Metal complex: {problem}")
@@ -1280,6 +1283,11 @@ def labels_for_tangles(brief: dict, grounded: list[dict], found: Mapping[str, se
                 and group_matches(Chem.MolFromSmiles(item["smiles"]), ["CF3"])):
             labels[item["id"]] = [*labels.get(item["id"], card_groups), "CF3"]
     new = {*LIGAND_LABELS, "CF3"} - {*ALWAYS_LABELS, *card_groups}
+    for item in grounded:  # a complex without such a ligand: the alkyl groups of a bulky one
+        ident = item["id"]
+        if ident in ligands - asked and not new & {*labels.get(ident, ())}:
+            labels[ident] = list(dict.fromkeys([*labels.get(ident, card_groups), *crowding_groups(item["smiles"])]))
+    new |= {"iPr", "Cy"}
     return {ident: groups for ident, groups in labels.items() if new & {*groups}}
 
 
@@ -1291,13 +1299,13 @@ def with_labels(brief: dict, labels: dict[str, list[str]]) -> dict:
 
 def labels_change(labels: dict[str, list[str]]) -> str:
     names = sorted({g for groups in labels.values() for g in groups
-                    if g in (*LIGAND_LABELS, "CF3") and g not in ALWAYS_LABELS})
+                    if g in (*LIGAND_LABELS, "Cy", "iPr", "CF3") and g not in ALWAYS_LABELS})
     return (f"wrote {', '.join(names)} as a label in {', '.join(labels)}, which had no clear drawing with these "
             "groups drawn out; abbreviate: [] on a species keeps its groups drawn out")
 
 
 def species_ligand_labels(species: dict) -> tuple[str, ...]:
-    return tuple(g for g in species.get("abbreviate") or () if g in (*LIGAND_LABELS, "tBu"))
+    return tuple(g for g in species.get("abbreviate") or () if g in (*LIGAND_LABELS, *ALKYL_LABELS))
 
 
 def _drawn_inventory(target: Path) -> tuple[dict[str, list[str]], list[str]]:

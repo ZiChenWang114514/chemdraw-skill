@@ -17,6 +17,7 @@ from ..chemistry_semantics import is_metal
 from ..publication.house_styles import ABBREVIATIONS, group_matches
 
 LIGAND_LABELS = tuple(name for name, entry in ABBREVIATIONS.items() if entry[1].startswith("<-"))
+ALKYL_LABELS = ("tBu", "Cy", "iPr")  # groups of a ligand; tBu and Cy only on its donor atoms
 ALWAYS_LABELS = ("CO",)  # written as a label unless the brief says otherwise
 BOND = 1.5  # Angstrom, RDKit's depiction bond length
 EXTRA = 0.6 * BOND  # what metal-ligand bonds are longer than a normal bond
@@ -28,11 +29,20 @@ def ligand_groups(smiles: str) -> list[str]:
     return [name for name in LIGAND_LABELS if mol is not None and group_matches(mol, [name])]
 
 
+def crowding_groups(smiles: str) -> list[str]:
+    """The groups to write as labels in a complex that has no clear drawing and none of the ligand labels."""
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None or not any(is_metal(a) and a.GetDegree() > 1 for a in mol.GetAtoms()):
+        return []
+    found = {name for name, _, _ in _label_matches(mol, [*LIGAND_LABELS, *ALKYL_LABELS])}
+    return [name for name in ALKYL_LABELS if name in found]
+
+
 def _label_matches(mol: Any, groups: Iterable[str]) -> list[tuple[str, tuple[int, ...], int]]:
-    """The ligands that ``groups`` write as labels, and the tert-butyl groups on the other donor atoms."""
+    """The ligands that ``groups`` write as labels, and the alkyl groups they name."""
     return [(name, match, outside)
-            for name, match, outside in group_matches(mol, [g for g in groups if g in (*LIGAND_LABELS, "tBu")])
-            if name != "tBu" or any(is_metal(n) for n in mol.GetAtomWithIdx(outside).GetNeighbors())]
+            for name, match, outside in group_matches(mol, [g for g in groups if g in (*LIGAND_LABELS, *ALKYL_LABELS)])
+            if name not in ("tBu", "Cy") or any(is_metal(n) for n in mol.GetAtomWithIdx(outside).GetNeighbors())]
 
 
 def has_bulky_donor(smiles: str) -> bool:
@@ -78,9 +88,9 @@ def compute_contracted(mol: Any, groups: Iterable[str], compute: Callable[[Any, 
     gone = sorted({i for match in matches for i in match[1:]}, reverse=True)
     for name, match, _ in found:
         first = small.GetAtomWithIdx(match[0])
-        if name == "tBu":
+        if name in ALKYL_LABELS:
             first.SetAtomicNum(7)  # its label (NH2) takes the room that tBu will
-        first.SetNumExplicitHs(2 if name == "tBu" else 3)
+        first.SetNumExplicitHs(2 if name in ALKYL_LABELS else 3)
         first.SetNoImplicit(True)
     for i in gone:
         small.RemoveAtom(i)
@@ -104,5 +114,5 @@ def compute_contracted(mol: Any, groups: Iterable[str], compute: Callable[[Any, 
     return True
 
 
-__all__ = ["ALWAYS_LABELS", "LIGAND_LABELS", "compute_contracted", "has_bulky_donor", "lengthen_metal_bonds",
-           "ligand_groups"]
+__all__ = ["ALKYL_LABELS", "ALWAYS_LABELS", "LIGAND_LABELS", "compute_contracted", "crowding_groups",
+           "has_bulky_donor", "lengthen_metal_bonds", "ligand_groups"]

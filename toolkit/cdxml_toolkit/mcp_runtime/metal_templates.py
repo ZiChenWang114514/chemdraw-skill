@@ -218,6 +218,19 @@ def _carbonyl_oxygen(carbon: Chem.Atom, to_metal: Chem.Bond) -> int | None:
     return None
 
 
+@dataclass(frozen=True)
+class _PiLigand:
+    """A loose ligand that can bind a metal through its pi electrons."""
+    piece: tuple[int, ...]               # every atom of the ligand
+    groups: tuple[tuple[int, ...], ...]  # the atoms that bind the metal, one tuple for each place they take
+    electrons: int                       # that each group gives, an anion's pair included
+    anionic: bool = False
+    full_shell: bool = False             # it may be a substrate or solvent: bound only where the metal reaches 18
+
+
+_ARENE_ATOMS = (1, 5, 6, 7, 8, 9, 14, 17, 35, 53)
+
+
 def _cp_rings(mol: Chem.Mol) -> list[tuple[int, ...]]:
     """Cyclopentadienyl rings: five carbons sharing one negative charge, not bonded to a metal."""
     rings = []
@@ -230,16 +243,19 @@ def _cp_rings(mol: Chem.Mol) -> list[tuple[int, ...]]:
     return rings
 
 
-def _arene_rings(mol: Chem.Mol) -> list[tuple[int, ...]]:
-    """The benzene ring of every separate arene hydrocarbon that has exactly one."""
-    rings = []
+def _arenes(mol: Chem.Mol) -> list[_PiLigand]:
+    """The separate benzenes that are free to bind a metal: one ring, and no donor that would bind instead."""
+    found = []
     for piece in Chem.GetMolFrags(mol):
         own = [ring for ring in mol.GetRingInfo().AtomRings() if ring[0] in piece]
-        if (len(own) == 1 and len(own[0]) == 6
-                and all(a.GetAtomicNum() == 6 and not a.GetFormalCharge() for a in map(mol.GetAtomWithIdx, piece))
-                and all(mol.GetAtomWithIdx(i).GetIsAromatic() for i in own[0])):
-            rings.append(tuple(own[0]))
-    return rings
+        atoms = [mol.GetAtomWithIdx(i) for i in piece]
+        if (len(own) == 1 and len(own[0]) == 6 and all(a.GetAtomicNum() in _ARENE_ATOMS and not a.GetFormalCharge()
+                                                       and not a.GetNumRadicalElectrons() for a in atoms)
+                and all(mol.GetAtomWithIdx(i).GetIsAromatic() and mol.GetAtomWithIdx(i).GetAtomicNum() == 6
+                        for i in own[0])):
+            found.append(_PiLigand(tuple(piece), (tuple(own[0]),), 6,
+                                   full_shell=any(a.GetAtomicNum() != 6 for a in atoms)))
+    return found
 
 
 def _group(metal: Chem.Atom) -> int:
@@ -258,15 +274,20 @@ def _valence_electrons(metal: Chem.Atom, given: int) -> float:
     return _group(metal) - metal.GetFormalCharge() + shared + metal.GetTotalNumHs() + given
 
 
-def _bound_ligands(mol: Chem.Mol, metal: Chem.Atom, anionic: int, given: int) -> Chem.Mol | None:
+def _bound_ligands(mol: Chem.Mol, metal: Chem.Atom, loose: list[_PiLigand]) -> Chem.Mol | None:
     """``mol`` with the loose halides, hydrides, alkyls and CO of the complex bonded to its metal, or None.
 
     A loose anion is a ligand when the metal has the charge and the room for it in its
     18-electron shell (Ti4+ of Cp2TiCl2), and a counter-ion otherwise (Co3+ of cobaltocenium chloride).
-    The eta-n ligands carry ``anionic`` charges and give the metal ``given`` electrons.
+    ``loose`` are the eta-n ligands of the metal; their charges and electrons count first.
     """
+    anionic = sum(ligand.anionic for ligand in loose)
+    given = sum(ligand.electrons * len(ligand.groups) for ligand in loose)
+    held = {i for ligand in loose for i in ligand.piece}
     anions, carbonyls = [], []
     for piece in Chem.GetMolFrags(mol):
+        if held & set(piece):
+            continue
         atoms = [mol.GetAtomWithIdx(i) for i in piece]
         charged = [a for a in atoms if a.GetFormalCharge()]
         if len(piece) == 2 and any(is_carbon_monoxide(a) for a in atoms):
@@ -304,14 +325,6 @@ def _bound_ligands(mol: Chem.Mol, metal: Chem.Atom, anionic: int, given: int) ->
 
 
 # Eta-n ligands ---------------------------------------------------------------------------------------
-
-@dataclass(frozen=True)
-class _PiLigand:
-    piece: tuple[int, ...]               # every atom of the ligand
-    groups: tuple[tuple[int, ...], ...]  # the atoms that bind the metal, one tuple for each place they take
-    electrons: int                       # that each group gives, an anion's pair included
-    anionic: bool = False
-
 
 def _typed_eta(mol: Chem.Mol) -> tuple[Chem.Mol, list[tuple[int, tuple[int, ...]]]]:
     """``mol`` without the bonds that spell out eta-n ligands atom by atom, and those ligands as (metal, atoms).
@@ -445,12 +458,16 @@ def _eta_complex(smiles: str) -> MetalTemplate | None:
         return None
     try:
         mol, hapto = _typed_eta(mol)
-        cp = [_PiLigand(ring, (ring,), 6, True) for ring in _cp_rings(mol)]
-        arenes = [_PiLigand(ring, (ring,), 6) for ring in _arene_rings(mol)]
         typed = {i for _, atoms in hapto for i in atoms}
-        loose = [one for one in (*cp, *arenes, *_alkenes(mol)) if not typed & {i for g in one.groups for i in g}]
-        if loose:
-            bound = _with_loose_ligands(mol, hapto, loose, len(cp))
+        cp, arenes, alkenes = ([one for one in found if not typed & {i for g in one.groups for i in g}]
+                               for found in ([_PiLigand(ring, (ring,), 6, True) for ring in _cp_rings(mol)],
+                                             _arenes(mol), _alkenes(mol)))
+        if cp or arenes or alkenes:
+            bound = None
+            for first, second in ((arenes, alkenes), (alkenes, arenes)):  # styrene binds by its ring or its C=C
+                taken = {one.piece for one in first}
+                bound = bound or _with_loose_ligands(
+                    mol, hapto, [*cp, *first, *(one for one in second if one.piece not in taken)], len(cp))
             if bound is None and not hapto:
                 return None
             if isinstance(bound, Chem.Mol):  # halides and carbonyls first
@@ -479,9 +496,7 @@ def _with_loose_ligands(mol: Chem.Mol, hapto: list, loose: list[_PiLigand], cp: 
             return None
         metals = ions
     if len(metals) == 1 and not hapto:
-        charge = sum(ligand.anionic for ligand in loose)
-        given = sum(ligand.electrons * len(ligand.groups) for ligand in loose)
-        bound = _bound_ligands(mol, metals[0], charge, given)
+        bound = _bound_ligands(mol, metals[0], loose)
         if bound is not None:
             return bound
     shared = _shared_out(loose, [a.GetIdx() for a in metals])
@@ -489,6 +504,7 @@ def _with_loose_ligands(mol: Chem.Mol, hapto: list, loose: list[_PiLigand], cp: 
         return None
     electrons = {atoms: ligand.electrons for ligand in loose for atoms in ligand.groups}
     anionic = {atoms for ligand in loose if ligand.anionic for atoms in ligand.groups}
+    allowed = (18,) if any(ligand.full_shell for ligand in loose) else (16, 18)
     for metal in metals:
         own = [atoms for m, atoms in shared if m == metal.GetIdx()]
         given = sum(electrons[atoms] for atoms in own)
@@ -496,9 +512,9 @@ def _with_loose_ligands(mol: Chem.Mol, hapto: list, loose: list[_PiLigand], cp: 
                     for m, atoms in hapto if m == metal.GetIdx())
         if metal.GetFormalCharge() < sum(atoms in anionic for atoms in own) and anionic:
             return None
-        if len(loose) > cp and _valence_electrons(metal, given + typed) not in (16, 18):
+        if len(loose) > cp and _valence_electrons(metal, given + typed) not in allowed:
             return None  # an arene or alkene beside a metal it would not bind to
-        if any(len(atoms) < 5 and atoms not in anionic for atoms in own) and not _binds_alkenes(metal):
+        if any(atoms not in anionic for atoms in own) and not _binds_alkenes(metal):
             return None
     held = {i for ligand in loose for i in ligand.piece} | {i for _, atoms in hapto for i in atoms}
     if any(not held & set(piece) and free_ligand(part) for piece, part in
