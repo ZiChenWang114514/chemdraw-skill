@@ -5,6 +5,7 @@ drawing read as another structure; ``penalty`` ranks drawings that a chemist wou
 """
 from __future__ import annotations
 
+from functools import cached_property
 from typing import Iterable, Sequence
 
 import numpy as np
@@ -19,6 +20,7 @@ STRETCHED = 2.6        # a bond longer than this does not read as one bond
 STRETCHED_ELASTIC = 3.0  # the same for a bond of a metal, which has to get out from between bulky ligands
 FLAT_RING = 0.12       # area of a small ring, as part of the regular polygon with the same outline
 SMALL_RING = 8
+FAULT = 12.0           # penalty of anything that makes the drawing read as another structure
 
 
 def small_rings(count: int, pairs: Sequence[tuple[int, int]]) -> list[tuple[int, ...]]:
@@ -132,15 +134,35 @@ class Skeleton:
     def measure(self, points) -> "Measure":
         return Measure(self, np.asarray(points, dtype=float).reshape(-1, np.shape(points)[-1])[:, :2])
 
-    def relaxed(self, points, steps: int = 300) -> np.ndarray:
+    def relaxed(self, points, steps: int = 300, disturb: bool = True) -> np.ndarray:
         """``points`` evened out: bonds to one length, small rings to regular ones, other atoms apart.
 
-        Damped springs. The result is in bond lengths and may still have bonds that cross.
+        Damped springs. The result is in bond lengths and may still have bonds that cross. ``points`` may
+        be a stack of drawings. Without ``disturb`` a symmetric drawing stays symmetric.
         """
-        unit = _unit(np.asarray(points, dtype=float)[:, :2], self.pairs)
-        # Atoms on one spot have no direction to part in; a small fixed disturbance gives them one.
-        xy = np.asarray(points, dtype=float)[:, :2] / unit
-        xy = xy + np.random.default_rng(3).normal(scale=0.02, size=xy.shape)
+        xy = np.asarray(points, dtype=float)[..., :2]
+        ends = self.pairs[:, 0], self.pairs[:, 1]
+        if len(self.pairs):
+            lengths = np.linalg.norm(xy[..., ends[0], :] - xy[..., ends[1], :], axis=-1)
+            unit = np.sort(lengths, axis=-1)[..., lengths.shape[-1] // 2]
+            xy = xy / np.where(unit > 0, unit, 1.0)[..., None, None]
+        if disturb:
+            # Atoms on one spot have no direction to part in; a small fixed disturbance gives them one.
+            xy = xy + np.random.default_rng(3).normal(scale=0.02, size=xy.shape[-2:])
+        rest, strength, free = self._springs
+        speed = np.zeros_like(xy)
+        for _ in range(steps):
+            along = xy[..., :, None, :] - xy[..., None, :, :]
+            size = np.maximum(np.sqrt((along * along).sum(axis=-1)), 1e-6)
+            pull = size - rest
+            pull = strength * np.where(free, np.minimum(pull, 0.0), pull) / size
+            speed = 0.8 * speed - 0.12 * (pull[..., None] * along).sum(axis=-2)
+            xy = xy + speed
+        return xy
+
+    @cached_property
+    def _springs(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Rest length and strength between every two atoms, and which of them only push."""
         springs = {tuple(sorted(p)): (1.0, 1.0) for p in self.pairs.tolist()}
         for ring in sorted(self.rings, key=len):
             n = len(ring)
@@ -148,26 +170,14 @@ class Skeleton:
                 for m in range(k + 2, n):
                     chord = np.sin(np.pi * (m - k) / n) / np.sin(np.pi / n)
                     springs.setdefault(tuple(sorted((ring[k], ring[m]))), (chord, 0.35))
-        first, second = np.array(list(springs)).T
-        length, stiffness = np.array(list(springs.values())).T
-        free = np.triu(np.ones((self.count, self.count), dtype=bool), 1)
-        free[first, second] = False
-        left, right = free.nonzero()
-        speed = np.zeros_like(xy)
-        for _ in range(steps):
-            force = np.zeros_like(xy)
-            for a, b, rest, strength in ((first, second, length, stiffness), (left, right, 1.05, 0.6)):
-                along = xy[a] - xy[b]
-                size = np.maximum(np.linalg.norm(along, axis=1), 1e-6)
-                pull = strength * (size - rest)
-                if a is left:
-                    pull = np.minimum(pull, 0.0)
-                step = (pull / size)[:, None] * along
-                np.add.at(force, a, -step)
-                np.add.at(force, b, step)
-            speed = 0.8 * speed + 0.12 * force
-            xy = xy + speed
-        return xy
+        rest, strength = np.full((self.count, self.count), 1.05), np.full((self.count, self.count), 0.6)
+        free = np.ones((self.count, self.count), dtype=bool)
+        for (a, b), (length, stiffness) in springs.items():
+            rest[a, b] = rest[b, a] = length
+            strength[a, b] = strength[b, a] = stiffness
+            free[a, b] = free[b, a] = False
+        np.fill_diagonal(strength, 0.0)
+        return rest, strength, free
 
 
 def _unit(xy: np.ndarray, pairs: np.ndarray) -> float:
@@ -226,31 +236,29 @@ class Measure:
                        + self.stretched + self.flat_rings)
         off = np.log(np.maximum(self.lengths, 0.05))
         spread = np.maximum(0.0, np.where(skeleton.elastic, -off, np.abs(off)) - 0.1).sum()
-        self.penalty = float(12.0 * self.faults + 6.0 * tightness + 2.0 * self.crowded
+        self.penalty = float(FAULT * self.faults + 6.0 * tightness + 2.0 * self.crowded
                              + 1.5 * self.bridge_crossings + 2.0 * spread
                              + 2.0 * sum(max(0.0, 0.85 - q) for q in shapes)
                              + np.maximum(0.0, 40.0 - degrees).sum() / 10.0)
 
     @staticmethod
     def _crossed_bonds(skeleton: Skeleton, xy: np.ndarray) -> list[tuple[int, int]]:
-        pairs = skeleton.pairs
-        low, high = np.minimum(*xy[pairs.T]), np.maximum(*xy[pairs.T])
-        found = []
-        for k, (a, b) in enumerate(pairs.tolist()):
-            rest = slice(k + 1, None)
-            near = ((low[rest] <= high[k]) & (high[rest] >= low[k])).all(axis=1)
-            near &= ~np.isin(pairs[rest], (a, b)).any(axis=1)
-            for j in (np.nonzero(near)[0] + k + 1).tolist():
-                c, d = pairs[j].tolist()
-                if (_side(xy[a], xy[b], xy[c]) * _side(xy[a], xy[b], xy[d]) < 0
-                        and _side(xy[c], xy[d], xy[a]) * _side(xy[c], xy[d], xy[b]) < 0
-                        and frozenset((k, j)) not in skeleton.in_front):
-                    found.append((k, j))
-        return found
+        return [(k, j) for k, j in np.argwhere(crossing_table(xy[None], skeleton.pairs)[0]).tolist()
+                if frozenset((k, j)) not in skeleton.in_front]
 
 
-def _side(o, p, q) -> float:
-    return (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
+def crossing_table(views: np.ndarray, pairs: np.ndarray) -> np.ndarray:
+    """For a stack of drawings, which bond crosses which: (drawing, bond, later bond)."""
+    a, b = views[:, pairs[:, 0]], views[:, pairs[:, 1]]
+    line = (b - a)[:, :, None]
+
+    def beside(points):  # on which side of every bond the points lie
+        off = points[:, None] - a[:, :, None]
+        return line[..., 0] * off[..., 1] - line[..., 1] * off[..., 0]
+
+    parted = beside(a) * beside(b) < -1e-9
+    shared = (pairs[:, None, :, None] == pairs[None, :, None, :]).any(axis=(2, 3))
+    return np.triu(parted & parted.transpose(0, 2, 1) & ~shared, 1)
 
 
 def _roundness(corners: np.ndarray) -> float:

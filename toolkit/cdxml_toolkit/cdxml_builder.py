@@ -74,7 +74,8 @@ from .constants import (
 )
 # Arrows, condition text and the page come from render.renderer, imported
 # where they are used (the renderer imports this module).
-from .cdxml_utils import atom_label, electron_marks, electron_symbols, incident_vectors, literal_label_display
+from .depiction_geometry import SMALL_RING
+from .cdxml_utils import atom_label, back_to_front, declare_crossing_bonds, electron_marks, electron_symbols, incident_vectors, literal_label_display
 
 # Element numbers for all 118 IUPAC elements
 ELEMENT_NUMBERS: Dict[str, int] = {
@@ -494,7 +495,9 @@ def _build_fragment(
             lines.append("</n>")
 
     # Bonds
-    for i, b in enumerate(bonds):
+    written: Dict[Any, Tuple[int, int]] = {}
+    for i in back_to_front(bonds):
+        b = bonds[i]
         bond_xml_id = reserved_ids[i] if i in reserved_ids else ids.next()
         z = ids.next()
         a1_xml = atom_id_map.get(b["atom1"], 0)
@@ -533,8 +536,10 @@ def _build_fragment(
         if b.get("open_geometry"):
             attrs.append('BS="U"')
 
+        written[b.get("index", -i - 1)] = (len(lines), bond_xml_id)
         lines.append(f'<b {" ".join(attrs)}/>')
 
+    declare_crossing_bonds(lines, bonds, written)
     lines += symbols
     lines.append("</fragment>")
     if external_ports and len(external_ports) > 1:
@@ -618,6 +623,38 @@ def drawn_radical(atom: Dict) -> Tuple[Optional[str], int]:
     return (state, count) if state in ("Doublet", "Singlet", "Triplet") else (None, 0)
 
 
+def _clear_wedges(mol: Any) -> Dict[int, int]:
+    """Move wedges to where they read best; returns the narrow end of those that moved, by bond.
+
+    RDKit prefers a bond in no ring. Of the bonds it is left with, one that no other bond crosses is better, and
+    then one that leads out of the small rings, as the C1-O bond of a sugar in a cyclodextrin.
+    """
+    from rdkit import Chem
+
+    rings = mol.GetRingInfo()
+    wedges = (Chem.BondDir.BEGINWEDGE, Chem.BondDir.BEGINDASH)
+    narrow: Dict[int, int] = {}
+
+    def hard_to_read(bond: Any) -> Tuple[bool, bool]:
+        return (bond.HasProp("_over") or bond.HasProp("_under"),
+                0 < rings.MinBondRingSize(bond.GetIdx()) <= SMALL_RING)
+
+    for bond in mol.GetBonds():
+        centre = bond.GetBeginAtom()
+        if (bond.GetBondDir() not in wedges or bond.GetIdx() in narrow or not any(hard_to_read(bond))
+                or centre.GetChiralTag() == Chem.ChiralType.CHI_UNSPECIFIED):
+            continue
+        free = [other for other in centre.GetBonds()
+                if other.GetBondType() == Chem.BondType.SINGLE and other.GetBondDir() == Chem.BondDir.NONE
+                and other.GetOtherAtom(centre).GetChiralTag() == Chem.ChiralType.CHI_UNSPECIFIED]
+        better = min(free, key=hard_to_read, default=bond)
+        if hard_to_read(better) < hard_to_read(bond):
+            bond.SetBondDir(Chem.BondDir.NONE)
+            Chem.WedgeBond(better, centre.GetIdx(), mol.GetConformer())
+            narrow[better.GetIdx()] = centre.GetIdx()
+    return narrow
+
+
 def mol_to_atom_bond_dicts(
     mol_or_smiles: Any,
     offset_index: int = 0,
@@ -661,6 +698,7 @@ def mol_to_atom_bond_dicts(
         pass
 
     Chem.WedgeMolBonds(mol, mol.GetConformer())
+    wedged_from = _clear_wedges(mol)
 
     enhanced = {}
     group_names = {
@@ -722,6 +760,8 @@ def mol_to_atom_bond_dicts(
         Chem.BondType.DATIVER,
         Chem.BondType.DATIVEONE,
     }
+    under = {name: bond.GetIdx() for bond in mol.GetBonds() if bond.HasProp("_under")
+             for name in bond.GetProp("_under").split()}
     for bi, bond in enumerate(mol.GetBonds()):
         bt = bond.GetBondType()
         a1 = rdkit_to_local[bond.GetBeginAtomIdx()]
@@ -733,6 +773,8 @@ def mol_to_atom_bond_dicts(
             a1, a2 = a2, a1
         else:
             order = order_map.get(bt, 1)
+        if wedged_from.get(bi) == bond.GetEndAtomIdx():
+            a1, a2 = a2, a1
 
         cfg = 0
         bd = bond.GetBondDir()
@@ -756,6 +798,9 @@ def mol_to_atom_bond_dicts(
         }
         if bi in open_geometry:
             bond_dict["open_geometry"] = True
+        if bond.HasProp("_over"):
+            bond_dict["in_front_of"] = [under[name] + 1 + offset_index for name in bond.GetProp("_over").split()
+                                        if name in under]
         # For in-ring double bonds, add DoublePosition so ChemDraw draws the
         # second line on the correct (inside-ring) side.
         side = ring_double_bond_side(mol, bond) if order == 2 else None

@@ -221,10 +221,11 @@ def choose(mol, draw: Callable[[object], Optional[str]], penalty: Callable[[obje
             if best_score is not None and best_score[0] <= skeleton:
                 return
 
-    if own_clashes is not None:
-        consider(Candidate("", mol, own))
-    if best_score is None or (best_score[0] > tolerance if uneven else best_score[0] >= own + CLASH):
-        for depiction in sorted(more(uneven), key=lambda c: c.penalty):
+    itself = [Candidate("", mol, own)] if own_clashes is not None else []
+    if not uneven:
+        consider(itself.pop())
+    if uneven or best_score[0] >= own + CLASH:
+        for depiction in sorted([*itself, *more(uneven)], key=lambda c: round(c.penalty, 6)):
             if best_score is not None and depiction.penalty >= best_score[0]:
                 break
             consider(depiction)

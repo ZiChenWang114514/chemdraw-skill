@@ -542,8 +542,10 @@ def label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> lis
         inner = pad_box(box, -LABEL_BOND_INSET)
         if ident not in points or inner[0] >= inner[2] or inner[1] >= inner[3]:
             continue
+        around_label = pad_box((min(box[0], points[ident][0]), min(box[1], points[ident][1]),
+                                max(box[2], points[ident][0]), max(box[3], points[ident][1])), ACS_BOND_LENGTH)
         for bond_id, begin, end in bonds:
-            if ident in (begin, end):
+            if ident in (begin, end) or not segment_hits_box(points[begin], points[end], around_label):
                 continue
             across = segment_hits_box(points[begin], points[end], inner)
             if across or reads_as_bonded(ident, box, begin, end) or reads_as_bonded(ident, box, end, begin):
@@ -608,6 +610,46 @@ def _shared_lines(fragment: ET.Element, points: dict, declared: dict, near: floa
                     and not any(first in belt and second in belt for belt in belts)):
                 count += 1
     return count
+
+
+def back_to_front(bonds: list) -> list:
+    """The order in which to draw bond dicts: a bond comes after those it is ``in_front_of``.
+
+    Bonds that no crossing concerns keep their places; so do bonds that pass over each other in a circle.
+    """
+    number = {b["index"]: k for k, b in enumerate(bonds) if "index" in b}
+    behind = {k: sorted(number[i] for i in b["in_front_of"] if i in number)
+              for k, b in enumerate(bonds) if b.get("in_front_of")}
+    order: list = []
+    seen: set = set()
+
+    def draw(k: int) -> None:
+        if k not in seen:
+            seen.add(k)
+            for other in behind.get(k, ()):
+                draw(other)
+            order.append(k)
+
+    for k in range(len(bonds)):
+        draw(k)
+    return order
+
+
+def declare_crossing_bonds(lines: list, bonds: list, written: dict) -> None:
+    """Write ``CrossingBonds`` on both bonds of every crossing; ChemDraw then leaves a gap in the one drawn first.
+
+    ``written`` maps the index of a bond dict to its line in ``lines`` and its XML id.
+    """
+    partners: dict = {}
+    for b in bonds:
+        for other in b.get("in_front_of") or ():
+            if other in written:
+                partners.setdefault(b["index"], []).append(other)
+                partners.setdefault(other, []).append(b["index"])
+    for index, others in partners.items():
+        line, _ = written[index]
+        refs = " ".join(str(written[other][1]) for other in others)
+        lines[line] = lines[line][:-2] + f' CrossingBonds="{refs}"/>'
 
 
 def crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None, disks=()) -> list:

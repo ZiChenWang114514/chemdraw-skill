@@ -48,7 +48,7 @@ from ..constants import (
     LAYOUT_PLUS_GAP,
     LAYOUT_ROW_GAP,
 )
-from ..cdxml_utils import ELECTRON_CLEARANCE, LABEL_H_WIDTH, arc_points, atom_label, drawn_fragment_bbox, electron_marks, electron_symbols, hydrogens_lead, incident_vectors, label_issues, line_pitch, plain_line_width, text_line_widths
+from ..cdxml_utils import ELECTRON_CLEARANCE, LABEL_H_WIDTH, arc_points, atom_label, back_to_front, declare_crossing_bonds, drawn_fragment_bbox, electron_marks, electron_symbols, hydrogens_lead, incident_vectors, label_issues, line_pitch, plain_line_width, text_line_widths
 from ..depiction_geometry import Skeleton
 from ..text_formatting import build_formatted_s_xml, drawn_text, normalize_condition_text
 
@@ -302,6 +302,7 @@ def _improve(mol: Any, **options: Any) -> Any:
             raise
         raise ValueError("The structure is valid, but no flat layout could show its stereochemistry. Draw it in "
                          f"ChemDraw, or give a molfile or CDXML with coordinates. ({exc})") from exc
+    depiction.declare_crossings(mol)
     full = shown(mol)
     if full.GetNumAtoms() > mol.GetNumAtoms() + len(written):
         # Hydrogens nobody asked for must not crowd the drawing.
@@ -716,7 +717,9 @@ def _build_fragment(
             lines.append('</n>')
 
     # Bonds
-    for b in bonds:
+    written: Dict[Any, Tuple[int, int]] = {}
+    for i in back_to_front(bonds):
+        b = bonds[i]
         bid = ids.next()
         z = ids.next()
         a1 = atom_id_map.get(b["atom1"], 0)
@@ -749,8 +752,10 @@ def _build_fragment(
         if b.get("open_geometry"):
             attrs.append('BS="U"')
 
+        written[b.get("index", -i - 1)] = (len(lines), bid)
         lines.append(f'<b {" ".join(attrs)}/>')
 
+    declare_crossing_bonds(lines, bonds, written)
     lines += symbols
     lines.append('</fragment>')
     fragment_xml = "\n".join(lines)
