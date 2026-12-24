@@ -16,6 +16,7 @@ from rdkit import Chem
 from rdkit.Chem import AllChem
 
 from .declash import CLASH
+from ..chemistry_semantics import is_metal
 from ..depiction_geometry import FAULT, SMALL_RING, Skeleton, crossing_table, ring_systems, small_rings
 
 BOND = 1.5             # Angstrom, RDKit's depiction bond length
@@ -217,6 +218,8 @@ def arranged(mol: Any, skeleton: Skeleton, starts: Sequence[np.ndarray], uneven:
     systems = []
     for edges in sorted(ring_systems(skeleton.pairs.tolist()), key=lambda e: (-len(e), min(e))):
         inside = sorted({int(a) for k in edges for a in skeleton.pairs[k]})
+        if any(is_metal(mol.GetAtomWithIdx(a)) for a in inside):
+            continue  # where the ligands of a metal stand shows its geometry
         number = {a: i for i, a in enumerate(inside)}
         ring = Skeleton(len(inside), [(number[a], number[b]) for a, b in skeleton.pairs[sorted(edges)].tolist()],
                         elastic=[i for i, k in enumerate(sorted(edges)) if skeleton.elastic[k]])

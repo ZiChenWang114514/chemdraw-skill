@@ -10,6 +10,8 @@ pytest.importorskip("rdkit")
 import numpy as np  # noqa: E402
 from rdkit import Chem  # noqa: E402
 
+from cdxml_toolkit.acs_builder import Fig  # noqa: E402
+from cdxml_toolkit.cdxml_utils import crossing_issues  # noqa: E402
 from cdxml_toolkit.chemistry_semantics import read_molecules, semantic_key  # noqa: E402
 from cdxml_toolkit.depiction_geometry import Skeleton  # noqa: E402
 from cdxml_toolkit.mcp_runtime.figure_draw import draw_figure  # noqa: E402
@@ -120,3 +122,11 @@ def test_a_porphyrin_is_the_same_molecule_wherever_its_double_bonds_were():
     first = Chem.MolFromSmiles("C1=CC2=CC3=CC=C(N3)C=C4C=CC(=N4)C=C5C=CC(=N5)C=C1N2")
     drawn = read_molecules(ET.tostring(_fragment(Chem.MolToSmiles(first)), encoding="unicode"))
     assert semantic_key(drawn[0]) == semantic_key(first)
+
+
+def test_the_acs_builder_declares_the_rear_bonds_as_well():
+    fig = Fig()
+    fig.mol(CASES["C60"], (200, 200))
+    fragment = ET.fromstring(fig.to_cdxml()).find(".//fragment")
+    assert any(b.get("CrossingBonds") for b in fragment.findall("b"))
+    assert not crossing_issues(fragment)

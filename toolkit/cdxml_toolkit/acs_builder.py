@@ -23,16 +23,20 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
 
+import numpy as np
 from rdkit import Chem
 from rdkit.Chem import rdDepictor
 
 from . import drawing_objects
-from .cdxml_utils import atom_label, electron_marks, electron_symbols, literal_label_display
+from .cdxml_utils import (
+    atom_label, back_to_front, declare_crossing_bonds, electron_marks, electron_symbols, literal_label_display)
 from .chemistry_semantics import (
     conventional_halogen_oxides, radical_state, read_molecules, semantic_key, smiles_error,
     validate_fragment,
 )
+from .depiction_geometry import Skeleton
 from .option_errors import unknown_keys_error
+from .render.cage_layout import bonds_in_front
 from .render.depiction import improve
 from .text_formatting import SUBSCRIPT, SUPERSCRIPT, styled_runs
 
@@ -477,9 +481,11 @@ class Fig:
             else:
                 xml.append(f'<n {attrs}/>')
 
+        first_bond, bond_ids = len(xml), []
         for b in m.GetBonds():
+            bond_ids.append(self._id())
             i, j = ends[b.GetIdx()] if b.GetIdx() in displays else (b.GetBeginAtomIdx(), b.GetEndAtomIdx())
-            attrs = f'id="{self._id()}" Z="{self._id()}" B="{ids[i]}" E="{ids[j]}"'
+            attrs = f'id="{bond_ids[-1]}" Z="{self._id()}" B="{ids[i]}" E="{ids[j]}"'
             bt = b.GetBondType()
             if bt == Chem.BondType.DOUBLE:
                 attrs += ' Order="2"'
@@ -537,6 +543,16 @@ class Fig:
         for i in sorted(open_centres & set(added.values())):
             self.warnings.append(f'displays gives atom {i} of {Chem.MolToSmiles(source)} a configuration that the '
                                  'SMILES leaves open; write it in the SMILES to have it checked.')
+        crossed = bonds_in_front(m, np.array(pts) * (1, -1) / scale, Skeleton.of(m)) if coords is None else []
+        if crossed:
+            # The rear bond of a crossing is drawn first and interrupted.
+            bonds = [{'index': k, 'in_front_of': [back for front, back in crossed if front == k]}
+                     for k in range(len(bond_ids))]
+            lines = xml[first_bond:first_bond + len(bonds)]
+            declare_crossing_bonds(lines, bonds, dict(enumerate(enumerate(bond_ids))))
+            xml[first_bond:first_bond + len(bonds)] = [
+                re.sub(r' Z="\d+"', f' Z="{self._id()}"', lines[k], count=1) for k in back_to_front(bonds)]
+            fragment = '\n'.join(xml)
         if multi_attachments or unit:
             root = ET.fromstring(fragment)
             for ma in multi_attachments or ():
