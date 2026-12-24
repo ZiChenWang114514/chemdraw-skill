@@ -121,16 +121,16 @@ def _laid_on_core(mol, reference, pairs):
     return trial
 
 
-def molecule_coordinates(mol, bond_length, reference=None):
+def molecule_coordinates(mol, bond_length, reference=None, core=None):
+    """``mol`` laid on ``reference`` by their common skeleton: ``core`` when it is known, or else searched for."""
     mol=Chem.Mol(mol)
     warning=None
     if reference is not None:
-        mcs=rdFMCS.FindMCS([reference,mol],timeout=3,ringMatchesRingOnly=True,completeRingsOnly=True)
-        if mcs.canceled or mcs.numAtoms<3:
+        query=core or _skeleton([reference,mol])
+        if query is None:
             _depict(mol)
             warning='No usable common core; independently depicted'
         else:
-            query=Chem.MolFromSmarts(mcs.smartsString)
             pairs=list(zip(reference.GetSubstructMatch(query),mol.GetSubstructMatch(query)))
             if not depict_on(mol,reference,pairs):
                 _depict(mol)
@@ -143,6 +143,20 @@ def molecule_coordinates(mol, bond_length, reference=None):
     else:
         _depict(mol)
     return mol,_scaled_points(renderer.placed_atoms(mol)[0],mol,bond_length),warning
+
+
+def _skeleton(mols, share=1.0, seconds=3):
+    mcs=rdFMCS.FindMCS(mols,timeout=seconds,threshold=share,ringMatchesRingOnly=True,completeRingsOnly=True)
+    return None if mcs.canceled or mcs.numAtoms<3 else Chem.MolFromSmarts(mcs.smartsString)
+
+
+def common_core(mols, share=1.0, seconds=3):
+    """The skeleton that at least ``share`` of the structures have, as a query, or None when it has no ring."""
+    mols=[m for m in mols if m is not None]
+    query=_skeleton(mols,share,seconds) if len(mols)>1 else None
+    if query is None: return None
+    Chem.FastFindRings(query)
+    return query if query.GetRingInfo().NumRings() else None
 
 
 def _scaled_points(atoms, mol, bond_length):
@@ -158,8 +172,9 @@ def _is_complex(mol, record):
 def complex_coordinates(mol, record, bond_length):
     """A metal complex as schemes and structure grids draw it: its isomer, eta-n rings and ligand labels kept."""
     options=record.get('complex') or {}
-    atoms,_=renderer._smiles_to_fragment_data(record['smiles'],0.0,0.0,geometry=options.get('geometry'),
-                                              hapto=options.get('hapto',()),ligand_labels=options.get('ligand_labels',()))
+    atoms,bonds=renderer._smiles_to_fragment_data(record['smiles'],0.0,0.0,geometry=options.get('geometry'),
+                                                  hapto=options.get('hapto',()),ligand_labels=options.get('ligand_labels',()))
+    renderer.show_metal_bonds(atoms,bonds)
     return _scaled_points(atoms,mol,bond_length)
 
 
@@ -183,7 +198,7 @@ def prepare(records,spec,contracted=None):
     usable=style['width_mm']*72/25.4-32
     # A narrow column still takes three small structures side by side.
     least=min(100,(usable-2*GAP)/3)
-    refs={}; prepared=[]; warnings=[]
+    refs={}; prepared=[]; warnings=[]; first=None
     by_id={r['compound_id']:r for r in records}
     for record in records:
         group=record['group']; ref_id=spec.get('core_by_group',{}).get(group)
@@ -193,13 +208,18 @@ def prepare(records,spec,contracted=None):
             if _is_complex(ref,by_id[ref_id]): refs[group]=None
             else: _depict(ref); refs[group]=ref
         mol=mol_from_smiles(record['smiles']); warning=None
+        # One skeleton faces one way down the whole figure: the first of a group is laid on the first of all, and
+        # the rest on the first of their group, with which they share more. A second is enough for ordinary scopes.
+        core=common_core([first,mol],seconds=1) if group not in refs and first is not None else None
         if _is_complex(mol,record): xy=complex_coordinates(mol,record,style['bond_length'])
         else:
-            mol,xy,warning=molecule_coordinates(mol,style['bond_length'],refs.get(group))
+            mol,xy,warning=molecule_coordinates(mol,style['bond_length'],first if core else refs.get(group),core)
+            if core: warning=None  # it is the reference of its group either way
             refs.setdefault(group,mol)
+            first=first or refs[group]
         for message in (*filter(None,[warning]),*open_geometry_notes(record['smiles'])):
             warnings.append({'compound_id':record['compound_id'],'message':message})
-        xs,ys=zip(*drawn_extent(mol,xy,(contracted or {}).get(record['compound_id']),style['bond_length'])); molecule_width=max(xs)-min(xs)+size*4
+        xs,ys=zip(*drawn_extent(mol,xy,(contracted or {}).get(record['compound_id']),style['bond_length'])); molecule_width=max(xs)-min(xs)+size*LABEL_ROOM
         if molecule_width>usable:
             raise ValueError(f"Structure {record['compound_id']} exceeds figure width at requested bond length")
         texts={'label':record['label'],**{f['column']:field_text(record,f) for f in spec.get('fields',[])}}
@@ -216,6 +236,7 @@ def prepare(records,spec,contracted=None):
 
 LINE=1.45  # line spacing under a structure, in text heights
 GAP=12     # between columns and between rows, pt
+LABEL_ROOM=2.4  # for the atom labels at both ends of a structure, in text heights; as bounds() measures them
 
 
 def grid_rows(groups, usable):
@@ -357,7 +378,7 @@ def create_pages(records,spec,stage,start_index=0,finish=None,contracted=None):
     for group,rows in zip(groups,layout):
         for number,row in enumerate(rows):
             up=min(p['top'] for p,_ in row); down=max(p['bottom'] for p,_ in row)
-            text_top=down-up+size*4.6  # the first text baseline, clear of atom labels under the lowest atom
+            text_top=down-up+size*4.25  # the first text baseline, clear of atom labels under the lowest atom
             row_height=text_top+max(p['text_height'] for p,_ in row)-size*LINE+size*.4
             title_room=size*1.5+8 if group and number==0 else 0
             if current is None or y+title_room+row_height>bottom:

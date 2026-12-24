@@ -10,13 +10,15 @@ from xml.etree import ElementTree as ET
 
 from rdkit import Chem
 
-from ..chemistry_semantics import semantic_key
+from ..chemistry_semantics import mol_from_smiles, semantic_key
 from ..render.coordination_layout import settled_smiles
 from ..runtime_support import artifact_safety
 from ..publication.data import load_records, local_path, sha256, write_json
-from ..publication.layout import create_pages, check_pages
+from ..publication.layout import check_pages, common_core, create_pages
 from ..publication.update import update_pages
 from . import figure_house, metal_templates
+
+CORE_SHARE = 0.6  # the skeleton of a figure is what this share of its compounds has
 
 
 def _page_styler(spec, records):
@@ -46,7 +48,7 @@ def _page_styler(spec, records):
         if not found['hapto']: record['smiles']=settled_smiles(record['smiles'],found['geometry'])
     if house is None and not any('abbreviate' in e or keys.get(e['id']) for e in brief['species']): return None,{},done
     by_id={g['id']:g for g in grounded}
-    plan=figure_house.contraction_plan(brief,grounded,house)
+    plan=_without_the_core(figure_house.contraction_plan(brief,grounded,house),grounded,keys)
     def finish(path, compound_ids):
         # The compounds in the order of the page, so that two of one constitution keep their own styles.
         here={**brief,'species':[entries[cid] for cid in compound_ids]}
@@ -56,6 +58,26 @@ def _page_styler(spec, records):
         path.write_text(str(text),encoding='utf-8')
         for key,items in zip(done,found): done[key]+=[i for i in items if i not in done[key]]
     return finish,{cid:groups for cid,(groups,_) in plan.items()},done
+
+
+def _without_the_core(plan, grounded, own):
+    """The labels of ``plan`` minus those that would hide a ring of the skeleton most compounds of the figure share.
+
+    The parent compound of a scope (PhCOMe among substituted acetophenones) keeps its ring in sight. A label for
+    more than a ring, such as Ts, stays, and so do the labels that a species asks for in ``abbreviate``.
+    """
+    if not plan: return plan
+    mols={g['id']:mol_from_smiles(g['smiles']) for g in grounded}
+    core=common_core(list(mols.values()),CORE_SHARE)
+    if core is None: return plan
+    kept={}
+    for cid,(groups,hidden) in plan.items():
+        if 'abbreviate' not in (own.get(cid) or {}):
+            cores=[{i for i in match if mols[cid].GetAtomWithIdx(i).IsInRing()} for match in mols[cid].GetSubstructMatches(core)]
+            ring=lambda g: all(mols[cid].GetAtomWithIdx(i).IsInRing() for i in g[1])
+            groups=tuple(g for g in groups if not cores or not ring(g) or not all(set(g[1])&match for match in cores))
+        if groups: kept[cid]=(groups,hidden)
+    return kept
 
 
 def _native_previews(stage, pages):

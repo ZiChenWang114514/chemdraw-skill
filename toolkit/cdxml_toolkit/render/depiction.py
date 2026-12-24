@@ -15,6 +15,7 @@ from rdkit import Chem
 from rdkit.Chem import rdCoordGen, rdDepictor
 from rdkit.Geometry import Point3D
 
+from ..chemistry_semantics import is_metal
 from ..depiction_geometry import Skeleton
 from ..ligand_stereo import turn_chains
 from . import cage_layout
@@ -24,6 +25,7 @@ from .declash import Candidate, choose
 UNEVEN = 1.0          # a skeleton with a larger penalty is worth trying to improve
 MANY_RINGS = 200      # more rings than this are the same macrocycle taken in different ways
 REPEATS = 4           # times a layout of CoordGen has to come out the same
+RIGHT_ANGLE = 5.0     # degrees four ligands may be off a cross that is turned upright
 HYDROGEN_BOND = 1.0  # length of a bond to a hydrogen that is only shown, in bond lengths
 
 # Skeletons that readers expect one way round: SMARTS and where its atoms go, in bond lengths.
@@ -74,14 +76,34 @@ def orient_like(mol: Any, atoms: Sequence[int], target: Any, step: float = 0.0) 
     place(mol, best[1])
 
 
+def _upright_cross(mol: Any) -> None:
+    """Turn a metal with four ligands at right angles so that they stand upright, or on the diagonals when none
+    of them is a ring, by the smaller turn."""
+    xy = positions(mol)
+    for atom in mol.GetAtoms():
+        if not is_metal(atom) or atom.GetDegree() != 4:
+            continue
+        centre, donors = xy[atom.GetIdx()], atom.GetNeighbors()
+        ways = sorted(math.degrees(math.atan2(*(xy[d.GetIdx()] - centre)[::-1])) % 360 for d in donors)
+        if any(abs((b - a) % 360 - 90) > RIGHT_ANGLE for a, b in zip(ways, ways[1:] + ways[:1])):
+            continue
+        rest = 0.0 if any(d.IsInRing() for d in donors) else 45.0
+        turn = math.radians((rest - ways[0] + 45) % 90 - 45)
+        cos, sin = math.cos(turn), math.sin(turn)
+        place(mol, (xy - centre) @ np.array(((cos, sin), (-sin, cos))) + centre)
+        return
+
+
 def conventional(mol: Any) -> None:
-    """Turn a skeleton of ``CONVENTIONAL`` the usual way round; leave any other molecule as it is."""
+    """Turn a skeleton of ``CONVENTIONAL`` or a square-planar metal the usual way round; leave any other
+    molecule as it is."""
     for _, smarts, target in CONVENTIONAL:
         match = mol.GetSubstructMatch(Chem.MolFromSmarts(smarts))
         if match:
             rdDepictor.StraightenDepiction(mol)
             orient_like(mol, match, np.array(target) * BOND, step=30.0)
             return
+    _upright_cross(mol)
 
 
 def _rdkit(mol: Any, templates: bool) -> None:
@@ -138,7 +160,8 @@ LAYOUTS: Layouts = (
 
 def _candidates(mol: Any, skeleton: Skeleton, rate: Callable[[Any], float], orient: Callable[[Any], None], extra: Layouts,
                 layouts: Optional[Layouts]) -> Callable[[bool], Iterator[list[Candidate]]]:
-    """``more(uneven)`` yields other layouts of ``mol``: those of the programs, then those of :mod:`.cage_layout`."""
+    """``more(uneven)`` yields other layouts of ``mol``: those of the programs, then, a batch per 3D model of a
+    cage, those of :mod:`.cage_layout`."""
 
     def rated(name: str, trial: Any, handicap: float) -> Candidate:
         return Candidate(name, trial, rate(trial) + handicap, cage_layout.ring_penalty(positions(trial) / BOND, skeleton))
@@ -168,14 +191,16 @@ def _candidates(mol: Any, skeleton: Skeleton, rate: Callable[[Any], float], orie
                 found.append(rated("evened out", trial, 0.5))
         yield found
         if layouts is None:
-            found = []
-            for penalty, xy in cage_layout.arranged(mol, skeleton, start, UNEVEN, uneven):
-                trial = Chem.Mol(mol)
-                place(trial, xy * BOND)
-                orient(trial)
-                # The crowding of the groups, which is not counted in the other layouts, only half.
-                found.append(Candidate("rearranged", trial, (penalty + rate(trial)) / 2 + 0.3))
-            yield found
+            # Another 3D model of a cage is asked for only while its drawings all leave two labels together.
+            for seed in cage_layout.MODELS:
+                found = []
+                for penalty, xy in cage_layout.arranged(mol, skeleton, start, UNEVEN, uneven, seed):
+                    trial = Chem.Mol(mol)
+                    place(trial, xy * BOND)
+                    orient(trial)
+                    # The crowding of the groups, which is not counted in the other layouts, only half.
+                    found.append(Candidate("rearranged", trial, (penalty + rate(trial)) / 2 + 0.3))
+                yield found
 
     return more
 
@@ -264,29 +289,31 @@ def display_hydrogens(mol: Any, written: Sequence[int] = (), fusion: bool = True
 
 def _free_spots(skeleton: Skeleton, xy: np.ndarray, index: int, unit: float) -> list[tuple[bool, np.ndarray]]:
     """Where a hydrogen of atom ``index`` can stand, the best place first, and whether that place is clear."""
-    near = [b if a == index else a for a, b in skeleton.pairs.tolist() if index in (a, b)]
+    own = (skeleton.pairs == index).any(axis=1)
+    near = [b if a == index else a for a, b in skeleton.pairs[own].tolist()]
     angles = [math.atan2(*(xy[n] - xy[index])[::-1]) for n in near] or [0.0]
     others = np.array([i for i in range(len(xy)) if i != index])
-    bonds = [p for p in skeleton.pairs.tolist() if index not in p]
+    begins, ends = (xy[skeleton.pairs[~own, side]] for side in (0, 1))
     found = []
     for start in angles:
         gap = min(((other - start) % (2 * math.pi) for other in angles if other != start), default=2 * math.pi)
         way = start + gap / 2
         spot = xy[index] + HYDROGEN_BOND * unit * np.array([math.cos(way), math.sin(way)])
         room = min(float(np.linalg.norm(xy[others] - spot, axis=1).min()) / unit if len(others) else 9.0,
-                   min((_distance(spot, xy[a], xy[b]) for a, b in bonds), default=9.0 * unit) / unit)
+                   float(_distances(spot, begins, ends).min()) / unit if len(begins) else 9.0)
         inside = [len(ring) for ring in skeleton.rings if _encloses(xy[list(ring)], (spot + xy[index]) / 2)]
-        crosses = any(_meet(xy[index], spot, xy[a], xy[b]) for a, b in bonds)
+        crosses = bool(_meet(xy[index], spot, begins, ends).any())
         clear = room >= 0.6 and gap >= math.radians(75) and min(inside, default=6) >= 6 and not crosses
         # Rounded: among equal places the first bond of the atom decides, not the last digits.
         found.append(((not clear, crosses, len(inside), -round(min(room, 1.0), 2), -round(gap, 2)), clear, spot))
     return [(clear, spot) for _, clear, spot in sorted(found, key=lambda f: f[0])]
 
 
-def _distance(p: np.ndarray, a: np.ndarray, b: np.ndarray) -> float:
-    along = b - a
-    t = min(1.0, max(0.0, float((p - a) @ along) / max(float(along @ along), 1e-9)))
-    return float(np.linalg.norm(p - a - t * along))
+def _distances(p: np.ndarray, begins: np.ndarray, ends: np.ndarray) -> np.ndarray:
+    """From ``p`` to each of the segments between ``begins`` and ``ends``."""
+    along = ends - begins
+    t = np.clip(((p - begins) * along).sum(axis=1) / np.maximum((along * along).sum(axis=1), 1e-9), 0.0, 1.0)
+    return np.linalg.norm(p - begins - t[:, None] * along, axis=1)
 
 
 def _encloses(corners: np.ndarray, p: np.ndarray) -> bool:
@@ -297,11 +324,13 @@ def _encloses(corners: np.ndarray, p: np.ndarray) -> bool:
     return inside
 
 
-def _meet(a, b, c, d) -> bool:
+def _meet(a: np.ndarray, b: np.ndarray, begins: np.ndarray, ends: np.ndarray) -> np.ndarray:
+    """Which of the segments between ``begins`` and ``ends`` the segment from ``a`` to ``b`` crosses."""
     def side(o, p, q):
-        return (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
+        return ((p[..., 0] - o[..., 0]) * (q[..., 1] - o[..., 1]) - (p[..., 1] - o[..., 1]) * (q[..., 0] - o[..., 0]))
 
-    return side(a, b, c) * side(a, b, d) < 0 and side(c, d, a) * side(c, d, b) < 0
+    return ((side(a, b, begins) * side(a, b, ends) < 0)
+            & (side(begins, ends, a) * side(begins, ends, b) < 0))
 
 
 __all__ = ["compute_coords", "conventional", "declare_crossings", "display_hydrogens", "improve", "lay_out", "orient_like"]

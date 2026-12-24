@@ -81,7 +81,8 @@ def test_a_lone_pair_arrow_leaves_the_oxygen_and_lands_beside_its_own_bond(tmp_p
     page = _page(draw_figure(AMIDE, str(tmp_path / "m.cdxml")))
     atoms, path = _points(page.find("fragment")), _paths(page)[0]
     assert math.dist(path[0], atoms[2]) < 9.0
-    assert _near_segment(path[-1], atoms[1], atoms[2]) < 3.0
+    # ChemDraw draws the head past the end of the path, so the path stops that much before the bond.
+    assert _near_segment(path[-1], atoms[1], atoms[2]) - figure_mechanism.HEAD_REACH < 3.0
     assert math.dist(path[-1], atoms[2]) > 5.0
 
 

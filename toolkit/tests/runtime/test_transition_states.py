@@ -110,14 +110,20 @@ def test_the_forming_and_breaking_bonds_are_dashed_in_a_bracket(tmp_path):
     lines = [a for a in root.iter("arrow") if a.get("ArrowheadHead") == "None" and a.get("LineType") == "Dashed"]
     # B-O breaks, C=C and C=O become single; C-C and O-B form and O-C becomes double.
     assert (len(dashed), len(partial), len(lines)) == (1, 2, 3)
-    # ChemDraw calls the side to the left of the bond, as seen on the page, "Right"; the second line is inside.
+    # ChemDraw calls the side to the left of the bond, as seen on the page, "Right"; the second line is inside,
+    # unless an atom lies there.
     points = {n.get("id"): tuple(map(float, n.get("p").split())) for n in root.iter("n") if n.get("p")}
     corners = [points[b.get(end)] for b in (*dashed, *partial) for end in ("B", "E")]
     middle = [sum(p[k] for p in corners) / len(corners) for k in (0, 1)]
     for bond in partial:
         (ax, ay), (bx, by) = points[bond.get("B")], points[bond.get("E")]
         inside = (bx - ax) * (middle[1] - ay) - (by - ay) * (middle[0] - ax)
-        assert bond.get("DoublePosition") == ("Right" if inside < 0 else "Left")
+        if bond.get("DoublePosition") != ("Right" if inside < 0 else "Left"):
+            length, sign = math.dist((ax, ay), (bx, by)), 1 if inside > 0 else -1
+            line = [(x - sign * (by - ay) / length * 2.7, y + sign * (bx - ax) / length * 2.7)
+                    for x, y in ((ax + (bx - ax) * k / 8, ay + (by - ay) * k / 8) for k in range(9))]
+            others = [p for i, p in points.items() if i not in (bond.get("B"), bond.get("E"))]
+            assert min(math.dist(p, q) for p in line for q in others) < 0.6 * length
     assert len([g for g in root.iter("graphic") if g.get("BracketType")]) == 2
     texts = ["".join(t.itertext()).strip() for t in root.iter("t")]
     assert "TS" in texts and any("\u2021" in text for text in texts)

@@ -4,10 +4,11 @@
 
 ## `markush.cdxml_writer`
 
-- **function**, line 89: `auto_layout(graph: Graph, style = None) -> dict` - RDKit CoordGen coordinates for atoms the layout does not place.
-- **function**, line 83: `default_style(style = None)` - No public docstring in the audited version.
-- **function**, line 244: `to_points(layout: dict | None) -> dict` - Convert a ``"units": "px"`` layout (image pixels) to points with ``scale``/``offset``.
-- **function**, line 260: `write_cdxml(graph: Graph, layout: dict | None = None) -> str` - No public docstring in the audited version.
+- **function**, line 100: `auto_layout(graph: Graph, style = None) -> dict` - RDKit CoordGen coordinates for atoms the layout does not place.
+- **function**, line 84: `default_style(style = None)` - No public docstring in the audited version.
+- **function**, line 90: `link_text(graph: Graph, ref: str, atom) -> str` - What ChemDraw writes for a repeated chain atom: ``[CH2]2-4``, its brackets and range included.
+- **function**, line 260: `to_points(layout: dict | None) -> dict` - Convert a ``"units": "px"`` layout (image pixels) to points with ``scale``/``offset``.
+- **function**, line 276: `write_cdxml(graph: Graph, layout: dict | None = None) -> str` - No public docstring in the audited version.
 
 ## `markush.compile`
 

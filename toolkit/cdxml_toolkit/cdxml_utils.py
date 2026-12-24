@@ -50,8 +50,12 @@ def literal_label_display(vectors):
     return "Left" if left else "Right"
 
 
-def atom_label_runs(symbol: str, hydrogens: int = 0, isotope: int = 0, charge: int = 0) -> str:
-    """Store the attachment element first. ChemDraw positions H from the incident bonds."""
+def atom_label_runs(symbol: str, hydrogens: int = 0, isotope: int = 0, charge: int = 0, tail: str = "") -> str:
+    """Store the attachment element first. ChemDraw positions H from the incident bonds.
+
+    ``tail`` is written after the formula as plain text, so that the oxidation state of Pd(0) keeps its
+    brackets and its digit on the line instead of being read as a count.
+    """
     formula = symbol
     if symbol == "H" and isotope in (2, 3):
         formula, isotope = ("D" if isotope == 2 else "T"), 0
@@ -66,20 +70,23 @@ def atom_label_runs(symbol: str, hydrogens: int = 0, isotope: int = 0, charge: i
         magnitude = str(abs(charge)) if abs(charge) > 1 else ""
         sign = "+" if charge > 0 else "-"
         runs.append(f'<s {style} face="64">{magnitude}{sign}</s>')
+    if tail:
+        runs.append(f'<s {style} face="0">{escape(tail)}</s>')
     return "".join(runs)
 
 
-def atom_label(symbol, hydrogens=0, isotope=0, charge=0, vectors=()):
+def atom_label(symbol, hydrogens=0, isotope=0, charge=0, vectors=(), tail=""):
     """``(runs, display)`` of an element label for the bonds ``vectors`` (dx, dy, y down).
 
     ChemDraw turns an "Auto" label round run by run, which would leave the charge of
     H3N+-R between the hydrogens and the nitrogen. Such a label is written as it reads.
+    ``tail`` follows the formula as plain text.
     """
     if not (hydrogens and charge) or hydrogen_side(symbol, hydrogens, list(vectors)) != "left":
-        return atom_label_runs(symbol, hydrogens, isotope, charge), "Auto"
+        return atom_label_runs(symbol, hydrogens, isotope, charge, tail), "Auto"
     count = "H" + (str(hydrogens) if hydrogens > 1 else "")
     lead = f'<s font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}" face="96">{count}</s>'
-    return lead + atom_label_runs(symbol, 0, isotope, charge), "Right"
+    return lead + atom_label_runs(symbol, 0, isotope, charge, tail), "Right"
 
 
 ELECTRON_CLEARANCE = 2.8  # from the letter (or the bare atom) to the middle of a dot, pt
@@ -349,6 +356,8 @@ def label_boxes(frag: ET.Element, glyph: bool = False) -> list:
     boxes = []
     for n in atoms:
         for t in n.findall("t"):
+            if not "".join(t.itertext()).strip():
+                continue  # an empty label shows nothing
             vals = t.get("BoundingBox", "").split()
             if len(vals) < 4:
                 if n.get("id") not in xy_by_id:

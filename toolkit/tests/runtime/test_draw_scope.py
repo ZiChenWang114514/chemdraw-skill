@@ -448,6 +448,31 @@ def test_small_text_of_a_style_passes_the_size_check(style, tmp_path):
     assert not [i for i in report["lint"]["issues"] if i["issue"] == "text_below_7pt"]
 
 
+def _acyl_side(fragment):
+    """Which way the C=O of an aryl ketone or ester points from its ring: 1 right, -1 left."""
+    points = {n.get("id"): float(n.get("p").split()[0]) for n in fragment.findall("n")}
+    oxygen = next(n.get("id") for n in fragment.findall("n") if n.get("Element") == "8"
+                  and any(b.get("Order") == "2" and n.get("id") in (b.get("B"), b.get("E")) for b in fragment.findall("b")))
+    return 1 if points[oxygen] > sum(points.values()) / len(points) else -1
+
+
+def test_one_skeleton_faces_one_way_in_every_group(tmp_path):
+    species = [{**s, "group": g} for s, g in zip(_species("CC(=O)c1ccccc1", "CC(=O)c1ccc(OC)cc1", "CC(=O)c1ccc(SC)cc1",
+                                                          "CC(=O)c1ccc(N(C)C)cc1"), "AABB")]
+    report = draw_figure({"kind": "scope", "species": species}, output_path=str(tmp_path / "scope"))
+
+    assert report["checks_passed"], report["warnings"]
+    assert len({_acyl_side(f) for f in _pages(report)[0].iter("fragment")}) == 1
+
+
+def test_a_label_does_not_hide_the_ring_the_compounds_share(tmp_path):
+    report = draw_figure({"kind": "scope", "style": "lipshutz_group", "species": _species(
+        "CC(=O)c1ccccc1", "CC(=O)c1ccc(Cl)cc1", "CC(=O)c1ccc(-c2ccccc2)cc1")}, output_path=str(tmp_path / "scope"))
+
+    assert report["checks_passed"], report["warnings"]
+    assert _texts(report).count("Ph") == 1  # the outer ring of the biphenyl, not the ring of acetophenone
+
+
 def test_small_compounds_share_rows_in_a_single_column_figure(tmp_path):
     species = [{**s, "values": {"y": 80}} for s in _species("COc1ccccc1", "Cc1ccccc1", "Clc1ccccc1", "Fc1ccccc1")]
     report = draw_figure({"kind": "scope", "width_mm": 85, "species": species}, output_path=str(tmp_path / "scope"))
@@ -507,12 +532,11 @@ def test_a_complex_is_drawn_in_a_scope_as_in_a_molecule_panel(species, tmp_path)
     assert drawn[0] == pytest.approx(expected[0], abs=1.1)
 
 
-def test_phosphines_without_a_clear_drawing_become_labels(tmp_path):
+def test_phosphines_on_a_metal_are_labels(tmp_path):
     report = draw_figure({"kind": "scope", "species": [
         {"id": "a", "name": "Pd(PPh3)4"}, {"id": "b", "smiles": "Cc1ccccc1"}]}, output_path=str(tmp_path / "scope"))
 
     assert report["checks_passed"], report["warnings"]
-    assert "PPh3" in report["lint"]["relayout"]["changed"][0]
     assert _texts(report).count("PPh3") == 4
 
 

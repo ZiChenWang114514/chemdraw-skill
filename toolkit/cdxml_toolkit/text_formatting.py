@@ -501,3 +501,27 @@ def build_formatted_s_xml(
 _build_formatted_s_xml = build_formatted_s_xml
 build_subscripted_s_xml = build_formatted_s_xml
 _build_subscripted_s_xml = build_formatted_s_xml
+
+
+def broken_lines(lines: list[str], line_chars: int | None) -> list[str]:
+    """Break each condition line longer than ``line_chars``; the text is unchanged.
+
+    A line breaks after a comma or semicolon or before "(", and a part that is still too long between
+    two words, but not between a number and its unit.
+    """
+    if not line_chars:
+        return lines
+    out: list[str] = []
+    for line in lines:
+        current = ""
+        parts = re.split(r"(?:(?<=[,;]) | (?=\())(?![^{]*\})", line)
+        for part in [word for part in parts for word in
+                     (re.split(r"(?<=[A-Za-z]) (?=[A-Za-z])(?![^{]*\})", part) if len(part) > line_chars else [part])]:
+            candidate = f"{current} {part}" if current else part
+            if current and len(candidate) > line_chars:
+                out.append(current)
+                current = part
+            else:
+                current = candidate
+        out.append(current)
+    return out

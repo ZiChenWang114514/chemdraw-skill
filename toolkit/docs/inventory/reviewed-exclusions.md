@@ -105,54 +105,54 @@
 
 ## `chemistry_semantics`
 
-- **function**, line 223: `carried_axis(bond, kept, new)` - The atropisomer label that ``bond`` has on ``kept``, the same bond in another molecule.
-- **function**, line 236: `carry_stereo(source, product)` - ``product`` of a one-reactant reaction on ``source`` with its AND/OR groups and stereo axes restored.
-- **function**, line 736: `centre_bond_warning(fragment)` - What the SMILES of ``fragment`` leaves out because a bond ends at the centre of several atoms, or None.
-- **function**, line 334: `clear_ring_geometry(mol)` - ``mol`` with what a metal settles taken out of its geometry; the molecule itself when there is no metal bond.
-- **function**, line 1000: `component_inventory(mols)` - Count of each connected component, so a salt is the same whether it is one fragment or two.
-- **function**, line 1011: `components(mol)` - The connected components of ``mol`` as molecules, each with its whole configuration.
-- **function**, line 310: `conventional_halogen_oxides(mol)` - ``mol`` with Cl(3+) and four O(-) of a perchlorate written with double bonds, as chemists draw it.
-- **function**, line 1017: `document_inventory(path)` - No public docstring in the audited version.
-- **function**, line 279: `drawing_smiles(mol)` - CXSMILES that keeps what a new layout must still draw: enhanced and axial stereo and wavy bonds.
-- **function**, line 689: `eta_charges(fragment)` - Node id -> charge that SMILES needs, for eta-n ligands drawn with one carbon a valence short (Cp, allyl).
-- **function**, line 874: `full_cxsmiles(mol)` - CXSMILES with every field RDKit has, coordinates included, and every configuration.
-- **function**, line 266: `has_generic_atoms(mol)` - No public docstring in the audited version.
-- **function**, line 377: `has_metal_stereo(mol)` - No public docstring in the audited version.
+- **function**, line 257: `carried_axis(bond, kept, new)` - The atropisomer label that ``bond`` has on ``kept``, the same bond in another molecule.
+- **function**, line 270: `carry_stereo(source, product)` - ``product`` of a one-reactant reaction on ``source`` with its AND/OR groups and stereo axes restored.
+- **function**, line 770: `centre_bond_warning(fragment)` - What the SMILES of ``fragment`` leaves out because a bond ends at the centre of several atoms, or None.
+- **function**, line 368: `clear_ring_geometry(mol)` - ``mol`` with what a metal settles taken out of its geometry; the molecule itself when there is no metal bond.
+- **function**, line 1034: `component_inventory(mols)` - Count of each connected component, so a salt is the same whether it is one fragment or two.
+- **function**, line 1045: `components(mol)` - The connected components of ``mol`` as molecules, each with its whole configuration.
+- **function**, line 344: `conventional_halogen_oxides(mol)` - ``mol`` with Cl(3+) and four O(-) of a perchlorate written with double bonds, as chemists draw it.
+- **function**, line 1051: `document_inventory(path)` - No public docstring in the audited version.
+- **function**, line 313: `drawing_smiles(mol)` - CXSMILES that keeps what a new layout must still draw: enhanced and axial stereo and wavy bonds.
+- **function**, line 723: `eta_charges(fragment)` - Node id -> charge that SMILES needs, for eta-n ligands drawn with one carbon a valence short (Cp, allyl).
+- **function**, line 908: `full_cxsmiles(mol)` - CXSMILES with every field RDKit has, coordinates included, and every configuration.
+- **function**, line 300: `has_generic_atoms(mol)` - No public docstring in the audited version.
+- **function**, line 411: `has_metal_stereo(mol)` - No public docstring in the audited version.
 - **function**, line 128: `has_relative_stereo(mol)` - No public docstring in the audited version.
 - **function**, line 169: `has_stereo_axis(mol)` - No public docstring in the audited version.
-- **function**, line 954: `identity_sensitive_drawing(source)` - Return a drawing's molecular graph when native SMILES could lose groups or queries.
+- **function**, line 988: `identity_sensitive_drawing(source)` - Return a drawing's molecular graph when native SMILES could lose groups or queries.
 - **function**, line 173: `inchi_gap(mol)` - What the standard InChI of ``mol`` would leave out, so that it is not reported; None when nothing.
-- **function**, line 449: `is_metal(atom)` - No public docstring in the audited version.
-- **function**, line 180: `lost_stereo(before, after, *, mapping = None, cleared = ())` - Report lost assignments, ignoring explicit clears in output numbering.
-- **function**, line 285: `mark_written_hydrogens(mol, smiles)` - Mark the stereocentres of ``mol`` (parsed from ``smiles``) whose hydrogen was written as [H].
-- **function**, line 651: `metal_labels_spelled_out(fragment)` - ``fragment`` with each label at a metal (Ph3P->Pd) replaced by the atoms it stands for.
+- **function**, line 483: `is_metal(atom)` - No public docstring in the audited version.
+- **function**, line 207: `lost_stereo(before, after, *, mapping = None, cleared = ())` - Report lost assignments, ignoring explicit clears in output numbering.
+- **function**, line 319: `mark_written_hydrogens(mol, smiles)` - Mark the stereocentres of ``mol`` (parsed from ``smiles``) whose hydrogen was written as [H].
+- **function**, line 685: `metal_labels_spelled_out(fragment)` - ``fragment`` with each label at a metal (Ph3P->Pd) replaced by the atoms it stands for.
 - **function**, line 149: `mol_for_picture(mol)` - ``mol`` prepared for an RDKit picture, with the wedges of allenes, spiro atoms and bridged axes too.
-- **function**, line 859: `mol_from_molblock(block)` - ``Chem.MolFromMolBlock`` with its hydrogens and every configuration its coordinates and wedges show.
+- **function**, line 893: `mol_from_molblock(block)` - ``Chem.MolFromMolBlock`` with its hydrogens and every configuration its coordinates and wedges show.
 - **function**, line 24: `mol_from_smiles(smiles, *, hydrogens = False)` - ``Chem.MolFromSmiles`` that keeps every configuration the SMILES states.
-- **function**, line 270: `mol_with_written_hydrogens(smiles)` - The molecule of ``smiles`` keeping every hydrogen written as its own atom, in SMILES order.
-- **function**, line 867: `mols_from_sdf(path)` - The records of an SD file as :func:`mol_from_molblock` reads them, None for an unreadable one.
-- **function**, line 494: `open_double_bonds(mol)` - Indices of the double bonds whose geometry ``mol`` leaves open.
-- **function**, line 515: `open_geometry_notes(smiles)` - A note on the double bonds of ``smiles`` that have two geometries and state none, as a list.
-- **function**, line 606: `overfull_donor(number, charge, valence)` - Whether an atom with a plain bond to a metal has one bond too many, so that the bond is a donor bond.
-- **function**, line 460: `radical_state(atom)` - "Doublet", "Singlet" or "Triplet" for an atom drawn with unshared single electrons, else None.
-- **function**, line 753: `read_fragment_element(fragment, *, sanitize = True, remove_hs = True)` - Molecules RDKit reads from one ``<fragment>`` element (a list; may be empty).
-- **function**, line 903: `read_fragments(value)` - Top-level CDXML fragments as ``(fragment_id, mol)`` pairs, in document order.
-- **function**, line 950: `read_molecules(value)` - No public docstring in the audited version.
-- **function**, line 547: `require_supported(mol, *, allow_radicals: bool = False, allow_dative: bool = True, allow_atropisomers: bool = True)` - No public docstring in the audited version.
-- **function**, line 413: `semantic_key(mol)` - A canonical SMILES that is equal for equal molecules.
+- **function**, line 304: `mol_with_written_hydrogens(smiles)` - The molecule of ``smiles`` keeping every hydrogen written as its own atom, in SMILES order.
+- **function**, line 901: `mols_from_sdf(path)` - The records of an SD file as :func:`mol_from_molblock` reads them, None for an unreadable one.
+- **function**, line 528: `open_double_bonds(mol)` - Indices of the double bonds whose geometry ``mol`` leaves open.
+- **function**, line 549: `open_geometry_notes(smiles)` - A note on the double bonds of ``smiles`` that have two geometries and state none, as a list.
+- **function**, line 640: `overfull_donor(number, charge, valence)` - Whether an atom with a plain bond to a metal has one bond too many, so that the bond is a donor bond.
+- **function**, line 494: `radical_state(atom)` - "Doublet", "Singlet" or "Triplet" for an atom drawn with unshared single electrons, else None.
+- **function**, line 787: `read_fragment_element(fragment, *, sanitize = True, remove_hs = True)` - Molecules RDKit reads from one ``<fragment>`` element (a list; may be empty).
+- **function**, line 937: `read_fragments(value)` - Top-level CDXML fragments as ``(fragment_id, mol)`` pairs, in document order.
+- **function**, line 984: `read_molecules(value)` - No public docstring in the audited version.
+- **function**, line 581: `require_supported(mol, *, allow_radicals: bool = False, allow_dative: bool = True, allow_atropisomers: bool = True)` - No public docstring in the audited version.
+- **function**, line 447: `semantic_key(mol)` - A canonical SMILES that is equal for equal molecules.
 - **function**, line 115: `settle_stereo(mol)` - Drop, in place, the configurations that ``mol`` no longer has after an edit.
-- **function**, line 299: `show_hydrides(mol, bound = ())` - ``mol`` with the hydrides of its metal complexes as atoms of their own, after the other atoms.
+- **function**, line 333: `show_hydrides(mol, bound = ())` - ``mol`` with the hydrides of its metal complexes as atoms of their own, after the other atoms.
 - **function**, line 109: `smiles_atom_order(mol)` - The atom indices of ``mol`` in the order :func:`stereo_smiles` writes them.
-- **function**, line 534: `smiles_error(smiles)` - Why ``smiles`` cannot be drawn, or None.
+- **function**, line 568: `smiles_error(smiles)` - Why ``smiles`` cannot be drawn, or None.
 - **function**, line 94: `stereo_smiles(mol)` - No public docstring in the audited version.
-- **function**, line 480: `unpaired_electrons(atom)` - No public docstring in the audited version.
-- **function**, line 579: `unresolved_node_label(node)` - Return the authored query label, including ChemDraw's Unspecified save-back form.
-- **function**, line 1021: `validate_document_preserved(source, output)` - No public docstring in the audited version.
-- **function**, line 976: `validate_fragment(smiles, xml, *, allow_radicals: bool = True)` - No public docstring in the audited version.
-- **function**, line 381: `wedge_bonds(mol)` - Wedge ``mol`` as RDKit does, with the rings that a metal closes counted as rings.
+- **function**, line 514: `unpaired_electrons(atom)` - No public docstring in the audited version.
+- **function**, line 613: `unresolved_node_label(node)` - Return the authored query label, including ChemDraw's Unspecified save-back form.
+- **function**, line 1055: `validate_document_preserved(source, output)` - No public docstring in the audited version.
+- **function**, line 1010: `validate_fragment(smiles, xml, *, allow_radicals: bool = True)` - No public docstring in the audited version.
+- **function**, line 415: `wedge_bonds(mol)` - Wedge ``mol`` as RDKit does, with the rings that a metal closes counted as rings.
 - **function**, line 133: `wedge_marks(mol, narrow_ends = None)` - ``{bond: (atom at the narrow end, 1 wedge or -1 hash)}`` that show the configuration of ``mol``.
-- **function**, line 714: `without_centre_bonds(fragment)` - ``fragment`` without its multi-centre nodes (eta-n bonds) and their bonds, which a reader takes for carbons.
-- **function**, line 1005: `without_hydrogens(mol)` - ``Chem.RemoveHs`` that keeps the whole configuration.
+- **function**, line 748: `without_centre_bonds(fragment)` - ``fragment`` without its multi-centre nodes (eta-n bonds) and their bonds, which a reader takes for carbons.
+- **function**, line 1039: `without_hydrogens(mol)` - ``Chem.RemoveHs`` that keeps the whole configuration.
 
 ## `depiction_geometry`
 

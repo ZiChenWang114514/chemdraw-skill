@@ -30,11 +30,12 @@ from ..constants import (
     LAYOUT_INTER_GAP_BONDS,
     LAYOUT_PLUS_GAP,
 )
-from ..cdxml_utils import label_boxes, label_issues, pad_box, segment_hits_box
+from ..cdxml_utils import pad_box, segment_hits_box
 from ..chemistry_semantics import mol_with_written_hydrogens, unpaired_electrons
 from ..drawing_objects import BRACKET_PAD, straight_line, ts_bracket, undrawn_groups_warning
 from ..render import renderer as R
 from ..render.schema import StructureRef
+from ..render.visible_bonds import LABEL_MARGIN, Ink, ink, leaves, lengthen_hidden_bonds
 from ..templates.transition_states import ShapeError
 from ..text_formatting import normalize_condition_text
 from . import figure_brief, figure_draw, figure_electrons, figure_house, figure_lint, figure_pericyclic
@@ -62,14 +63,16 @@ BOND_STANDOFF = 2.0        # and for the line of a bond
 BOND_CLEARANCE = 1.5       # how close an arrow may pass any bond
 LABEL_CLEARANCE = 1.0      # or label
 CURVE_CLEARANCE = 2.0      # or other arrow
-LABEL_MARGIN = 2.0         # white space ChemDraw keeps between a label and its bonds
 LABEL_DEPTH = 3.0          # part of a one-line label below its atom that a structure's box leaves out
-MIN_VISIBLE_BOND = 7.0     # shorter lines between two labels are lengthened
 ANGLE_STEP = 15            # directions tried around an atom (degrees)
 BOND_TILTS = (0, 30, -30, 60, -60)   # directions tried at a bond, from its perpendicular
 HEIGHTS = ((1.0, 0.0), (0.75, 1.0), (1.4, 1.5), (1.9, 4.0), (2.5, 8.0))   # (relative arc height, cost)
 MAX_TRIALS = 800           # curves tested for one arrow when none is clear
+AWAY = 4.0                 # what a leaving group on the side of the nucleophile costs, per point it reaches there
 HIT_COST = 40.0
+NEAR = 2.5                 # an arrow that passes this much closer than it may to something looks crowded
+NEAR_COST = 4.0
+LOOP_GAP = 1.5             # wider gaps at a plus sign than in a scheme, for the arrows round the structures
 LOOP_ROOM = 12.0           # room for the arrows round a transition state, inside its bracket
 
 
@@ -258,71 +261,12 @@ class _Drawing:
     notes: list = field(default_factory=list)
 
 
-@dataclass
-class _Ink:
-    """What one placed structure draws: atom positions, label boxes and the visible part of each bond."""
-    atoms: list
-    labels: dict
-    bonds: dict
-
-
-def _exit(box, point, direction) -> float:
-    """How far from ``point`` a ray leaves ``box``; 0 when it starts outside."""
-    if box is None or not (box[0] <= point[0] <= box[2] and box[1] <= point[1] <= box[3]):
-        return 0.0
-    reach = [((box[2] if d > 0 else box[0]) - at if axis == 0 else (box[3] if d > 0 else box[1]) - at) / d
-             for axis, (at, d) in enumerate(zip(point, direction)) if abs(d) > 1e-9]
-    return min(reach)
-
-
-def _ink(frag) -> _Ink:
-    element, nodes = figure_transition_state.fragment_element(frag, R._IDGen(1000))
-    number = {node: i for i, node in enumerate(nodes)}
-    atoms = [(a["x"], a["y"]) for a in frag.atoms]
-    labels = {number[node.get("id")]: box for node, box in label_boxes(element, glyph=True)}
-    hidden = {i: pad_box(box, LABEL_MARGIN) for i, box in labels.items()}
-    bonds = {}
-    for bond in element.findall("b"):
-        i, j = sorted((number[bond.get("B")], number[bond.get("E")]))
-        a, b = atoms[i], atoms[j]
-        ux, uy = _unit(b[0] - a[0], b[1] - a[1])
-        first, last = _exit(hidden.get(i), a, (ux, uy)), _exit(hidden.get(j), b, (-ux, -uy))
-        bonds[i, j] = ((a[0] + ux * first, a[1] + uy * first), (b[0] - ux * last, b[1] - uy * last),
-                       math.dist(a, b) - first - last)
-    return _Ink(atoms, labels, bonds)
+def _ink(frag) -> Ink:
+    return ink(frag.atoms, *figure_transition_state.fragment_element(frag, R._IDGen(1000)))
 
 
 def _lengthen_hidden_bonds(frag) -> Any:
-    """Pull apart atoms whose labels cover most of the bond between them, as in O-Mg-Br.
-
-    A bond that would push its atoms into another part of the structure keeps its length.
-    """
-    def clashes() -> int:
-        return len(label_issues(figure_transition_state.fragment_element(frag, R._IDGen(1000))[0]))
-
-    neighbours: dict[int, set] = {i: set() for i in range(len(frag.atoms))}
-    bonds = _ink(frag).bonds
-    for i, j in bonds:
-        neighbours[i].add(j)
-        neighbours[j].add(i)
-    for (i, j), (_, _, visible) in bonds.items():
-        if visible >= MIN_VISIBLE_BOND:
-            continue
-        side, waiting = {j}, [j]
-        while waiting:
-            here = waiting.pop()
-            for atom in neighbours[here] - side - ({i} if here == j else set()):
-                side.add(atom)
-                waiting.append(atom)
-        if i in side:
-            continue  # a ring bond keeps its length
-        a, b = frag.atoms[i], frag.atoms[j]
-        ux, uy = _unit(b["x"] - a["x"], b["y"] - a["y"])
-        missing = MIN_VISIBLE_BOND - visible
-        moved, before = [frag.atoms[k] for k in side], clashes()
-        R._shift_atoms(moved, ux * missing, uy * missing)
-        if clashes() > before:
-            R._shift_atoms(moved, -ux * missing, -uy * missing)
+    lengthen_hidden_bonds(frag.atoms, lambda: figure_transition_state.fragment_element(frag, R._IDGen(1000)))
     return _boxed(frag)
 
 
@@ -358,14 +302,22 @@ def _place(inst: _Inst, left: float, row: int) -> float:
     return frag.bbox[2]
 
 
-def _partners(species: str, order: list[str], moves) -> list[tuple[list[int], int]]:
-    """(atoms of ``species``, side) for every arrow to or from another structure; side is -1 left, 1 right."""
+def _partners(species: str, order: list[str], moves) -> list[tuple[list[int], int, list[int]]]:
+    """(atoms of ``species``, side, leaving atoms) for every arrow to or from another structure.
+
+    The side is -1 for left and 1 for right. Leaving atoms take the electrons of a bond to the atom attacked.
+    """
+    def leaving(atom: Any) -> list[int]:
+        return [m["to"]["atom"] for m in moves if atom is not None and m["from"]["species"] == m["to"]["species"] == species
+                and m["to"].get("atom") is not None and atom in (m["from"].get("bond") or ()) and m["to"]["atom"] != atom]
+
     found = []
     for move in moves:
         for here, there in ((move["from"], move["to"]), (move["to"], move["from"])):
             if here["species"] == species != there["species"]:
                 atoms = [here["atom"]] if here.get("atom") is not None else list(here["bond"])
-                found.append((atoms, 1 if order.index(there["species"]) > order.index(species) else -1))
+                found.append((atoms, 1 if order.index(there["species"]) > order.index(species) else -1,
+                              leaving(here.get("atom")) if here is move["to"] else []))
     return found
 
 
@@ -378,11 +330,13 @@ def _facing(ref: StructureRef, partners) -> Any:
     def cost(frag) -> float:
         left, top, right, _ = frag.bbox
         total = 0.0
-        for atoms, side in partners:
+        for atoms, side, leaving in partners:
             x = sum(frag.atoms[i]["x"] for i in atoms) / len(atoms)
             y = sum(frag.atoms[i]["y"] for i in atoms) / len(atoms)
             # Arrows between structures pass over the top, so a high atom is the easier one to reach.
             total += (right - x if side > 0 else x - left) + 0.5 * (y - top)
+            # An atom is attacked from the back: what leaves it points away from the partner.
+            total += sum(AWAY * max(side * (frag.atoms[i]["x"] - x), 0.0) for i in leaving)
         return total
 
     lowest = cost(best) - 0.5 * ACS_BOND_LENGTH  # turn a structure only for a clear gain
@@ -410,7 +364,7 @@ def _arrange(brief: dict, grounded: list[dict], width: float, gap_scale: float, 
     """
     bond = ACS_BOND_LENGTH
     frag_gap = bond * LAYOUT_FRAG_GAP_BONDS * gap_scale
-    inter_gap = max(bond * LAYOUT_INTER_GAP_BONDS, LAYOUT_PLUS_GAP) * gap_scale
+    inter_gap = max(bond * LAYOUT_INTER_GAP_BONDS, LOOP_GAP * LAYOUT_PLUS_GAP) * gap_scale
     limit = X0 + width
     by_id = {g["id"]: g for g in grounded}
     insts: list[_Inst] = []
@@ -561,7 +515,7 @@ def _row_extent(row: list[dict]) -> tuple[float, float]:
         if item["t"] == "frag":
             frag = item["inst"].frag
             top = min(top, frag.bbox[1])
-            bottom = max(bottom, frag.bbox[3] + (20.0 if frag.ref.label else 0.0))
+            bottom = max(bottom, frag.bbox[3] + (R._number_drop(frag) + 6.0 if frag.ref.label else 0.0))
         elif item["t"] == "arrow":
             if item["above"]:
                 top = min(top, -LAYOUT_BELOW_GAP - R._estimate_text_height(item["above"]))
@@ -588,10 +542,10 @@ def _turned(direction, degrees: float) -> tuple[float, float]:
     return direction[0] * c - direction[1] * s, direction[0] * s + direction[1] * c
 
 
-def _ends(ink: _Ink, end: dict, head: bool = False) -> tuple[tuple[float, float], list]:
+def _ends(ink: Ink, end: dict, head: bool = False) -> tuple[tuple[float, float], list]:
     """The atom or bond an arrow end belongs to, and the places it may stand: (point, direction out, cost).
 
-    The ``head`` of an arrow keeps clear of the letters of a label by the length ChemDraw adds to it.
+    The ``head`` of an arrow stops short of what it points at by the length ChemDraw adds to it.
     """
     if end.get("atom") is not None:
         centre, box = ink.atoms[end["atom"]], ink.labels.get(end["atom"])
@@ -601,8 +555,8 @@ def _ends(ink: _Ink, end: dict, head: bool = False) -> tuple[tuple[float, float]
         places = []
         for angle in range(0, 360, ANGLE_STEP):
             out = _turned((1.0, 0.0), angle)
-            reach = _exit(box, centre, out) + LABEL_STANDOFF if box else CARBON_STANDOFF
-            beyond = HEAD_REACH if head and box else 0.0
+            reach = leaves(box, centre, out) + LABEL_STANDOFF if box else CARBON_STANDOFF
+            beyond = 0.0 if not head else HEAD_REACH if box else HEAD_REACH / 2.0
             # Leaving across the H or charge of a wide label reads as starting there.
             cost = (max(reach - 7.0, 0.0) / 2.0) ** 2
             cost += sum(6.0 for bond in bonds if out[0] * bond[0] + out[1] * bond[1] > 0.8)
@@ -612,7 +566,8 @@ def _ends(ink: _Ink, end: dict, head: bool = False) -> tuple[tuple[float, float]
     centre = ((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0)
     first, last = (ink.atoms[i] for i in sorted(end["bond"]))
     ux, uy = _unit(last[0] - first[0], last[1] - first[1])
-    return centre, [((centre[0] + nx * BOND_STANDOFF, centre[1] + ny * BOND_STANDOFF), _turned((nx, ny), tilt),
+    off = BOND_STANDOFF + (HEAD_REACH if head else 0.0)
+    return centre, [((centre[0] + nx * off, centre[1] + ny * off), _turned((nx, ny), tilt),
                      abs(tilt) / 30.0)
                     for nx, ny in ((-uy, ux), (uy, -ux)) for tilt in BOND_TILTS]
 
@@ -683,6 +638,10 @@ def _obstacle(name: str, clearance: float, box=None, line=None, uid=None) -> dic
             "box": pad_box(box, clearance) if line is None else _bounds(line, clearance)}
 
 
+def _roomier(obstacle: dict) -> dict:
+    return {**obstacle, "box": pad_box(obstacle["box"], NEAR), "clearance": obstacle["clearance"] + NEAR}
+
+
 def _hits(path, obstacles: list[dict]) -> list[dict]:
     """The obstacles a sampled curve touches."""
     around = _bounds(path, 0.0)
@@ -699,7 +658,7 @@ def _hits(path, obstacles: list[dict]) -> list[dict]:
     return found
 
 
-def _row_obstacles(row: list[dict], inks: dict[int, _Ink]) -> list[dict]:
+def _row_obstacles(row: list[dict], inks: dict[int, Ink]) -> list[dict]:
     """Every bond, atom label, compound number and plus sign of a row."""
     found = []
     for item in row:
@@ -717,9 +676,9 @@ def _row_obstacles(row: list[dict], inks: dict[int, _Ink]) -> list[dict]:
             if visible > 0:
                 found.append(_obstacle(f"{name} bond {i}-{j}", BOND_CLEARANCE, line=[a, b], uid=inst.uid))
         if frag.ref.label:
-            half = R._estimate_text_width([frag.ref.label]) / 2.0 + 1.0
+            half, foot = R._estimate_text_width([frag.ref.label]) / 2.0 + 1.0, frag.bbox[3] + R._number_drop(frag)
             found.append(_obstacle(f"the label {frag.ref.label}", LABEL_CLEARANCE, uid=inst.uid, box=(
-                frag.cx - half, frag.bbox[3] + 14.0 - R._CAP_HEIGHT, frag.cx + half, frag.bbox[3] + 14.0 + R._DESCENT)))
+                frag.cx - half, foot - R._CAP_HEIGHT, frag.cx + half, foot + R._DESCENT)))
     return found
 
 
@@ -730,8 +689,9 @@ def _row_curves(brief: dict, step_insts: list[dict], rows: list[list[dict]], bul
     for item in (item for row in rows for item in row if item["t"] == "state"):
         item["lines"] = figure_transition_state.ring_lines(
             item["state"], {inst.species: inks[inst.uid] for inst in item["insts"]},
-            lambda box, point, way: _exit(box and pad_box(box, LABEL_MARGIN - 1.0), point, way))
+            lambda box, point, way: leaves(box and pad_box(box, LABEL_MARGIN - 1.0), point, way))
     obstacles = [_row_obstacles(row, inks) for row in rows]
+    roomy = [[_roomier(o) for o in found] for found in obstacles]
     curves: dict[int, list[dict]] = {i: [] for i in range(len(rows))}
     for number, step in enumerate(brief["steps"], 1):
         subs = step_insts[number - 1]["subs"]
@@ -763,8 +723,11 @@ def _row_curves(brief: dict, step_insts: list[dict], rows: list[list[dict]], bul
                 for trial, (cost, points) in enumerate(_candidates(*curve["ends"], bulge)):
                     if best and (cost >= best[0] or trial >= MAX_TRIALS):
                         break
-                    hits = _hits(_sample(points, 16), obstacles[row] + others)
+                    path = _sample(points, 16)
+                    hits = _hits(path, obstacles[row] + others)
                     total = cost + HIT_COST * len(hits)
+                    if not hits and (best is None or total < best[0]):  # its ends stand close to what they belong to
+                        total += NEAR_COST * len(_hits(path[4:-4], roomy[row] + [_roomier(o) for o in others]))
                     if best is None or total < best[0]:
                         best = (total, points, hits)
                 curve["pts"], curve["hits"] = best[1], best[2]
@@ -821,6 +784,9 @@ def _draw(brief: dict, grounded: list[dict], width: float, gap_scale: float, bul
         for item in (item for item in row if item["t"] == "state"):
             item["box"] = _state_box(item, local_curves[row_index])
 
+    house = figure_draw.brief_house(brief)
+    bold = house is None or house.convention("compound_label_face") != "plain"
+
     # Row-local layout -> page coordinates: stack the rows, leaving room for the loops.
     title = brief.get("title")
     cursor = FIRST_ROW_TOP + (TITLE_ROOM if title else 0.0)
@@ -862,7 +828,8 @@ def _draw(brief: dict, grounded: list[dict], width: float, gap_scale: float, bul
                         element, nodes[inst.uid] = figure_transition_state.fragment_element(frag, ids)
                         parts.append(ET.tostring(element, encoding="unicode"))
                         if frag.ref.label:
-                            label, _ = R._build_label_element(frag.ref.label, frag.cx, frag.bbox[3] + 14.0, ids)
+                            label, _ = R._build_label_element(
+                                frag.ref.label, frag.cx, frag.bbox[3] + R._number_drop(frag), ids, bold=bold)
                             parts.append(label)
                     elif item["t"] == "state":
                         parts += _state_xml(item, nodes, ids)

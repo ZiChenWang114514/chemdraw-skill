@@ -26,7 +26,7 @@ import numpy as np
 from ..cdxml_builder import ELEMENT_NUMBERS
 from ..cdxml_utils import arc_points, drawn_fragment_bbox, label_boxes, segment_hits_box
 from ..constants import ACS_LINE_WIDTH, NONMETALS
-from ..text_formatting import normalize_condition_text
+from ..text_formatting import broken_lines, normalize_condition_text
 from . import renderer as R
 from .route_graph import CatalyticCycle, Contact, OffRing, catalytic_cycle, linked_steps
 
@@ -46,6 +46,7 @@ MIN_ARC_WITH_SPECIES = 46.0  # room for a species to join and another to leave
 RADIUS_STEP = 8.0
 RADIUS_TRIES = 24
 RATIOS = (1.0, 1.3, 1.7, 2.2)  # height to width of the circles, tried in turn while the drawing is too wide
+MIN_BROKEN = 12          # characters; a shorter condition stays on one line
 TEXT_REACH = 60.0        # a condition further from its arc than this makes the circle grow
 JOIN = 16.0              # how far a joining line follows the arc's direction, at most
 JOIN_GAP = 5.0           # white space between a joining line and the species it reaches
@@ -375,6 +376,23 @@ def _conditions(step: Any) -> List[Tuple[str, List[str]]]:
     return [(side, lines) for side, lines in (("above", above), ("below", below)) if lines]
 
 
+def _beside(lines: List[str], at: Point, way: Point, boxes: List[Box],
+            reach: float) -> Optional[Tuple[List[str], float, float, Box]]:
+    """The nearest free place for a text on the way out from an arrow, and the lines it has there.
+
+    A wide line, such as "reductive elimination", only clears a bent arrow far from it. It is broken
+    between words where that brings it closer.
+    """
+    longest = max(map(len, lines))
+    broken = broken_lines(lines, longest // 2 + 1) if longest >= MIN_BROKEN else lines
+    best = None
+    for text in (lines, broken) if broken != lines else (lines,):
+        found = R._place_radial_text(text, *at, *way, boxes, max_dist=reach)
+        if found and (best is None or math.dist(at, found[:2]) < math.dist(at, best[1:3]) - 4.0):
+            best = (text, *found)
+    return best
+
+
 def _conditions_beside(arrow: _Arrow, step: Any, taken: Taken) -> float:
     """Place the step's conditions beside its arrow; returns the strain."""
     ring, across, strain = arrow.ring, arrow.across, 0.0
@@ -388,15 +406,13 @@ def _conditions_beside(arrow: _Arrow, step: Any, taken: Taken) -> float:
         else:
             ways = [(v, TEXT_REACH) for v in (across if where == "above" else across[::-1])]
         boxes = [box for box, _ in taken]
-        found = next(filter(None, (R._place_radial_text(lines, *arrow.middle, *v, boxes, max_dist=reach)
-                                   for v, reach in ways)), None)
+        found = next(filter(None, (_beside(lines, arrow.middle, v, boxes, reach) for v, reach in ways)), None)
         if found is None:
             strain += 100.0
-            found = R._place_radial_text(lines, *arrow.middle, *(outside if ring else ways[0])[0], boxes,
-                                         max_dist=600.0)
+            found = _beside(lines, arrow.middle, (outside if ring else ways[0])[0], boxes, 600.0)
         if found is None:
             return math.inf
-        x, y, box = found
+        lines, x, y, box = found
         taken.append((_padded(box, 2.0), None))
         arrow.texts.append((where, lines, x, y))
     return strain
@@ -975,7 +991,7 @@ def layout_catalytic_cycle(scheme: Any, ids: Any, source_data: Optional[Dict[str
         xml, _, ident = R._build_fragment(atoms, frag.bonds, ids)
         parts.append(xml)
         if frag.ref.label:
-            parts.append(R._build_label_element(frag.ref.label, frag.cx + x, frag.bbox[3] + y + 14.0, ids)[0])
+            parts.append(R._build_label_element(frag.ref.label, frag.cx + x, frag.bbox[3] + y + R._number_drop(frag), ids)[0])
         return ident
 
     nodes = {name: put(name, at) for name, at in plan.nodes.items()}

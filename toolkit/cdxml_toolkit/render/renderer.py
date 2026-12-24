@@ -25,6 +25,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 from xml.sax.saxutils import escape as xml_escape
 
 from ..constants import (
+    NONMETALS,
     ACS_BOND_LENGTH,
     ACS_BOND_LENGTH_STR,
     ACS_BOND_SPACING,
@@ -47,8 +48,8 @@ from ..constants import (
     LAYOUT_PLUS_GAP,
     LAYOUT_ROW_GAP,
 )
-from ..cdxml_utils import ELECTRON_CLEARANCE, LABEL_H_WIDTH, arc_points, atom_label, back_to_front, crossing_issues, declare_crossing_bonds, drawn_fragment_bbox, electron_marks, electron_symbols
-from ..cdxml_utils import eta_attachment, hydrogens_lead, incident_vectors, label_issues, line_pitch, plain_line_width, text_line_widths
+from ..cdxml_utils import ELECTRON_CLEARANCE, LABEL_H_WIDTH, arc_points, atom_label, atom_label_runs, back_to_front, crossing_issues, declare_crossing_bonds, drawn_fragment_bbox, electron_marks, electron_symbols, label_boxes
+from ..cdxml_utils import eta_attachment, hydrogens_lead, incident_vectors, label_issues, label_letter_width, line_pitch, plain_line_width, text_line_widths
 from ..depiction_geometry import Skeleton
 from ..text_formatting import build_formatted_s_xml, drawn_text, normalize_condition_text
 
@@ -332,7 +333,7 @@ def _lay_out(mol: Any, adjust: Optional[Callable[[Any], None]] = None, *, straig
 
     from .chelate_layout import chelate_layouts, chelate_metals
     from .coordination_layout import (
-        coordination_coordinates, coordination_metal, crossing_layouts, other_layouts, settle_isomer)
+        coordination_coordinates, crossing_layouts, five_ligand_layouts, other_layouts, settle_isomer)
     from .depiction import compute_coords, conventional, place, positions
     from ..chemistry_semantics import has_metal_stereo
 
@@ -367,6 +368,9 @@ def _lay_out(mol: Any, adjust: Optional[Callable[[Any], None]] = None, *, straig
         else:
             tolerance = {"tolerance": math.inf} if clear else {}  # a clear one stands as it is
             return _improve(mol, layouts=layouts[1:], orient=lambda trial: None, **tolerance)
+    five = five_ligand_layouts(mol)
+    if five and _first_clear(mol, five, _trial_fragment):
+        return _improve(mol, layouts=[], orient=lambda trial: None, tolerance=math.inf)
     compute_coords(mol, straighten)
     if adjust is None:
         return _improve(mol, extra=[*crossing, *_long_metal_bonds(mol, straighten)])
@@ -812,6 +816,9 @@ def _build_fragment(
                 attrs.append(f'Charge="{charge}"')
         elif (rad_attr_val or a.get("eta_anion")) and nh is not None:
             attrs.append(f'NumHydrogens="{nh}"')
+        # ChemDraw spells out a carbon with a stated hydrogen count, here in the middle of a Cp ring. Without the
+        # count it adds another hydrogen to the formula; an empty label keeps both the count and the plain corner.
+        unlabelled = is_carbon and not rad_attr_val and bool(a.get("eta_anion")) and nh is not None
 
         if rad_attr_val:
             attrs.append(f'Radical="{rad_attr_val}"')
@@ -822,20 +829,24 @@ def _build_fragment(
             attrs.append(f'EnhancedStereoType="{a["enhanced_stereo_type"]}"')
             attrs.append(f'EnhancedStereoGroupNum="{a["enhanced_stereo_group"]}"')
 
-        if is_carbon and not rad_attr_val:
+        if unlabelled:
+            lines.append(f'<n {" ".join(attrs)}><t p="{ax:.2f} {ay:.2f}">'
+                         f'<s font="{ACS_LABEL_FONT}" size="{ACS_LABEL_SIZE}" face="{ACS_LABEL_FACE}"></s></t></n>')
+        elif is_carbon and not rad_attr_val:
             lines.append(f'<n {" ".join(attrs)}/>')
         else:
             # A heteroatom needs a text label. So does a radical carbon: whether ChemDraw
             # writes one of its own accord depends on the document, and it brings its own dot.
+            tail = str(a.get("label_tail") or "")
             label, display = ("", "Auto") if is_variable else atom_label(
-                sym, nh or 0, isotope or 0, charge, vectors[a["index"]])
+                sym, nh or 0, isotope or 0, charge, vectors[a["index"]], tail)
             if display != "Auto":
                 attrs.append(f'LabelDisplay="{display}"')
             lines.append(f'<n {" ".join(attrs)}>')
             lx = ax - 3.25
             ly = ay + 3.52
             # The first letter is centred on the atom and the rest ("r" of Br) follows it.
-            label_w = max(len(sym) * 5.5, 6.0)
+            label_w = max((len(sym) + len(tail)) * 5.5, 6.0)
             lbx1 = ax - 3.0
             lby1 = ay - 7.52
             lbx2 = lbx1 + label_w
@@ -1032,11 +1043,13 @@ def _build_label_element(
     x: float,
     y: float,
     ids: _IDGen,
+    bold: bool = False,
 ) -> Tuple[str, int]:
     """Build a compound number label (e.g. "1", "2") centered below a structure."""
-    return _build_text_element(
+    text, ident = _build_text_element(
         [label], x, y, ids, justification="Center", use_formatting=False,
     )
+    return re.sub(r'face="(\d+)"', lambda m: f'face="{int(m[1]) | 1}"', text) if bold else text, ident
 
 
 # ---------------------------------------------------------------------------
@@ -1377,6 +1390,8 @@ def _label_overhang(atom: Dict) -> float:
         extra += LABEL_H_WIDTH + (_LABEL_DIGIT_W if hydrogens > 1 else 0.0)
     if atom.get("charge"):
         extra += _LABEL_DIGIT_W
+    if atom.get("label_tail"):
+        extra += sum(label_letter_width(c) for c in str(atom["label_tail"]))
     return max(extra, _electron_reach(atom))
 
 
@@ -1484,10 +1499,31 @@ def _slot_width(frag: ResolvedFragment, yield_text: Optional[str] = None) -> flo
     return max(_bbox_width(frag.bbox), text) + (2 * FRAME_PAD if frag.ref.framed else 0.0)
 
 
+NUMBER_GAP = 4.0  # white space between an atom label and the compound number under it
+
+
+def text_baseline(element: ET.Element, bottom: float, middle: float, lines: Sequence[Any]) -> float:
+    """First baseline of the text ``lines`` centred at ``middle`` under a ``<fragment>`` whose box ends at
+    ``bottom``: clear of the labels of the atoms above it, such as OH at the foot of a ring."""
+    # A little room at the sides too: a 1 right beside the H of an NH reads as H1.
+    half = max(plain_line_width(str(line), 10.0) for line in lines) / 2.0 + NUMBER_GAP
+    boxes = [box for _, box in label_boxes(element, glyph=True) if box[0] < middle + half and box[2] > middle - half]
+    return max([bottom + 14.0, *(box[3] + NUMBER_GAP + _CAP_HEIGHT for box in boxes)])
+
+
+def _number_drop(frag: ResolvedFragment) -> float:
+    """From the bottom of a structure's box to the baseline of the text under it."""
+    lines = _lines_under_structure(frag)
+    if not lines or not any(a.get("symbol", "C") != "C" for a in frag.atoms):
+        return 14.0
+    element = ET.fromstring(_trial_xml(frag.atoms, frag.bonds))
+    return text_baseline(element, frag.bbox[3], frag.cx, lines) - frag.bbox[3]
+
+
 def _slot_depth(frag: ResolvedFragment, yield_text: Optional[str] = None) -> float:
     """Room a structure needs below its box for the text under it and its frame."""
     lines = len(_lines_under_structure(frag, yield_text))
-    text = 14.0 + (lines - 1) * _LINE_ADVANCE + 6.0 if lines else 0.0
+    text = _number_drop(frag) + (lines - 1) * _LINE_ADVANCE + 6.0 if lines else 0.0
     return text + (FRAME_PAD if frag.ref.framed else 0.0)
 
 
@@ -1510,13 +1546,13 @@ def _draw_structure(
     frag.cx, frag.cy = _bbox_center(frag.bbox)
     frag.xml, _, frag.frag_id = _build_fragment(frag.atoms, frag.bonds, ids)
     xml_parts.append(frag.xml)
-    baseline = frag.bbox[3] + 14.0
+    baseline = frag.bbox[3] + _number_drop(frag)
     if frag.ref.label:
         label_xml, _ = _build_label_element(frag.ref.label, frag.cx, baseline, ids)
         xml_parts.append(label_xml)
         baseline += _LINE_ADVANCE
     if yield_text:
-        yield_xml, _ = _build_text_element([yield_text], frag.cx, baseline, ids, use_formatting=False)
+        yield_xml, _ = _build_text_element([yield_text], frag.cx, baseline, ids)
         xml_parts.append(yield_xml)
     bottom = frag.bbox[3] + _slot_depth(frag, yield_text)
     if frag.ref.under_lines or frag.ref.framed:
@@ -1663,9 +1699,57 @@ def _resolve_structure(
     frag = _orient_fragment(frag, ref.orientation)
     if ref.contract:
         collapse_groups(frag.atoms, frag.bonds, ref.contract)
+    if show_metal_bonds(frag.atoms, frag.bonds) or ref.contract:
+        frag.bbox = _fragment_bbox(frag.atoms)
+        frag.cx, frag.cy = _bbox_center(frag.bbox)
+    tail = _number_on_the_atom(frag)
+    if tail is not None:
+        frag.atoms[0]["label_tail"] = tail
+        frag.ref = dataclass_replace(frag.ref, label=None)
         frag.bbox = _fragment_bbox(frag.atoms)
         frag.cx, frag.cy = _bbox_center(frag.bbox)
     return frag
+
+
+def show_metal_bonds(atoms: List[Dict], bonds: List[Dict]) -> bool:
+    """Lengthen the metal bonds that two labels cover, such as Pd-Br; whether any changed."""
+    from .visible_bonds import lengthen_hidden_bonds
+
+    if len(atoms) < 2 or all(int(a.get("atomic_number") or 6) in NONMETALS for a in atoms):
+        return False
+
+    def build() -> Tuple[ET.Element, List[str]]:
+        element = ET.fromstring(_trial_xml(atoms, bonds))
+        nodes = [n.get("id") for n in element.findall("n") if n.get("NodeType") != "MultiAttachment"]
+        return element, nodes  # the nodes are written in the order of the atoms
+
+    return lengthen_hidden_bonds(atoms, build, at_metals_only=True)
+
+
+# What a lone atom's number may add to its symbol: an oxidation state in brackets, a charge or nothing. Letters or
+# digits alone are a compound number, such as IV of an iodine atom.
+STATE = re.compile(r"\s*(\((0|[IVXivx]+|\d*[+\-\u2212]\d*)\)|\[(0|[IVXivx]+)\]|\d*[+\-\u2212]|[+\-\u2212]\d*)?")
+ROMAN = re.compile(r"[IVXLCDM]+")
+
+
+def _number_on_the_atom(frag: ResolvedFragment) -> Optional[str]:
+    """What the number of a one-atom structure adds to the symbol the atom itself shows, so that it is written
+    on the atom in place of a line under it: "(0)" of a lone [Pd] numbered Pd(0). None when the number says
+    something else, such as a compound number, which belongs under the structure as any other does."""
+    ref = frag.ref
+    if ref is None or not ref.label or len(frag.atoms) != 1 or ref.label_tail:
+        return None
+    atom = frag.atoms[0]
+    symbol = str(atom.get("symbol") or "C")
+    if symbol == "C" and not atom.get("show_symbol"):
+        return None  # a lone carbon is drawn without a letter, so there is nothing for the number to follow
+    # What the atom's own label says, so that a charge or a hydrogen count in the number is not written twice.
+    shown = re.sub(r"<[^>]+>", "", atom_label_runs(
+        symbol, atom.get("num_hydrogens") or 0, atom.get("isotope") or 0, atom.get("charge") or 0))
+    label = str(ref.label)
+    if not label.startswith(shown) or not STATE.fullmatch(label[len(shown):]):
+        return None
+    return None if ROMAN.fullmatch(label) else label[len(shown):]  # compound I drawn as an iodine atom
 
 
 def _resolve_structure_unoriented(

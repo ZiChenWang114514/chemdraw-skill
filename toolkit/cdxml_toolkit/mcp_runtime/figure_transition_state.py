@@ -14,6 +14,7 @@ from itertools import combinations
 from typing import Any
 from xml.etree import ElementTree as ET
 
+import numpy as np
 from rdkit import Chem
 from rdkit.Geometry import Point3D
 
@@ -34,6 +35,8 @@ UNCLEAR = 10.0             # what one finding of the layout check adds to the re
 READABLE = 7.0             # reading cost below which no other distance between the halves is tried
 CROWDED = 14.0             # reading cost above which the picture needs a second look
 DOUBLE_GAP = 2.7           # between the lines of a double bond (pt)
+LINE_OFFSET = 0.19         # the same in bonds
+LINE_ROOM = 0.45           # from a second line to the atom that would sit on it, in bonds
 SHORTER = 0.14             # part of a bond by which its second line stops short at each end
 
 Atom = tuple  # (species, atom number)
@@ -228,6 +231,28 @@ def _wanted(spec: Mapping, mols: Mapping[str, Any], number: Mapping[Atom, int], 
     return wanted
 
 
+def _drawn_beside(whole: Any, atom: int, drawn: Mapping[int, int], ring: Any) -> list[int]:
+    """The drawn atoms outside the reacting ring that are bonded to ``atom``."""
+    return [n.GetIdx() for n in whole.GetAtomWithIdx(atom).GetNeighbors() if n.GetIdx() in drawn and n.GetIdx() not in ring]
+
+
+def _clear_side(a: Any, b: Any, centre: Any, near: list) -> int:
+    """1 to draw the second line of the bond a-b on the side of ``centre``, where it belongs, or -1 when one of
+    the atoms ``near`` it would sit on it there and the other side is freer."""
+    along = (b - a) / (math.hypot(*(b - a)) or 1.0)
+    across = np.array((-along[1], along[0]))
+    across = across if float(np.dot(across, centre - a)) > 0 else -across
+
+    def room(side: int) -> float:
+        def gap(p: Any) -> float:
+            reach = float(np.dot(p - a, along))
+            beyond = max(-reach, reach - math.hypot(*(b - a)), 0.0)
+            return math.hypot(float(np.dot(p - a, across)) - side * LINE_OFFSET, beyond)
+        return min((gap(np.asarray(p, float)) for p in near), default=math.inf)
+
+    return -1 if room(1) < LINE_ROOM and room(-1) > room(1) else 1
+
+
 def _fragment(name: str, smiles: str, plain: Any, number: dict[Atom, int], built: Any, view: Any) -> ShapedFragment:
     """One substrate at the places of ``view``; raises ``ValueError`` when it would read as another compound."""
     whole = built.reaction.mol
@@ -276,6 +301,8 @@ def _fragment(name: str, smiles: str, plain: Any, number: dict[Atom, int], built
             else:
                 a, b = (view.places[i][:2] for i in pair)
                 inward = (b[0] - a[0]) * (centre[1] - a[1]) - (b[1] - a[1]) * (centre[0] - a[0])
+                near = [view.places[k][:2] for i in pair for k in _drawn_beside(whole, i, back, reaction.ring)]
+                inward *= _clear_side(a, b, centre, near)
                 shape.partial[ends] = "Right" if inward > 0 else "Left"  # as ChemDraw counts, on a page with y down
     for front, behind in view.front:
         if all(i in back for i in (*front, *behind)):

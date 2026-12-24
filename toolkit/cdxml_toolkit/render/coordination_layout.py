@@ -39,6 +39,10 @@ VIEWS = {4: (View((45, 135, 225, 315), (0, 1, 2, 3)),),
          6: (View((90, 30, 330, 270, 210, 150), (0, 3)), View((90, 0, 315, 270, 180, 135), (0, 1, 3, 4)))}
 
 
+# Five ligands with the ones at the left clear of wide groups below the metal.
+RAISED_VIEW = View((90, 270, 0, 180, 135), (0, 1, 2))
+
+
 def _ligands(mol: Any, metal: int) -> List[List[int]]:
     """The donor atoms of each ligand."""
     donors = [n.GetIdx() for n in mol.GetAtomWithIdx(metal).GetNeighbors()]
@@ -172,14 +176,16 @@ def _arrangement(mol: Any, metal: int, geometry: Optional[str]) -> Tuple[Union[V
     carbon = {d for d in sphere.donors if mol.GetAtomWithIdx(d).GetAtomicNum() == 6}
     double = {d for d in sphere.donors if mol.GetBondBetweenAtoms(metal, d).GetBondTypeAsDouble() > 1.5}
     pairs = [frozenset(ligand) for ligand in sphere.ligands if len(ligand) == 2]
+    phosphines = set(_like_phosphines(mol, metal))
     three_pairs = size == 6 and all(list(sphere.classes.values()).count(c) == 2 for c in sphere.classes.values())
 
     def cost(order: Order) -> tuple:
-        """Unasked, the usual isomer: strong carbon donors not trans to each other, several chelates cis or fac,
-        and of three pairs like donors trans; then chelates at the sides, if there is room, and bulky ligands apart."""
+        """Unasked, the usual isomer: two phosphines trans (cis beside two carbon donors), strong carbon donors not trans to each other, several
+        chelates cis or fac, and of three pairs like donors trans; then chelates at the sides, if there is room, and bulky ligands apart."""
         site = {d: k for k, d in enumerate(order)}
         across = [(order[k], order[k + half]) for k in range(half)] if size != 5 else [order[:2]]
-        return (size == 6 and sum({a, b} <= carbon for a, b in across),
+        return (bool(phosphines) and any({a, b} == phosphines for a, b in across) == (len(carbon) == 2),
+                size == 6 and sum({a, b} <= carbon for a, b in across),
                 -sum(sphere.classes[a] == sphere.classes[b] for a, b in across) if three_pairs
                 else bool({"trans", "mer"} & set(sphere.words(order))),
                 size == 6 and any({site[d] for d in pair} & {0, half} for pair in pairs),
@@ -266,12 +272,31 @@ def _fan_out(mol: Any, metal: int, donor: int, outside: List[int], xy: Dict[int,
         hang(mol, donor, i, start + k * step, xy, BOND * reach_out)
 
 
+def _like_phosphines(mol: Any, metal: int) -> Tuple[int, ...]:
+    """The two like phosphines of a square-planar complex with four separate ligands, or nothing.
+
+    They stand trans unless something says otherwise, and cis when the other two ligands are carbon donors: two
+    aryl groups are never trans for long, and only cis can they leave together. A complex of phosphines and CO alone is tetrahedral.
+    """
+    atom = mol.GetAtomWithIdx(metal)
+    if atom.GetAtomicNum() not in SQUARE_PLANAR or atom.GetDegree() != 4 or max(map(len, _ligands(mol, metal))) > 1:
+        return ()
+    others = [n for n in atom.GetNeighbors() if n.GetAtomicNum() != 15]
+    phosphines = tuple(n.GetIdx() for n in atom.GetNeighbors() if n.GetAtomicNum() == 15)
+    if len(others) != 2 or all(n.GetDegree() == 2 and any(o.GetAtomicNum() == 8 and o.GetDegree() == 1
+                                                          for o in n.GetNeighbors()) for n in others):
+        return ()
+    classes = Sphere(mol, metal).classes
+    return phosphines if classes[phosphines[0]] == classes[phosphines[1]] else ()
+
+
 def _needs_places(mol: Any, metal: int) -> bool:
-    """An octahedron or a stated isomer needs its places, and so does a chelate whose donors carry two groups each."""
+    """An octahedron or a stated isomer needs its places, and so do a chelate whose donors carry two groups each
+    and a pair of like phosphines."""
     atom = mol.GetAtomWithIdx(metal)
     if max(map(len, _ligands(mol, metal))) > 2:
         return shape_of(atom) is not None or atom.GetDegree() == 6
-    return (atom.GetDegree() == 6 or shape_of(atom) is not None
+    return (atom.GetDegree() == 6 or shape_of(atom) is not None or bool(_like_phosphines(mol, metal))
             or any(_outside_chelate(mol, metal, ligand) for ligand in _ligands(mol, metal) if len(ligand) == 2))
 
 
@@ -325,6 +350,28 @@ def crossing_layouts(mol: Any, geometry: Optional[str] = None) -> List[Tuple[str
         return []
     return [(f"crossing chelate rings, metal bonds x{stretch}",
              partial(_with_crossings, metal=metals[0], geometry=geometry, stretch=stretch)) for stretch in STRETCHES]
+
+
+def five_ligand_layouts(mol: Any) -> List[Tuple[str, Callable[[Any], None]]]:
+    """Layouts for a metal with five separate ligands and no stated isomer, such as Grubbs' catalysts.
+
+    The alkylidene stands at the right, the two halides (or the smallest ligands) at the left and the other two,
+    as a rule neutral donors, above and below. The bonds stay plain.
+    """
+    metals = [a.GetIdx() for a in mol.GetAtoms() if is_metal(a) and a.GetDegree() == 5 and not shape_of(a)]
+    if len(metals) != 1 or len(_ligands(mol, metals[0])) != 5:
+        return []
+    metal = metals[0]
+    bonds = {n.GetIdx(): mol.GetBondBetweenAtoms(metal, n.GetIdx()) for n in mol.GetAtomWithIdx(metal).GetNeighbors()}
+    bulk = {donor: len(branch_atoms(mol, donor, metal)) for donor in bonds}
+    rest = sorted(bonds, key=lambda d: (bonds[d].GetBondType() != Chem.BondType.SINGLE, bulk[d], d))
+    double = [d for d in rest if bonds[d].GetBondTypeAsDouble() > 1.5]
+    right = min(double, key=bulk.get) if double else rest[2]
+    rest.remove(right)
+    left, across = rest[:2], rest[2:]
+    return [(f"five ligands, metal bonds x{stretch}{', upside down' * (ends != across)}{', left ones raised' * raised}",
+             partial(_place, metal=metal, order=(*ends, right, *left), view=view, stretch=stretch))
+            for stretch in STRETCHES for raised, view in enumerate((VIEWS[5][0], RAISED_VIEW)) for ends in (across, across[::-1])]
 
 
 def _with_crossings(mol: Any, metal: int, geometry: Optional[str], stretch: float) -> None:
@@ -396,5 +443,5 @@ def _place(mol: Any, metal: int, order: Order, view: Union[View, ChainView], str
     set_coordinates(mol, xy)
 
 
-__all__ = ["coordination_coordinates", "coordination_metal", "crossing_layouts", "other_layouts", "settle_isomer",
+__all__ = ["coordination_coordinates", "coordination_metal", "crossing_layouts", "five_ligand_layouts", "other_layouts", "settle_isomer",
            "settled_smiles", "stated_isomer"]

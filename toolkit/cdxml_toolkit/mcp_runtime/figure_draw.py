@@ -43,6 +43,7 @@ from ..render.schema import (
 )
 from ..resolve import stereo_check
 from ..resolve.network_policy import network_allowed
+from ..text_formatting import broken_lines
 from . import figure_lint, metal_templates, official_overrides
 from ..runtime_support import artifact_safety
 from .report_tools import check_reaction_balance
@@ -677,30 +678,6 @@ def _reserve_text(structures: dict[str, StructureRef], brief: dict, house: House
             ref.under_lines = (text, *ref.under_lines)
 
 
-def _broken_lines(lines: list[str], line_chars: int | None) -> list[str]:
-    """Break each condition line longer than ``line_chars``; the text is unchanged.
-
-    A line breaks after a comma or semicolon or before "(", and a part that is still too long between
-    two words, but not between a number and its unit.
-    """
-    if not line_chars:
-        return lines
-    out: list[str] = []
-    for line in lines:
-        current = ""
-        parts = re.split(r"(?:(?<=[,;]) | (?=\())(?![^{]*\})", line)
-        for part in [word for part in parts for word in
-                     (re.split(r"(?<=[A-Za-z]) (?=[A-Za-z])(?![^{]*\})", part) if len(part) > line_chars else [part])]:
-            candidate = f"{current} {part}" if current else part
-            if current and len(candidate) > line_chars:
-                out.append(current)
-                current = part
-            else:
-                current = candidate
-        out.append(current)
-    return out
-
-
 def _condition_texts(brief: dict, step: dict, side: str) -> list[str]:
     return [figure_house.condition_text(line) for line in figure_house.arrow_content(brief, step, side)[1]]
 
@@ -718,8 +695,8 @@ def _step_descriptors(brief: dict, line_chars: int | None = None,
             _condition_texts(brief, step, "above"), _condition_texts(brief, step, "below"), house)
         over, under = figure_house.split_conditions(
             *(figure_house.arrow_content(brief, step, side)[0] for side in ("above", "below")), house)
-        above = _broken_lines(above, line_chars)
-        below = _broken_lines(below, line_chars)
+        above = broken_lines(above, line_chars)
+        below = broken_lines(below, line_chars)
         yield_text = figure_house.step_yield(step, house)
         steps.append(StepDescriptor(
             substrates=[str(i) for i in _as_list(step["substrates"])],
@@ -1296,8 +1273,11 @@ def _ligand_labels(brief: dict, grounded: list[dict], card_groups, wanted) -> di
 
 
 def with_usual_labels(brief: dict, grounded: list[dict], card_groups=()) -> dict:
-    """The brief with the ligands contracted that are written as a label in every drawing."""
-    return with_labels(brief, _ligand_labels(brief, grounded, card_groups, lambda _, name: name in ALWAYS_LABELS))
+    """The brief with the ligands contracted that papers write as a label: CO, PPh3, PCy3 and the like.
+
+    Drawn out, two such phosphines hide the other bonds of their metal. ``"abbreviate": []`` draws them out.
+    """
+    return with_labels(brief, _ligand_labels(brief, grounded, card_groups, lambda _, name: name in LIGAND_LABELS))
 
 
 # Findings that a phosphine, or a CF3 group, written as a label can clear.
@@ -1545,7 +1525,8 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
     structure, atom_colors [{atoms [i...], color}] atoms and
     the bonds between them, bond_colors [{bonds [[i, j]...], color}] bonds;
     abbreviate lists groups to contract (e.g. ["OTf", "Bpin"]; it replaces the house style's
-    list for that species, and [] keeps it unabbreviated); orientation flip_horizontal,
+    list for that species, and [] keeps it unabbreviated, also the PPh3, PCy3 and CO on a
+    metal, which are labels otherwise); orientation flip_horizontal,
     flip_vertical or rotate_180 mirrors or turns the structure about its centre, wedges kept
     correct. A condition line may be text, a run {text, color?, bold?, italic?, superscript?,
     subscript?, plain?} or a list of
@@ -1672,10 +1653,10 @@ def draw_figure(brief: dict | str, output_path: str | None = None, render: bool 
         grounded = with_uses(brief, grounded, house)
         highlight = figure_house.add_highlight_fills(brief, grounded, house)
         card_groups = house.convention("abbreviate_groups") or () if house else ()
+        cycle = _route_layout(_step_descriptors(brief), brief.get("layout"))[0] == "catalytic-cycle"
         drawn_brief = with_usual_labels(brief, grounded, card_groups)
         cdxml, issues, house_record = _draw(drawn_brief, grounded, max_width, gap_scale, max_width)
         relayout = None
-        cycle = _route_layout(_step_descriptors(brief), brief.get("layout"))[0] == "catalytic-cycle"
         if issues:
             first_issues = issues
             card_arrow = figure_house.measured_arrow_bonds(house)

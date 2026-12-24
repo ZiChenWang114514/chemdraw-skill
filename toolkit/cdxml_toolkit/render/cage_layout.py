@@ -22,6 +22,7 @@ from ..depiction_geometry import FAULT, SMALL_RING, Skeleton, crossing_table, ri
 BOND = 1.5             # Angstrom, RDKit's depiction bond length
 LARGEST_MODEL = 80     # atoms of a ring system and on it; embedding more takes too long
 LOOSE_MODELS = 8       # models tried of a cage that cannot be made in the given configuration
+MODELS = (7, 23, 51)   # seeds of the 3D models of a cage, the first alone unless its drawings all clash
 VIEWS = 200            # directions from which the 3D model is looked at
 EVENED = 40            # of these, how many are evened out
 RADIAL_STARTS = 10     # ways to push the atoms of a repeated unit in or out before it is evened out
@@ -33,7 +34,8 @@ INTO_RING = 2.5        # cost of a group that points into a ring; a bond crossed
 CROSSED = 8.0
 ON_BOND = 10.0         # cost, times the square of the overlap, of a letter on a bond
 STRETCH, LONGER = (0.25, 0.5), 1.5  # a longer bond brings a group out of a cage; its cost per bond length
-OVER_CAGE = 3.0        # penalty of a group that passes over or under a bond of its cage, in place of FAULT
+OVER_CAGE = 6.0        # penalty of a group that passes over or under a bond of its cage, in place of FAULT
+ROOMIER, LARGER = 1.3, 3.0  # a cage in perspective may be drawn this much larger, so that OH fits into it; its cost
 TOUCH = 1.6            # atoms farther apart than this have nothing to do with each other, with their labels
 MARGIN = 0.1           # more room between a letter and a bond than between two letters
 NEAR, ACROSS = 0.68, 0.27  # a letter this close to an atom or a bond clashes with it
@@ -167,13 +169,13 @@ def _spread_out(model: Any) -> bool:
     return True
 
 
-def _loosely_embedded(model: Any) -> Optional[frozenset]:
+def _loosely_embedded(model: Any, seed: int) -> Optional[frozenset]:
     """Embed a cage too strained for its given configuration; returns the stereocentres that came out wrong."""
     settings = AllChem.ETKDGv3()
     settings.maxIterations, settings.enforceChirality, settings.useRandomCoords = 5, False, True
     given = [a.GetChiralTag() for a in model.GetAtoms()]
     best = None
-    for settings.randomSeed in range(1, LOOSE_MODELS + 1):
+    for settings.randomSeed in range(seed - MODELS[0] + 1, seed - MODELS[0] + 1 + LOOSE_MODELS):
         if best is not None and not best[0]:
             break
         trial = Chem.Mol(model)
@@ -200,7 +202,7 @@ def _loosely_embedded(model: Any) -> Optional[frozenset]:
 
 
 @lru_cache(maxsize=16)
-def _model(binary: bytes) -> Optional[tuple[np.ndarray, frozenset]]:
+def _model(binary: bytes, seed: int) -> Optional[tuple[np.ndarray, frozenset]]:
     mol = Chem.Mol(binary)
     wrong: Optional[frozenset] = frozenset()
     try:
@@ -215,9 +217,9 @@ def _model(binary: bytes) -> Optional[tuple[np.ndarray, frozenset]]:
                     for near in end.GetBonds():
                         near.SetBondDir(Chem.BondDir.NONE)
         settings = AllChem.ETKDGv3()
-        settings.randomSeed, settings.maxIterations = 7, 5
+        settings.randomSeed, settings.maxIterations = seed, 5
         if AllChem.EmbedMolecule(model, settings) != 0 and not _spread_out(model):
-            wrong = _loosely_embedded(model)
+            wrong = _loosely_embedded(model, seed)
             if wrong is None:
                 return None
         if AllChem.MMFFHasAllMoleculeParams(model):
@@ -233,10 +235,14 @@ def _model(binary: bytes) -> Optional[tuple[np.ndarray, frozenset]]:
     return points @ (frame * np.where(np.diag(sense) < 0, -1.0, 1.0)), wrong
 
 
-def model_of(mol: Any, inside: Sequence[int]) -> Optional[tuple[np.ndarray, frozenset]]:
+def model_of(mol: Any, inside: Sequence[int], seed: int = MODELS[0]) -> Optional[tuple[np.ndarray, frozenset]]:
     """A 3D model of the ring system with the atoms ``inside`` and the atoms on it: the positions of the atoms of
     ``mol``, in bond lengths (not a number for the others), and the stereocentres that are not as given. None when
-    no model can be made."""
+    no model can be made.
+
+    ``seed`` picks the model among the ones a cage can be embedded as: another one puts the groups on it
+    elsewhere, which is worth trying when every view of the first leaves two labels on top of each other.
+    """
     ring = set(map(int, inside))
     around = {n.GetIdx() for i in ring for n in mol.GetAtomWithIdx(i).GetNeighbors()} - ring
     kept = sorted(ring | around)
@@ -259,7 +265,7 @@ def model_of(mol: Any, inside: Sequence[int]) -> Optional[tuple[np.ndarray, froz
     for i in reversed(range(mol.GetNumAtoms())):
         if i not in ring and i not in around:
             part.RemoveAtom(i)
-    found = _model(part.GetMol().ToBinary())
+    found = _model(part.GetMol().ToBinary(), seed)
     if found is None:
         return None
     points = np.full((mol.GetNumAtoms(), 3), np.nan)
@@ -287,13 +293,13 @@ def model_shapes(ring: Skeleton, points: np.ndarray) -> list[np.ndarray]:
 
 
 def arranged(mol: Any, skeleton: Skeleton, starts: Sequence[np.ndarray], uneven: float,
-             look_again: bool) -> list[tuple[float, np.ndarray]]:
+             look_again: bool, seed: int = MODELS[0]) -> list[tuple[float, np.ndarray]]:
     """(penalty, drawing) of ``mol`` with its hard ring systems laid out anew and the groups on them turned to a
     free side, the best first.
 
     ``starts`` are drawings in bond lengths. A ring system is hard when its own penalty exceeds ``uneven``. With
     ``look_again`` such a system is evened out and seen from other sides as well; without, all are taken as they
-    are and only their groups arranged.
+    are and only their groups arranged. ``seed`` is the 3D model the views of a cage come from.
     """
     starts = sorted(starts, key=lambda xy: penalty(mol, xy, skeleton))
     systems = []
@@ -314,7 +320,7 @@ def arranged(mol: Any, skeleton: Skeleton, starts: Sequence[np.ndarray], uneven:
         clashes = dressings[0].clashes
         if hard and look_again and all(ring.measure(xy).penalty + clashes(xy) > REGULAR for xy in regular):
             shapes += [upright(ring.relaxed(xy), ring.pairs) for xy in list(shapes)]
-            model = model_of(mol, inside)
+            model = model_of(mol, inside, seed)
             if model is not None:
                 shapes += [upright(xy, ring.pairs) for xy in model_shapes(ring, model[0][inside])]
 
@@ -325,8 +331,11 @@ def arranged(mol: Any, skeleton: Skeleton, starts: Sequence[np.ndarray], uneven:
 
         quick = [drawn(k, 0.0, shape, 0) for shape in regular for k in range(len(dressings))]
         if not quick or min(f[0] for f in quick) > IRREGULAR:
-            quick += [drawn(k, IRREGULAR if regular else 0.0, shape, 0)
-                      for shape in _distinct(ring, shapes) for k in range(len(dressings))]
+            extra, shapes = IRREGULAR if regular else 0.0, _distinct(ring, shapes)
+            quick += [drawn(k, extra, shape, 0) for shape in shapes for k in range(len(dressings))]
+            if hard and look_again and dressings[0].groups:
+                quick += [drawn(0, extra + LARGER, shape * ROOMIER, 0) for shape in shapes
+                          if ring.measure(shape).bridge_crossings]
         quick.sort(key=lambda f: f[0])
         refined: list[tuple] = []
         for _, _, how in quick[:2 * KEPT]:

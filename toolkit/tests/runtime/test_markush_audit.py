@@ -144,7 +144,10 @@ def test_chain_repeats_survive_export_and_sampling():
     cx = out['cxsmiles']
     assert not out['checks'] and out['molblock'].count('LINKNODE') == 2
     assert check_cxsmiles(out['graph'], cx.replace('2.3.', '1.3.'))
-    assert '2-3' in write_cdxml(out['graph'])
+    # The range belongs to the node: ChemDraw writes it after the brackets, as [CH2]2-3, and a count
+    # of our own would be the same text twice.
+    drawn = write_cdxml(out['graph'])
+    assert 'LinkCountLow="2" LinkCountHigh="3"' in drawn and '>2-3<' not in drawn
     assert set(enumerate_members(spec, 3)['members']) == {Chem.CanonSmiles(s) for s in ('FCCOOCl', 'FCCCOOCl')}
 
 
@@ -200,8 +203,9 @@ def test_fused_circle_takes_the_outer_arc_in_either_member_order(members):
 def test_bonds_between_two_circles_meet_both_perimeters():
     spec = {'version': 1, 'atoms': [{'id': a, 'label': a, 'kind': 'variable_ring'} for a in 'AB'],
             'bonds': [['A', 'B']]}
-    layout = {'circles': {'A': {'center': [40, 60], 'radius': 14}, 'B': {'center': [96, 60], 'radius': 18}}}
-    assert {_point(n) for n in _drawing(spec, layout).findall('.//n')} == {(54, 60), (78, 60)}
+    # Clear of the page margin, so that the drawing is not moved onto the page as a whole.
+    layout = {'circles': {'A': {'center': [60, 80], 'radius': 14}, 'B': {'center': [116, 80], 'radius': 18}}}
+    assert {_point(n) for n in _drawing(spec, layout).findall('.//n')} == {(74, 80), (98, 80)}
 
 
 @pytest.mark.parametrize('kind', ['plain', 'fragment', 'circle'])
@@ -233,9 +237,9 @@ def test_long_left_label_does_not_swallow_its_bond_to_a_charged_atom():
 def test_source_anchor_inside_variable_circle_is_preserved():
     spec = {'version': 1, 'atoms': [{'id': 'a', 'label': 'A', 'kind': 'variable_ring'}],
             'variable_position': [{'group': 'R', 'on': ['a']}]}
-    layout = {'circles': {'a': {'center': [50, 50], 'radius': 15}},
-              'groups': {'R': {'anchor': [60, 50], 'label': [90, 50]}}}
-    assert _point(_drawing(spec, layout).find('.//n')) == (60, 50)
+    layout = {'circles': {'a': {'center': [60, 60], 'radius': 15}},
+              'groups': {'R': {'anchor': [70, 60], 'label': [100, 60]}}}
+    assert _point(_drawing(spec, layout).find('.//n')) == (70, 60)
 
 
 def test_auto_multibond_label_centres_the_whole_run_but_keeps_source_anchors():
@@ -284,3 +288,23 @@ def test_overlapping_count_ranges_warn_about_unattainable_upper_counts():
     warning, = capacity_warnings(spec)
     assert 'RB' in warning and '3' in warning and 'ph:2' in warning
     assert enumerate_members(spec, 1)['members']
+
+
+def test_a_drawing_stands_clear_of_the_page_margin():
+    """ChemDraw breaks a caption that begins inside the margin, which splits a label such as (R^A)_m
+    over two lines, so the whole drawing is moved onto the page."""
+    from xml.etree import ElementTree as ET
+    from cdxml_toolkit.layout.reaction_cleanup import PAGE_MARGIN
+    from cdxml_toolkit.markush.cdxml_writer import write_cdxml
+    from cdxml_toolkit.render.renderer import content_bounds
+
+    spec = {'version': 1, 'fragments': [{'id': 'bz', 'template': 'benzene'}],
+            'atoms': [{'id': 'r', 'label': 'R^{1}'}], 'bonds': [['bz:4', 'r']],
+            'variable_position': [{'group': 'RA', 'label': '(R^{A})_{m}', 'count': 'm', 'on': ['bz:1', 'bz:3']}]}
+    page = ET.fromstring(write_cdxml(compile_spec(spec)['graph'])).find('page')
+    left, top, _, _ = content_bounds(''.join(ET.tostring(el, encoding='unicode') for el in page))
+    assert left >= PAGE_MARGIN - 0.01 and top >= PAGE_MARGIN - 0.01
+    # A drawing that already stands clear keeps the coordinates it was given.
+    far = {'coords': {f'bz:{i}': [100 + 10 * i, 100] for i in range(1, 7)}}
+    kept = ET.fromstring(write_cdxml(compile_spec(spec)['graph'], far)).find('page')
+    assert _point(kept.find('.//n')) == (110, 100)

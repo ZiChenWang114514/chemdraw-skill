@@ -55,19 +55,13 @@ CASES = {
     "porphine": "C1=CC2=CC3=CC=C(N3)C=C4C=CC(=N4)C=C5C=CC(=N5)C=C1N2",
 }
 
-# Ryanodine carries two oxygens on neighbouring atoms of the cage. Where the 3D model puts them close
-# together, no view of it and no turn of a side chain parts their labels, so on some builds of RDKit the
-# drawing keeps one label clash. It is drawn and it reads back as the molecule; the clash is a known limit.
-CROWDED = {"ryanodine": ("label_clash",)}
-
 
 @pytest.mark.parametrize("smiles", CASES.values(), ids=CASES.keys())
-def test_cages_and_macrocycles_pass_their_own_layout_check(smiles, tmp_path, request):
+def test_cages_and_macrocycles_pass_their_own_layout_check(smiles, tmp_path):
     out = tmp_path / "molecule.cdxml"
     result = draw_figure(brief={"kind": "molecule", "species": [{"id": "a", "smiles": smiles}]}, output_path=str(out))
-    allowed = CROWDED.get(request.node.callspec.id, ())
     assert result["ok"], result.get("errors")
-    assert all(issue["kind"] in allowed for issue in result["lint"]["issues"]), result["lint"]
+    assert not result["lint"]["issues"], result["lint"]
     drawn = read_molecules(out.read_text(encoding="utf-8"))
     assert [semantic_key(m) for m in drawn] == [semantic_key(Chem.MolFromSmiles(smiles))]
 

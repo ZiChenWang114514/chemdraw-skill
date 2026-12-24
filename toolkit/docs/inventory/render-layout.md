@@ -14,43 +14,43 @@
 
 ## `cdxml_utils`
 
-- **function**, line 948: `arc_points(arc: Tuple[float, float, float, float], tail: Tuple[float, float], count: int = 24) -> List[Tuple[float, float]]` - Points along a clockwise arc (centre x, centre y, radius, degrees) from its tail.
-- **function**, line 957: `arrow_endpoints(arrow: ET.Element) -> Tuple[float, float, float, float]` - Return ``(tail_x, tail_y, head_x, head_y)`` from an arrow element.
-- **function**, line 925: `arrow_style(arrow: ET.Element) -> str` - What an ``<arrow>`` (or an old ``<graphic>`` arrow) says, in the words the renderer accepts: ``solid``, ``dashed``, ``failed``, ``reversible``, ``resonance`` or ``retrosynthetic``.  The inverse of the renderer's ``_build_arrow``.
-- **function**, line 72: `atom_label(symbol, hydrogens = 0, isotope = 0, charge = 0, vectors = ())` - ``(runs, display)`` of an element label for the bonds ``vectors`` (dx, dy, y down).
-- **function**, line 53: `atom_label_runs(symbol: str, hydrogens: int = 0, isotope: int = 0, charge: int = 0) -> str` - Store the attachment element first. ChemDraw positions H from the incident bonds.
-- **function**, line 615: `back_to_front(bonds: list) -> list` - The order in which to draw bond dicts: a bond comes after those it is ``in_front_of``.
-- **function**, line 891: `build_id_map(parent: ET.Element) -> Dict[str, ET.Element]` - Build ``{id_string: element}`` map for all descendants with an ``id`` attribute.
-- **function**, line 655: `crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None, disks = ()) -> list` - What makes the skeleton of one structure read as another (see :mod:`.depiction_geometry`).
-- **function**, line 638: `declare_crossing_bonds(lines: list, bonds: list, written: dict) -> None` - Write ``CrossingBonds`` on both bonds of every crossing; ChemDraw then leaves a gap in the one drawn first.
-- **function**, line 728: `drawn_fragment_bbox(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Box around what a <fragment> draws: its atoms and their labels.
-- **function**, line 756: `electron_dots(frag: ET.Element) -> list` - Corners of the electron symbols drawn inside a <fragment>.
-- **function**, line 89: `electron_marks(x, y, vectors, state, count = 1, symbol = 'C', hydrogens = 0, charge = 0, labelled = True)` - Centres of the dots that show an atom's unshared electrons: ``[(symbol type, dot, dot or None)]``.
-- **function**, line 129: `electron_symbols(node_id, marks, next_id)` - The ``<graphic>`` elements of :func:`electron_marks`, tied to atom ``node_id``.
-- **function**, line 474: `eta_attachment(node_id: Any, bond_id: Any, ligand_atoms: Any, metal_id: Any, order: Optional[str] = None, display: Optional[str] = None) -> Tuple[ET.Element, ET.Element]` - The multi-attachment node and the bond of an eta-n ligand; ``ligand_atoms`` holds (atom id, x, y).
-- **function**, line 169: `fragment_bbox(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Atom-only bounding box for a <fragment> element.
-- **function**, line 817: `fragment_bbox_with_label_extension(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Atom-only bounding box with hanging-label extension.
-- **function**, line 774: `fragment_bottom_has_hanging_label(frag: ET.Element) -> bool` - True if the bottommost atom has a label that hangs below it.
-- **function**, line 763: `fragment_centroid(frag: ET.Element) -> Optional[Tuple[float, float]]` - Center point of :func:`fragment_bbox`.
-- **function**, line 984: `get_text_content(t_elem: ET.Element) -> str` - Extract concatenated text from all <s> children of a <t> element.
-- **function**, line 284: `hydrogen_side(symbol, hydrogens, bonds) -> str` - Where ChemDraw draws an "Auto" label's hydrogens: right, left, above or below.
-- **function**, line 267: `hydrogens_lead(symbol, hydrogens) -> bool` - Whether ChemDraw writes a lone atom's hydrogens first (H2O, HCl, not OH or NH3).
+- **function**, line 955: `arc_points(arc: Tuple[float, float, float, float], tail: Tuple[float, float], count: int = 24) -> List[Tuple[float, float]]` - Points along a clockwise arc (centre x, centre y, radius, degrees) from its tail.
+- **function**, line 964: `arrow_endpoints(arrow: ET.Element) -> Tuple[float, float, float, float]` - Return ``(tail_x, tail_y, head_x, head_y)`` from an arrow element.
+- **function**, line 932: `arrow_style(arrow: ET.Element) -> str` - What an ``<arrow>`` (or an old ``<graphic>`` arrow) says, in the words the renderer accepts: ``solid``, ``dashed``, ``failed``, ``reversible``, ``resonance`` or ``retrosynthetic``.  The inverse of the renderer's ``_build_arrow``.
+- **function**, line 78: `atom_label(symbol, hydrogens = 0, isotope = 0, charge = 0, vectors = (), tail = '')` - ``(runs, display)`` of an element label for the bonds ``vectors`` (dx, dy, y down).
+- **function**, line 53: `atom_label_runs(symbol: str, hydrogens: int = 0, isotope: int = 0, charge: int = 0, tail: str = '') -> str` - Store the attachment element first. ChemDraw positions H from the incident bonds.
+- **function**, line 622: `back_to_front(bonds: list) -> list` - The order in which to draw bond dicts: a bond comes after those it is ``in_front_of``.
+- **function**, line 898: `build_id_map(parent: ET.Element) -> Dict[str, ET.Element]` - Build ``{id_string: element}`` map for all descendants with an ``id`` attribute.
+- **function**, line 662: `crossing_issues(fragment: ET.Element, fragment_id: Optional[str] = None, disks = ()) -> list` - What makes the skeleton of one structure read as another (see :mod:`.depiction_geometry`).
+- **function**, line 645: `declare_crossing_bonds(lines: list, bonds: list, written: dict) -> None` - Write ``CrossingBonds`` on both bonds of every crossing; ChemDraw then leaves a gap in the one drawn first.
+- **function**, line 735: `drawn_fragment_bbox(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Box around what a <fragment> draws: its atoms and their labels.
+- **function**, line 763: `electron_dots(frag: ET.Element) -> list` - Corners of the electron symbols drawn inside a <fragment>.
+- **function**, line 96: `electron_marks(x, y, vectors, state, count = 1, symbol = 'C', hydrogens = 0, charge = 0, labelled = True)` - Centres of the dots that show an atom's unshared electrons: ``[(symbol type, dot, dot or None)]``.
+- **function**, line 136: `electron_symbols(node_id, marks, next_id)` - The ``<graphic>`` elements of :func:`electron_marks`, tied to atom ``node_id``.
+- **function**, line 481: `eta_attachment(node_id: Any, bond_id: Any, ligand_atoms: Any, metal_id: Any, order: Optional[str] = None, display: Optional[str] = None) -> Tuple[ET.Element, ET.Element]` - The multi-attachment node and the bond of an eta-n ligand; ``ligand_atoms`` holds (atom id, x, y).
+- **function**, line 176: `fragment_bbox(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Atom-only bounding box for a <fragment> element.
+- **function**, line 824: `fragment_bbox_with_label_extension(frag: ET.Element) -> Optional[Tuple[float, float, float, float]]` - Atom-only bounding box with hanging-label extension.
+- **function**, line 781: `fragment_bottom_has_hanging_label(frag: ET.Element) -> bool` - True if the bottommost atom has a label that hangs below it.
+- **function**, line 770: `fragment_centroid(frag: ET.Element) -> Optional[Tuple[float, float]]` - Center point of :func:`fragment_bbox`.
+- **function**, line 991: `get_text_content(t_elem: ET.Element) -> str` - Extract concatenated text from all <s> children of a <t> element.
+- **function**, line 291: `hydrogen_side(symbol, hydrogens, bonds) -> str` - Where ChemDraw draws an "Auto" label's hydrogens: right, left, above or below.
+- **function**, line 274: `hydrogens_lead(symbol, hydrogens) -> bool` - Whether ChemDraw writes a lone atom's hydrogens first (H2O, HCl, not OH or NH3).
 - **function**, line 27: `incident_vectors(atoms, bonds)` - Vectors from each atom to the neighbours bonded to it, in drawing coordinates.
-- **function**, line 323: `label_boxes(frag: ET.Element, glyph: bool = False) -> list` - ``(atom, box)`` for every atom label of a <fragment>, as drawn.
-- **function**, line 493: `label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list` - Atom labels of one structure that run into each other or into its bonds.
-- **function**, line 224: `label_letter_width(letter: str) -> float` - Advance of one full-size letter of an atom or group label.
-- **function**, line 229: `label_text_width(text: str) -> float` - Width of a formula label such as CO2Me, its counts written as subscripts.
-- **function**, line 239: `line_pitch(faces, size: float = 10.0) -> float` - Distance between the lines of one text block, as ChemDraw sets it for LineHeight="auto".
+- **function**, line 330: `label_boxes(frag: ET.Element, glyph: bool = False) -> list` - ``(atom, box)`` for every atom label of a <fragment>, as drawn.
+- **function**, line 500: `label_issues(fragment: ET.Element, fragment_id: Optional[str] = None) -> list` - Atom labels of one structure that run into each other or into its bonds.
+- **function**, line 231: `label_letter_width(letter: str) -> float` - Advance of one full-size letter of an atom or group label.
+- **function**, line 236: `label_text_width(text: str) -> float` - Width of a formula label such as CO2Me, its counts written as subscripts.
+- **function**, line 246: `line_pitch(faces, size: float = 10.0) -> float` - Distance between the lines of one text block, as ChemDraw sets it for LineHeight="auto".
 - **function**, line 39: `literal_label_display(vectors)` - Anchor a fixed-order label by its end, or its middle for a vertical or bridging bond.
-- **function**, line 446: `pad_box(box, by: float)` - No public docstring in the audited version.
-- **function**, line 910: `page_objects(parent: ET.Element) -> Iterator[ET.Element]` - The objects drawn on a page in document order, taken out of their ``<group>`` elements.  Grouping (Object > Group) is an editing convenience; nested ``<fragment>`` elements stay inside their molecule.
-- **function**, line 993: `parse_cdxml(path: str) -> ET.ElementTree` - Parse a CDXML file, returning an :class:`~xml.etree.ElementTree.ElementTree`.
-- **function**, line 234: `plain_line_width(line: str, size: float) -> float` - Approximate the advance of a single line in points.
-- **function**, line 842: `recompute_text_bbox(t_elem: ET.Element) -> None` - Recompute and set BoundingBox on a ``<t>`` element.
-- **function**, line 450: `segment_hits_box(a, b, box) -> bool` - Whether the segment a-b passes through ``box``.
-- **function**, line 249: `text_line_widths(t: ET.Element, size: float = 10.0) -> list` - Drawn width of each line of a <t>; ``size`` is for runs that give none.
-- **function**, line 143: `unmarked_radicals(root: ET.Element) -> list` - Atoms stored as radicals with no dot beside them: a reader takes them for closed-shell atoms.
-- **function**, line 998: `write_cdxml(tree: ET.ElementTree, path: str) -> None` - Write *tree* to *path*, re-inserting the DOCTYPE declaration.
+- **function**, line 453: `pad_box(box, by: float)` - No public docstring in the audited version.
+- **function**, line 917: `page_objects(parent: ET.Element) -> Iterator[ET.Element]` - The objects drawn on a page in document order, taken out of their ``<group>`` elements.  Grouping (Object > Group) is an editing convenience; nested ``<fragment>`` elements stay inside their molecule.
+- **function**, line 1000: `parse_cdxml(path: str) -> ET.ElementTree` - Parse a CDXML file, returning an :class:`~xml.etree.ElementTree.ElementTree`.
+- **function**, line 241: `plain_line_width(line: str, size: float) -> float` - Approximate the advance of a single line in points.
+- **function**, line 849: `recompute_text_bbox(t_elem: ET.Element) -> None` - Recompute and set BoundingBox on a ``<t>`` element.
+- **function**, line 457: `segment_hits_box(a, b, box) -> bool` - Whether the segment a-b passes through ``box``.
+- **function**, line 256: `text_line_widths(t: ET.Element, size: float = 10.0) -> list` - Drawn width of each line of a <t>; ``size`` is for runs that give none.
+- **function**, line 150: `unmarked_radicals(root: ET.Element) -> list` - Atoms stored as radicals with no dot beside them: a reader takes them for closed-shell atoms.
+- **function**, line 1005: `write_cdxml(tree: ET.ElementTree, path: str) -> None` - Write *tree* to *path*, re-inserting the DOCTYPE declaration.
 
 ## `coord_normalizer`
 
@@ -83,13 +83,14 @@
 
 ## `layout.reaction_cleanup`
 
-- **function**, line 432: `approach_arrow_driven(page, step, id_map, arrow, verbose = False)` - Arrow-centric layout: - Arrow stays at a fixed reasonable length (70pt ≈ ~1 inch) - Reactants right-aligned to arrow tail with gap - Products left-aligned to arrow head with gap - Vertical centering on arrow midpoint
-- **function**, line 368: `approach_bbox_center(page, step, id_map, arrow, verbose = False)` - Simple centroid-based layout: - All molecules vertically centered on arrow y - Uniform horizontal gaps between reactants, arrow, products - Above/below text centered over arrow
-- **function**, line 670: `approach_chemdraw_mimic(page, step, id_map, arrow, verbose = False)` - Emulates ChemDraw's Clean Up Reaction behaviour: - Arrow length ≈ 1.5× bond length (BondLength from doc) - Molecules placed so nearest atom is ~1 bond length from arrow tip - Above-arrow objects stacked: structures first, then text - Below-arrow objects similarly stacked - Everything vertically centered on a common y-line - Separate above-arrow fragments from above-arrow text labels
-- **function**, line 559: `approach_compact(page, step, id_map, arrow, verbose = False)` - Compact layout for space-constrained output: - Minimal gaps (5pt) - Short arrow (45pt) - Tight vertical stacking
-- **function**, line 613: `approach_golden_ratio(page, step, id_map, arrow, verbose = False)` - Golden ratio aesthetics: - Arrow length = φ × average molecule width - Gaps = average molecule width / φ - Pleasing visual proportions
-- **function**, line 488: `approach_proportional(page, step, id_map, arrow, verbose = False)` - Proportional spacing: - Arrow length = 0.6× the average molecule width - Gaps scale with molecule size - Looks balanced for both small and large molecules
-- **function**, line 1056: `run_cleanup(input_path: str, output_path: str, approach: str = 'chemdraw_mimic', verbose: bool = False) -> dict` - Run one cleanup approach on a CDXML file.
+- **function**, line 459: `approach_arrow_driven(page, step, id_map, arrow, verbose = False)` - Arrow-centric layout: - Arrow stays at a fixed reasonable length (70pt ≈ ~1 inch) - Reactants right-aligned to arrow tail with gap - Products left-aligned to arrow head with gap - Vertical centering on arrow midpoint
+- **function**, line 395: `approach_bbox_center(page, step, id_map, arrow, verbose = False)` - Simple centroid-based layout: - All molecules vertically centered on arrow y - Uniform horizontal gaps between reactants, arrow, products - Above/below text centered over arrow
+- **function**, line 697: `approach_chemdraw_mimic(page, step, id_map, arrow, verbose = False)` - Emulates ChemDraw's Clean Up Reaction behaviour: - Arrow length ≈ 1.5× bond length (BondLength from doc) - Molecules placed so nearest atom is ~1 bond length from arrow tip - Above-arrow objects stacked: structures first, then text - Below-arrow objects similarly stacked - Everything vertically centered on a common y-line - Separate above-arrow fragments from above-arrow text labels
+- **function**, line 586: `approach_compact(page, step, id_map, arrow, verbose = False)` - Compact layout for space-constrained output: - Minimal gaps (5pt) - Short arrow (45pt) - Tight vertical stacking
+- **function**, line 640: `approach_golden_ratio(page, step, id_map, arrow, verbose = False)` - Golden ratio aesthetics: - Arrow length = φ × average molecule width - Gaps = average molecule width / φ - Pleasing visual proportions
+- **function**, line 515: `approach_proportional(page, step, id_map, arrow, verbose = False)` - Proportional spacing: - Arrow length = 0.6× the average molecule width - Gaps scale with molecule size - Looks balanced for both small and large molecules
+- **function**, line 220: `onto_the_page(cdxml: str, margin: float = PAGE_MARGIN) -> str` - The drawing moved as a unit so that nothing of it starts nearer the top or left edge than ``margin``.
+- **function**, line 1083: `run_cleanup(input_path: str, output_path: str, approach: str = 'chemdraw_mimic', verbose: bool = False) -> dict` - Run one cleanup approach on a CDXML file.
 
 ## `layout.scheme_merger`
 
@@ -119,19 +120,19 @@
 
 ## `render.cage_layout`
 
-- **function**, line 289: `arranged(mol: Any, skeleton: Skeleton, starts: Sequence[np.ndarray], uneven: float, look_again: bool) -> list[tuple[float, np.ndarray]]` - (penalty, drawing) of ``mol`` with its hard ring systems laid out anew and the groups on them turned to a free side, the best first.
-- **function**, line 386: `bonds_in_front(mol: Any, xy: np.ndarray, skeleton: Skeleton) -> list[tuple[int, int]]` - (nearer, farther) for every two bonds that cross in ``xy``, as the 3D model has them when it is looked at from the side that the drawing shows; a crossing whose depth the model does not settle is left out.
-- **class**, line 442: `Dressing` - The groups on one ring system of ``mol``, shaped as in the drawing ``xy`` (bond lengths).
-- **method**, line 466: `Dressing.clashes(core: np.ndarray) -> float` - The cost of the letters of the ring system that stand on each other or on its bonds in ``core``.
-- **method**, line 559: `Dressing.crowding(whole: np.ndarray) -> float` - How much the groups stand in each other's way in the drawing ``whole``.
-- **method**, line 479: `Dressing.near_ring(atom: int) -> list[int]` - The neighbours of a ring atom in its ring system.
-- **method**, line 529: `Dressing.on(core: np.ndarray, rounds: int = 2) -> tuple[np.ndarray, float]` - The drawing with the ring system at ``core``, and how much the groups stand in each other's way.
-- **function**, line 236: `model_of(mol: Any, inside: Sequence[int]) -> Optional[tuple[np.ndarray, frozenset]]` - A 3D model of the ring system with the atoms ``inside`` and the atoms on it: the positions of the atoms of ``mol``, in bond lengths (not a number for the others), and the stereocentres that are not as given. None when no model can be made.
-- **function**, line 270: `model_shapes(ring: Skeleton, points: np.ndarray) -> list[np.ndarray]` - The clearest flat views of the 3D ``points`` of a ring system, as they are and evened out.
-- **function**, line 362: `penalty(mol: Any, xy: np.ndarray, skeleton: Skeleton) -> float` - The penalty of the skeleton, less what the crossings of groups with their own cage count for when it is known which bond is in front.
-- **function**, line 357: `ring_penalty(xy: np.ndarray, skeleton: Skeleton) -> float` - The penalty of the worst ring system by itself.
-- **function**, line 115: `symmetric_shapes(ring: Skeleton, elements: Sequence[int], steps: int = 200) -> list[np.ndarray]` - Drawings of a ring system of equal units joined in a circle, with that symmetry.
-- **function**, line 431: `upright(xy: np.ndarray, pairs: np.ndarray) -> np.ndarray` - Turned so that as many bonds as possible stand at multiples of 30 degrees, wider than high.
+- **function**, line 294: `arranged(mol: Any, skeleton: Skeleton, starts: Sequence[np.ndarray], uneven: float, look_again: bool, seed: int = MODELS[0]) -> list[tuple[float, np.ndarray]]` - (penalty, drawing) of ``mol`` with its hard ring systems laid out anew and the groups on them turned to a free side, the best first.
+- **function**, line 391: `bonds_in_front(mol: Any, xy: np.ndarray, skeleton: Skeleton) -> list[tuple[int, int]]` - (nearer, farther) for every two bonds that cross in ``xy``, as the 3D model has them when it is looked at from the side that the drawing shows; a crossing whose depth the model does not settle is left out.
+- **class**, line 447: `Dressing` - The groups on one ring system of ``mol``, shaped as in the drawing ``xy`` (bond lengths).
+- **method**, line 471: `Dressing.clashes(core: np.ndarray) -> float` - The cost of the letters of the ring system that stand on each other or on its bonds in ``core``.
+- **method**, line 564: `Dressing.crowding(whole: np.ndarray) -> float` - How much the groups stand in each other's way in the drawing ``whole``.
+- **method**, line 484: `Dressing.near_ring(atom: int) -> list[int]` - The neighbours of a ring atom in its ring system.
+- **method**, line 534: `Dressing.on(core: np.ndarray, rounds: int = 2) -> tuple[np.ndarray, float]` - The drawing with the ring system at ``core``, and how much the groups stand in each other's way.
+- **function**, line 237: `model_of(mol: Any, inside: Sequence[int], seed: int = MODELS[0]) -> Optional[tuple[np.ndarray, frozenset]]` - A 3D model of the ring system with the atoms ``inside`` and the atoms on it: the positions of the atoms of ``mol``, in bond lengths (not a number for the others), and the stereocentres that are not as given. None when no model can be made.
+- **function**, line 275: `model_shapes(ring: Skeleton, points: np.ndarray) -> list[np.ndarray]` - The clearest flat views of the 3D ``points`` of a ring system, as they are and evened out.
+- **function**, line 367: `penalty(mol: Any, xy: np.ndarray, skeleton: Skeleton) -> float` - The penalty of the skeleton, less what the crossings of groups with their own cage count for when it is known which bond is in front.
+- **function**, line 362: `ring_penalty(xy: np.ndarray, skeleton: Skeleton) -> float` - The penalty of the worst ring system by itself.
+- **function**, line 116: `symmetric_shapes(ring: Skeleton, elements: Sequence[int], steps: int = 200) -> list[np.ndarray]` - Drawings of a ring system of equal units joined in a circle, with that symmetry.
+- **function**, line 436: `upright(xy: np.ndarray, pairs: np.ndarray) -> np.ndarray` - Turned so that as many bonds as possible stand at multiples of 30 degrees, wider than high.
 
 ## `render.chain_layout`
 
@@ -173,10 +174,10 @@
 
 - **function**, line 103: `compute_coords(mol: Any, straighten: bool = False) -> None` - RDKit's layout with ring templates; ``straighten`` as in ``LayoutRules``.
 - **function**, line 77: `conventional(mol: Any) -> None` - Turn a skeleton of ``CONVENTIONAL`` the usual way round; leave any other molecule as it is.
-- **function**, line 203: `declare_crossings(mol: Any) -> None` - Name every crossing of a finished drawing on its two bonds, as ``_over`` and ``_under``.
-- **function**, line 224: `display_hydrogens(mol: Any, written: Sequence[int] = (), fusion: bool = True) -> Any` - A copy of a molecule with 2D coordinates that shows the hydrogens a chemist would draw.
-- **function**, line 183: `improve(mol: Any, draw: Optional[Callable[[Any], str]] = None, orient: Callable[[Any], None] = conventional, tolerance: float = UNEVEN, extra: Layouts = (), layouts: Optional[Layouts] = None) -> Optional[str]` - Replace the coordinates of ``mol`` when its skeleton is uneven or its labels clash.
-- **function**, line 216: `lay_out(mol: Any, draw: Optional[Callable[[Any], str]] = None, straighten: bool = False) -> Optional[str]` - Give ``mol`` its final 2D coordinates; see :func:`improve`.
+- **function**, line 206: `declare_crossings(mol: Any) -> None` - Name every crossing of a finished drawing on its two bonds, as ``_over`` and ``_under``.
+- **function**, line 227: `display_hydrogens(mol: Any, written: Sequence[int] = (), fusion: bool = True) -> Any` - A copy of a molecule with 2D coordinates that shows the hydrogens a chemist would draw.
+- **function**, line 186: `improve(mol: Any, draw: Optional[Callable[[Any], str]] = None, orient: Callable[[Any], None] = conventional, tolerance: float = UNEVEN, extra: Layouts = (), layouts: Optional[Layouts] = None) -> Optional[str]` - Replace the coordinates of ``mol`` when its skeleton is uneven or its labels clash.
+- **function**, line 219: `lay_out(mol: Any, draw: Optional[Callable[[Any], str]] = None, straighten: bool = False) -> Optional[str]` - Give ``mol`` its final 2D coordinates; see :func:`improve`.
 - **function**, line 53: `orient_like(mol: Any, atoms: Sequence[int], target: Any, step: float = 0.0) -> None` - Turn, and mirror if that fits better, so that ``atoms`` point the way ``target`` does.
 - **function**, line 43: `place(mol: Any, xy: Any) -> None` - Give ``mol`` these 2D coordinates and no others.
 - **function**, line 39: `positions(mol: Any) -> np.ndarray` - No public docstring in the audited version.
@@ -245,16 +246,16 @@
 
 ## `render.renderer`
 
-- **function**, line 1016: `above_arrow_baseline(arrow_y: float, lines: List[str]) -> float` - First-line baseline of an above-arrow text block whose lines stack upward.
-- **function**, line 1025: `below_arrow_baseline(arrow_y: float) -> float` - First-line baseline of a below-arrow text block (its top LAYOUT_BELOW_GAP under the shaft).
-- **function**, line 2918: `content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]]` - ``(x1, y1, x2, y2)`` over every point and bounding box in *inner_xml*, or None.
+- **function**, line 1017: `above_arrow_baseline(arrow_y: float, lines: List[str]) -> float` - First-line baseline of an above-arrow text block whose lines stack upward.
+- **function**, line 1026: `below_arrow_baseline(arrow_y: float) -> float` - First-line baseline of a below-arrow text block (its top LAYOUT_BELOW_GAP under the shaft).
+- **function**, line 2945: `content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]]` - ``(x1, y1, x2, y2)`` over every point and bounding box in *inner_xml*, or None.
 - **function**, line 216: `placed_atoms(mol: Any, exactly: bool = False) -> Tuple[List[Dict], List[Dict]]` - Atom/bond dicts in CDXML points for a molecule that has 2D coordinates, its origin kept in place.
-- **function**, line 2971: `render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None, *, _defer_atom_maps = False) -> str` - Render a scheme with per-fragment validation and native reaction atom pairs.
-- **function**, line 3013: `render_to_file(scheme: SchemeDescriptor, output_path: str, yaml_dir: Optional[str] = None) -> None` - Render and write to a file.
-- **function**, line 2959: `render_with(build) -> str` - Build page content with ``build(ids) -> inner_xml`` and wrap it like a rendered scheme.
+- **function**, line 2998: `render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None, *, _defer_atom_maps = False) -> str` - Render a scheme with per-fragment validation and native reaction atom pairs.
+- **function**, line 3040: `render_to_file(scheme: SchemeDescriptor, output_path: str, yaml_dir: Optional[str] = None) -> None` - Render and write to a file.
+- **function**, line 2986: `render_with(build) -> str` - Build page content with ``build(ids) -> inner_xml`` and wrap it like a rendered scheme.
 - **class**, line 145: `ResolvedFragment` - A structure that has been resolved to atom/bond data + XML.
 - **class**, line 160: `ResolvedStep` - A step with all structures resolved and laid out.
-- **function**, line 2934: `wrap_page(inner_xml: str, page_id: int) -> str` - A complete ACS-style CDXML document whose page fits *inner_xml* plus PAGE_MARGIN.
+- **function**, line 2961: `wrap_page(inner_xml: str, page_id: int) -> str` - A complete ACS-style CDXML document whose page fits *inner_xml* plus PAGE_MARGIN.
 
 ## `render.route_graph`
 

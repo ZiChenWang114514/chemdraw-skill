@@ -342,3 +342,25 @@ def test_figure_validation_closes_the_session_it_opened(tmp_path, monkeypatch):
 
     figure_validation.validate_figure(str(f1), str(tmp_path / "single"), render_png=True)
     assert session.close.call_count == 2
+
+
+def test_a_lone_metal_shows_its_oxidation_state_once(tmp_path):
+    """The number of a one-atom species stands on the atom when it is that element, as Pd(0) in a cycle
+    does, and under it when it is a compound number."""
+    def texts(label, smiles, name):
+        out = tmp_path / f"{name}.cdxml"
+        report = figure_draw.draw_figure(
+            brief={"kind": "molecule", "species": [{"id": "a", "smiles": smiles, "label": label}]},
+            output_path=str(out))
+        assert report["ok"], report.get("errors")
+        page = ET.fromstring(out.read_text(encoding="utf-8").split("?>", 1)[-1]).find("page")
+        drawn = [m for m in chemistry_semantics.read_molecules(out.read_text(encoding="utf-8"))]
+        assert [chemistry_semantics.semantic_key(m) for m in drawn] == [
+            chemistry_semantics.semantic_key(Chem.MolFromSmiles(smiles))]
+        return ["".join(t.itertext()).strip() for t in page.iter("t")]
+
+    assert texts("Pd(0)", "[Pd]", "pd0") == ["Pd(0)"]
+    assert texts("Na+", "[Na+]", "ion") == ["Na+"]
+    assert texts("1", "[Pd]", "number") == ["Pd", "1"]
+    # Two atoms: the number goes under the structure, as it does for any other.
+    assert texts("Cu(I)", "[Cu]I", "cui") == ["Cu", "I", "Cu(I)"]

@@ -27,7 +27,7 @@ from ..publication.house_styles import (
 from ..render import renderer
 from ..render.depiction import compute_coords
 from ..render.group_labels import label_box, label_side
-from ..text_formatting import ambiguous_charge_warnings, drawn_text, normalize_condition_text
+from ..text_formatting import ambiguous_charge_warnings, drawn_text, normalize_condition_text, styled_runs
 from .figure_brief import unknown_keys_error
 
 _YIELD_VALUE = re.compile(r"\s*\(?\s*(\d+(?:\.\d+)?)\s*%?\s*(?:yield)?\s*\)?\s*", re.IGNORECASE)
@@ -347,6 +347,12 @@ def _lines_under(page: ET.Element, frag_el: ET.Element) -> list[ET.Element]:
 NUMBER_GAP_BONDS = 1.75  # a compound number further below its structure than this looks lost
 
 
+def number_on_the_atom(frag_el: ET.Element, label: str) -> bool:
+    """Whether a one-atom structure carries its number as its own label: Pd(0) written on a lone Pd."""
+    nodes = frag_el.findall("n")
+    return len(nodes) == 1 and "".join(nodes[0].itertext()).strip() == label
+
+
 def unlabelled_species(cdxml: str, grounded: list[dict]) -> list[str]:
     """Drawn species whose compound number is not directly under their structure."""
     root = ET.fromstring(cdxml.split("?>", 1)[-1])
@@ -358,7 +364,7 @@ def unlabelled_species(cdxml: str, grounded: list[dict]) -> list[str]:
     missing = []
     for ident, frag_el, _ in _species_fragments(root, cdxml, grounded):
         label = labels.get(ident)
-        if label is None:
+        if label is None or number_on_the_atom(frag_el, label):
             continue
         x1, _, x2, bottom = _frag_box(frag_el)
         if not any(x1 - 8 <= (_center_x(t)) <= x2 + 8 and 0 < _point(t)[1] - bottom <= limit
@@ -571,9 +577,10 @@ def apply_house_conventions(cdxml: Any, brief: Mapping, grounded: list[dict], ho
             suffix = yield_suffix(text, house)
             if suffix and label_t is not None:
                 last = list(label_t.iter("s"))[-1]
-                run = ET.SubElement(label_t, "s", dict(last.attrib))
-                run.set("face", "0")
-                run.text = suffix
+                for chunk, face in styled_runs(suffix):
+                    run = ET.SubElement(label_t, "s", dict(last.attrib))
+                    run.set("face", face)
+                    run.text = chunk
                 _resize_text_box(label_t)
                 continue
             if label_t is not None:
@@ -581,15 +588,12 @@ def apply_house_conventions(cdxml: Any, brief: Mapping, grounded: list[dict], ho
                 y += renderer._LINE_ADVANCE
             else:
                 x1, _, x2, y2 = _frag_box(frag_el)
-                x, y = (x1 + x2) / 2.0, y2 + 14.0
+                x = (x1 + x2) / 2.0
+                y = renderer.text_baseline(frag_el, y2, x, [text])
                 if placement.startswith("after_product_label"):
                     skipped.append(f"step {number}: the product has no label, so the yield is drawn under it")
-            xml, _ = renderer._build_text_element([text], x, y, ids, use_formatting=False)
-            new_t = ET.fromstring(xml)
-            if label_t is not None:
-                for s in new_t.iter("s"):
-                    s.set("face", "0")
-            page.append(new_t)
+            xml, _ = renderer._build_text_element([text], x, y, ids)
+            page.append(ET.fromstring(xml))
         applied.append(f"yield_placement={placement}")
 
     # Colours of substrates and of the bonds formed in each step.
@@ -1048,10 +1052,12 @@ def apply_captions_and_title(cdxml: Any, brief: Mapping, grounded: list[dict]) -
             if sp_id not in captions or sp_id in placed:
                 continue
             x1, y1, x2, y2 = _frag_box(frag_el)
-            below = _lines_under(page, frag_el)
-            y = max([_point(t)[1] for t in below], default=y2 + 2.0) + renderer._LINE_ADVANCE
             label_t = _label_of(page, frag_el, labels.get(sp_id))
+            # The number of a short structure stands level with its row, further down than _lines_under looks.
+            below = [*_lines_under(page, frag_el), *([label_t] if label_t is not None else [])]
             x = _point(label_t)[0] if label_t is not None else (x1 + x2) / 2.0
+            y = (max(_point(t)[1] for t in below) + renderer._LINE_ADVANCE if below
+                 else renderer.text_baseline(frag_el, y2, x, caption_lines(captions[sp_id])))
             page.append(_text_element(captions[sp_id], x, y, ids, colors, wrap=True))
             placed.add(sp_id)
         for sp_id in sorted(set(captions) - placed):

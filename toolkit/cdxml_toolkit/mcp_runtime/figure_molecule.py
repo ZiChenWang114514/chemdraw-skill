@@ -379,7 +379,7 @@ def _layout_fragments(
             x_cursor += width + h_gap
         row_bottom = max(frag.bbox[3] for frag, _ in row)
         row_top = min(frag.bbox[1] for frag, _ in row)
-        label_y = row_bottom + 14.0
+        label_y = max(row_bottom + 14.0, *(frag.bbox[3] + renderer._number_drop(frag) for frag, _ in row))
         for frag, _ in row:
             placed.append((frag, label_y))
         extra_y = 0.0
@@ -552,6 +552,9 @@ def draw_molecule_figure(brief: dict, output_path: str | None, render: bool) -> 
         fragments = figure_house._species_fragments(root, xml, grounded)
         for ident, frag, _ in fragments:
             if ident not in expected:
+                continue
+            if figure_house.number_on_the_atom(frag, expected[ident]):
+                verified.add(ident)
                 continue
             label = figure_house._label_of(page, frag, expected[ident])
             if label is None or label in used_labels:

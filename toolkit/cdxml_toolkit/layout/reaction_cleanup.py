@@ -214,6 +214,33 @@ def _bbox_height(bb: Tuple[float, float, float, float]) -> float:
 # Element shifting / positioning
 # ---------------------------------------------------------------------------
 
+PAGE_MARGIN = 36.0  # ChemDraw's own default print margin, pt
+
+
+def onto_the_page(cdxml: str, margin: float = PAGE_MARGIN) -> str:
+    """The drawing moved as a unit so that nothing of it starts nearer the top or left edge than ``margin``.
+
+    ChemDraw breaks a caption that begins inside the page margin, which splits a label such as (R^A)_m
+    over two lines. A drawing that already stands clear of both edges is returned unchanged.
+    """
+    from ..render.renderer import content_bounds
+
+    root = ET.fromstring(cdxml.split("?>", 1)[-1])
+    page = root.find("page")
+    if page is None:
+        return cdxml
+    bounds = content_bounds("".join(ET.tostring(el, encoding="unicode") for el in page))
+    if bounds is None:
+        return cdxml
+    dx, dy = max(0.0, margin - bounds[0]), max(0.0, margin - bounds[1])
+    if not dx and not dy:
+        return cdxml
+    for el in page:
+        _shift_element(el, dx, dy)
+    head = cdxml.split("<CDXML", 1)[0]
+    return head + ET.tostring(root, encoding="unicode") + "\n"
+
+
 def _shift_element(el: ET.Element, dx: float, dy: float):
     """Translate an element (fragment or text) by (dx, dy).
 

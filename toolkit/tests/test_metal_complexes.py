@@ -129,11 +129,14 @@ def test_a_complex_is_as_clear_in_a_scheme_as_alone(tmp_path, partner, complex_)
         assert report["checks_passed"] is True, report["warnings"]
 
 
-def test_only_the_complex_without_a_clear_drawing_gets_ligand_labels(tmp_path):
+def test_a_phosphine_is_a_label_on_a_metal_and_a_structure_on_its_own(tmp_path):
     brief = {"kind": "molecule", "species": [
         {"id": "a", "smiles": f"[Pd](<-{PPH3})(<-{PPH3})(<-{PPH3})<-{PPH3}"}, {"id": "b", "smiles": PPH3}]}
-    changed = draw_figure(brief, str(tmp_path / "a.cdxml"), render=False)["lint"]["relayout"]["changed"]
-    assert "PPh3 as a label in a," in " ".join(changed)
+    report = draw_figure(brief, str(tmp_path / "a.cdxml"), render=False)
+    assert report["checks_passed"] is True, report["warnings"]
+    complex_, free = ET.parse(tmp_path / "a.cdxml").getroot().find("page").findall("fragment")
+    labels = [sum(n.get("NodeType") == "Fragment" for n in f.findall("n")) for f in (complex_, free)]
+    assert labels == [4, 0]
 
 
 def test_tri_tert_butylphosphine_is_never_written_like_platinum(tmp_path):

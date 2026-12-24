@@ -177,8 +177,42 @@ def inchi_gap(mol):
     return 'the configuration of its stereo axis' if has_stereo_axis(mol) or ligand_stereo.marked(mol) else None
 
 
+MATCH_SECONDS = 5   # spent on the common part of two structures before their configurations are only counted
+MATCH_WAYS = 500     # ways the common part may sit in the other structure
+
+
+def _common_mappings(before, after):
+    """Every way the largest common part of the two structures maps their atoms, the atoms outside it left out.
+
+    Empty when there is no such part, when it sits in either structure in too many ways, or when the search
+    runs out of time: the configurations are then only counted, which misses one that moved to another atom.
+    """
+    from rdkit.Chem import rdFMCS
+
+    try:
+        # An edit that changes a bond order can still leave every atom in the common part.
+        found = rdFMCS.FindMCS([before, after], timeout=MATCH_SECONDS, bondCompare=rdFMCS.BondCompare.CompareAny)
+        if found.canceled or not found.numAtoms:
+            return []
+        part = Chem.MolFromSmarts(found.smartsString)
+        # One match for each place in ``before``: its symmetry is already in the matches of ``after``.
+        here = before.GetSubstructMatches(part, uniquify=True, maxMatches=MATCH_WAYS + 1)
+        there = after.GetSubstructMatches(part, uniquify=False, maxMatches=MATCH_WAYS + 1)
+    except Exception:  # a structure the matcher does not take
+        return []
+    if not here or not there or len(here) * len(there) > MATCH_WAYS:
+        return []
+    return [dict(zip(mine, yours)) for mine in here for yours in there]
+
+
 def lost_stereo(before, after, *, mapping=None, cleared=()):
-    """Report lost assignments, ignoring explicit clears in output numbering."""
+    """Report lost assignments, ignoring explicit clears in output numbering.
+
+    ``mapping`` says which atom of ``after`` each atom of ``before`` became. Without it the atoms are
+    matched by their largest common part, so that a configuration which moved to another atom is reported
+    and not hidden by a second one taking its place. A site outside that part is only counted: nothing says
+    which atom it became.
+    """
     def sites(mol):
         tetra = (Chem.ChiralType.CHI_TETRAHEDRAL_CW, Chem.ChiralType.CHI_TETRAHEDRAL_CCW)
         geometry = (Chem.BondStereo.STEREOE, Chem.BondStereo.STEREOZ,
@@ -193,23 +227,34 @@ def lost_stereo(before, after, *, mapping=None, cleared=()):
         # An allene, a spiro atom or a bridged axis: RDKit holds no configuration of its own for these.
         yield "the configuration of an allene, spiro atom or bridged axis", set(ligand_stereo.canonical_signs(mol))
 
+    ways = [mapping] if mapping is not None else _common_mappings(before, after)
     lost = []
     for (name, old), (_, new) in zip(sites(before), sites(after)):
         if not old:
             continue
-        if mapping is None:
+        if not ways:
             if len(old) > len(new):
                 lost.append(name)
             continue
-        for site in old:
+        unmatched, taken = 0, set()
+        for site in sorted(old, key=lambda s: sorted(s) if isinstance(s, frozenset) else [s]):
             if isinstance(site, int):
-                target = mapping.get(site)
+                targets = [way.get(site) for way in ways]
                 location = f"atom {site}"
             else:
-                target = frozenset(mapping.get(i) for i in site)
+                targets = [frozenset(way.get(i) for i in site) for way in ways]
                 location = "bond " + "-".join(map(str, sorted(site)))
-            if target not in new and target not in cleared:
+            # Where the common part sits in more than one way, the site counts as kept if any way keeps it.
+            kept = {target for target in targets if target in new or target in cleared}
+            taken |= kept
+            if kept:
+                continue
+            if mapping is None and any(t is None or isinstance(t, frozenset) and None in t for t in targets):
+                unmatched += 1
+            else:
                 lost.append(f"{name} at {location}")
+        if unmatched > len(new - taken):
+            lost.append(name)
     return f"The edit did not keep {', '.join(lost)} of the input." if lost else None
 
 

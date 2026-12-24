@@ -127,3 +127,38 @@ def test_an_edit_carries_groups_and_axes_to_the_product():
         for (product,) in AllChem.ReactionFromSmarts(smarts).RunReactants((mol,)):
             Chem.SanitizeMol(product)
             assert semantic_key(carry_stereo(mol, product)) == semantic_key(Chem.MolFromSmiles(wanted))
+
+
+def test_a_configuration_that_moved_to_another_atom_is_reported():
+    """Counting the configurations misses one that another atom took over; the common part of the two
+    structures says which atom carried it."""
+    from cdxml_toolkit.chemistry_semantics import lost_stereo
+
+    def between(before, after):
+        return lost_stereo(Chem.MolFromSmiles(before), Chem.MolFromSmiles(after))
+
+    moved = between("C[C@H](O)CCCC(C)N", "CC(O)CCC[C@H](C)N")
+    assert moved is not None and "tetrahedral configuration at atom 1" in moved
+    assert "E/Z geometry at bond 1-2" in between(r"C/C=C/CCCC=CCO", r"CC=CCCC/C=C/CO")
+    assert "at atom 6" in between("C[C@H](O)CCC[C@H](C)N", "C[C@H](O)CCCC(C)N")
+    # Where the two ends of the molecule are the same, no atom carried it rather than the other.
+    assert between("C[C@H](O)CC(C)O", "CC(O)C[C@H](C)O") is None
+    assert between("C[C@H](O)CCCC(C)N", "C[C@H](OC)CCCC(C)N") is None
+    # Nothing in common to match: the configurations are counted, without an atom to name.
+    whole = between("C[C@H](O)CCCC(C)N", "S")
+    assert whole is not None and " at " not in whole
+
+
+@pytest.mark.parametrize("before, after, lost", [
+    # The largest common part is the arene, so the centre itself is not matched: it is there, and only counted.
+    ("CC[C@H](C)OS(=O)(=O)c1ccc(C)cc1", "CC[C@H](C)Sc1ccc(C)cc1", False),
+    ("CC[C@H](C)OS(=O)(=O)c1ccc(C)cc1", "CC[C@@H](C)NCc1ccccc1", False),
+    ("CC[C@H](C)OS(=O)(=O)c1ccc(C)cc1", "CCC(C)Sc1ccc(C)cc1", True),
+    # Moved to another atom of a molecule whose tert-butyl group fits in six ways.
+    ("CC(C)(C)OC(=O)N[C@@H](C)CCCC(C)O", "CC(C)(C)OC(=O)NC(C)CCC[C@H](C)O", True),
+    ("CC(C)(C)[C@H](O)CCCC(C)N", "CC(C)(C)C(O)CCC[C@H](C)N", True),
+])
+def test_a_centre_is_reported_only_when_it_is_gone(before, after, lost):
+    from cdxml_toolkit.chemistry_semantics import lost_stereo
+
+    assert bool(lost_stereo(Chem.MolFromSmiles(before), Chem.MolFromSmiles(after))) is lost
