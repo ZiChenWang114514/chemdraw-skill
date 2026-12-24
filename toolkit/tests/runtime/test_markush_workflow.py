@@ -156,3 +156,116 @@ def test_markush_failed_draft_can_be_retried(tmp_path, monkeypatch):
     retried = workflow.next_task(work)
     assert retried.get("ok", True) is not False
     assert workflow.status(work)["round"] == 1
+
+
+@pytest.mark.parametrize('answer,field', [
+    ({'values': 'CC'}, 'values'), ({'values': ['C']}, '[*:1]'),
+    ({'values': ['[*:1]']}, '[*:1]'), ({'count_range': [True, 2]}, 'count_range'),
+    ({'value': ['[*:1]F']}, 'values'), ({}, 'text'),
+])
+def test_answer_contract_matches_attachment_contract(answer, field):
+    state = {'attachments': {'L1': 2}, 'definitions': {}}
+    errors = workflow._apply_definition(state, 'L1', answer)
+    assert errors and field in ' '.join(errors)
+    assert not state['definitions']
+
+
+def test_bad_json_and_malformed_checklists_are_repairable(run):
+    workflow.next_task(run)
+    rejected = workflow.submit(run, 'labels', '{oops}')
+    assert rejected['fix_these'] and 'JSON' in rejected['fix_these'][0]
+    assert workflow.submit(run, 'labels', _texts(run))['accepted']
+    workflow.next_task(run)
+    for bad in [{'unboxed': 'missed label'}, {'wrong': {}, 'unboxd': []}]:
+        assert not workflow.submit(run, 'labels_check', bad)['accepted']
+    assert workflow.submit(run, 'labels_check', {'wrong': {}, 'unboxed': []})['accepted']
+    task = workflow.next_task(run, renderer=_fake_renderer)['task']
+    for bad in [{'text': ['R']}, {'missing_bonds': [['T1', 'T1']]}]:
+        result = workflow.submit(run, task, bad)
+        assert not result['accepted'] and result['fix_these']
+
+
+def test_bad_cached_answer_is_only_tried_once(run, tmp_path):
+    workflow.next_task(run)
+    workflow.submit(run, 'labels', _texts(run))
+    answer = run / 'answers' / 'labels.json'
+    saved = json.loads(answer.read_text())
+    saved['answer'] = {}
+    answer.write_text(json.dumps(saved))
+    second = tmp_path / 'again'
+    workflow.init(second, _fake_renderer.image, reuse=run)
+    packet = workflow.next_task(second)
+    assert packet['task'] == 'labels' and packet['fix_these']
+    assert workflow.next_task(second)['attempt'] == packet['attempt']
+
+
+def test_review_and_definition_reuse_depend_on_the_drawing_and_attachment_count(run, tmp_path):
+    workflow.next_task(run)
+    workflow.submit(run, 'labels', _texts(run))
+    workflow.next_task(run)
+    workflow.submit(run, 'labels_check', {'wrong': {}, 'unboxed': []})
+    task = workflow.next_task(run, renderer=_fake_renderer)['task']
+    workflow.submit(run, task, {})
+    state = json.loads((run / 'state.json').read_text())
+    state['definition_chunks'] = {'A': 'Ring A is phenyl.'}
+    before = workflow._task_input(state, run, 'definitions:A')
+    state['attachments']['A'] += 1
+    assert before != workflow._task_input(state, run, 'definitions:A')
+    second = tmp_path / 'again'
+    workflow.init(second, _fake_renderer.image, reuse=run)
+    (run / 'answers' / 'labels_check.json').unlink()
+    assert workflow.next_task(second)['task'] == 'labels_check'
+    tid = next(t for t, text in _texts(run).items() if text == 'R')
+    workflow.submit(second, 'labels_check', {'wrong': {tid: 'Z'}, 'unboxed': []})
+    assert workflow.next_task(second, renderer=_fake_renderer)['task'] == 'review:1'
+
+
+def test_final_review_changes_reach_all_files_and_replay(run, tmp_path):
+    tid = next(t for t, text in _texts(run).items() if text == 'R')
+    answers = [_texts(run), {'wrong': {}, 'unboxed': []}] + [{'text': {tid: x}} for x in 'ZYR']
+    answers += [{'text': 'Ring A', 'values': ['[*:1]c1ccccc1']}, {'text': 'alkyl', 'values': []},
+                {'text': 'F', 'values': ['[*:1]F']}]
+    for answer in answers:
+        task = workflow.next_task(run, renderer=_fake_renderer)['task']
+        assert workflow.submit(run, task, answer)['accepted']
+    assert workflow.next_task(run, renderer=_fake_renderer)['done']
+    second = tmp_path / 'again'
+    workflow.init(second, _fake_renderer.image, text=tmp_path / 'claims.txt', reuse=run)
+    assert workflow.next_task(second, renderer=_fake_renderer)['done']
+    for work in (run, second):
+        final = work / 'final'
+        assert {p.name for p in final.iterdir()} == {
+            'markush.json', 'layout.json', 'markush.cxsmiles', 'markush.mol',
+            'markush.cdxml', 'markush.png', 'report.json'}
+        assert 'GenericNickname="R"' in (final / 'markush.cdxml').read_text()
+        report = json.loads((final / 'report.json').read_text())
+        assert report['fidelity']['match'] == 1 and report['undefined'] == []
+
+
+def test_no_claims_reports_missing_definitions_and_no_failed_png(tmp_path):
+    image = tmp_path / 'figure.png'
+    benzene_with_groups(image)
+    work = tmp_path / 'draft'
+    workflow.init(work, image)
+    for answer in (_texts(work), {'wrong': {}, 'unboxed': []}):
+        workflow.submit(work, workflow.next_task(work)['task'], answer)
+
+    def failed(src, png):
+        png.write_bytes(b'partial')
+        return False
+
+    result = workflow.next_task(work, renderer=failed)
+    assert result['done'] and not (work / 'final' / 'markush.png').exists()
+    assert json.loads((work / 'final' / 'report.json').read_text())['undefined'] == ['A', 'R', 'X']
+
+
+def test_exhausted_labels_finish_with_actionable_report(run):
+    task = workflow.next_task(run)['task']
+    for _ in range(workflow.MAX_ATTEMPTS):
+        workflow.submit(run, task, {})
+    task = workflow.next_task(run)
+    if task.get('task') == 'labels_check':
+        workflow.submit(run, task['task'], {'wrong': {}, 'unboxed': []})
+        task = workflow.next_task(run)
+    assert task.get('done') and task['needs_review'] == ['labels']
+    assert json.loads((run / 'final' / 'report.json').read_text())['error']
