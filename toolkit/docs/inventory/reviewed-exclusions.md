@@ -547,7 +547,7 @@
 
 ## `mcp_runtime.figure_scope`
 
-- **function**, line 212: `draw_scope(brief: dict, output_path: str | None, render: bool) -> dict` - Draw a scope panel; called by draw_figure for ``kind: scope``.
+- **function**, line 207: `draw_scope(brief: dict, output_path: str | None, render: bool) -> dict` - Draw a scope panel; called by draw_figure for ``kind: scope``.
 
 ## `mcp_runtime.figure_tools`
 
@@ -742,7 +742,7 @@
 - **function**, line 811: `render_drawing_studio_app_html(initial_payload: dict[str, Any] | None = None, *, live_sync_url: str | None = None) -> str` - Render the standalone / MCP-App HTML document wrapping the 2D Studio fragment.
 - **function**, line 785: `render_drawing_studio_fragment(initial_payload: dict[str, Any] | None = None, *, embed_stereo_writer: bool = False, writer_filename: str = _STUDIO_WRITER) -> str` - Render a pure HTML fragment (<div id='cdx-studio-root'>...</div>) with NO document tags.
 - **function**, line 378: `render_molstar_app_html(initial_payload: dict[str, Any] | None = None) -> str` - Render the 3D viewer page: a built-in renderer, plus Mol* from its CDN unless work is offline.
-- **function**, line 1225: `serve_drawing_studio(*, template: str = 'blank', cdxml_path: str | None = None, smiles: str | None = None, style: str = 'acs1996', sync_dir: str | Path = '.', port: int = 0, open_browser: bool = True) -> tuple[ThreadingHTTPServer, str, Path]` - Start a local loopback HTTP bridge so terminal CLI agents receive live 2D edits.
+- **function**, line 1226: `serve_drawing_studio(*, template: str = 'blank', cdxml_path: str | None = None, smiles: str | None = None, style: str = 'acs1996', sync_dir: str | Path = '.', port: int = 0, open_browser: bool = True) -> tuple[ThreadingHTTPServer, str, Path]` - Start a local loopback HTTP bridge so terminal CLI agents receive live 2D edits.
 - **function**, line 862: `view_molecule_3d(query: str = 'aspirin', *, structure_path: str | None = None, smiles: str | None = None, pdb_id: str | None = None, format: str | None = None, representation: str = 'ball-and-stick', output_path: str | None = None, launch_browser: bool = False) -> dict[str, Any]` - Build an interactive 3D viewer page (MCP App + standalone HTML).
 
 ## `mcp_runtime.vision_policy`
@@ -908,24 +908,25 @@
 
 ## `runtime_support.artifact_safety`
 
-- **function**, line 162: `apply_default_mode(path: str | Path) -> None` - Give a staged file the mode a plain open() would: mkstemp() files are 0600.
-- **function**, line 276: `artifact_record(path: str | Path) -> dict[str, Any]` - No public docstring in the audited version.
-- **function**, line 289: `artifact_records(paths: Iterable[str | Path]) -> list[dict[str, Any]]` - No public docstring in the audited version.
-- **class**, line 20: `OutputExistsError` - An output already exists and the tool will not replace it.
-- **property**, line 30: `OutputExistsError.public_message` - No public docstring in the audited version.
-- **function**, line 301: `paths_from_value(value: Any) -> list[Path]` - No public docstring in the audited version.
-- **function**, line 247: `publish_directory(staged: str | Path, destination: str | Path) -> None` - No public docstring in the audited version.
-- **function**, line 193: `publish_file(staged: str | Path, destination: str | Path) -> None` - No public docstring in the audited version.
-- **function**, line 231: `publish_files(staged_outputs: Iterable[tuple[Path, Path]]) -> None` - No public docstring in the audited version.
-- **function**, line 71: `resolve_destination(*, source: str | Path | None, output_path: str | Path | None, tag: str, suffix: str, base_dir: str | Path | None = None) -> Path` - No public docstring in the audited version.
-- **function**, line 106: `resolve_directory_destination(*, source: str | Path, output_dir: str | Path | None, tag: str) -> Path` - No public docstring in the audited version.
-- **function**, line 327: `rewrite_paths(value: Any, old_root: str | Path, new_root: str | Path) -> Any` - No public docstring in the audited version.
-- **function**, line 346: `stage_validate_publish(destination: str | Path, writer: Callable[[Path], Any], *, validator: Callable[[Path], Any] = validate_artifact) -> tuple[Any, Path]` - No public docstring in the audited version.
-- **function**, line 182: `staging_directory(destination: str | Path) -> Iterator[Path]` - No public docstring in the audited version.
-- **function**, line 172: `staging_file(destination: str | Path) -> Iterator[Path]` - No public docstring in the audited version.
-- **function**, line 126: `validate_artifact(path: str | Path) -> Path` - No public docstring in the audited version.
-- **function**, line 34: `validate_input_file(path: str | Path, *, suffixes: tuple[str, ...] | None = None) -> Path` - No public docstring in the audited version.
-- **function**, line 319: `with_artifacts(result: dict[str, Any], paths: Iterable[str | Path]) -> dict[str, Any]` - No public docstring in the audited version.
+- **function**, line 168: `apply_default_mode(path: str | Path) -> None` - Give a staged file the mode a plain open() would: mkstemp() files are 0600.
+- **function**, line 282: `artifact_record(path: str | Path) -> dict[str, Any]` - No public docstring in the audited version.
+- **function**, line 295: `artifact_records(paths: Iterable[str | Path]) -> list[dict[str, Any]]` - No public docstring in the audited version.
+- **function**, line 72: `fresh_name(tag: str, suffix: str = '') -> str` - A name in the temp folder that no other process picks: the next free number would be a race.
+- **class**, line 21: `OutputExistsError` - An output already exists and the tool will not replace it.
+- **property**, line 31: `OutputExistsError.public_message` - No public docstring in the audited version.
+- **function**, line 307: `paths_from_value(value: Any) -> list[Path]` - No public docstring in the audited version.
+- **function**, line 253: `publish_directory(staged: str | Path, destination: str | Path) -> None` - No public docstring in the audited version.
+- **function**, line 199: `publish_file(staged: str | Path, destination: str | Path) -> None` - No public docstring in the audited version.
+- **function**, line 237: `publish_files(staged_outputs: Iterable[tuple[Path, Path]]) -> None` - No public docstring in the audited version.
+- **function**, line 77: `resolve_destination(*, source: str | Path | None, output_path: str | Path | None, tag: str, suffix: str, base_dir: str | Path | None = None) -> Path` - No public docstring in the audited version.
+- **function**, line 112: `resolve_directory_destination(*, source: str | Path, output_dir: str | Path | None, tag: str) -> Path` - No public docstring in the audited version.
+- **function**, line 333: `rewrite_paths(value: Any, old_root: str | Path, new_root: str | Path) -> Any` - No public docstring in the audited version.
+- **function**, line 352: `stage_validate_publish(destination: str | Path, writer: Callable[[Path], Any], *, validator: Callable[[Path], Any] = validate_artifact) -> tuple[Any, Path]` - No public docstring in the audited version.
+- **function**, line 188: `staging_directory(destination: str | Path) -> Iterator[Path]` - No public docstring in the audited version.
+- **function**, line 178: `staging_file(destination: str | Path) -> Iterator[Path]` - No public docstring in the audited version.
+- **function**, line 132: `validate_artifact(path: str | Path) -> Path` - No public docstring in the audited version.
+- **function**, line 35: `validate_input_file(path: str | Path, *, suffixes: tuple[str, ...] | None = None) -> Path` - No public docstring in the audited version.
+- **function**, line 325: `with_artifacts(result: dict[str, Any], paths: Iterable[str | Path]) -> dict[str, Any]` - No public docstring in the audited version.
 
 ## `runtime_support.chemdraw_instances`
 
