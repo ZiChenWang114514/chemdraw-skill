@@ -472,7 +472,9 @@ def _arrange(brief: dict, grounded: list[dict], width: float, gap_scale: float, 
         fold = folds[number - 1]
         # A product that the next step starts from alone is drawn once, so it takes that step's shape.
         follows = number < len(folds) and _as_ids(brief["steps"][number]["substrates"]) == products
-        arrow_len = max(max(R._estimate_text_width(above), R._estimate_text_width(below)) + 10.0, 5.0 * bond)
+        state = states[number - 1]
+        shortest = (3.0 if state else 5.0) * bond  # three stages of a step share a row when the arrows are short
+        arrow_len = max(max(R._estimate_text_width(above), R._estimate_text_width(below)) + 10.0, shortest)
         product_widths = []
         for species in products:
             probe = _lengthen_hidden_bonds(R._resolve_structure(StructureRef(
@@ -481,7 +483,6 @@ def _arrange(brief: dict, grounded: list[dict], width: float, gap_scale: float, 
             product_widths.append(R._bbox_width(probe.bbox))
         beyond_head = frag_gap + sum(product_widths) + inter_gap * (len(products) - 1)
         after_arrow = 0.3 * frag_gap + arrow_len + beyond_head
-        state = states[number - 1]
 
         chained = number > 1 and substrates == previous_products and len(previous_products) == 1 and last_product
         sub_insts: list[_Inst]
@@ -519,7 +520,7 @@ def _arrange(brief: dict, grounded: list[dict], width: float, gap_scale: float, 
             if sub_insts:
                 shaped = [inst.bbox for inst in state.fragments.values()]
                 shaped_width = max(b[2] for b in shaped) - min(b[0] for b in shaped) + 2.0 * (BRACKET_PAD + LOOP_ROOM)
-                if head + frag_gap + shaped_width + after_arrow - arrow_len + 5.0 * bond > limit:
+                if head + frag_gap + shaped_width + after_arrow - arrow_len + shortest > limit:
                     rows.append([])
                     row_items = rows[-1]
                     tail, head = X0, X0 + arrow_len
@@ -528,7 +529,7 @@ def _arrange(brief: dict, grounded: list[dict], width: float, gap_scale: float, 
                 row_items.append({"t": "arrow", "tail": tail, "head": head, "above": above, "below": below,
                                   "style": step.get("arrow", "solid")})
                 above, below, cursor = [], [], head + frag_gap
-                arrow_len = 5.0 * bond
+                arrow_len = shortest
             reacting, cursor = place_state(row_items, state, cursor, len(rows) - 1)
             tail = cursor + frag_gap
             if tail + arrow_len + beyond_head > limit:
@@ -874,7 +875,9 @@ def _draw(brief: dict, grounded: list[dict], width: float, gap_scale: float, bul
                 for row in rows:
                     for item in row:
                         if item["t"] == "frag":
-                            for number, a in enumerate(item["inst"].frag.atoms):
+                            frag = item["inst"].frag
+                            shape = getattr(frag, "shape", None)
+                            for number, a in enumerate(frag.atoms[:shape.written] if shape else frag.atoms):
                                 if a.get("in_label"):
                                     continue
                                 xml, _ = R._build_text_element([str(number)], a["x"] + 4.0, a["y"] - 4.0, ids,

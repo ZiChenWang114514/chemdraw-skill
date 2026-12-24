@@ -222,3 +222,66 @@ def test_a_ring_of_arrows_that_cannot_be_drawn_flat_is_reported(tmp_path):
                  {"from": {"species": "a", "bond": [6, 7]}, "to": {"species": "a", "atom": 0}}]}]}
     result = draw_figure(brief, str(tmp_path / "flat.cdxml"))
     assert any("drawn unfolded" in text for text in result["warnings"])
+
+
+def _mapped(tmp_path, substrates, products, shape):
+    """Draw a step whose ring atoms carry the map numbers 1 to 6."""
+    species = [{"id": f"s{k}", "smiles": text} for k, text in enumerate(substrates)]
+    species += [{"id": f"p{k}", "smiles": text} for k, text in enumerate(products)]
+    step = {"substrates": [f"s{k}" for k in range(len(substrates))],
+            "products": [f"p{k}" for k in range(len(products))],
+            "transition_state": {"shape": shape, "ring": [1, 2, 3, 4, 5, 6]}}
+    path = tmp_path / "mapped.cdxml"
+    result = draw_figure({"kind": "mechanism", "species": species, "steps": [step]}, str(path))
+    return result, ET.parse(path).getroot() if path.exists() else None
+
+
+@pytest.mark.parametrize("substrates, products, shape, drawn", [
+    # An N-H imine has no E/Z that has to be written.
+    (["CCC/[CH:1]=[CH:2]/[CH2:3][O:4][C:5](C(Cl)(Cl)Cl)=[NH:6]"], ["C=CC(CCC)NC(=O)C(Cl)(Cl)Cl"], "chair", None),
+    # A hydrogen moves: only one double bond is among the bonds that break.
+    (["CC(C)O[Al:1](OC(C)C)[O:2][C:3](C)(C)[H:4]", "[O:6]=[C:5](C)c1ccccc1"],
+     ["CC(C)O[Al](OC(C)C)OC(C)c1ccccc1", "CC(C)=O"], "chair", None),
+    (["CS[C:5](=[S:6])[O:4][CH:3](C)[C:2](C)(C)[H:1]"], ["CC=C(C)C", "CSC(=O)S"], "chair", None),
+    (["[H:1][O:2][C:3](=O)[CH2:4][C:5](C)=[O:6]"], ["O=C=O", "C=C(O)C"], "boat", None),
+    # A carbonyl that is bound to boron already.
+    (["C/[CH:4]=[C:3](\\CC)[O:2][B-:1](C)(C)[O+:6]=[CH:5]c1ccccc1"], ["CCC(=O)C(C)C(OB(C)C)c1ccccc1"], "chair", None),
+    # cis-1,2-Divinylcyclobutane gives cis,cis-cycloocta-1,5-diene, not a strained trans ring.
+    (["[CH2:1]=[CH:2][C@H:3]1CC[C@H:4]1[CH:5]=[CH2:6]"], ["C1=CCCC=CCC1"], "boat", "C1C/C=C\\CC/C=C\\1"),
+    # Chirality transfer: the new bond forms on the face of the allyl unit that the oxygen leaves.
+    (["C/[CH:1]=[CH:2]/[C@@H:3](C)[O:4][C:5](OCC)=[CH2:6]"], ["C/C=C/C(C)CC(=O)OCC"], "chair",
+     "C/C=C/[C@H](C)CC(=O)OCC"),
+    # E,E-Hexadiene and maleic anhydride, endo: all four groups on one face.
+    (["C/[CH:1]=[CH:2]/[CH:3]=[CH:4]/C", "O=C1[CH:5]=[CH:6]C(=O)O1"], ["CC1C=CC(C)C2C1C(=O)OC2=O"], "endo",
+     "C[C@H]1C=C[C@@H](C)[C@@H]2[C@H]1C(=O)OC2=O"),
+])
+def test_ordinary_reactions_pass_uncrowded(tmp_path, substrates, products, shape, drawn):
+    result, _ = _mapped(tmp_path, substrates, products, shape)
+    assert result["ok"], result["errors"]
+    assert result["checks_passed"], result["warnings"]
+    assert not any("crowded" in text for text in result["warnings"])
+    found = result["transition_states"][0]["product_drawn"]
+    assert ":" not in found
+    if drawn:
+        mirrored = drawn.replace("@@", "#").replace("@", "@@").replace("#", "@")
+        assert Chem.CanonSmiles(found) in {Chem.CanonSmiles(drawn), Chem.CanonSmiles(mirrored)}
+
+
+def test_a_centre_beside_the_ring_keeps_its_wedge(tmp_path):
+    result, root = _mapped(tmp_path, ["C[B:1](C)[O:2]/[C:3](CC)=[CH:4]\\C", "[O:6]=[CH:5][C@@H](C)c1ccccc1"],
+                           ["CCC(=O)[C@H](C)[C@@H](O)[C@@H](C)c1ccccc1"], "chair")
+    assert result["checks_passed"], result["warnings"]
+    state = next(f for f in root.iter("fragment") if any(b.get("Display") == "Dash" for b in f.iter("b")) is False
+                 and any(b.get("Display2") == "Dash" for b in f.iter("b")))
+    assert [b for b in state.iter("b") if "Wedge" in b.get("Display", "") and b.get("BoldWidth") is None]
+
+
+def test_an_oxidised_product_is_another_compound(tmp_path):
+    result, _ = _draw(tmp_path, "C=CC(C)C(=O)c1ccccc1", "C/C=C/CB(OC)OC", ALDEHYDE, shape="chair", ring=CROTYL_RING)
+    assert result["transition_states"][0]["product_check"] == "other compound" and not result["checks_passed"]
+
+
+def test_a_crowded_diels_alder_complex_is_drawn_apart(tmp_path):
+    result, _ = _draw(tmp_path, "O=C1OC(=O)C2C1C1c3ccccc3C2c2ccccc21", "c1ccc2cc3ccccc3cc2c1", ANHYDRIDE, shape="endo",
+                      ring=[["e", 4], ["e", 5], ["e", 10], ["e", 11], ["a", 2], ["a", 3]])
+    assert result["checks_passed"], result["warnings"]

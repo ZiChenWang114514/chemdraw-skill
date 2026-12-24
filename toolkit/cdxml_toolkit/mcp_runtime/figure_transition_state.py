@@ -30,7 +30,8 @@ KEYS = {"shape", "ring", *transition_states.POSITIONS, "label", "bracket", "arro
 RING_BOND = 1.5            # RDKit's bond length, one unit of the model
 ARROW_VIEWS = 30           # views tried for one that leaves room for the curved arrows
 MOVED = 0.1                # how far an atom of the file may stand from its place in the view, in bonds
-UNCLEAR = 5.0              # what one finding of the layout check adds to the reading cost of a view
+UNCLEAR = 10.0             # what one finding of the layout check adds to the reading cost of a view
+READABLE = 7.0             # reading cost below which no other distance between the halves is tried
 CROWDED = 14.0             # reading cost above which the picture needs a second look
 DOUBLE_GAP = 2.7           # between the lines of a double bond (pt)
 SHORTER = 0.14             # part of a bond by which its second line stops short at each end
@@ -47,6 +48,7 @@ class Shape:
     plain: set = field(default_factory=set)             # stereo bonds that print as plain lines
     front: list = field(default_factory=list)           # (bond in front, bond behind)
     model: list = field(default_factory=list)           # atom of the model for every atom
+    written: int = 0                                    # atoms of the SMILES; drawn hydrogens follow them
 
 
 @dataclass
@@ -151,15 +153,30 @@ def build(step: dict, smiles: Mapping[str, str]) -> TransitionState:
     item = transition_states.reaction(whole, [number[atom] for atom in ring])
     given = [Chem.MolFromSmiles(smiles[str(p)]) for p in
              (step["products"] if isinstance(step["products"], (list, tuple)) else [step["products"]])]
-    built = transition_states.model(item, spec["shape"], _wanted(spec, mols, number, item), given)
+    wanted, keep = _wanted(spec, mols, number, item), ARROW_VIEWS if step["moves"] and spec.get("arrows", True) else 1
     written = {number[name, a.GetIdx()] for name, mol in mols.items() for a in mol.GetAtoms() if a.GetAtomicNum() == 1}
+    best = None
+    for drop in transition_states.drops(item):  # a crowded Diels-Alder complex is drawn with its halves further apart
+        built = transition_states.model(item, spec["shape"], wanted, given, drop)
+        ranked = _ranked(built, transition_states.views(built, written), keep, item,
+                         lambda view: {name: _fragment(name, smiles[name], mols[name], number, built, view)
+                                       for name in names})
+        if best is None or ranked[0][0].cost < best[1][0][0].cost:
+            best = built, ranked
+        if ranked[0][0].cost < READABLE:
+            break
+    built, ranked = best
+    return TransitionState(dict(spec), built, ranked[0][0], given, number, ranked[0][1], ring, ranked)
+
+
+def _ranked(built: Any, views: list, keep: int, item: Any, fragments_of: Any) -> list[tuple[Any, dict]]:
+    """The ``keep`` views that read best, each with its substrates; raises ``ShapeError`` when none is readable."""
     problem, ranked = None, []
-    keep = ARROW_VIEWS if step["moves"] and spec.get("arrows", True) else 1
-    for view in transition_states.views(built, written):
+    for view in views:
         if len(ranked) >= keep and view.cost >= ranked[keep - 1][0].cost:
             break
         try:
-            fragments = {name: _fragment(name, smiles[name], mols[name], number, built, view) for name in names}
+            fragments = fragments_of(view)
         except ValueError as exc:  # seen from here, a double bond or a stereocentre would read as another one
             problem = problem or exc
             continue
@@ -167,23 +184,26 @@ def build(step: dict, smiles: Mapping[str, str]) -> TransitionState:
         ranked.append((view, fragments))
         ranked.sort(key=lambda entry: entry[0].cost)
     if not ranked:
-        raise transition_states.ShapeError(f"no view of this {spec['shape']} keeps the configuration readable ({problem})")
-    return TransitionState(dict(spec), built, ranked[0][0], given, number, ranked[0][1], ring, ranked[:keep])
+        raise transition_states.ShapeError(f"no view of this {built.shape} keeps the configuration readable ({problem})")
+    return ranked[:keep]
 
 
 def _faults(fragments: Mapping[str, ShapedFragment], item: Any) -> int:
-    """What the layout check would find in the substrates taken as one structure, the new bonds included."""
+    """What the layout check would find in the substrates taken as one structure, the new bonds included, and one by one."""
     ids, whole, nodes, inks, found = R._IDGen(1000), ET.Element("fragment", id="0"), {}, [], 0
     for fragment in fragments.values():
         element, names = fragment_element(fragment, ids)
         inks.append(figure_lint._ink(element))
-        found += len(crossing_issues(element)) if len(fragments) > 1 else 0
+        found += len(label_issues(element)) + (len(crossing_issues(element)) if len(fragments) > 1 else 0)
         nodes.update(zip(fragment.shape.model, names))
         whole.extend(element)
     for k in item.made:
         ends = {"B": nodes[item.ring[k]], "E": nodes[item.ring[(k + 1) % 6]]}
         ET.SubElement(whole, "b", {"id": str(ids.next()), **ends})
-    return (found + len(label_issues(whole)) + len(crossing_issues(whole))
+    # One bond that passes behind another belongs to the perspective; the reading cost counts it.
+    crossed = [issue for issue in crossing_issues(whole) if issue["kind"] != "bond_overlap" or issue["crossings"] > 1
+               or issue["stacked_atoms"] or issue["same_line"]]
+    return (found + len(label_issues(whole)) + len(crossed)
             + sum(figure_lint._inks_meet(a, b) for a, b in combinations(inks, 2)))
 
 
@@ -234,18 +254,18 @@ def _fragment(name: str, smiles: str, plain: Any, number: dict[Atom, int], built
         same = whole.GetBondBetweenAtoms(a, b)
         if same is not None:
             bond.SetBondType(same.GetBondType())
-    back = {k: i for i, k in own.items()}
+    reaction, back = built.reaction, {k: i for i, k in own.items()}
     groups = [(label, tuple(back[i] for i in match), back[outside]) for label, match, outside in view.groups
               if outside in back]
 
-    placed = [i for i, k in own.items() if k in built.places
+    placed = [i for i, k in own.items() if k in reaction.ring
               and mol.GetAtomWithIdx(i).GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED]
     flat = Chem.Mol(mol)
-    for i in placed:  # the perspective shows these centres; their marks are set below
+    for i in placed:  # the perspective shows the centres of the ring; their marks are set below
         flat.GetAtomWithIdx(i).SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
-    shape = Shape(groups=groups, model=[own[i] for i in range(mol.GetNumAtoms())])
+    shape = Shape(groups=groups, model=[own[i] for i in range(mol.GetNumAtoms())],
+                  written=plain.GetNumAtoms())
     pairs = [(own[a], own[b]) for a, b in ((b.GetBeginAtomIdx(), b.GetEndAtomIdx()) for b in mol.GetBonds())]
-    reaction = built.reaction
     centre = sum(view.places[i][:2] for i in reaction.ring) / 6.0
     sides = {frozenset((reaction.ring[k], reaction.ring[(k + 1) % 6])): reaction.changes[k] for k in range(6)}
     for pair, bond in zip(pairs, mol.GetBonds()):
@@ -391,18 +411,21 @@ def report(state: TransitionState, number: int, root: ET.Element) -> tuple[dict,
     found, in_place = _drawn_product(state, root)
     verdict = transition_states.compare(found, state.given)
     kept = Chem.MolToSmiles(found) == Chem.MolToSmiles(built.product)
+    for atom in found.GetAtoms():
+        atom.SetAtomMapNum(0)
+    drawn = Chem.MolToSmiles(found)
     back = {k: atom for atom, k in state.number.items()}
     positions = [{"species": back[s][0], "atom": back[s][1], "position": built.positions[s]}
                  for i in reaction.ring for s in reaction.substituents[i]
                  if built.positions[s] and reaction.mol.GetAtomWithIdx(s).GetAtomicNum() != 1]
     where = f"Step {number}: the {built.shape}"
     if verdict == "differs" or not kept:
-        warnings.append(f"{where} as drawn gives {Chem.MolToSmiles(found)}, not the product of the brief.")
+        warnings.append(f"{where} as drawn gives {drawn}, not the product of the brief.")
     elif verdict == "other compound":
-        warnings.append(f"{where} gives {Chem.MolToSmiles(found)}. The product drawn has another skeleton, so its "
-                        "configuration could not be checked.")
+        warnings.append(f"{where} gives {drawn}. The product of the brief is another compound; "
+                        "check its connectivity and the order of the ring.")
     elif verdict == "open" and transition_states.has_configuration(found):
-        warnings.append(f"{where} gives {Chem.MolToSmiles(found)} (or its mirror image), but the product is drawn "
+        warnings.append(f"{where} gives {drawn} (or its mirror image), but the product is drawn "
                         "without configuration. Write it in the product's SMILES.")
     unsaid = transition_states.open_geometry(reaction)
     for a, b in unsaid:
@@ -421,7 +444,7 @@ def report(state: TransitionState, number: int, root: ET.Element) -> tuple[dict,
         warnings.append(f"{where} is crowded in every view; look at the render, and write large groups as [1*], [2*].")
     entry = {
         "step": number, "shape": built.shape, "ring": [list(atom) for atom in state.ring], "positions": positions,
-        "product_drawn": Chem.MolToSmiles(found),
+        "product_drawn": drawn,
         "product_check": {"open": "the product has no configuration"}.get(verdict, verdict),
     }
     relation = transition_states.relation(reaction, built.places)

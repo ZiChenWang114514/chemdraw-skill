@@ -35,7 +35,9 @@ TETRAHEDRAL = math.radians(54.75)
 FLAT = math.radians(78.0)   # diene and dienophile are still nearly flat
 CHAIR_VIEWS = (17.0, 22.0, 28.0, 34.0)        # degrees above the ring from which it is seen
 BOAT_VIEWS = (*CHAIR_VIEWS, 40.0, 46.0)       # a boat, Diels-Alder complexes included, needs a higher view
+DROPS = (1.4, 1.8, 2.2)     # how far below the diene the dienophile lies, relative to a ring bond
 HYDROGEN = 0.61             # length of a bond to a drawn hydrogen
+SEEN, FORESHORTENED = 0.92, 0.3   # a bond to an end atom is drawn at least this long, unless it is almost end-on
 REACH = {1: 0.5, 2: 1.2, 3: 1.85, 4: 2.2, 5: 2.6}   # how far apart the ends of a bridge of n atoms may start
 ELECTROPOSITIVE = {3, 4, 5, 11, 12, 13, 14, 19, 20}   # besides the metals, what an oxygen loses on work-up
 LABELS = tuple(name for name, entry in ABBREVIATIONS.items() if not entry[1].startswith("<-"))
@@ -115,11 +117,12 @@ def reaction(mol: Any, ring: Sequence[int]) -> Reaction:
                 break
         else:
             losing = [form.GetBondBetweenAtoms(*pairs[k]).GetBondTypeAsDouble() for k in range(6) if changes[k] < 0]
-            if sum(order >= 2 for order in losing) >= 2:
+            carried = any(form.GetAtomWithIdx(i).GetAtomicNum() == 1 for i in ring)
+            if sum(order >= 2 for order in losing) >= (1 if carried else 2):
                 break
     else:
-        raise ShapeError("these six atoms do not hold the two double bonds that such a ring of electrons needs; "
-                         "check their numbers")
+        raise ShapeError("these six atoms do not hold the double bonds that such a ring of electrons needs, two or, "
+                         "when a hydrogen moves, one; check their numbers")
     after = Chem.RWMol(form)
     kinds = {1: Chem.BondType.SINGLE, 2: Chem.BondType.DOUBLE, 3: Chem.BondType.TRIPLE}
     for k, (a, b) in enumerate(pairs):
@@ -138,6 +141,13 @@ def reaction(mol: Any, ring: Sequence[int]) -> Reaction:
     substituents = {i: [n.GetIdx() for n in form.GetAtomWithIdx(i).GetNeighbors() if n.GetIdx() not in ring]
                     for i in ring}
     return Reaction(form, ring, changes, made, after, substituents, mol)
+
+
+def _strained(product: Any) -> int:
+    """Trans double bonds in rings of the ``product`` too small to hold one with ease."""
+    return sum(bond.GetStereo() in (Chem.BondStereo.STEREOE, Chem.BondStereo.STEREOTRANS)
+               and any(len(ring) < 10 and bond.GetIdx() in ring for ring in product.GetRingInfo().BondRings())
+               for bond in product.GetBonds())
 
 
 def is_diels_alder(item: Reaction) -> bool:
@@ -170,6 +180,13 @@ def _cis(a: Any, b: Any, at_a: Any, at_b: Any) -> bool:
     arms = [np.subtract(p, o) for p, o in ((at_a, a), (at_b, b))]
     flat = [arm - axis * np.dot(arm, axis) for arm in arms]
     return bool(np.dot(*flat) > 0)
+
+
+def _read(mol: Any) -> Any:
+    """The compound read from its SMILES. The geometry of an N-H imine, which is seldom known, is left out."""
+    bare = Chem.RemoveHsParameters()
+    bare.removeDefiningBondStereo = True
+    return Chem.RemoveHs(Chem.MolFromSmiles(Chem.MolToSmiles(mol)), bare)
 
 
 def configuration(mol: Any, places: Mapping[int, Any], atoms: Iterable[int]) -> Any:
@@ -205,7 +222,7 @@ def configuration(mol: Any, places: Mapping[int, Any], atoms: Iterable[int]) -> 
     for bond in result.GetBonds():
         bond.SetBondDir(Chem.BondDir.NONE)
     Chem.SetDoubleBondNeighborDirections(result)  # what the SMILES writer goes by
-    return Chem.MolFromSmiles(Chem.MolToSmiles(result))
+    return _read(result)
 
 
 def _worked_up(mol: Any) -> list[Any]:
@@ -232,9 +249,7 @@ def _worked_up(mol: Any) -> list[Any]:
             atom.SetAtomicNum(100 + atom.GetIsotope() % 18)
             atom.SetIsotope(0)
         atom.SetAtomMapNum(0)
-    text = Chem.MolToSmiles(mol)
-    read = Chem.MolFromSmiles(text)
-    return [] if read is None else list(Chem.GetMolFrags(read, asMols=True))
+    return list(Chem.GetMolFrags(_read(mol), asMols=True))
 
 
 def _skeleton(mol: Any) -> Any:
@@ -259,6 +274,8 @@ def _same(found: Any, given: Any) -> bool | None:
     if len({Chem.MolToSmiles(m, isomericSmiles=False) for m in pair}) == 2:
         if any(b.GetStereo() > Chem.BondStereo.STEREOANY for b in given.GetBonds()):
             return None
+        if len({sum(a.GetTotalNumHs() for a in m.GetAtoms()) for m in pair}) == 2:
+            return None  # oxidised or reduced
         pair = [_skeleton(m) for m in pair]
         if len({Chem.MolToSmiles(m, isomericSmiles=False) for m in pair}) == 2:
             return None
@@ -293,14 +310,14 @@ def compare(found: Any, given: Sequence[Any]) -> str:
 # The model
 # ---------------------------------------------------------------------------
 
-def _core(item: Reaction, shape: str, mirrored: bool) -> np.ndarray:
-    """Positions of ``item.ring`` in the ideal shape; ``mirrored`` is the other face."""
+def _core(item: Reaction, shape: str, mirrored: bool, drop: float) -> np.ndarray:
+    """Positions of ``item.ring`` in the ideal shape; ``mirrored`` is the other face, ``drop`` one of ``DROPS``."""
     if shape in ("endo", "exo"):
         # The diene lies flat and the dienophile under its open side; +y is the side of the diene.
         first = next(k for k in item.made if (k + 2) % 6 in item.made)  # diene end to dienophile
         start = (first - 3) % 6
-        flat = np.array([(-1.0, 0, 0), (-0.5, 0.86, 0), (0.5, 0.86, 0), (1.0, 0, 0), (0.5, -0.2, -1.4),
-                         (-0.5, -0.2, -1.4)])
+        flat = np.array([(-1.0, 0, 0), (-0.5, 0.86, 0), (0.5, 0.86, 0), (1.0, 0, 0), (0.5, -0.2, -drop),
+                         (-0.5, -0.2, -drop)])
         flat = flat * SIDE * np.array([-1.0 if mirrored else 1.0, 1.0, 1.0])
     else:
         start = _main_side(item)
@@ -398,6 +415,15 @@ def _bridges(item: Reaction) -> list[tuple[int, int, int, int, int]]:
     return found
 
 
+def drops(item: Reaction) -> tuple[float, ...]:
+    """The distances at which the dienophile of a Diels-Alder reaction may be drawn, the usual one first."""
+    if not is_diels_alder(item):
+        return DROPS[:1]
+    lower = next({item.ring[(k + 1) % 6], item.ring[(k + 2) % 6]} for k in item.made if (k + 2) % 6 in item.made)
+    tied = any((i in lower) != (j in lower) for i, _, j, _, _ in _bridges(item))
+    return DROPS[:1] if tied else DROPS
+
+
 def _bulk(item: Reaction, substituent: int) -> float:
     """How much a substituent minds a crowded position."""
     atom = item.mol.GetAtomWithIdx(substituent)
@@ -417,17 +443,19 @@ def _acceptor(item: Reaction, substituent: int) -> int:
     return 2 if multiple else 1
 
 
-def model(item: Reaction, shape: str, wanted: Mapping[int, str], given: Sequence[Any]) -> Model:
+def model(item: Reaction, shape: str, wanted: Mapping[int, str], given: Sequence[Any],
+          drop: float = DROPS[0]) -> Model:
     """The arrangement that fits the substrates, the ``given`` products and the ``wanted`` positions.
 
-    ``wanted`` names the position of substituent atoms. Raises :class:`ShapeError` when nothing fits.
+    ``wanted`` names the position of substituent atoms, and ``drop`` sets a dienophile further below its
+    diene, one of :func:`drops`. Raises :class:`ShapeError` when nothing fits.
     """
     diels_alder = is_diels_alder(item)
     if shape in ("endo", "exo") and not diels_alder:
         raise ShapeError(f"{shape} describes a Diels-Alder reaction, a diene and a dienophile; use chair or boat here")
     if shape in ("chair", "boat") and diels_alder:
         raise ShapeError(f"a Diels-Alder reaction has no {shape} to choose; ask for endo or exo")
-    start = Chem.MolFromSmiles(Chem.MolToSmiles(item.mol))
+    start = _read(item.mol)
     ring = item.ring
     bridges = _bridges(item)
     same = list(Chem.CanonicalRankAtoms(item.mol, breakTies=False, includeChirality=False))
@@ -441,7 +469,7 @@ def model(item: Reaction, shape: str, wanted: Mapping[int, str], given: Sequence
     acceptors = [(s, _acceptor(item, s)) for k in (range(6) if diels_alder else ()) for s in item.substituents[ring[k]]]
     trials = []
     for mirrored in (False, True):
-        core = _core(item, shape, mirrored)
+        core = _core(item, shape, mirrored, drop)
         slots = _slots(item, core, shape)
         for number, arrangement in enumerate(product(*choices)):
             places, positions, ends = {i: core[k] for k, i in enumerate(ring)}, {}, {}
@@ -456,7 +484,7 @@ def model(item: Reaction, shape: str, wanted: Mapping[int, str], given: Sequence
             trials.append((round(strain, 3), mirrored, number, places, positions))
     least = min(trial[0] for trial in trials)
     found: list[tuple] = []
-    others: list[float] = []  # crowding of the arrangements that give another stereoisomer
+    others: list[tuple[int, float]] = []  # strain and crowding of the arrangements that give another stereoisomer
     misses = {"substrate": 0, "product": 0, "position": 0}
     for strain, mirrored, number, places, positions in trials:
         ranks = [(rank, positions[s]) for s, rank in acceptors if positions.get(s) in ("endo", "exo")]
@@ -471,13 +499,13 @@ def model(item: Reaction, shape: str, wanted: Mapping[int, str], given: Sequence
         crowded = sum(_bulk(item, s) for s, name in positions.items() if name == "axial")
         if compare(after := configuration(item.products, places, ring), given) == "differs":
             misses["product"] += 1
-            others.append(crowded)
+            others.append((_strained(after), crowded))
         else:
-            found.append((strain, crowded, mirrored, number, places, positions, after))
+            found.append((_strained(after), strain, crowded, mirrored, number, places, positions, after))
     if not found:
         raise ShapeError(_nothing_fits(shape, wanted, misses))
-    _, crowded, _, _, places, positions, after = min(found, key=lambda entry: entry[:4])
-    result = Model(item, shape, places, positions, after, against_rule=any(other < crowded for other in others))
+    strained, _, crowded, _, _, places, positions, after = min(found, key=lambda entry: entry[:5])
+    result = Model(item, shape, places, positions, after, against_rule=any(other < (strained, crowded) for other in others))
     _build_rings(result)
     if Chem.MolToSmiles(configuration(item.products, places, ring)) != Chem.MolToSmiles(after):
         raise ShapeError(f"the rings on the reacting atoms cannot be folded over a {shape} without changing the product")
@@ -699,10 +727,10 @@ def _segments_cross(a, b, c, d) -> bool:
 
 
 def _to_segment(p, a, b) -> float:
-    a, b, p = (np.asarray(v[:2], dtype=float) for v in (a, b, p))
-    line = b - a
-    t = min(max(float(np.dot(p - a, line)) / max(float(np.dot(line, line)), 1e-9), 0.0), 1.0)
-    return float(np.linalg.norm(p - a - t * line))
+    ax, ay, px, py = float(a[0]), float(a[1]), float(p[0]), float(p[1])
+    dx, dy = float(b[0]) - ax, float(b[1]) - ay
+    t = min(max(((px - ax) * dx + (py - ay) * dy) / max(dx * dx + dy * dy, 1e-9), 0.0), 1.0)
+    return math.hypot(px - ax - t * dx, py - ay - t * dy)
 
 
 def _inside(p: Any, corners: Sequence[Any]) -> bool:
@@ -749,6 +777,13 @@ def _view(built: Model, seen_from: tuple[float, float], solid: set[int], hydroge
         line = at[i] - at[parent]
         seen = float(np.linalg.norm(line[:2]))
         at[i] = at[parent] + (min(1.0, max(HYDROGEN, HYDROGEN / seen)) if seen > 1e-9 else HYDROGEN) * line
+    for i in sorted(set(at) - set(item.ring) - hydrogens):  # an end atom that points at the reader is still seen
+        around = [n.GetIdx() for n in mol.GetAtomWithIdx(i).GetNeighbors() if n.GetIdx() in at]
+        if len(around) == 1:
+            line = at[i] - at[around[0]]
+            seen = float(np.linalg.norm(line[:2]))
+            if seen > FORESHORTENED:
+                at[i] = at[around[0]] + max(1.0, SEEN / seen) * line
     in_label = {i for _, match, _ in groups for i in match[1:]}
 
     def lay_flat(members: Sequence[int], root: int, back: np.ndarray, goal: float, tilts: Sequence[float]) -> None:
@@ -818,6 +853,8 @@ def _legibility(built: Model, at: dict, bonds: list, sides: list, groups: list, 
             length = math.dist(at[i][:2], at[j][:2])
             ends = {mol.GetAtomWithIdx(k).GetAtomicNum() for k in {i, j} & lettered}
             shortest = 0.62 if not ends else 0.5 if ends == {1} else 0.9  # what a label leaves of its bond
+            if {i, j} <= lettered & set(item.ring):
+                shortest = 1.25
             cost += (30.0 if ends else 6.0) * max(0.0, shortest - length)
             continue
         need = 0.75 if i in lettered and j in lettered else 0.6 if {i, j} & lettered else 0.42
@@ -836,6 +873,8 @@ def _legibility(built: Model, at: dict, bonds: list, sides: list, groups: list, 
             angle = math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(u, v)) / max(
                 float(np.linalg.norm(u) * np.linalg.norm(v)), 1e-9)))))
             cost += max(0.0, 24.0 - angle) / 6.0
+            if {*first, *second} <= set(item.ring):  # a corner this sharp hides one side of the ring
+                cost += max(0.0, 36.0 - angle) / 6.0
             continue
         a, b, c, d = (at[i] for i in (*first, *second))
         if _segments_cross(a, b, c, d):
@@ -885,11 +924,19 @@ def _depth(a, b, c, d) -> float:
 # Words
 # ---------------------------------------------------------------------------
 
+def _side_is_free(atom: Any) -> bool:
+    """A carbonyl oxygen on a metal, or the nitrogen of an N-H imine: its two sides are not two compounds."""
+    if atom.GetAtomicNum() == 8:
+        return any(map(_electropositive, atom.GetNeighbors()))
+    return atom.GetAtomicNum() == 7 and atom.GetTotalNumHs(includeNeighbors=True) > 0
+
+
 def open_geometry(item: Reaction) -> list[tuple[int, int]]:
     """Double bonds of the reacting ring that could be E or Z, for which the substrate does not say which."""
     unsaid = [item.source.GetBondWithIdx(info.centeredOn) for info in Chem.FindPotentialStereo(item.source)
               if info.type == Chem.StereoType.Bond_Double and info.specified != Chem.StereoSpecified.Specified]
-    ends = [(bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()) for bond in unsaid]
+    ends = [(bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()) for bond in unsaid
+            if not any(_side_is_free(atom) for atom in (bond.GetBeginAtom(), bond.GetEndAtom()))]
     return [pair for pair in ends if {*pair} <= {*item.ring}]
 
 
