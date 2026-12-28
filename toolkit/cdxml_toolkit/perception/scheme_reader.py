@@ -280,7 +280,27 @@ class _RawStep:
 from cdxml_toolkit.cdxml_utils import arrow_style, get_text_content as _get_text_content, page_objects  # noqa: E402
 
 
-_YIELD_RE = re.compile(r"(\d+(?:\.\d+)?\s*%)")
+LONGEST_LINE = 2000  # characters; the longest line in a hundred published schemes has 149
+
+
+def leave_out_long_texts(page: ET.Element) -> List[str]:
+    """Empty every text of ``page`` with a line that is too long for a name or a condition; a warning for each.
+
+    Names, conditions and yields are looked for in every line of a file from anywhere, and the time for
+    that grows faster than the line. The file itself is not changed.
+    """
+    warnings = []
+    for text in page.iter("t"):
+        longest = max(map(len, _get_text_content(text).split("\n")))
+        if longest > LONGEST_LINE:
+            warnings.append(f"Text {text.get('id', '?')} has a line of {longest} characters; it is too long for a "
+                            "label and was not read.")
+            for run in text.iter("s"):
+                run.text = ""
+    return warnings
+
+
+_YIELD_RE = re.compile(r"((?<!\d)\d+(?:\.\d+)?\s*%)")
 _QUANT_RE = re.compile(r"\bquant\.?\b", re.IGNORECASE)
 _LABEL_RE = re.compile(r"^[1-9]\d{0,2}[a-z]?$|^\([ivx]+\)$|^[a-z]$",
                         re.IGNORECASE)
@@ -766,7 +786,7 @@ _COMPOUND_LABEL_RE = re.compile(
 
 # Literature citations: "Author et al. J. Org. Chem. 1994, 59, 1937"
 _CITATION_RE = re.compile(
-    r"[A-Z][a-z]+\s+et\s+al\.", re.IGNORECASE
+    r"[a-z]{2}\s+et\s+al\.", re.IGNORECASE
 )
 _JOURNAL_RE = re.compile(
     r"(J\.\s*(Org|Med|Am)\.\s*Chem|Angew\.\s*Chem|Org\.\s*Lett|"
@@ -848,10 +868,10 @@ def _names_a_chemical(token: str) -> bool:
 
 
 _EQUIV_RE = re.compile(
-    r"\s*\((\d+\.?\d*\s*(?:eq\.?|equiv\.?|mol\s*%))\)\s*$", re.IGNORECASE)
-_RATIO_RE = re.compile(r"\s*\(\d+:\d+\)\s*$")
+    r"(?<!\s)\s*\((\d+(?:\.\d*)?\s*(?:eq\.?|equiv\.?|mol\s*%))\)\s*$", re.IGNORECASE)
+_RATIO_RE = re.compile(r"(?<!\s)\s*\(\d+:\d+\)\s*$")
 _QUALIFIER_RE = re.compile(
-    r"\s*\((cat\.?|xs|excess|anhyd\.?|aq\.?|anhydrous|catalytic|sat\.?|"
+    r"(?<!\s)\s*\((cat\.?|xs|excess|anhyd\.?|aq\.?|anhydrous|catalytic|sat\.?|"
     r"conc\.?|dil\.?)\)\s*$", re.IGNORECASE)
 
 
@@ -867,7 +887,7 @@ def _chemical_names(text: str) -> List[Tuple[str, Optional[str]]]:
 
     names: List[Tuple[str, Optional[str]]] = []
     for line in text.split("\n"):
-        for part in re.split(r"\s*;\s*|,\s+", line.strip()):
+        for part in re.split(r";\s*|,\s+", line.strip()):
             amount = _EQUIV_RE.search(part)
             part = _RATIO_RE.sub("", _EQUIV_RE.sub("", part)).strip()
             whole = db.entry_for_name(_QUALIFIER_RE.sub("", part).lower())
@@ -1206,7 +1226,7 @@ def _build_species_registry(
             # - equiv annotations: "(1.2 eq)"
             # These are captured as step metadata, not species.
             stripped = text_content.strip()
-            if re.match(r"^\(?\d+\.?\d*\s*eq\.?\)?$", stripped,
+            if re.match(r"^\(?\d+(?:\.\d*)?\s*eq\.?\)?$", stripped,
                         re.IGNORECASE):
                 _log(f"Skipping equiv annotation: {stripped!r}")
                 species_counter -= 1  # reclaim ID
@@ -2052,8 +2072,8 @@ def _generate_narrative(desc: SchemeDescription) -> str:
 # ---------------------------------------------------------------------------
 
 # Regex for scope table yield/result annotations
-_SCOPE_YIELD_RE = re.compile(r'(\d+(?:\.\d+)?)\s*%')
-_SCOPE_MASS_RE = re.compile(r'(\d+(?:\.\d+)?)\s*mg')
+_SCOPE_YIELD_RE = re.compile(r'((?<!\d)\d+(?:\.\d+)?)\s*%')
+_SCOPE_MASS_RE = re.compile(r'((?<!\d)\d+(?:\.\d+)?)\s*mg')
 _SCOPE_X_RE = re.compile(r'(?:X|R\d*)\s*=\s*(\w+)', re.IGNORECASE)
 _SCOPE_LABEL_RE = re.compile(
     r'(\d+\.\d+[a-z](?:-[a-z])?(?:\')?)'  # e.g. "5.70a", "5.70k'", "4.1a-f"
@@ -2581,6 +2601,7 @@ def read_scheme(
             warnings=["No <page> element found in CDXML"],
         )
 
+    too_long = leave_out_long_texts(page)
     id_map = build_id_map(page)
 
     # -----------------------------------------------------------------------
@@ -2626,7 +2647,7 @@ def read_scheme(
             composite.pubchem_lookups = [
                 x for s in sub_schemes for x in s.pubchem_lookups]
             composite.network_used = bool(composite.pubchem_lookups)
-            composite.warnings = _centre_bond_warnings(all_species, id_map)
+            composite.warnings = too_long + _centre_bond_warnings(all_species, id_map)
             return composite
 
     raw_steps, parse_method, meta = _find_steps(page, id_map, _scheme_filter)
@@ -2644,7 +2665,7 @@ def read_scheme(
             species=species_dict,
             warnings=["No reaction steps found "
                        "(no <step> attributes, no arrows)",
-                      *_centre_bond_warnings(species_dict, id_map)],
+                      *too_long, *_centre_bond_warnings(species_dict, id_map)],
         )
         desc.narrative = _generate_narrative(desc)
         return desc
@@ -2711,7 +2732,7 @@ def read_scheme(
                            and sp.name and _chemical_names(sp.name)],
         network_used=bool(sent),
         pubchem_lookups=sent,
-        warnings=_centre_bond_warnings(species_dict, id_map),
+        warnings=too_long + _centre_bond_warnings(species_dict, id_map),
     )
     for step in steps:
         if step.arrow_style in _ARROW_NOTES:

@@ -1011,6 +1011,9 @@ def classify_from_cdxml(cdxml_path: str,
     tree = ET.parse(cdxml_path)
     root = tree.getroot()
     page = _get_page(root)
+    from .scheme_reader import leave_out_long_texts
+    for warning in leave_out_long_texts(page):
+        print(warning, file=sys.stderr)
 
     # --- Parse <step> metadata ---
     scheme = page.find("scheme")

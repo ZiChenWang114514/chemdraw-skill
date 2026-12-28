@@ -345,25 +345,33 @@ _SEPARATOR = re.compile(r"[;,]\s*(?![^()]*\))")
 # The number of a stage: "1. ", "ii) ", "(2) ".
 _STAGE = re.compile(r"(^|[;,])\s*\(?(?:\d|[ivx]+)[.)]\s+")
 # A comma between the locants of a name does not either: "1,4-dioxane", "N,N-DMF", "2,2'-bipyridine".
-_LOCANTS = re.compile(r"(?<![^\s,;/(\[])(?:\d+[a-z]?|[NOSP])'*(?:,(?:\d+[a-z]?|[NOSP])'*)+(?=-)")
+_LOCANTS = re.compile(r"(?<![^\s,;/(\[])(?:\d+[a-z]?|[NOSP])'*(?:,(?:\d+[a-z]?|[NOSP])'*)+(-?)")
 _QUALIFIER = r"cat\.?|catalytic|aq\.?|sat\.?|conc\.?|dil\.?|anhyd\.?|anhydrous|xs\.?|excess"
-_LOADING = re.compile(rf"\s*\(\s*(?:{_AMOUNT}|{_QUALIFIER})(?:\s*,\s*(?:{_AMOUNT}|{_QUALIFIER}))*\s*\)\s*$", re.IGNORECASE)
+# What stands between the brackets.
+_LOADING = re.compile(rf"\s*(?:{_AMOUNT}|{_QUALIFIER})(?:\s*,\s*(?:{_AMOUNT}|{_QUALIFIER}))*\s*", re.IGNORECASE)
 
 
 def _separated(line: str) -> List[str]:
     """The entries of a line that lists reagents and conditions, without the numbers of the stages."""
-    kept = _LOCANTS.sub(lambda found: found[0].replace(",", "\0"), _STAGE.sub(r"\1", line))
+    # The hyphen is looked at after the match: asked for in the pattern, a list without one is read from every number.
+    kept = _LOCANTS.sub(lambda found: found[0].replace(",", "\0") if found[1] else found[0], _STAGE.sub(r"\1", line))
     return [part.replace("\0", ",") for part in _SEPARATOR.split(kept)]
 
 
 def strip_loading(text: str) -> str:
     """The reagent without its amount or qualifier: "Pd(OAc)2 (5 mol %)" and "HCl (aq.)" as Pd(OAc)2 and HCl."""
     text = text.strip()
-    while True:
-        shorter = _LOADING.sub("", text)
-        if shorter == text or not shorter:
-            return text
-        text = shorter
+    end = len(text)
+    while text.endswith(")", 0, end):  # from the end, so that every character is read once
+        start = text.rfind("(", 0, end)
+        if start < 0 or not _LOADING.fullmatch(text, start + 1, end - 1):
+            break
+        while start and text[start - 1].isspace():
+            start -= 1
+        if not start:
+            break
+        end = start
+    return text[:end]
 
 
 def split_condition_text(text: str) -> List[str]:
@@ -673,11 +681,12 @@ def _extract_from_cdxml(cdxml_path: str,
     from ..rdkit_utils import frag_to_mw, frag_to_smiles_resolved
     from .scheme_reader import (
         _chemical_names, _classify_text_species, _find_nearby_label,
-        _find_steps, _resolve_arrow)
+        _find_steps, _resolve_arrow, leave_out_long_texts)
 
     page = parse_cdxml(cdxml_path).getroot().find(".//page")
     if page is None:
         return [], ["No <page> element found in CDXML"], [], None
+    too_long = leave_out_long_texts(page)
     id_map = build_id_map(page)
     steps, _, _ = _find_steps(page, id_map)
     if not steps:
@@ -689,7 +698,7 @@ def _extract_from_cdxml(cdxml_path: str,
     step = steps[0]
     arrow = _resolve_arrow(page, step.arrow_elem_id, id_map) if step.arrow_elem_id else None
     style = arrow_style(arrow) if arrow is not None else "solid"
-    warnings = [_ARROW_WARNINGS[style]] if style in _ARROW_WARNINGS else []
+    warnings = too_long + ([_ARROW_WARNINGS[style]] if style in _ARROW_WARNINGS else [])
 
     left, right = step.reactant_elem_ids, step.product_elem_ids
     if style == "retrosynthetic":
