@@ -98,26 +98,26 @@
 
 ## `resolve.name_check`
 
-- **function**, line 379: `broken_complex(name: str, smiles: str) -> Optional[str]` - What is wrong with a record that stores a transition-metal compound as loose, reprotonated pieces.
-- **function**, line 313: `element_symbol(name: str) -> Optional[str]` - The metal a bare symbol names; non-metals are not single atoms, and Ac, Pr, Ts are also groups.
-- **function**, line 281: `failure_hint(name: str) -> str` - The next step after a failed lookup.
+- **function**, line 380: `broken_complex(name: str, smiles: str) -> Optional[str]` - What is wrong with a record that stores a transition-metal compound as loose, reprotonated pieces.
+- **function**, line 314: `element_symbol(name: str) -> Optional[str]` - The metal a bare symbol names; non-metals are not single atoms, and Ac, Pr, Ts are also groups.
+- **function**, line 282: `failure_hint(name: str) -> str` - The next step after a failed lookup.
 - **function**, line 165: `formula_compositions(name: str) -> tuple` - Compositions stated by a name that is written as a formula ("COCl2", "Pd(PPh3)4"), read by its capitals.
-- **function**, line 450: `formula_conflict(name: str, smiles: str) -> Optional[str]` - How a structure contradicts the composition that the capitals of a formula state, else None.
+- **function**, line 451: `formula_conflict(name: str, smiles: str) -> Optional[str]` - How a structure contradicts the composition that the capitals of a formula state, else None.
 - **function**, line 176: `formula_key(name: str) -> Optional[tuple]` - Equal for a metal complex written with its ligands in another order ("PdCl2(PPh3)2", "Pd(PPh3)2Cl2").
-- **function**, line 298: `is_abbreviation(name: str) -> bool` - Letters only and mostly capitals ("CSA", "m-CPBA"), or a short lower-case run without a vowel ("dppm").
-- **function**, line 308: `is_acronym(name: str) -> bool` - Three or more capitals that may be read as a formula but usually are not one ("BOP", "HFIP").
-- **function**, line 266: `is_condition(text: str) -> bool` - True for a temperature, time, amount or atmosphere, which no converter has to be asked about.
-- **function**, line 288: `is_smiles(text: str) -> bool` - True for text that can only be a SMILES, so it is not a name to look up.
-- **function**, line 470: `judge(name: str, smiles: str, tier: str) -> Verdict` - Decide whether a structure found for ``name`` can be what the name says.
+- **function**, line 299: `is_abbreviation(name: str) -> bool` - Letters only and mostly capitals ("CSA", "m-CPBA"), or a short lower-case run without a vowel ("dppm").
+- **function**, line 309: `is_acronym(name: str) -> bool` - Three or more capitals that may be read as a formula but usually are not one ("BOP", "HFIP").
+- **function**, line 267: `is_condition(text: str) -> bool` - True for a temperature, time, amount or atmosphere, which no converter has to be asked about.
+- **function**, line 289: `is_smiles(text: str) -> bool` - True for text that can only be a SMILES, so it is not a name to look up.
+- **function**, line 471: `judge(name: str, smiles: str, tier: str) -> Verdict` - Decide whether a structure found for ``name`` can be what the name says.
 - **function**, line 31: `plain(name: str) -> str` - The name as tables and converters spell it: Greek letters as words, plain dashes, primes and digits.
 - **function**, line 56: `plain_alkyl(text: str) -> str` - ``t-Bu``, ``tert-Bu`` and ``i-Pr`` as the groups ``tBu`` and ``iPr``.
 - **function**, line 170: `pubchem_spellings(name: str) -> list[str]` - The name, and an isotope label in front ("13C-methanol") moved behind it as PubChem writes it.
 - **function**, line 224: `refusal(name: str) -> Optional[str]` - Why a name cannot stand for one structure, before anything is looked up; None when it may.
 - **function**, line 190: `split_adduct(name: str) -> Optional[list[tuple[int, str]]]` - ``"CeCl3.7H2O"`` or ``"TBAF trihydrate"`` as (count, component) pairs, else None.
-- **function**, line 276: `states_an_amount(text: str) -> bool` - True for "Pd(PPh3)4 (5 mol%)" or "K2CO3 (2 equiv)", which is no name a converter can read.
+- **function**, line 277: `states_an_amount(text: str) -> bool` - True for "Pd(PPh3)4 (5 mol%)" or "K2CO3 (2 equiv)", which is no name a converter can read.
 - **function**, line 96: `structure_composition(mol) -> Counter` - Atoms of a structure by symbol, deuterium as D and tritium as T; attachment points are not counted.
-- **function**, line 322: `substituent(name: str) -> Optional[str]` - SMILES of a common protecting or alkyl group ("Boc", "SEM", "CF3") closed with hydrogen, else None.
-- **class**, line 414: `Verdict` - ``ok`` uses the structure, ``doubt`` offers it as a low-confidence candidate, ``reject`` drops it.
+- **function**, line 323: `substituent(name: str) -> Optional[str]` - SMILES of a common protecting or alkyl group ("Boc", "SEM", "CF3") closed with hydrogen, else None.
+- **class**, line 415: `Verdict` - ``ok`` uses the structure, ``doubt`` offers it as a low-confidence candidate, ``reject`` drops it.
 
 ## `resolve.network_policy`
 

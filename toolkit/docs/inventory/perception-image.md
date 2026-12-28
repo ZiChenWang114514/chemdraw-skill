@@ -114,7 +114,7 @@
 ## `perception.reactant_heuristic`
 
 - **function**, line 1001: `classify_from_cdxml(cdxml_path: str, mcs_threshold: float = 0.3, use_rxnmapper: bool = False, use_network: bool = False) -> Dict[str, Any]` - Parse a CDXML reaction file and classify all reagents.
-- **function**, line 1122: `classify_from_smiles(reagent_smiles: List[str], product_smiles: str, reagent_names: Optional[List[str]] = None, mcs_threshold: float = 0.3, use_rxnmapper: bool = True) -> Dict[str, Any]` - Classify reagents given as SMILES strings.
+- **function**, line 1125: `classify_from_smiles(reagent_smiles: List[str], product_smiles: str, reagent_names: Optional[List[str]] = None, mcs_threshold: float = 0.3, use_rxnmapper: bool = True) -> Dict[str, Any]` - Classify reagents given as SMILES strings.
 - **function**, line 966: `classify_reagents(reagents: List[ReagentInfo], product_smiles: Union[str, List[str]], mcs_threshold: float = 0.3, use_rxnmapper: bool = True) -> List[ReagentInfo]` - Classify each reagent using a two-tier strategy.
 - **function**, line 471: `mcs_ratio(reagent_smiles: str, product_smiles: str) -> Optional[float]` - Compute MCS heavy-atom ratio: MCS_atoms / reagent_heavy_atoms.
 - **class**, line 37: `ReagentInfo` - Information about a single reagent being classified.
@@ -122,9 +122,9 @@
 
 ## `perception.reaction_parser`
 
-- **function**, line 419: `extract_conditions_from_text(text: str) -> List[str]` - Extract condition tokens (temperature, time, atmosphere) from text.
-- **class**, line 645: `MultiStepSchemeError` - The file holds more than the one reaction this parser describes.
-- **function**, line 1755: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, experiment: Optional[str] = None, use_rxnmapper: bool = False, use_rxn_insight: bool = True, use_network: bool = False, verbose: bool = False) -> ReactionDescriptor` - Parse reaction from ELN files and return a ReactionDescriptor.
+- **function**, line 427: `extract_conditions_from_text(text: str) -> List[str]` - Extract condition tokens (temperature, time, atmosphere) from text.
+- **class**, line 653: `MultiStepSchemeError` - The file holds more than the one reaction this parser describes.
+- **function**, line 1764: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, experiment: Optional[str] = None, use_rxnmapper: bool = False, use_rxn_insight: bool = True, use_network: bool = False, verbose: bool = False) -> ReactionDescriptor` - Parse reaction from ELN files and return a ReactionDescriptor.
 - **function**, line 290: `reaction_summary(json_path: str, species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Load a reaction JSON and return a slim summary for LLM context.
 - **class**, line 114: `ReactionDescriptor` - Complete parsed reaction description.
 - **method**, line 148: `ReactionDescriptor.from_dict(d: dict) -> 'ReactionDescriptor'` - No public docstring in the audited version.
@@ -137,12 +137,13 @@
 - **method**, line 170: `ReactionDescriptor.to_json(path: str, pretty: bool = True) -> None` - No public docstring in the audited version.
 - **class**, line 57: `SpeciesDescriptor` - A single chemical species in the reaction.
 - **method**, line 107: `SpeciesDescriptor.to_dict() -> dict` - No public docstring in the audited version.
-- **function**, line 369: `split_condition_text(text: str) -> List[str]` - Split a merged condition text block into individual chemical tokens.
-- **function**, line 359: `strip_loading(text: str) -> str` - The reagent without its amount or qualifier: "Pd(OAc)2 (5 mol %)" and "HCl (aq.)" as Pd(OAc)2 and HCl.
+- **function**, line 377: `split_condition_text(text: str) -> List[str]` - Split a merged condition text block into individual chemical tokens.
+- **function**, line 361: `strip_loading(text: str) -> str` - The reagent without its amount or qualifier: "Pd(OAc)2 (5 mol %)" and "HCl (aq.)" as Pd(OAc)2 and HCl.
 
 ## `perception.scheme_reader`
 
-- **function**, line 2529: `read_scheme(cdxml_path: str, use_network: bool = False, use_chemscript: bool = False, verbose: bool = False, segment: bool = False, _scheme_filter: Optional[Set[str]] = None) -> SchemeDescription` - Read a CDXML reaction scheme and return a structured description.
+- **function**, line 286: `leave_out_long_texts(page: ET.Element) -> List[str]` - Empty every text of ``page`` with a line that is too long for a name or a condition; a warning for each.
+- **function**, line 2549: `read_scheme(cdxml_path: str, use_network: bool = False, use_chemscript: bool = False, verbose: bool = False, segment: bool = False, _scheme_filter: Optional[Set[str]] = None) -> SchemeDescription` - Read a CDXML reaction scheme and return a structured description.
 - **class**, line 116: `SchemeDescription` - Complete structured description of a reaction scheme.
 - **method**, line 180: `SchemeDescription.from_dict(d: dict) -> 'SchemeDescription'` - No public docstring in the audited version.
 - **method**, line 175: `SchemeDescription.from_json(path: str) -> 'SchemeDescription'` - No public docstring in the audited version.
