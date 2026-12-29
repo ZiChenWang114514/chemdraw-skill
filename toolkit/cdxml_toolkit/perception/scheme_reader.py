@@ -70,7 +70,7 @@ class SpeciesRecord:
                                           # "footnote", "yield", "compound_label",
                                           # "citation", "bioactivity"
     is_solvent: bool = False              # True if reagent_db role == "solvent"
-    equiv_text: Optional[str] = None      # e.g. "1.2 eq", "5 mol%"
+    equiv_text: Optional[str] = None      # as written: "1.2 eq", "60%, 1.2 equiv", "30 bar"
 
     def to_dict(self) -> dict:
         return {k: v for k, v in asdict(self).items()
@@ -867,14 +867,6 @@ def _names_a_chemical(token: str) -> bool:
     )
 
 
-_EQUIV_RE = re.compile(
-    r"(?<!\s)\s*\((\d+(?:\.\d*)?\s*(?:eq\.?|equiv\.?|mol\s*%))\)\s*$", re.IGNORECASE)
-_RATIO_RE = re.compile(r"(?<!\s)\s*\(\d+:\d+\)\s*$")
-_QUALIFIER_RE = re.compile(
-    r"(?<!\s)\s*\((cat\.?|xs|excess|anhyd\.?|aq\.?|anhydrous|catalytic|sat\.?|"
-    r"conc\.?|dil\.?)\)\s*$", re.IGNORECASE)
-
-
 def _chemical_names(text: str) -> List[Tuple[str, Optional[str]]]:
     """``(name, amount)`` of each compound named in a text block by an arrow.
 
@@ -883,18 +875,18 @@ def _chemical_names(text: str) -> List[Tuple[str, Optional[str]]]:
     An amount such as "(1.5 equiv)" goes with the name before it.
     """
     from ..resolve.reagent_db import get_reagent_db
+    from .reaction_parser import reagent_and_amount, strip_loading
     db = get_reagent_db()
 
     names: List[Tuple[str, Optional[str]]] = []
     for line in text.split("\n"):
-        for part in re.split(r";\s*|,\s+", line.strip()):
-            amount = _EQUIV_RE.search(part)
-            part = _RATIO_RE.sub("", _EQUIV_RE.sub("", part)).strip()
-            whole = db.entry_for_name(_QUALIFIER_RE.sub("", part).lower())
-            for name in [part] if whole else part.split("/"):
-                name = _QUALIFIER_RE.sub("", name).strip()
+        # What stands in brackets belongs to the name before it: "NaH (60%, 1.2 equiv)", "MeOH/THF (1:1, v/v)".
+        for part in re.split(r"(?:;\s*|,\s+)(?![^()]*\))", line.strip()):
+            part, amount = reagent_and_amount(part)
+            for name in [part] if db.entry_for_name(part.lower()) else re.split(r"/(?![^()]*\))", part):
+                name = strip_loading(name)
                 if name and _names_a_chemical(name):
-                    names.append((name, amount.group(1) if amount else None))
+                    names.append((name, amount))
                     amount = None
     return names
 

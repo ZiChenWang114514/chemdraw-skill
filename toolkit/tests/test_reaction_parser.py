@@ -13,12 +13,14 @@ from cdxml_toolkit.perception.reaction_parser import (
     SpeciesDescriptor,
     ReactionDescriptor,
     reaction_summary,
+    reagent_and_amount,
     split_condition_text,
     _is_condition_token,
     _resolve_text_label,
     _build_reaction_smiles,
     _deduplicate_species,
 )
+from cdxml_toolkit.perception.scheme_reader import _chemical_names
 
 # Check RDKit availability
 try:
@@ -974,3 +976,28 @@ def test_the_locants_of_a_name_are_not_separate_reagents(text, reagents, conditi
 
     assert split_condition_text(text) == reagents
     assert extract_conditions_from_text(text) == conditions
+
+
+# --- amounts beside a reagent -------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text, names", [
+    ("Pd/C (10 wt %)", [("Pd/C", "10 wt %")]), ("Pd/C (10 wt%, cat.)", [("Pd/C", "10 wt%, cat.")]),
+    ("Pd/C (10 mol % Pd)", [("Pd/C", "10 mol % Pd")]), ("10% Pd/C", [("Pd/C", "10%")]),
+    ("NaH (60%, 1.2 equiv)", [("NaH", "60%, 1.2 equiv")]),
+    ("NaH (1.2 equiv; 60% in mineral oil)", [("NaH", "1.2 equiv; 60% in mineral oil")]),
+    ("n-BuLi (2.5 M in hexanes, 1.1 equiv)", [("n-BuLi", "2.5 M in hexanes, 1.1 equiv")]),
+    ("HCl (1 M, aq.)", [("HCl", "1 M, aq.")]),
+    ("H2O2 (30% aq.)", [("H2O2", "30% aq.")]), ("sat. aq. NaHCO3", [("NaHCO3", None)]), ("2 M HCl", [("HCl", "2 M")]),
+    ("CO (1 atm)", [("CO", "1 atm")]), ("CuI (10-20 mol %)", [("CuI", "10-20 mol %")]),
+    ("5 mol % Pd(OAc)2, 10 mol % PPh3", [("Pd(OAc)2", "5 mol %"), ("PPh3", "10 mol %")]),
+    ("MeOH/THF (1:1, v/v)", [("MeOH", None), ("THF", None)]), ("dioxane/H2O (3:1)", [("dioxane", None), ("H2O", None)]),
+    ("K2CO3 (2.0 equiv), 80 °C, 16 h", [("K2CO3", "2.0 equiv")]),
+])
+def test_an_amount_goes_with_its_reagent_and_never_becomes_one(text, names):
+    assert _chemical_names(text) == names
+
+
+@pytest.mark.parametrize("text", ["(S)-BINAP (S)", "Pd(PPh3)4", "85% yield", "92% ee", "88% isolated", "88%  isolated", "60% (single isomer)", "1 M in THF",
+                                  "4 Å MS", "80 °C", "2 N", "X (85% yield)", "(1 mol%)", "1,4-dioxane"])
+def test_what_is_no_amount_stays(text):
+    assert reagent_and_amount(text) == (text, None)

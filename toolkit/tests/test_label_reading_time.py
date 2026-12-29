@@ -63,19 +63,21 @@ def test_labels_below_the_limit_are_read_in_little_time(tmp_path, unit):
 @pytest.mark.parametrize("work", [
     lambda: reaction_parser.strip_loading("Pd" + " (1 mol%)" * 20000),
     lambda: reaction_parser.strip_loading("Pd" + " " * 100000 + "(1 mol% x)"),
+    lambda: [reaction_parser.strip_loading(text) for text in ("Pd (1 M in " + " " * 100000 + "! )", "1" * 100000 + " M", "1 M " + "aq. " * 30000,
+                                                              "Pd (" + "1:" * 50000 + ")", "Pd (cat. " + "aq. " * 30000 + "!)")],
     lambda: [name_check.is_condition(text) for text in ("1" * 100000 + "!", "1" + " " * 100000 + "!")],
     lambda: figure_house._YIELD_VALUE.fullmatch("(" + " " * 100000 + "!"),
-], ids=["loadings", "spaces", "condition", "yield"])
+], ids=["loadings", "spaces", "amounts", "condition", "yield"])
 def test_the_time_grows_no_faster_than_the_text(work):
     assert _seconds(work) < LIMIT
 
 
 @pytest.mark.parametrize("text, reagent", [
     ("Pd(OAc)2 (5 mol %) (cat.)", "Pd(OAc)2"), ("K2CO3 (2 equiv) ", "K2CO3"), ("(1 mol%)", "(1 mol%)"),
-    ("(cat.) (1 mol%)", "(cat.)"), ("NaH(60%)", "NaH(60%)"), ("HCl  ( aq. )", "HCl"), (")", ")"), ("", ""),
+    ("(cat.) (1 mol%)", "(cat.)"), ("NaH(60%)", "NaH"), ("HCl  ( aq. )", "HCl"), (")", ")"), ("", ""),
     ("Pd(OAc)2 (5 mol %) in THF", "Pd(OAc)2 (5 mol %) in THF"),
 ])
-def test_what_is_an_amount_has_not_changed(text, reagent):
+def test_what_is_an_amount(text, reagent):
     assert reaction_parser.strip_loading(text) == reagent
 
 
