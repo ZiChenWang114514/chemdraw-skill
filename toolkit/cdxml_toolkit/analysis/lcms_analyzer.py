@@ -876,7 +876,7 @@ def parse_manual_report(pdf_path: str) -> ManualLCMSReport:
     header_match = re.match(
         r'(.+?)\s+([A-Z][A-Za-z0-9]+)\s+'
         r'(\d{1,2}-\w{3}-\d{4})\s*\n\s*(\d{2}:\d{2}:\d{2})?',
-        text
+        text[:400]  # the time grows with the third power of the length
     )
     instrument = header_match.group(2) if header_match else ""
     date_str = header_match.group(3) if header_match else ""

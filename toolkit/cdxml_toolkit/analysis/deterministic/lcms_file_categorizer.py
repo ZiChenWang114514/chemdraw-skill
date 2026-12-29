@@ -691,7 +691,7 @@ def _categorize_suffix(suffix: str, has_explicit_time: bool) -> Tuple[str, float
     if 'moreconc' in lower:
         return 'tracking', 100
     # Volume patterns: NNNul (microliters)
-    if re.match(r'.*\d+ul$', lower):
+    if re.search(r'\dul$', lower):
         return 'tracking', 100
     if 'heatint' in lower or 'rtint' in lower:
         return 'tracking', 100

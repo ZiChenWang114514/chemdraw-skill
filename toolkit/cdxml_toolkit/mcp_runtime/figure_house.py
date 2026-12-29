@@ -30,7 +30,7 @@ from ..render.group_labels import label_box, label_side
 from ..text_formatting import ambiguous_charge_warnings, drawn_text, normalize_condition_text, styled_runs
 from .figure_brief import unknown_keys_error
 
-_YIELD_VALUE = re.compile(r"\s*\(?\s*(\d+(?:\.\d+)?)\s*%?\s*(?:yield)?\s*\)?\s*", re.IGNORECASE)
+_YIELD_VALUE = re.compile(r"\s*(?:\(\s*)?(\d+(?:\.\d+)?)\s*(?:%\s*)?(?:yield\s*)?(?:\)\s*)?", re.IGNORECASE)
 
 
 def _as_list(value: Any) -> list:
