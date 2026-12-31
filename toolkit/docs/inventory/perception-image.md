@@ -122,9 +122,9 @@
 
 ## `perception.reaction_parser`
 
-- **function**, line 427: `extract_conditions_from_text(text: str) -> List[str]` - Extract condition tokens (temperature, time, atmosphere) from text.
-- **class**, line 653: `MultiStepSchemeError` - The file holds more than the one reaction this parser describes.
-- **function**, line 1764: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, experiment: Optional[str] = None, use_rxnmapper: bool = False, use_rxn_insight: bool = True, use_network: bool = False, verbose: bool = False) -> ReactionDescriptor` - Parse reaction from ELN files and return a ReactionDescriptor.
+- **function**, line 460: `extract_conditions_from_text(text: str) -> List[str]` - Extract condition tokens (temperature, time, atmosphere) from text.
+- **class**, line 686: `MultiStepSchemeError` - The file holds more than the one reaction this parser describes.
+- **function**, line 1797: `parse_reaction(cdxml: Optional[str] = None, cdx: Optional[str] = None, csv: Optional[str] = None, rxn: Optional[str] = None, input_dir: Optional[str] = None, experiment: Optional[str] = None, use_rxnmapper: bool = False, use_rxn_insight: bool = True, use_network: bool = False, verbose: bool = False) -> ReactionDescriptor` - Parse reaction from ELN files and return a ReactionDescriptor.
 - **function**, line 290: `reaction_summary(json_path: str, species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Load a reaction JSON and return a slim summary for LLM context.
 - **class**, line 114: `ReactionDescriptor` - Complete parsed reaction description.
 - **method**, line 148: `ReactionDescriptor.from_dict(d: dict) -> 'ReactionDescriptor'` - No public docstring in the audited version.
@@ -135,15 +135,16 @@
 - **method**, line 233: `ReactionDescriptor.summary(species_fields: Optional[List[str]] = None, top_fields: Optional[List[str]] = None, eln_fields: Optional[List[str]] = None) -> dict` - Return a slim summary dict for LLM context.
 - **method**, line 130: `ReactionDescriptor.to_dict() -> dict` - No public docstring in the audited version.
 - **method**, line 170: `ReactionDescriptor.to_json(path: str, pretty: bool = True) -> None` - No public docstring in the audited version.
+- **function**, line 377: `reagent_and_amount(text: str) -> Tuple[str, Optional[str]]` - The reagent without its amounts and qualifiers, and its amount and strength as written.
 - **class**, line 57: `SpeciesDescriptor` - A single chemical species in the reaction.
 - **method**, line 107: `SpeciesDescriptor.to_dict() -> dict` - No public docstring in the audited version.
-- **function**, line 377: `split_condition_text(text: str) -> List[str]` - Split a merged condition text block into individual chemical tokens.
-- **function**, line 361: `strip_loading(text: str) -> str` - The reagent without its amount or qualifier: "Pd(OAc)2 (5 mol %)" and "HCl (aq.)" as Pd(OAc)2 and HCl.
+- **function**, line 410: `split_condition_text(text: str) -> List[str]` - Split a merged condition text block into individual chemical tokens.
+- **function**, line 405: `strip_loading(text: str) -> str` - The reagent without its amount or qualifier: "Pd(OAc)2 (5 mol %)" and "HCl (aq.)" as Pd(OAc)2 and HCl.
 
 ## `perception.scheme_reader`
 
 - **function**, line 286: `leave_out_long_texts(page: ET.Element) -> List[str]` - Empty every text of ``page`` with a line that is too long for a name or a condition; a warning for each.
-- **function**, line 2549: `read_scheme(cdxml_path: str, use_network: bool = False, use_chemscript: bool = False, verbose: bool = False, segment: bool = False, _scheme_filter: Optional[Set[str]] = None) -> SchemeDescription` - Read a CDXML reaction scheme and return a structured description.
+- **function**, line 2541: `read_scheme(cdxml_path: str, use_network: bool = False, use_chemscript: bool = False, verbose: bool = False, segment: bool = False, _scheme_filter: Optional[Set[str]] = None) -> SchemeDescription` - Read a CDXML reaction scheme and return a structured description.
 - **class**, line 116: `SchemeDescription` - Complete structured description of a reaction scheme.
 - **method**, line 180: `SchemeDescription.from_dict(d: dict) -> 'SchemeDescription'` - No public docstring in the audited version.
 - **method**, line 175: `SchemeDescription.from_json(path: str) -> 'SchemeDescription'` - No public docstring in the audited version.

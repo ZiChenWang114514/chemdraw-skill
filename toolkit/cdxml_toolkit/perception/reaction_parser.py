@@ -338,17 +338,33 @@ def _lcms_role(sp: SpeciesDescriptor) -> str:
 # Condition text splitting
 # ---------------------------------------------------------------------------
 
-_AMOUNT = (r"(?:\d+(?:\.\d+)?\s*[-\u2013]\s*)?\d+(?:\.\d+)?\s*(?:eq(?:uiv(?:alents?)?)?\.?|mol\s*%|wt\s*%|"
-           r"atm|bar|psi|[mk]Pa|m?M|m?mol|mg|g|mL)")
+_NUMBER = r"(?:\d+(?:\.\d+)?\s*[-\u2013x\u00d7]\s*)?\d+(?:\.\d+)?\s*"
+# How much of a reagent is taken, and how strong it is.
+_DOSE = r"(?:eq(?:uiv(?:alents?)?)?\.?|(?:mol|wt)\s*%|m?mol|mg|g|mL)"
+_STRENGTH = r"(?:atm|bar|psi|[mk]Pa|m?M|N)"
 # A comma inside a pair of brackets does not separate reagents: "NaH (1.2 equiv, 60%)".
 _SEPARATOR = re.compile(r"[;,]\s*(?![^()]*\))")
 # The number of a stage: "1. ", "ii) ", "(2) ".
 _STAGE = re.compile(r"(^|[;,])\s*\(?(?:\d|[ivx]+)[.)]\s+")
 # A comma between the locants of a name does not either: "1,4-dioxane", "N,N-DMF", "2,2'-bipyridine".
 _LOCANTS = re.compile(r"(?<![^\s,;/(\[])(?:\d+[a-z]?|[NOSP])'*(?:,(?:\d+[a-z]?|[NOSP])'*)+(-?)")
-_QUALIFIER = r"cat\.?|catalytic|aq\.?|sat\.?|conc\.?|dil\.?|anhyd\.?|anhydrous|xs\.?|excess"
-# What stands between the brackets.
-_LOADING = re.compile(rf"\s*(?:{_AMOUNT}|{_QUALIFIER})(?:\s*,\s*(?:{_AMOUNT}|{_QUALIFIER}))*\s*", re.IGNORECASE)
+_QUALIFIER = (r"(?:cat\.?|catalytic|aq\.?|sat\.?|conc\.?|dil\.?|anhyd\.?|anhydrous|xs\.?|excess|dry|degassed|fuming|"
+              r"balloon)")
+# What an amount refers to: "10 mol % Pd", "2.5 M in hexanes", "30% aq.", "10% v/v". A yield or an ee is no amount.
+_BASIS = r"(?:in\s[^,;()]*[^,;()\s]|each|[vw]/[vw]|solution|dispersion|[A-Z][a-z]?)"
+_ENTRY = (rf"(?:(?:{_NUMBER}(?:{_DOSE}|{_STRENGTH}|%)|{_QUALIFIER})(?:\s+{_QUALIFIER})*(?:\s+(?-i:{_BASIS}))?|"
+          rf"\d+(?::\d+)+(?:\s+[vw]/[vw])?|[vw]/[vw])")
+# What stands between the brackets behind a reagent: "5 mol %", "60%, 1.2 equiv", "1:1, v/v".
+_LOADING = re.compile(rf"\s*{_ENTRY}(?:\s*[,;]\s*{_ENTRY})*\s*", re.IGNORECASE)
+_STATED = re.compile(rf"(?<![\d.]){_NUMBER}(?:{_DOSE}|{_STRENGTH}|%)", re.IGNORECASE)
+# The same in front of it: "5 mol % Pd(OAc)2", "2 M HCl", "10% Pd/C", "sat. aq. NaHCO3". A bare percentage before a
+# word or a bracket is a yield: "88% isolated", "60% (single isomer)".
+_WORDS_AHEAD = r"(?:(?:cat\.|catalytic|aq\.|sat\.|conc\.|dil\.|anhyd\.|anhydrous|of)\s+)"
+_AHEAD = re.compile(rf"(?:(?P<percent>{_NUMBER}%)\s+{_WORDS_AHEAD}*(?=(?-i:[A-Z]))|"
+                    rf"(?:(?P<amount>{_NUMBER}(?:eq(?:uiv)?\.?|(?:mol|wt)\s*%|{_STRENGTH}))\s+{_WORDS_AHEAD}*|"
+                    rf"{_WORDS_AHEAD}+)(?=[A-Za-z(\[]))"
+                    r"(?!(?:yield|ee|de|dr|er|conv|brsm|b\.r|over|after|in|to|for|and|or|combined|purity)\b)",
+                    re.IGNORECASE)
 
 
 def _separated(line: str) -> List[str]:
@@ -358,20 +374,37 @@ def _separated(line: str) -> List[str]:
     return [part.replace("\0", ",") for part in _SEPARATOR.split(kept)]
 
 
+def reagent_and_amount(text: str) -> Tuple[str, Optional[str]]:
+    """The reagent without its amounts and qualifiers, and its amount and strength as written.
+
+    "Pd/C (10 wt %)" is ("Pd/C", "10 wt %"), "NaH (60%, 1.2 equiv)" is ("NaH", "60%, 1.2 equiv") and
+    "HCl (aq.)" is ("HCl", None).
+    """
+    text = text.strip()
+    start, end = 0, len(text)
+    stated: List[str] = []
+    ahead = _AHEAD.match(text)
+    if ahead:
+        start = ahead.end()
+        stated += [part for part in ahead.groups() if part]
+    while text.endswith(")", start, end):  # from the end, so that every character is read once
+        opening = text.rfind("(", start, end)
+        if opening < 0 or not _LOADING.fullmatch(text, opening + 1, end - 1):
+            break
+        before = opening
+        while before > start and text[before - 1].isspace():
+            before -= 1
+        if before == start:
+            break
+        if _STATED.search(text, opening + 1, end - 1):
+            stated.append(text[opening + 1:end - 1].strip())
+        end = before
+    return text[start:end], ", ".join(stated) or None
+
+
 def strip_loading(text: str) -> str:
     """The reagent without its amount or qualifier: "Pd(OAc)2 (5 mol %)" and "HCl (aq.)" as Pd(OAc)2 and HCl."""
-    text = text.strip()
-    end = len(text)
-    while text.endswith(")", 0, end):  # from the end, so that every character is read once
-        start = text.rfind("(", 0, end)
-        if start < 0 or not _LOADING.fullmatch(text, start + 1, end - 1):
-            break
-        while start and text[start - 1].isspace():
-            start -= 1
-        if not start:
-            break
-        end = start
-    return text[:end]
+    return reagent_and_amount(text)[0]
 
 
 def split_condition_text(text: str) -> List[str]:
@@ -740,7 +773,7 @@ def _extract_from_cdxml(cdxml_path: str,
             if _classify_text_species(text) != "chemical":
                 continue
             for name, amount in _chemical_names(text):
-                equiv = re.match(r"([\d.]+)\s*eq", amount or "", re.IGNORECASE)
+                equiv = re.search(r"(?<![\d.])(\d+(?:\.\d+)?)\s*eq", amount or "", re.IGNORECASE)
                 add(smiles=_resolve_text_label(name, use_network=use_network, sent=sent),
                     name=name, role=role, source="text_label", source_id=eid, position=positions[eid],
                     csv_equiv=equiv.group(1) if equiv else None)
