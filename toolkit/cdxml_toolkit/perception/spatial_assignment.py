@@ -164,29 +164,6 @@ def project_onto_arrow(
     return (parallel, perpendicular)
 
 
-def point_to_segment_distance(
-    point: Tuple[float, float],
-    seg_start: Tuple[float, float],
-    seg_end: Tuple[float, float],
-) -> float:
-    """Shortest distance from *point* to the line segment [seg_start, seg_end]."""
-    sx, sy = seg_start
-    ex, ey = seg_end
-    dx, dy = ex - sx, ey - sy
-    len_sq = dx * dx + dy * dy
-
-    if len_sq < 1e-18:
-        return math.hypot(point[0] - sx, point[1] - sy)
-
-    # Parameter t for projection onto the infinite line
-    t = ((point[0] - sx) * dx + (point[1] - sy) * dy) / len_sq
-    t = max(0.0, min(1.0, t))
-
-    proj_x = sx + t * dx
-    proj_y = sy + t * dy
-    return math.hypot(point[0] - proj_x, point[1] - proj_y)
-
-
 # ---------------------------------------------------------------------------
 # Arrow vector construction
 # ---------------------------------------------------------------------------

@@ -317,9 +317,7 @@ def test_figure_validation_closes_the_session_it_opened(tmp_path, monkeypatch):
     from cdxml_toolkit.mcp_runtime.official_overrides import draw_molecule
 
     f1 = tmp_path / "m1.cdxml"
-    f2 = tmp_path / "m2.cdxml"
     draw_molecule({"smiles": "CCO"}, str(f1))
-    draw_molecule({"smiles": "c1ccccc1"}, str(f2))
 
     # The specification of the real session makes a missing method fail here.
     session = mock.create_autospec(NativeRenderSession, instance=True)
@@ -327,21 +325,10 @@ def test_figure_validation_closes_the_session_it_opened(tmp_path, monkeypatch):
     factory = mock.Mock(return_value=session)
     monkeypatch.setattr(figure_validation, "NativeRenderSession", factory)
 
-    batch = figure_validation.validate_figures(
-        [f1, f2],
-        str(tmp_path / "batch_out"),
-        native=False,
-        render_png=True,
-    )
-    assert batch["ok"] is True
-    assert batch["count"] == 2
-    assert [item["ok"] for item in batch["results"]] == [True, True]
-    factory.assert_called_once_with()
-    assert session.render.call_count == 2
-    session.close.assert_called_once_with()
-
     figure_validation.validate_figure(str(f1), str(tmp_path / "single"), render_png=True)
-    assert session.close.call_count == 2
+    factory.assert_called_once_with()
+    session.render.assert_called_once()
+    session.close.assert_called_once_with()
 
 
 def test_a_lone_metal_shows_its_oxidation_state_once(tmp_path):

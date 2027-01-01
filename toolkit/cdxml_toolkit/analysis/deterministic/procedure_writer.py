@@ -231,13 +231,11 @@ def _build_arg_parser() -> argparse.ArgumentParser:
                    help="Exact mass (MW) of desired product. "
                         "Auto-detected from CSV if not provided.")
     p.add_argument("--predict-byproducts", action="store_true",
-                   help="Predict reaction byproducts via FlowER for LCMS "
-                        "matching (requires 'flower' conda env; results "
-                        "are cached)")
+                   help="Ignored; kept so existing command lines keep working")
     p.add_argument("--flower-json", default=None,
-                   help="Pre-computed FlowER byproduct predictions JSON "
-                        "(from run_pipeline Phase 3.15). Adds predicted "
-                        "byproducts to expected species for LCMS matching.")
+                   help="JSON list of expected byproducts (name, role, "
+                        "exact_mass, smiles, adducts) to add to the "
+                        "expected species for LCMS matching.")
     p.add_argument("--tracking-json", default=None,
                    help="Pre-computed multi-LCMS tracking analysis JSON "
                         "(from multi_lcms_analyzer --json). Skips re-parsing "
@@ -314,12 +312,11 @@ def _main_inner(args) -> int:
 
     # Extract expected masses from CDX/RXN (or CSV fallback)
     print("\nDetermining expected species masses...", file=sys.stderr)
-    expected = extract_expected_masses(
-        exp, predict_byproducts=args.predict_byproducts)
+    expected = extract_expected_masses(exp)
 
-    # Load pre-computed FlowER byproduct predictions if provided
+    # Load pre-computed byproduct predictions if provided
     if args.flower_json and os.path.isfile(args.flower_json):
-        print(f"\nLoading FlowER predictions from "
+        print(f"\nLoading byproduct predictions from "
               f"{os.path.basename(args.flower_json)}...", file=sys.stderr)
         try:
             import json as _json
@@ -344,10 +341,10 @@ def _main_inner(args) -> int:
                 expected.append(sp)
                 existing_masses.append(em)
                 n_loaded += 1
-            print(f"  Loaded {n_loaded} byproduct(s) from FlowER JSON",
+            print(f"  Loaded {n_loaded} byproduct(s) from the JSON file",
                   file=sys.stderr)
         except Exception as e:
-            print(f"  Warning: Could not load FlowER JSON: {e}",
+            print(f"  Warning: Could not load the byproduct JSON: {e}",
                   file=sys.stderr)
 
     for sp in expected:
@@ -422,28 +419,6 @@ def _main_inner(args) -> int:
     notes = build_notes_section(exp, expected, tracking, purified)
 
     result = assemble_output(procedure, characterization, notes)
-
-    # FlowER byproduct reference CDXML (if predictions were made via
-    # --predict-byproducts inline mode)
-    if args.predict_byproducts and args.output:
-        try:
-            if __package__:
-                from .mass_resolver import get_last_flower_predictions
-            else:
-                from mass_resolver import get_last_flower_predictions
-            from experiments.byproduct_prediction.flower_predictor import (
-                write_byproducts_cdxml,
-            )
-            flower_all = get_last_flower_predictions()
-            if flower_all:
-                base, _ = os.path.splitext(args.output)
-                cdxml_path = f"{base}-flower-predictions.cdxml"
-                write_byproducts_cdxml(flower_all, cdxml_path)
-        except ImportError:
-            pass
-        except Exception as e:
-            print(f"  Warning: Could not write FlowER CDXML: {e}",
-                  file=sys.stderr)
 
     # Output
     if args.output:

@@ -74,38 +74,6 @@ SOLVENT_PEAKS_1H: dict[str, list[dict[str, object]]] = {
         {'ppm': 1.52, 'shift': 1.52, 'label': 'HDO', 'species': 'HDO', 'kind': 'water', 'multiplicity': 's', 'solvent': 'CD2Cl2'},
     ],
 }
-_SOLVENT_1H_ALIASES: dict[str, str] = {
-    'cdcl3': 'CDCl3',
-    'chloroform': 'CDCl3',
-    'chloroformd': 'CDCl3',
-    'trichloromethane': 'CDCl3',
-    'dmsod6': 'DMSO-d6',
-    'd6dmso': 'DMSO-d6',
-    'dmso': 'DMSO-d6',
-    'cd3od': 'CD3OD',
-    'meod': 'CD3OD',
-    'methanold4': 'CD3OD',
-    'd4methanol': 'CD3OD',
-    'd2o': 'D2O',
-    'water': 'D2O',
-    'heavywater': 'D2O',
-    'acetoned6': 'Acetone-d6',
-    'd6acetone': 'Acetone-d6',
-    'acetone': 'Acetone-d6',
-    'cd3cn': 'CD3CN',
-    'mecnd3': 'CD3CN',
-    'acetonitriled3': 'CD3CN',
-    'acetonitrile': 'CD3CN',
-    'c6d6': 'C6D6',
-    'benzened6': 'C6D6',
-    'benzene': 'C6D6',
-    'thfd8': 'THF-d8',
-    'd8thf': 'THF-d8',
-    'thf': 'THF-d8',
-    'cd2cl2': 'CD2Cl2',
-    'dcmd2': 'CD2Cl2',
-    'dichloromethaned2': 'CD2Cl2',
-}
 SOLVENT_TOLERANCE = 0.15
 
 _NUMBER = r'\d+(?:\.\d+)?'
@@ -241,76 +209,6 @@ def distinct_carbons(mol) -> int:
 
 def _solvent_key(name) -> str:
     return re.sub(r'[\s_\-]', '', str(name or '')).lower()
-
-
-def _resolve_solvent_1h(solvent: str) -> str | None:
-    if not solvent:
-        return None
-    if solvent in SOLVENT_PEAKS_1H:
-        return solvent
-    key = _solvent_key(solvent)
-    return _SOLVENT_1H_ALIASES.get(key)
-
-
-def is_solvent_peak_1h(ppm: float, solvent: str, tolerance: float = 0.05) -> dict | None:
-    """Return the matched 1H residual solvent peak dict if ``ppm`` is within ``tolerance``, else ``None``."""
-    canonical = _resolve_solvent_1h(solvent)
-    if canonical is None:
-        return None
-    val = float(ppm)
-    tol = float(tolerance)
-    best_entry: dict[str, object] | None = None
-    best_delta = tol + 1.0
-    for entry in SOLVENT_PEAKS_1H.get(canonical, ()):
-        ref_ppm = float(entry['ppm'])  # type: ignore[arg-type]
-        delta = abs(val - ref_ppm)
-        if delta <= tol and delta < best_delta:
-            best_delta = delta
-            best_entry = entry
-    if best_entry is None:
-        return None
-    matched = dict(best_entry)
-    matched['observed_ppm'] = val
-    matched['delta_ppm'] = round(best_delta, 4)
-    return matched
-
-
-def filter_solvent_peaks_1h(peaks: list, solvent: str, tolerance: float = 0.05) -> list:
-    """Filter out 1H residual solvent and HDO peaks from ``peaks`` (numbers, dicts, or peak objects)."""
-    if not peaks:
-        return []
-    canonical = _resolve_solvent_1h(solvent)
-    if canonical is None:
-        return list(peaks)
-
-    filtered = []
-    for item in peaks:
-        ppm_val: float | None = None
-        if isinstance(item, (int, float)):
-            ppm_val = float(item)
-        elif isinstance(item, dict):
-            raw = item.get('ppm')
-            if raw is None:
-                raw = item.get('shift')
-            if raw is None:
-                raw = item.get('center')
-            if raw is not None:
-                try:
-                    ppm_val = float(raw)
-                except (TypeError, ValueError):
-                    ppm_val = None
-        else:
-            raw = getattr(item, 'ppm', getattr(item, 'shift', None))
-            if raw is not None:
-                try:
-                    ppm_val = float(raw)
-                except (TypeError, ValueError):
-                    ppm_val = None
-
-        if ppm_val is not None and is_solvent_peak_1h(ppm_val, canonical, tolerance=tolerance) is not None:
-            continue
-        filtered.append(item)
-    return filtered
 
 
 def _text(value) -> str:

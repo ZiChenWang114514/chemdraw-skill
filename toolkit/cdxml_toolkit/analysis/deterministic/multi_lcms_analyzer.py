@@ -634,11 +634,6 @@ def _trend_detector_label(compound: Compound) -> str:
     return "254nm"
 
 
-def compute_uv_consensus(compound: Compound):
-    """Deduplicate UV lambda-max across all observations."""
-    pass  # UV lambda-max is populated via _collect_uv_lambda_max
-
-
 def detect_outlier_files(files: List[FileEntry]) -> Tuple[set, set]:
     """
     Flag files that look like blanks/outliers or have ambiguous timing.

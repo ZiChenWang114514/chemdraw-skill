@@ -790,10 +790,6 @@ def cmd_scientific(ns):
     if not spec or not output:
         raise SystemExit(f'scientific needs SPEC.json and OUTPUT, e.g. cdx.py scientific {ns.operation} spec.json OUTPUT')
     from cdxml_toolkit.scientific import __main__ as sci_main
-    main_fn = getattr(sci_main, 'main', None)
-    if callable(main_fn):
-        rc = main_fn([ns.operation, '--spec', str(spec), '--output', str(output)])
-        return int(rc) if isinstance(rc, int) else 0
     out = sci_main.run(ns.operation, spec, output)
     print(json.dumps(out, ensure_ascii=False, indent=2))
     return 0

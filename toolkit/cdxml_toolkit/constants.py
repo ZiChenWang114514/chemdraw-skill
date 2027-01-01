@@ -20,7 +20,7 @@ Sections:
 
 # Bond length -- float for geometry calculations
 # Originally in: alignment.py, scheme_polisher_v2.py, coord_normalizer.py,
-#   reaction_from_image.py, reaction_cleanup.py (~line 772), scheme_aligner.py (~line 146)
+#   reaction_from_image.py, reaction_cleanup.py (~line 772)
 ACS_BOND_LENGTH = 14.40
 
 # Bond length -- string for CDXML XML attributes

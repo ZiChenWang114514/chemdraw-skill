@@ -40,14 +40,10 @@ from cdxml_toolkit.scientific.nmr_compare import compare_shifts
 from cdxml_toolkit.scientific.spectra import (
     analyze_spectrum,
     build_nmr_cdxml,
-    nmr_to_cdxml,
-    plot_nmr,
 )
 from cdxml_toolkit.spectral_text import (
     SOLVENT_PEAKS_13C,
     SOLVENT_PEAKS_1H,
-    filter_solvent_peaks_1h,
-    is_solvent_peak_1h,
 )
 
 
@@ -355,8 +351,8 @@ def test_multi_lcms_internal_standard_normalization_by_mw_and_rt() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_solvent_peaks_1h_and_filtering() -> None:
-    """Verify SOLVENT_PEAKS_1H table, is_solvent_peak_1h, and filter_solvent_peaks_1h."""
+def test_solvent_peak_tables() -> None:
+    """Verify the SOLVENT_PEAKS_1H and SOLVENT_PEAKS_13C tables."""
     expected_solvents = {
         "CDCl3": (7.26, 1.56),
         "DMSO-d6": (2.50, 3.33),
@@ -370,31 +366,13 @@ def test_solvent_peaks_1h_and_filtering() -> None:
     }
     assert set(expected_solvents).issubset(set(SOLVENT_PEAKS_1H))
     assert "CDCl3" in SOLVENT_PEAKS_13C
-
     for solv, ppms in expected_solvents.items():
         for p in ppms:
-            hit = is_solvent_peak_1h(p + 0.01, solv, tolerance=0.05)
-            assert hit is not None, f"Expected {p} ppm to match {solv}"
-            assert hit["ppm"] == pytest.approx(p, abs=1e-3)
-        assert is_solvent_peak_1h(8.95, solv, tolerance=0.05) is None
-
-    raw_peaks = [
-        {"ppm": 7.82, "intensity": 2.0},
-        {"ppm": 7.26, "intensity": 0.8},  # CHCl3
-        {"ppm": 3.91, "intensity": 3.0},
-        {"ppm": 1.55, "intensity": 0.4},  # HDO in CDCl3
-    ]
-    cleaned = filter_solvent_peaks_1h(raw_peaks, "CDCl3", tolerance=0.05)
-    assert len(cleaned) == 2
-    assert [c["ppm"] for c in cleaned] == [7.82, 3.91]
-
-    # Also test numeric list filtering
-    cleaned_nums = filter_solvent_peaks_1h([7.82, 2.50, 3.33, 1.20], "DMSO-d6", tolerance=0.05)
-    assert cleaned_nums == [7.82, 1.20]
+            assert any(abs(entry["ppm"] - p) < 1e-3 for entry in SOLVENT_PEAKS_1H[solv]), (solv, p)
 
 
 def test_build_nmr_cdxml_with_inset_region(tmp_path: Path) -> None:
-    """Verify build_nmr_cdxml, plot_nmr, and nmr_to_cdxml render a magnified zoom inset box."""
+    """Verify build_nmr_cdxml renders a magnified zoom inset box."""
     ppm = np.linspace(0.0, 10.0, 2000)
     intensity = (
         1.0 / (1.0 + ((ppm - 7.28) / 0.01) ** 2)
@@ -420,16 +398,6 @@ def test_build_nmr_cdxml_with_inset_region(tmp_path: Path) -> None:
     assert "7.28" in cdxml_with_inset
     assert "7.18" in cdxml_with_inset
 
-    # Test nmr_to_cdxml and plot_nmr entry points
-    out_file = tmp_path / "zoom.cdxml"
-    cdxml_via_helper = nmr_to_cdxml(ppm, intensity, peaks=peaks, inset_region=[7.0, 7.5], output_path=out_file)
-    assert out_file.is_file()
-    assert "Inset zoom: 7.50-7.00 ppm" in cdxml_via_helper
-
-    plot_res = plot_nmr(ppm, intensity, peaks=peaks, inset_region=(7.0, 7.5), output_dir=tmp_path / "plot_bundle")
-    assert isinstance(plot_res, dict)
-    assert plot_res["inset_region"] == [7.0, 7.5]
-    assert Path(plot_res["cdxml_path"]).is_file()
 
 
 # ---------------------------------------------------------------------------

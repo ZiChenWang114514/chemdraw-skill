@@ -11,7 +11,6 @@ import re
 import shutil
 import subprocess
 import sys
-from typing import Iterable
 
 
 # Native/Office dependencies are checked only when those capabilities are requested.
@@ -33,14 +32,6 @@ def _existing_file(value: str | os.PathLike[str] | None) -> Path | None:
         return None
     candidate = Path(value).expanduser()
     return candidate.resolve() if candidate.is_file() else None
-
-
-def _first_existing(candidates: Iterable[tuple[str, str]]) -> Discovery | None:
-    for value, source in candidates:
-        path = _existing_file(value)
-        if path:
-            return Discovery(str(path), source)
-    return None
 
 
 def _probe_python(

@@ -56,8 +56,6 @@ _BRACKET_ELEMENTS = {
     "Au", "Hg", "Tl", "Pb", "Bi", "K", "V", "Y", "W", "U",
 }
 
-# Organic-subset elements that don't need brackets in SMILES.
-_ORGANIC_SUBSET = {"B", "C", "N", "O", "P", "S", "F", "Cl", "Br", "I"}
 
 # Superatom table keys to EXCLUDE from abbreviation matching because they
 # collide with element symbols.  These single/double-letter entries map to
@@ -76,93 +74,6 @@ def _get_abbrev_table() -> Dict[str, str]:
     """Return the superatom abbreviation table (label → SMILES)."""
     from .superatom_table import get_superatom_table
     return get_superatom_table()
-
-
-def tokenize(formula: str) -> List[Tuple[str, Any]]:
-    """Tokenize a condensed structural formula.
-
-    Returns a list of ``(token_type, value)`` tuples where *token_type*
-    is one of ``'abbrev'``, ``'element'``, ``'count'``,
-    ``'paren_open'``, ``'paren_close'``.
-
-    Uses the superatom table (~2,854 entries) for abbreviation matching
-    with greedy longest-match, case-insensitive.  Abbreviations take
-    priority over element symbols.
-
-    Returns an empty list if the formula contains unrecognisable tokens.
-    """
-    from .superatom_table import lookup_smiles
-
-    table = _get_abbrev_table()
-    tokens: List[Tuple[str, Any]] = []
-    i = 0
-    s = formula
-
-    # Pre-compute max abbreviation length for the search window.
-    max_abbrev_len = max((len(k) for k in table), default=0)
-
-    while i < len(s):
-        ch = s[i]
-
-        # Skip whitespace
-        if ch == " ":
-            i += 1
-            continue
-
-        # Parentheses
-        if ch == "(":
-            tokens.append(("paren_open", "("))
-            i += 1
-            continue
-        if ch == ")":
-            tokens.append(("paren_close", ")"))
-            i += 1
-            continue
-
-        # Digit run → count
-        if ch.isdigit():
-            j = i
-            while j < len(s) and s[j].isdigit():
-                j += 1
-            tokens.append(("count", int(s[i:j])))
-            i = j
-            continue
-
-        # Try two-letter element FIRST (exact case: uppercase + lowercase).
-        # This prevents superatom entries like "co"→CO (carbonyl) from
-        # shadowing the element Co (cobalt).
-        if i + 1 < len(s) and s[i:i + 2] in _TWO_LETTER_ELEMENTS:
-            tokens.append(("element", s[i:i + 2]))
-            i += 2
-            continue
-
-        # Try abbreviation (longest match first, case-insensitive).
-        # Skip matches whose key collides with an element symbol
-        # (single-letter n/o/s/h or two-letter co/sn/zn) — those are
-        # handled by element matching above and below.
-        matched = False
-        hi = min(max_abbrev_len, len(s) - i)
-        for length in range(hi, 0, -1):
-            candidate = s[i:i + length]
-            key = candidate.lower()
-            if lookup_smiles(candidate) and key not in _ELEMENT_COLLISIONS:
-                tokens.append(("abbrev", candidate))
-                i += length
-                matched = True
-                break
-        if matched:
-            continue
-
-        # Try single-letter element (uppercase only)
-        if ch in _ONE_LETTER_ELEMENTS:
-            tokens.append(("element", ch))
-            i += 1
-            continue
-
-        # Unrecognised character → bail out
-        return []
-
-    return tokens
 
 
 # ---------------------------------------------------------------------------

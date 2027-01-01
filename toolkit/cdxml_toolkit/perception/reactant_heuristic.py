@@ -72,17 +72,6 @@ def _get_page(root: ET.Element) -> ET.Element:
     return page
 
 
-def _count_heavy_atoms(frag: ET.Element) -> int:
-    """Count non-hydrogen atoms in a fragment."""
-    count = 0
-    for n in frag.iter("n"):
-        if n.get("NodeType") in ("ExternalConnectionPoint", "Fragment",
-                                  "Unspecified"):
-            continue
-        count += 1
-    return count
-
-
 def _get_text_content(el: ET.Element) -> str:
     """Extract concatenated text from all <s> children of a <t> element."""
     parts = []
@@ -231,82 +220,6 @@ def _text_to_smiles(text_content: str, use_network: bool = False) -> Optional[st
 # ---------------------------------------------------------------------------
 
 _opsin_available: Optional[bool] = None
-_java_exe: Optional[str] = None
-
-
-def _find_java() -> Optional[str]:
-    """Find the Java executable for OPSIN.
-
-    Discovery order:
-      1. ``java`` on PATH (system-installed)
-      2. ``JAVA_HOME`` environment variable
-      3. Bundled JRE alongside test data (``CHEM_TEST_DATA`` env var)
-      4. Known default location for the project JRE
-
-    Returns the full path to the ``java`` (or ``java.exe``) binary,
-    or None if no JRE is found.
-    """
-    import shutil
-
-    # 1. Already on PATH?
-    java = shutil.which("java")
-    if java:
-        return java
-
-    # 2. JAVA_HOME env var
-    java_home = os.environ.get("JAVA_HOME")
-    if java_home:
-        candidate = os.path.join(java_home, "bin", "java.exe")
-        if os.path.isfile(candidate):
-            return candidate
-        candidate = os.path.join(java_home, "bin", "java")
-        if os.path.isfile(candidate):
-            return candidate
-
-    # 3. Bundled JRE relative to CHEM_TEST_DATA
-    test_data = os.environ.get("CHEM_TEST_DATA")
-    if test_data:
-        # Look for any JRE directory inside CHEM_TEST_DATA
-        _jre = _scan_for_jre(test_data)
-        if _jre:
-            return _jre
-
-    # 4. Known default location (project-specific)
-    _known = os.path.expanduser(
-        os.path.join("~", "chem-test-data",
-                     "OpenJDK21U-jre_x64_windows_hotspot_21.0.10_7"))
-    if os.path.isdir(_known):
-        _jre = _scan_for_jre(_known)
-        if _jre:
-            return _jre
-
-    return None
-
-
-def _scan_for_jre(base_dir: str) -> Optional[str]:
-    """Scan a directory tree (1 level deep) for a JRE bin/java."""
-    for name in ("bin",):
-        candidate = os.path.join(base_dir, name, "java.exe")
-        if os.path.isfile(candidate):
-            return candidate
-        candidate = os.path.join(base_dir, name, "java")
-        if os.path.isfile(candidate):
-            return candidate
-
-    # Check one level of subdirectories (e.g. jdk-21.0.10+7-jre/bin/)
-    try:
-        for entry in os.listdir(base_dir):
-            subdir = os.path.join(base_dir, entry)
-            if os.path.isdir(subdir):
-                candidate = os.path.join(subdir, "bin", "java.exe")
-                if os.path.isfile(candidate):
-                    return candidate
-                candidate = os.path.join(subdir, "bin", "java")
-                if os.path.isfile(candidate):
-                    return candidate
-    except OSError:
-        pass
-    return None
 
 
 def _opsin_name_to_smiles(name: str) -> Optional[str]:
@@ -319,7 +232,7 @@ def _opsin_name_to_smiles(name: str) -> Optional[str]:
     Requires the py2opsin package.  A JRE is auto-downloaded on first
     use if no system Java is found (via :mod:`cdxml_toolkit.resolve.jre_manager`).
     """
-    global _opsin_available, _java_exe
+    global _opsin_available
     if _opsin_available is False:
         return None
     try:
@@ -328,15 +241,7 @@ def _opsin_name_to_smiles(name: str) -> Optional[str]:
         # Ensure Java is discoverable by py2opsin's subprocess call.
         # Uses the centralized JRE manager which auto-downloads if needed.
         from cdxml_toolkit.resolve.jre_manager import ensure_java_on_path
-        if not ensure_java_on_path():
-            # Fall back to legacy _find_java for non-standard locations
-            if _java_exe is None:
-                _java_exe = _find_java()
-            if _java_exe and _java_exe not in os.environ.get("PATH", ""):
-                java_bin_dir = os.path.dirname(_java_exe)
-                os.environ["PATH"] = java_bin_dir + os.pathsep + os.environ.get("PATH", "")
-                java_home = os.path.dirname(java_bin_dir)
-                os.environ["JAVA_HOME"] = java_home
+        ensure_java_on_path()
 
         from cdxml_toolkit.resolve.opsin_call import py2opsin_private
         result = py2opsin_private(py2opsin, name)

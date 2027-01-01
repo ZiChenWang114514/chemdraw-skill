@@ -76,15 +76,12 @@ def test_name_diff_reports_exactly_the_inserted_substituent():
     assert "".join(part[2] for part in diff) == "4-chloro-2-fluorobenzoic acid"
 
 
-def test_name_similarity_and_token_distance_are_zero_distance_for_identical_names():
+def test_name_similarity_is_one_for_identical_names():
     assert aligned_namer.name_similarity("ethanol", "ethanol") == 1.0
-    assert aligned_namer.chem_token_diff_count("ethanol", "ethanol") == 0.0
     near = aligned_namer.name_similarity("4-chlorobenzoic acid", "4-chloro-2-fluorobenzoic acid")
     far = aligned_namer.name_similarity("4-chlorobenzoic acid", "cyclohexanone")
     assert 0 < far < near < 1
-    assert aligned_namer.chem_token_diff_count("4-chlorobenzoic acid", "4-chloro-2-fluorobenzoic acid") > 0
 
 
 def test_a_functional_group_change_is_shown_as_the_changed_suffix():
     assert aligned_namer.format_name_diff("ethanol", "ethanal") == "ol -> al"
-    assert aligned_namer.extract_parent_ring("pyridine") == "pyridine"

@@ -43,20 +43,17 @@ class MacConverterTests(unittest.TestCase):
     def test_applescript_backend_is_registered_for_every_conversion(self):
         self.assertIn("applescript", cdx_converter._FILE_CONVERTERS)
         self.assertIn("applescript", cdx_converter._CDX_TO_CDXML)
-        self.assertIn("applescript", cdx_converter._CDXML_TO_CDX)
 
     def test_macos_prefers_chemdraw_before_other_backends(self):
         order = cdx_converter._backend_order(is_macos=True)
         self.assertEqual(order[0], "applescript")
         self.assertEqual(cdx_converter._backend_order(is_macos=False)[0], "com")
 
-    def test_cdx_bytes_round_trip_through_chemdraw_for_macos(self):
+    def test_cdx_bytes_are_read_through_chemdraw_for_macos(self):
         with mock.patch.object(mac_automation, "convert_file", side_effect=_fake_convert):
             cdxml = cdx_converter._mac_cdx_to_cdxml(CDX_BYTES)
-            cdx = cdx_converter._mac_cdxml_to_cdx(CDXML_TEXT)
 
         self.assertIn("<CDXML>", cdxml)
-        self.assertEqual(cdx[:8], b"VjCD0100")
 
     def test_batch_conversion_reuses_one_chemdraw_session(self):
         _FakeSession.instances = []

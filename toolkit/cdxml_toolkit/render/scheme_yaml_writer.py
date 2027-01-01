@@ -11,9 +11,9 @@ The three decisions made here:
   3. Priority ordering of below-arrow text (catalyst > base > solvent > conditions)
 
 Usage:
-    python experiments/scheme_dsl/scheme_yaml_writer.py reaction.json -o scheme.yaml
+    python -m cdxml_toolkit.render.scheme_yaml_writer reaction.json -o scheme.yaml
 
-    from scheme_dsl.scheme_yaml_writer import write_scheme_yaml
+    from cdxml_toolkit.render.scheme_yaml_writer import write_scheme_yaml
     yaml_path = write_scheme_yaml("reaction.json", "scheme.yaml")
 """
 

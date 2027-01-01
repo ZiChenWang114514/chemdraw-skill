@@ -158,23 +158,6 @@ def _com_cdx_to_cdxml(cdx_data: bytes) -> str:
                 os.unlink(p)
 
 
-def _com_cdxml_to_cdx(cdxml_data: str) -> bytes:
-    """Convert CDXML string → CDX bytes via COM (uses temp files)."""
-    with tempfile.NamedTemporaryFile(
-        suffix=".cdxml", delete=False, mode="w", encoding="utf-8"
-    ) as tmp_in:
-        tmp_in.write(cdxml_data)
-        tmp_in_path = tmp_in.name
-    tmp_out_path = tmp_in_path.replace(".cdxml", ".cdx")
-    try:
-        _com_convert_file(tmp_in_path, tmp_out_path)
-        with open(tmp_out_path, "rb") as f:
-            return f.read()
-    finally:
-        for p in (tmp_in_path, tmp_out_path):
-            if os.path.exists(p):
-                os.unlink(p)
-
 # ---------------------------------------------------------------------------
 # ChemDraw for macOS (AppleScript) backend
 # ---------------------------------------------------------------------------
@@ -197,17 +180,6 @@ def _mac_cdx_to_cdxml(cdx_data: bytes) -> str:
         with open(tmp_out_path, "r", encoding="utf-8") as f:
             return f.read()
 
-
-def _mac_cdxml_to_cdx(cdxml_data: str) -> bytes:
-    """Convert CDXML string → CDX bytes via ChemDraw for macOS (uses temp files)."""
-    with tempfile.TemporaryDirectory(prefix="cdx-") as directory:
-        tmp_in_path = os.path.join(directory, "input.cdxml")
-        tmp_out_path = os.path.join(directory, "output.cdx")
-        with open(tmp_in_path, "w", encoding="utf-8") as f:
-            f.write(cdxml_data)
-        _mac_convert_file(tmp_in_path, tmp_out_path)
-        with open(tmp_out_path, "rb") as f:
-            return f.read()
 
 # ---------------------------------------------------------------------------
 # pycdxml backend
@@ -241,24 +213,6 @@ def _pycdxml_cdx_to_cdxml(cdx_data: bytes) -> str:
             os.unlink(tmp_in_path)
 
 
-def _pycdxml_cdxml_to_cdx(cdxml_data: str) -> bytes:
-    """Convert CDXML string → CDX bytes via pycdxml (uses temp files)."""
-    with tempfile.NamedTemporaryFile(
-        suffix=".cdxml", delete=False, mode="w", encoding="utf-8"
-    ) as tmp_in:
-        tmp_in.write(cdxml_data)
-        tmp_in_path = tmp_in.name
-    tmp_out_path = tmp_in_path.replace(".cdxml", ".cdx")
-    try:
-        doc = _pycdxml.read_cdxml(tmp_in_path)
-        _pycdxml.write_cdx_file(doc, tmp_out_path)
-        with open(tmp_out_path, "rb") as f:
-            return f.read()
-    finally:
-        for p in (tmp_in_path, tmp_out_path):
-            if os.path.exists(p):
-                os.unlink(p)
-
 # ---------------------------------------------------------------------------
 # Open Babel backend
 # ---------------------------------------------------------------------------
@@ -289,23 +243,6 @@ def _obabel_cdx_to_cdxml(cdx_data: bytes) -> str:
                 os.unlink(p)
 
 
-def _obabel_cdxml_to_cdx(cdxml_data: str) -> bytes:
-    """Convert CDXML string → CDX bytes via obabel (uses temp files)."""
-    with tempfile.NamedTemporaryFile(
-        suffix=".cdxml", delete=False, mode="w", encoding="utf-8"
-    ) as tmp_in:
-        tmp_in.write(cdxml_data)
-        tmp_in_path = tmp_in.name
-    tmp_out_path = tmp_in_path.replace(".cdxml", ".cdx")
-    try:
-        _obabel_convert_file(tmp_in_path, tmp_out_path)
-        with open(tmp_out_path, "rb") as f:
-            return f.read()
-    finally:
-        for p in (tmp_in_path, tmp_out_path):
-            if os.path.exists(p):
-                os.unlink(p)
-
 # ---------------------------------------------------------------------------
 # Backend dispatch
 # ---------------------------------------------------------------------------
@@ -322,13 +259,6 @@ _CDX_TO_CDXML = {
     "applescript": _mac_cdx_to_cdxml if HAS_APPLESCRIPT else None,
     "pycdxml": _pycdxml_cdx_to_cdxml if HAS_PYCDXML else None,
     "obabel": _obabel_cdx_to_cdxml if HAS_OBABEL else None,
-}
-
-_CDXML_TO_CDX = {
-    "com": _com_cdxml_to_cdx if HAS_COM else None,
-    "applescript": _mac_cdxml_to_cdx if HAS_APPLESCRIPT else None,
-    "pycdxml": _pycdxml_cdxml_to_cdx if HAS_PYCDXML else None,
-    "obabel": _obabel_cdxml_to_cdx if HAS_OBABEL else None,
 }
 
 
@@ -366,12 +296,6 @@ def convert_cdx_to_cdxml(cdx_data: bytes, method: str = "auto") -> str:
     """Convert raw CDX bytes to CDXML string."""
     name, fn = _pick_backend(method, _CDX_TO_CDXML)
     return fn(cdx_data)
-
-
-def convert_cdxml_to_cdx(cdxml_data: str, method: str = "auto") -> bytes:
-    """Convert CDXML string to raw CDX bytes."""
-    name, fn = _pick_backend(method, _CDXML_TO_CDX)
-    return fn(cdxml_data)
 
 
 def batch_convert_files(

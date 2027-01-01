@@ -48,7 +48,6 @@ MC_NS = "http://schemas.openxmlformats.org/markup-compatibility/2006"
 V_NS = "urn:schemas-microsoft-com:vml"
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 O_NS = "urn:schemas-microsoft-com:office:office"
-RELS_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
 OLEOBJ_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/oleObject"
 IMAGE_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"
 

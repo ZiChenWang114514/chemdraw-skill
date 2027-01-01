@@ -1,6 +1,6 @@
 # 📖 Scheme Reader Assets — Reference for Downstream Consumers
 
-Parse a CDXML scheme and reuse its [species, reaction steps and topology](#2-data-model) in downstream tools. Start with the [Python example](#1-quick-start--parse-any-cdxml-scheme), then look up [reagent names and roles](#4-reagent-database--namesmiles-resolution--role-classification), [RDKit helpers](#6-rdkit-utilities-for-smilesstructure-work) or [worked parsing patterns](#11-common-patterns).
+Parse a CDXML scheme and reuse its [species, reaction steps and topology](#2-data-model) in downstream tools. Start with the [Python example](#1-quick-start--parse-any-cdxml-scheme), then look up [reagent names and roles](#4-reagent-database--namesmiles-resolution--role-classification), [RDKit helpers](#5-rdkit-utilities-for-smilesstructure-work) or [worked parsing patterns](#9-common-patterns).
 
 ---
 
@@ -188,32 +188,7 @@ db.smiles_role_display("C1CCOC1")     # → ("solvent", "THF")
 
 ---
 
-## <a id="5-structured-reagent-parsing"></a>⚗️ 5. Structured Reagent Parsing
-
-The developer script `toolkit/dev/scheme_refine.py` (not part of the installed package; run from a checkout with `toolkit/dev` on `sys.path`) provides `_parse_step_reagents()` which decomposes
-all above/below-arrow information into categorised bins:
-
-```python
-from scheme_refine import _parse_step_reagents
-
-cats = _parse_step_reagents(step, desc.species)
-# cats = {
-#     "catalysts":  [("Pd₂(dba)₃", "5 mol%"), ...],
-#     "ligands":    [("rac-BINAP", "10 mol%"), ...],
-#     "bases":      [("Cs₂CO₃", "2.0 eq"), ...],
-#     "reagents":   [("morpholine", ""), ...],
-#     "solvents":   ["Dioxane"],
-#     "conditions": ["reflux", "24 h"],
-#     "workup":     ["then filter through Celite"],
-# }
-```
-
-Handles both fragment species (drawn structures) and text species (multi-line
-text blocks with reagent names, solvents, conditions mixed together).
-
----
-
-## <a id="6-rdkit-utilities-for-smilesstructure-work"></a>⚛️ 6. RDKit Utilities for SMILES/Structure Work
+## <a id="5-rdkit-utilities-for-smilesstructure-work"></a>⚛️ 5. RDKit Utilities for SMILES/Structure Work
 
 ```python
 from cdxml_toolkit.rdkit_utils import (
@@ -226,7 +201,7 @@ from cdxml_toolkit.rdkit_utils import (
 
 ---
 
-## <a id="7-cdxml-utilities"></a>🧰 7. CDXML Utilities
+## <a id="6-cdxml-utilities"></a>🧰 6. CDXML Utilities
 
 ```python
 from cdxml_toolkit.cdxml_utils import (
@@ -240,7 +215,7 @@ from cdxml_toolkit.cdxml_utils import (
 
 ---
 
-## <a id="8-test-data-locations"></a>📁 8. Test Data Locations
+## <a id="7-test-data-locations"></a>📁 7. Test Data Locations
 
 ### Showcase CDXML (30 synthetic schemes, rendered from DSL)
 
@@ -277,46 +252,7 @@ The real-world test set is private laboratory data and is not part of this repos
 
 Extraction tool: `cdxml_toolkit.office.ole_extractor.extract_from_office()`
 
-### Verification report
-
-Generated from the private test set (not distributed):
-
-```text
-<private test data>/scheme_reader_report_full_rendered.html
-```
-
-HTML report with ChemDraw-rendered images, parsed species tables,
-structured narratives, ML enrichment, and bond-change analysis for all 62 schemes.
-
----
-
-## <a id="9-ml-enrichment-optional"></a>🔮 9. ML Enrichment (Optional)
-
-### Atom Mapping (RXNMapper)
-
-```python
-# Via a subprocess in an environment that has RXNMapper (GPU-accelerated)
-from scheme_reader_verify import enrich_scheme, batch_enrich_schemes  # toolkit/dev
-
-enrichment = enrich_scheme(desc)
-# enrichment[step_index] = {
-#     "mapped_rxn": "...",        # atom-mapped SMILES
-#     "confidence": 0.95,         # mapping confidence
-#     "reaction_class": "...",    # from RXN Insight
-#     "reaction_name": "...",
-#     "bond_changes": {...},      # bonds formed/broken
-# }
-```
-
-### Batch processing (single model load)
-
-```python
-results = batch_enrich_schemes([(0, desc1), (1, desc2), ...])
-```
-
----
-
-## <a id="10-condition-token-classification"></a>⚗️ 10. Condition Token Classification
+## <a id="8-condition-token-classification"></a>⚗️ 8. Condition Token Classification
 
 ```python
 from cdxml_toolkit.perception.reaction_parser import _is_condition_token
@@ -330,7 +266,7 @@ _is_condition_token("Cs2CO3")   # False (it's a reagent)
 
 ---
 
-## <a id="11-common-patterns"></a>💡 11. Common Patterns
+## <a id="9-common-patterns"></a>💡 9. Common Patterns
 
 ### Iterate all fragment species with SMILES
 

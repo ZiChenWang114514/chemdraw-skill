@@ -76,17 +76,6 @@ sys.stderr = _real_stderr
 # Helpers
 # ---------------------------------------------------------------------------
 
-# Extension-to-mimetype mapping for WriteFile when format isn't obvious
-EXT_MIME = {
-    ".cdxml": "text/xml",
-    ".cdx": "chemical/x-cdx",
-    ".mol": "chemical/x-mdl-molfile",
-    ".sdf": "chemical/x-mdl-molfile",
-    ".rxn": "chemical/x-mdl-rxn",
-    ".smi": "chemical/x-smiles",
-    ".smiles": "chemical/x-smiles",
-    ".inchi": "chemical/x-inchi",
-}
 
 # Short alias → full mimetype
 MIME_ALIASES = {

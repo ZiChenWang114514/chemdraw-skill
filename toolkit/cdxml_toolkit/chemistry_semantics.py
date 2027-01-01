@@ -786,15 +786,6 @@ def centre_bond_warning(fragment):
             "variable-position bond). SMILES cannot express it, so the bonded parts are given as separate components.")
 
 
-def _metals_with_hydrides(fragment):
-    """Node ids of the metals with a drawn hydrogen, which RDKit's CDXML reader loses beside donor bonds."""
-    kind = {n.get('id'): int(n.get('Element') or 6) for n in fragment.findall('n')
-            if n.get('NodeType') in (None, 'Element')}
-    pairs = [(b.get('B'), b.get('E')) for b in fragment.findall('b')]
-    return {metal for pair in pairs for metal, other in (pair, pair[::-1])
-            if kind.get(metal, 6) not in NONMETALS and kind.get(other) == 1}
-
-
 def read_fragment_element(fragment, *, sanitize=True, remove_hs=True):
     """Molecules RDKit reads from one ``<fragment>`` element (a list; may be empty)."""
     labels = {}

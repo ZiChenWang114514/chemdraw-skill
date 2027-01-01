@@ -12,7 +12,6 @@ from types import SimpleNamespace
 import pytest
 
 from cdxml_toolkit.chemdraw import cdx_converter, cdxml_to_image, mac_automation, progid
-from cdxml_toolkit.deterministic_pipeline.legacy import eln_cdx_cleanup
 from cdxml_toolkit.runtime_support import native_renderer
 
 
@@ -111,9 +110,3 @@ def test_batch_image_export_uses_the_shared_session(users_chemdraw, tmp_path):
     results = cdxml_to_image.batch_render([str(source)], png_dpi=600)
     assert results[str(source)]["error"] is None
     assert_left_untouched(users_chemdraw)
-
-
-def test_legacy_cleanup_uses_the_shared_acquisition(users_chemdraw):
-    application, launched = eln_cdx_cleanup._get_chemdraw()
-    assert application is users_chemdraw.application and launched is False
-    assert users_chemdraw.acquisitions

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from .stereo_audit import (
-     audit,
     audit_stereo_wedges,
     audit_text,
     check_points,
@@ -37,7 +36,6 @@ from .stereo_audit import (
 )
 
 __all__ = [
-    "audit",
     "audit_stereo_wedges",
     "audit_text",
     "check_points",

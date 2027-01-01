@@ -67,7 +67,7 @@ Inside the Skill, `cdx.py call TOOL` and `cdx.py py -m MODULE` both select the r
 
 - **Draw a scheme.** Start with the [rendered examples](experiments/scheme_dsl/showcase/INDEX.md). The renderer accepts YAML, reaction JSON and compact text.
 - **Read a scheme.** Find the structures and steps returned by `read_scheme` in the [scheme reader reference](docs/scheme_reader_assets.md).
-- **Work with measurements.** The [scientific drawing guide](docs/scientific-workflows.md) runs the TLC, apparatus, NMR, plot and mechanism examples from `docs/examples/scientific`.
+- **Work with measurements.** The [scientific drawing guide](../skill/chemdraw/references/scientific-workflows.md) runs the TLC, apparatus, NMR, plot and mechanism examples.
 - **Find an interface.** Browse the [tool signatures](docs/mcp-tools.md), [Python inventory](docs/public-inventory.md) or [reviewed exclusions](docs/reviewed-exclusions.md) for symbols without a public tool.
 
 ## <a id="streamable-http"></a>🌐 Streamable HTTP

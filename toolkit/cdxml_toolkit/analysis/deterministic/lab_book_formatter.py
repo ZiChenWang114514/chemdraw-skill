@@ -126,13 +126,6 @@ def _infer_timepoint_desc(filename: str) -> str:
     return ""
 
 
-def _timepoint_for_file(files, file_index: int) -> str:
-    """Get timepoint description for a file by index."""
-    if file_index < len(files):
-        return _infer_timepoint_desc(files[file_index].filename)
-    return ""
-
-
 def build_tracking_narrative(exp, tracking: TrackingAnalysis) -> str:
     """
     Build a concise reaction monitoring narrative from multi-LCMS data.

@@ -49,8 +49,6 @@ from . import progid
 
 CONFIG_PATH = Path.home() / ".chemscript_config.json"
 
-# Default 32-bit Python path (chemscript32 conda env)
-DEFAULT_PYTHON32 = None  # auto-detected
 
 # ACS Document 1996 style attributes to inject into ChemScript CDXML output.
 # Imported from constants.py — kept as module-level alias for backward compat.
@@ -1174,7 +1172,6 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 1
     finally:
         cs.close()
-
 
 
 _SHARED = None

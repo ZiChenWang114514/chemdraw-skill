@@ -1074,24 +1074,6 @@ def _register_resources_and_prompts(mcp: typing.Any) -> None:
     setattr(mcp, "_chemdraw_registered_prompts", tuple(registered_prompts))
 
 
-def list_registered_resources_and_prompts(mcp: typing.Any = None) -> dict[str, typing.Any]:
-    """Return the MCP resource URI templates and prompt names registered on the server."""
-    if mcp is None:
-        mcp = build_server()
-    resources = list(getattr(mcp, "_chemdraw_registered_resources", _REGISTERED_RESOURCE_URIS))
-    prompts = list(getattr(mcp, "_chemdraw_registered_prompts", _REGISTERED_PROMPT_NAMES))
-    ref_dir = _references_directory()
-    reference_slugs = sorted(p.stem for p in ref_dir.glob("*.md")) if ref_dir.is_dir() else []
-    return {
-        "resources": resources,
-        "resource_uris": resources,
-        "prompts": prompts,
-        "prompt_names": prompts,
-        "reference_slugs": reference_slugs,
-        "template_slugs": sorted(_BUILTIN_TEMPLATES),
-    }
-
-
 def _upstream_instructions() -> str | None:
     # Imported here: a process that only launches workers never needs the core server module.
     from cdxml_toolkit.mcp_server import server as upstream
@@ -1145,9 +1127,6 @@ def build_server(*, profile: str | None = None, **server_settings):
     _register_resources_and_prompts(mcp)
     _register_observability_routes(mcp, tool_count=len(registry))
     return mcp
-
-
-create_server = build_server
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

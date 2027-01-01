@@ -51,7 +51,6 @@ class TestSpeciesDescriptor:
         assert d["name"] == "ethanol"
         assert d["role"] == "non_contributing"
         # None values should be filtered out
-        assert "rxn_insight_role" not in d
         assert "source_id" not in d
 
     def test_defaults(self):

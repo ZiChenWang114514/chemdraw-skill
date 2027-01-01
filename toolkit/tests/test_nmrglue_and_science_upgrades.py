@@ -20,7 +20,6 @@ from cdxml_toolkit.analysis.deterministic.mass_resolver import (
     ADDUCT_PRIORITY,
     ADDUCTS,
     ExpectedSpecies,
-    _compute_adducts,
     build_adducts,
     has_heavy_halogens,
     needs_m_plus_2,
@@ -312,7 +311,7 @@ def test_vectorized_nmr_simulate_matches_reference():
 
 def test_lcms_expanded_adducts_and_halogen_isotopologues():
     # Low-MW compound (<300 Da): has [M+NH4]+, [M+MeCN+H]+, [2M+H]+, [2M+Na]+, [M+TFA-H]-, no [M+2H]2+
-    small_adducts = _compute_adducts(180.042)
+    small_adducts = build_adducts(180.042)
     assert list(small_adducts.keys())[:4] == ["[M+H]+", "[M-H]-", "[M+Na]+", "[M+formate]-"]
     for key in ("[M+NH4]+", "[M+MeCN+H]+", "[2M+H]+", "[2M+Na]+", "[M+TFA-H]-"):
         assert key in small_adducts

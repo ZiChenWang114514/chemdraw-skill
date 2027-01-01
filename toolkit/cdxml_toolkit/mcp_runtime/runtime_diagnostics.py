@@ -35,7 +35,6 @@ PROBE_HARD_LIMIT_SECONDS = 240
 # applications the stage launched (macOS has no Job Object at all, and on Windows
 # a COM-launched ChemDraw or Office is not inside the stage's Job Object).
 TIMEOUT_CLEANUP_SECONDS = 10
-MAC_TIMEOUT_CLEANUP_SECONDS = TIMEOUT_CLEANUP_SECONDS
 # A timed-out stage is first asked to stop, so its own cleanup (closing its
 # documents, quitting the ChemDraw or Office it launched) can run; only then is
 # its process tree terminated.
