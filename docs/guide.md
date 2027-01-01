@@ -11,8 +11,8 @@ Start with the material you have. Each workflow uses the same `cdx.py` commands 
 | A published figure | [Rebuild it from the source image](#reproduce-a-paper-figure) and compare the saved structures and layout. |
 | A patent Markush claim | [Rebuild the generic structure](#markush-demo) as CDXML, CXSMILES and V3000 MOL. |
 | Reagent amounts or analytical data | [Calculate and report](#reaction-calculator-and-chemistry-reports), or draw [spectra, TLC plates and apparatus](#scientific-drawings-demo). |
-| A structure image | [Check which recognition route applies](../skill/chemdraw/references/image-visual-review.md) before choosing any engine. |
-| A prediction task | [Compare available engines](#prediction-and-analysis-engines) and check their limitations. |
+| A structure image | [Check which recognition route applies](../skill/chemdraw/references/image-visual-review.md) before reading it. |
+| An NMR or LCMS file | [Check the supported instrument formats](#instrument-data). |
 | A Word or PowerPoint file | `cdx.py office-edit` embeds live ChemDraw objects ([Office workflow](../skill/chemdraw/references/office.md)). |
 
 For Skill folders, runtime discovery and command permissions, see [agent integration](../skill/chemdraw/references/agent-integration.md). Run `cdx.py COMMAND --help` for individual flags.
@@ -54,7 +54,7 @@ The installer reports the destination of each Skill copy. Run `doctor` from the 
 - **Destination.** Use `--project <repo>` for project-scoped copies or `--destination <folder>` for a specific Skill path. `--runtime-only --apply` updates just the shared runtime.
 - **Runtime.** Choose a base interpreter with `--python <interpreter>`, a virtual environment location with `--runtime-dir`, and dependency groups with `--extras`. The default includes all extras applicable to the operating system. If the base interpreter was removed, `--rebuild-runtime` recreates the environment.
 - **Upgrade record.** The report gives the toolkit commit in `runtime.toolkit_source` and warns if it trails the remote default branch as of the last fetch.
-- **Remove.** Remove engines first with `cdx.py remove-engines NAME --yes`, then delete the folders listed under `installations` and `companion_installations` in the install report and the runtime folder given in `runtime.venv`.
+- **Remove.** Delete the folders listed under `installations` and `companion_installations` in the install report and the runtime folder given in `runtime.venv`.
 
 The installer stages and verifies both `chemdraw` and the data-only `chemdraw-figures` companion. It backs up existing copies outside all Skill folders, restores them on failure and writes `manifest.json` for later drift checks. All copies share one runtime, reused on upgrade. If a custom location or an older adjacent `chemdraw-venv` affects discovery, it records the intended runtime in `runtime.local.json` in each copy and the checkout. Git ignores this file, and the installer removes it once ordinary discovery works.
 
@@ -341,7 +341,7 @@ Each of these three openly licensed cases includes a reference crop, drawing bri
 
 - **Guides.** [Image reconstruction guide](../skill/chemdraw/references/image-visual-review.md), [task template](../skill/chemdraw/assets/paper-replica/task-template.json), [worked example](../skill/chemdraw/assets/paper-replica/example/CASE.md), and 47 more redrawn figures in the [style gallery](../showcase/house-styles/gallery/README.md#literature-replicas).
 - **Helpers.** Crop, mask and comparison tools that keep the region-to-result mapping; coordinate tracing for folded chains and bridged rings; explicit stereo edits by atom index with readback; fixed-coordinate assembly of the final scheme.
-- **Image recognition.** By default the agent reads structure images with its own vision; the recognition tools refuse to run and nothing is uploaded. Set `CHEMDRAW_VISION=assisted` for a model whose vision does not handle structures, so it can use OCSR engines ([image reconstruction](../skill/chemdraw/references/image-visual-review.md)). Remote recognition requires approval and `--confirm-upload`.
+- **Image recognition.** By default the agent reads structure images with its own vision; the recognition tools refuse to run and nothing is uploaded. Set `CHEMDRAW_VISION=assisted` for a model whose vision does not handle structures, so it can use DECIMER ([image reconstruction](../skill/chemdraw/references/image-visual-review.md)). Remote recognition requires approval and `--confirm-upload`.
 - **Offline rebuild.** `python <skill>/scripts/cdx.py py <skill>/assets/paper-reconstructions/rebuild.py ./paper-figures-output` rebuilds the two complex schemes shown below without repeating recognition ([rebuild example](../skill/chemdraw/assets/paper-reconstructions/README.md)).
 
 ## <a id="reaction-calculator-and-chemistry-reports"></a>🧮 Reaction calculator and chemistry reports
@@ -465,137 +465,9 @@ Two full schemes with editable structures. Every compound number, reaction condi
 101–112: [Editable CDXML](../assets/readme/synthesis-101-112/figure.cdxml), [Reference comparison](../assets/readme/synthesis-101-112/comparison-full.png), [Verification](../assets/readme/synthesis-101-112/provenance.json)<br>
 113–122: [Editable CDXML](../assets/readme/synthesis-113-122/figure.cdxml), [Reference comparison](../assets/readme/synthesis-113-122/comparison-full.png), [Verification](../assets/readme/synthesis-113-122/provenance.json)
 
-## <a id="prediction-and-analysis-engines"></a>🔮 Prediction and analysis engines
+## <a id="instrument-data"></a>🧲 Instrument data
 
-The 15 optional engines cover optical chemical structure recognition (OCSR), PDF structure extraction and predictions of retrosynthetic routes, products, conditions and NMR chemical shifts. Run `cdx.py engines` to check what is installed.
-
-> [!NOTE]
-> For an image or PDF, run `cdx.py vision-route` first. On `native` (the default), read the figure directly with the model. On `assisted` (`CHEMDRAW_VISION=assisted`), use `cdx.py engines --recommend ocsr` to compare recognition engines and download sizes.
-
-- **Install.** Nothing downloads until the user agrees. Then run `cdx.py install-engines --bundle ocsr-standard`, name individual engines, or select `--task ocsr`. Add `--dry-run` to preview size. Remove an installed engine with `cdx.py remove-engines NAME --yes`.
-- **Storage.** Downloads are pinned by hash. Engines usually have isolated environments; `decimer-local` uses the toolkit runtime. RetroChimera needs about 14 GB free memory. To move the files to another drive, set `CHEMDRAW_ENGINE_HOME` before installation and keep it set.
-- **Execution.** Only `decimer-api` sends an image over the network; the 14 local engines run offline once installed. Supported engines use NVIDIA GPUs when available. Set `CHEMDRAW_ENGINE_DEVICE=cpu` to use the CPU. Each reply records `execution.device`. Individual calls use fresh processes. Batch jobs, multi-step searches and `--accel on` or `CHEMDRAW_ACCEL` can reuse a loopback-only worker. Stop it with `cdx.py stop-daemons`.
-- **Interpretation.** Every output is marked as a model prediction, and engines that disagree are shown side by side, never merged. The licences are in the table below. [Engine details and exclusions](../skill/chemdraw/references/engines.md)
-
-### The fifteen engines
-
-<details>
-<summary>Compare engine sizes, licences and GPU support</summary>
-
-| Engine | Does | Disk | Licence | GPU |
-| --- | --- | --- | --- | --- |
-| `decimer-api` | image to structure, remote service | none | MIT | no |
-| `decimer-local` | the same model on this computer | 2.4 GB | MIT | no (CPU) |
-| `molscribe` | image to structure | 4.7 GB | MIT | yes |
-| `molnextr` | image to structure | 4.8 GB | Apache-2.0 | yes |
-| `molparser` | image to structure, Markush | 3.4 GB | weights non-commercial | yes |
-| `molvec` | image to structure, rule-based | 2 MB | Apache-2.0 | no (Java) |
-| `decimer-segmentation` | find structures on a page | 2.1 GB | MIT | no |
-| `aizynthfinder` | retrosynthesis, routes | 1.7 GB | MIT | no |
-| `synplanner` | retrosynthesis, routes | 4.8 GB | MIT | yes |
-| `reactiont5-forward` | products | 3.9 GB | MIT | yes |
-| `reactiont5-retro` | single-step retrosynthesis | 3.9 GB | MIT | yes |
-| `retrochimera` | single-step retrosynthesis and routes | 8.5 GB | code MIT, model research use only | yes |
-| `magnet` | 1H and 13C shifts | 5.4 GB | MIT | yes |
-| `nmrnet-pp` | 1H and 13C shifts, second model | 4.5 GB | code MIT, weights CC BY 4.0 | yes |
-| `reacon` | catalyst, solvent and reagent sets | 3.6 GB | none stated by the authors | yes |
-
-</details>
-
-Sizes are for Windows with CUDA PyTorch; CPU installs are smaller ([full registry](../skill/chemdraw/references/engines.md)). The cases below ran on a Windows laptop (RTX 5090) against reviewed structures, lab-book entries or measured spectra, and every miss is kept ([results and provenance](../assets/readme/engines/provenance.json)). Times include model loading; `--accel on` keeps a resident worker, which cut a repeated `predict products` call from 13.7 s to 0.6 s.
-
-<details>
-<summary><b>Structure images and PDFs</b></summary>
-<br>
-
-> **You say:** "Read this structure with every local engine and show me where they disagree.", "Pull every structure out of this PDF and read them."
-
-Three crops from a published scheme (compounds 13a, 16 and 17, with R and SiMe<sub>2</sub>Ph drawn as abbreviations) and a clean ChemDraw drawing of imatinib went through six engines. A reading counts as right when its connectivity equals the reviewed structure, with R and X read as a wildcard; stereochemistry is not scored.
-
-<table>
-  <tr>
-    <td align="center" valign="bottom"><img src="../assets/readme/engines/ocsr/imatinib.png" height="110" alt="Imatinib drawn in ChemDraw"><br><sub>imatinib</sub></td>
-    <td align="center" valign="bottom"><img src="../assets/readme/engines/ocsr/13a.png" height="110" alt="Compound 13a cut from a published scheme"><br><sub>13a</sub></td>
-    <td align="center" valign="bottom"><img src="../assets/readme/engines/ocsr/16.png" height="110" alt="Compound 16 cut from a published scheme"><br><sub>16</sub></td>
-    <td align="center" valign="bottom"><img src="../assets/readme/engines/ocsr/17.png" height="110" alt="Compound 17 cut from a published scheme"><br><sub>17</sub></td>
-  </tr>
-</table>
-
-| Image | MolScribe | MolNexTR | MolParser | MolVec | DECIMER (remote) | DECIMER (local) |
-| --- | --- | --- | --- | --- | --- | --- |
-| imatinib, clean drawing | right | right | right | right | right | right |
-| 13a, R and SiMe<sub>2</sub>Ph | wrong (silyl group lost, stray fragment) | right | right | wrong (P for R) | wrong (Hg on the ring) | wrong (Hg on the ring, stray fragments) |
-| 16, X abbreviation | wrong (X lost, stray C) | wrong (X lost) | invalid SMILES | wrong (ethyl for CH<sub>2</sub>X) | wrong (NHMe in place of the ring methyl) | wrong (NHMe in place of the ring methyl) |
-| 17, bridged cage | invalid SMILES | right (carries a <sup>14</sup>C label) | invalid SMILES | wrong | right | right |
-| **Right** | 1 of 4 | 3 of 4 | 2 of 4 | 1 of 4 | 2 of 4 | 2 of 4 |
-| Time per image | 17 s | 19 s | 15 s | 3 s | 4 s (network) | 57 s (CPU) |
-
-Agreement between two independent models was a useful hint: on 13a MolNexTR and MolParser agree and are right, and on 17 MolNexTR and DECIMER agree and are right. On 16 all six fail and no two models agree, which is the signal to read the drawing yourself. `decimer-local` runs the same DECIMER V2 weights on the CPU and matches the remote service on every image.
-
-<img src="../assets/readme/engines/pdf/contact-sheet.png" width="320" align="right" alt="Contact sheet: each segment cut from the PDF beside what MolScribe and MolVec read">
-
-A two-page PDF went through DECIMER Segmentation, then MolScribe and MolVec for each crop. Page 1 gave 5 crops for its 5 structures, and only 1 of them was read by both engines; the others lose their abbreviated groups. Page 2 gave 9 crops, five with no reading from either engine. The contact sheet puts each crop beside what each engine read, which is how these misses are caught. The run took 418 s for 14 crops.
-
-**Install:** `ocsr-standard` (MolScribe and MolVec, 4.7 GB), `ocsr-full` (adds MolNexTR and MolParser, 12.9 GB), `pdf` (segmenter, MolScribe, MolVec, 6.8 GB). MolParser's weights are non-commercial only. MolVec needs Java. [Details](../skill/chemdraw/references/engines.md#reading-a-structure-image)
-
-</details>
-
-<details>
-<summary><b>Routes, products and conditions</b></summary>
-<br>
-
-> **You say:** "Find precursors for this target with the local retrosynthesis engines and draw the routes.", "What does this reaction give, and under what conditions?"
-
-Two steps from a lab notebook ([KL-CC-001 and KL-CC-002](../toolkit/samples/KL-CC-002/scheme.png): a Pd-catalysed amination, then a butyllithium alkylation) and the published amide disconnection of imatinib have a known answer to check against.
-
-| Retrosynthesis | AiZynthFinder | RetroChimera | ReactionT5 (retro) | SynPlanner |
-| --- | --- | --- | --- | --- |
-| KL-CC-001, recorded: 4-bromothieno[2,3-d]pyrimidine + morpholine | recorded pair at rank 2; rank 1 is the 4-chloro analogue | chloro analogue at rank 1, recorded pair not in the top 5 | miss (2,4-dichloro compound with a phosphine mixed in) | recorded pair in route 4; route 1 is the chloro analogue |
-| imatinib, amide + aniline | rank 2 (acid) and 3 (acid chloride) | rank 1 (acid chloride) | miss | no search: the target is in its building-block list |
-| KL-CC-002, recorded 2-step route | miss | miss | miss | miss |
-| Time | 18 to 34 s | 99 to 155 s | 15 to 19 s | 44 to 76 s |
-
-No engine proposed the recorded last step of KL-CC-002. The three top routes below are drawn as predicted, and the figure tool's balance check flags the missing by-products in each.
-
-<table>
-  <tr>
-    <td width="33%" align="center" valign="top"><img src="../assets/readme/engines/retro/route-aizynthfinder.png" alt="AiZynthFinder top route for KL-CC-002"><br><sub>AiZynthFinder</sub></td>
-    <td width="33%" align="center" valign="top"><img src="../assets/readme/engines/retro/route-synplanner.png" alt="SynPlanner top route for KL-CC-002"><br><sub>SynPlanner</sub></td>
-    <td width="33%" align="center" valign="top"><img src="../assets/readme/engines/retro/route-retrochimera.png" alt="RetroChimera top route for KL-CC-002"><br><sub>RetroChimera</sub></td>
-  </tr>
-</table>
-
-**Products.** ReactionT5 (forward) returned the recorded product at rank 1 for all three reactions (11 to 16 s); lower ranks include a dehydromorpholine and a furan with O in place of S. **Conditions.** Reacon missed all three: sodium azide in THF for the amination, sodium hydride in DMF for the alkylation (recorded: n-BuLi, THF), and dichloromethane first for the imatinib amide. It returns catalyst, solvent and reagent sets only, never temperature, time or amounts.
-
-<img src="../assets/readme/engines/forward/products.png" alt="The two recorded steps drawn with the products ReactionT5 predicted at rank 1 and the recorded conditions and yields">
-
-**Install:** `retro` (AiZynthFinder, 1.7 GB), `products` (3.9 GB), `conditions` (Reacon, 3.6 GB); SynPlanner and ReactionT5 retro by name; `retro-chimera` (8.5 GB, needs about 14 GB of free memory). RetroChimera is for research use only, and Reacon's authors state no licence, so it is downloaded from their repository only when you ask. [Details](../skill/chemdraw/references/engines.md#predictions)
-
-</details>
-
-<details>
-<summary><b>NMR shifts against measured spectra</b></summary>
-<br>
-
-> **You say:** "Predict the 1H and 13C shifts of caffeine with both NMR models and compare them with the measured spectrum."
-
-The chart plots BMRB's processed caffeine spectrum in D<sub>2</sub>O (`bmse000206`) as an editable ChemDraw curve, with each predicted shift as a line and the measured peaks as ticks.
-
-<img src="../assets/readme/engines/nmr/caffeine/comparison.png" alt="Caffeine 1H and 13C spectra with MagNET and NMRNet++ predictions marked">
-
-Both engines were also run on 20 assigned molecules from `nmrshiftdb2` with paired <sup>1</sup>H and <sup>13</sup>C spectra (215 <sup>1</sup>H and 323 <sup>13</sup>C groups; exchangeable protons excluded). Values are per-molecule mean absolute errors in ppm.
-
-| Subset | Molecules | MagNET <sup>1</sup>H | NMRNet++ <sup>1</sup>H | MagNET <sup>13</sup>C | NMRNet++ <sup>13</sup>C |
-| --- | --- | --- | --- | --- | --- |
-| **All** | 20 | **0.21** (max 1.08) | **0.11** (max 0.84) | **2.89** (max 15.90) | **1.14** (max 10.37) |
-| CDCl<sub>3</sub> | 13 | 0.19 | 0.10 | 3.11 | 1.10 |
-| DMSO-<i>d</i><sub>6</sub> | 7 | 0.26 | 0.13 | 2.48 | 1.22 |
-
-**Read the two columns differently.** MagNET was trained on computed shieldings only, so its errors are a real test on experimental data. All 20 records come from `nmrshiftdb2`, which is part of NMRNet++'s training corpus, so its numbers are an in-corpus ceiling. Runs took about 30 s per molecule on a GPU. A predicted value never goes into an experimental characterization line.
-
-**Install:** `nmr` (MagNET, 5.4 GB) and `nmr-pp` (NMRNet++, 4.5 GB; its weights are CC BY 4.0, and it takes no solvent). [Per-molecule results for all 20](../assets/readme/engines/nmr/benchmark20.json), [Caffeine chart and data](../assets/readme/engines/nmr/caffeine/)
-
-</details>
+The 1D NMR workflow reads Bruker `1r`/`fid`, JCAMP-DX `.jdx`/`.dx`, JEOL `.jdf`, Varian/Agilent `.fid` and CSV/FT data, including native formats via `nmrglue`. LCMS accepts Waters PDF, OpenLynx `.rpt`, Waters `.raw`, Shimadzu `.daml`, Agilent `report.txt` and open `mzML`/`mzXML` formats. The workflow supports Cl/Br `M+2` isotope checks and tracks internal-standard (`IS`) ratios.
 
 <details>
 <summary><b>LCMS plates</b></summary>
@@ -603,17 +475,13 @@ Both engines were also run on 20 assigned molecules from `nmrshiftdb2` with pair
 
 > **You say:** "Check this OpenLynx report against the plate map and tell me which wells contain the expected product."
 
-No engine is needed. The 24-well Waters report and plate map from the PyParse example dataset (Apache-2.0) were parsed in 11 s, and the expected product was found in 24 of 24 wells: 21 as [M+H]<sup>+</sup>, two Boc-protected piperazines as the [M+H−C<sub>4</sub>H<sub>8</sub>]<sup>+</sup> fragment, and one carboxylic acid as [M−H]<sup>−</sup>.
+The 24-well Waters report and plate map from the PyParse example dataset (Apache-2.0) were parsed in 11 s, and the expected product was found in 24 of 24 wells: 21 as [M+H]<sup>+</sup>, two Boc-protected piperazines as the [M+H−C<sub>4</sub>H<sub>8</sub>]<sup>+</sup> fragment, and one carboxylic acid as [M−H]<sup>−</sup>.
 
-<img src="../assets/readme/engines/lcms/panel/page-001.png" alt="Four wells of the plate with their expected mass, found ion, retention time, purity and PyParse values">
+<img src="../assets/readme/lcms/panel/page-001.png" alt="Four wells of the plate with their expected mass, found ion, retention time, purity and PyParse values">
 
-Retention time and purity agree with PyParse's own output to 0.01 in 23 wells. In the other well, B6, the toolkit takes the peak that carries the intact [M+H]<sup>+</sup> (92.9%) and PyParse takes the fragment peak (7.1%); [match_plate.py](../assets/readme/engines/lcms/match_plate.py) shows the rule.
+Retention time and purity agree with PyParse's own output to 0.01 in 23 wells. In the other well, B6, the toolkit takes the peak that carries the intact [M+H]<sup>+</sup> (92.9%) and PyParse takes the fragment peak (7.1%); [match_plate.py](../assets/readme/lcms/match_plate.py) shows the rule.
 
 </details>
-
-### Instrument data without an engine
-
-The 1D NMR workflow reads Bruker `1r`/`fid`, JCAMP-DX `.jdx`/`.dx`, JEOL `.jdf`, Varian/Agilent `.fid` and CSV/FT data, including native formats via `nmrglue`. LCMS accepts Waters PDF, OpenLynx `.rpt`, Waters `.raw`, Shimadzu `.daml`, Agilent `report.txt` and open `mzML`/`mzXML` formats. The workflow supports Cl/Br `M+2` isotope checks and tracks internal-standard (`IS`) ratios.
 
 ## <a id="platform-support"></a>💻 Platform support
 
@@ -643,7 +511,6 @@ ChemDraw, Microsoft Office, ChemScript and the DECIMER model weights are not bun
 | Molecule comparison or ChemScript SDK calls | RDKit for similarity; compatible ChemScript DLLs on Windows for exact checks and raw SDK programs (macOS answers with ChemDraw, OPSIN and RDKit) |
 | Editable Word or PowerPoint objects | Desktop ChemDraw to build them; desktop Word or PowerPoint (activated on macOS) for PDF previews |
 | Local structure recognition | The DECIMER model weights and their dependencies |
-| More OCSR engines and predictions | `cdx.py engines --recommend NEED`, then `cdx.py install-engines --bundle NAME` once you agree; 2 MB to 8.5 GB per engine, removable with `remove-engines` ([engines](../skill/chemdraw/references/engines.md)) |
 | Remote access to a ChemDraw workstation | A Windows host, authenticated HTTP configuration and an encrypted network path |
 
 </details>
@@ -655,7 +522,6 @@ ChemDraw, Microsoft Office, ChemScript and the DECIMER model weights are not bun
 - **Continuous checks.** Every pull request, merge and release runs `validate.yml`: distribution rules, the Skill suite and the toolkit suite on Windows, Linux and macOS (the toolkit on Python 3.13 on Windows, 3.12 elsewhere), and a smoke test of the installed wheel. Native ChemDraw, ChemScript and Office automation are checked on a licensed Windows workstation and on macOS 26.6 (Apple silicon, ChemDraw 26.0), outside CI.
 - **Files are not overwritten.** Tools write to new paths and refuse an existing file unless you ask.
 - **Network use is explicit.** `cdx.py decimer` requires the assisted route, approval and `--confirm-upload` to send a selected crop. Stoichiometry, reports and atom mappers run locally, and `CHEMDRAW_OFFLINE=1` turns off the PubChem fallback for names.
-- **Engines are isolated.** Optional engines run offline in their own environments, from downloads pinned by hash, and label every output as a prediction.
 - **Remote HTTP is authenticated.** It needs a bearer token, a host allowlist and an encrypted tunnel or HTTPS proxy ([security policy](../.github/SECURITY.md)).
 
 ## <a id="common-questions"></a>❓ Common questions
@@ -685,16 +551,16 @@ No. The 28 house styles are conventions measured from openly licensed figures, o
 </details>
 
 <details>
-<summary><b>How far can I trust the safety reminders and the engines?</b></summary>
+<summary><b>How far can I trust the safety reminders?</b></summary>
 <br>
 
-`reagent_safety` is a bench reminder for 138 common reagents plus structural alerts; the supplier's SDS decides. The [15 optional engines](#the-fifteen-engines) return candidates: agreement between independent models is a hint, and disagreement means review by hand. Respect the upstream licences (`molparser` non-commercial, `retrochimera` research only, `reacon` none stated).
+`reagent_safety` is a bench reminder for 138 common reagents plus structural alerts; the supplier's SDS decides.
 
 </details>
 
 ## <a id="upgrading-to-080"></a>⬆️ Upgrading to 0.8.0
 
-- **MCP servers list 27 tools by default** (the `standard` profile) instead of all 71. Start the server with `--profile full` or set `CHEMDRAW_MCP_PROFILE=full` for the rest; `cdx.py call` reaches every tool either way.
+- **MCP servers list 27 tools by default** (the `standard` profile) instead of all of them. Start the server with `--profile full` or set `CHEMDRAW_MCP_PROFILE=full` for the rest; `cdx.py call` reaches every tool either way.
 - **Results have one shape.** `ok` is true only when the tool finished and its checks passed; a failure carries `error` with `code`, `message` and `hint`, and a result that failed a chemistry check is returned under `rejected_result`. The exit code of `cdx.py` follows `ok`.
 - **Names resolve in a fixed order.** A name that only the secondary abbreviation table knows is marked low confidence or not resolved. Each result reports `source_tier`, `components` and unspecified stereocentres.
 - **One layout was removed.** `render_scheme` no longer accepts `numbered-parallel`.

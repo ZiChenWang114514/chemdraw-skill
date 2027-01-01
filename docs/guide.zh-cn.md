@@ -11,8 +11,8 @@
 | 论文中的反应图 | [从原图重建](#复刻论文反应图)，逐项核对保存的结构与版面。 |
 | 专利 Markush 权利要求 | [重建通式](#markush-demo)，导出 CDXML、CXSMILES 和 V3000 MOL。 |
 | 试剂用量或实验数据 | [生成计算表和报告](#反应计算器与化学报告)，或绘制[谱图、TLC 板和实验装置](#scientific-drawings-demo)。 |
-| 结构图片 | 先[判断是否需要辅助识别](../skill/chemdraw/references/image-visual-review.md)，再决定是否使用识别引擎。 |
-| 预测任务 | [比较可选引擎](#预测与分析引擎)，查看适用范围和已知局限。 |
+| 结构图片 | 先[判断是否需要辅助识别](../skill/chemdraw/references/image-visual-review.md)，再读图。 |
+| NMR 或 LCMS 文件 | [查看支持的仪器数据格式](#仪器数据)。 |
 | Word 或 PowerPoint 文件 | `cdx.py office-edit` 嵌入可编辑的 ChemDraw 对象（[Office 工作流](../skill/chemdraw/references/office.md)）。 |
 
 各 Agent 的 Skill 目录、运行时查找顺序和命令权限见 [Agent 集成](../skill/chemdraw/references/agent-integration.md)。运行 `cdx.py COMMAND --help` 可查某条命令的参数。
@@ -54,7 +54,7 @@ pwsh ./scripts/check_prerequisites.ps1 -Capabilities core,native
 - **安装目录。** `--project <仓库>` 安装到项目，`--destination <目录>` 指定 Skill 的路径，`--runtime-only --apply` 单独更新共享运行时。
 - **运行时。** 用 `--python <解释器>` 指定基础解释器，`--runtime-dir` 选择虚拟环境的位置，`--extras` 选择依赖组。默认安装适用于当前系统的所有扩展。如果基础解释器已删除，可以用 `--rebuild-runtime` 重建环境。
 - **升级记录。** 安装报告的 `runtime.toolkit_source` 显示工具包提交号。如果该版本落后于上次拉取的远端默认分支，报告会给出提示。
-- **卸载。** 先用 `cdx.py remove-engines NAME --yes` 移除已装的引擎，再删除安装报告中 `installations` 和 `companion_installations` 列出的目录，以及 `runtime.venv` 给出的运行时目录。
+- **卸载。** 删除安装报告中 `installations` 和 `companion_installations` 列出的目录，以及 `runtime.venv` 给出的运行时目录。
 
 安装器会暂存并校验 `chemdraw` 及其仅含数据的图库 `chemdraw-figures`。已有副本备份到所有 Skill 目录之外，安装失败时自动还原。`manifest.json` 用于检查文件变化，升级时可复用共享运行时。若自定义路径或相邻的旧 `chemdraw-venv` 影响自动发现，安装器会在各份副本及仓库目录写入 `runtime.local.json`，记录所选运行时。Git 会忽略这个文件，恢复正常发现后安装器会清除它。
 
@@ -342,7 +342,7 @@ python <skill>/scripts/cdx.py build <skill>/assets/acs1996/example.json example.
 
 - **指南。** [图像重建指南](../skill/chemdraw/references/image-visual-review.md)、[任务模板](../skill/chemdraw/assets/paper-replica/task-template.json)、[完整示例](../skill/chemdraw/assets/paper-replica/example/CASE.md)，另有 47 张重画的图见[风格图库](../showcase/house-styles/gallery/README.md#literature-replicas)。
 - **辅助工具。** 裁剪、遮罩和对比工具会保留区域与结果的对应关系；折叠链和桥环可按原图坐标描画；立体化学按原子序号明确修改并读回；最终的图按固定坐标组装。
-- **结构识别。** 默认由模型自己读结构图片，识别工具不运行，也不上传任何图片。所用模型读不准结构时，设 `CHEMDRAW_VISION=assisted`，改用 OCSR 引擎识别（见[图片识别说明](../skill/chemdraw/references/image-visual-review.md)）。远程识别须经许可并指定 `--confirm-upload`。
+- **结构识别。** 默认由模型自己读结构图片，识别工具不运行，也不上传任何图片。所用模型读不准结构时，设 `CHEMDRAW_VISION=assisted`，改用 DECIMER 识别（见[图片识别说明](../skill/chemdraw/references/image-visual-review.md)）。远程识别须经许可并指定 `--confirm-upload`。
 - **离线重建。** `python <skill>/scripts/cdx.py py <skill>/assets/paper-reconstructions/rebuild.py ./paper-figures-output` 可重建下文的两张复杂路线图，不必重新识别（[重建示例](../skill/chemdraw/assets/paper-reconstructions/README.md)）。
 
 ## <a id="反应计算器与化学报告"></a>🧮 反应计算器与化学报告
@@ -466,137 +466,9 @@ python <skill>/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>CCN(CC)CC.ClCCl>CC(=O)OC
 101–112：[可编辑 CDXML](../assets/readme/synthesis-101-112/figure.cdxml), [与原图对比](../assets/readme/synthesis-101-112/comparison-full.png), [核对详情](../assets/readme/synthesis-101-112/provenance.json)<br>
 113–122：[可编辑 CDXML](../assets/readme/synthesis-113-122/figure.cdxml), [与原图对比](../assets/readme/synthesis-113-122/comparison-full.png), [核对详情](../assets/readme/synthesis-113-122/provenance.json)
 
-## <a id="预测与分析引擎"></a>🔮 预测与分析引擎
+## <a id="仪器数据"></a>🧲 仪器数据
 
-15 个可选引擎涵盖光学化学结构识别（OCSR）、PDF 结构提取，以及逆合成路线、产物、反应条件和核磁共振化学位移预测。用 `cdx.py engines` 查看安装情况。
-
-> [!NOTE]
-> 处理图片或 PDF 前，先运行 `cdx.py vision-route`。返回默认的 `native` 时，直接用模型视觉读图；返回 `assisted`（设了 `CHEMDRAW_VISION=assisted`）时，用 `cdx.py engines --recommend ocsr` 比较识别引擎及下载体积。
-
-- **安装。** 用户同意之前什么都不下载。同意后用 `cdx.py install-engines --bundle ocsr-standard` 安装，也可以直接指定引擎名或选择 `--task ocsr`。添加 `--dry-run` 可预览占用空间，`cdx.py remove-engines NAME --yes` 可移除已安装的引擎。
-- **存储。** 下载文件按固定哈希校验。多数引擎使用独立环境，`decimer-local` 使用工具包运行时。RetroChimera 运行时还需要约 14 GB 空闲内存。要安装到其他磁盘，请在安装前设置并保留 `CHEMDRAW_ENGINE_HOME`。
-- **运行。** 只有 `decimer-api` 会把图片发到网络；14 个本地引擎装好后离线运行。支持 NVIDIA GPU 的引擎会在有可用显卡时使用它。可用 `CHEMDRAW_ENGINE_DEVICE=cpu` 指定 CPU，每次返回的 `execution.device` 会记录实际设备。单次调用使用独立进程，批量输入、多步搜索或启用 `--accel on`、`CHEMDRAW_ACCEL` 时可复用仅监听本机回环地址的工作进程，用 `cdx.py stop-daemons` 结束。
-- **结果解读。** 每条输出都标明是模型预测，引擎之间不一致时并排列出，绝不合并。各引擎的许可见下表。[引擎详情与收录范围](../skill/chemdraw/references/engines.md)
-
-### 15 个引擎一览
-
-<details>
-<summary>比较引擎的安装大小、许可与 GPU 支持</summary>
-
-| 引擎 | 用途 | 磁盘 | 许可 | GPU |
-| --- | --- | --- | --- | --- |
-| `decimer-api` | 图像转结构，远程服务 | 无 | MIT | 否 |
-| `decimer-local` | 同一模型在本机运行 | 2.4 GB | MIT | 否（CPU） |
-| `molscribe` | 图像转结构 | 4.7 GB | MIT | 是 |
-| `molnextr` | 图像转结构 | 4.8 GB | Apache-2.0 | 是 |
-| `molparser` | 图像转结构，支持 Markush | 3.4 GB | 权重仅限非商业 | 是 |
-| `molvec` | 图像转结构，基于规则 | 2 MB | Apache-2.0 | 否（Java） |
-| `decimer-segmentation` | 在页面上找出结构 | 2.1 GB | MIT | 否 |
-| `aizynthfinder` | 逆合成，多步路线 | 1.7 GB | MIT | 否 |
-| `synplanner` | 逆合成，多步路线 | 4.8 GB | MIT | 是 |
-| `reactiont5-forward` | 产物预测 | 3.9 GB | MIT | 是 |
-| `reactiont5-retro` | 单步逆合成 | 3.9 GB | MIT | 是 |
-| `retrochimera` | 单步逆合成与多步路线 | 8.5 GB | 代码 MIT，模型仅限科研 | 是 |
-| `magnet` | 1H 与 13C 化学位移 | 5.4 GB | MIT | 是 |
-| `nmrnet-pp` | 1H 与 13C 化学位移，第二个模型 | 4.5 GB | 代码 MIT，权重 CC BY 4.0 | 是 |
-| `reacon` | 催化剂、溶剂和试剂组合 | 3.6 GB | 作者未声明许可 | 是 |
-
-</details>
-
-大小按 Windows 加 CUDA 版 PyTorch 计；CPU 安装更小（[完整注册表](../skill/chemdraw/references/engines.md)）。下面的案例在一台 Windows 笔记本（RTX 5090）上运行，对照核对过的结构、实验记录或实测谱图，没做对的全部保留（[结果与来源](../assets/readme/engines/provenance.json)）。耗时包含模型加载；`--accel on` 会保留一个常驻进程，重复调用 `predict products` 的耗时由 13.7 s 降到 0.6 s。
-
-<details>
-<summary><b>结构图像与 PDF</b></summary>
-<br>
-
-> **你这样说：**“用所有本地引擎识别这个结构，告诉我它们哪里不一致。”“把这份 PDF 里的结构都找出来并识别。”
-
-从一张已发表反应式裁出的三张图（化合物 13a、16 和 17，其中 R 和 SiMe<sub>2</sub>Ph 画成缩写），加上一张干净的伊马替尼 ChemDraw 图，交给六个引擎识别。读出的连接关系与核对过的结构相同就算对，R 和 X 按通配符处理；立体化学不计分。
-
-<table>
-  <tr>
-    <td align="center" valign="bottom"><img src="../assets/readme/engines/ocsr/imatinib.png" height="110" alt="在 ChemDraw 中画的伊马替尼"><br><sub>伊马替尼</sub></td>
-    <td align="center" valign="bottom"><img src="../assets/readme/engines/ocsr/13a.png" height="110" alt="从已发表反应式裁出的化合物 13a"><br><sub>13a</sub></td>
-    <td align="center" valign="bottom"><img src="../assets/readme/engines/ocsr/16.png" height="110" alt="从已发表反应式裁出的化合物 16"><br><sub>16</sub></td>
-    <td align="center" valign="bottom"><img src="../assets/readme/engines/ocsr/17.png" height="110" alt="从已发表反应式裁出的化合物 17"><br><sub>17</sub></td>
-  </tr>
-</table>
-
-| 图像 | MolScribe | MolNexTR | MolParser | MolVec | DECIMER（远程） | DECIMER（本地） |
-| --- | --- | --- | --- | --- | --- | --- |
-| 伊马替尼，干净的图 | 对 | 对 | 对 | 对 | 对 | 对 |
-| 13a，含 R 和 SiMe<sub>2</sub>Ph | 错（硅基丢失，多出碎片） | 对 | 对 | 错（R 读成 P） | 错（环上出现 Hg） | 错（环上出现 Hg，多出碎片） |
-| 16，含 X 缩写 | 错（X 丢失，多一个 C） | 错（X 丢失） | SMILES 无效 | 错（CH<sub>2</sub>X 读成乙基） | 错（环上甲基读成 NHMe） | 错（环上甲基读成 NHMe） |
-| 17，桥环笼状结构 | SMILES 无效 | 对（带了一个 <sup>14</sup>C 标记） | SMILES 无效 | 错 | 对 | 对 |
-| **正确数** | 4 个中 1 个 | 4 个中 3 个 | 4 个中 2 个 | 4 个中 1 个 | 4 个中 2 个 | 4 个中 2 个 |
-| 每张图耗时 | 17 s | 19 s | 15 s | 3 s | 4 s（网络） | 57 s（CPU） |
-
-两个独立模型结果一致是有用的线索：13a 上 MolNexTR 和 MolParser 一致且正确，17 上 MolNexTR 和 DECIMER 一致且正确。16 上六个引擎全错，也没有两个模型一致，这就说明该自己看图了。`decimer-local` 用同一套 DECIMER V2 权重在 CPU 上运行，每张图的结果都与远程服务相同。
-
-<img src="../assets/readme/engines/pdf/contact-sheet.png" width="320" align="right" alt="对照表：从 PDF 切出的每个片段旁边是 MolScribe 和 MolVec 读出的结果">
-
-一份两页的 PDF 先经 DECIMER Segmentation 切分，再把每张裁剪图交给 MolScribe 和 MolVec。第 1 页的 5 个结构切出 5 张图，只有 1 张被两个引擎都读对；其余的丢了缩写基团。第 2 页切出 9 张图，其中 5 张两个引擎都没读出来。对照表把每张裁剪图和各引擎读出的结果放在一起，这些错误就是这样发现的。整个过程处理 14 张图，耗时 418 s。
-
-**安装：** `ocsr-standard`（MolScribe 和 MolVec，4.7 GB）、`ocsr-full`（再加 MolNexTR 和 MolParser，12.9 GB）、`pdf`（切分器、MolScribe、MolVec，6.8 GB）。MolParser 的权重仅限非商业使用。MolVec 需要 Java。[详情](../skill/chemdraw/references/engines.md#reading-a-structure-image)
-
-</details>
-
-<details>
-<summary><b>逆合成路线、产物与反应条件</b></summary>
-<br>
-
-> **你这样说：**“用本地逆合成引擎找这个目标分子的前体，并把路线画出来。”“这个反应得到什么产物，在什么条件下进行？”
-
-实验记录本里的两步反应（[KL-CC-001 和 KL-CC-002](../toolkit/samples/KL-CC-002/scheme.png)：Pd 催化胺化，然后丁基锂烷基化）和已发表的伊马替尼酰胺键断开，都有已知答案可以对照。
-
-| 逆合成 | AiZynthFinder | RetroChimera | ReactionT5（逆向） | SynPlanner |
-| --- | --- | --- | --- | --- |
-| KL-CC-001，记录为 4-溴噻吩并[2,3-d]嘧啶 + 吗啉 | 记录的组合排第 2；第 1 是 4-氯类似物 | 氯类似物排第 1，记录的组合不在前 5 | 未命中（2,4-二氯化合物，还混入一个膦） | 记录的组合在第 4 条路线；第 1 条是氯类似物 |
-| 伊马替尼，酰胺 + 苯胺 | 第 2（酸）和第 3（酰氯） | 第 1（酰氯） | 未命中 | 未搜索：目标分子在它的原料库里 |
-| KL-CC-002，记录的两步路线 | 未命中 | 未命中 | 未命中 | 未命中 |
-| 耗时 | 18 至 34 s | 99 至 155 s | 15 至 19 s | 44 至 76 s |
-
-没有一个引擎给出 KL-CC-002 记录的最后一步。下面三条排名第一的路线按预测原样画出，绘图工具的配平检查标出了每条路线缺少的副产物。
-
-<table>
-  <tr>
-    <td width="33%" align="center" valign="top"><img src="../assets/readme/engines/retro/route-aizynthfinder.png" alt="AiZynthFinder 给出的 KL-CC-002 首选路线"><br><sub>AiZynthFinder</sub></td>
-    <td width="33%" align="center" valign="top"><img src="../assets/readme/engines/retro/route-synplanner.png" alt="SynPlanner 给出的 KL-CC-002 首选路线"><br><sub>SynPlanner</sub></td>
-    <td width="33%" align="center" valign="top"><img src="../assets/readme/engines/retro/route-retrochimera.png" alt="RetroChimera 给出的 KL-CC-002 首选路线"><br><sub>RetroChimera</sub></td>
-  </tr>
-</table>
-
-**产物。** ReactionT5（正向）对三个反应都把记录的产物排在第 1（11 至 16 s）；排在后面的结果里有脱氢吗啉和把 S 换成 O 的呋喃。**条件。** Reacon 三个都没对：胺化给出叠氮化钠和 THF，烷基化给出氢化钠和 DMF（记录为 n-BuLi、THF），伊马替尼酰胺化首选二氯甲烷。它只返回催化剂、溶剂和试剂的组合，不给温度、时间和用量。
-
-<img src="../assets/readme/engines/forward/products.png" alt="记录的两步反应，画上 ReactionT5 排在第 1 的预测产物以及记录的条件和收率">
-
-**安装：** `retro`（AiZynthFinder，1.7 GB）、`products`（3.9 GB）、`conditions`（Reacon，3.6 GB）；SynPlanner 和 ReactionT5 逆向按名称安装；`retro-chimera`（8.5 GB，需要约 14 GB 可用内存）。RetroChimera 仅限科研使用；Reacon 的作者没有声明许可，所以只在你要求时才从他们的仓库下载。[详情](../skill/chemdraw/references/engines.md#predictions)
-
-</details>
-
-<details>
-<summary><b>核磁化学位移与实测谱对比</b></summary>
-<br>
-
-> **你这样说：**“用两个核磁模型预测咖啡因的 1H 和 13C 化学位移，并与实测谱图对比。”
-
-下图把 BMRB 的咖啡因处理谱（D<sub>2</sub>O，`bmse000206`）画成可编辑的 ChemDraw 曲线，每个预测位移画成一条线，实测峰画成刻度。
-
-<img src="../assets/readme/engines/nmr/caffeine/comparison.png" alt="咖啡因的 1H 和 13C 谱图，标出 MagNET 和 NMRNet++ 的预测值">
-
-两个引擎还在 `nmrshiftdb2` 的 20 个已归属分子上运行，这些分子都有成对的 <sup>1</sup>H 和 <sup>13</sup>C 谱（215 组 <sup>1</sup>H、323 组 <sup>13</sup>C；不计可交换质子）。数值是逐分子的平均绝对误差，单位 ppm。
-
-| 子集 | 分子数 | MagNET <sup>1</sup>H | NMRNet++ <sup>1</sup>H | MagNET <sup>13</sup>C | NMRNet++ <sup>13</sup>C |
-| --- | --- | --- | --- | --- | --- |
-| **全部** | 20 | **0.21**（最大 1.08） | **0.11**（最大 0.84） | **2.89**（最大 15.90） | **1.14**（最大 10.37） |
-| CDCl<sub>3</sub> | 13 | 0.19 | 0.10 | 3.11 | 1.10 |
-| DMSO-<i>d</i><sub>6</sub> | 7 | 0.26 | 0.13 | 2.48 | 1.22 |
-
-**两列数字要分开看。** MagNET 只用计算得到的屏蔽常数训练，所以它的误差是在实验数据上的真实检验。这 20 条记录都来自 `nmrshiftdb2`，而它是 NMRNet++ 训练语料的一部分，所以 NMRNet++ 的数字是语料内的上限。在 GPU 上每个分子约需 30 s。预测值绝不会写进实验表征文字。
-
-**安装：** `nmr`（MagNET，5.4 GB）和 `nmr-pp`（NMRNet++，4.5 GB；权重为 CC BY 4.0，不接受溶剂参数）。[全部 20 个分子的逐分子结果](../assets/readme/engines/nmr/benchmark20.json), [咖啡因图与数据](../assets/readme/engines/nmr/caffeine/)
-
-</details>
+一维 NMR 支持 Bruker `1r`/`fid`、JCAMP-DX `.jdx`/`.dx`、JEOL `.jdf`、Varian/Agilent `.fid` 和 CSV/FT 数据，可通过 `nmrglue` 读取原生格式。LCMS 工作流接受 Waters PDF、OpenLynx `.rpt`、Waters `.raw`、Shimadzu `.daml`、Agilent `report.txt` 以及开放格式 `mzML`/`mzXML`，支持 Cl/Br `M+2` 同位素核对，并跟踪内标（`IS`）比值。
 
 <details>
 <summary><b>LCMS 孔板报告</b></summary>
@@ -604,17 +476,13 @@ python <skill>/scripts/cdx.py calc "OCc1ccccc1.CC(=O)Cl>CCN(CC)CC.ClCCl>CC(=O)OC
 
 > **你这样说：**“把这份 OpenLynx 报告和孔板布局对一下，告诉我哪些孔里有预期产物。”
 
-不需要任何引擎。PyParse 示例数据集（Apache-2.0）里的 24 孔 Waters 报告和孔板布局用 11 s 解析完，24 个孔全部找到预期产物：21 个是 [M+H]<sup>+</sup>，两个 Boc 保护的哌嗪是 [M+H−C<sub>4</sub>H<sub>8</sub>]<sup>+</sup> 碎片，一个羧酸是 [M−H]<sup>−</sup>。
+PyParse 示例数据集（Apache-2.0）里的 24 孔 Waters 报告和孔板布局用 11 s 解析完，24 个孔全部找到预期产物：21 个是 [M+H]<sup>+</sup>，两个 Boc 保护的哌嗪是 [M+H−C<sub>4</sub>H<sub>8</sub>]<sup>+</sup> 碎片，一个羧酸是 [M−H]<sup>−</sup>。
 
-<img src="../assets/readme/engines/lcms/panel/page-001.png" alt="孔板中的四个孔，列出预期质量、找到的离子、保留时间、纯度和 PyParse 的数值">
+<img src="../assets/readme/lcms/panel/page-001.png" alt="孔板中的四个孔，列出预期质量、找到的离子、保留时间、纯度和 PyParse 的数值">
 
-有 23 个孔的保留时间和纯度与 PyParse 自己的输出相差不超过 0.01。剩下的 B6 孔，toolkit 取带完整 [M+H]<sup>+</sup> 的峰（92.9%），PyParse 取碎片峰（7.1%）；规则见 [match_plate.py](../assets/readme/engines/lcms/match_plate.py)。
+有 23 个孔的保留时间和纯度与 PyParse 自己的输出相差不超过 0.01。剩下的 B6 孔，toolkit 取带完整 [M+H]<sup>+</sup> 的峰（92.9%），PyParse 取碎片峰（7.1%）；规则见 [match_plate.py](../assets/readme/lcms/match_plate.py)。
 
 </details>
-
-### 无需预测引擎的仪器数据
-
-一维 NMR 支持 Bruker `1r`/`fid`、JCAMP-DX `.jdx`/`.dx`、JEOL `.jdf`、Varian/Agilent `.fid` 和 CSV/FT 数据，可通过 `nmrglue` 读取原生格式。LCMS 工作流接受 Waters PDF、OpenLynx `.rpt`、Waters `.raw`、Shimadzu `.daml`、Agilent `report.txt` 以及开放格式 `mzML`/`mzXML`，支持 Cl/Br `M+2` 同位素核对，并跟踪内标（`IS`）比值。
 
 ## <a id="平台支持"></a>💻 平台支持
 
@@ -644,7 +512,6 @@ ChemDraw、Microsoft Office、ChemScript 和 DECIMER 模型权重都不随本项
 | 分子比较或 ChemScript SDK 调用 | 相似度用 RDKit；精确核对和直接调用 SDK 的程序需要 Windows 上兼容的 ChemScript DLL（macOS 上由 ChemDraw、OPSIN 和 RDKit 代为完成） |
 | 可编辑的 Word 或 PowerPoint 对象 | 用桌面版 ChemDraw 生成；PDF 预览需要桌面版 Word 或 PowerPoint（macOS 上需已激活） |
 | 本地结构识别 | DECIMER 模型权重及其依赖 |
-| 更多结构识别引擎和预测 | `cdx.py engines --recommend NEED`，你同意后再执行 `cdx.py install-engines --bundle NAME`；每个引擎 2 MB 到 8.5 GB，可用 `remove-engines` 卸载（[引擎](../skill/chemdraw/references/engines.md)） |
 | 远程访问 ChemDraw 工作站 | 一台 Windows 主机、带认证的 HTTP 配置和加密的网络通道 |
 
 </details>
@@ -656,7 +523,6 @@ ChemDraw、Microsoft Office、ChemScript 和 DECIMER 模型权重都不随本项
 - **持续检查。** 每个 pull request、合并和发版都会运行 `validate.yml`：Windows、Linux 和 macOS 上的分发规则、Skill 测试和 toolkit 测试（toolkit 在 Windows 上用 Python 3.13，其余用 3.12），以及对安装后 wheel 的冒烟测试。原生 ChemDraw、ChemScript 和 Office 自动化在一台有许可的 Windows 工作站和 macOS 26.6（Apple 芯片，ChemDraw 26.0）上检查，不在 CI 里。
 - **不覆盖文件。** 工具写到新路径；除非你明确要求，否则遇到已有文件就拒绝。
 - **联网都是明示的。** `cdx.py decimer` 仅在辅助识别路径下，经授权并指定 `--confirm-upload` 后才会上传选定的裁片。化学计量、报告和原子映射都在本地运行，`CHEMDRAW_OFFLINE=1` 会关闭名称解析对 PubChem 的回退查询。
-- **引擎相互隔离。** 可选引擎装在各自的环境里离线运行，下载内容按哈希固定，每条输出都标明是预测。
 - **远程 HTTP 需要认证。** 需要 bearer token、主机白名单，以及加密隧道或 HTTPS 代理（[安全策略](../.github/SECURITY.md)）。
 
 ## <a id="常见问题"></a>❓ 常见问题
@@ -686,16 +552,16 @@ ChemDraw、Microsoft Office、ChemScript 和 DECIMER 模型权重都不随本项
 </details>
 
 <details>
-<summary><b>安全提示和引擎的结果能信到什么程度？</b></summary>
+<summary><b>安全提示能信到什么程度？</b></summary>
 <br>
 
-`reagent_safety` 是针对 138 种常用试剂的实验台提示，外加结构警示，以供应商的 SDS 为准。[15 个可选引擎](#15-个引擎一览)给出的是候选结果：独立模型之间一致是线索，不一致就要人工核对。请遵守上游的许可（`molparser` 仅限非商业，`retrochimera` 仅限科研，`reacon` 未声明许可）。
+`reagent_safety` 是针对 138 种常用试剂的实验台提示，外加结构警示，以供应商的 SDS 为准。
 
 </details>
 
 ## <a id="升级到-080"></a>⬆️ 升级到 0.8.0
 
-- **MCP 服务默认列出 27 个工具**（`standard` 配置），不再是全部 71 个。用 `--profile full` 启动服务或设置 `CHEMDRAW_MCP_PROFILE=full` 可得到其余工具；`cdx.py call` 在两种配置下都能调用每个工具。
+- **MCP 服务默认列出 27 个工具**（`standard` 配置），不再是全部工具。用 `--profile full` 启动服务或设置 `CHEMDRAW_MCP_PROFILE=full` 可得到其余工具；`cdx.py call` 在两种配置下都能调用每个工具。
 - **返回结果统一成一种结构。** 只有工具执行完成且检查通过时 `ok` 才为 true；失败时带有 `error`，其中有 `code`、`message` 和 `hint`；没通过化学检查的结果放在 `rejected_result` 里返回。`cdx.py` 的退出码与 `ok` 一致。
 - **名称按固定顺序解析。** 只有二级缩写表认识的名称会标为低可信或未解析。每个结果都报告 `source_tier`、`components` 和未指定的立体中心。
 - **去掉了一种布局。** `render_scheme` 不再接受 `numbered-parallel`。

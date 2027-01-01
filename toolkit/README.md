@@ -41,7 +41,7 @@ python skill/chemdraw/scripts/cdx.py doctor --text
 | Profile | Tools | Focus |
 | --- | ---: | --- |
 | `standard` (default) | 27 | Core tools, figure drawing, RDKit workbench, remote DECIMER recognition, checks, diagnosis and the two interactive apps |
-| `full` | 71 | Complete local and remote collection |
+| `full` | 64 | Complete local and remote collection |
 | `core` | 16 | The 15 compatible core tools plus `get_toolkit_capabilities` |
 | `office` | 21 | Office inspection, replacement, templates and batch embedding |
 | `analysis` | 21 | Experiment discovery, LCMS series, lab books, SciFinder RDF and scientific workflows |

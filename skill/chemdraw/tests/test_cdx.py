@@ -79,48 +79,6 @@ def test_broken_json_in_a_file_names_the_file(tmp_path):
     assert 'a.json' in str(error.value) and 'not valid JSON' in str(error.value)
 
 
-@pytest.mark.parametrize('task, field, words', [
-    ('products', 'reactants', 'cdx.py predict products'),
-    ('retro', 'product', 'cdx.py predict retro'),
-    ('nmr', 'smiles', 'cdx.py predict nmr'),
-    ('conditions', 'reactants', '--products'),
-])
-def test_predict_without_a_molecule_shows_an_example_instead_of_a_python_error(task, field, words):
-    with mock.patch.object(cdx, '_worker') as worker, pytest.raises(SystemExit) as error:
-        cdx.main(['predict', task])
-    assert words in str(error.value) and not worker.called
-
-
-def test_predict_conditions_needs_the_product_as_well():
-    with mock.patch.object(cdx, '_worker') as worker, pytest.raises(SystemExit) as error:
-        cdx.main(['predict', 'conditions', 'CCO'])
-    assert '--products' in str(error.value) and not worker.called
-
-
-def test_predict_conditions_takes_the_product_as_a_flag(capsys):
-    with mock.patch.object(cdx, '_worker', return_value={'ok': True}) as worker:
-        cdx.main(['predict', 'conditions', 'CCO.CC(=O)O', '--products', 'CCOC(C)=O', '--engine', 'reacon'])
-    assert worker.call_args.args == ('predict_conditions',
-                                     {'reactants': 'CCO.CC(=O)O', 'products': 'CCOC(C)=O', 'engine': 'reacon'})
-
-
-def test_predict_products_flag_is_refused_outside_conditions():
-    with mock.patch.object(cdx, '_worker') as worker, pytest.raises(SystemExit) as error:
-        cdx.main(['predict', 'nmr', 'CCO', '--products', 'CC'])
-    assert 'predict conditions' in str(error.value) and not worker.called
-
-
-def test_predict_json_gets_the_same_handling_as_call(tmp_path):
-    arguments = tmp_path / 'a.json'
-    arguments.write_text('{"steps": "multi"}', encoding='utf-8')
-    with mock.patch.object(cdx, '_worker', return_value={'ok': True}) as worker:
-        cdx.main(['predict', 'retro', 'CCO', '--json', str(arguments)])
-    assert worker.call_args.args == ('predict_retrosynthesis', {'steps': 'multi', 'product': 'CCO'})
-    with mock.patch.object(cdx, '_worker') as worker, pytest.raises(SystemExit) as error:
-        cdx.main(['predict', 'retro', 'CCO', '--json', '{bad'])
-    assert 'not valid JSON' in str(error.value) and not worker.called
-
-
 def _message(capsys, *argv):
     """What the user reads when a command stops: one plain line, never a Python traceback."""
     with pytest.raises(SystemExit) as stopped:
@@ -866,54 +824,6 @@ def test_draw_failure_sets_the_exit_code(tmp_path, capsys):
         assert cdx.main(['draw', str(path)]) == 1
 
 
-def _engine_listing(*installed):
-    names = ['decimer-api', 'molscribe', 'molnextr', 'molvec', 'magnet']
-    return {'ok': True, 'engines': {n: {'task': 'nmr' if n == 'magnet' else 'ocsr', 'kind': 'remote' if n == 'decimer-api' else 'local',
-                                        'available': n == 'decimer-api' or n in installed} for n in names}}
-
-
-def test_ocsr_without_upload_and_without_engines_names_the_local_choices(capsys):
-    with mock.patch.object(cdx, '_worker', return_value=_engine_listing('molscribe', 'magnet')) as worker:
-        with pytest.raises(SystemExit) as stopped:
-            cdx.main(['ocsr', 'x.png', '--no-upload'])
-    message = str(stopped.value)
-    assert 'no local engine selected, use --engines molscribe' in message and '(installed: molscribe)' in message
-    assert 'magnet' not in message and 'upload' not in message  # not the nmr engine, not the upload refusal
-    assert [call.args[0] for call in worker.call_args_list] == ['list_engines']
-
-
-def test_ocsr_without_upload_and_nothing_installed_says_how_to_install(capsys):
-    with mock.patch.object(cdx, '_worker', return_value=_engine_listing()):
-        with pytest.raises(SystemExit) as stopped:
-            cdx.main(['ocsr', 'x.png', '--no-upload'])
-    assert 'installed: none' in str(stopped.value) and 'install-engines molscribe' in str(stopped.value)
-
-
-def test_ocsr_keeps_decimer_api_as_the_default_and_obeys_a_named_engine(tmp_path):
-    image = tmp_path / 'x.png'
-    image.write_bytes(b'x')
-    for argv, engines, confirm in ((['ocsr', str(image)], 'decimer-api', False),
-                                   (['ocsr', str(image), '--confirm-upload'], 'decimer-api', True),
-                                   (['ocsr', str(image), '--no-upload', '--engines', 'molscribe'], 'molscribe', False)):
-        with mock.patch.object(cdx, '_worker', return_value={'ok': True}) as worker:
-            cdx.main(argv)
-        assert worker.call_args.args[:1] == ('recognize_structure',)
-        assert worker.call_args.args[1]['engines'] == engines and worker.call_args.args[1]['confirm_upload'] is confirm
-
-
-def test_engines_passes_sizes_on_to_the_listing():
-    with mock.patch.object(cdx.subprocess, 'call', return_value=0) as call:
-        cdx.main(['engines', '--sizes'])
-    assert call.call_args.args[0][-2:] == ['--status', '--sizes']
-
-
-def test_bare_recommend_lists_the_needs_without_a_subprocess(capsys):
-    with mock.patch.object(cdx.subprocess, 'call') as call:
-        assert cdx.main(['engines', '--recommend']) == 0
-    call.assert_not_called()
-    assert 'ocsr' in capsys.readouterr().out.split('needs: ')[1]
-
-
 def test_bare_catalog_lists_layers_then_types(capsys):
     assert cdx.main(['catalog']) == 0
     assert capsys.readouterr().out.startswith('layers: chemscript, com, cdxml')
@@ -956,37 +866,18 @@ def test_vision_route_and_summary(monkeypatch, capsys):
     assert cdx._summary("draw_figure", report)["review_required"] == report["review_required"]
 
 
-def test_ocsr_writes_envelope_to_out_file(tmp_path, capsys):
+def test_decimer_writes_envelope_to_out_file(tmp_path, capsys):
     image = tmp_path / 'crop.png'
     image.write_bytes(b'png')
     out_file = tmp_path / 'res.json'
-    envelope = {'ok': True, 'result': {'ok': True, 'engines': {'molscribe': {'smiles': 'CCO'}}}}
+    envelope = {'ok': True, 'result': {'ok': True, 'structures': [{'smiles': 'CCO'}]}}
     with mock.patch.object(cdx, '_worker', return_value=envelope) as worker:
-        assert cdx.main(['ocsr', str(image), '--engines', 'molscribe,molvec', '--out', str(out_file)]) == 0
+        assert cdx.main(['decimer', str(image), '--confirm-upload', '--out', str(out_file)]) == 0
     assert 'output_path' not in worker.call_args.args[1]
     assert out_file.is_file()
     assert json.loads(out_file.read_text(encoding='utf-8')) == envelope
     summary = json.loads(capsys.readouterr().out)
     assert summary['ok'] is True and Path(summary['evidence']) == out_file.resolve()
-
-
-def test_predict_supports_args_file_stdin_and_out(tmp_path, monkeypatch, capsys):
-    import io
-    args_file = tmp_path / 'pred_args.json'
-    args_file.write_bytes(b'\xef\xbb\xbf{"reactants": "CCO.CC(=O)O", "top_k": 3}')
-    out_file = tmp_path / 'pred_out.json'
-    envelope = {'ok': True, 'result': {'ok': True, 'predictions': ['CCOC(C)=O']}}
-    with mock.patch.object(cdx, '_worker', return_value=envelope) as worker:
-        assert cdx.main(['predict', 'products', '--args', str(args_file), '--out', str(out_file)]) == 0
-    assert worker.call_args.args == ('predict_products', {'reactants': 'CCO.CC(=O)O', 'top_k': 3})
-    assert json.loads(out_file.read_text(encoding='utf-8')) == envelope
-    summary = json.loads(capsys.readouterr().out)
-    assert summary['ok'] is True and Path(summary['evidence']) == out_file.resolve()
-
-    monkeypatch.setattr(sys, 'stdin', io.StringIO('\ufeff{"smiles": "CCOC(C)=O", "nucleus": "1H"}'))
-    with mock.patch.object(cdx, '_worker', return_value={'ok': True}) as worker:
-        assert cdx.main(['predict', 'nmr', '--args', '-']) == 0
-    assert worker.call_args.args == ('predict_nmr', {'smiles': 'CCOC(C)=O', 'nucleus': '1H'})
 
 
 def test_sig_accepts_multiple_tools_and_suggests_matches_when_not_found(capsys):
@@ -1046,39 +937,15 @@ def test_doctor_returns_nonzero_when_requested_probe_fails_without_breaking_defa
     capsys.readouterr()
 
 
-def test_accel_flag_reaches_the_environment_and_stop_daemons_is_its_own_command(monkeypatch):
-    monkeypatch.delenv('CHEMDRAW_ACCEL', raising=False)
-    with mock.patch.object(cdx, '_worker', return_value={'ok': True}):
-        assert cdx.main(['predict', 'nmr', 'CCO', '--accel', 'on']) == 0
-    assert os.environ.pop('CHEMDRAW_ACCEL') == 'on'
-    for removed in ('simple', 'complex'):  # only auto, on and off remain
-        with pytest.raises(SystemExit):
-            cdx.main(['predict', 'nmr', 'CCO', '--accel', removed])
-    with pytest.raises(SystemExit):  # the hint option is gone
-        cdx.main(['predict', 'nmr', 'CCO', '--task-hint', 'x'])
-
-    with mock.patch.object(cdx.subprocess, 'call', return_value=0) as call:
-        assert cdx.main(['stop-daemons']) == 0
-    assert call.call_args.args[0][-3:] == ['-m', 'cdxml_toolkit.engines', '--stop-daemons']
-
-
-def test_stop_daemons_never_rides_on_a_prediction_or_the_engine_listing():
-    for argv in (['predict', 'nmr', 'CCO', '--stop-daemons'], ['predict', 'stop-daemons'], ['engines', '--stop-daemons']):
-        with mock.patch.object(cdx, '_worker', return_value={'ok': True}) as worker:
-            with pytest.raises(SystemExit):
-                cdx.main(argv)
-        assert not worker.called
-
-
-def test_decimer_is_an_alias_of_ocsr_with_the_decimer_api_engine(tmp_path):
+def test_decimer_calls_the_decimer_api_tool_and_uploads_only_when_confirmed(tmp_path):
     image = tmp_path / 'x.png'
     image.write_bytes(b'x')
     for flags, confirm in (([], False), (['--confirm-upload'], True), (['--preflight', '--confirm-upload'], False)):
         with mock.patch.object(cdx, '_worker', return_value={'ok': True}) as worker:
             cdx.main(['decimer', str(image), '--hand-drawn', *flags])
         tool, kwargs = worker.call_args.args
-        assert tool == 'recognize_structure'
-        assert kwargs['engines'] == 'decimer-api' and kwargs['hand_drawn'] is True and kwargs['confirm_upload'] is confirm
+        assert tool == 'extract_structures_via_decimer_api'
+        assert kwargs['hand_drawn'] is True and kwargs['confirm_upload'] is confirm and 'engines' not in kwargs
 
 
 def test_maintainer_commands_stay_callable_but_out_of_the_main_help(capsys):
@@ -1087,8 +954,10 @@ def test_maintainer_commands_stay_callable_but_out_of_the_main_help(capsys):
     listing = capsys.readouterr().out
     for hidden in ('sync', 'chemscript-info', 'SUPPRESS'):
         assert hidden not in listing
-    for shown in ('doctor', 'ocsr', 'decimer', 'predict', 'stop-daemons'):
+    for shown in ('doctor', 'decimer', 'vision-route'):
         assert shown in listing
+    for removed in ('ocsr', 'predict', 'install-engines', 'stop-daemons'):
+        assert removed not in listing
     with pytest.raises(SystemExit) as helped:
         cdx.main(['sync', '--help'])
     assert helped.value.code == 0
@@ -1599,13 +1468,12 @@ def test_bracketed_smiles_is_a_string_not_broken_json():
 
 
 def test_a_preflight_that_uploads_nothing_succeeded():
-    refused = {'ok': False, 'result': {'ok': False, 'image': 'a.png', 'engines': [
-        {'ok': False, 'engine': 'decimer-api', 'error': 'No upload was made (preflight only).',
-         'preflight': {'sha256': 'ab', 'bytes': 10, 'origin': 'https://example.org'}}]}}
+    refused = {'ok': True, 'result': {'ok': False, 'error': 'No upload was made (preflight only).',
+                                      'preflight': {'sha256': 'ab', 'bytes': 10, 'origin': 'https://example.org'}}}
     report = cdx._preflight_report(refused)
     assert report['ok'] is True and report['status'] == 'preflight' and report['uploaded'] is False
     assert report['result']['preflight']['sha256'] == 'ab'
-    failed = {'ok': False, 'result': {'ok': False, 'engines': [{'ok': False, 'error': 'cannot read image'}]}}
+    failed = {'ok': True, 'result': {'ok': False, 'error': 'cannot read image'}}
     assert cdx._preflight_report(failed) is failed
 
 

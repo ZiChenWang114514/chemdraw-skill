@@ -29,6 +29,11 @@
 - **function**, line 36: `compile_mechanism(spec, *, checks = None)` - No public docstring in the audited version.
 - **function**, line 8: `validate_mechanism_steps(steps, molecules)` - Check fully specified equations; partial illustrations stay explicitly unchecked.
 
+## `scientific.nmr_compare`
+
+- **function**, line 226: `compare_shifts(smiles: str, experimental_1h: list[float] | None = None, experimental_13c: list[float] | None = None, *, solvent: str = 'CDCl3', predicted_result: dict[str, Any] | None = None, outlier_threshold_1h: float = 0.5, outlier_threshold_13c: float = 5.0) -> dict[str, Any]` - Match measured 1H/13C peaks to supplied (`predicted_result`) or estimated shifts, one to one.
+- **function**, line 36: `simulate(peaks: list, nucleus: str, frequency_mhz: float, width_hz: float = 1.5, points: int = 16384) -> list` - Lorentzian singlets on a ppm axis (no coupling): a picture of where the lines fall, not a multiplet pattern.
+
 ## `scientific.plots`
 
 - **function**, line 452: `build_lcms_plate_cdxml(source_or_spec: Any, output_path: str | Path | None = None, *, product_mass: float | None = None, sm_mass: float | None = None, plate_format: int | str | None = None, wavelength: int | str = 254, title: str = 'LCMS Plate Purity Heatmap') -> dict[str, Any]` - Build an editable 24-well or 96-well LCMS purity heatmap in CDXML.

@@ -28,7 +28,6 @@ import time
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 REFERENCES = SKILL_ROOT / 'references'
 SIGNATURES = REFERENCES / 'mcp-signatures.md'
-ENGINES_REFERENCE = REFERENCES / 'engines.md'
 BASELINE = SKILL_ROOT / 'runtime.json'
 SUMMARY_LIMIT = 6000
 REEXEC_FLAG = 'CHEMDRAW_CDX_REEXEC'
@@ -483,12 +482,10 @@ def _emit(tool, result, out_path=None, *, full=False, summary_only=False):
 def _preflight_report(envelope):
     """A preflight that uploaded nothing did what was asked: report the plan as a success."""
     inner = envelope.get('result') if isinstance(envelope, dict) else None
-    engines = inner.get('engines') if isinstance(inner, dict) else None
-    plans = [e['preflight'] for e in engines or [] if isinstance(e, dict) and e.get('preflight')]
-    if not plans or len(plans) != len(engines):
+    plan = inner.get('preflight') if isinstance(inner, dict) else None
+    if not plan:
         return envelope
-    return {'ok': True, 'status': 'preflight', 'uploaded': False,
-            'result': {'image': inner.get('image'), 'preflight': plans[0] if len(plans) == 1 else plans}}
+    return {'ok': True, 'status': 'preflight', 'uploaded': False, 'result': {'preflight': plan}}
 
 
 def _parse_cli_value(raw):
@@ -608,13 +605,7 @@ def cmd_sig(ns):
     return 0
 
 
-def _apply_accel_flags(ns):
-    if getattr(ns, 'accel', None):
-        os.environ['CHEMDRAW_ACCEL'] = ns.accel
-
-
 def cmd_call(ns):
-    _apply_accel_flags(ns)
     return _emit(ns.tool, _worker(ns.tool, _load_args(ns)), ns.out,
                  full=getattr(ns, 'full', False), summary_only=getattr(ns, 'summary', False))
 
@@ -1585,10 +1576,14 @@ def cmd_chemscript_info(ns):
 
 
 def cmd_decimer(ns):
-    """Alias of `cdx.py ocsr IMAGE --engines decimer-api`."""
-    return cmd_ocsr(argparse.Namespace(
-        image=ns.image, engines='decimer-api', hand_drawn=ns.hand_drawn, preflight=ns.preflight, no_upload=False, confirm_upload=ns.confirm_upload,
-        timeout=ns.timeout, out=ns.out, accel=None, full=ns.full, summary=ns.summary))
+    """Read one structure image with the DECIMER service (tool extract_structures_via_decimer_api)."""
+    tool = 'extract_structures_via_decimer_api'
+    kwargs = {'image_path': str(Path(ns.image).resolve()), 'hand_drawn': ns.hand_drawn,
+              'confirm_upload': ns.confirm_upload and not ns.preflight, 'timeout_seconds': ns.timeout}
+    result = _worker(tool, kwargs)
+    if ns.preflight:
+        result = _preflight_report(result)
+    return _emit(tool, result, ns.out, full=ns.full, summary_only=ns.summary)
 
 
 def cmd_molstar(ns):
@@ -1733,19 +1728,11 @@ def _audit_interfaces():
     return audit_toolkit_interfaces
 
 
-def _engine_tables_current():
-    from cdxml_toolkit.engines import table
-    text = ENGINES_REFERENCE.read_text(encoding='utf-8').replace('\r\n', '\n')
-    return text == table.render(text)
-
-
 def signatures_stale():
     """Generated reference, schema, inventory, and baseline files that differ from the toolkit."""
     stale = []
     if not _signatures_current():
         stale.append('references/mcp-signatures.md')
-    if not _engine_tables_current():
-        stale.append('references/engines.md')
     package = checkout_toolkit()
     if package is not None:
         from cdxml_toolkit import __version__ as version
@@ -1805,7 +1792,7 @@ def cmd_sync(ns):
         print(json.dumps({'current': not stale, 'stale': stale}, indent=2))
         return 1 if stale else 0
     write_signatures()
-    written = [SIGNATURES, ENGINES_REFERENCE] + [REFERENCES / name for name in write_catalog()]
+    written = [SIGNATURES] + [REFERENCES / name for name in write_catalog()]
     pinned = True
     if package:  # toolkit docs, inventory shards and runtime.json exist only in a checkout
         written += write_checkout_artifacts(package)
@@ -1823,13 +1810,6 @@ def write_signatures():
     text = generate_reference.render_reference()
     text = re.sub(r'^Profile: .*$', 'Profile: `full (default)`', text, count=1, flags=re.M)
     SIGNATURES.write_bytes(text.encode('utf-8').replace(b'\r\n', b'\n'))
-    write_engine_tables()
-
-
-def write_engine_tables():
-    """The engine and bundle tables of engines.md, from the engine registry."""
-    from cdxml_toolkit.engines import table
-    ENGINES_REFERENCE.write_bytes(table.render(ENGINES_REFERENCE.read_text(encoding='utf-8')).encode('utf-8'))
 
 
 def _catalog_pages():
@@ -2221,119 +2201,10 @@ def cmd_install_mappers(ns):
     return subprocess.call([sys.executable, '-m', 'cdxml_toolkit.mapping_backends', *ns.rest], env=_chemscript_env())
 
 
-def cmd_engines(ns):
-    """Which optional engines are installed and how much disk each uses; `--recommend NEED` says what to install."""
-    if ns.recommend == '':  # bare --recommend: list the needs it accepts
-        from cdxml_toolkit.engines.env import RECOMMEND, RECOMMEND_ALIASES
-        print('needs: ' + ', '.join([*RECOMMEND, *RECOMMEND_ALIASES]))
-        return 0
-    if ns.recommend:
-        flags = ['--recommend', ns.recommend]
-    else:
-        flags = ['--status', *(['--sizes'] if ns.sizes else [])]
-    return subprocess.call([sys.executable, '-m', 'cdxml_toolkit.engines', *flags], env=_chemscript_env())
-
-
-def cmd_stop_daemons(ns):
-    """Stop the warm resident engine workers (they also end on their own after CHEMDRAW_ACCEL_IDLE seconds)."""
-    return subprocess.call([sys.executable, '-m', 'cdxml_toolkit.engines', '--stop-daemons'], env=_chemscript_env())
-
-
-def cmd_remove_engines(ns):
-    """Delete installed engines (a dry run unless --yes)."""
-    return subprocess.call([sys.executable, '-m', 'cdxml_toolkit.engines', '--remove', *ns.rest], env=_chemscript_env())
-
-
-def cmd_install_engines(ns):
-    """Install optional engines, each in its own environment (hundreds of MB to a few GB with weights)."""
-    return subprocess.call([sys.executable, '-m', 'cdxml_toolkit.engines', *ns.rest], env=_chemscript_env())
-
-
-def _local_ocsr_engines():
-    """The installed local OCSR engines, from the runtime's engine listing."""
-    for layer in _layers(_worker('list_engines', {})):
-        if isinstance(layer.get('engines'), dict):
-            return [name for name, engine in layer['engines'].items()
-                    if engine.get('task') == 'ocsr' and engine.get('kind') != 'remote' and engine.get('available')]
-    return []
-
-
 def cmd_vision_route(ns):
     from cdxml_toolkit.mcp_runtime.vision_policy import route
     print(json.dumps(route(), indent=2))
     return 0
-
-
-def cmd_ocsr(ns):
-    _apply_accel_flags(ns)
-    if ns.engines is None and ns.no_upload:  # the default engine is the remote one, which --no-upload forbids
-        installed = _local_ocsr_engines()
-        raise SystemExit('no local engine selected, use --engines ' + (','.join(installed[:2]) or 'molscribe,...') +
-                         ' (installed: ' + (', '.join(installed) or 'none; install one with `cdx.py install-engines '
-                                                                   'molscribe`') + ')')
-    ns.engines = ns.engines or 'decimer-api'
-    kwargs = {'image_path': str(Path(ns.image).resolve()), 'engines': ns.engines, 'hand_drawn': ns.hand_drawn,
-              'confirm_upload': ns.confirm_upload and not (ns.preflight or ns.no_upload), 'timeout_seconds': ns.timeout}
-    result = _worker('recognize_structure', kwargs)
-    if ns.preflight:
-        result = _preflight_report(result)
-    return _emit('recognize_structure', result, ns.out,
-                 full=getattr(ns, 'full', False), summary_only=getattr(ns, 'summary', False))
-
-
-PREDICT = {  # task: (tool, the argument SMILES fills, a working example)
-    'products': ('predict_products', 'reactants', 'cdx.py predict products "CCO.CC(=O)O"'),
-    'retro': ('predict_retrosynthesis', 'product', 'cdx.py predict retro "CC(=O)Oc1ccccc1C(=O)O"'),
-    'nmr': ('predict_nmr', 'smiles', 'cdx.py predict nmr "CCOC(C)=O"'),
-    'conditions': ('predict_conditions', 'reactants',
-                   'cdx.py predict conditions "CCO.CC(=O)O" --products "CCOC(C)=O"'),
-}
-
-
-def _parse_shift_list(raw):
-    if raw is None:
-        return None
-    if isinstance(raw, list):
-        tokens = []
-        for item in raw:
-            tokens.extend(re.split(r'[\s,]+', str(item).strip('[] ')))
-        return [float(t) for t in tokens if t]
-    text = str(raw).strip()
-    if text.startswith('['):
-        return [float(x) for x in json.loads(text)]
-    return [float(t) for t in re.split(r'[\s,]+', text) if t]
-
-
-def cmd_predict(ns):
-    _apply_accel_flags(ns)
-    tool, field, example = PREDICT[ns.task]
-    if ns.products and ns.task != 'conditions':
-        raise SystemExit('--products belongs to `cdx.py predict conditions`')
-    nmr_only = any(getattr(ns, attr, None) is not None for attr in (
-        'solvent', 'nucleus', 'experimental_1h', 'experimental_13c', 'output_csv'))
-    if nmr_only and ns.task != 'nmr':
-        raise SystemExit('--solvent, --nucleus, --experimental-1h, --experimental-13c, and --output-csv belong to `cdx.py predict nmr`')
-    kwargs = _load_args(ns)
-    if ns.smiles:
-        kwargs[field] = ns.smiles
-    if ns.products:
-        kwargs['products'] = ns.products
-    if ns.engine:
-        kwargs['engine'] = ns.engine
-    if getattr(ns, 'solvent', None):
-        kwargs['solvent'] = ns.solvent
-    if getattr(ns, 'nucleus', None):
-        kwargs['nucleus'] = ns.nucleus
-    if getattr(ns, 'experimental_1h', None) is not None:
-        kwargs['experimental_1h'] = _parse_shift_list(ns.experimental_1h)
-    if getattr(ns, 'experimental_13c', None) is not None:
-        kwargs['experimental_13c'] = _parse_shift_list(ns.experimental_13c)
-    if getattr(ns, 'output_csv', None):
-        kwargs['output_path'] = ns.output_csv
-    if not kwargs.get(field) or (ns.task == 'conditions' and not kwargs.get('products')):
-        raise SystemExit(f'Say which molecules to predict for, for example: {example}')
-    return _emit(tool, _worker(tool, kwargs), getattr(ns, 'out', None),
-                 full=getattr(ns, 'full', False), summary_only=getattr(ns, 'summary', False))
 
 
 def _add_output_mode_flags(parser):
@@ -2345,7 +2216,7 @@ def _add_output_mode_flags(parser):
 
 
 # These hand every word after the command to another parser (argparse would eat -m, -c, --status).
-PASS_THROUGH = ('py', 'calc', 'install-engines', 'remove-engines', 'install-mappers')
+PASS_THROUGH = ('py', 'calc', 'install-mappers')
 
 
 def build_parser():
@@ -2370,8 +2241,6 @@ def build_parser():
                    help='pass a tool argument directly without JSON quoting (repeatable)')
     s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
     _add_output_mode_flags(s)
-    s.add_argument('--accel', choices=['auto', 'on', 'off'],
-                   help='warm resident engine workers: auto (default; batches and multi-step searches), on, off')
     s.set_defaults(fn=cmd_call)
     s = sub.add_parser('render', help='native 300 dpi PNG next to each CDXML (replaces only its own earlier render)')
     s.add_argument('files', nargs='+', help='CDXML files to render')
@@ -2488,7 +2357,7 @@ def build_parser():
     s.set_defaults(fn=cmd_chemscript_info)
     s = sub.add_parser('vision-route', help='show how structure images are read (CHEMDRAW_VISION: assisted or native); no image is sent')
     s.set_defaults(fn=cmd_vision_route)
-    s = sub.add_parser('decimer', help='alias of: ocsr IMAGE --engines decimer-api (the built-in DECIMER endpoint)')
+    s = sub.add_parser('decimer', help='read one structure image with the DECIMER service (preflight first; uploads only with --confirm-upload)')
     s.add_argument('image', help='structure image file')
     s.add_argument('--hand-drawn', action='store_true', help='the image is a hand-drawn structure')
     s.add_argument('--preflight', action='store_true', help='no upload; print size/sha256/origin only')
@@ -2497,60 +2366,6 @@ def build_parser():
     _add_output_mode_flags(s)
     s.add_argument('--confirm-upload', action='store_true', help='permit remote recognition for an approved image on the assisted route')
     s.set_defaults(fn=cmd_decimer)
-    s = sub.add_parser('ocsr', help='recognize one structure image with several engines and compare them: '
-                                    'cdx.py ocsr image.png --engines molscribe,molnextr,molvec|all (predictions, '
-                                    'never picked silently; decimer-api uploads, --no-upload keeps it local)')
-    s.add_argument('image', help='structure image file')
-    s.add_argument('--engines', help='default decimer-api (with --no-upload there is no default: name local engines)')
-    s.add_argument('--hand-drawn', action='store_true', help='the image is a hand-drawn structure')
-    s.add_argument('--preflight', action='store_true', help='no upload; the remote engine only reports what it would send')
-    s.add_argument('--no-upload', action='store_true', help='never use a remote engine')
-    s.add_argument('--timeout', type=int, default=600, help='seconds to wait for the recognition (default %(default)s)')
-    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
-    _add_output_mode_flags(s)
-    s.add_argument('--accel', choices=['auto', 'on', 'off'],
-                   help='warm resident engine workers: auto (default; batches and multi-step searches), on, off')
-    s.add_argument('--confirm-upload', action='store_true', help='permit remote recognition for an approved image on the assisted route')
-    s.set_defaults(fn=cmd_ocsr)
-    s = sub.add_parser('predict', help='model predictions: cdx.py predict products "A.B" | retro "TARGET" | nmr "SMILES" | '
-                                       'conditions "A.B" --products "P" '
-                                       '[--engine NAME] [--json ARGS | --args FILE] [--evidence NEW.json]; always labelled as predictions')
-    s.add_argument('task', choices=list(PREDICT))
-    s.add_argument('smiles', nargs='?')
-    s.add_argument('--products', help='with conditions: the product SMILES')
-    s.add_argument('--engine', help='engine name (see cdx.py engines)')
-    s.add_argument('--solvent', help='with nmr: solvent name (e.g. chloroform, dmso)')
-    s.add_argument('--nucleus', help='with nmr: 1H, 13C or both')
-    s.add_argument('--experimental-1h', help='with nmr: comma-separated or JSON list of measured 1H shifts (ppm)')
-    s.add_argument('--experimental-13c', help='with nmr: comma-separated or JSON list of measured 13C shifts (ppm)')
-    s.add_argument('--output-csv', help='with nmr: output CSV path for the simulated spectrum')
-    s.add_argument('--json', help='further tool arguments as a JSON object or file (steps, count, nucleus, solvent, ...)')
-    s.add_argument('--args', help='further tool arguments in a JSON file (or - for stdin)')
-    s.add_argument('-a', '--arg', action='append', metavar='KEY=VALUE',
-                   help='pass an extra tool argument as KEY=VALUE (repeatable)')
-    s.add_argument('--evidence', '--out', dest='out', metavar='NEW.json', help='new evidence file for the full result')
-    _add_output_mode_flags(s)
-    s.add_argument('--accel', choices=['auto', 'on', 'off'],
-                   help='warm resident engine workers: auto (default; batches and multi-step searches), on, off')
-    s.set_defaults(fn=cmd_predict)
-    s = sub.add_parser('engines', help='list the optional engines, what each is for and its disk use; '
-                                       '--recommend NEED (a task such as ocsr, pdf or retrosynthesis; an unknown one '
-                                       'lists them) suggests what to install (downloads nothing)')
-    s.add_argument('--recommend', metavar='NEED', nargs='?', const='',
-                   help='what to install for a need, with sizes; downloads nothing. Give no NEED to list the needs')
-    s.add_argument('--sizes', action='store_true', help='measure every engine folder again (slow; otherwise the size '
-                                                        'recorded when the engine was installed is shown)')
-    s.set_defaults(fn=cmd_engines)
-    s = sub.add_parser('stop-daemons', help='stop the warm resident engine workers started by --accel')
-    s.set_defaults(fn=cmd_stop_daemons)
-    s = sub.add_parser('remove-engines', help='delete installed engines: cdx.py remove-engines molnextr [--yes] (dry run '
-                                              'without --yes)')
-    s.add_argument('rest', nargs=argparse.REMAINDER)
-    s.set_defaults(fn=cmd_remove_engines)
-    s = sub.add_parser('install-engines', help='install optional engines, each in its own environment: cdx.py install-engines '
-                                               'molscribe molnextr molvec | --bundle ocsr-standard | --task ocsr [--dry-run] [--status]')
-    s.add_argument('rest', nargs=argparse.REMAINDER)
-    s.set_defaults(fn=cmd_install_engines)
     s = sub.add_parser('markush', help='Markush workflow: init, next, submit, status, validate, compile, enumerate, detect')
     s.add_argument('action', choices=['init', 'next', 'submit', 'status', 'validate', 'compile', 'enumerate', 'detect'])
     s.add_argument('workdir')

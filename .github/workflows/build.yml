@@ -84,9 +84,7 @@ jobs:
         shell: pwsh
         working-directory: ${{ runner.temp }}
         env:
-          CHEMDRAW_ENGINE_HOME: ${{ runner.temp }}/no-engines
           CHEMDRAW_MAPPER_HOME: ${{ runner.temp }}/no-mappers
-          CHEMDRAW_ACCEL: "off"
         run: |
           & "$env:RUNNER_TEMP/clean/Scripts/python.exe" -c "import cdxml_toolkit, pathlib, sys; p = pathlib.Path(cdxml_toolkit.__file__).resolve(); sys.exit(0 if 'site-packages' in p.parts else f'imported from {p}')"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

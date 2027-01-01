@@ -36,8 +36,8 @@ def test_draw_names_an_unexpected_argument_instead_of_a_brief_file(tmp_path, cap
 
 
 @pytest.mark.parametrize('flag, keyword', [('--full', 'full'), ('--summary', 'summary_only')])
-@pytest.mark.parametrize('argv', [['ocsr', 'x.png'], ['decimer', 'x.png'], ['predict', 'nmr', 'CCO']])
-def test_recognition_and_prediction_take_the_output_mode_flags(tmp_path, argv, flag, keyword):
+@pytest.mark.parametrize('argv', [['decimer', 'x.png'], ['call', 'resolve_name']])
+def test_recognition_and_tool_calls_take_the_output_mode_flags(tmp_path, argv, flag, keyword):
     with mock.patch.object(cdx, '_worker', return_value={'ok': True}), \
             mock.patch.object(cdx, '_emit', return_value=0) as emit:
         assert cdx.main([*argv, flag]) == 0
@@ -45,10 +45,9 @@ def test_recognition_and_prediction_take_the_output_mode_flags(tmp_path, argv, f
 
 
 def test_help_names_the_real_flags_and_the_timeout_defaults(capsys):
-    assert '--evidence NEW.json' in _help(capsys, 'predict') and '--out FILE' not in _help(capsys, 'predict')
+    assert '--evidence NEW.json' in _help(capsys, 'decimer') and '--out FILE' not in _help(capsys, 'decimer')
     assert 'goes to --evidence' in _help(capsys, 'report')
     assert '(default 120)' in _help(capsys, 'decimer')
-    assert '(default 600)' in _help(capsys, 'ocsr')
 
 
 def test_help_strings_avoid_internal_names(capsys):

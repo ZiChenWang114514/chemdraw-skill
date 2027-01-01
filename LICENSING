@@ -69,8 +69,8 @@ Part III - Upstream and Third-Party Material
 
 - Upstream cdxml-toolkit code in toolkit/ by Hiu Fung Kevin Lee retains its
   original MIT License in toolkit/LICENSE.
-- Third-party data sources, chemical lookup services, and optional external
-  prediction/recognition engines retain their own licenses as documented in
+- Third-party data sources, chemical lookup services, and the optional DECIMER
+  structure recognizer retain their own licenses as documented in
   toolkit/NOTICE.md.
 - Published paper figure excerpts and reconstructed scientific artwork linked
   from README/docs/assets remain subject to their original publishers' or

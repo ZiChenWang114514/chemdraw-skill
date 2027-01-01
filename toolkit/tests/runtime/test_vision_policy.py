@@ -26,8 +26,7 @@ def test_unknown_value_falls_back_to_the_default_and_says_so(monkeypatch):
                        "expected": ["assisted", "native"]}
 
 
-@pytest.mark.parametrize("name", ["recognize_structure", "extract_structures_from_document",
-                                  "extract_structures_from_image", "extract_structures_via_decimer_api"])
+@pytest.mark.parametrize("name", ["extract_structures_from_image", "extract_structures_via_decimer_api"])
 def test_native_never_starts_recognizers(monkeypatch, name):
     monkeypatch.setenv("CHEMDRAW_VISION", "native")
     with patch.object(mcp_server, "_execute_worker_process", side_effect=AssertionError("engine started")):

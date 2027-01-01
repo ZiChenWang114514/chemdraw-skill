@@ -49,18 +49,18 @@
 
 ## `image.cv_io`
 
-- **function**, line 18: `read_image(path: str, flags: Any = None) -> Any` - The image at ``path``, or None when it is no image, as ``cv2.imread`` returns it.
-- **function**, line 32: `write_image(path: str, image: Any) -> None` - Write ``image`` to ``path``, making its folder. ValueError when it cannot be encoded or written.
+- **function**, line 15: `read_image(path: str, flags: Any = None) -> Any` - The image at ``path``, or None when it is no image, as ``cv2.imread`` returns it.
+- **function**, line 29: `write_image(path: str, image: Any) -> None` - Write ``image`` to ``path``, making its folder. ValueError when it cannot be encoded or written.
 
 ## `image.install_decimer_models`
 
-- **function**, line 48: `download(url: str, destination: Path, proxy: str | None) -> None` - No public docstring in the audited version.
-- **function**, line 58: `file_hash(path: Path, algorithm: str) -> str` - No public docstring in the audited version.
-- **function**, line 129: `install_model(model: dict[str, str], target: Path, *, proxy: str | None, downloader = download) -> dict[str, str]` - No public docstring in the audited version.
-- **function**, line 66: `md5(path: Path) -> str` - No public docstring in the audited version.
-- **function**, line 74: `safe_extract(archive: Path, destination: Path) -> None` - No public docstring in the audited version.
-- **function**, line 87: `select_models(keys: list[str] | None) -> list[dict[str, str]]` - No public docstring in the audited version.
-- **function**, line 70: `sha256(path: Path) -> str` - No public docstring in the audited version.
+- **function**, line 40: `download(url: str, destination: Path, proxy: str | None) -> None` - No public docstring in the audited version.
+- **function**, line 50: `file_hash(path: Path, algorithm: str) -> str` - No public docstring in the audited version.
+- **function**, line 121: `install_model(model: dict[str, str], target: Path, *, proxy: str | None, downloader = download) -> dict[str, str]` - No public docstring in the audited version.
+- **function**, line 58: `md5(path: Path) -> str` - No public docstring in the audited version.
+- **function**, line 66: `safe_extract(archive: Path, destination: Path) -> None` - No public docstring in the audited version.
+- **function**, line 79: `select_models(keys: list[str] | None) -> list[dict[str, str]]` - No public docstring in the audited version.
+- **function**, line 62: `sha256(path: Path) -> str` - No public docstring in the audited version.
 
 ## `image.reaction_from_image`
 
@@ -72,14 +72,14 @@
 
 ## `image.structure_from_image`
 
-- **function**, line 647: `enrich_with_mass_data(results: List[Dict]) -> None` - Add formula, mw, exact_mass, and adducts to each extracted structure.
-- **function**, line 1090: `extract_structures_from_image(image_path: str, page: int = 0, segment: bool = True, hand_drawn: bool = False, verbose: bool = False, merge_gap: Optional[int] = None, detect_labels: bool = True) -> Dict` - Extract all chemical structures from an image using DECIMER.
-- **function**, line 303: `load_image(path: str, page: int = 0) -> 'np.ndarray'` - Load an image from a PNG/JPG file or from a specific page of a PDF.
-- **function**, line 601: `normalize_for_cdxml(atoms: List[Dict], bonds: List[Dict], center_x: float = 200.0, center_y: float = 300.0, unit: Optional[float] = None) -> Tuple[List[Dict], List[Dict]]` - Scale + flip-y + centre coordinates for CDXML output (ACS 1996, 14.40 pt bonds). RDKit coords are Angstroms, y-up. CDXML is points, y-down. ``unit`` is the length of a normal bond in the given coordinates (default: their average bond).
-- **function**, line 1283: `results_to_cdxml(results: List[Dict]) -> str` - Convert extracted structures to a CDXML document (multiple molecules on one page).
-- **function**, line 1399: `results_to_cdxml_chemscript(results: List[Dict], verbose: bool = False) -> str` - Convert extracted structures to CDXML using ChemScript for cleanup.
-- **function**, line 437: `segment_structures(bgr: 'np.ndarray', merge_gap: Optional[int] = None) -> List[Tuple['np.ndarray', Tuple[int, int, int, int]]]` - Detect chemical structure regions in a BGR image.
-- **function**, line 528: `smiles_to_coords(smiles: str, offset_index: int = 0) -> Optional[Dict]` - Convert a SMILES string to 2D atom/bond data using RDKit.
+- **function**, line 612: `enrich_with_mass_data(results: List[Dict]) -> None` - Add formula, mw, exact_mass, and adducts to each extracted structure.
+- **function**, line 1029: `extract_structures_from_image(image_path: str, page: int = 0, segment: bool = True, hand_drawn: bool = False, verbose: bool = False, merge_gap: Optional[int] = None, detect_labels: bool = True) -> Dict` - Extract all chemical structures from an image using DECIMER.
+- **function**, line 268: `load_image(path: str, page: int = 0) -> 'np.ndarray'` - Load an image from a PNG/JPG file or from a specific page of a PDF.
+- **function**, line 566: `normalize_for_cdxml(atoms: List[Dict], bonds: List[Dict], center_x: float = 200.0, center_y: float = 300.0, unit: Optional[float] = None) -> Tuple[List[Dict], List[Dict]]` - Scale + flip-y + centre coordinates for CDXML output (ACS 1996, 14.40 pt bonds). RDKit coords are Angstroms, y-up. CDXML is points, y-down. ``unit`` is the length of a normal bond in the given coordinates (default: their average bond).
+- **function**, line 1222: `results_to_cdxml(results: List[Dict]) -> str` - Convert extracted structures to a CDXML document (multiple molecules on one page).
+- **function**, line 1338: `results_to_cdxml_chemscript(results: List[Dict], verbose: bool = False) -> str` - Convert extracted structures to CDXML using ChemScript for cleanup.
+- **function**, line 402: `segment_structures(bgr: 'np.ndarray', merge_gap: Optional[int] = None) -> List[Tuple['np.ndarray', Tuple[int, int, int, int]]]` - Detect chemical structure regions in a BGR image.
+- **function**, line 493: `smiles_to_coords(smiles: str, offset_index: int = 0) -> Optional[Dict]` - Convert a SMILES string to 2D atom/bond data using RDKit.
 
 ## `perception.compound_search`
 

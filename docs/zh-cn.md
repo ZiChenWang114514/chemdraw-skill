@@ -59,11 +59,10 @@ python "<安装目录>/scripts/cdx.py" calc "OCc1ccccc1.CC(=O)Cl>>CC(=O)OCc1cccc
 | 复刻文献图或专利截图 | Agent 需要支持看图，也可以由人工将原图与重建图并排核对。[复核方法](../skill/chemdraw/references/image-visual-review.md) |
 
 <details>
-<summary>按需安装离线命名、原子映射或预测引擎</summary>
+<summary>按需安装离线命名或原子映射</summary>
 
 - **依赖组。** `--extras` 不带名称时只安装核心依赖，`--extras publication office` 只加装指定组。`image` 的文字识别功能需要 Tesseract。
 - **名称与映射。** `--opsin` 启用离线英文命名解析，Windows 首次使用自动下载 Java，macOS 和 Linux 需自行安装 Java。`--mapping` 会在独立环境安装 RXNMapper 和 LocalMapper。
-- **识别与预测。** 默认安装不下载可选引擎。`cdx.py engines --recommend 需求` 显示适用引擎及占用空间。单个引擎约 2 MB 至 8.5 GB，RetroChimera 还需要约 14 GB 空闲内存。确认后用 `cdx.py install-engines --bundle 名称` 安装。需要放在另一块磁盘时，安装前设置 `CHEMDRAW_ENGINE_HOME` 并长期保留该变量。[引擎说明](../skill/chemdraw/references/engines.md)
 
 </details>
 
@@ -74,4 +73,4 @@ python "<安装目录>/scripts/cdx.py" calc "OCc1ccccc1.CC(=O)Cl>>CC(=O)OCc1cccc
 | 化合物名称、SMILES、反应或底物清单 | [绘制反应、路线与底物拓展图](../skill/chemdraw/references/scheme-drawing.md)。用 `cdx.py styles` 查看期刊与课题组风格。 |
 | 带缩写、代号或中文批注的试题 | [按 ACS 1996 格式绘制讲义和试卷插图](../skill/chemdraw/references/acs1996-drawings.md)。 |
 | 论文截图和化合物标号 | [按原图复刻并核对结构](../skill/chemdraw/references/image-visual-review.md)。可对照[已完成的案例](../skill/chemdraw/assets/paper-replica/example/CASE.md)，或下载[记录模板](../skill/chemdraw/assets/paper-replica/task-template.json)。 |
-| 一维 NMR 或 LCMS 仪器数据 | 在[仪器数据说明](guide.zh-cn.md#无需预测引擎的仪器数据)核对输入格式，包括 Bruker、JCAMP-DX、JEOL、Varian、Waters、Shimadzu、Agilent 和 mzML/mzXML。 |
+| 一维 NMR 或 LCMS 仪器数据 | 在[仪器数据说明](guide.zh-cn.md#仪器数据)核对输入格式，包括 Bruker、JCAMP-DX、JEOL、Varian、Waters、Shimadzu、Agilent 和 mzML/mzXML。 |

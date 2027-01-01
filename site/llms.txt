@@ -15,7 +15,7 @@ Editable CDXML is created and checked with 64-bit Python 3.10 to 3.13 on Windows
 
 ## Docs
 
-- [User guide](https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/docs/guide.md): setup, drawing and styles, paper figure rebuilds, the reaction calculator and prediction engines
+- [User guide](https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/docs/guide.md): setup, drawing and styles, paper figure rebuilds, the reaction calculator and instrument data
 - [README](https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/README.md): overview, requirements and licences
 - [MCP tools](https://raw.githubusercontent.com/ZiChenWang114514/chemdraw-skill/main/toolkit/docs/mcp-tools.md): lookup table of every MCP tool and its parameters
 

@@ -9,11 +9,10 @@ Rules that a program can check are tests, not prose here: `python scripts/ci_loc
 - Write a failing test before changing behaviour.
 - After changing `toolkit/`: commit, rebuild the runtime (`python scripts/install.py --runtime-only --apply`), run `python skill/chemdraw/scripts/cdx.py sync`, and commit the regenerated files and the `runtime.json` pin.
 - Keep chemistry grounded in fixtures and examples too: structures come from a resolver, parser or reviewed OCSR result, never from memory; ambiguous OCSR is reported, not resolved silently.
-- Optional engines are offered only when the default path cannot do the task, installed only after the user agrees, and never in offline work. A prediction is never presented as measured or literature data. Reacon, whose authors state no licence, is the one exception to the licence rule: the user installs it from the authors' pinned commit, it is never redistributed, and it is named as unlicensed wherever it is recommended.
 
 ## <a id="verification"></a>✅ Verification
 
-- The local runtime has ChemDraw, engines and extras that a CI runner lacks; a test that passes only because of them still fails in CI.
+- The local runtime has ChemDraw, atom mappers and extras that a CI runner lacks; a test that passes only because of them still fails in CI.
 - `CDXML_LIVE_CHEMDRAW=1` restarts the user's ChemDraw repeatedly for over an hour: use it only with `-k`, after telling the user.
 - Native and Office changes need a licensed ChemDraw: render natively and open the DOCX/PPTX outputs. Never report a skipped gate as passed.
 

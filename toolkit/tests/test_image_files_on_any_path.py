@@ -43,20 +43,3 @@ def test_a_write_that_cannot_happen_says_so(tmp_path):
     with pytest.raises(ValueError):
         cv_io.write_image(str(tmp_path / "crop.png"), np.zeros((0, 0, 3), dtype=np.uint8))
 
-
-def test_the_engine_worker_carries_the_same_two_functions(tmp_path):
-    """engines/worker.py imports nothing from the package, so it has its own pair; they must agree."""
-    import importlib.util
-
-    from cdxml_toolkit.engines import env
-
-    spec = importlib.util.spec_from_file_location("cdxml_worker_under_test", env.WORKER)
-    worker = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(worker)
-
-    target = tmp_path / FOLDER / "\u5206\u6bb5-2.png"
-    worker._write_image(str(target), _picture())
-
-    assert target.is_file()
-    assert np.array_equal(worker._read_image(str(target)), _picture())
-    assert worker._read_image(str(tmp_path / "none.png")) is None

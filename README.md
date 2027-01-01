@@ -100,7 +100,6 @@ Compare **28 house styles** measured from **179 openly licensed figures**. The g
 | CSV or Excel substrate table | [Prepare a scope or SAR figure](skill/chemdraw/references/data-driven-figures.md) |
 | Paper crop or patent claim | [Reproduce a paper figure](docs/guide.md#reproduce-a-paper-figure) / [Draw a Markush structure](skill/chemdraw/references/markush.md) |
 | Reaction or analytical data | [Calculate stoichiometry, HRMS and SI tables](docs/guide.md#reaction-calculator-and-chemistry-reports) |
-| Structures for prediction | [Explore 15 opt-in engines for OCSR (reading structures from images), retrosynthesis and NMR](docs/guide.md#prediction-and-analysis-engines) |
 | Word or PowerPoint file | [Inspect, embed or replace editable ChemDraw objects](skill/chemdraw/references/office.md) |
 
 For structure-sensitive work, the Skill traces each molecule to the input, a resolver or a reviewed image. Readback checks the saved chemistry. A native render lets you inspect label placement, crossings and arrow direction. [How saved files are checked](skill/chemdraw/references/figure-validation.md)
@@ -130,7 +129,7 @@ python skill/chemdraw/scripts/cdx.py doctor --text
 - **Other clients.** `codex`, `zcode`, `dsh`, `qoder`, `codebuddy`, `lingma`, `comate`, `bailian`, `qwen`, `trae`, `windsurf`, `cline`, `roo`, `goose`, `kiro`, `aider`, `amp`, `continue`, `zed`, `openhands`, `antigravity`, `codegeex`.
 - **Project installs and MCP.** `--project <repo>` installs in a project. `--destination <folder>` selects another location. With `--agent` and the runtime, `--mcp` also registers the server in the agent's user-level configuration. [Agent integration](skill/chemdraw/references/agent-integration.md)
 - **Shared runtime.** Choose an interpreter with `--python` or update the existing runtime with `python scripts/install.py --runtime-only --apply`. The latter also installs the runtime for the [Claude Code plugin archive](skill/chemdraw/references/agent-integration.md#claude-code-plugin). [Setup and upgrades](docs/guide.md#first-time-setup)
-- **Optional tools.** `--mapping` installs atom mappers in separate environments. Engines are installed individually on request. [Engine requirements](skill/chemdraw/references/engines.md) / [Editor extension](vscode/README.md)
+- **Optional tools.** `--mapping` installs atom mappers in separate environments. [Editor extension](vscode/README.md)
 
 </details>
 

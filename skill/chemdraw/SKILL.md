@@ -32,7 +32,7 @@ Add `--render` to a drawing command when native ChemDraw is available. Use `cdx.
 2. Change a structure with `modify_molecule` and read its diff; a comparison that did not complete is not "no change". Set stereo by atom index with `rdkit_workbench`.
 3. Never overwrite or move an existing file, even at a named path (except render's own PNG): save beside it as `result-2.cdxml` and state the new path.
 4. Before reading a structure image, run `cdx.py vision-route` and follow its route (`native` by default: read the image yourself; `assisted` OCSR only when the user set `CHEMDRAW_VISION=assisted`). On the assisted route, send a crop to a remote service only after the user approves it, with `--confirm-upload`; with `CHEMDRAW_OFFLINE=1` or a no-upload request, never upload ([image reconstruction](references/image-visual-review.md)).
-5. Never switch models or endpoints silently, and never upgrade a model unasked. Offer optional engines with `cdx.py engines --recommend NEED` (a bare `--recommend` lists the needs); install only with consent ([engines](references/engines.md)).
+5. Never switch models or endpoints silently, and never upgrade a model unasked.
 6. In an image a crossing is not an atom. Tell occluded solid bonds, repeated dashes and hashed wedges apart, and check each wedge's narrow end against the source.
 7. A layout edit keeps the molecular inventory, stereo, charges and isotopes. If the readback changed, it was not a layout edit.
 8. Run native work via `cdx.py` and deliver the CDXML and its native PNG, not RDKit images. Without ChemDraw see [No ChemDraw on this host](references/operations.md#no-chemdraw-on-this-host).
@@ -47,7 +47,6 @@ Add `--render` to a drawing command when native ChemDraw is available. Use `cdx.
 | Reaction scheme, route or catalytic cycle (new or existing) | [Scheme drawing](references/scheme-drawing.md) |
 | Scope panel, curved-arrow mechanism or structure grid from a brief | [Scope and mechanism figures](references/scope-mechanism-figures.md) |
 | Publication image or reaction screenshot (prefer supplied native objects over pixels); many structures | [Image reconstruction](references/image-visual-review.md); API details in [DECIMER](references/decimer-api.md) |
-| Multi-engine OCSR, PDF structure extraction, product/retrosynthesis/condition/NMR predictions | [Prediction engines](references/engines.md) |
 | One molecule: resolve a name, draw, modify, compare | [Molecules](references/molecules.md) |
 | Exact coordinates, native template edits, arrows, crossings | [Figure manifest](references/publication-figures.md) |
 | Journal or group style: ChemDraw style sheets (Wiley, RSC, Nature) and house styles (bold numbers, yields, abbreviations) | `cdx.py styles`, then [Figure styles](references/figure-styles.md); published figures to follow and measured presets: companion Skill `chemdraw-figures` |

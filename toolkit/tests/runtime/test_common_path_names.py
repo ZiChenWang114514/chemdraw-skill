@@ -9,9 +9,7 @@ def _names(tool):
 
 def test_a_tool_with_one_required_file_argument_answers_to_input_path():
     assert _names("render_to_png") == {"input_path": "cdxml_path"}
-    assert _names("extract_structures_from_document")["input_path"] == "path"
-    assert _names("extract_structures_from_document")["output_dir"] == "out_dir"
-    assert _names("predict_retrosynthesis").get("output_path") == "output_cdxml"
+    assert _names("export_structures") == {"input_path": "source"}
 
 
 def test_nothing_is_offered_when_the_choice_is_not_unique_or_the_name_exists():

@@ -29,12 +29,6 @@ class ToolCountTests(unittest.TestCase):
         live = {name: len(tool_registry.build_registry(name)) for name in table}
         self.assertEqual({k: int(v) for k, v in table.items()}, live)
 
-    def test_engines_tables_match_the_registry(self):
-        from cdxml_toolkit.engines import table
-
-        text = (REFERENCES / "engines.md").read_text(encoding="utf-8")
-        self.assertEqual(text, table.render(text), "run `cdx.py sync` to rewrite the engines tables")
-
     def test_prose_tool_counts_are_real_profile_sizes(self):
         from cdxml_toolkit.mcp_runtime import tool_registry
 
@@ -85,7 +79,7 @@ class NamedToolTests(unittest.TestCase):
     # Not tools: error codes, an image-review operation and a Python-only function. Each is checked below
     # against the code that defines it, so a rename cannot leave a dead entry here.
     ALLOWED = frozenset({
-        "recognize_batch", "map_reuse", "chemdraw_in_use", "chemdraw_not_found", "chemdraw_not_running",
+        "map_reuse", "chemdraw_in_use", "chemdraw_not_found", "chemdraw_not_running",
         "chemdraw_license_unavailable", "chemdraw_automation_not_authorized",
         "build_lcms_plate_cdxml", "build_stacked_nmr_cdxml", "diagnose_smiles_error", "draw_tlc",
         "structure_panel",

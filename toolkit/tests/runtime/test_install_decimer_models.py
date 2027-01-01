@@ -117,12 +117,9 @@ class DecimerInstallerTests(unittest.TestCase):
             )
         self.assertFalse((self.target / "DECIMER_model").exists())
 
-    def test_published_models_are_pinned_by_the_engine_registry_hashes(self):
-        from cdxml_toolkit.engines import registry
-
-        pinned = {d["url"]: d["sha256"] for d in registry.ENGINES["decimer-local"]["downloads"]}
+    def test_published_models_are_pinned_by_sha256(self):
         for model in install_decimer_models.MODELS:
-            self.assertEqual(model["sha256"], pinned[model["url"]])
+            self.assertRegex(model["sha256"], r"^[0-9a-f]{64}$")
 
     def test_model_selection_is_explicit(self):
         selected = install_decimer_models.select_models(["handdrawn"])

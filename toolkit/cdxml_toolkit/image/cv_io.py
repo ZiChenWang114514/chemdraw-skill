@@ -4,9 +4,6 @@
 a path that holds a character the active code page does not have (Chinese, Japanese, an accent) is not
 found and not written, and both say so only by returning nothing. The bytes go through Python here, which
 has no such limit.
-
-``engines/worker.py`` runs in an engine's own environment and imports nothing from this package, so it
-carries the same two functions itself.
 """
 
 from __future__ import annotations

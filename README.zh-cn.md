@@ -100,7 +100,6 @@ python skill/chemdraw/scripts/cdx.py report --balance toolkit/tests/runtime/data
 | CSV 或 Excel 底物表 | [绘制底物拓展图或构效关系图](skill/chemdraw/references/data-driven-figures.md) |
 | 论文截图或专利权利要求 | [核对图像识别结果](docs/guide.zh-cn.md#复刻论文反应图) / [绘制 Markush 通式](skill/chemdraw/references/markush.md) |
 | 反应数据或表征数据 | [计算化学计量、HRMS，整理支持信息表格](docs/guide.zh-cn.md#反应计算器与化学报告) |
-| 需要做预测的结构 | [选择光学结构识别（OCSR）、逆合成和核磁预测所用的 15 个可选引擎](docs/guide.zh-cn.md#预测与分析引擎) |
 | Word 或 PowerPoint 文件 | [检查、嵌入或替换可编辑的 ChemDraw 对象](skill/chemdraw/references/office.md) |
 
 核对结构时，先确定每个分子来自输入文件、名称解析结果，还是经人工复核的图像。保存后读回文件，可以检查结构是否保留。再看原生渲染图，可以检查标注位置、交叉键和箭头方向。[保存后的文件如何核对](skill/chemdraw/references/figure-validation.md)
@@ -130,7 +129,7 @@ python skill/chemdraw/scripts/cdx.py doctor --text
 - **其他客户端。** `codex`、`zcode`、`dsh`、`qoder`、`codebuddy`、`lingma`、`comate`、`bailian`、`qwen`、`trae`、`windsurf`、`cline`、`roo`、`goose`、`kiro`、`aider`、`amp`、`continue`、`zed`、`openhands`、`antigravity`、`codegeex`。
 - **项目安装与 MCP。** `--project <repo>` 安装到项目，`--destination <folder>` 指定其他目录，配合 `--agent` 和运行时使用 `--mcp`，可在该 Agent 的用户级配置中注册服务。[Agent 集成](skill/chemdraw/references/agent-integration.md)
 - **共享运行时。** 用 `--python` 指定解释器，用 `python scripts/install.py --runtime-only --apply` 更新已装的运行时。后一条命令也会为 [Claude Code 插件包](skill/chemdraw/references/agent-integration.md#claude-code-plugin)安装运行时。[安装与升级](docs/guide.zh-cn.md#首次安装)
-- **可选工具。** `--mapping` 会在独立环境里安装原子映射工具。预测引擎按需逐个安装。[引擎要求](skill/chemdraw/references/engines.md) / [编辑器扩展](vscode/README.md)
+- **可选工具。** `--mapping` 会在独立环境里安装原子映射工具。[编辑器扩展](vscode/README.md)
 
 </details>
 

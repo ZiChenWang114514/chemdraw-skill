@@ -4,7 +4,7 @@ Only on the [assisted route](image-visual-review.md), choose the [local Python A
 
 ## <a id="two-different-apis"></a>🧰 Two different APIs
 
-The `decimer` PyPI package's `predict_SMILES(image_input, confidence=False, hand_drawn=False)` runs the model locally from its archives; it is not an HTTP call. The `decimer-local` engine ([engines.md](engines.md)) runs the same model. Documentation: https://decimer-image-transformer.readthedocs.io/en/latest/DECIMER.html
+The `decimer` PyPI package's `predict_SMILES(image_input, confidence=False, hand_drawn=False)` runs the model locally from its archives; it is not an HTTP call. The `extract_structures_from_image` tool uses it when the `decimer` extra is installed. Documentation: https://decimer-image-transformer.readthedocs.io/en/latest/DECIMER.html
 
 ### Remote Steinbeck Lab API
 

@@ -39,7 +39,7 @@ Not in the brief, written and checked for later use (full scheme): 4ac `FC(F)(F)
 
 Stereo: the crop draws a bold wedge on the CF3 bond and a hashed bond to the alkyne at C1, with the ring NH up. Reading these wedges gives R, which agrees with the RDKit CIP labels above. The absolute configuration is my reading of the crop; it has not been checked against the paper's SI.
 
-OCSR: `cdx.py ocsr` (decimer-api) returned `CC(C)(C)C#C[C@]1(O)NCCc2c1[nH]c1ccccc21`, which reads TIPS as tBu and CF3 as OH. It was not used. The SMILES above were written by hand and checked with RDKit.
+OCSR: `cdx.py decimer` returned `CC(C)(C)C#C[C@]1(O)NCCc2c1[nH]c1ccccc21`, which reads TIPS as tBu and CF3 as OH. It was not used. The SMILES above were written by hand and checked with RDKit.
 
 ## <a id="attempts"></a>🔁 Attempts
 

@@ -109,17 +109,3 @@ def _no_installed_mappers(monkeypatch, tmp_path_factory):
     default ``auto`` method returns.
     """
     monkeypatch.setenv("CHEMDRAW_MAPPER_HOME", str(tmp_path_factory.getbasetemp() / "no-mappers"))
-
-
-@pytest.fixture(autouse=True)
-def _no_installed_engines(request, monkeypatch, tmp_path_factory):
-    """OCSR, retrosynthesis and NMR engines are absent unless a test builds one in an empty home."""
-    if request.node.get_closest_marker("engine_live"):
-        return  # live tests use the engines the user installed
-    monkeypatch.setenv("CHEMDRAW_ENGINE_HOME", str(tmp_path_factory.getbasetemp() / "no-engines"))
-
-
-@pytest.fixture(autouse=True)
-def _no_resident_engine_daemons(monkeypatch):
-    """Engine calls stay one-shot unless a test turns ``CHEMDRAW_ACCEL`` on itself."""
-    monkeypatch.setenv("CHEMDRAW_ACCEL", "off")

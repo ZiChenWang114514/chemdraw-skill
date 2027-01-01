@@ -849,7 +849,7 @@ async def extract_structures_from_image(
     into individual structure regions automatically. Optionally detects nearby
     text labels via OCR.
 
-    Use recognize_structure to compare several engines, extract_structures_from_document for a multi-page PDF, and extract_structures_via_decimer_api for the remote service.
+    Use extract_structures_via_decimer_api for the remote service.
 
     DECIMER models download on first run (~570 MB to ~/.data/DECIMER-V2/).
     Requires: DECIMER, opencv-python, and optionally pytesseract/easyocr.

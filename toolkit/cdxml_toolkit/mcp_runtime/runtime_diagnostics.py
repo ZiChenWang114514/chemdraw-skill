@@ -162,39 +162,12 @@ def _mapper_capabilities() -> dict[str, dict[str, Any]]:
     }
 
 
-def _engine_capabilities() -> dict[str, dict[str, Any]]:
-    """Optional prediction engines (found from their environments, nothing is imported or started)."""
-    from ..engines import env as engine_env
-    from ..engines.registry import ENGINES
-
-    found = engine_env.available()
-    return {
-        f"engine_{name.replace('-', '_')}": _status(
-            found[name],
-            **({} if found[name] else {"detail": f"not installed (looked in {engine_env.home()}): cdx.py install-engines {name}"}),
-        )
-        for name, spec in ENGINES.items()
-        if spec["kind"] in ("local", "jar")
-    }
-
-
 def _decimer_capability() -> dict[str, Any]:
     configured = os.environ.get("DECIMER_MODEL_DIR")
     if configured:
         root = Path(configured).expanduser().resolve()
     else:
         root = (Path.home() / ".data" / "DECIMER-V2").resolve()
-        if not (root / "DECIMER_model" / "saved_model.pb").is_file():
-            try:
-                from ..engines import env as engine_env
-
-                if engine_env.available().get("decimer-local"):
-                    candidate = (engine_env.data_dir("decimer-local") / "DECIMER-V2").resolve()
-                    if (candidate / "DECIMER_model" / "saved_model.pb").is_file():
-                        root = candidate
-            except Exception:
-                pass
-    engine_receipt = root.parent.parent / ".engine.json"
     models = {}
     for key, relative, archive_name in (
         ("standard", "DECIMER_model/saved_model.pb", "models.zip.unpacked"),
@@ -204,8 +177,6 @@ def _decimer_capability() -> dict[str, Any]:
         receipt = marker.parent / ".model.json"
         if not receipt.is_file() and (root / archive_name).is_file():
             receipt = root / archive_name
-        elif not receipt.is_file() and engine_receipt.is_file():
-            receipt = engine_receipt
         models[key] = {
             "status": "available" if marker.is_file() else "missing",
             "marker": str(marker),
@@ -718,7 +689,6 @@ def diagnose_runtime(
     capabilities["chemscript"] = _chemscript_capability(capabilities["chemdraw"])
     capabilities["java"], capabilities["opsin"] = _java_opsin_capabilities()
     capabilities.update(_mapper_capabilities())
-    capabilities.update(_engine_capabilities())
     capabilities["office"] = _office_capability()
     capabilities["decimer_models"] = _decimer_capability()
 
@@ -798,9 +768,9 @@ def diagnose_runtime(
                 for process in close_abandoned_chemdraw()]
     optional = {"java", "opsin", "rxnmapper", "localmapper"}
     for name, capability in capabilities.items():
-        # Optional components (atom mappers, prediction engines) are listed in the matrix, not warned about:
-        # a fresh install has none of the engines and nothing is wrong with it.
-        if capability["status"] == "missing" and name not in optional and not name.startswith("engine_"):
+        # Optional components (atom mappers) are listed in the matrix, not warned about:
+        # a fresh install has none of them and nothing is wrong with it.
+        if capability["status"] == "missing" and name not in optional:
             warnings.append(
                 f"{name}: {capability.get('detail') or 'capability is unavailable'}"
             )

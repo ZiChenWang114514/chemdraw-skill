@@ -5,14 +5,13 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from cdxml_toolkit.engines import nmr as nmr_engine
-from cdxml_toolkit.scientific import spectra
+from cdxml_toolkit.scientific import nmr_compare, spectra
 
 
 def test_descending_rows_give_peak_intensity_at_the_peak(monkeypatch):
     xs = np.linspace(10.0, 0.0, 1001)  # NMR order: high to low ppm
     ys = 1.0 / (1.0 + ((xs - 7.26) / 0.01) ** 2)
-    monkeypatch.setattr(nmr_engine, "simulate", lambda *a, **k: list(zip(xs, ys)))
+    monkeypatch.setattr(nmr_compare, "simulate", lambda *a, **k: list(zip(xs, ys)))
     trace = spectra._coerce_single_trace({"peaks": [7.26], "nucleus": "1H"}, 0)
     assert np.all(np.diff(trace["x"]) > 0)
     assert trace["peaks"][0]["intensity"] == pytest.approx(1.0, rel=1e-3)

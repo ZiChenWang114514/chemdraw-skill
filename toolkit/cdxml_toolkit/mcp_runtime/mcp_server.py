@@ -402,7 +402,7 @@ def _run_worker_impl(
             return {"ok": False, "vision": decision, "error": {
                 "code": "native_vision",
                 "message": "Native vision route (CHEMDRAW_VISION unset or native): read the image with the "
-                           "active model's vision. No engine ran and nothing was uploaded. "
+                           "active model's vision. No recognizer ran and nothing was uploaded. "
                            "Set CHEMDRAW_VISION=assisted to use OCSR."}}
     if timeout_seconds is None:
         entry = tool_manifest().get(name)
@@ -1031,7 +1031,7 @@ def _register_resources_and_prompts(mcp: typing.Any) -> None:
             """Guided workflow for reconstructing a chemical figure or screenshot into editable CDXML."""
             return (
                 f"Reconstruct the chemical figure at {image_path or '<image_path>'} into editable CDXML:\n"
-                "1. Run recognize_structure or extract_structures_from_image to obtain candidate SMILES.\n"
+                "1. Run extract_structures_from_image or extract_structures_via_decimer_api to obtain candidate SMILES.\n"
                 "2. Audit wedge/dash stereochemistry and orientation with rdkit_workbench "
                 f"(operations: read_wedges, depict_like, edit_structure; verify_stereo={verify_stereo}).\n"
                 "3. Assemble the editable CDXML via draw_figure or build_acs_figure and verify with render_to_png."
@@ -1107,7 +1107,7 @@ def _server_instructions(profile: str, listed: int) -> str:
     return (
         f"{text} This server lists the `{profile}` tool set ({listed} of {total} tools); "
         "start it with `--profile full` or CHEMDRAW_MCP_PROFILE=full for the rest "
-        "(Office batches, LCMS and lab-book analysis, Markush, prediction engines, ChemScript)."
+        "(Office batches, LCMS and lab-book analysis, Markush, ChemScript)."
     ).strip()
 
 

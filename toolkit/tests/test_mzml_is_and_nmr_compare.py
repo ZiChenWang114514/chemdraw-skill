@@ -1,7 +1,6 @@
 """Tests for open MS format parsing (mzML/mzXML), Waters .raw header metadata,
 multi-LCMS internal standard (IS) normalization, 1H residual solvent tables,
-NMR zoom inset_region in CDXML, Karplus 3J_HH couplings, NMRNet++ multi-fold
-shift_std, and Hungarian-algorithm nmr.compare_shifts.
+NMR zoom inset_region in CDXML and Hungarian-algorithm nmr_compare.compare_shifts.
 """
 
 from __future__ import annotations
@@ -37,9 +36,7 @@ from cdxml_toolkit.analysis.deterministic.waters_raw import (
     parse_waters_header,
     parse_waters_raw,
 )
-from cdxml_toolkit.engines import compare_shifts as engines_compare_shifts
-from cdxml_toolkit.engines import nmr as engines_nmr
-from cdxml_toolkit.engines import worker as engines_worker
+from cdxml_toolkit.scientific.nmr_compare import compare_shifts
 from cdxml_toolkit.scientific.spectra import (
     analyze_spectrum,
     build_nmr_cdxml,
@@ -436,117 +433,12 @@ def test_build_nmr_cdxml_with_inset_region(tmp_path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# 4. Karplus 3J_HH Coupling, NMRNet++ Multi-Fold Uncertainty, & compare_shifts
+# 4. compare_shifts
 # ---------------------------------------------------------------------------
 
 
-def test_karplus_couplings_and_multiplicity_hints() -> None:
-    """Verify Karplus 3J_HH dihedral calculation and multiplicity_hint on 1H atoms."""
-    # 1) Chloroethane (CCCl): CH3 (3H) coupled to CH2 (2H) -> CH3 is 't', CH2 is 'q'
-    mol = Chem.AddHs(Chem.MolFromSmiles("CCCl"))
-    AllChem.EmbedMolecule(mol, randomSeed=42)
-    AllChem.MMFFOptimizeMolecule(mol)
-    ranks = list(Chem.CanonicalRankAtoms(mol, breakTies=False))
-    couplings, mults = engines_worker._compute_karplus_couplings(mol, ranks=ranks)
-
-    # Identify CH2 and CH3 hydrogens
-    ch2_h = [
-        a.GetIdx()
-        for a in mol.GetAtoms()
-        if a.GetAtomicNum() == 1 and any(n.GetAtomicNum() == 17 for n in a.GetNeighbors()[0].GetNeighbors())
-    ]
-    ch3_h = [
-        a.GetIdx()
-        for a in mol.GetAtoms()
-        if a.GetAtomicNum() == 1 and a.GetIdx() not in ch2_h
-    ]
-    assert len(ch2_h) == 2
-    assert len(ch3_h) == 3
-
-    for h_idx in ch2_h:
-        assert mults[h_idx] == "q"
-        assert len(couplings[h_idx]) == 3
-        for c_entry in couplings[h_idx]:
-            assert c_entry["bonds"] == 3
-            assert c_entry["partner_atom_index"] in ch3_h
-            assert 4.0 <= c_entry["j_hz"] <= 10.0
-
-    for h_idx in ch3_h:
-        assert mults[h_idx] == "t"
-        assert len(couplings[h_idx]) == 2
-        for c_entry in couplings[h_idx]:
-            assert c_entry["bonds"] == 3
-            assert c_entry["partner_atom_index"] in ch2_h
-
-
-def test_nmrnet_pp_single_fold_vs_multifold_uncertainty(tmp_path: Path) -> None:
-    """Verify _nmrnet_pp sets shift_std=None for single fold and computes std across multiple folds."""
-    # Create mock NMRNet++ directory structure with fold_0..fold_2 checkpoints
-    data_dir = tmp_path / "nmrnet_data"
-    (data_dir / "code").mkdir(parents=True)
-    (data_dir / "weight").mkdir(parents=True)
-    (data_dir / "weight" / "dict.txt").write_text("H\nC\n", encoding="utf-8")
-    (data_dir / "H" / "cv_seed_42_fold_0").mkdir(parents=True)
-    (data_dir / "H" / "cv_seed_42_fold_0" / "checkpoint_last.pt").write_bytes(b"dummy")
-
-    # Mock subprocess.run to write synthetic valid.out.pkl
-    fold_preds = {
-        0: [7.20, 7.20, 3.80],
-        1: [7.30, 7.30, 3.90],
-        2: [7.40, 7.40, 4.00],
-    }
-
-    def fake_run(cmd, cwd=None, env=None, **options):
-        res_idx = cmd.index("--results-path") + 1
-        res_dir = Path(cmd[res_idx])
-        res_dir.mkdir(parents=True, exist_ok=True)
-        path_idx = cmd.index("--path") + 1
-        ckpt_str = cmd[path_idx]
-        fold_k = 0
-        for k in range(5):
-            if f"fold_{k}" in ckpt_str:
-                fold_k = k
-                break
-        # Molecule is Cl/C=C/Cl (4 heavy atoms + 2 H atoms = 6 atoms total; H at indices 4, 5)
-        # select_atom has length 1 (start token) + 6 = 7
-        select_atom = np.array([0, 0, 0, 0, 0, 1, 1], dtype=np.int32)
-        preds = np.array(fold_preds[fold_k][:2], dtype=np.float32)
-
-        payload = [{"select_atom": select_atom, "predict": preds}]
-        out_pkl = res_dir / f"cv_seed_42_fold_{fold_k}_valid.out.pkl"
-        out_pkl.write_bytes(pickle.dumps(payload))
-        return mock.Mock(returncode=0, stdout="", stderr="")
-
-    with mock.patch.object(engines_worker.subprocess, "run", side_effect=fake_run):
-        # Single fold_0 only -> shift_std is None
-        res_single = engines_worker._nmrnet_pp(
-            {"smiles": "Cl/C=C/Cl", "nuclei": ["1H"]},
-            str(data_dir),
-            {},
-        )
-        h_atoms_single = [a for a in res_single["atoms"] if a["element"] == "H"]
-        assert len(h_atoms_single) == 2
-        assert all(a["shift_std"] is None for a in h_atoms_single)
-        assert all(a["shift"] == pytest.approx(7.20, abs=1e-4) for a in h_atoms_single)
-
-        # Add fold_1.pth and fold_2.pth -> multi-fold ensemble evaluated
-        (data_dir / "H" / "fold_1.pth").write_bytes(b"dummy1")
-        (data_dir / "H" / "fold_2.pth").write_bytes(b"dummy2")
-
-        res_multi = engines_worker._nmrnet_pp(
-            {"smiles": "Cl/C=C/Cl", "nuclei": ["1H"], "ensemble": True},
-            str(data_dir),
-            {},
-        )
-        h_atoms_multi = [a for a in res_multi["atoms"] if a["element"] == "H"]
-        expected_std = round(float(np.std([7.20, 7.30, 7.40])), 3)
-        for a in h_atoms_multi:
-            assert a["shift"] == pytest.approx(7.30, abs=1e-4)
-            assert a["shift_std"] == pytest.approx(expected_std, abs=1e-3)
-
-
 def test_nmr_compare_shifts_hungarian_matching_and_outliers() -> None:
-    """Verify nmr.compare_shifts performs Hungarian 1-to-1 assignment and flags outliers."""
+    """Verify compare_shifts performs Hungarian 1-to-1 assignment and flags outliers."""
     predicted_mock = {
         "peaks": {
             "1H": [
@@ -566,7 +458,7 @@ def test_nmr_compare_shifts_hungarian_matching_and_outliers() -> None:
     exp_1h = [3.85, 2.10, 7.28]
     exp_13c = [14.5, 52.0, 130.0, 166.0]
 
-    res = engines_compare_shifts(
+    res = compare_shifts(
         "CCOC(=O)c1ccccc1",
         experimental_1h=exp_1h,
         experimental_13c=exp_13c,
@@ -576,7 +468,7 @@ def test_nmr_compare_shifts_hungarian_matching_and_outliers() -> None:
 
     assert res["kind"] == "model_assisted_candidate_assignment"
     assert res["solvent"] == "CDCl3"
-    assert res["warning"] == "Model-assisted candidate assignment only; verify with 2D NMR (COSY/HSQC/HMBC)."
+    assert res["warning"] == "Candidate assignment only; verify with 2D NMR (COSY/HSQC/HMBC)."
     assert len(res["matches_1h"]) == 3
     assert len(res["matches_13c"]) == 4
 
@@ -596,8 +488,7 @@ def test_nmr_compare_shifts_hungarian_matching_and_outliers() -> None:
     assert res["outliers"][0]["predicted_shift"] == pytest.approx(1.25)
 
 
-def test_compare_shifts_says_when_no_engine_answered_and_the_estimate_is_a_heuristic(monkeypatch) -> None:
-    monkeypatch.setattr(engines_nmr, "predict", lambda *a, **k: {"ok": False, "error": "no engine"})
-    result = engines_compare_shifts("CCO", [3.7, 1.2])
+def test_compare_shifts_says_when_no_shifts_were_supplied_and_the_estimate_is_a_heuristic() -> None:
+    result = compare_shifts("CCO", [3.7, 1.2])
     assert result["prediction_source"] == "heuristic"
     assert "crude topology estimate" in result["warning"]

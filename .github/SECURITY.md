@@ -21,13 +21,11 @@ Security fixes target the latest commit on the default branch and the latest Git
 - **Input documents.** Treat CDXML, Office, RDF, PDF and images as untrusted. Keep dependencies patched and use an isolated environment to open generated files until validation succeeds.
 - **Secrets.** Provide API keys and proxy credentials through local secret storage or environment variables.
 
-### Recognition and optional engines
+### Structure recognition
 
 Check the [recognition route](../skill/chemdraw/references/image-visual-review.md) before processing a structure image. The user picks it with `CHEMDRAW_VISION`. The default native route uses the active model's vision and makes no OCSR request. The assisted route allows a local reader or an approved remote service.
 
-Before a remote request, run `cdx.py decimer crop.png --preflight` and check the destination and file digest. Send only the approved crop, using `--confirm-upload` on the command line or `confirm_upload=true` in the API. Keep offline and no-upload work local. Choosing an engine does not grant upload permission.
-
-Optional local prediction engines verify downloads against pinned SHA-256 values and run offline with `HF_HUB_OFFLINE`. Some load PyTorch checkpoints that can execute code, so install them from the pinned sources. The remote DECIMER service follows the upload rule above. Engine results are labelled as predictions. [Engine reference](../skill/chemdraw/references/engines.md)
+Before a remote request, run `cdx.py decimer crop.png --preflight` and check the destination and file digest. Send only the approved crop, using `--confirm-upload` on the command line or `confirm_upload=true` in the API. Keep offline and no-upload work local. Choosing the assisted route does not grant upload permission.
 
 ### Remote MCP
 

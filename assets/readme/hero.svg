@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="title desc">
-  <title id="title">ChemDraw Skill: Editable schemes in 28 house styles, paper rebuilds, Office OLE and 15 optional engines for AI agents</title>
+  <title id="title">ChemDraw Skill: Editable schemes in 28 house styles, paper rebuilds and Office OLE for AI agents</title>
   <desc id="desc">Editable ChemDraw files from a brief, table or source figure. Three native drawings show a boscalid route, vitamin B12 and a bioisostere comparison. Check the saved structures and their layout separately.</desc>
   <defs>
     <clipPath id="clip"><rect width="1280" height="420" rx="18"/></clipPath>
@@ -44,7 +44,7 @@
       </g>
       <g transform="translate(299 218)">
         <rect width="154" height="36" rx="18" fill="#FFFEFA" stroke="#CDD5D1"/>
-        <text x="77" y="24" fill="#13252B">15 engines</text>
+        <text x="77" y="24" fill="#13252B">Office OLE</text>
       </g>
       <g transform="translate(462 218)">
         <rect width="162" height="36" rx="18" fill="#FBEAE4" stroke="#E7B9AD"/>

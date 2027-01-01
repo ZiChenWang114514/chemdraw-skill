@@ -1269,7 +1269,7 @@ def _coerce_single_trace(item: str | Path | Mapping[str, Any], index: int) -> di
                 'nucleus': _normalize_nucleus(d.get('nucleus'), x_arr),
             }
 
-    # Check if this is a predicted shift dict from engines.nmr
+    # A peak list (predicted or supplied shifts) is drawn as simulated singlets
     peaks_field = d.get('peaks') if 'peaks' in d else d.get('shifts')
     if not has_xy_arrays and peaks_field is not None:
         raw_peak_list: list[Any] = []
@@ -1306,9 +1306,9 @@ def _coerce_single_trace(item: str | Path | Mapping[str, Any], index: int) -> di
                     if pk.get('nucleus') and not d.get('nucleus'):
                         nucleus = _normalize_nucleus(pk.get('nucleus'))
 
-        from ..engines import nmr as nmr_engine
+        from .nmr_compare import simulate
         freq = float(d.get('frequency_mhz') or 400.0)
-        rows = nmr_engine.simulate(sim_peaks, nucleus, freq, points=4096)
+        rows = simulate(sim_peaks, nucleus, freq, points=4096)
         x_arr = np.array([r[0] for r in rows], dtype=float)
         y_arr = np.array([r[1] for r in rows], dtype=float)
         order = np.argsort(x_arr)
