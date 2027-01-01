@@ -54,16 +54,6 @@ def build_catalog(raw: list[dict[str, Any]], *, verified_on: str = "unverified")
     }
 
 
-def find_command(catalog: dict[str, Any], caption: str) -> Optional[tuple[str, int]]:
-    """Return ``(menu caption, command id)`` for a menu item caption, ignoring case."""
-    wanted = caption.strip().lower()
-    for entry in catalog["menus"]:
-        for item in entry["items"]:
-            if item["caption"].lower() == wanted and "command_id" in item:
-                return entry["caption"], item["command_id"]
-    return None
-
-
 def _walk(application) -> list[dict[str, Any]]:
     raw = []
     bar = application.MenuBars.Item(1)

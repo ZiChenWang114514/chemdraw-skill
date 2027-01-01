@@ -34,12 +34,6 @@ def test_build_catalog_strips_accelerators_and_classifies_items():
     assert catalog["counts"] == {"menus": 2, "items": 3, "commands": 2, "popups": 1, "separators": 1}
 
 
-def test_a_command_can_be_found_by_caption_and_id():
-    catalog = menu.build_catalog(RAW, verified_on="x")
-
-    assert menu.find_command(catalog, "clean up structure") == ("Structure", 356)
-    assert menu.find_command(catalog, "No such item") is None
-
 
 COMMITTED = resources.files("cdxml_toolkit.catalog").joinpath("data", "menu_22_2.json")
 

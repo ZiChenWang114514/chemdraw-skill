@@ -19,8 +19,6 @@ KNOWN_UPWARD_IMPORTS = {
     ("cdxml_toolkit.catalog.recipes", "com_call"),
     ("cdxml_toolkit.chemdraw.stoichiometry_grid", "official_overrides"),
     ("cdxml_toolkit.doctor", "runtime_diagnostics"),
-    ("cdxml_toolkit.engines.ocsr", "decimer_api"),
-    ("cdxml_toolkit.engines.reactions", "report_tools"),
     ("cdxml_toolkit.publication.layout", "figure_tools"),
     ("cdxml_toolkit.publication.update", "figure_tools"),
     ("cdxml_toolkit.scientific.__main__", "figure_tools"),

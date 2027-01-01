@@ -25,7 +25,6 @@ from cdxml_toolkit.perception.spatial_assignment import (
     collect_fragments,
     collect_texts,
     project_onto_arrow,
-    point_to_segment_distance,
     _assign_single_line,
     _assign_multi_line,
     _assign_branch,
@@ -130,19 +129,6 @@ class TestProjectOntoArrow:
         par, perp = project_onto_arrow((10, 0), (0, 0), (0, 0))
         assert par == 0.0
         assert abs(perp - 10.0) < 1e-6
-
-
-class TestPointToSegmentDistance:
-
-    def test_perpendicular_to_midpoint(self):
-        """Point directly above the midpoint of a segment."""
-        dist = point_to_segment_distance((5, 0), (0, 5), (10, 5))
-        assert abs(dist - 5.0) < 1e-6
-
-    def test_closest_to_endpoint(self):
-        """Point closest to one endpoint of the segment."""
-        dist = point_to_segment_distance((0, 0), (10, 0), (20, 0))
-        assert abs(dist - 10.0) < 1e-6
 
 
 # ---------------------------------------------------------------------------

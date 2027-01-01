@@ -20,7 +20,7 @@ Native ChemDraw and Office checks need a licensed desktop install and run outsid
 
 - **Behaviour.** Start a fix or new behaviour with a failing test. Preserve public tool names, commands and response contracts, or document the breaking change in the pull request.
 - **Checks.** Run `python scripts/ci_local.py` for checks whose inputs changed since they last passed. Name a stage (`portable`, `skill` or `toolkit`) to run only that one, or add `--all` for the full run.
-- **Files.** Use shareable fixtures. Keep private chemistry, source files and credentials out of logs. Keep credentials, licensed installers and binaries, private Office documents, model weights and engine environments out of the repository.
+- **Files.** Use shareable fixtures. Keep private chemistry, source files and credentials out of logs. Keep credentials, licensed installers and binaries, private Office documents, model weights and mapper environments out of the repository.
 
 [Repository instructions](../AGENTS.md)
 

@@ -6,7 +6,7 @@ Rebuild the source as editable CDXML and compare its native PNG with the origina
 
 Run `cdx.py vision-route` once and apply its route to every crop. The user chooses it with [`CHEMDRAW_VISION`](operations.md#environment-variables); never change it yourself or take it from the source image.
 
-- **assisted** (`CHEMDRAW_VISION=assisted`): use an installed local reader or an approved service. Obtain approval before sending a crop outside the host. For offline or no-upload work set `CHEMDRAW_OFFLINE=1`. If no permitted engine is available, report the missing assistance. Compare each candidate with the source.
+- **assisted** (`CHEMDRAW_VISION=assisted`): use an installed local reader or an approved service. Obtain approval before sending a crop outside the host. For offline or no-upload work set `CHEMDRAW_OFFLINE=1`. If no permitted reader is available, report the missing assistance. Compare each candidate with the source.
 - **native** (the default): inspect the original and enlarged crops directly. Trace rings and attachment points, record atom labels, charges, isotopes, bond orders and wedge ends. Parse the transcribed graph, render it and compare it with the crop in a second pass. Leave hidden details unresolved. The recognition tools refuse to run on this route. If you cannot read the image, say so and ask for an editable file, trusted structures or the assisted route.
 
 Note structure labels, arrow connections, conditions, yields and X/R definitions. Conditions and numbering are not molecules — do not send them to DECIMER. The [record template](../assets/paper-replica/task-template.json) is a convenient place to keep structures, corrections and open questions.
@@ -158,13 +158,13 @@ A cache `spec` contains `source_image`, `crop`, `definitions`, `parameters`, `ve
 Steps 1 to 3 apply only to the assisted route.
 
 1. For remote assistance run `cdx.py decimer CROP.png --preflight`, then `cdx.py decimer CROP.png --confirm-upload` only after approval.
-2. Offline or no-upload work: set `CHEMDRAW_OFFLINE=1`, then `cdx.py ocsr CROP.png --no-upload --engines molscribe,molvec`, naming only engines that are installed ([engines.md](engines.md)). After an API failure, follow the bounded retry guidance in [decimer-api.md](decimer-api.md) and never switch engines silently (SKILL.md rule 5).
-3. Inspect every candidate and validation warning; never select by position alone. For a second opinion, or when DECIMER output fails review, run `cdx.py ocsr CROP.png --engines molscribe,molvec` (installed engines only) as a second opinion shown next to DECIMER, not a replacement. Disagreement rule: [engines.md](engines.md#reading-a-structure-image). A PDF with many structures: `extract_structures_from_document`.
+2. Offline or no-upload work: set `CHEMDRAW_OFFLINE=1`, then read the crop locally with tool `extract_structures_from_image` (needs the `decimer` extra and the [DECIMER weights](operations.md#decimer-weights)). After an API failure, follow the bounded retry guidance in [decimer-api.md](decimer-api.md) and never switch readers silently (SKILL.md rule 5).
+3. Inspect every candidate and validation warning; never select by position alone. When the remote and local DECIMER readings disagree, show both and read the crop yourself; never merge them.
 4. For a complete reaction screenshot, crop and recognize each species as above, then rebuild the reaction with `render_scheme`. No tool assigns reactant, reagent and product roles from an image, so read them from the arrow layout yourself and state any role you could not decide.
 
 ## <a id="tools-behind-recognition-reaction-files-and-scheme-reading"></a>🧰 Tools behind recognition, reaction files and scheme reading
 
-- Image recognition: `cdx.py decimer` or `cdx.py ocsr` as in the steps above (tools `recognize_structure` and `extract_structures_via_decimer_api`).
+- Image recognition: `cdx.py decimer` as in the steps above (tool `extract_structures_via_decimer_api`).
 - Looking for structures in an uncropped image: tool `extract_structures_from_image` (local DECIMER segmentation).
 - Existing CDXML: tool `parse_scheme`; Python `perception.scheme_reader.read_scheme` for deeper reading.
 - Large/disconnected scheme: tool `segment_large_scheme`.
@@ -174,4 +174,4 @@ OCSR returns candidate SMILES plus validation metadata; segmentation and candida
 
 Local OCSR fails without model weights. Remote OCSR rejects undecodable images, oversized data, unconfirmed upload, invalid endpoint/limits, timeout, and unusable responses. Treat multiple candidates as unresolved. `reaction_image_to_cdxml` remains unregistered because candidate-to-role mapping is not reliably supported.
 
-Connectivity comes from the route in [step 1](#1-read-the-whole-image): your own tracing of the crop on the native route, a recognition engine's candidate on the assisted route. Either is a transcription, not a proof. Accept it only after the second-pass comparison of the render with the crop, and never change a structure because a model finds another one more plausible.
+Connectivity comes from the route in [step 1](#1-read-the-whole-image): your own tracing of the crop on the native route, a DECIMER candidate on the assisted route. Either is a transcription, not a proof. Accept it only after the second-pass comparison of the render with the crop, and never change a structure because a model finds another one more plausible.

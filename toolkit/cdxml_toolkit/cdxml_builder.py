@@ -168,16 +168,6 @@ class _IDGen:
 # Label position helper
 # ---------------------------------------------------------------------------
 
-def _label_offset(symbol: str) -> Tuple[float, float]:
-    """
-    Return (dx, dy) offset from atom position to the top-left of the <t> label.
-    Approximates ChemDraw's own offsets (3.25 pt horizontal, 3.5 pt vertical).
-    """
-    # ChemDraw positions labels slightly to the left and above the atom centre.
-    # Wide symbols shift further left.
-    char_w = 7.0 if symbol in WIDE_SYMBOLS else 3.5
-    return -char_w + 0.75, -7.5   # dx, dy from atom p to label top-left
-
 
 def _label_bbox(x: float, y: float, symbol: str) -> str:
     """Return BoundingBox string for a heteroatom label."""

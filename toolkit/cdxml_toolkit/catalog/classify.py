@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from importlib import resources
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable
 
 LAYERS = ("chemscript", "com", "menu", "cdxml")
 CATALOG_FILES = {
@@ -189,5 +189,3 @@ def all_rows() -> list[dict[str, Any]]:
     return classify(catalogs, recipes.load(), load_classification())
 
 
-def find_row(rows: Iterable[dict[str, Any]], row_id: str) -> Optional[dict[str, Any]]:
-    return next((row for row in rows if row["id"] == row_id), None)

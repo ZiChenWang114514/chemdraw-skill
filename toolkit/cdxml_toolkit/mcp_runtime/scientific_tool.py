@@ -66,4 +66,33 @@ def scientific_workflow(operation: str, spec_path: str, output_path: str) -> dic
     }
 
 
-SCIENTIFIC_TOOLS = {"scientific_workflow": scientific_workflow}
+def compare_nmr_shifts(
+    smiles: str,
+    experimental_1h: list[float] | None = None,
+    experimental_13c: list[float] | None = None,
+    predicted_result: dict[str, Any] | None = None,
+    solvent: str = "CDCl3",
+    outlier_threshold_1h: float = 0.5,
+    outlier_threshold_13c: float = 5.0,
+) -> dict[str, Any]:
+    """Match measured 1H and/or 13C NMR shifts to the atom groups of `smiles`, one peak per group.
+
+    The assignment is optimal (Hungarian, `scipy.optimize.linear_sum_assignment`). Give shifts to compare
+    with in `predicted_result` (a `{"1H": [...], "13C": [...]}` peak list or an `atoms` list); without it,
+    rough shifts from the RDKit topology are used and the result says so. Outliers beyond the thresholds
+    are listed for review.
+    """
+    from ..scientific.nmr_compare import compare_shifts
+
+    return compare_shifts(
+        smiles,
+        experimental_1h=experimental_1h,
+        experimental_13c=experimental_13c,
+        solvent=solvent,
+        predicted_result=predicted_result,
+        outlier_threshold_1h=outlier_threshold_1h,
+        outlier_threshold_13c=outlier_threshold_13c,
+    )
+
+
+SCIENTIFIC_TOOLS = {"scientific_workflow": scientific_workflow, "compare_nmr_shifts": compare_nmr_shifts}

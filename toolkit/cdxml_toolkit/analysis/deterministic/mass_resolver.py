@@ -131,10 +131,6 @@ MODE_PREFERENCE = {"ES+": 0, "ES-": 1}
 # Populated on first use by _get_abbrev_mass_table() (requires RDKit).
 _ABBREV_MASS_TABLE: Optional[Dict[str, float]] = None
 
-# Cache of raw FlowER predictions (before deduplication), set by
-# extract_expected_masses() when predict_byproducts=True.
-_last_flower_predictions: List = []
-
 # ---------------------------------------------------------------------------
 # Data structures
 # ---------------------------------------------------------------------------
@@ -255,8 +251,6 @@ def build_adducts(
 
 # Backward-compatible aliases
 _build_adducts = build_adducts
-_compute_adducts = build_adducts
-compute_adducts = build_adducts
 
 
 # ---------------------------------------------------------------------------
@@ -682,9 +676,7 @@ def extract_expected_masses(exp, predict_byproducts=False) -> List[ExpectedSpeci
 
     Args:
         exp: Experiment object with cdx_path, rxn_path, reactants, etc.
-        predict_byproducts: If True, run FlowER beam search to predict
-            reaction byproducts and add them to the expected species list.
-            Requires the 'flower' conda environment. Results are cached.
+        predict_byproducts: Ignored; kept so existing callers keep working.
     """
     sources = [s for s in [exp.cdx_path, exp.rxn_path] if s]
 
@@ -707,69 +699,8 @@ def extract_expected_masses(exp, predict_byproducts=False) -> List[ExpectedSpeci
     if species is None:
         species = _fallback_from_csv(exp)
 
-    # Optional: FlowER byproduct prediction
-    global _last_flower_predictions
-    _last_flower_predictions = []
-    if predict_byproducts and exp.rxn_path:
-        try:
-            from experiments.byproduct_prediction.flower_predictor import (
-                predict_byproducts as _predict_bp,
-            )
-            csv_path = getattr(exp, '_csv_path', '') or ''
-            bp_species = _predict_bp(
-                rxn_path=exp.rxn_path,
-                csv_path=csv_path,
-            )
-            if bp_species:
-                print(f"  FlowER predicted {len(bp_species)} byproduct(s)",
-                      file=sys.stderr)
-                # Save full list before deduplication (for CDXML output)
-                _last_flower_predictions = list(bp_species)
-                # Filter out byproducts that duplicate existing species
-                # (SM, DP, or CSV reagents) by exact mass
-                existing_masses = [s.exact_mass for s in species]
-                from cdxml_toolkit.constants import MASS_TOLERANCE
-                kept = []
-                for bp in bp_species:
-                    if any(abs(bp.exact_mass - em) < MASS_TOLERANCE
-                           for em in existing_masses):
-                        print(f"    Skipping {bp.name} "
-                              f"(mass {bp.exact_mass:.1f} duplicates "
-                              f"an existing species)", file=sys.stderr)
-                        continue
-                    # Try to match against CSV reagent names by MW
-                    if hasattr(exp, 'reactants') and exp.reactants and bp.smiles:
-                        masses = _compute_masses(bp.smiles) if _HAS_RDKIT else None
-                        if masses:
-                            neutral_m, full_m = masses
-                        else:
-                            neutral_m = full_m = bp.exact_mass
-                        csv_name = _match_csv_name(
-                            neutral_m, full_m, exp.reactants, set())
-                        if csv_name:
-                            bp.name = f"BP-{csv_name}"
-                    kept.append(bp)
-                if len(kept) < len(bp_species):
-                    print(f"    Kept {len(kept)} byproduct(s) after "
-                          f"deduplication", file=sys.stderr)
-                species.extend(kept)
-        except ImportError:
-            print("  FlowER predictor not available — "
-                  "skipping byproduct prediction", file=sys.stderr)
-        except Exception as e:
-            print(f"  FlowER prediction failed: {e}", file=sys.stderr)
-
     return species
 
-
-def get_last_flower_predictions() -> List[ExpectedSpecies]:
-    """Return the full FlowER prediction list from the last call to
-    ``extract_expected_masses(predict_byproducts=True)``.
-
-    This is the pre-deduplication list (all predictions after basic MW
-    filtering).  Used by procedure_writer to generate the reference CDXML.
-    """
-    return list(_last_flower_predictions)
 
 
 # ---------------------------------------------------------------------------

@@ -179,16 +179,15 @@
       "timeout_seconds": 120
     },
     "compare_nmr_shifts": {
-      "attribute": "ENGINE_TOOLS",
+      "attribute": "SCIENTIFIC_TOOLS",
       "group": "extended",
-      "module": "engine_tools",
+      "module": "scientific_tool",
       "parameters": [
         "smiles",
         "experimental_1h",
         "experimental_13c",
         "predicted_result",
         "solvent",
-        "engines",
         "outlier_threshold_1h",
         "outlier_threshold_13c"
       ]
@@ -295,22 +294,6 @@
       ],
       "resource_class": "chemdraw_com"
     },
-    "extract_structures_from_document": {
-      "attribute": "ENGINE_TOOLS",
-      "group": "extended",
-      "module": "engine_tools",
-      "parameters": [
-        "path",
-        "out_dir",
-        "pages",
-        "engines",
-        "segmenter",
-        "dpi",
-        "confirm_upload",
-        "hand_drawn"
-      ],
-      "timeout_seconds": 3600
-    },
     "extract_structures_from_image": {
       "group": "official",
       "parameters": [
@@ -393,12 +376,6 @@
         "darwin": "chemdraw_com"
       },
       "timeout_seconds": 240
-    },
-    "list_engines": {
-      "attribute": "ENGINE_TOOLS",
-      "group": "extended",
-      "module": "engine_tools",
-      "parameters": []
     },
     "live_chemdraw_session": {
       "attribute": "LIVE_CHEMDRAW_TOOLS",
@@ -573,64 +550,6 @@
       ],
       "resource_class": "chemdraw_com"
     },
-    "predict_conditions": {
-      "attribute": "ENGINE_TOOLS",
-      "group": "extended",
-      "module": "engine_tools",
-      "parameters": [
-        "reactants",
-        "products",
-        "engine",
-        "count",
-        "timeout_seconds"
-      ],
-      "timeout_seconds": 1200
-    },
-    "predict_nmr": {
-      "attribute": "ENGINE_TOOLS",
-      "group": "extended",
-      "module": "engine_tools",
-      "parameters": [
-        "smiles",
-        "nucleus",
-        "solvent",
-        "frequency_mhz",
-        "engine",
-        "output_path",
-        "timeout_seconds",
-        "experimental_1h",
-        "experimental_13c"
-      ],
-      "timeout_seconds": 1200
-    },
-    "predict_products": {
-      "attribute": "ENGINE_TOOLS",
-      "group": "extended",
-      "module": "engine_tools",
-      "parameters": [
-        "reactants",
-        "reagents",
-        "engine",
-        "count",
-        "timeout_seconds"
-      ],
-      "timeout_seconds": 900
-    },
-    "predict_retrosynthesis": {
-      "attribute": "ENGINE_TOOLS",
-      "group": "extended",
-      "module": "engine_tools",
-      "parameters": [
-        "product",
-        "engine",
-        "steps",
-        "count",
-        "time_limit",
-        "timeout_seconds",
-        "output_cdxml"
-      ],
-      "timeout_seconds": 1200
-    },
     "publication_figure": {
       "attribute": "publication_figure",
       "group": "extended",
@@ -653,22 +572,6 @@
         "options",
         "output_path"
       ]
-    },
-    "recognize_structure": {
-      "attribute": "ENGINE_TOOLS",
-      "group": "extended",
-      "module": "engine_tools",
-      "parameters": [
-        "image_path",
-        "engines",
-        "hand_drawn",
-        "output_path",
-        "timeout_seconds",
-        "confirm_upload",
-        "approved_sha256",
-        "approved_origin"
-      ],
-      "timeout_seconds": 1800
     },
     "render_cdxml_files": {
       "attribute": "PUBLIC_TOOLS",

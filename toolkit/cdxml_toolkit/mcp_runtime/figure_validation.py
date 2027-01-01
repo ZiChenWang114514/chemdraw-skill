@@ -190,30 +190,6 @@ def validate_figure(input_path: str, output_dir: str, native: bool = False,
         'report':str(target/'report.json'),'validation_status':report['native']['status']},[target/'report.json'])
 
 
-def validate_figures(input_paths, output_dir: str, native: bool = False,
-                     cross_reader: bool = False, session=None, render_png: bool = False) -> dict:
-    """Validate multiple CDXML figures; one NativeRenderSession renders the whole batch."""
-    sess = session if session is not None else NativeRenderSession()
-    base_dir = Path(output_dir)
-    results = []
-    try:
-        for idx, p in enumerate(input_paths):
-            sub_out = str(base_dir / f'figure-{idx:03d}')
-            res = validate_figure(
-                str(p),
-                sub_out,
-                native=native,
-                cross_reader=cross_reader,
-                session=sess,
-                render_png=render_png,
-            )
-            results.append(res)
-    finally:
-        if session is None:
-            sess.close()
-    return {'ok': all(r.get('ok') for r in results), 'count': len(results), 'results': results}
-
-
 def _cross_reader(saved,stage):
     from ..runtime_support.resource_lock import native_resource_lock
     root=ET.parse(saved).getroot();parents={c:p for p in root.iter() for c in p}

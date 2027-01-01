@@ -2,7 +2,7 @@
 """
 scheme_polisher.py — Polish a CDXML reaction scheme for presentation.
 
-Takes a CDXML reaction scheme (typically from eln_cdx_cleanup.py) and:
+Takes a CDXML reaction scheme and:
   1. Classifies reagents as atom-contributing or non-contributing
      (using reactant_heuristic.py)
   2. Replaces non-contributing reagent structures with text abbreviations
@@ -19,19 +19,8 @@ Takes a CDXML reaction scheme (typically from eln_cdx_cleanup.py) and:
   5. Reformats text labels (subscripts for numbers, italic for prefixes)
   6. Deduplicates identical reagents/conditions (e.g. duplicate "THF")
   7. Optionally merges all condition text into a single centered block
-     below the arrow (--merge-conditions)
+     below the arrow (merge_conditions=True)
   8. Compacts above/below-arrow objects toward the arrow
-  9. Optionally runs ChemDraw COM "Clean Up Reaction" for final spacing
-
-Post-processing modes (default: compact + ChemDraw cleanup):
-  --no-chemdraw-cleanup   Compact only, skip ChemDraw COM pass
-  --no-compact            Skip compaction and ChemDraw COM (raw polished output)
-
-Usage:
-    python scheme_polisher.py -i scheme.cdxml [-o polished.cdxml] [-v]
-    python scheme_polisher.py -i scheme.cdxml --merge-conditions -v
-    python scheme_polisher.py -i scheme.cdxml --no-chemdraw-cleanup
-    python scheme_polisher.py -i scheme.cdxml --no-compact
 
 Dependencies:
     - reactant_heuristic.py (reagent classification)
@@ -40,14 +29,9 @@ Dependencies:
     - reagent_abbreviations.json (curated name→display mapping)
 """
 
-import argparse
-import json
-import os
 import re
 import sys
-import tempfile
-import time
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, Optional, Tuple
 from xml.etree import ElementTree as ET
 
 
@@ -93,11 +77,6 @@ def _fragment_bbox_center(frag: ET.Element) -> Tuple[float, float]:
     if result is not None:
         return result
     return 500.0, 250.0  # fallback center
-
-
-def _element_to_xml_string(el: ET.Element) -> str:
-    """Serialize an element to a raw XML string."""
-    return ET.tostring(el, encoding="unicode")
 
 
 # ---------------------------------------------------------------------------
@@ -1092,214 +1071,3 @@ def _shift_element_y(el: ET.Element, dy: float):
                 vals[3] += dy
                 el.set("BoundingBox",
                        " ".join(f"{v:.2f}" for v in vals))
-
-
-def _chemdraw_cleanup_reaction(cdxml_path: str, output_path: str,
-                                verbose: bool = False):
-    """Run ChemDraw COM "Clean Up Reaction" on the CDXML file.
-
-    Reuses the same COM automation pattern as eln_cdx_cleanup.py; on macOS
-    ChemDraw is driven through AppleScript.
-    Expects the file to already be compacted (see _compact_toward_arrow).
-    """
-    from cdxml_toolkit.chemdraw import mac_automation
-
-    def log(msg: str):
-        if verbose:
-            print(f"[scheme_polisher] {msg}", file=sys.stderr)
-
-    if mac_automation.is_macos():
-        log("Running ChemDraw for macOS cleanup...")
-        # Run 3 times — arrow lengths and spacing may not fully converge.
-        with mac_automation.MacChemDrawSession() as session:
-            session.apply_menu(cdxml_path, output_path,
-                               *[("Structure", "Clean Up Reaction")] * 3)
-        log(f"ChemDraw cleanup saved to {output_path}")
-        return
-
-    import win32com.client
-
-    log("Running ChemDraw cleanup...")
-
-    # Import COM helpers from eln_cdx_cleanup
-    from .eln_cdx_cleanup import (
-        _get_chemdraw, _chemdraw_open,
-        _release_chemdraw,
-    )
-
-    cdApp, launched = _get_chemdraw()
-    doc = _chemdraw_open(cdApp, os.path.abspath(cdxml_path))
-
-    # Select all, then Clean Up Reaction (Structure menu → item 7)
-    # Run 3 times — arrow lengths and spacing may not fully converge
-    # on the first pass.
-    for i in range(3):
-        doc.Objects.Select()
-        time.sleep(1)
-        cdApp.MenuBars(1).Menus(5).MenuItems(7).Execute()
-        time.sleep(1)
-
-    # Save to output
-    doc.SaveAs(os.path.abspath(output_path))
-    time.sleep(0.5)
-    doc.Close(False)
-    doc = None
-
-    _release_chemdraw(cdApp, launched)
-
-    log(f"ChemDraw cleanup saved to {output_path}")
-
-
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
-
-def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(
-        description=(
-            "Polish a CDXML reaction scheme: replace non-contributing "
-            "reagent structures with text abbreviations, deduplicate, "
-            "and optionally run ChemDraw Clean Up Reaction."
-        ),
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=__doc__,
-    )
-    parser.add_argument(
-        "-i", "--input", required=True,
-        help="Input CDXML file",
-    )
-    parser.add_argument(
-        "-o", "--output", default=None,
-        help="Output CDXML file (default: <input_stem>-polished.cdxml)",
-    )
-    parser.add_argument(
-        "--no-chemdraw-cleanup", action="store_true",
-        help="Skip the ChemDraw COM 'Clean Up Reaction' pass (still compacts)",
-    )
-    parser.add_argument(
-        "--no-compact", action="store_true",
-        help="Skip the compaction step (implies --no-chemdraw-cleanup)",
-    )
-    parser.add_argument(
-        "--merge-conditions", action="store_true",
-        help=(
-            "Merge all text labels above/below the arrow into a single "
-            "centered multi-line text block"
-        ),
-    )
-    parser.add_argument(
-        "-v", "--verbose", action="store_true",
-        help="Print progress to stderr",
-    )
-    parser.add_argument(
-        "--json", action="store_true",
-        help="Output result as JSON to stdout",
-    )
-
-    args = parser.parse_args(argv)
-
-    input_path = os.path.abspath(args.input)
-    if not os.path.exists(input_path):
-        print(f"ERROR: file not found: {input_path}", file=sys.stderr)
-        return 1
-
-    # Default output path
-    if args.output is None:
-        stem = os.path.splitext(input_path)[0]
-        output_path = stem + "-polished.cdxml"
-    else:
-        output_path = os.path.abspath(args.output)
-
-    # --no-compact implies --no-chemdraw-cleanup
-    do_compact = not args.no_compact
-    do_chemdraw = not args.no_chemdraw_cleanup and not args.no_compact
-
-    if not do_compact and not do_chemdraw:
-        # No post-processing — write directly to output
-        result = polish_scheme(input_path, output_path,
-                               verbose=args.verbose,
-                               merge_conditions=args.merge_conditions)
-    elif do_compact and not do_chemdraw:
-        # Compact only — write to output, then compact in-place
-        result = polish_scheme(input_path, output_path,
-                               verbose=args.verbose,
-                               merge_conditions=args.merge_conditions)
-        _compact_toward_arrow(output_path, args.verbose)
-    else:
-        # Compact + ChemDraw cleanup — write to temp, compact, cleanup
-        tmpdir = tempfile.mkdtemp(prefix="scheme_polish_")
-        tmp_path = os.path.join(tmpdir, "pre_cleanup.cdxml")
-        try:
-            result = polish_scheme(input_path, tmp_path,
-                                   verbose=args.verbose,
-                                   merge_conditions=args.merge_conditions)
-            _compact_toward_arrow(tmp_path, args.verbose)
-            _chemdraw_cleanup_reaction(tmp_path, output_path,
-                                        verbose=args.verbose)
-        finally:
-            import shutil
-            try:
-                shutil.rmtree(tmpdir)
-            except Exception:
-                pass
-
-    # --- Report ---
-    n_replaced = len(result["replacements"])
-    n_promoted = len(result["promotions"])
-    n_aligned = len(result.get("alignments", []))
-    n_reformatted = len(result["reformatted"])
-    n_deduped = len(result["dedup_removed"])
-    parts = [
-        f"{n_replaced} structure(s) → text",
-        f"{n_promoted} text → structure",
-        f"{n_aligned} fragment(s) aligned to product",
-        f"{n_reformatted} text reformatted",
-        f"{n_deduped} duplicate(s) removed",
-    ]
-    if result.get("merged_conditions"):
-        parts.append("conditions merged into single block")
-    print(f"Polished: {', '.join(parts)}", file=sys.stderr)
-    print(f"Output: {output_path}", file=sys.stderr)
-
-    if args.json:
-        # Determine mode
-        if not do_compact and not do_chemdraw:
-            mode = "raw"
-        elif do_compact and not do_chemdraw:
-            mode = "compact"
-        else:
-            mode = "chemdraw"
-
-        steps_applied = []
-        if n_replaced:
-            steps_applied.append(f"{n_replaced} structure(s) replaced with text")
-        if n_promoted:
-            steps_applied.append(f"{n_promoted} text promoted to structure")
-        if n_aligned:
-            steps_applied.append(f"{n_aligned} fragment(s) aligned to product")
-        if n_reformatted:
-            steps_applied.append(f"{n_reformatted} text reformatted")
-        if n_deduped:
-            steps_applied.append(f"{n_deduped} duplicate(s) removed")
-        if result.get("merged_conditions"):
-            steps_applied.append("conditions merged")
-        if do_compact:
-            steps_applied.append("compacted toward arrow")
-        if do_chemdraw:
-            steps_applied.append("ChemDraw COM cleanup")
-
-        warnings = []
-        json_result = {
-            "input": str(input_path),
-            "output": str(output_path),
-            "mode": mode,
-            "steps_applied": steps_applied,
-            "warnings": warnings,
-        }
-        print(json.dumps(json_result, indent=2))
-
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

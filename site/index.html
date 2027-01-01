@@ -55,7 +55,7 @@
       "runtimePlatform": ["Windows", "macOS", "Linux"],
       "license": "https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/LICENSE",
       "keywords": "ChemDraw, CDXML, CDX, AI agent, Claude Code, Codex, MCP, chemical structure drawing, SAR, substrate scope, journal house style, JACS style, Nature style, literature figure reproduction",
-      "featureList": ["绘制可编辑的 ChemDraw 结构式和反应图", "复刻论文反应图与专利 Markush 通式", "按期刊和课题组的习惯画图：16 个 ChemDraw 尺寸预设与 28 个期刊、出版社、专利、教材和课题组画法风格，覆盖 23 类图，并按原风格重画了 47 张已发表的图", "由 CSV 或 Excel 生成 SAR 与底物拓展图", "反应计算器、表征文字和路线收率", "结构图识别：六个引擎并排比对，并可从 PDF 中抽取结构", "前体、路线、产物和反应条件预测，均标注为预测", "核磁位移预测与 OpenLynx LCMS 板核对"],
+      "featureList": ["绘制可编辑的 ChemDraw 结构式和反应图", "复刻论文反应图与专利 Markush 通式", "按期刊和课题组的习惯画图：16 个 ChemDraw 尺寸预设与 28 个期刊、出版社、专利、教材和课题组画法风格，覆盖 23 类图，并按原风格重画了 47 张已发表的图", "由 CSV 或 Excel 生成 SAR 与底物拓展图", "反应计算器、表征文字和路线收率", "辅助识别路径下用 DECIMER 识别结构图", "OpenLynx LCMS 板核对"],
       "inLanguage": ["zh-CN", "en"],
       "author": { "@type": "Person", "name": "ZiChenWang114514", "url": "https://github.com/ZiChenWang114514" }
     },
@@ -65,7 +65,7 @@
         { "@type": "Question", "name": "ChemDraw Skill 是什么？",
           "acceptedAnswer": { "@type": "Answer", "text": "一套免费开源的指令，让 AI Agent 写出可编辑的 ChemDraw 文件。 Agent 通过 cdx.py 运行命令来绘制、编辑、检查和渲染 .cdxml 文件，并把保存下来的文件重新读回检查。原生渲染和 Office 嵌入需要桌面版 ChemDraw。" } },
         { "@type": "Question", "name": "免费吗？",
-          "acceptedAnswer": { "@type": "Answer", "text": "代码免费开源，适用 AGPL-3.0-only。 ChemDraw 本身是 Revvity 的独立授权产品。部分预测引擎有自己的使用条款，见下方关于预测引擎的问题。" } },
+          "acceptedAnswer": { "@type": "Answer", "text": "代码免费开源，适用 AGPL-3.0-only。 ChemDraw 本身是 Revvity 的独立授权产品。" } },
         { "@type": "Question", "name": "任意 AI Agent 都能使用这个 ChemDraw Skill 吗？",
           "acceptedAnswer": { "@type": "Answer", "text": "可以。Agent 只需要能读取 Skill 指令并执行命令行。 所有工具都通过 cdx.py 运行。 能自动发现 Skill 的 Agent：安装脚本会把 Skill 放到 Claude Code、Codex、Gemini CLI、GitHub Copilot、Cursor、OpenCode、Kimi CLI、pi 等 Agent 能发现的目录。 不支持自动发现的 Agent：在它的指令文件里指向 SKILL.md 即可。" } },
         { "@type": "Question", "name": "必须使用 MCP 服务吗？",
@@ -73,7 +73,7 @@
         { "@type": "Question", "name": "能从 Excel 实验数据生成 SAR 图和底物拓展图吗？",
           "acceptedAnswer": { "@type": "Answer", "text": "可以。将可信结构与 CSV/XLSX 数据绑定，生成可编辑的构效关系（SAR）图或底物拓展图。 更新数据时保留无关的手工布局修改。见数据驱动绘图指南。" } },
         { "@type": "Question", "name": "它会编造反应条件或推测机理吗？",
-          "acceptedAnswer": { "@type": "Answer", "text": "不会。按需求画的图，条件、收率和实测数值只取自你给的内容。 缺的数值保持缺失，并在报告里说明。 解析不了的名称会被拒绝，而不是猜一个。 机理只按你列出的电子转移绘制。箭头起点没有孤对电子或电荷时会提醒，但不会判断机理本身对不对。 预测的产物、前体和催化剂或溶剂候选来自预测引擎，并标注为预测。 见绘制新反应图。" } },
+          "acceptedAnswer": { "@type": "Answer", "text": "不会。按需求画的图，条件、收率和实测数值只取自你给的内容。 缺的数值保持缺失，并在报告里说明。 解析不了的名称会被拒绝，而不是猜一个。 机理只按你列出的电子转移绘制。箭头起点没有孤对电子或电荷时会提醒，但不会判断机理本身对不对。 见绘制新反应图。" } },
         { "@type": "Question", "name": "能按 Nature、JACS 或我们课题组的风格画图吗？",
           "acceptedAnswer": { "@type": "Answer", "text": "可以，内置 28 个期刊与课题组画法风格，量不到的习惯保持默认，不去猜。 尺寸预设取自 ChemDraw 自带的样式表，共 16 个，用 cdx.py styles 列出。 28 个画法风格覆盖期刊、出版社、专利、教材和课题组，习惯测自 81 篇开放许可论文和教材中的 179 张图。 每个风格按 23 类图分节，并展示按原风格重画的 47 张已发表的图；配套的 chemdraw-figures Skill 另收录 50 篇论文的 97 幅插图作为模板。 见样式图库。" } },
         { "@type": "Question", "name": "能帮我算每种试剂该称多少吗？",
@@ -81,9 +81,7 @@
         { "@type": "Question", "name": "安全信息可以信到什么程度？",
           "acceptedAnswer": { "@type": "Answer", "text": "它只是提醒，请以你实际使用的产品的 SDS 为准。 内容来自内置的 138 种常用溶剂与试剂表以及 SMARTS 结构警示：GHS 图标、H 说明、沸点和闪点。 表里没有的物质显示“未收录”，不会显示成安全。" } },
         { "@type": "Question", "name": "能把文献里的结构图复刻成可编辑 ChemDraw 文件吗？",
-          "acceptedAnswer": { "@type": "Answer", "text": "可以，输出可编辑 CDXML 和 ChemDraw 原生预览。 论文图复刻流程由模型直接读图，再做结构确认、版式重建与原生视觉复核。见重建指南。 默认不调用识别引擎、不上传图片。设 CHEMDRAW_VISION=assisted 后，只有你选中的裁剪图会上传到 DECIMER API。设置 CHEMDRAW_OFFLINE=1 后，任何内容都不会离开本机，图片上传和 PubChem 查询都会被拒绝。 已安装的本地引擎可以改在本机识图，也可以多给一份识别结果。各引擎的结果只做比对，不会合并。" } },
-        { "@type": "Question", "name": "预测引擎需要什么？结果能信到什么程度？",
-          "acceptedAnswer": { "@type": "Answer", "text": "需要磁盘空间和一次联网安装；结果只当候选，要自己核对。 每个引擎 2 MB 到约 8.5 GB，经你同意才安装，之后离线运行。 冷启动单次调用需 3 到 155 秒；批量输入和多步搜索会保留常驻工作进程，重复调用更快。 案例里 ReactionT5 三个正向反应都把记录的产物排在第一位，Reacon 三个都没找回记录的条件，逆合成引擎对三个目标中的两个找回了已知前体。 许可：MolParser 权重仅限非商业，RetroChimera 仅供研究，Reacon 的作者未声明许可，使用前需核实。 各案例的输入、输出和耗时见使用指南。" } },
+          "acceptedAnswer": { "@type": "Answer", "text": "可以，输出可编辑 CDXML 和 ChemDraw 原生预览。 论文图复刻流程由模型直接读图，再做结构确认、版式重建与原生视觉复核。见重建指南。 默认不调用识别工具、不上传图片。设 CHEMDRAW_VISION=assisted 后，只有你选中的裁剪图会上传到 DECIMER API。设置 CHEMDRAW_OFFLINE=1 后，任何内容都不会离开本机，图片上传和 PubChem 查询都会被拒绝。 装了本地 DECIMER 时，也可以改在本机识图。" } },
         { "@type": "Question", "name": "没有安装 ChemDraw 能用吗？",
           "acceptedAnswer": { "@type": "Answer", "text": "部分能用：可以生成和检查 CDXML，原生功能需要 ChemDraw。 不需要 ChemDraw：跨平台的 cdxml-toolkit 运行时在 Windows、macOS、Linux 上生成和检查 CDXML。 需要 Windows 或 macOS 上已授权的桌面版 ChemDraw：原生渲染、ChemScript 检查和 Office 嵌入。" } }
       ]
@@ -153,7 +151,7 @@
         <a class="btn" href="#gallery">浏览作品与风格</a>
         <a class="btn" href="https://github.com/ZiChenWang114514/chemdraw-skill">GitHub 源码</a>
       </div>
-      <p class="agents">适用于 <b>Claude Code</b>、<b>Codex</b>、<b>Gemini CLI</b>、<b>GitHub Copilot</b>、<b>Cursor</b>、<b>OpenCode</b>，以及任何能执行命令行的 Agent。免费开源。ChemDraw 本身另有授权，部分预测引擎有自己的使用条款（见常见问题中关于预测的问题）。原生渲染需要桌面版 ChemDraw；没有它，Agent 照样能写出并检查可编辑的 CDXML。</p>
+      <p class="agents">适用于 <b>Claude Code</b>、<b>Codex</b>、<b>Gemini CLI</b>、<b>GitHub Copilot</b>、<b>Cursor</b>、<b>OpenCode</b>，以及任何能执行命令行的 Agent。免费开源。ChemDraw 本身另有授权。原生渲染需要桌面版 ChemDraw；没有它，Agent 照样能写出并检查可编辑的 CDXML。</p>
     </div>
 
     <figure class="doc" id="hero-doc" aria-label="示例：一个小型结构式编辑器。Agent 画好的阿司匹林，你可以接着改">
@@ -376,7 +374,7 @@ Bonds:   13</code></pre></details></div>
         <search class="cap-search"><input type="search" placeholder="搜索功能、命令或场景…" aria-label="搜索功能" autocomplete="off"></search>
         <p class="cap-count" role="status"></p>
       </div>
-      <div class="filters" role="group" aria-label="按类别筛选" hidden><button type="button" data-filter="all" aria-pressed="true">全部<span>19</span></button><button type="button" data-filter="draw" aria-pressed="false">绘图<span>6</span></button><button type="button" data-filter="read" aria-pressed="false">读图复刻<span>3</span></button><button type="button" data-filter="data" aria-pressed="false">数据与文档<span>5</span></button><button type="button" data-filter="calc" aria-pressed="false">计算<span>5</span></button></div>
+      <div class="filters" role="group" aria-label="按类别筛选" hidden><button type="button" data-filter="all" aria-pressed="true">全部<span>18</span></button><button type="button" data-filter="draw" aria-pressed="false">绘图<span>6</span></button><button type="button" data-filter="read" aria-pressed="false">读图复刻<span>3</span></button><button type="button" data-filter="data" aria-pressed="false">数据与文档<span>5</span></button><button type="button" data-filter="calc" aria-pressed="false">计算<span>4</span></button></div>
     </div>
     <div>
       <dl class="caps">
@@ -396,9 +394,8 @@ Bonds:   13</code></pre></details></div>
         <div data-kind="draw"><dt><span class="cap-tag">绘图</span>TLC 与装置</dt><dd>原生 TLC 板、泳道、斑点与 Rf 计算，支持自动共点、KMnO<sub>4</sub>/茚三酮/茴香醛/I<sub>2</sub> 显色配色与二维 TLC，以及 ChemDraw 装置模板组装。<details class="try"><summary>试着这样说</summary><p class="ask">画一块 TLC 板：三条泳道依次是原料、共点和反应液，斑点 Rf 分别是 0.62 和 0.35。</p></details></dd></div>
         <div data-kind="data"><dt><span class="cap-tag">数据与文档</span>谱图与实验记录</dt><dd>一维 NMR（Bruker、JCAMP-DX、JEOL、Varian、CSV）寻峰、积分、局部放大与多谱堆叠对比；解析 Waters/Shimadzu/Agilent/mzML LCMS（含 Cl/Br 同位素核对）与 SciFinder RDF。<details class="try"><summary>试着这样说</summary><p class="ask">对这份 <sup>1</sup>H NMR 数据寻峰，积分 6.8–7.4 ppm 区间，输出可编辑的 ChemDraw 谱图。</p></details></dd></div>
         <div data-kind="data"><dt><span class="cap-tag">数据与文档</span>Word 与 PPT</dt><dd>在 Windows 或 macOS 上将结构式与反应路线作为可双击编辑的原生 ChemDraw 对象嵌入 Word 与 PowerPoint 文档。<details class="try"><summary>试着这样说</summary><p class="ask">把 route.cdxml 作为可编辑的 ChemDraw 对象放进一页 PowerPoint 幻灯片。</p></details></dd></div>
-        <div data-kind="read"><dt><span class="cap-tag">读图复刻</span>多引擎识图与 PDF 抽取</dt><dd>经你同意后按需安装：用 MolScribe、MolNexTR、MolParser、MolVec 与 DECIMER 并排比对同一张图，批量抽取 PDF 结构并生成对照表，常驻工作进程加速重复调用。<details class="try"><summary>试着这样说</summary><p class="ask">用本地所有引擎读这张结构图，告诉我它们哪里不一致，再把这份 PDF 里的结构都抽出来。</p></details></dd></div>
-        <div data-kind="calc"><dt><span class="cap-tag">计算</span>反应与路线预测</dt><dd>本地运行 AiZynthFinder、SynPlanner、RetroChimera、ReactionT5 与 Reacon 给出前体、多步路线、产物和催化溶剂候选，每个引擎在一次性安装后离线运行，所有输出都标明为“预测”。<details class="try"><summary>试着这样说</summary><p class="ask">用本地逆合成引擎给这个目标分子找前体和两条路线，画成 ChemDraw 路线图，并标明是预测。</p></details></dd></div>
-        <div data-kind="data"><dt><span class="cap-tag">数据与文档</span>核磁预测与 LCMS 板</dt><dd>玻尔兹曼加权 MagNET 与 NMRNet++ 预测 <sup>1</sup>H / <sup>13</sup>C 位移并与实测谱做候选归属比对；对照孔板图核查整块 OpenLynx 报告并输出 24/96 孔板纯度热力图。<details class="try"><summary>试着这样说</summary><p class="ask">预测咖啡因的 1H 和 13C 位移并和这份实测谱图对比，再检查这份 OpenLynx 报告里每个孔有没有预期产物。</p></details></dd></div>
+        <div data-kind="read"><dt><span class="cap-tag">读图复刻</span>结构图识别</dt><dd>辅助识别路径下用 DECIMER 读结构图：经你同意后上传到它的网络服务，或在本机识别；候选结构先和裁剪图对照，再拿去用。<details class="try"><summary>试着这样说</summary><p class="ask">用 DECIMER 识别这张结构图，把候选结构和裁剪图并排给我看。</p></details></dd></div>
+        <div data-kind="data"><dt><span class="cap-tag">数据与文档</span>LCMS 板</dt><dd>对照孔板图核查整块 OpenLynx 报告，找出每个孔里的预期产物，并输出 24/96 孔板纯度热力图。<details class="try"><summary>试着这样说</summary><p class="ask">检查这份 OpenLynx 报告里每个孔有没有预期产物，并画出整块板的纯度热力图。</p></details></dd></div>
       </dl>
       <p class="cap-empty" hidden>没有匹配的工作流。试试切换上方的类别标签或换个关键词。</p>
     </div>
@@ -502,7 +499,7 @@ Bonds:   13</code></pre></details></div>
         <summary>免费吗？</summary>
         <div class="answer">
           <p class="lead">代码免费开源，适用 AGPL-3.0-only。</p>
-          <p>ChemDraw 本身是 Revvity 的独立授权产品。部分预测引擎有自己的使用条款，见下方关于预测引擎的问题。</p>
+          <p>ChemDraw 本身是 Revvity 的独立授权产品。</p>
         </div>
       </details>
       <details id="faq-agents" open>
@@ -538,7 +535,6 @@ Bonds:   13</code></pre></details></div>
             <li>缺的数值保持缺失，并在报告里说明。</li>
             <li>解析不了的名称会被拒绝，而不是猜一个。</li>
             <li>机理只按你列出的电子转移绘制。箭头起点没有孤对电子或电荷时会提醒，但不会判断机理本身对不对。</li>
-            <li>预测的产物、前体和催化剂或溶剂候选来自预测引擎，并标注为预测。</li>
           </ul>
           <p>见<a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/skill/chemdraw/references/scheme-drawing.md">绘制新反应图</a>。</p>
         </div>
@@ -580,21 +576,8 @@ Bonds:   13</code></pre></details></div>
         <div class="answer">
           <p class="lead">可以，输出可编辑 CDXML 和 ChemDraw 原生预览。</p>
           <p>论文图复刻流程由模型直接读图，再做结构确认、版式重建与原生视觉复核。见<a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/skill/chemdraw/references/image-visual-review.md">重建指南</a>。</p>
-          <p>默认不调用识别引擎、不上传图片。设 <code>CHEMDRAW_VISION=assisted</code> 后，只有你选中的裁剪图会上传到 DECIMER API。设置 <code>CHEMDRAW_OFFLINE=1</code> 后，任何内容都不会离开本机，图片上传和 PubChem 查询都会被拒绝。</p>
-          <p>已安装的本地引擎可以改在本机识图，也可以多给一份识别结果。各引擎的结果只做比对，不会合并。</p>
-        </div>
-      </details>
-      <details id="faq-engines">
-        <summary>预测引擎需要什么？结果能信到什么程度？</summary>
-        <div class="answer">
-          <p class="lead">需要磁盘空间和一次联网安装；结果只当候选，要自己核对。</p>
-          <ul>
-            <li>每个引擎 2 MB 到约 8.5 GB，经你同意才安装，之后离线运行。</li>
-            <li>冷启动单次调用需 3 到 155 秒；批量输入和多步搜索会保留常驻工作进程，重复调用更快。</li>
-            <li>案例里 ReactionT5 三个正向反应都把记录的产物排在第一位，Reacon 三个都没找回记录的条件，逆合成引擎对三个目标中的两个找回了已知前体。</li>
-            <li>许可：MolParser 权重仅限非商业，RetroChimera 仅供研究，Reacon 的作者未声明许可，使用前需核实。</li>
-          </ul>
-          <p>各案例的输入、输出和耗时见<a href="https://github.com/ZiChenWang114514/chemdraw-skill/blob/main/docs/guide.zh-cn.md#预测与分析引擎">使用指南</a>。</p>
+          <p>默认不调用识别工具、不上传图片。设 <code>CHEMDRAW_VISION=assisted</code> 后，只有你选中的裁剪图会上传到 DECIMER API。设置 <code>CHEMDRAW_OFFLINE=1</code> 后，任何内容都不会离开本机，图片上传和 PubChem 查询都会被拒绝。</p>
+          <p>装了本地 DECIMER 时，也可以改在本机识图。</p>
         </div>
       </details>
       <details id="faq-no-chemdraw">

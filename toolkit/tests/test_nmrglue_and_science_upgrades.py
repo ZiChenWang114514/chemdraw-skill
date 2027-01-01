@@ -1,4 +1,4 @@
-"""Tests for nmrglue native NMR formats, MagNET Boltzmann averaging, vectorized NMR simulation,
+"""Tests for nmrglue native NMR formats, vectorized NMR simulation,
 element-wise reaction balance checks, LCMS adducts/isotopologues, and expanded reagent hazards.
 """
 
@@ -20,13 +20,12 @@ from cdxml_toolkit.analysis.deterministic.mass_resolver import (
     ADDUCT_PRIORITY,
     ADDUCTS,
     ExpectedSpecies,
-    _compute_adducts,
     build_adducts,
     has_heavy_halogens,
     needs_m_plus_2,
 )
 from cdxml_toolkit.analysis.lcms_analyzer import ChromPeak, MassSpectrum
-from cdxml_toolkit.engines import env, nmr, reactions, worker
+from cdxml_toolkit.scientific import nmr_compare as nmr
 from cdxml_toolkit.reaction_calculator import hazards
 from cdxml_toolkit.scientific.spectra import analyze_spectrum, read_spectrum
 
@@ -284,46 +283,8 @@ def test_jeol_and_varian_readers_via_nmrglue(monkeypatch, tmp_path: Path):
 
 
 # ---------------------------------------------------------------------------
-# Task 2: MagNET Boltzmann conformer averaging, vectorized nmr.simulate, reactions.py
+# Task 2: vectorized nmr_compare.simulate
 # ---------------------------------------------------------------------------
-
-def test_magnet_boltzmann_conformer_averaging(monkeypatch):
-    calls = []
-
-    def fake_predict_shifts(numbers, xyz, solvent="chloroform", n_passes=2, checkpoints_dir=None, device=None):
-        calls.append((numbers, xyz, solvent, n_passes))
-        if isinstance(xyz, list):
-            # Return distinct shifts per conformer so Boltzmann weighting is testable
-            out = []
-            for idx, coords in enumerate(xyz):
-                nums = numbers[idx]
-                arr = np.full(len(nums), np.nan, dtype=float)
-                for a_idx, z in enumerate(nums):
-                    if int(z) == 6:
-                        arr[a_idx] = 20.0 + idx * 1.0
-                    elif int(z) == 1:
-                        arr[a_idx] = 1.5 + idx * 0.1
-                out.append(arr)
-            return out
-        arr = np.full(len(numbers), np.nan, dtype=float)
-        arr[numbers == 6] = 20.0
-        arr[numbers == 1] = 1.5
-        return arr
-
-    fake_mod = types.ModuleType("magnet")
-    fake_mod.predict_shifts = fake_predict_shifts
-    monkeypatch.setitem(sys.modules, "magnet", fake_mod)
-    monkeypatch.setattr(worker, "_device", lambda: "cpu")
-
-    # Butane has multiple rotamers within 3.0 kcal/mol
-    res = worker._magnet({"smiles": "CCCC", "solvent": "chloroform"}, data_dir=".", spec={})
-    assert res["conformer_count"] >= 1
-    assert res["conformer_count"] <= 8
-    assert "ETKDGv3 + MMFF94 Boltzmann average" in res["geometry"]
-    assert isinstance(res["conformer_energy_kcal"], float)
-    c_shifts = [a["shift"] for a in res["atoms"] if a["element"] == "C"]
-    assert all(s is not None and 20.0 <= s <= 28.0 for s in c_shifts)
-
 
 def test_vectorized_nmr_simulate_matches_reference():
     peaks = [
@@ -344,56 +305,13 @@ def test_vectorized_nmr_simulate_matches_reference():
         assert abs(total - expected) < 1e-10
 
 
-def test_reactions_element_deficit_and_warnings(monkeypatch):
-    # Transmutation: benzene (6 C) >> pyridine (5 C, 1 N) — same heavy-atom count (6), but N is invented!
-    assert reactions._element_deficit("c1ccccc1", "c1ccncc1") == {"N": 1}
-    assert reactions._short_of_atoms("c1ccccc1>>c1ccncc1") is True
-    # When reagent supplies the element, deficit is empty
-    assert reactions._element_deficit("c1ccccc1Br", "c1ccccc1C#N", reagents="C#N") == {}
-
-    # products() attaches unbalanced_elements and warns
-    monkeypatch.setattr(
-        env,
-        "call",
-        lambda *a, **k: [[{"smiles": "c1ccncc1", "score": -0.1}, {"smiles": "c1ccccc1", "score": -0.5}]],
-    )
-    prod_ans = reactions.products("c1ccccc1")
-    assert prod_ans["structures"][0]["unbalanced_elements"] == {"N": 1}
-    assert "unbalanced_elements" not in prod_ans["structures"][1]
-    assert any("unbalanced_elements" in w for w in prod_ans["warnings"])
-
-    # retrosynthesis(steps='single') flags transmuted precursors
-    monkeypatch.setattr(
-        env,
-        "call",
-        lambda *a, **k: {"steps": "single", "options": [{"reactants": [["c1ccccc1"]], "probability": 0.8, "template": "t1"}]},
-    )
-    retro_single = reactions.retrosynthesis("c1ccncc1", engine="aizynthfinder", steps="single")
-    assert retro_single["options"][0]["unbalanced_elements"] == {"N": 1}
-    assert any("unbalanced_elements" in w for w in retro_single["warnings"])
-
-    # conditions() allows incomplete mapping when main skeleton is mapped and emits a warning
-    monkeypatch.setattr(
-        env,
-        "call",
-        lambda *a, **k: {
-            "template_level": "r1",
-            "candidates": [{"catalyst": "None", "solvents": ["CN(C)C=O"], "reagents": [], "score": 0.5}],
-        },
-    )
-    cond_ans = reactions.conditions("c1ccccc1Br", "c1ccccc1C#N")
-    assert cond_ans["ok"] is True
-    assert ":" in cond_ans["mapped_reaction"]
-    assert any("incomplete" in w for w in cond_ans["warnings"])
-
-
 # ---------------------------------------------------------------------------
 # Task 3: LCMS multi-charge / adducts / Cl-Br isotopologues & hazards expansion
 # ---------------------------------------------------------------------------
 
 def test_lcms_expanded_adducts_and_halogen_isotopologues():
     # Low-MW compound (<300 Da): has [M+NH4]+, [M+MeCN+H]+, [2M+H]+, [2M+Na]+, [M+TFA-H]-, no [M+2H]2+
-    small_adducts = _compute_adducts(180.042)
+    small_adducts = build_adducts(180.042)
     assert list(small_adducts.keys())[:4] == ["[M+H]+", "[M-H]-", "[M+Na]+", "[M+formate]-"]
     for key in ("[M+NH4]+", "[M+MeCN+H]+", "[2M+H]+", "[2M+Na]+", "[M+TFA-H]-"):
         assert key in small_adducts

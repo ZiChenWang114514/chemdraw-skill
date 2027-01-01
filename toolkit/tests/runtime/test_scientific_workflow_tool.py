@@ -11,7 +11,7 @@ from cdxml_toolkit.runtime_support import artifact_safety
 from cdxml_toolkit.mcp_runtime.scientific_tool import scientific_workflow
 from cdxml_toolkit.mcp_runtime.tool_registry import build_registry
 
-EXAMPLES = Path(__file__).resolve().parents[2] / 'docs' / 'examples' / 'scientific'
+EXAMPLES = Path(__file__).resolve().parents[3] / 'skill' / 'chemdraw' / 'assets' / 'scientific'
 
 
 def _plot_spec(folder: Path) -> Path:

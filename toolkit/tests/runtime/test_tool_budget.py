@@ -20,7 +20,7 @@ from cdxml_toolkit.mcp_runtime.tool_registry import DEFAULT_PROFILE, build_regis
 # Compact JSON of the default profile's tools/list result, in UTF-8 bytes.
 DEFAULT_PROFILE_SCHEMA_BYTES_MAX = 53_000
 # Most tools each profile may list.
-PROFILE_TOOL_COUNT_MAX = {"full": 71, "standard": 27, "core": 16, "office": 21, "analysis": 21, "chemscript": 22}
+PROFILE_TOOL_COUNT_MAX = {"full": 64, "standard": 27, "core": 16, "office": 21, "analysis": 21, "chemscript": 22}
 
 
 def _listed_tools(profile: str):

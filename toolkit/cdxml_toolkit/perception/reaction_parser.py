@@ -10,7 +10,7 @@ single persisted JSON descriptor listing every chemical species with:
   - Mass data (exact mass, MW, ESI adducts)
 
 The JSON output serves as the single source of truth for downstream tools
-(procedure_writer, scheme_merger, flower_predictor, etc.).
+(procedure_writer, scheme_merger, etc.).
 
 CLI:
     python reaction_parser.py experiment.cdxml -o reaction.json
@@ -62,7 +62,6 @@ class SpeciesDescriptor:
     name: str = ""                          # display name
     role: str = ""                          # atom_contributing | non_contributing | product
     role_detail: Optional[str] = None       # from reagent_db: base, catalyst, ...
-    rxn_insight_role: Optional[str] = None  # from RXN Insight
     classification_method: str = ""         # role_lookup, rxnmapper, mcs, csv_type, ...
     is_sm: bool = False
     is_dp: bool = False
@@ -1147,7 +1146,7 @@ def _classify_species(species: List[SpeciesDescriptor],
     """Classify non-product species using the tiered pipeline.
 
     Returns Schneider FP score (if classification ran), or None.
-    use_rxnmapper is deprecated and ignored (kept for API compat).
+    use_rxnmapper and use_rxn_insight are ignored (kept for API compat).
     """
     from .reactant_heuristic import (
         ReagentInfo, classify_reagents, role_lookup,
@@ -1197,75 +1196,7 @@ def _classify_species(species: List[SpeciesDescriptor],
         if ri.schneider_score is not None and schneider_score is None:
             schneider_score = ri.schneider_score
 
-    # --- Optional RXN Insight enrichment ---
-    rxn_class = None
-    rxn_name = None
-    if use_rxn_insight:
-        rxn_class, rxn_name = _try_rxn_insight(species, product_smiles)
-
     return schneider_score
-
-
-def _try_rxn_insight(species: List[SpeciesDescriptor],
-                     product_smiles: str,
-                     ) -> Tuple[Optional[str], Optional[str]]:
-    """Try RXN Insight enrichment for reaction class and per-species roles.
-
-    Returns (reaction_class, reaction_name) or (None, None).
-    """
-    try:
-        from experiments.role_classification.rxn_role_classifier import (
-            classify_roles_enriched,
-        )
-    except ImportError:
-        return None, None
-
-    # Build full reaction SMILES: all reactant/reagent SMILES >> product
-    lhs_parts = []
-    for sp in species:
-        if sp.role != "product" and sp.smiles:
-            lhs_parts.append(sp.smiles)
-    if not lhs_parts:
-        return None, None
-
-    rxn_smi = ".".join(lhs_parts) + ">>" + product_smiles
-
-    try:
-        result = classify_roles_enriched(rxn_smi)
-    except Exception as e:
-        _log(f"  RXN Insight failed: {e}")
-        return None, None
-
-    if not result:
-        return None, None
-
-    rxn_class = result.get("reaction_class")
-    rxn_name = result.get("reaction_name")
-
-    # Map per-component roles back to species
-    try:
-        from rdkit import Chem
-        def _canon(smi):
-            mol = mol_from_smiles(smi)
-            return stereo_smiles(mol) if mol else smi
-    except ImportError:
-        def _canon(smi):
-            return smi
-
-    comp_map = {}
-    for comp in result.get("components", []):
-        canon = _canon(comp.get("smiles", ""))
-        comp_map[canon] = comp.get("role")
-
-    for sp in species:
-        if sp.smiles and sp.role != "product":
-            canon = _canon(sp.smiles)
-            insight_role = comp_map.get(canon)
-            if insight_role:
-                sp.rxn_insight_role = insight_role
-
-    _log(f"  RXN Insight: class={rxn_class}, name={rxn_name}")
-    return rxn_class, rxn_name
 
 
 # ---------------------------------------------------------------------------
@@ -1819,7 +1750,7 @@ def parse_reaction(
         input_dir: Directory to auto-discover files from
         experiment: Experiment name (with input_dir)
         use_rxnmapper: Deprecated, ignored. Classification uses Schneider FP.
-        use_rxn_insight: Enable RXN Insight enrichment
+        use_rxn_insight: Deprecated, ignored.
         use_network: Send text labels no local source resolves to PubChem.
             Off by default; the strings sent are listed in
             ``metadata["pubchem_lookups"]``.
@@ -1927,12 +1858,6 @@ def parse_reaction(
     if style != "resonance":
         desc.reaction_smiles = _build_reaction_smiles(species)
 
-    # --- Step 10: Get RXN Insight reaction class (from classify step) ---
-    for sp in species:
-        if sp.rxn_insight_role:
-            # _try_rxn_insight was called — check if it set reaction class
-            break
-
     desc.species = species
     desc.warnings = warnings
     if style:
@@ -2030,7 +1955,7 @@ Examples:
     p.add_argument("--no-rxnmapper", action="store_true",
                    help="Deprecated (RXNMapper no longer used for classification)")
     p.add_argument("--no-rxn-insight", action="store_true",
-                   help="Skip RXN Insight enrichment")
+                   help="Deprecated (RXN Insight is no longer used)")
     p.add_argument("--pubchem", action="store_true",
                    help="Send text labels no local source resolves to PubChem")
     p.add_argument("--json-errors", action="store_true",

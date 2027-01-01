@@ -1,0 +1,10 @@
+{
+ "source": "PyParse v1.1.0 example dataset, Waters/Example1 (Zenodo, Apache-2.0; Mason et al., Digital Discovery 2023, doi 10.1039/D3DD00167A)",
+ "files_sha256": {
+  "example_rpt.rpt": "2a3a68a223c4affe9e86b014d06d441ba7216521c4585c76659f3de548f23a19",
+  "example_platemap.csv": "6e0fe3225f2dba7620c2274401c72ebf9e79070e5309b50cd70db91d293a517d",
+  "output/compoundtable.csv": "9f58fdce3fd634dbb69afc3a8cc1053565093f9c4b847c6bc05f58030128da81"
+ },
+ "parse_wall_s": 11.3,
+ "scope": "The 2.3 MB report is not copied here; download the dataset and run match_plate.py."
+}

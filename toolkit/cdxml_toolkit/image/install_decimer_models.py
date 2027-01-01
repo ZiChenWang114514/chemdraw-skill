@@ -22,6 +22,7 @@ MODELS = (
         "name": "DECIMER",
         "url": "https://zenodo.org/records/8300489/files/models.zip?download=1",
         "md5": "de78c966b0d63b290cd3f70bb81a91e7",
+        "sha256": "8ebc7db18fffac7e71a2cf8487708053620d124846bc9502eddac1283b431d2b",
         "marker": "DECIMER_model/saved_model.pb",
     },
     {
@@ -29,20 +30,11 @@ MODELS = (
         "name": "DECIMER_HandDrawn",
         "url": "https://zenodo.org/records/10781330/files/DECIMER_HandDrawn_model.zip?download=1",
         "md5": "1fece9813549417440f7c45d0c51603a",
+        "sha256": "91c70fee79b7d64c09d433ff82e2216d16070e4d098b83da2c13d34c52439fde",
         "marker": "DECIMER_HandDrawn_model/saved_model.pb",
     },
 )
 
-
-def _pin_sha256(models: tuple) -> tuple:
-    """Add the SHA-256 the engine registry records for the same URL: one pin, kept in one place."""
-    from ..engines.registry import ENGINES
-
-    pinned = {item["url"]: item["sha256"] for item in ENGINES["decimer-local"]["downloads"]}
-    return tuple({**model, "sha256": pinned[model["url"]]} for model in models)
-
-
-MODELS = _pin_sha256(MODELS)
 
 
 def download(url: str, destination: Path, proxy: str | None) -> None:

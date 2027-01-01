@@ -5,10 +5,7 @@ Chemical correctness is validated separately by the chemist.
 
 Tools requiring ChemDraw COM are skipped:
   scheme_polisher.py, cdx_converter.py, cdxml_to_image.py,
-  eln_cdx_cleanup.py, ole_embedder.py, chemscript_bridge.py
-
-Pipeline-specific tools (lcms_analyzer, multi_lcms_analyzer, procedure_writer,
-etc.) are tested in the private chem-pipeline repo.
+  ole_embedder.py, chemscript_bridge.py
 """
 
 import glob

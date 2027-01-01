@@ -23,7 +23,6 @@ from ..runtime_support import native_renderer
 logger = logging.getLogger(__name__)
 _R_ID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 _R_EMBED = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed"
-_RELATIONSHIP_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
 _PT_TO_EMU = 12700
 
 

@@ -52,8 +52,6 @@ from ..cdxml_utils import (
     write_cdxml,
 )
 
-# Backward-compat alias (imported by eln_enrichment.py)
-_recompute_text_bbox = recompute_text_bbox
 
 # Below-arrow fragment padding (not in shared constants)
 LAYOUT_BELOW_FRAG_PAD = 2.0
@@ -83,14 +81,6 @@ def _build_id_map(page: ET.Element) -> Dict[str, ET.Element]:
         if eid:
             m[eid] = el
     return m
-
-
-def _get_step(page: ET.Element) -> Optional[ET.Element]:
-    """Find the first <step> inside a <scheme> on the page."""
-    scheme = page.find("scheme")
-    if scheme is None:
-        return None
-    return scheme.find("step")
 
 
 def _get_steps(page: ET.Element) -> List[ET.Element]:
@@ -136,7 +126,6 @@ def _arrow_endpoints(arrow: ET.Element) -> Tuple[float, float, float, float]:
     return arrow_endpoints(arrow)
 
 
-
 # _fragment_bbox and _fragment_bottom_has_hanging_label are now in cdxml_utils
 
 
@@ -158,14 +147,10 @@ def _text_bbox(t_el: ET.Element) -> Tuple[float, float, float, float]:
     return 0, 0, 0, 0
 
 
-
-# _recompute_text_bbox is now imported from cdxml_utils (alias at top of file)
-
-
 def _estimate_text_width(t_el: ET.Element) -> float:
     """Estimate text width from content (5.8 pt/char for Arial 10pt).
 
-    Uses the same character-width estimate as _recompute_text_bbox but
+    Uses the same character-width estimate as recompute_text_bbox but
     without modifying the element.  Immune to stale BoundingBox values
     from upstream processing (e.g. ELN exports with non-ACS scaling).
     """
@@ -344,22 +329,6 @@ def _update_graphic_for_arrow(page: ET.Element, arrow: ET.Element,
             el.set("BoundingBox",
                    f"{head_x:.2f} {arrow_y:.2f} {tail_x:.2f} {arrow_y:.2f}")
             break
-
-
-def _center_element_x(el: ET.Element, target_cx: float):
-    """Move element so its horizontal center is at target_cx."""
-    bb = _element_bbox(el)
-    current_cx = (bb[0] + bb[2]) / 2.0
-    dx = target_cx - current_cx
-    _shift_element(el, dx, 0)
-
-
-def _center_element_y(el: ET.Element, target_cy: float):
-    """Move element so its vertical center is at target_cy."""
-    bb = _element_bbox(el)
-    current_cy = (bb[1] + bb[3]) / 2.0
-    dy = target_cy - current_cy
-    _shift_element(el, 0, dy)
 
 
 def _move_element_to(el: ET.Element, target_cx: float, target_cy: float):

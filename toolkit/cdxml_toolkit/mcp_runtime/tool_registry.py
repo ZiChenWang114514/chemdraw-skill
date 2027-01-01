@@ -27,7 +27,6 @@ EXTENDED_SOURCES = (
     ("markush_tools", "MARKUSH_TOOLS", "Markush tools"),
     ("report_tools", "REPORT_TOOLS", "report tools"),
     ("scientific_tool", "SCIENTIFIC_TOOLS", "scientific workflow tools"),
-    ("engine_tools", "ENGINE_TOOLS", "prediction engine tools"),
     ("live_chemdraw", "LIVE_CHEMDRAW_TOOLS", "live ChemDraw session tools"),
     ("tool_registry", "build_acs_figure", "ACS figure builder"),
     ("ui_apps", "UI_APP_TOOLS", "interactive UI apps"),
@@ -210,12 +209,6 @@ def _tool_timeout(name: str) -> int | None:
         "markush_compile": 180,
         "markush_detect": 120,
         "stoichiometry_grid": 300,
-        "recognize_structure": 1800,
-        "extract_structures_from_document": 3600,
-        "predict_products": 900,
-        "predict_conditions": 1200,
-        "predict_nmr": 1200,
-        "predict_retrosynthesis": 1200,
     }.get(name)
 
 

@@ -4,24 +4,17 @@
 
 ## `naming.aligned_namer`
 
-- **class**, line 1533: `AlignmentResult` - Result of aligning names for an SM→product pair.
-- **property**, line 1553: `AlignmentResult.alignment_quality` - Classify alignment: ALIGNED / SEMI-ALIGNED / UNALIGNED.
-- **property**, line 1549: `AlignmentResult.is_aligned` - No public docstring in the audited version.
-- **function**, line 238: `chem_token_diff_count(a: str, b: str) -> float` - Token diff count using chemistry-aware tokeniser with soft equivalences.
-- **function**, line 425: `extract_parent_ring(parent: str) -> str` - Extract core ring system from a parent name string.
-- **function**, line 1708: `find_aligned_name_sequence(smiles_list: List[str], verbose: bool = False, parent_penalty: float = 100.0, timeout: float = 30.0) -> SequenceAlignmentResult` - Pick one IUPAC name per intermediate to minimise parent-ring switches.
-- **function**, line 1567: `find_aligned_names(sm_smiles: str, prod_smiles: str, verbose: bool = False, preferred_parent: Optional[str] = None) -> AlignmentResult` - Find aligned name pairs for SM→product that share a naming parent.
-- **function**, line 2243: `format_molecular_diff(sm_smiles: str, prod_smiles: str, alignment_result: Optional['AlignmentResult'] = None) -> str` - Plain-text molecular diff: ``fluoro → phenyl``.
-- **function**, line 2283: `format_molecular_diff_html(sm_smiles: str, prod_smiles: str, alignment_result: Optional['AlignmentResult'] = None) -> str` - HTML molecular diff with coloured spans.
-- **function**, line 1483: `format_name_diff(name1: str, name2: str) -> str` - Plain-text summary of changes between two aligned names.
-- **function**, line 1501: `format_name_diff_html(name1: str, name2: str) -> str` - Inline HTML showing the diff between two aligned names.
-- **class**, line 1898: `FragmentChange` - One changed fragment in a molecular diff.
-- **function**, line 2037: `molecular_diff(sm_smiles: str, prod_smiles: str, min_mcs_ratio: float = 0.4, verbose: bool = False) -> MolecularDiffResult` - Compute molecular-level diff between SM and product using MCS.
-- **class**, line 1908: `MolecularDiffResult` - Result of MCS-based molecular diff between SM and product.
-- **function**, line 1448: `name_diff(name1: str, name2: str) -> List[Tuple[str, str, str]]` - Token-level diff between two IUPAC names.
-- **function**, line 94: `name_similarity(name1: str, name2: str) -> float` - Compute similarity between two names as 1 - normalized Levenshtein.
-- **class**, line 1691: `SequenceAlignmentResult` - Result of aligning names across a multi-step synthetic route.
-- **property**, line 1704: `SequenceAlignmentResult.is_fully_aligned` - No public docstring in the audited version.
+- **class**, line 318: `AlignmentResult` - Result of aligning names for an SM→product pair.
+- **property**, line 338: `AlignmentResult.alignment_quality` - Classify alignment: ALIGNED / SEMI-ALIGNED / UNALIGNED.
+- **property**, line 334: `AlignmentResult.is_aligned` - No public docstring in the audited version.
+- **function**, line 352: `find_aligned_names(sm_smiles: str, prod_smiles: str, verbose: bool = False, preferred_parent: Optional[str] = None) -> AlignmentResult` - Find aligned name pairs for SM→product that share a naming parent.
+- **function**, line 826: `format_molecular_diff(sm_smiles: str, prod_smiles: str, alignment_result: Optional['AlignmentResult'] = None) -> str` - Plain-text molecular diff: ``fluoro → phenyl``.
+- **function**, line 295: `format_name_diff(name1: str, name2: str) -> str` - Plain-text summary of changes between two aligned names.
+- **class**, line 481: `FragmentChange` - One changed fragment in a molecular diff.
+- **function**, line 620: `molecular_diff(sm_smiles: str, prod_smiles: str, min_mcs_ratio: float = 0.4, verbose: bool = False) -> MolecularDiffResult` - Compute molecular-level diff between SM and product using MCS.
+- **class**, line 491: `MolecularDiffResult` - Result of MCS-based molecular diff between SM and product.
+- **function**, line 260: `name_diff(name1: str, name2: str) -> List[Tuple[str, str, str]]` - Token-level diff between two IUPAC names.
+- **function**, line 54: `name_similarity(name1: str, name2: str) -> float` - Compute similarity between two names as 1 - normalized Levenshtein.
 
 ## `naming.mol_builder`
 
@@ -44,21 +37,15 @@
 - **class**, line 42: `Alternative` - One alternative IUPAC name for the molecule.
 - **class**, line 31: `BracketNode` - A parenthesised group in an IUPAC name.
 - **function**, line 134: `classify_node(node: BracketNode) -> str` - Quick regex classification of a bracket group.
-- **function**, line 839: `construct_yl_form(parent_name: str, locant: str) -> List[str]` - Construct candidate '-yl' substituent forms from a parent name.
-- **function**, line 2218: `decompose_name(smiles: str, max_depth: int = -1, verbose: bool = False, timeout: Optional[float] = 30.0, _deadline: Optional[float] = None) -> DecompositionResult` - Main entry point: decompose an IUPAC name into alternatives.
-- **function**, line 2629: `decompose_name_with_rgroups(smiles: str, labels = None, verbose: bool = False) -> DecompositionResult` - Decompose a molecule with R-group placeholders using dual-probe consensus.
+- **function**, line 789: `construct_yl_form(parent_name: str, locant: str) -> List[str]` - Construct candidate '-yl' substituent forms from a parent name.
+- **function**, line 2137: `decompose_name(smiles: str, max_depth: int = -1, verbose: bool = False, timeout: Optional[float] = 30.0, _deadline: Optional[float] = None) -> DecompositionResult` - Main entry point: decompose an IUPAC name into alternatives.
 - **class**, line 54: `DecompositionResult` - No public docstring in the audited version.
-- **function**, line 909: `find_prefix_substituents(name: str, verbose: bool = False, skip_single_prefix: bool = False) -> List[BracketNode]` - Detect non-bracketed substituent prefixes in a name.
-- **class**, line 1181: `FragmentResult` - Result of splitting a molecule into parent and substituent.
-- **function**, line 1446: `generate_alternative(full_name: str, canonical_smiles: str, node: BracketNode, verbose: bool = False, max_depth: int = 0, _deadline: Optional[float] = None) -> List[Alternative]` - Generate alternative names by swapping parent ↔ substituent at one bracket.
-- **function**, line 1293: `generate_alternative_from_prefix(full_name: str, canonical_smiles: str, node: BracketNode, verbose: bool = False, max_depth: int = 0, _deadline: Optional[float] = None) -> List[Alternative]` - Generate alternatives for a prefix substituent (no brackets).
-- **function**, line 874: `get_locant_via_at_probe(fragment_smiles: str, attach_idx: int) -> Optional[str]` - Add At at attachment point, name via ChemDraw, extract locant.
-- **function**, line 777: `get_parent_smiles_from_at_probe(full_name: str, node: BracketNode) -> Optional[Tuple[str, int]]` - Replace bracket group with 'astato', resolve to SMILES, remove the At to get the parent fragment + attachment index.
-- **function**, line 797: `get_sub_smiles_from_bracket(node: BracketNode) -> Optional[str]` - Try to resolve the bracket content as a standalone chemical name.
+- **function**, line 828: `find_prefix_substituents(name: str, verbose: bool = False, skip_single_prefix: bool = False) -> List[BracketNode]` - Detect non-bracketed substituent prefixes in a name.
+- **class**, line 1100: `FragmentResult` - Result of splitting a molecule into parent and substituent.
+- **function**, line 1365: `generate_alternative(full_name: str, canonical_smiles: str, node: BracketNode, verbose: bool = False, max_depth: int = 0, _deadline: Optional[float] = None) -> List[Alternative]` - Generate alternative names by swapping parent ↔ substituent at one bracket.
+- **function**, line 1212: `generate_alternative_from_prefix(full_name: str, canonical_smiles: str, node: BracketNode, verbose: bool = False, max_depth: int = 0, _deadline: Optional[float] = None) -> List[Alternative]` - Generate alternatives for a prefix substituent (no brackets).
 - **function**, line 577: `name_fragment_as_substituent(frag_smiles: str, verbose: bool = False) -> Optional[str]` - Convert a [*]-bearing fragment SMILES to its IUPAC substituent prefix.
 - **function**, line 68: `parse_bracket_tree(name: str) -> BracketNode` - Parse parenthesised groups in an IUPAC name into a tree.
-- **function**, line 2515: `prepare_rgroup_smiles(smiles: str, labels = None, probe_set = None, label_probe_map = None) -> Tuple[Optional[str], List[RGroupMapping]]` - Replace dummy atoms (*) with halogen probe atoms.
-- **class**, line 2491: `RGroupMapping` - Tracks an R-group label and its position in the molecule.
 - **function**, line 705: `validate_as_substituent(full_name: str, node: BracketNode, verbose: bool = False) -> bool` - Check if replacing a bracket group with 'astato' gives a valid name.
 
 ## `rdkit_utils`
@@ -87,8 +74,7 @@
 
 ## `resolve.condensed_formula`
 
-- **function**, line 1389: `resolve_condensed_formula(formula: str) -> Optional[str]` - Parse a condensed structural formula to canonical SMILES.
-- **function**, line 81: `tokenize(formula: str) -> List[Tuple[str, Any]]` - Tokenize a condensed structural formula.
+- **function**, line 1300: `resolve_condensed_formula(formula: str) -> Optional[str]` - Parse a condensed structural formula to canonical SMILES.
 
 ## `resolve.jre_manager`
 

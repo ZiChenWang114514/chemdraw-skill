@@ -6,10 +6,7 @@ import pytest
 from rdkit import Chem
 
 from cdxml_toolkit.naming.mol_builder import resolve_compound
-from cdxml_toolkit.resolve.condensed_formula import (
-    resolve_condensed_formula,
-    tokenize,
-)
+from cdxml_toolkit.resolve.condensed_formula import resolve_condensed_formula
 
 
 # ---------------------------------------------------------------------------
@@ -32,65 +29,6 @@ def _assert_same_molecule(result: str, expected: str, label: str = ""):
         f"{label}: got {can_r}, expected {can_e} "
         f"(raw result={result})"
     )
-
-
-# ===================================================================
-# Tokenizer tests
-# ===================================================================
-
-class TestTokenizer:
-    """Tests for tokenize()."""
-
-    def test_simple_two_fragment(self):
-        toks = tokenize("MeI")
-        assert len(toks) == 2
-        assert toks[0] == ("abbrev", "Me")
-        assert toks[1] == ("element", "I")
-
-    def test_multiplied_group(self):
-        toks = tokenize("Et3N")
-        assert toks == [
-            ("abbrev", "Et"), ("count", 3), ("element", "N"),
-        ]
-
-    def test_parenthesised_group(self):
-        toks = tokenize("PhB(OH)2")
-        assert toks == [
-            ("abbrev", "Ph"), ("element", "B"),
-            ("paren_open", "("), ("abbrev", "OH"), ("paren_close", ")"),
-            ("count", 2),
-        ]
-
-    def test_element_priority_over_abbrev(self):
-        """Single-letter elements must not be grabbed as abbreviations."""
-        toks = tokenize("NaBH4")
-        assert len(toks) == 4
-        assert toks[0] == ("element", "Na")
-        assert toks[1] == ("element", "B")
-        assert toks[2] == ("element", "H")
-        assert toks[3] == ("count", 4)
-
-    def test_two_letter_element_priority(self):
-        """Two-letter elements like Co, Ag must match as elements."""
-        toks = tokenize("Ag2O")
-        assert toks[0] == ("element", "Ag")
-        assert toks[1] == ("count", 2)
-        assert toks[2] == ("element", "O")
-
-    def test_empty_string(self):
-        assert tokenize("") == []
-
-    def test_unrecognisable(self):
-        """Unrecognisable characters should return empty list."""
-        assert tokenize("!!!") == []
-        assert tokenize("Xyz") == []
-
-    def test_abbreviation_with_subscript_in_table(self):
-        """Multi-char abbreviations like Me3Si are in the superatom table."""
-        toks = tokenize("Me3SiCl")
-        # "Me3Si" should match as a single abbreviation (it's in the table)
-        assert toks[0][0] == "abbrev"
-        assert toks[-1] == ("element", "Cl")
 
 
 # ===================================================================

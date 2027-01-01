@@ -1378,16 +1378,6 @@ def species_ligand_labels(species: dict) -> tuple[str, ...]:
     return tuple(g for g in species.get("abbreviate") or () if g in (*LIGAND_LABELS, *ALKYL_LABELS))
 
 
-def _hapto_templates(grounded: list[dict]) -> dict:
-    """Structure key -> eta-n metal template, for the grounded species drawn from one."""
-    out = {}
-    for item in grounded:
-        template = metal_templates.find_template(smiles=item["smiles"]) if item.get("template") else None
-        if template is not None and template.hapto:
-            out[semantic_key(mol_from_smiles(item["smiles"]))] = template
-    return out
-
-
 def _drawn_inventory(target: Path) -> tuple[dict[str, list[str]], list[str]]:
     """Structure keys in a saved file (eta-n attachments set aside) and metal-connectivity findings."""
     root = ET.parse(str(target)).getroot()

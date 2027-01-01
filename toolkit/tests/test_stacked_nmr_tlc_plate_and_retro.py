@@ -1,6 +1,5 @@
 """Unit tests for stacked NMR comparisons, co-spot/stain/2D TLC plates,
-LCMS 24/96-well purity heatmaps, multi-engine retrosynthesis comparison sheets,
-and decoupled NMR shift matching.
+LCMS 24/96-well purity heatmaps and NMR shift matching.
 """
 
 from __future__ import annotations
@@ -13,14 +12,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 import pytest
 
-from cdxml_toolkit.engines import env, nmr, reactions, worker
-from cdxml_toolkit.mcp_runtime.engine_tools import (
-    ENGINE_TOOLS,
-    compare_nmr_shifts,
-    predict_nmr,
-    predict_retrosynthesis,
-)
-from cdxml_toolkit.mcp_runtime.scientific_tool import OPERATIONS, scientific_workflow
+from cdxml_toolkit.mcp_runtime.scientific_tool import OPERATIONS, SCIENTIFIC_TOOLS, compare_nmr_shifts, scientific_workflow
 from cdxml_toolkit.scientific import __main__ as sci_cli
 from cdxml_toolkit.scientific.apparatus import build_apparatus_cdxml, draw_apparatus
 from cdxml_toolkit.scientific.common import Drawing
@@ -126,10 +118,9 @@ def test_build_stacked_nmr_cdxml_two_and_three_traces_with_connectors(tmp_path: 
     assert load_nmr_spectrum is not None
     assert stack_spectra is build_stacked_nmr_cdxml
 
-    # Predicted shifts dict (auto-simulated via engines.nmr.simulate)
+    # Predicted shifts dict (simulated by scientific.nmr_compare.simulate)
     pred_dict = {
         "predicted": True,
-        "engine": "magnet",
         "frequency_mhz": 400.0,
         "peaks": {
             "1H": [
@@ -425,137 +416,8 @@ Time\t1.35
     assert res_rpt["wells"][0]["purity"] == pytest.approx(85.5)
 
 
-def test_worker_molscribe_returns_atoms_bonds_molfile_with_fallback(monkeypatch):
-    class FakeTorch:
-        @staticmethod
-        def device(dev):
-            return dev
-
-    class FakeMolScribeNew:
-        def __init__(self, path, device=None):
-            pass
-
-        def predict_image_file(self, path, return_atoms_bonds=False, return_confidence=False):
-            assert return_atoms_bonds is True and return_confidence is True
-            return {
-                "smiles": "c1ccccc1",
-                "confidence": 0.97,
-                "atoms": [{"atom_symbol": "C", "x": 0.1, "y": 0.2}],
-                "bonds": [{"atom_1": 0, "atom_2": 1, "bond_type": "aromatic"}],
-                "molfile": "FAKE_MOLBLOCK",
-            }
-
-    fake_ms_mod = types.ModuleType("molscribe")
-    fake_ms_mod.MolScribe = FakeMolScribeNew
-    fake_ms_mod.chemistry = types.SimpleNamespace(multiprocessing=types.SimpleNamespace(Pool=None))
-    monkeypatch.setitem(worker.sys.modules, "torch", FakeTorch)
-    monkeypatch.setitem(worker.sys.modules, "molscribe", fake_ms_mod)
-    monkeypatch.setattr(worker, "_device", lambda: "cpu")
-    worker._MODEL_CACHE.clear()
-
-    out_new = worker._molscribe({"images": ["img1.png"]}, data_dir=".", spec={})
-    assert out_new[0]["smiles"] == "c1ccccc1"
-    assert out_new[0]["score"] == pytest.approx(0.97)
-    assert out_new[0]["atoms"] == [{"atom_symbol": "C", "x": 0.1, "y": 0.2}]
-    assert out_new[0]["bonds"] == [{"atom_1": 0, "atom_2": 1, "bond_type": "aromatic"}]
-    assert out_new[0]["molfile"] == "FAKE_MOLBLOCK"
-
-    # Fallback when predict_image_file does not accept return_atoms_bonds
-    class FakeMolScribeOld:
-        def __init__(self, path, device=None):
-            pass
-
-        def predict_image_file(self, path, return_confidence=False):
-            return {"smiles": "CCO", "confidence": 0.88}
-
-    fake_ms_mod.MolScribe = FakeMolScribeOld
-    worker._MODEL_CACHE.clear()
-    out_old = worker._molscribe({"images": ["img2.png"]}, data_dir=".", spec={})
-    assert out_old == [{"smiles": "CCO", "score": pytest.approx(0.88)}]
-
-
-def test_multi_engine_retrosynthesis_and_route_comparison_cdxml(monkeypatch, tmp_path: Path):
-    aspirin = "CC(=O)Oc1ccccc1C(=O)O"
-    route_aiz = {
-        "smiles": aspirin,
-        "in_stock": False,
-        "reaction": {
-            "reactants": [
-                {"smiles": "CC(=O)OC(C)=O", "in_stock": True, "reaction": None},
-                {"smiles": "O=C(O)c1ccccc1O", "in_stock": True, "reaction": None},
-            ]
-        },
-    }
-    route_syn = {
-        "smiles": aspirin,
-        "in_stock": False,
-        "reaction": {
-            "reactants": [
-                {"smiles": "CC(=O)Cl", "in_stock": True, "reaction": None},
-                {"smiles": "O=C(O)c1ccccc1O", "in_stock": True, "reaction": None},
-            ]
-        },
-    }
-
-    def fake_call(name, action, params, timeout=0):
-        env._LAST_CALL_META.set({"engine": name, "device": "cpu", "device_fallback": False})
-        if name == "aizynthfinder":
-            return {"steps": "multi", "target": aspirin, "solved": True, "top_score": 0.95, "routes": [route_aiz]}
-        if name == "synplanner":
-            return {"steps": "multi", "target": aspirin, "solved": True, "top_score": 0.82, "routes": [route_syn]}
-        raise env.EngineError(f"{name} not installed")
-
-    monkeypatch.setattr(env, "call", fake_call)
-
-    out_retro_cdxml = tmp_path / "retro_compare.cdxml"
-    multi_ans = predict_retrosynthesis(
-        aspirin,
-        engine="aizynthfinder,synplanner",
-        steps="multi",
-        output_cdxml=str(out_retro_cdxml),
-    )
-    assert multi_ans["ok"] is True
-    assert multi_ans["engine"] == "aizynthfinder,synplanner"
-    assert [r["engine_id"] for r in multi_ans["routes"]] == ["aizynthfinder", "synplanner"]
-    assert out_retro_cdxml.is_file()
-    root = ET.parse(out_retro_cdxml).getroot()
-    assert len(root.findall(".//fragment")) >= 4
-    assert len(root.findall(".//step")) >= 2
-
-    # Direct compare_retrosynthesis_routes call (including an uninstalled 3rd engine)
-    comp_out = tmp_path / "comp_sheet.cdxml"
-    comp = reactions.compare_retrosynthesis_routes(
-        aspirin,
-        engines=("aizynthfinder", "synplanner", "retrochimera"),
-        top_k_per_engine=1,
-        output_cdxml=comp_out,
-    )
-    assert comp["ok"] is True
-    assert comp["section_count"] == 2
-    assert comp_out.is_file()
-    assert len(comp["failed_engines"]) == 1
-    assert comp["failed_engines"][0]["engine"] == "retrochimera"
-
-
-def test_decoupled_compare_nmr_shifts_and_predict_nmr_fallback(monkeypatch, tmp_path: Path):
-    assert "compare_nmr_shifts" in ENGINE_TOOLS
-    monkeypatch.setenv("CHEMDRAW_ENGINE_HOME", str(tmp_path / "empty_engines"))
-
-    # Even when no NMR engine is installed (predict_nmr returns ok=False),
-    # experimental_comparison is still computed via RDKit topological heuristics!
-    pred_ans = predict_nmr(
-        "CCO",
-        experimental_1h=[3.70, 2.45, 1.22],
-        experimental_13c=[58.1, 18.4],
-    )
-    assert pred_ans["ok"] is False
-    assert "experimental_comparison" in pred_ans
-    exp_comp = pred_ans["experimental_comparison"]
-    assert exp_comp["prediction_source"] == "heuristic"
-    assert len(exp_comp["matches_1h"]) == 3
-    assert len(exp_comp["matches_13c"]) == 2
-
-    # Standalone compare_nmr_shifts tool works offline without engines
+def test_compare_nmr_shifts_works_without_supplied_shifts():
+    assert "compare_nmr_shifts" in SCIENTIFIC_TOOLS
     standalone = compare_nmr_shifts(
         "c1ccccc1CC",
         experimental_1h=[7.25, 2.65, 1.22],

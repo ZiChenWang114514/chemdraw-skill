@@ -65,7 +65,7 @@ def without_encoding(tree: ast.Module) -> list[int]:
 class TextEncoding(unittest.TestCase):
     def test_no_file_or_program_output_is_read_in_the_encoding_of_the_computer(self) -> None:
         problems = [
-            f"{rel}:{line}" for rel in tracked("*.py") if "/tests/" not in f"/{rel}" and "/dev/" not in rel
+            f"{rel}:{line}" for rel in tracked("*.py") if "/tests/" not in f"/{rel}"
             for line in without_encoding(ast.parse((ROOT / rel).read_text(encoding="utf-8-sig"), filename=rel))]
         self.assertEqual(problems, [], "say encoding='utf-8', or errors='replace' for a program that decides itself")
 

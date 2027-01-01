@@ -182,8 +182,6 @@ def _strip_trailing_yield(line: str) -> tuple[str, str | None]:
 
 # ── Species token parsing ─────────────────────────────────────────────
 
-_ID_RE = re.compile(r'^[A-Za-z_][A-Za-z0-9_-]*$')
-
 
 def _parse_species_token(
     token: str, lineno: int | None = None

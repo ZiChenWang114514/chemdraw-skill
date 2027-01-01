@@ -68,46 +68,6 @@ def _point(node) -> tuple[float, float]:
         ) from exc
 
 
-def _side(a: tuple[float, float], b: tuple[float, float], point: tuple[float, float]) -> float:
-    return (b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0])
-
-
-def _validate_double_bond_geometry(molecule, nodes) -> int:
-    from rdkit import Chem
-
-    positions = [_point(node) for node in nodes]
-    count = 0
-    for bond in molecule.GetBonds():
-        stereo = bond.GetStereo()
-        if stereo not in (Chem.BondStereo.STEREOE, Chem.BondStereo.STEREOZ):
-            continue
-        stereo_atoms = list(bond.GetStereoAtoms())
-        if len(stereo_atoms) != 2:
-            raise StructureFidelityError(
-                "stereochemistry_not_preserved",
-                "Specified double-bond geometry could not be verified",
-            )
-        begin = bond.GetBeginAtomIdx()
-        end = bond.GetEndAtomIdx()
-        left = _side(positions[begin], positions[end], positions[stereo_atoms[0]])
-        right = _side(positions[begin], positions[end], positions[stereo_atoms[1]])
-        if abs(left) < 1e-8 or abs(right) < 1e-8:
-            raise StructureFidelityError(
-                "stereochemistry_not_preserved",
-                "Specified double-bond geometry is not represented by the CDXML layout",
-            )
-        represented = (
-            Chem.BondStereo.STEREOZ if left * right > 0 else Chem.BondStereo.STEREOE
-        )
-        if represented != stereo:
-            raise StructureFidelityError(
-                "stereochemistry_not_preserved",
-                "Generated CDXML reverses specified double-bond geometry",
-            )
-        count += 1
-    return count
-
-
 def _prepare_molecule(smiles: str):
     from rdkit.Chem import AllChem
 
@@ -195,18 +155,6 @@ def _expected_wedge_displays(molecule, nodes, mapped_bonds) -> dict[int, str]:
         at_begin = mapped_bonds[index].getAttribute("B") == node_ids[narrow]
         expected[index] = ("Wedge" if height > 0 else "WedgedHash") + ("Begin" if at_begin else "End")
     return expected
-
-
-def _validate_wedges(mapped_bonds, expected: dict[int, str]) -> int:
-    for bond_index, node in mapped_bonds.items():
-        actual = node.getAttribute("Display")
-        desired = expected.get(bond_index, "")
-        if actual != desired:
-            raise StructureFidelityError(
-                "stereochemistry_not_preserved",
-                "Generated CDXML does not encode the requested wedge-bond direction",
-            )
-    return len(expected)
 
 
 def repair_and_validate_drawn_cdxml(

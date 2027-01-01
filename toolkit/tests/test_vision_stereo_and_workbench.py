@@ -1,5 +1,5 @@
 """Unit tests for vision/stereo_audit.py, upgraded rdkit_workbench and compose_chemical_figure,
-dummy-atom canonical comparison in chemistry_compare.py, and AbbreviationMismatch in consensus.py.
+dummy-atom canonical comparison in chemistry_compare.py.
 """
 
 from __future__ import annotations
@@ -15,8 +15,6 @@ from PIL import Image
 from rdkit import Chem
 from rdkit.Chem import Draw, rdDepictor
 
-from cdxml_toolkit.engines import consensus, envelope
-from cdxml_toolkit.engines.registry import ENGINES
 from cdxml_toolkit.mcp_runtime import chemistry_compare
 from cdxml_toolkit.mcp_runtime.figure_tools import compose_chemical_figure, rdkit_workbench
 from cdxml_toolkit.vision import stereo_audit
@@ -429,8 +427,7 @@ def test_compose_figure_power_features_without_template(tmp_path: Path):
 
 
 # ---------------------------------------------------------------------------
-# 4. Dummy-atom [*:1] vs [*:2] distinction in chemistry_compare.py and
-#    AbbreviationMismatch in consensus.py
+# 4. Dummy-atom [*:1] vs [*:2] distinction in chemistry_compare.py
 # ---------------------------------------------------------------------------
 
 
@@ -485,35 +482,6 @@ def test_chemistry_compare_preserves_dummy_atom_numbering():
 
     assert diff_res["outputs"]["exact_match"] is False
     assert same_res["outputs"]["exact_match"] is True
-
-
-def test_consensus_abbreviation_mismatch_detection():
-    # Engine 1 expands OTBS on a bromo-phenethyl alcohol scaffold; Engine 2 misreads OTBS as [Ti]O
-    expanded_otbs = "CC(C)(C)[Si](C)(C)OCCc1ccc(Br)cc1"
-    misread_ti = "[Ti]OCCc1ccc(Br)cc1"
-
-    assert consensus._check_abbreviation_skeleton_match(expanded_otbs, misread_ti) is True
-    assert consensus._chemistry_relation(expanded_otbs, misread_ti) == "AbbreviationMismatch"
-
-    e1 = envelope.result("ocsr", "molscribe", ENGINES["molscribe"], [envelope.describe(expanded_otbs)])
-    e2 = envelope.result("ocsr", "molnextr", ENGINES["molnextr"], [envelope.describe(misread_ti)])
-    outcome = consensus.compare([e1, e2])
-
-    assert outcome["agreement"] == "split"
-    assert len(outcome["pairwise_diagnostics"]) == 1
-    assert outcome["pairwise_diagnostics"][0]["relation"] == "AbbreviationMismatch"
-
-
-@pytest.mark.parametrize(
-    "a,b",
-    [("c1ccccc1", "Cc1ccccc1"), ("OCC1CCCCC1", "CC1CCCCC1"), ("CCCCO", "CCCCN")],
-)
-def test_consensus_real_chemical_difference_is_different_skeleton(a, b):
-    assert consensus._chemistry_relation(a, b) == "DifferentSkeleton"
-
-
-def test_consensus_dummy_atom_counts_as_abbreviation():
-    assert consensus._chemistry_relation("*OCCc1ccc(Br)cc1", "CC(C)(C)[Si](C)(C)OCCc1ccc(Br)cc1") == "AbbreviationMismatch"
 
 
 def test_stereo_from_wedges_keeps_ring_cis_trans_without_cip_labels():

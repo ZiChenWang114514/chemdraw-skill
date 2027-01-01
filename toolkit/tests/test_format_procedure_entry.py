@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import sys
-import types
 from types import SimpleNamespace
 from unittest import mock
 
@@ -166,7 +164,7 @@ class TestLcmsAndTextEntries:
 
 
 class TestProcedureWriterRelativeImport:
-    def test_procedure_writer_uses_relative_mass_resolver_import(self, tmp_path) -> None:
+    def test_procedure_writer_runs_inside_its_package(self, tmp_path) -> None:
         assert procedure_writer.__package__ == "cdxml_toolkit.analysis.deterministic"
 
         exp = ExperimentData(
@@ -190,28 +188,9 @@ class TestProcedureWriterRelativeImport:
             json_errors=False,
         )
 
-        written_calls = []
-        fake_flower_mod = types.ModuleType("experiments.byproduct_prediction.flower_predictor")
-        fake_flower_mod.write_byproducts_cdxml = lambda preds, path: written_calls.append((preds, path))
-
-        fake_preds = [{"smiles": "CCO", "score": 0.9}]
         with mock.patch.object(procedure_writer, "discover_files", return_value=exp), \
-             mock.patch.object(procedure_writer, "extract_expected_masses", return_value=[]), \
-             mock.patch(
-                 "cdxml_toolkit.analysis.deterministic.mass_resolver.get_last_flower_predictions",
-                 return_value=fake_preds,
-             ) as get_preds, \
-             mock.patch.dict(
-                 sys.modules,
-                 {
-                     "experiments": types.ModuleType("experiments"),
-                     "experiments.byproduct_prediction": types.ModuleType("experiments.byproduct_prediction"),
-                     "experiments.byproduct_prediction.flower_predictor": fake_flower_mod,
-                 },
-             ):
+             mock.patch.object(procedure_writer, "extract_expected_masses", return_value=[]):
             rc = procedure_writer._main_inner(args)
 
         assert rc == 0
         assert out_file.is_file()
-        get_preds.assert_called_once()
-        assert written_calls == [(fake_preds, f"{tmp_path / 'entry'}-flower-predictions.cdxml")]

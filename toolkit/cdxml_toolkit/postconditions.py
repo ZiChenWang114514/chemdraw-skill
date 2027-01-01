@@ -10,19 +10,14 @@ Structures are given as SMILES strings or RDKit molecules; CDXML is read with
 """
 from __future__ import annotations
 
-import math
 import re
 from collections import Counter
 from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Any, Iterable, Mapping, Union
-from xml.etree import ElementTree as ET
+from typing import Any, Mapping, Union
 
 from rdkit import Chem
 
-from .chemistry_diff import structural_diff
-from .cdxml_utils import ELECTRON_REACH, unmarked_radicals
-from .chemistry_semantics import mol_from_smiles, radical_state, read_fragments, semantic_key, stereo_smiles
+from .chemistry_semantics import mol_from_smiles, semantic_key
 from .constants import NONMETALS
 
 Structure = Union[str, "Chem.Mol"]
@@ -59,10 +54,6 @@ def _mol(value: Structure) -> "Chem.Mol":
     raise ValueError(f"not a readable structure: {value!r}")
 
 
-def _smiles(value: Structure) -> str:
-    return stereo_smiles(_mol(value))
-
-
 # --- structure-level checks -----------------------------------------------------------------
 
 def check_changed(before: Structure, after: Structure) -> PostconditionResult:
@@ -71,71 +62,6 @@ def check_changed(before: Structure, after: Structure) -> PostconditionResult:
     if old == new:
         return _failed("no_change", "The edit left the structure unchanged.", structure=new)
     return _passed("changed", "The structure changed.", before=old, after=new)
-
-
-def check_preserved(before: Structure, after: Structure, *, targeted_atoms: Iterable[int] = (),
-                    timeout: int = 5) -> PostconditionResult:
-    """Atoms and bonds outside ``targeted_atoms`` (atom indices of ``before``) are unchanged.
-
-    The comparison is the MCS diff of :func:`structural_diff`; an incomplete or ambiguous
-    comparison fails, because preservation could not be shown.
-    """
-    targeted = set(targeted_atoms)
-    diff = structural_diff(_smiles(before), _smiles(after), timeout=timeout)
-    if diff["status"] != "completed":
-        return _failed("preservation_unverified",
-                       f"Preservation could not be verified ({diff.get('reason') or diff['status']}).",
-                       diff=diff)
-    reverse = {after: before for before, after in diff["atom_mapping"] or []}
-    stray = []
-    for change in diff["atom_changes"] + diff["bond_changes"] + diff["stereo_changes"]:
-        involved = set()
-        if "before_atom" in change:
-            involved.add(change["before_atom"])
-        involved.update(change.get("before_atoms") or [])
-        involved.update(reverse[i] for i in change.get("after_atoms") or [] if i in reverse)
-        if "after_atom" in change and change["after_atom"] in reverse:
-            involved.add(reverse[change["after_atom"]])
-        # A change is allowed when it touches a targeted atom; new atoms alone count as the edit.
-        if involved and not involved & targeted:
-            stray.append(change)
-    if stray:
-        return _failed("structure_not_preserved",
-                       f"{len(stray)} change(s) touch atoms that were not targeted.", changes=stray)
-    return _passed("structure_preserved", "Only the targeted atoms changed.", diff=diff)
-
-
-def unspecified_stereocentres(value: Structure) -> list[int]:
-    """Indices of tetrahedral stereocentres without an assigned configuration."""
-    mol = _mol(value)
-    return [index for index, label in Chem.FindMolChiralCenters(
-        mol, includeUnassigned=True, useLegacyImplementation=False) if label == "?"]
-
-
-def check_stereocentres(value: Structure, *, max_unspecified: int = 0) -> PostconditionResult:
-    """At most ``max_unspecified`` stereocentres may lack a configuration."""
-    missing = unspecified_stereocentres(value)
-    if len(missing) > max_unspecified:
-        return _failed("stereo_incomplete",
-                       f"{len(missing)} stereocentre(s) have no configuration.",
-                       unspecified=missing, count=len(missing))
-    return _passed("stereo_complete", "Stereocentres are specified.", unspecified=missing,
-                   count=len(missing))
-
-
-def total_charge(value: Structure) -> int:
-    return sum(atom.GetFormalCharge() for atom in _mol(value).GetAtoms())
-
-
-def check_charge_conserved(before: Structure, after: Structure, *,
-                           expected_change: int = 0) -> PostconditionResult:
-    """Net charge of ``after`` equals that of ``before`` plus ``expected_change``."""
-    old, new = total_charge(before), total_charge(after)
-    if new - old != expected_change:
-        return _failed("charge_not_conserved",
-                       f"Net charge went from {old:+d} to {new:+d}.", before=old, after=new,
-                       expected_change=expected_change)
-    return _passed("charge_conserved", "Net charge is as expected.", before=old, after=new)
 
 
 _HALOGENS = {9, 17, 35, 53}
@@ -283,77 +209,6 @@ def check_formula(expected: Union[str, Mapping[str, int]], value: Structure) -> 
 
 
 # --- CDXML annotations ----------------------------------------------------------------------
-
-_CHARGE_TEXT = re.compile(r"^\s*(\d*)\s*([+\-−])\s*$|^\s*([+\-−])\s*(\d*)\s*$")
-_RADICAL_TEXT = {"•", "·", "●"}
-
-
-def _text_of(element: ET.Element) -> str:
-    return "".join(s.text or "" for s in element.iter("s")) or (element.text or "")
-
-
-def _beside(text: ET.Element, nodes: list) -> bool:
-    """Whether a text dot is the mark of one of these atoms."""
-    at = [float(v) for v in text.get("p", "").split()[:2]]
-    return len(at) == 2 and any(math.dist(at, [float(v) for v in n.get("p").split()[:2]]) <= ELECTRON_REACH
-                                for n in nodes)
-
-
-def check_cdxml_annotations(cdxml: Union[str, Path]) -> PostconditionResult:
-    """Charges and radicals a reader sees in the drawing agree with the semantic structure.
-
-    Visible signs are node ``Charge`` attributes, nodes with a ``Radical`` attribute that have an
-    electron symbol or a dot beside them (ChemDraw does not show the attribute itself), and free
-    text objects (outside any fragment) that read only as a charge (``+``, ``2-``) or a radical dot.
-    A sign that belongs to no atom carries no chemistry, so it shows up as a disagreement.
-    """
-    root = ET.parse(str(cdxml)).getroot() if isinstance(cdxml, Path) else ET.fromstring(cdxml)
-    parents = {child: parent for parent in root.iter() for child in parent}
-
-    def inside_fragment(element):
-        parent = parents.get(element)
-        while parent is not None:
-            if parent.tag == "fragment":
-                return True
-            parent = parents.get(parent)
-        return False
-
-    visible_charge = visible_radicals = 0
-    unmarked = set(unmarked_radicals(root))
-    marked = [n for n in root.iter("n") if n.get("Radical") in ("Doublet", "Triplet", "Singlet", "Diradical")
-              and n not in unmarked]
-    for node in root.iter("n"):
-        if node.get("Charge", "").lstrip("-").isdigit():
-            visible_charge += int(node.get("Charge"))
-        visible_radicals += node in marked
-    loose = []
-    for text in root.iter("t"):
-        if inside_fragment(text):
-            continue
-        content = _text_of(text).strip()
-        match = _CHARGE_TEXT.match(content) if content else None
-        if match:
-            digits = match.group(1) or match.group(4) or "1"
-            sign = match.group(2) or match.group(3)
-            visible_charge += int(digits) * (1 if sign == "+" else -1)
-            loose.append(content)
-        elif content in _RADICAL_TEXT and not _beside(text, marked):
-            visible_radicals += 1
-            loose.append(content)
-    mols = [mol for _, mol in read_fragments(cdxml)]
-    semantic_charge = sum(a.GetFormalCharge() for m in mols for a in m.GetAtoms())
-    semantic_radicals = sum(1 for m in mols for a in m.GetAtoms()
-                            if radical_state(a))
-    details = dict(visible_charge=visible_charge, semantic_charge=semantic_charge,
-                   visible_radicals=visible_radicals, semantic_radicals=semantic_radicals,
-                   loose_text=loose)
-    stray_dots = any(content in _RADICAL_TEXT for content in loose)
-    if visible_charge != semantic_charge or visible_radicals != semantic_radicals or stray_dots:
-        return _failed("annotation_mismatch",
-                       "Charges or radicals drawn in the document do not match its structures "
-                       f"(drawn charge {visible_charge:+d}, structure {semantic_charge:+d}; drawn radicals "
-                       f"{visible_radicals}, structure {semantic_radicals}).", **details)
-    return _passed("annotations_consistent", "Drawn charges and radicals match the structures.", **details)
 
 
 # --- tool payload ---------------------------------------------------------------------------

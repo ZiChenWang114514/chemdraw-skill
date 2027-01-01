@@ -2,13 +2,9 @@
 
 Tools tested here:
   - cas_resolver.py               (pure Python + PubChem HTTP)
-  - scheme_aligner.py             (requires RDKit)
   - ole_extractor.py              (requires olefile)
   - eln_enrichment.py             (library module, import + match_csv_to_scheme)
   - reactant_heuristic.py         (CLI with cdxml/smiles subcommands)
-
-Pipeline-specific tools (discover_experiment_files, prepare_reaction_scheme,
-procedure_writer, query_status) are tested in the private chem-pipeline repo.
 """
 
 import json
@@ -85,47 +81,12 @@ class TestCasResolver:
         assert r.returncode != 0
 
 
-# =========================================================================
-# scheme_aligner.py — MCS-based structure alignment (RDKit-dependent)
-# =========================================================================
-
 _rdkit_available = False
 try:
     from rdkit import Chem
     _rdkit_available = True
 except ImportError:
     pass
-
-
-class TestSchemeAligner:
-    """Smoke tests for scheme_aligner.py (requires RDKit)."""
-
-    @pytest.fixture(autouse=True)
-    def setup(self, tmp_path):
-        if not _rdkit_available:
-            pytest.skip("RDKit not available")
-        self.cdxml = str(shutil.copy2(BUCHWALD_CDXML, tmp_path))
-
-    def test_aligns_and_produces_valid_cdxml(self, tmp_path):
-        out = os.path.join(str(tmp_path), "aligned.cdxml")
-        r = run_module("cdxml_toolkit.deterministic_pipeline.legacy.scheme_aligner", self.cdxml, "-o", out)
-        assert r.returncode == 0, f"stderr: {r.stderr}"
-        _assert_valid_cdxml(out)
-
-        # Verify output has fragment elements (reaction structures preserved)
-        tree = ET.parse(out)
-        frags = tree.findall(".//fragment")
-        assert len(frags) >= 2, "aligned output should contain multiple fragments"
-
-    def test_stdout_reports_alignment_progress(self):
-        r = run_module("cdxml_toolkit.deterministic_pipeline.legacy.scheme_aligner", self.cdxml)
-        assert r.returncode == 0, f"stderr: {r.stderr}"
-        text = r.stdout
-        # Should report fragments and step info
-        assert "Fragment" in text or "Step" in text, (
-            "output should report alignment progress"
-        )
-        assert "Output:" in text, "should print output path"
 
 
 # =========================================================================
@@ -555,113 +516,3 @@ class TestReactionParser:
             assert sp.get("adducts"), (
                 f"species {sp['id']} has SMILES but no adducts"
             )
-
-
-# =========================================================================
-# scheme_maker.py — experimental CDXML scheme builder from reaction JSON
-# =========================================================================
-
-class TestSchemeMaker:
-    """Smoke tests for scheme_maker.py (experimental).
-
-    Requires RDKit for SMILES → 2D coord generation.
-    Uses reaction_parser to create input JSON, then tests scheme_maker.
-    """
-
-    CDXML_FILE = BUCHWALD_CDXML
-    CSV_FILE = BUCHWALD_CSV
-
-    @pytest.fixture(autouse=True)
-    def setup(self):
-        if not _rdkit_available:
-            pytest.skip("RDKit required for scheme_maker")
-
-    def _make_json(self, tmp_path, use_csv=True):
-        """Helper: run reaction_parser to create input JSON."""
-        out = os.path.join(str(tmp_path), "reaction.json")
-        args = [
-            "cdxml_toolkit.perception.reaction_parser",
-            self.CDXML_FILE,
-            "-o", out, "--pretty",
-            "--no-rxnmapper", "--no-rxn-insight",
-        ]
-        if use_csv:
-            args.extend(["--csv", self.CSV_FILE])
-        r = run_module(*args)
-        assert r.returncode == 0, f"reaction_parser failed: {r.stderr}"
-        return out
-
-    def test_help_exits_zero(self):
-        r = run_module("cdxml_toolkit.render.scheme_maker", "--help")
-        assert r.returncode == 0, f"stderr: {r.stderr}"
-        assert "--approach" in r.stdout
-        assert "--align-mode" in r.stdout
-        assert "--no-run-arrow" in r.stdout
-
-    def test_basic_scheme(self, tmp_path):
-        """Build scheme from JSON — verify CDXML output is valid."""
-        json_path = self._make_json(tmp_path)
-        out = os.path.join(str(tmp_path), "scheme.cdxml")
-        r = run_module("cdxml_toolkit.render.scheme_maker", json_path, "-o", out, "--align-mode", "none")
-        assert r.returncode == 0, f"stderr: {r.stderr}"
-        _assert_valid_cdxml(out)
-
-    def test_scheme_has_fragments(self, tmp_path):
-        """Output CDXML should contain fragment elements."""
-        json_path = self._make_json(tmp_path)
-        out = os.path.join(str(tmp_path), "scheme.cdxml")
-        r = run_module("cdxml_toolkit.render.scheme_maker", json_path, "-o", out, "--align-mode", "none")
-        assert r.returncode == 0, f"stderr: {r.stderr}"
-
-        tree = ET.parse(out)
-        frags = tree.findall(".//fragment")
-        assert len(frags) >= 2, "should have at least reactant + product fragments"
-
-    def test_scheme_has_arrow(self, tmp_path):
-        """Output should have a reaction arrow."""
-        json_path = self._make_json(tmp_path)
-        out = os.path.join(str(tmp_path), "scheme.cdxml")
-        r = run_module("cdxml_toolkit.render.scheme_maker", json_path, "-o", out, "--align-mode", "none")
-        assert r.returncode == 0, f"stderr: {r.stderr}"
-
-        tree = ET.parse(out)
-        arrows = tree.findall(".//arrow")
-        assert len(arrows) >= 1, "should have at least one arrow"
-
-    def test_scheme_has_conditions_text(self, tmp_path):
-        """Output should have condition text elements."""
-        json_path = self._make_json(tmp_path, use_csv=True)
-        out = os.path.join(str(tmp_path), "scheme.cdxml")
-        r = run_module("cdxml_toolkit.render.scheme_maker", json_path, "-o", out, "--align-mode", "none")
-        assert r.returncode == 0, f"stderr: {r.stderr}"
-
-        tree = ET.parse(out)
-        page = tree.find(".//page")
-        assert page is not None
-        # Find <t> elements directly under <page> (conditions text)
-        texts = [el for el in page if el.tag == "t"]
-        assert len(texts) >= 1, "should have conditions text"
-
-    def test_no_run_arrow_flag(self, tmp_path):
-        """--no-run-arrow should skip run arrow."""
-        json_path = self._make_json(tmp_path)
-        out = os.path.join(str(tmp_path), "scheme.cdxml")
-        r = run_module("cdxml_toolkit.render.scheme_maker", json_path, "-o", out, "--align-mode", "none",
-                       "--no-run-arrow")
-        assert r.returncode == 0, f"stderr: {r.stderr}"
-        _assert_valid_cdxml(out)
-
-    def test_missing_file_returns_error(self):
-        """Nonexistent input file should fail gracefully."""
-        r = run_module("cdxml_toolkit.render.scheme_maker", "nonexistent.json")
-        assert r.returncode != 0
-
-    def test_default_output_path(self, tmp_path):
-        """Without -o, output should be {stem}-scheme.cdxml."""
-        json_path = self._make_json(tmp_path)
-        r = run_module("cdxml_toolkit.render.scheme_maker", json_path, "--align-mode", "none")
-        assert r.returncode == 0, f"stderr: {r.stderr}"
-        expected = os.path.join(str(tmp_path), "reaction-scheme.cdxml")
-        assert os.path.isfile(expected), (
-            f"expected default output at {expected}"
-        )

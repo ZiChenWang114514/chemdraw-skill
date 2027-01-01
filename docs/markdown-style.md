@@ -66,7 +66,7 @@ One emoji means one thing everywhere. Pick the row that fits the section; add a 
 | 🧮 | Calculators, reports and RDKit work |
 | 🔍 | Recognising structures in images |
 | 🔁 | Retrosynthesis, attempts, iterations and history |
-| 🔮 | Prediction engines |
+| 🔮 | Machine-learning enrichment |
 | 🏷️ | Names, versions and changelogs |
 | 🗂️ | Formats, specifications, catalogues |
 | 🗃️ | Data sources and databases |

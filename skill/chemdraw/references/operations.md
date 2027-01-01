@@ -26,7 +26,7 @@ The report is read-only. A skipped probe is not a verified capability. ChemScrip
 
 `cdx.py py <skill>/scripts/style_gallery.py --output-dir NEW_DIR` draws one Suzuki coupling once per measurement preset and once per house style into NEW_DIR and writes `index.md` listing the files and the conventions applied; it does not render, so render or open the files to compare the styles.
 
-`cdx.py py <skill>/scripts/smoke_all_tools.py --output-dir NEW_DIR` calls every tool once, the way `cdx.py call` does, with the bundled assets and the files earlier calls write. It works offline unless `--network` is given (then name lookups and the DECIMER upload run too); a tool that needs ChemDraw, ChemScript or an optional engine that this computer lacks is skipped with the reason, and the LCMS tools run only with `--lcms-pdf REPORT.pdf ...`. `--only tool1,tool2` runs a subset. `NEW_DIR/report.json` lists each call as pass, fail or skipped, and the exit code is 1 when any call failed. With ChemDraw installed it starts ChemDraw automation many times, so close unsaved ChemDraw and Office work first.
+`cdx.py py <skill>/scripts/smoke_all_tools.py --output-dir NEW_DIR` calls every tool once, the way `cdx.py call` does, with the bundled assets and the files earlier calls write. It works offline unless `--network` is given (then name lookups and the DECIMER upload run too); a tool that needs ChemDraw, ChemScript or local DECIMER that this computer lacks is skipped with the reason, and the LCMS tools run only with `--lcms-pdf REPORT.pdf ...`. `--only tool1,tool2` runs a subset. `NEW_DIR/report.json` lists each call as pass, fail or skipped, and the exit code is 1 when any call failed. With ChemDraw installed it starts ChemDraw automation many times, so close unsaved ChemDraw and Office work first.
 
 On Windows before any runtime exists, `pwsh <skill>/scripts/check_prerequisites.ps1 -Capabilities core,native` prints a read-only host report (Python, ChemDraw, ChemScript, Office); add `-Json` for machine-readable output.
 
@@ -103,10 +103,7 @@ Runtime selection and workers:
 - `CHEMDRAW_MCP_PYTHON` — runtime interpreter for `cdx.py` (otherwise the search order in [agent integration](agent-integration.md#runtime))
 - `CHEMDRAW_EXE` — explicit ChemDraw executable (on macOS the binary inside the `.app` or the bundle; otherwise `/Applications/ChemDraw*.app` is found)
 - `OPSIN_JAR`, `CDXML_TOOLKIT_OPSIN_JAR` — explicit OPSIN JAR (otherwise the one `install.py --opsin` placed beside the shared venv)
-- `CHEMDRAW_ENGINE_HOME` — folder with one environment per optional prediction engine (default: `chemdraw-skill/engines` in the user data folder); `cdx.py engines` shows what is there ([engines](engines.md))
-- `CHEMDRAW_ENGINE_DEVICE` — `cpu` keeps every engine on the CPU, at install and at run time
-- `CHEMDRAW_ACCEL` — `auto` (default), `on` or `off`: whether engine predictions reuse a resident worker (what `--accel` sets); `CHEMDRAW_ACCEL_IDLE` — idle seconds before a resident worker exits (default 180, 5 to 3600); `cdx.py stop-daemons` ends them now ([engines](engines.md#gpu-memory-and-disk))
-- `CHEMDRAW_ENGINE_PROCESSES` — number of rule processes a RetroChimera run starts (default: one per 4 GB of free memory beyond the model's 14 GB, up to 4); setting it also skips the free-memory check
+- `CHEMDRAW_ENGINE_DEVICE` — `cpu` keeps the learned atom mappers on the CPU, at install and at run time
 - `CHEMDRAW_MAPPER_HOME` — folder with one environment per learned atom-mapping backend (default: `chemdraw-skill/mappers` in the user data folder, beside the shared venv); `cdx.py install-mappers --status` shows what is there
 - `CHEMDRAW_NATIVE_TEMP` — writable ASCII-only root for native staging
 - `CHEMDRAW_MCP_WORKER_TIMEOUT_SECONDS`, `CHEMDRAW_MCP_WORKER_INPUT_BYTES`, `CHEMDRAW_MCP_WORKER_OUTPUT_BYTES`
@@ -115,11 +112,11 @@ Runtime selection and workers:
 
 Confidential or offline work:
 
-- `CHEMDRAW_OFFLINE=1` (also `true`, `yes`, `on`) — nothing leaves the machine: PubChem lookups return no result, the Java runtime for OPSIN is not downloaded, engines, atom mappers and model weights are not installed, DECIMER uploads are refused (the no-upload preflight still works), and the `view_molecule_3d` page uses its built-in renderer instead of loading Mol* from a CDN. Set it in the shell that starts the agent or `cdx.py`; workers inherit it. Local tools (RDKit, OPSIN with an installed Java, ChemDraw, ChemScript, local DECIMER weights) keep working.
+- `CHEMDRAW_OFFLINE=1` (also `true`, `yes`, `on`) — nothing leaves the machine: PubChem lookups return no result, the Java runtime for OPSIN is not downloaded, atom mappers and model weights are not installed, DECIMER uploads are refused (the no-upload preflight still works), and the `view_molecule_3d` page uses its built-in renderer instead of loading Mol* from a CDN. Set it in the shell that starts the agent or `cdx.py`; workers inherit it. Local tools (RDKit, OPSIN with an installed Java, ChemDraw, ChemScript, local DECIMER weights) keep working.
 
 Reading structure images ([image reconstruction](image-visual-review.md)):
 
-- `CHEMDRAW_VISION` — `native` (default when unset): the agent transcribes structure images itself, the four recognition tools refuse to run and nothing is uploaded. `assisted` lets the agent use OCSR engines, for a model whose own vision is not reliable for structures; remote engines still need approval and `--confirm-upload`. An unrecognised value falls back to `native` and `vision-route` reports it. `cdx.py vision-route` shows the value in force. Set it in the shell or MCP server entry for that model.
+- `CHEMDRAW_VISION` — `native` (default when unset): the agent transcribes structure images itself, the two recognition tools refuse to run and nothing is uploaded. `assisted` lets the agent use DECIMER, for a model whose own vision is not reliable for structures; the remote service still needs approval and `--confirm-upload`. An unrecognised value falls back to `native` and `vision-route` reports it. `cdx.py vision-route` shows the value in force. Set it in the shell or MCP server entry for that model.
 
 DECIMER (see [decimer-api.md](decimer-api.md)):
 
@@ -132,7 +129,7 @@ Workers also keep `CHEMSCRIPT_*`, `CONDA_PREFIX` and `JAVA_HOME`. Credentials an
 
 ## <a id="decimer-weights"></a>🏋️ DECIMER weights
 
-Local recognition runs in the isolated `decimer-local` engine (`cdx.py install-engines decimer-local`, Python 3.10/3.11 + TensorFlow 2.15), which fetches and SHA-256-verifies both official [standard](https://zenodo.org/records/8300489) and [hand-drawn](https://zenodo.org/records/10781330) weight archives (`cdx.py py -m cdxml_toolkit.image.install_decimer_models` remains available for standalone `~/.data/DECIMER-V2` installs). Missing weights are a warning only.
+Local recognition (`extract_structures_from_image`) needs the `decimer` extra in the toolkit runtime and both official [standard](https://zenodo.org/records/8300489) and [hand-drawn](https://zenodo.org/records/10781330) weight archives: `cdx.py py -m cdxml_toolkit.image.install_decimer_models` fetches them into `~/.data/DECIMER-V2` and checks their SHA-256. Missing weights are a warning only.
 
 HTTP 502/503/504 from the remote API indicates a gateway or service failure, not a local ChemDraw or model problem. Follow [DECIMER failure diagnosis](decimer-api.md#diagnosing-failed-requests).
 
@@ -160,7 +157,7 @@ HTTP 502/503/504 from the remote API indicates a gateway or service failure, not
 
 ## <a id="which-tool-when-two-overlap"></a>🔀 Which tool when two overlap
 
-- **Structure image.** Run `cdx.py vision-route` first. Follow the [image review workflow](image-visual-review.md) for native reading. On the assisted route, use `cdx.py ocsr` for a crop, `extract_structures_from_image` for a whole image or `extract_structures_from_document` for a PDF. Check permission before sending anything remotely.
+- **Structure image.** Run `cdx.py vision-route` first. Follow the [image review workflow](image-visual-review.md) for native reading. On the assisted route, use `cdx.py decimer` for a crop (remote, after approval) or `extract_structures_from_image` locally. Check permission before sending anything remotely.
 - Render: `cdx.py render` (one ChemDraw session for many files) over `render_to_png`.
 - Figure: `draw_figure` from a brief; `publication_figure` for a scope or SAR project kept in a folder; `compose_chemical_figure` only for coordinates you supply; `render_scheme` for compact text.
 - Compare: `compare_molecules` for a pair, `batch_compare_molecules` for many.
@@ -186,7 +183,7 @@ ChemDraw for macOS is driven through AppleScript (`osascript`) instead of COM. T
 - **Formats.** ChemDraw for macOS saves CDX, CDXML, PNG (300 dpi), SVG, PDF, TIFF, GIF, JPEG, BMP, EPS, molfile, SDfile, RXN, CML, SKC and TGF. It cannot write EMF; the toolkit converts ChemDraw's SVG export into a vector EMF (paths and text), so OLE previews in DOCX/PPTX and `.emf` outputs stay vector. Drawings whose SVG uses features the converter does not reproduce (arcs, partial transparency, rotated text) fall back to a bitmap EMF wrapping the 300 dpi PNG. PPTX objects also carry the picture in the `mc:Choice` branch so Quick Look and PowerPoint without an OLE server show it.
 - **Office.** Building, inspecting, replacing and extracting ChemDraw objects need only ChemDraw. PDF previews of the result run Word/PowerPoint for macOS on a copy in the Office group container; Office must have been started once, signed in and activated. Otherwise the call fails with `office_not_ready` after its timeout: activate Office, or pass `render_pdf_preview=False` where the tool offers it. Office for macOS cannot open embedded ChemDraw objects by double-click. Edit one with `cdx.py office-edit DOCUMENT [--object N]`: it extracts the drawing to `<document>_chemdraw_edit/object_NNN.cdxml` and opens it in ChemDraw; after saving there, `cdx.py office-edit DOCUMENT --finish [--output NEW]` writes a new document with the object replaced, its preview regenerated and its frame resized to the new drawing (`replace_chemdraw_objects_in_office(resize_frames=True)`). The input document is not changed.
 - **Captions.** ChemDraw for macOS turns a free caption that reads like a formula (`MeOH`, `Et3N`) into a structure fragment during Clean Up and other menu commands. The toolkit marks captions as plain text in the staged copy for the duration of the command and removes the mark from the output, so reaction roles and caption text are unchanged.
-- **ELN cleanup.** The legacy module `cdxml_toolkit/deterministic_pipeline/legacy/eln_cdx_cleanup.py` (its `cleanup_eln_cdx` function is not a registered tool or `cdx.py` command) applies the ACS Document 1996 settings through CDXML (bond length, Arial 10 pt bold captions) before ChemDraw's Clean Up Structure/Reaction, because ChemDraw for macOS cannot apply style sheets from AppleScript. A custom `.cds` `style_path` is read directly (bond length, angles, line widths, label and caption fonts) and applied the same way. ChemDraw opens `.cds`/`.cts` files as untitled stationery, so the toolkit never opens them in ChemDraw (`native_format_unsupported`).
+- **Stationery.** ChemDraw opens `.cds`/`.cts` files as untitled stationery, so the toolkit never opens them in ChemDraw (`native_format_unsupported`).
 - **Lock and logs.** The ChemDraw lock is the file `~/Library/Caches/chemdraw-skill/native.lock` instead of a Windows mutex, and worker failure logs (`worker-<id>.log`) go to `~/Library/Logs/chemdraw-skill`. `cdx.py doctor --paths` prints both.
 - **Errors.** `chemdraw_not_found` (install ChemDraw in `/Applications` or set `CHEMDRAW_EXE`), `chemdraw_in_use` (name conversion only runs in a ChemDraw the toolkit started; close the user's ChemDraw or retry later), `native_timeout` (a dialog is open in ChemDraw), `chemdraw_not_running`, `native_format_unsupported`, `chemdraw_license_unavailable`.
 

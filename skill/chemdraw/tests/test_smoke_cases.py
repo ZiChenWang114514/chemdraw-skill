@@ -17,13 +17,13 @@ class SmokeCaseTests(unittest.TestCase):
         self.assertEqual(sorted(covered - documented), [], 'smoke cases for tools that are not documented')
 
     def test_needs_are_ones_the_context_understands(self):
-        known = {'chemdraw', 'chemscript', 'office', 'network', 'lcms', 'lcms2', 'ocsr'}
+        known = {'chemdraw', 'chemscript', 'office', 'network', 'lcms', 'lcms2', 'decimer'}
         for case in smoke_all_tools.CASES:
             for need in case.get('needs', []):
-                self.assertTrue(need in known or need.startswith('engine:'), (case['tool'], need))
+                self.assertIn(need, known, case['tool'])
 
     def test_a_missing_need_skips_the_case_with_its_reason(self):
-        ctx = smoke_all_tools.Context(Path('.'), False, [], {'chemdraw': False}, {})
+        ctx = smoke_all_tools.Context(Path('.'), False, [], {'chemdraw': False})
         rows = smoke_all_tools.run(ctx, [{'tool': 'render_to_png', 'needs': ['chemdraw'], 'args': {}}])
         self.assertEqual(rows, [{'case': 1, 'tool': 'render_to_png', 'status': 'skipped', 'reason': 'needs chemdraw'}])
 

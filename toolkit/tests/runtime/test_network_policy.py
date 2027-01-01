@@ -121,11 +121,9 @@ def test_offline_installers_and_downloaders_start_nothing(offline, monkeypatch, 
     import types
 
     from cdxml_toolkit import doctor, mapping_backends
-    from cdxml_toolkit.engines import env
     from cdxml_toolkit.image import structure_from_image
 
     monkeypatch.setenv("CHEMDRAW_MAPPER_HOME", str(tmp_path / "mappers"))
-    monkeypatch.setenv("CHEMDRAW_ENGINE_HOME", str(tmp_path / "engines"))
     monkeypatch.setattr(subprocess, "run", _no_network)
     monkeypatch.setattr(subprocess, "Popen", _no_network)
     monkeypatch.setattr("urllib.request.urlopen", _no_network)
@@ -133,7 +131,6 @@ def test_offline_installers_and_downloaders_start_nothing(offline, monkeypatch, 
     for name in mapping_backends.BACKENDS:
         report = mapping_backends.install(name, log=io.StringIO())
         assert report["ok"] is False and network_policy.OFFLINE_ENV in report["error"]
-    assert network_policy.OFFLINE_ENV in env.install("molscribe")["error"]
 
     # Local DECIMER whose weights are absent: stand-ins for the packages, the real weight lookup.
     package = tmp_path / "DECIMER"

@@ -1240,14 +1240,6 @@ def audit_stereo_wedges(
     }
 
 
-def audit(cand_smiles: str, reading: dict, image: Image.Image | str | Path | None = None) -> dict | None:
-    """Backward-compatible wrapper around audit_stereo_wedges returning None when unusable."""
-    res = audit_stereo_wedges(cand_smiles, reading, image_path=image)
-    if res.get("status") == "unusable":
-        return None
-    return res
-
-
 def audit_text(a: dict, confidence: float | None = None) -> str:
     """Format human-readable stereocenter audit report."""
     conf = f", confidence {confidence:.2f}" if confidence is not None else ""

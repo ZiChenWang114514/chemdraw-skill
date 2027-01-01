@@ -454,10 +454,6 @@ def needs_subscript(text: str) -> bool:
     return any(face == SUBSCRIPT for _, face in styled_runs(text))
 
 
-# Private-name alias for callers that import ``_needs_subscript``.
-_needs_subscript = needs_subscript
-
-
 def split_italic_prefix(text: str) -> Tuple[str, str]:
     """Split *text* into ``(italic_prefix, remainder)``; the prefix is "" when it has none.
 
@@ -470,9 +466,6 @@ def split_italic_prefix(text: str) -> Tuple[str, str]:
     """
     m = _ITALIC_RE.match(text)
     return (m[0], text[m.end():]) if m else ("", text)
-
-
-_split_italic_prefix = split_italic_prefix  # backward-compat alias
 
 
 def build_formatted_s_xml(
@@ -495,12 +488,6 @@ def build_formatted_s_xml(
         f'<s font="{italic_font if italic_font is not None and face == ITALIC else font}" size="{size}" '
         f'color="{color}" face="{face}">{xml_escape(chunk)}</s>'
         for chunk, face in styled_runs(text))
-
-
-# Backward-compatible aliases (used by scheme_polisher and reaction_from_image).
-_build_formatted_s_xml = build_formatted_s_xml
-build_subscripted_s_xml = build_formatted_s_xml
-_build_subscripted_s_xml = build_formatted_s_xml
 
 
 def broken_lines(lines: list[str], line_chars: int | None) -> list[str]:

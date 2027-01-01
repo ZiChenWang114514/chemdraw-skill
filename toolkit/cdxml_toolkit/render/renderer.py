@@ -1137,30 +1137,6 @@ def _build_arrow(
     return xml, aid
 
 
-def _build_failed_x(
-    cx: float,
-    cy: float,
-    ids: _IDGen,
-) -> str:
-    """Build a bold 'X' text element centered on an arrow midpoint.
-
-    .. deprecated::
-        Use ``NoGo="Cross"`` on the ``<arrow>`` element instead.
-        This function is kept for backwards compatibility.
-    """
-    tid = ids.next()
-    z = ids.next()
-    # Position slightly above arrow line so X sits centered on it
-    py = cy + 3.5  # baseline offset — text anchor is at baseline
-    return (
-        f'<t id="{tid}" p="{cx:.2f} {py:.2f}" Z="{z}" '
-        f'Justification="Center" InterpretChemically="no" '
-        f'CaptionJustification="Center">\n'
-        f'<s font="{ACS_LABEL_FONT}" size="12" color="0" face="1">X</s>\n'
-        f'</t>'
-    )
-
-
 def _split_letters(text_lines: List[str], condition_key: Optional[Dict[str, str]]) -> Tuple[str, List[str]]:
     """The line of key letters among an arrow's text ("a" or "b,c"), and the other lines."""
     for k, line in enumerate(text_lines):

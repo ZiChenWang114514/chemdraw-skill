@@ -1140,78 +1140,6 @@ def build_nmr_cdxml(
     )
 
 
-def nmr_to_cdxml(
-    ppm: Any = None,
-    intensity: Any = None,
-    *,
-    peaks: Optional[Sequence[Any]] = None,
-    integrals: Optional[Sequence[Mapping[str, Any]]] = None,
-    inset_region: Optional[Union[Tuple[float, float], list[float]]] = None,
-    title: str = '1H NMR Spectrum',
-    nucleus: str = '1H',
-    output_path: Optional[Union[str, Path]] = None,
-    x: Any = None,
-    y: Any = None,
-    spectrum: Any = None,
-) -> str:
-    """Convert NMR spectrum arrays, peak list, or file path into a CDXML string (with optional ``inset_region``)."""
-    return build_nmr_cdxml(
-        ppm,
-        intensity,
-        peaks=peaks,
-        integrals=integrals,
-        inset_region=inset_region,
-        title=title,
-        nucleus=nucleus,
-        output_path=output_path,
-        x=x,
-        y=y,
-        spectrum=spectrum,
-    )
-
-
-def plot_nmr(
-    ppm: Any = None,
-    intensity: Any = None,
-    *,
-    peaks: Optional[Sequence[Any]] = None,
-    inset_region: Optional[Union[Tuple[float, float], list[float]]] = None,
-    title: str = '1H NMR Spectrum',
-    nucleus: str = '1H',
-    output_path: Optional[Union[str, Path]] = None,
-    output_dir: Optional[Union[str, Path]] = None,
-    x: Any = None,
-    y: Any = None,
-    spectrum: Any = None,
-) -> Union[str, dict[str, Any]]:
-    """Plot an NMR spectrum to CDXML (and optional ``output_dir`` bundle) with ``inset_region`` zoom support."""
-    target_cdxml = Path(output_path) if output_path is not None else (
-        Path(output_dir) / 'spectrum.cdxml' if output_dir is not None else None
-    )
-    if target_cdxml is not None:
-        target_cdxml.parent.mkdir(parents=True, exist_ok=True)
-
-    cdxml_str = build_nmr_cdxml(
-        ppm,
-        intensity,
-        peaks=peaks,
-        inset_region=inset_region,
-        title=title,
-        nucleus=nucleus,
-        output_path=target_cdxml,
-        x=x,
-        y=y,
-        spectrum=spectrum,
-    )
-    if output_dir is not None:
-        return {
-            'cdxml': cdxml_str,
-            'cdxml_path': str(target_cdxml),
-            'inset_region': [float(min(inset_region)), float(max(inset_region))] if inset_region is not None else None,
-        }
-    return cdxml_str
-
-
 STACKED_NMR_PALETTE = (
     '#000000',
     '#007c83',
@@ -1269,7 +1197,7 @@ def _coerce_single_trace(item: str | Path | Mapping[str, Any], index: int) -> di
                 'nucleus': _normalize_nucleus(d.get('nucleus'), x_arr),
             }
 
-    # Check if this is a predicted shift dict from engines.nmr
+    # A peak list (predicted or supplied shifts) is drawn as simulated singlets
     peaks_field = d.get('peaks') if 'peaks' in d else d.get('shifts')
     if not has_xy_arrays and peaks_field is not None:
         raw_peak_list: list[Any] = []
@@ -1306,9 +1234,9 @@ def _coerce_single_trace(item: str | Path | Mapping[str, Any], index: int) -> di
                     if pk.get('nucleus') and not d.get('nucleus'):
                         nucleus = _normalize_nucleus(pk.get('nucleus'))
 
-        from ..engines import nmr as nmr_engine
+        from .nmr_compare import simulate
         freq = float(d.get('frequency_mhz') or 400.0)
-        rows = nmr_engine.simulate(sim_peaks, nucleus, freq, points=4096)
+        rows = simulate(sim_peaks, nucleus, freq, points=4096)
         x_arr = np.array([r[0] for r in rows], dtype=float)
         y_arr = np.array([r[1] for r in rows], dtype=float)
         order = np.argsort(x_arr)

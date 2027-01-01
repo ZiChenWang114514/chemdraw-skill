@@ -4,13 +4,13 @@
 
 ## `cdxml_builder`
 
-- **function**, line 865: `build_molecule_cdxml(atoms: Any, bonds: Optional[List[Dict]] = None, start_id: int = 1000) -> str` - Build a CDXML document containing a single molecule fragment.
-- **function**, line 903: `build_reaction_cdxml(reactants: List[Dict], products: List[Dict], conditions: Optional[Dict] = None, arrow_y: Optional[float] = None, arrow_tail_x: Optional[float] = None, arrow_head_x: Optional[float] = None, start_id: int = 1000) -> str` - Build a CDXML reaction scheme document.
-- **function**, line 624: `drawn_radical(atom: Dict) -> Tuple[Optional[str], int]` - ``(CDXML Radical value or None, unpaired electrons)`` of an atom dict.
+- **function**, line 855: `build_molecule_cdxml(atoms: Any, bonds: Optional[List[Dict]] = None, start_id: int = 1000) -> str` - Build a CDXML document containing a single molecule fragment.
+- **function**, line 893: `build_reaction_cdxml(reactants: List[Dict], products: List[Dict], conditions: Optional[Dict] = None, arrow_y: Optional[float] = None, arrow_tail_x: Optional[float] = None, arrow_head_x: Optional[float] = None, start_id: int = 1000) -> str` - Build a CDXML reaction scheme document.
+- **function**, line 614: `drawn_radical(atom: Dict) -> Tuple[Optional[str], int]` - ``(CDXML Radical value or None, unpaired electrons)`` of an atom dict.
 - **function**, line 112: `element_number(symbol: str) -> int` - Atomic number for *symbol*; 0 only when the symbol is not an element.
-- **function**, line 668: `mol_to_atom_bond_dicts(mol_or_smiles: Any, offset_index: int = 0, normalize: bool = True, center_x: float = 200.0, center_y: float = 300.0) -> Tuple[List[Dict], List[Dict]]` - Convert an RDKit Mol or SMILES string into (atoms, bonds) dicts preserving dative/coordination bonds (Order="dative"), radicals (see ``radical_state``), axial chirality and tetrahedral stereochemistry.  A bond marked wavy in the source (CXSMILES ``|w:atom.bond|``) stays wavy, and a double bond of unspecified geometry is flagged ``open_geometry``.
-- **function**, line 859: `mol_to_cdxml(mol_or_smiles: Any, start_id: int = 1000) -> str` - Build a complete CDXML document directly from an RDKit Mol or SMILES string.
-- **function**, line 562: `ring_double_bond_side(mol: 'Chem.Mol', bond: 'Chem.Bond') -> Optional[str]` - For a double bond that is part of a ring, determine whether the second bond line should be drawn to the Right or Left (relative to bond direction begin→end).  Returns None for non-ring double bonds.
+- **function**, line 658: `mol_to_atom_bond_dicts(mol_or_smiles: Any, offset_index: int = 0, normalize: bool = True, center_x: float = 200.0, center_y: float = 300.0) -> Tuple[List[Dict], List[Dict]]` - Convert an RDKit Mol or SMILES string into (atoms, bonds) dicts preserving dative/coordination bonds (Order="dative"), radicals (see ``radical_state``), axial chirality and tetrahedral stereochemistry.  A bond marked wavy in the source (CXSMILES ``|w:atom.bond|``) stays wavy, and a double bond of unspecified geometry is flagged ``open_geometry``.
+- **function**, line 849: `mol_to_cdxml(mol_or_smiles: Any, start_id: int = 1000) -> str` - Build a complete CDXML document directly from an RDKit Mol or SMILES string.
+- **function**, line 552: `ring_double_bond_side(mol: 'Chem.Mol', bond: 'Chem.Bond') -> Optional[str]` - For a double bond that is part of a ring, determine whether the second bond line should be drawn to the Right or Left (relative to bond direction begin→end).  Returns None for non-ring double bonds.
 
 ## `cdxml_utils`
 
@@ -83,14 +83,14 @@
 
 ## `layout.reaction_cleanup`
 
-- **function**, line 459: `approach_arrow_driven(page, step, id_map, arrow, verbose = False)` - Arrow-centric layout: - Arrow stays at a fixed reasonable length (70pt ≈ ~1 inch) - Reactants right-aligned to arrow tail with gap - Products left-aligned to arrow head with gap - Vertical centering on arrow midpoint
-- **function**, line 395: `approach_bbox_center(page, step, id_map, arrow, verbose = False)` - Simple centroid-based layout: - All molecules vertically centered on arrow y - Uniform horizontal gaps between reactants, arrow, products - Above/below text centered over arrow
-- **function**, line 697: `approach_chemdraw_mimic(page, step, id_map, arrow, verbose = False)` - Emulates ChemDraw's Clean Up Reaction behaviour: - Arrow length ≈ 1.5× bond length (BondLength from doc) - Molecules placed so nearest atom is ~1 bond length from arrow tip - Above-arrow objects stacked: structures first, then text - Below-arrow objects similarly stacked - Everything vertically centered on a common y-line - Separate above-arrow fragments from above-arrow text labels
-- **function**, line 586: `approach_compact(page, step, id_map, arrow, verbose = False)` - Compact layout for space-constrained output: - Minimal gaps (5pt) - Short arrow (45pt) - Tight vertical stacking
-- **function**, line 640: `approach_golden_ratio(page, step, id_map, arrow, verbose = False)` - Golden ratio aesthetics: - Arrow length = φ × average molecule width - Gaps = average molecule width / φ - Pleasing visual proportions
-- **function**, line 515: `approach_proportional(page, step, id_map, arrow, verbose = False)` - Proportional spacing: - Arrow length = 0.6× the average molecule width - Gaps scale with molecule size - Looks balanced for both small and large molecules
-- **function**, line 220: `onto_the_page(cdxml: str, margin: float = PAGE_MARGIN) -> str` - The drawing moved as a unit so that nothing of it starts nearer the top or left edge than ``margin``.
-- **function**, line 1083: `run_cleanup(input_path: str, output_path: str, approach: str = 'chemdraw_mimic', verbose: bool = False) -> dict` - Run one cleanup approach on a CDXML file.
+- **function**, line 428: `approach_arrow_driven(page, step, id_map, arrow, verbose = False)` - Arrow-centric layout: - Arrow stays at a fixed reasonable length (70pt ≈ ~1 inch) - Reactants right-aligned to arrow tail with gap - Products left-aligned to arrow head with gap - Vertical centering on arrow midpoint
+- **function**, line 364: `approach_bbox_center(page, step, id_map, arrow, verbose = False)` - Simple centroid-based layout: - All molecules vertically centered on arrow y - Uniform horizontal gaps between reactants, arrow, products - Above/below text centered over arrow
+- **function**, line 666: `approach_chemdraw_mimic(page, step, id_map, arrow, verbose = False)` - Emulates ChemDraw's Clean Up Reaction behaviour: - Arrow length ≈ 1.5× bond length (BondLength from doc) - Molecules placed so nearest atom is ~1 bond length from arrow tip - Above-arrow objects stacked: structures first, then text - Below-arrow objects similarly stacked - Everything vertically centered on a common y-line - Separate above-arrow fragments from above-arrow text labels
+- **function**, line 555: `approach_compact(page, step, id_map, arrow, verbose = False)` - Compact layout for space-constrained output: - Minimal gaps (5pt) - Short arrow (45pt) - Tight vertical stacking
+- **function**, line 609: `approach_golden_ratio(page, step, id_map, arrow, verbose = False)` - Golden ratio aesthetics: - Arrow length = φ × average molecule width - Gaps = average molecule width / φ - Pleasing visual proportions
+- **function**, line 484: `approach_proportional(page, step, id_map, arrow, verbose = False)` - Proportional spacing: - Arrow length = 0.6× the average molecule width - Gaps scale with molecule size - Looks balanced for both small and large molecules
+- **function**, line 205: `onto_the_page(cdxml: str, margin: float = PAGE_MARGIN) -> str` - The drawing moved as a unit so that nothing of it starts nearer the top or left edge than ``margin``.
+- **function**, line 1052: `run_cleanup(input_path: str, output_path: str, approach: str = 'chemdraw_mimic', verbose: bool = False) -> dict` - Run one cleanup approach on a CDXML file.
 
 ## `layout.scheme_merger`
 
@@ -146,8 +146,8 @@
 
 ## `render.compact_parser`
 
-- **function**, line 369: `parse_compact(text: str) -> SchemeDescriptor` - Parse compact syntax text into a :class:`SchemeDescriptor`.
-- **function**, line 669: `parse_compact_file(path: str) -> SchemeDescriptor` - Read a file and parse it as compact syntax.
+- **function**, line 367: `parse_compact(text: str) -> SchemeDescriptor` - Parse compact syntax text into a :class:`SchemeDescriptor`.
+- **function**, line 667: `parse_compact_file(path: str) -> SchemeDescriptor` - Read a file and parse it as compact syntax.
 - **class**, line 38: `ParseError` - Syntax or semantic error with optional line number.
 
 ## `render.coordination_layout`
@@ -249,16 +249,16 @@
 
 - **function**, line 1027: `above_arrow_baseline(arrow_y: float, lines: List[str]) -> float` - First-line baseline of an above-arrow text block whose lines stack upward.
 - **function**, line 1036: `below_arrow_baseline(arrow_y: float) -> float` - First-line baseline of a below-arrow text block (its top LAYOUT_BELOW_GAP under the shaft).
-- **function**, line 3002: `content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]]` - ``(x1, y1, x2, y2)`` over every point and bounding box in *inner_xml*, or None.
+- **function**, line 2978: `content_bounds(inner_xml: str) -> Optional[Tuple[float, float, float, float]]` - ``(x1, y1, x2, y2)`` over every point and bounding box in *inner_xml*, or None.
 - **function**, line 217: `placed_atoms(mol: Any, exactly: bool = False) -> Tuple[List[Dict], List[Dict]]` - Atom/bond dicts in CDXML points for a molecule that has 2D coordinates, its origin kept in place.
-- **function**, line 3055: `render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None, *, _defer_atom_maps = False) -> str` - Render a scheme with per-fragment validation and native reaction atom pairs.
-- **function**, line 3097: `render_to_file(scheme: SchemeDescriptor, output_path: str, yaml_dir: Optional[str] = None) -> None` - Render and write to a file.
-- **function**, line 3043: `render_with(build) -> str` - Build page content with ``build(ids) -> inner_xml`` and wrap it like a rendered scheme.
+- **function**, line 3031: `render(scheme: SchemeDescriptor, yaml_dir: Optional[str] = None, *, _defer_atom_maps = False) -> str` - Render a scheme with per-fragment validation and native reaction atom pairs.
+- **function**, line 3073: `render_to_file(scheme: SchemeDescriptor, output_path: str, yaml_dir: Optional[str] = None) -> None` - Render and write to a file.
+- **function**, line 3019: `render_with(build) -> str` - Build page content with ``build(ids) -> inner_xml`` and wrap it like a rendered scheme.
 - **class**, line 146: `ResolvedFragment` - A structure that has been resolved to atom/bond data + XML.
 - **class**, line 161: `ResolvedStep` - A step with all structures resolved and laid out.
-- **function**, line 1714: `show_metal_bonds(atoms: List[Dict], bonds: List[Dict]) -> bool` - Lengthen the metal bonds that two labels cover, such as Pd-Br; whether any changed.
-- **function**, line 1505: `text_baseline(element: ET.Element, bottom: float, middle: float, lines: Sequence[Any]) -> float` - First baseline of the text ``lines`` centred at ``middle`` under a ``<fragment>`` whose box ends at ``bottom``: clear of the labels of the atoms above it, such as OH at the foot of a ring.
-- **function**, line 3018: `wrap_page(inner_xml: str, page_id: int) -> str` - A complete ACS-style CDXML document whose page fits *inner_xml* plus PAGE_MARGIN.
+- **function**, line 1690: `show_metal_bonds(atoms: List[Dict], bonds: List[Dict]) -> bool` - Lengthen the metal bonds that two labels cover, such as Pd-Br; whether any changed.
+- **function**, line 1481: `text_baseline(element: ET.Element, bottom: float, middle: float, lines: Sequence[Any]) -> float` - First baseline of the text ``lines`` centred at ``middle`` under a ``<fragment>`` whose box ends at ``bottom``: clear of the labels of the atoms above it, such as OH at the foot of a ring.
+- **function**, line 2994: `wrap_page(inner_xml: str, page_id: int) -> str` - A complete ACS-style CDXML document whose page fits *inner_xml* plus PAGE_MARGIN.
 
 ## `render.route_graph`
 
@@ -302,10 +302,6 @@
 - **class**, line 70: `StepRunArrows` - Run arrows for a specific step (may have multiple scales).
 - **class**, line 15: `StructureRef` - Reference to a chemical structure — resolved later by the renderer.
 
-## `render.scheme_maker`
-
-- **function**, line 293: `build_scheme(input_path: str, output: Optional[str] = None, approach: str = 'chemdraw_mimic', align_mode: str = 'rdkit', run_arrow: bool = True, verbose: bool = False) -> str` - Build a CDXML reaction scheme from a reaction JSON file.
-
 ## `render.scheme_yaml_writer`
 
 - **function**, line 1091: `build_merged_scheme_yaml_dict(json_paths: List[str], layout: str = 'auto', include_run_arrows: bool = True, use_eln_labels: bool = False) -> Dict[str, Any]` - Build a combined YAML dict from multiple reaction JSONs.
@@ -326,11 +322,11 @@
 ## `text_formatting`
 
 - **function**, line 441: `ambiguous_charge_warnings(texts: Iterable[str]) -> list[str]` - One warning for each charge whose digits can be split in more than one way, such as "B12H122-".
-- **function**, line 506: `broken_lines(lines: list[str], line_chars: int | None) -> list[str]` - Break each condition line longer than ``line_chars``; the text is unchanged.
-- **function**, line 478: `build_formatted_s_xml(text: str, font: str = '3', size: str = '10', color: str = '0', italic_font: str | None = None) -> str` - The CDXML ``<s>`` elements of *text*, one for each run of :func:`styled_runs`.
+- **function**, line 493: `broken_lines(lines: list[str], line_chars: int | None) -> list[str]` - Break each condition line longer than ``line_chars``; the text is unchanged.
+- **function**, line 471: `build_formatted_s_xml(text: str, font: str = '3', size: str = '10', color: str = '0', italic_font: str | None = None) -> str` - The CDXML ``<s>`` elements of *text*, one for each run of :func:`styled_runs`.
 - **function**, line 436: `drawn_text(text: str) -> str` - The characters :func:`build_formatted_s_xml` writes for *text* (markup removed).
 - **function**, line 448: `needs_subscript(text: str) -> bool` - Whether *text* contains digits that are drawn as subscripts, such as atom counts.
 - **function**, line 213: `normalize_condition_text(text: str) -> str` - Write temperatures, room temperature and times the way papers do.
-- **function**, line 461: `split_italic_prefix(text: str) -> Tuple[str, str]` - Split *text* into ``(italic_prefix, remainder)``; the prefix is "" when it has none.
+- **function**, line 457: `split_italic_prefix(text: str) -> Tuple[str, str]` - Split *text* into ``(italic_prefix, remainder)``; the prefix is "" when it has none.
 - **function**, line 423: `styled_runs(text: str) -> list[tuple[str, str]]` - Split *text* into ``(characters, face)`` runs; markup characters are dropped.
 - **function**, line 27: `xml_escape(data: str) -> str` - Escape &, < and > as xml.sax.saxutils.escape does, without that module's import cost.

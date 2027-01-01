@@ -335,10 +335,6 @@ def _assert_output(
     return None
 
 
-def _publish_without_overwrite(source: Path, destination: Path) -> None:
-    artifact_safety.publish_file(source, destination)
-
-
 def _commit_staged_outputs(staged: list[tuple[Path, Path]]) -> None:
     artifact_safety.publish_files(staged)
 

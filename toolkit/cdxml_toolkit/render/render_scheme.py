@@ -5,9 +5,8 @@ render_scheme.py — CLI entry point for scheme → CDXML rendering.
 Accepts both YAML and compact syntax input files.
 
 Usage:
-    python experiments/scheme_dsl/render_scheme.py examples/simple_linear.yaml -o output.cdxml
-    python experiments/scheme_dsl/render_scheme.py examples/buchwald.yaml
-    python experiments/scheme_dsl/render_scheme.py scheme.txt --format compact
+    cdxml-render scheme.yaml -o output.cdxml
+    cdxml-render scheme.txt --format compact
 """
 
 import argparse

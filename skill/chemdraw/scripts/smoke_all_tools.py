@@ -4,7 +4,7 @@ Run it in the toolkit runtime:  python cdx.py py <skill>/scripts/smoke_all_tools
 
 The inputs are the Skill's bundled assets and the files earlier cases write, so the cases run in order.
 Work stays offline (CHEMDRAW_OFFLINE=1) unless --network is given; a case that needs ChemDraw, ChemScript,
-an optional engine or the network is skipped, with the reason, when this machine lacks it. Tools that read
+DECIMER or the network is skipped, with the reason, when this machine lacks it. Tools that read
 an LCMS report run only with --lcms-pdf. Results go to NEW_DIR/report.json; the exit code is 1 when any
 case failed.
 """
@@ -23,12 +23,6 @@ ASSETS = HERE.parent / 'assets'
 ASPIRIN = 'CC(=O)Oc1ccccc1C(=O)O'
 SALICYLIC = 'OC(=O)c1ccccc1O'
 ESTER = 'CC(=O)O.OCC>>CC(=O)OCC.O'
-AMIDE = ('CC(=O)Cl.Nc1ccccc1', 'CC(=O)Nc1ccccc1')
-OCSR = ('decimer-local', 'molscribe', 'molnextr', 'molparser', 'molvec')
-
-
-def _ocsr(ctx):
-    return ','.join(name for name in OCSR if ctx.engines.get(name))
 
 
 def _rdf(ctx):
@@ -107,11 +101,10 @@ def _p(ctx, name):
 # Each case: tool, what it needs from the machine, and its arguments (a dict, or a function of the context).
 # needs: chemdraw (native ChemDraw automation), chemscript (ChemDraw's ChemScript SDK), office (Word and
 # PowerPoint with ChemDraw objects), network,
-# lcms (a report PDF from --lcms-pdf), engine:NAME (an installed optional engine), ocsr (any local OCSR engine).
+# lcms (a report PDF from --lcms-pdf), decimer (the DECIMER package and its models in this runtime).
 CASES = [
     {'tool': 'get_toolkit_capabilities', 'args': {'detail': 'summary'}},
     {'tool': 'diagnose_runtime', 'args': {}},
-    {'tool': 'list_engines', 'args': {}},
     {'tool': 'chemdraw_inventory', 'args': {'layer': 'com', 'limit': 3}},
     {'tool': 'resolve_name', 'args': lambda c: {'query': 'Et3N', 'use_network': c.network}},
     {'tool': 'draw_molecule', 'args': lambda c: {'mol_json': {'smiles': ASPIRIN, 'name': 'aspirin'},
@@ -226,27 +219,8 @@ CASES = [
     {'tool': 'extract_structures_via_decimer_api', 'note': 'offline: the no-upload preflight, which must refuse',
      'refusal': lambda c: None if c.network else 'No upload was made',
      'args': lambda c: {'image_path': str(ASSETS / 'acs1996' / 'example.png'), 'confirm_upload': c.network}},
-    {'tool': 'extract_structures_from_image', 'needs': ['engine:decimer-local'],
+    {'tool': 'extract_structures_from_image', 'needs': ['decimer'],
      'args': {'image_path': str(ASSETS / 'acs1996' / 'example.png'), 'detect_labels': False}},
-    {'tool': 'recognize_structure', 'needs': ['ocsr'],
-     'args': lambda c: {'image_path': str(ASSETS / 'acs1996' / 'example.png'), 'engines': _ocsr(c)}},
-    {'tool': 'extract_structures_from_document', 'needs': ['ocsr'],
-     'args': lambda c: {'path': str(ASSETS / 'acs1996' / 'example.png'), 'out_dir': _p(c, 'document'),
-                        'engines': _ocsr(c)}},
-    {'tool': 'predict_retrosynthesis', 'needs': ['engine:aizynthfinder'],
-     'args': {'product': 'CC(=O)Nc1ccc(O)cc1', 'engine': 'aizynthfinder', 'count': 3}},
-    {'tool': 'predict_retrosynthesis', 'needs': ['engine:retrochimera'],
-     'args': {'product': 'CC(=O)Nc1ccc(O)cc1', 'engine': 'retrochimera', 'count': 3}},
-    {'tool': 'predict_retrosynthesis', 'needs': ['engine:reactiont5-retro'],
-     'args': {'product': 'CC(=O)Nc1ccc(O)cc1', 'engine': 'reactiont5-retro', 'count': 3}},
-    {'tool': 'predict_retrosynthesis', 'needs': ['engine:synplanner'],
-     'args': {'product': 'CC(=O)Nc1ccc(O)cc1', 'engine': 'synplanner', 'steps': 'multi', 'time_limit': 30}},
-    {'tool': 'predict_products', 'needs': ['engine:reactiont5-forward'],
-     'args': {'reactants': AMIDE[0], 'engine': 'reactiont5-forward', 'count': 2}},
-    {'tool': 'predict_conditions', 'needs': ['engine:reacon'],
-     'args': {'reactants': AMIDE[0], 'products': AMIDE[1], 'engine': 'reacon', 'count': 2}},
-    {'tool': 'predict_nmr', 'needs': ['engine:magnet'], 'args': {'smiles': 'CCOC(C)=O', 'engine': 'magnet'}},
-    {'tool': 'predict_nmr', 'needs': ['engine:nmrnet-pp'], 'args': {'smiles': 'CCOC(C)=O', 'engine': 'nmrnet-pp'}},
     {'tool': 'compare_nmr_shifts', 'args': {'smiles': ASPIRIN, 'experimental_1h': [7.95, 7.55, 7.30, 7.10, 2.30]}},
     {'tool': 'build_acs_figure', 'args': lambda c: {'spec': {'objects': [{'type': 'molecule', 'smiles': ASPIRIN, 'at': [80, 60]}]}, 'output_path': _p(c, 'acs-built.cdxml')}},
     {'tool': 'live_chemdraw_session', 'args': {'action': 'status'}},
@@ -254,14 +228,10 @@ CASES = [
 
 
 class Context:
-    def __init__(self, out, network, lcms, machine, engines):
-        self.out, self.network, self.lcms, self.machine, self.engines = out, network, lcms, machine, engines
+    def __init__(self, out, network, lcms, machine):
+        self.out, self.network, self.lcms, self.machine = out, network, lcms, machine
 
     def has(self, need):
-        if need.startswith('engine:'):
-            return bool(self.engines.get(need.split(':', 1)[1]))
-        if need == 'ocsr':
-            return bool(_ocsr(self))
         if need == 'network':
             return self.network
         if need == 'lcms':
@@ -272,12 +242,15 @@ class Context:
 
 
 def machine():
-    """What this computer offers: ChemDraw automation, ChemScript (present with desktop ChemDraw on Windows) and Office."""
+    """What this computer offers: ChemDraw automation, ChemScript (present with desktop ChemDraw on Windows), Office
+    and DECIMER."""
+    import importlib.util
     from cdxml_toolkit.mcp_runtime.extended_tools import diagnose_runtime
     capabilities = diagnose_runtime().get('outputs', {}).get('capabilities', {})
     status = {name: (value or {}).get('status') for name, value in capabilities.items()}
     native = status.get('chemdraw_com') == 'available' or (sys.platform == 'darwin' and status.get('chemdraw') == 'available')
-    return {'chemdraw': native, 'chemscript': native, 'office': native and status.get('office') != 'missing'}
+    return {'chemdraw': native, 'chemscript': native, 'office': native and status.get('office') != 'missing',
+            'decimer': status.get('decimer_models') == 'available' and importlib.util.find_spec('DECIMER') is not None}
 
 
 def run(ctx, cases, only=None):
@@ -321,7 +294,6 @@ def main(argv=None):
     parser.add_argument('--network', action='store_true', help='allow network lookups and the DECIMER upload')
     parser.add_argument('--lcms-pdf', nargs='+', default=[], help='LCMS report files (Waters PDF, OpenLynx .rpt, Shimadzu .daml, Agilent report.txt) for the analysis tools')
     parser.add_argument('--only', help='comma-separated tool names to run')
-    parser.add_argument('--skip-engine', default='', help='comma-separated engines whose cases are skipped')
     parser.add_argument('--without', default='',
                         help='comma-separated machine needs to treat as absent (chemdraw, chemscript, office), for '
                              'example --without office on a Mac whose Office cannot export, or --without chemdraw to '
@@ -339,16 +311,12 @@ def main(argv=None):
         os.environ['CHEMDRAW_OFFLINE'] = '1'
     # The image tools refuse to run on the native route (the default), so they are called on the assisted one.
     os.environ['CHEMDRAW_VISION'] = 'assisted'
-    from cdxml_toolkit.engines.env import available
-    skipped = {name.strip() for name in ns.skip_engine.split(',') if name.strip()}
-    engines = {name: ok and name not in skipped for name, ok in available().items()}
     found = machine()
     ctx = Context(out, ns.network, [str(Path(p).resolve()) for p in ns.lcms_pdf],
-                  {need: ok and need not in without for need, ok in found.items()}, engines)
+                  {need: ok and need not in without for need, ok in found.items()})
     rows = run(ctx, CASES, set(ns.only.split(',')) if ns.only else None)
     counts = {status: sum(r['status'] == status for r in rows) for status in ('pass', 'fail', 'skipped')}
-    report = {'counts': counts, 'network': ns.network, 'machine': ctx.machine,
-              'engines': sorted(name for name, ok in ctx.engines.items() if ok), 'cases': rows}
+    report = {'counts': counts, 'network': ns.network, 'machine': ctx.machine, 'cases': rows}
     (out / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps({'counts': counts, 'report': str(out / 'report.json')}, indent=2))
     return 1 if counts['fail'] else 0

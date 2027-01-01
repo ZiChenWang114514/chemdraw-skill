@@ -62,7 +62,6 @@ _ENHANCED_STEREO_NAMES = {
     Chem.StereoGroupType.STEREO_OR: 'Or',
     Chem.StereoGroupType.STEREO_ABSOLUTE: 'Absolute',
 }
-SYM_WIDE = {'Si', 'Cl', 'Br', 'Mg', 'Na', 'Li'}
 ELEM = {
     'H': 1, 'Li': 3, 'B': 5, 'C': 6, 'N': 7, 'O': 8, 'F': 9, 'Na': 11, 'Mg': 12,
     'Al': 13, 'Si': 14, 'P': 15, 'S': 16, 'Cl': 17, 'K': 19, 'Ca': 20, 'Ti': 22,
